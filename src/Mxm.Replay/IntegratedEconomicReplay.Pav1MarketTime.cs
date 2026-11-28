@@ -70,7 +70,7 @@ internal static partial class IntegratedEconomicReplay
                     v.Profile.EconomicManagement is not ("TRANSITION_VALUE" or NativeEconomicMechanisms.MonetaryReduce)))||
                 !v.Profile.KeepAdmissionRiskAtFill||!v.Profile.ResizeWithinAdmissionRiskAtFill||
                 v.Profile.ModelFundingAtPriorClosedSessionQuote||!v.Profile.ObserveIntentExecutionOnTicks||v.Profile.ModeledStopLatencyMs is null||
-                v.Profile.LearnFromOpportunityEpisodes||v.Profile.CaptureStudyDiagnostics))
+                v.Profile.LearnFromOpportunityEpisodes||v.Profile.CaptureStudyDiagnostics||v.Profile.UseStandaloneEconomicProtection!=standaloneEstateStudy))
             throw new ArgumentException("PAV1_MARKET_TIME_BINDING");
         if(monetaryReduceStudy&&(p.Variants.GroupBy(v=>v.Profile.EconomicMechanism).Count()!=7||
             p.Variants.GroupBy(v=>v.Profile.EconomicMechanism).Any(g=>g.Count()!=2||
@@ -79,7 +79,7 @@ internal static partial class IntegratedEconomicReplay
             throw new ArgumentException("MONETARY_REDUCE_PAIRED_FAMILY_BINDING");
         if(standaloneEstateStudy&&
             (p.Variants.Count(v=>v.UniverseCount==originalCount)!=2||
-             p.Variants.Any(v=>!v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps||
+             p.Variants.Any(v=>!v.Profile.UseStandaloneEconomicProtection||!v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps||
                 !v.Profile.ReserveMarginForStopRisk||!v.Profile.UseWitnessedPortfolioDrawdownGuard||
                 !v.Profile.ReservePreventiveDrawdownHeadroom||!v.Profile.PersistWitnessedPortfolioCloseUntilExecutable||
                 v.Profile.CompeteEconomicFamilies)||
