@@ -311,15 +311,46 @@ def assemble(work,reuse=False):
     seal_files(files,'estate-monetary-source-sealed',public,os.environ['GITHUB_RUN_ID'],original.STUDY,sha(work/'source.json'),protocol_sha=sha(work/'plan.json'))
     print('STAGED_REUSABLE_SOURCE_COMPLETE',len(by),len(p['Universe']),flush=True)
 
+MONETARY_RESUME=Path('research/estate_staged_monetary_resume_4.json')
+
+def monetary_resume():
+    p=read(MONETARY_RESUME)
+    need(p['Study']=='FULL_ESTATE_STAGED_MONETARY_RESUME_4' and p['OriginRun']==46165016715
+        and len(set(p['FailedJobs']))==3 and p['EconomicPolicyChanged'] is False
+        and p['Orders']==p['SourceBrokerRequests']==0 and not p['CloudActivated']
+        and set(p['Artifacts'])=={'PreparedSource','PreparedPublic','Information'}
+        and len(p['SourceSha256'])==len(p['ProtocolSha256'])==64,'MONETARY_RESUME_REGISTRATION')
+    for spec in p['Artifacts'].values():
+        need(spec['RunId']==p['OriginRun'] and len(spec['Sha256'])==64,'MONETARY_RESUME_ARTIFACT')
+    return p
+
+def pinned_monetary_resume():
+    p=monetary_resume();inventory=artifacts(p['OriginRun'])
+    for spec in p['Artifacts'].values():
+        need(sum(a==spec for a in inventory)==1,'MONETARY_RESUME_ARTIFACT_PIN')
+    return p
+
+def stage_artifact(role,prefix):
+    if os.environ.get('MXM_ESTATE_MONETARY_RESUME')=='1':
+        return pinned_monetary_resume()['Artifacts'][role]
+    return latest(prefix)
+
+def verify_prepared_receipt(receipt):
+    if os.environ.get('MXM_ESTATE_MONETARY_RESUME')=='1':
+        p=monetary_resume()
+        need(receipt['SourceSha256']==p['SourceSha256'] and receipt['ProtocolSha256']==p['ProtocolSha256'],
+            'MONETARY_RESUME_PREPARED_BINDING')
+
 def restore_source(work):
     work.mkdir(mode=0o700,parents=True)
-    spec=latest('full-estate-monetary-reusable-source-attempt');root=work/'prepared';manifest=restore_artifact(spec,root)
-    public=latest('full-estate-prepared-public-attempt');verified_download(public['Id'],public['RunId'],public['Sha256'],work/'original')
+    spec=stage_artifact('PreparedSource','full-estate-monetary-reusable-source-attempt');root=work/'prepared';manifest=restore_artifact(spec,root)
+    public=stage_artifact('PreparedPublic','full-estate-prepared-public-attempt');verified_download(public['Id'],public['RunId'],public['Sha256'],work/'original')
     receipt=read(work/'original/source-receipt.json');need(manifest['Study']==receipt['Study']==original.STUDY and
         manifest['SourceSha256']==sha(root/'source.json')==receipt['SourceSha256'] and
         manifest['ProtocolSha256']==sha(root/'plan.json')==receipt['ProtocolSha256'] and
         sha(root/'reconciled-estate/manifest.json')==receipt['Evidence']['ManifestSha256'] and
         (root/'verified-protection').is_dir() and any((root/'verified-protection').iterdir()),'STAGED_PREPARED_SHA')
+    verify_prepared_receipt(receipt)
     return root,receipt
 
 def information(work):
@@ -344,10 +375,10 @@ def evaluate(work,cost):
 
 def finalize(work):
     check();work.mkdir(mode=0o700,parents=True);REPORT.mkdir();rows=[];registry_hashes=set()
-    prefix='full-estate-prepared-public-attempt';spec=latest(prefix)
+    prefix='full-estate-prepared-public-attempt';spec=stage_artifact('PreparedPublic',prefix)
     verified_download(spec['Id'],spec['RunId'],spec['Sha256'],work/'prepared')
     for f in (work/'prepared').iterdir():shutil.copyfile(f,REPORT/f.name)
-    receipt=read(REPORT/'source-receipt.json')
+    receipt=read(REPORT/'source-receipt.json');verify_prepared_receipt(receipt)
     for cost in range(3):
         spec=latest(f'full-estate-cost-S{cost}-public-attempt');dest=work/f'S{cost}'
         verified_download(spec['Id'],spec['RunId'],spec['Sha256'],dest)
@@ -358,7 +389,7 @@ def finalize(work):
         for f in dest.iterdir():
             if f.name.startswith(f'S{cost}-'):shutil.copyfile(f,REPORT/f.name)
     need(len(registry_hashes)==1,'STAGED_ALL_COST_REGISTRY_PARITY')
-    spec=latest('full-estate-information-public-attempt');dest=work/'information'
+    spec=stage_artifact('Information','full-estate-information-public-attempt');dest=work/'information'
     verified_download(spec['Id'],spec['RunId'],spec['Sha256'],dest)
     need(read(dest/'information-binding.json')['SourceSha256']==receipt['SourceSha256'],'STAGED_INFORMATION_SOURCE')
     shutil.copyfile(dest/'recovered-mechanisms.json',REPORT/'recovered-mechanisms.json')
@@ -369,7 +400,7 @@ def finalize(work):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('stage',choices=['check','fragment','assemble','information','evaluate','finalize','conserve'])
     parser.add_argument('--reuse-fragments',action='store_true');parser.add_argument('--work',type=Path);parser.add_argument('--part',choices=FRAGMENTS);parser.add_argument('--cost',type=int,choices=range(3));a=parser.parse_args()
-    if a.stage=='check':check();resume_fragments();assembly_repair()
+    if a.stage=='check':check();resume_fragments();assembly_repair();monetary_resume()
     elif a.stage=='fragment':fragment(a.work,a.part)
     elif a.stage=='assemble':assemble(a.work,a.reuse_fragments)
     elif a.stage=='information':information(a.work)
