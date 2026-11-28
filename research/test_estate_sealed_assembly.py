@@ -18,7 +18,7 @@ class SealedAssembly(unittest.TestCase):
   key=rsa.generate_private_key(public_exponent=65537,key_size=2048)
   cls.private=key.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption())
   cls.public=key.public_key().public_bytes(serialization.Encoding.PEM,serialization.PublicFormat.SubjectPublicKeyInfo)
-  cls.run=1234567
+  cls.origin_run=1234567
  def setUp(self):
   self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name)
   self.archives={};self.pins={};self.registry=self.root/'registry';self.registry.write_text('synthetic')
@@ -30,7 +30,7 @@ class SealedAssembly(unittest.TestCase):
    for f in sorted(folder.rglob('*')):
     if f.is_file():z.write(f,f.relative_to(folder).as_posix())
   self.archives[aid]=target
-  return dict(Id=aid,Name=name,RunId=self.run if run is None else run,Sha256=sha(target))
+  return dict(Id=aid,Name=name,RunId=self.origin_run if run is None else run,Sha256=sha(target))
  def inventory(self,*args,**kwargs):
   rows=[dict(id=a['Id'],name=a['Name'],workflow_run=dict(id=a['RunId']),expired=False,digest='sha256:'+a['Sha256'])
    for items in self.pins.values() for a in items.values()]
@@ -52,7 +52,7 @@ class SealedAssembly(unittest.TestCase):
    (tape/'synthetic-bid-eer1.ticks').write_bytes(struct.pack('<qq',idx,100000))
    (tape/'synthetic-bid-eer1.coverage').write_bytes(struct.pack('<qq',idx,idx+1))
   sealed=folder/'sealed';files=[(folder/'source.json','source.json')]+[(f,'estate/'+f.name) for f in root.iterdir()]+[(f,'verified-protection/'+f.name) for f in tape.iterdir()]
-  manifest=seal_files(files,sealed,self.public,str(self.run),staged.check()['Study'],sha(folder/'source.json'))
+  manifest=seal_files(files,sealed,self.public,str(self.origin_run),staged.check()['Study'],sha(folder/'source.json'))
   pub=folder/'public';pub.mkdir();write(pub/'receipt.json',dict(Role=part,SourceSha256=sha(folder/'source.json'),Series=1,
    OriginalRegistrationSha256=sha(original.REGISTRATION),Orders=0,SourceBrokerRequests=0,CloudActivated=False))
   self.pins[part]={k:self.archive(d,100+idx*2+i,f'estate-fragment-{part}-{k}-attempt1') for i,(k,d) in enumerate((('sealed',sealed),('public',pub)))}
@@ -83,9 +83,9 @@ class SealedAssembly(unittest.TestCase):
   with self.assertRaisesRegex(Exception,'STAGED_AUTHENTIC_MANIFEST_PARITY'):self.restore('legacy')
  def test_wrong_run_and_archive_digest_rejected(self):
   self.fixture('base',0)
-  self.pins['base']['sealed']['RunId']=self.run+1
+  self.pins['base']['sealed']['RunId']=self.origin_run+1
   with self.assertRaisesRegex(Exception,'STAGED_CHECKPOINT_ORIGIN'):self.restore('base')
-  self.pins['base']['sealed']['RunId']=self.run
+  self.pins['base']['sealed']['RunId']=self.origin_run
   self.pins['base']['sealed']['Sha256']='0'*64
   with self.assertRaisesRegex(Exception,'EARLIER_RECOVERY_ARCHIVE_SHA'):self.restore('base')
  def test_complete_ten_role_assembly_and_reusable_source(self):
@@ -95,12 +95,12 @@ class SealedAssembly(unittest.TestCase):
   p=dict(Start=0,SelectionFrom=300000,EvaluationFrom=600000,End=900000,HistoricalUniverse106=names,Universe=names,
    RegistryBundle=str(self.registry),RegistryRows=0)
   def seal(files,destination,*args,**kwargs):return seal_files(files,output,*args,**kwargs)
-  with patch.object(staged,'REPORT',report),patch.object(staged,'resume_fragments',return_value=dict(OriginRun=self.run,Fragments=self.pins)),patch.object(original,'check',return_value=p),patch.object(staged,'seal_files',side_effect=seal),patch.object(downloader.subprocess,'check_output',side_effect=self.inventory),patch.object(downloader.subprocess,'run',side_effect=self.download):
+  with patch.object(staged,'REPORT',report),patch.object(staged,'resume_fragments',return_value=dict(OriginRun=self.origin_run,Fragments=self.pins)),patch.object(original,'check',return_value=p),patch.object(staged,'seal_files',side_effect=seal),patch.object(downloader.subprocess,'check_output',side_effect=self.inventory),patch.object(downloader.subprocess,'run',side_effect=self.download):
    staged.assemble(work,True)
   receipt=read(report/'source-receipt.json');bindings=receipt['Evidence']['Fragments']
   self.assertEqual([b['Role'] for b in bindings],staged.FRAGMENTS)
   self.assertEqual([b['ProtectionFiles'] for b in bindings],[2]*9+[0])
-  self.assertEqual([b['Artifact']['RunId'] for b in bindings],[self.run]*10)
+  self.assertEqual([b['Artifact']['RunId'] for b in bindings],[self.origin_run]*10)
   self.assertEqual([b['Artifact'] for b in bindings],[self.pins[x]['sealed'] for x in staged.FRAGMENTS])
   self.assertEqual([b['PublicArtifact'] for b in bindings],[self.pins[x]['public'] for x in staged.FRAGMENTS])
   self.assertEqual(sha(work/'source.json'),receipt['SourceSha256'])
