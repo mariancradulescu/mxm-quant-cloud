@@ -322,8 +322,7 @@ internal static partial class IntegratedEconomicReplay
             Progress("WRITE_CHECKPOINT",totalBooks:books.Length,force:true);
             var root=Path.Combine(directory,"checkpoints",phase);Directory.CreateDirectory(root);
             foreach(var c in books)File.WriteAllText(Path.Combine(root,c.Id+".json"),c.Book.HistoricalEurCheckpoint());
-            foreach(var c in distinctObservers)File.WriteAllBytes(Path.Combine(root,c.Id+"-observer.json"),
-                JsonSerializer.SerializeToUtf8Bytes(c.Observer!.Checkpoint(),NativeHistoricalCheckpointJson.Options));
+            foreach(var c in distinctObservers)c.Observer!.WriteCheckpoint(Path.Combine(root,c.Id+"-observer.json"));
             if(phaseIndex is int index)
             {
                 var names=books.Select(x=>x.Id+".json").Concat(distinctObservers.Select(x=>x.Id+"-observer.json"));
