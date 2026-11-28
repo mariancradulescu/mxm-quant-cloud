@@ -1,0 +1,131 @@
+{
+  "Study": "OWNER_CONTROLLED_ECONOMIC_REGRESSION_1",
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "Originals": {
+    "PAV1": {
+      "Run": 45835675932,
+      "Artifact": 15126531887,
+      "Sha256": "61449060de450d61f01652bae012a66ef6d187fbc078b97046562ff619db06b5",
+      "File": "economic-market-time.json",
+      "SourceSha256": "ff5b79b00f9a42778671c0cba849c689ba52f8ccbd1a6f0e8a84a26c87ab5eaf",
+      "ProtocolSha256": "280dd54c1c441789f56692a782755727707329c13b9574d0a4dffa7f328247e9",
+      "Revision": "6caa595632b5fa7be2196ce17cfb7ea79171f0d9"
+    },
+    "V3": {
+      "Artifact": 15069108792,
+      "Sha256": "a1677b57d565ba4a9eba267c1a57fa31a16858eb2910555fcacc18942a8b7fda",
+      "File": "economic.json",
+      "SourceSha256": "550037213fbe4ab7979dde9c7ecab3de718437f9f1b9ed952b7c8e93c14f7869",
+      "Run": 45714082186
+    },
+    "PRR1": {
+      "Run": 43031103899,
+      "Artifact": 13862270571,
+      "Sha256": "21523f5df891084b3ae2b4254e531e29d2770acd2152fae36460c8447ab68946",
+      "File": "prr1-public.json"
+    },
+    "PRR1Recovery": {
+      "Run": 46167542724,
+      "Artifact": 15272471771,
+      "Sha256": "e5b9041f0f5270622b9545750625251f722d386ad9975fe6c2de6ccae3b48e92",
+      "File": "prr1-lifecycle-result.json"
+    },
+    "BCF1": {
+      "Run": 46167542744,
+      "Artifact": 15271894773,
+      "Sha256": "848363522fd305653e610b7a3af1a1e54f63d86922a9c39d29c806d48e055dc9",
+      "File": "curve-price-result.json"
+    },
+    "Information": {
+      "Run": 46165016715,
+      "Artifact": 15272071191,
+      "Sha256": "a8f49570cd38501a5a1cb9b8412fa9e67878dd863018992494f4b0f17dcbc4e8",
+      "File": "recovered-mechanisms.json"
+    }
+  },
+  "Pairs": [
+    [
+      "STRICT21_RISK_CONTROL",
+      "MT21_RISK_CONTROL",
+      "FX_VALUATION"
+    ],
+    [
+      "MT21_RISK_CONTROL",
+      "MT25_RISK_CONTROL",
+      "UNIVERSE"
+    ],
+    [
+      "MT25_RISK_CONTROL",
+      "MT25_CLOCK",
+      "FILL_HORIZON"
+    ],
+    [
+      "MT25_CLOCK",
+      "MT25_CONSENSUS",
+      "FAST_AGREEMENT"
+    ],
+    [
+      "MT25_CLOCK",
+      "MT25_H1_24",
+      "TRANSITION_LOOKBACK_24"
+    ],
+    [
+      "MT25_CLOCK",
+      "MT25_H1_72",
+      "TRANSITION_LOOKBACK_72"
+    ],
+    [
+      "MT25_CLOCK",
+      "MT25_GAP_RESERVE",
+      "GAP_PROTECTION"
+    ],
+    [
+      "MT25_CLOCK",
+      "MT25_ALLOC_MIN",
+      "ALLOCATION"
+    ],
+    [
+      "MT25_ALLOC_MIN",
+      "MT25_CASH_VOLUME",
+      "VOLUME_BUNDLE"
+    ],
+    [
+      "MT25_CLOCK",
+      "MT25_CAPTURE_M5",
+      "MANAGEMENT_TIMEFRAME_BUNDLE"
+    ]
+  ],
+  "V3Pairs": [
+    [
+      "V2_VOLATILITY_FILL",
+      "V3_RANKED_GEOMETRY",
+      "PREDICTIVE_GRID"
+    ],
+    [
+      "V3_RANKED_GEOMETRY",
+      "V3_RANKED_GEOMETRY_FEEDBACK",
+      "FEEDBACK"
+    ],
+    [
+      "V3_RANKED_GEOMETRY",
+      "V3_RANKED_GEOMETRY_RISK",
+      "FILL_RISK"
+    ]
+  ],
+  "ThresholdsAtr": [
+    0,
+    0.025,
+    0.05,
+    0.1
+  ],
+  "SupportDays": [
+    20,
+    40,
+    60
+  ],
+  "CapitalEur": 300,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "SourceBrokerRequests": 0
+}
