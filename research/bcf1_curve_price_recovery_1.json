@@ -1,0 +1,39 @@
+{
+  "Study": "BCF1_CURVE_PRICE_RECOVERY_1",
+  "OriginRun": 42377775316,
+  "PublicArtifact": 13576272572,
+  "PublicArchiveSha256": "a16d3172b19a3610d89a4c6397396e940c8b1cefa9aa488f0d8027616d576a4c",
+  "PublicJsonSha256": "d7d4ea67fffdee99832067fec568b20176d67b3b46df74011554903d7198c85b",
+  "ProtectedArtifact": 13576153067,
+  "ProtectedArchiveSha256": "4d7e63033125a368bad7b71842530adb127d86c1fe3919fc74d84efff8e2eb1f",
+  "CipherSha256": "e145ae896749f1bc4a73b0514db14ecb30d63e7cfb69610535a22d5ce4685c30",
+  "ProtocolSha256": "18e415a766fd7e2ba0583f914c29b04804b8867065ed429b52568254884064dc",
+  "Symbols": [
+    "EUBobl-F",
+    "EUBund-F"
+  ],
+  "HistoricalStart": 1762128000000,
+  "HistoricalEnd": 1793577600000,
+  "NewSourceEnd": 1793937600000,
+  "SelectionStart": 1777593600000,
+  "EvaluationStart": 1785542400000,
+  "HorizonsHours": [
+    1,
+    3
+  ],
+  "Methods": [
+    "CASH",
+    "OWN_MOMENTUM",
+    "OTHER_MOMENTUM",
+    "RELATIVE_CONVERGENCE",
+    "CAUSAL_RIDGE"
+  ],
+  "MinimumTrainingDays": 20,
+  "RidgePenalty": 0.1,
+  "IndependentConfirmation": false,
+  "HistoricalCostsCertified": false,
+  "PortfolioEvaluated": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
