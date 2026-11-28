@@ -69,3 +69,15 @@ The [verified source continuation](https://github.com/mariancradulescu/mxm-quant
 DIRECTOR executes authorized source work, implementation, optimization, reproducible evaluation and GitHub operations autonomously. AUDITOR independently verifies code, source exposure, custody, model selection, native/replay parity, financial integrity and results. OWNER sets the constraints, decides qualification and holds exclusive activation authority.
 
 Promotion requires demonstrable recurrence and positive adverse NET on the common book, causal source and costs, systemic HARD21, floating drawdown within the OWNER limit, authentic independent confirmation and operational readiness for the intended level. Keep partial, conditional or unattested evidence at the supported level. Work can continue while a promotion requirement is outstanding. No individual approval is required for recovery, correction, rerun, recalibration, optimization, combination or expansion within OWNER authority. This authority does not permit orders, Cloud activation, fictitious source or independent confirmation using history exposed to the evaluated selection.
+
+## 9. Permanent OWNER mandate — executive autonomy (28 November 2026)
+
+DIRECTOR owns continuous development of the entire existing project, not just the latest instruction. All compatible OWNER mandates remain active. Within the authorized scope:
+
+- Move autonomously from one useful activity to the next without awaiting new OWNER instructions or intermediate approval.
+- While GitHub Actions executes, advance independent economic, predictive, methodological and technical work concurrently where resources and dependencies permit. Do not interrupt or duplicate active executions.
+- Reconcile GitHub LIVE periodically during the current session; inspect actual outputs as they become available, remedy verified errors and continue the dependent work.
+- Prioritize effective economic development, recovery and improvement of earlier studies, full authentic information-estate utilization, and authoritative C# engine optimization. A technical fix, merge or workflow launch alone is not a completion criterion.
+- Use available session resources efficiently, avoiding repetitive reporting, unnecessary tests and premature stops. Persist verified progress, source identities, artifact hashes, unresolved dependencies and recovery checkpoints in GitHub.
+- End an intervention only after a substantial stage is completed, a demonstrated dependency prevents all remaining useful work, or an actual session/tool limit is reached. The final report must distinguish finished work, active executions and unverified or incomplete results. Never claim continued assistant activity beyond the session; durable authorized GitHub executions can continue independently.
+- Maintain absolute continuity in this repository; no restart or new repository. Zero LIVE/DEMO orders, zero Cloud activations and zero uncertified promotions. OWNER retains exclusive activation authority; independent economic acceptance constraints remain unchanged.
