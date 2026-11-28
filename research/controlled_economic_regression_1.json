@@ -15,7 +15,8 @@
       "Artifact": 15069108792,
       "Sha256": "a1677b57d565ba4a9eba267c1a57fa31a16858eb2910555fcacc18942a8b7fda",
       "File": "economic.json",
-      "SourceSha256": "550037213fbe4ab7979dde9c7ecab3de718437f9f1b9ed952b7c8e93c14f7869"
+      "SourceSha256": "550037213fbe4ab7979dde9c7ecab3de718437f9f1b9ed952b7c8e93c14f7869",
+      "Run": 45714082186
     },
     "PRR1": {
       "Run": 43031103899,
