@@ -1,0 +1,58 @@
+{
+  "Study": "OWNER_ADAPTIVE_UNIVERSE_PRIORITY_1",
+  "Sources": {
+    "Roster": {
+      "Run": 45396314675,
+      "Id": 14922310335,
+      "Sha256": "d978b97e08d75a9ca92638c570d1ff77f9ceb300733244b0c9da2346a3c6faba",
+      "File": "receipt.json"
+    },
+    "Overlay": {
+      "Run": 46179900817,
+      "Id": 15276929133,
+      "Sha256": "b94ee2640a9d4d49d9c424d2a96647aa20bd8874798a3da9dc4acb393d027295",
+      "File": "reconciled-overlay-manifest.json"
+    },
+    "Monetary": {
+      "Run": 46165016715,
+      "Id": 15271114536,
+      "Sha256": "aaa6707110af95b5cbdbab4a962ce9d98c18fcea106ac5bdb6aa178acd4be3a4",
+      "File": "source-receipt.json"
+    },
+    "Information": {
+      "Run": 46165016715,
+      "Id": 15272071191,
+      "Sha256": "a8f49570cd38501a5a1cb9b8412fa9e67878dd863018992494f4b0f17dcbc4e8",
+      "File": "recovered-mechanisms.json"
+    },
+    "Attribution": {
+      "Run": 46179388214,
+      "Id": 15276244142,
+      "Sha256": "d5b6b2dee976596b3ad0fc5e0c7c8bb0de07f37982834abe8a98ae9c38a5beb9",
+      "File": "attribution.json"
+    },
+    "Benchmark": {
+      "Run": 46179900817,
+      "Id": 15277161660,
+      "Sha256": "50d6388961a49bfd51234261344746eb35bd653f462c847ede46759e2d99a10b",
+      "File": "authentic-benchmark.json"
+    },
+    "S2": {
+      "Run": 46178741976,
+      "Id": 15277393184,
+      "Sha256": "b6f729d034e137bcf8833855f89ea00791ec0540c75ae89c77cc2b55d23a0b3a",
+      "File": "S2-result.json"
+    }
+  },
+  "CapitalEur": 300,
+  "MaxMarginFraction": 0.7,
+  "RankLanes": [
+    "ECONOMIC_EVIDENCE_COMPLETION",
+    "CONTEXT_INFORMATION_COMPLETION",
+    "UNDEREXAMINED_EXPLORATION"
+  ],
+  "NoPermanentExclusions": true,
+  "Orders": 0,
+  "CloudActivated": false,
+  "SourceBrokerRequests": 0
+}
