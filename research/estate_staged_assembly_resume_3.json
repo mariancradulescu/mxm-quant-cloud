@@ -1,0 +1,11 @@
+{
+  "Study": "FULL_ESTATE_STAGED_ASSEMBLY_RESUME_3",
+  "FailedRun": 46153028923,
+  "FailedJob": 141003895797,
+  "OriginalFragmentRun": 46150207165,
+  "OriginalResumeSha256": "b1383653bc174c2131d5d2556a66955d0a5380916e0fe4267a015951bcc0ee73",
+  "EconomicPolicyChanged": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}
