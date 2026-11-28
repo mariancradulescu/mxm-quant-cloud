@@ -35,6 +35,19 @@ internal static partial class IntegratedEconomicReplay
                 new ObserverEpisodeCheckpoint(episode.Key,episode.Book.HistoricalEurCheckpoint())).ToArray(),
             freeSlots.ToArray());
 
+        public void WriteCheckpoint(string path)
+        {
+            string temporary=path+".tmp";
+            using(var file=new FileStream(temporary,FileMode.Create,FileAccess.Write))
+            {
+                NativeHistoricalCheckpointJson.WriteObserver(file,observedThrough,maxConcurrent,maxConcurrentEpisodes,
+                    results,labels,episodes.Select(episode=>episode is null?null:
+                        new ObserverEpisodeCheckpoint(episode.Key,episode.Book.HistoricalEurCheckpoint())),freeSlots);
+                file.Flush(true);
+            }
+            File.Move(temporary,path,true);
+        }
+
         public void Restore(ObserverCheckpoint state,long expectedClock)
         {
             if(state.ObservedThrough!=expectedClock||state.Labels.Any(x=>x.AvailableAt>expectedClock)||
