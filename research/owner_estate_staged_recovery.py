@@ -358,11 +358,13 @@ def information(work):
     subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--estate-recovery',str(root/'reconciled-estate'),str(REPORT/'recovered-mechanisms.json')],check=True)
     write(REPORT/'information-binding.json',dict(SourceSha256=receipt['SourceSha256'],Orders=0,CloudActivated=False))
 
-def evaluate(work,cost):
+def evaluate(work,cost,continuation=None,compact_observer=False):
     root,receipt=restore_source(work);REPORT.mkdir();write(REPORT/'source-receipt.json',receipt)
     registry=original.risk.restore_registry(work,original.check());out=Path('estate-monetary-parts')/f'S{cost}';out.mkdir(parents=True)
     env=dict(os.environ,MXM_ECONOMIC_BOUNDED_NEIGHBORS='1',MXM_ECONOMIC_PAIRED_DISTRIBUTION='1',MXM_ECONOMIC_PROFILE='1',
         MXM_ECONOMIC_COMPACT_REGISTRY='1',MXM_ECONOMIC_COMPACT_PATH='1',MXM_ECONOMIC_STREAM_REGISTRY='1',DOTNET_GCHeapHardLimit='0x280000000')
+    if compact_observer:env['MXM_ECONOMIC_COMPACT_OBSERVER']='1'
+    if continuation is not None:env['MXM_FACTORIAL_RESUME_FROM']=str(continuation(work))
     with (REPORT/f'S{cost}-progress.log').open('w') as log:
         process=subprocess.Popen(['dotnet',REPLAY,'--owner-path-distribution',str(root/'plan.json'),str(root/'source.json'),str(out),
             str(root/'verified-protection'),STRESSES[cost],str(registry)],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -380,7 +382,11 @@ def finalize(work):
     for f in (work/'prepared').iterdir():shutil.copyfile(f,REPORT/f.name)
     receipt=read(REPORT/'source-receipt.json');verify_prepared_receipt(receipt)
     for cost in range(3):
-        spec=latest(f'full-estate-cost-S{cost}-public-attempt');dest=work/f'S{cost}'
+        if cost==2 and os.environ.get('MXM_ESTATE_COMPACT_RESUME')=='1':
+            from .owner_estate_compact_observer_resume import check as compact_check
+            spec=compact_check()['CompletedS2']
+        else:spec=latest(f'full-estate-cost-S{cost}-public-attempt')
+        dest=work/f'S{cost}'
         verified_download(spec['Id'],spec['RunId'],spec['Sha256'],dest)
         result=read(dest/f'S{cost}-result.json');need(result['SourceSha256']==receipt['SourceSha256'] and result['ProtocolSha256']==receipt['ProtocolSha256'],'STAGED_FINAL_SOURCE_PARITY')
         completed=read(dest/'scenario-complete.json');need(completed['Cost']==cost and completed['SourceSha256']==receipt['SourceSha256'],'STAGED_COST_COMPLETION')

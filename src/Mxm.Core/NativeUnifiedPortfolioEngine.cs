@@ -249,9 +249,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
     }
     readonly Dictionary<string,long> lastSignalBar=new(StringComparer.Ordinal);
     readonly Dictionary<string,int> reasons=new(StringComparer.Ordinal);
-    readonly List<LedgerEvent> facts=new();
+    readonly NativeLosslessResearchTrace<LedgerEvent> facts=new();
     readonly List<Ucp1Episode> trips=new();
-    readonly List<Ucp1CurvePoint> curve=new();
+    readonly NativeLosslessResearchTrace<Ucp1CurvePoint> curve=new();
     readonly bool researchFork;
     readonly NativePortfolioFunding? fundingReserves;
     readonly NativeEurDevelopmentProfile? eurDevelopmentProfile;
@@ -358,6 +358,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
     public static NativeUnifiedPortfolioEngine Restore(string checkpoint)
         =>new(JsonSerializer.Deserialize<Ucp1Checkpoint>(checkpoint)
              ??throw new ArgumentException("UCP1_MISSING_CHECKPOINT"));
+    internal void EnableCompactObserverTrace()
+    {
+        if(!OwnerEur||FundingScenarioId is null||PolicyName!=EurGeneralProbe||researchFork)
+            throw new InvalidOperationException("COMPACT_OBSERVER_TRACE_REPLAY_ONLY");
+        facts.EnableCompaction();curve.EnableCompaction();
+    }
     public LedgerEvent[] OriginalModelEvents=>facts.ToArray();
     public LedgerSummary ModelSummary=>model.Ledger.Summary();
     public string? FundingScenarioId=>fundingReserves?.ScenarioId;

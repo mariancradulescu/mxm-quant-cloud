@@ -1,0 +1,33 @@
+{
+  "Study": "FULL_ESTATE_COMPACT_OBSERVER_RESUME_5",
+  "PreviousRun": 46178741976,
+  "PreviousRevision": "1a836b051656ace38adb6bd78e81eda7fa9151bf",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "Failures": [
+    {
+      "Cost": 0,
+      "Id": 15277866680,
+      "Sha256": "3da1930f54b15013e38775a22d35a14a061bb97f998da9acf03e52747937d7ca",
+      "PhaseThrough": 1794182400000
+    },
+    {
+      "Cost": 1,
+      "Id": 15277953216,
+      "Sha256": "cffb9a328db9e5f4fb7f6aa7295665b28b661c33e6bf4ae59cc6447b289d10e5",
+      "PhaseThrough": 1794787200000
+    }
+  ],
+  "CompletedS2": {
+    "Id": 15277393184,
+    "RunId": 46178741976,
+    "Sha256": "b6f729d034e137bcf8833855f89ea00791ec0540c75ae89c77cc2b55d23a0b3a",
+    "SealedId": 15278320012,
+    "SealedSha256": "8b6254b813cce0aff425d02e283b68bc1c2f0ddf956ae0d785ec43f4171023a0"
+  },
+  "RecomputeCompletedScenarios": false,
+  "EconomicPolicyChanged": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "SourceBrokerRequests": 0
+}
