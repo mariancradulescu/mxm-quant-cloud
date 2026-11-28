@@ -217,6 +217,19 @@ Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fra
     NativeHistoricalCheckpointJson.WriteObserver(streamed,10L,1,2,counts,labels,episodes,slots);
     Check(streamed.ToArray().SequenceEqual(expected),"streamed observer preserves exact legacy checkpoint bytes including null slots and fragmented ledger strings");
 }
+{
+    var raw=new NativeLosslessResearchTrace<Ucp1CurvePoint>();
+    var samples=Enumerable.Range(0,1031).Select(i=>new Ucp1CurvePoint(i,300.000m,i%7==0?null:300m-i*.000000000001m,
+        i%3==0?null:2.010m,1,0,0){PlannedAggregateRiskEur=.0500m,
+        FundingCapital=new NativeFundingCapital(0m,1,0,null,null,2m,0m,null,null,.0123456789m)
+        {ScenarioId=new string('a',64),ConditionalEquityEur=299.00000000000000001m}}).ToArray();
+    raw.AddRange(samples.Take(513));raw.EnableCompaction();raw.AddRange(samples.Skip(513));
+    var expected=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(samples);
+    Check(raw.Count==samples.Length&&raw.CompressedBytes>0&&
+        System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(raw.ToArray()).SequenceEqual(expected),
+        "lossless observer trace compaction preserves exact decimal and null values in chronological order");
+    Check(raw.CompressedBytes<expected.Length,"observer trace chunks reduce repeated serialized history");
+}
 const long bdpSyntheticStart=1762128000000L;
 var bdpSyntheticBars=new List<ProgramBar>();
 void AddProgramWindow(long start,int count)
