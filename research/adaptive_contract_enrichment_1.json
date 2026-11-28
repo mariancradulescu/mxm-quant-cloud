@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_ADAPTIVE_CONTRACT_ENRICHMENT_1",
+  "Parent": {
+    "Run": 46190094557,
+    "Id": 15280783241,
+    "Sha256": "e232a1278307dd55acaa79a023463888b7f9f69bd4624a8aa4e0ddac6f2f55af",
+    "File": "ranked-inventory.json"
+  },
+  "Matrix": {
+    "Run": 45552716026,
+    "Id": 14994706621,
+    "Sha256": "09e776d6bcba801f98c0bd876c05bf468e07a3accc8b833dea90172509d127d3",
+    "File": "integrated-coverage-matrix.json",
+    "FileSha256": "6ffbe6d6bda9c57fde3ce92f3d851edc14e3930c79552bf31093ad27fd2b0d1c"
+  },
+  "CapitalEur": 300,
+  "MaxMarginFraction": 0.7,
+  "OperationalBatchSize": 30,
+  "NoPermanentExclusions": true,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
