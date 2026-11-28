@@ -114,4 +114,24 @@ class ManagementFactorialDriver(unittest.TestCase):
     self.assertEqual(hashlib.sha256((continuous/name).read_bytes()).hexdigest(),
                      hashlib.sha256((resumed/name).read_bytes()).hexdigest(),name)
    print('FACTORIAL_NATIVE_RESUME_PARITY',saved['Clocks'],saved['BookAdvances'],saved['CalibrationFits'],flush=True)
+   # Migrate the actual legacy observer files at a completed phase. Resume
+   # with lossless in-memory trace compaction and compare all economic bytes.
+   from .owner_estate_compact_observer_resume import migrate_observer
+   import shutil
+   original_phase=checkpoint.parent
+   migrated=root/'migrated';shutil.copytree(original_phase,migrated)
+   migration=json.loads((migrated/'resume.json').read_bytes())
+   for name in migration['Files']:
+    if name.endswith('-observer.json'):
+     old=migrated/(name+'.old');(migrated/name).rename(old)
+     measure=migrate_observer(old,migrated/name)
+     self.assertGreater(measure['OriginalBytes'],0);old.unlink()
+     migration['Files'][name]=hashlib.sha256((migrated/name).read_bytes()).hexdigest()
+   (migrated/'resume.json').write_text(exact_json(migration))
+   compact=root/'compact'
+   run(compact,MXM_FACTORIAL_RESUME_FROM=str(migrated/'resume.json'),MXM_ECONOMIC_COMPACT_OBSERVER='1')
+   for name in ('result.json','holding-valuation-gaps.json'):
+    self.assertEqual((continuous/name).read_bytes(),(compact/name).read_bytes(),name)
+   print('COMPACT_OBSERVER_MIGRATION_NATIVE_PARITY',flush=True)
+
 if __name__=='__main__':unittest.main()
