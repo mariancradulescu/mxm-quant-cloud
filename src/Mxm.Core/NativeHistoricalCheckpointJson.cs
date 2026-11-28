@@ -11,6 +11,30 @@ internal static class NativeHistoricalCheckpointJson
     internal const int ChunkCharacters = 8 * 1024 * 1024;
     internal static readonly JsonSerializerOptions Options = new() { Converters = { new CheckpointStringConverter() } };
 
+    // Keep the historical observer wire schema and ordering, but never build
+    // an array containing all serialized active episode books in memory.
+    internal static void WriteObserver<TLabel,TEpisode>(System.IO.Stream stream,long observedThrough,
+        int maxConcurrent,int maxConcurrentEpisodes,System.Collections.Generic.Dictionary<string,int> counts,
+        System.Collections.Generic.IEnumerable<TLabel> labels,
+        System.Collections.Generic.IEnumerable<TEpisode> episodes,
+        System.Collections.Generic.IEnumerable<int> freeSlots)
+    {
+        using var writer=new Utf8JsonWriter(stream);
+        writer.WriteStartObject();
+        writer.WriteNumber("ObservedThrough",observedThrough);
+        writer.WriteNumber("MaxConcurrent",maxConcurrent);
+        writer.WriteNumber("MaxConcurrentEpisodes",maxConcurrentEpisodes);
+        writer.WritePropertyName("Counts");JsonSerializer.Serialize(writer,counts,Options);
+        writer.WritePropertyName("Labels");writer.WriteStartArray();
+        foreach(var label in labels){JsonSerializer.Serialize(writer,label,Options);writer.Flush();}
+        writer.WriteEndArray();
+        writer.WritePropertyName("Episodes");writer.WriteStartArray();
+        foreach(var episode in episodes){JsonSerializer.Serialize(writer,episode,Options);writer.Flush();}
+        writer.WriteEndArray();
+        writer.WritePropertyName("FreeSlots");JsonSerializer.Serialize(writer,freeSlots,Options);
+        writer.WriteEndObject();writer.Flush();
+    }
+
     sealed class CheckpointStringConverter : JsonConverter<string>
     {
         public override string Read(ref Utf8JsonReader reader,Type type,JsonSerializerOptions options)
