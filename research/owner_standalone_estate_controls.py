@@ -16,7 +16,7 @@ OUT=Path('standalone-estate-public')
 def variants():
     original=read(Path('research/pav1_market_time_fx_1.json'))
     profiles={x['Id']:x['Profile'] for x in original['Variants']}
-    safety=dict(UseMarketTimeFxValuation=True,ReserveObservedBarGaps=True,ReserveMarginForStopRisk=True,
+    safety=dict(UseStandaloneEconomicProtection=True,UseMarketTimeFxValuation=True,ReserveObservedBarGaps=True,ReserveMarginForStopRisk=True,
         UseWitnessedPortfolioDrawdownGuard=True,ReservePreventiveDrawdownHeadroom=True,PersistWitnessedPortfolioCloseUntilExecutable=True)
     rows=[]
     def add(name,count,profile,**changes):
