@@ -1,0 +1,30 @@
+{
+  "Study": "PAV1_EXACT_ENGINE_REGRESSION_1",
+  "OriginalRun": 45835675932,
+  "OriginalArtifact": 15126531887,
+  "OriginalArchiveSha256": "61449060de450d61f01652bae012a66ef6d187fbc078b97046562ff619db06b5",
+  "SourceSha256": "ff5b79b00f9a42778671c0cba849c689ba52f8ccbd1a6f0e8a84a26c87ab5eaf",
+  "ProtocolSha256": "280dd54c1c441789f56692a782755727707329c13b9574d0a4dffa7f328247e9",
+  "OriginalRevision": "6caa595632b5fa7be2196ce17cfb7ea79171f0d9",
+  "OriginalCheckpointName": "pav1-market-time-exact-source-checkpoint",
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "OriginalBooks": 45,
+  "CurrentBooks": 45,
+  "CapitalEur": 300,
+  "SameProfileSourceAndCalendar": true,
+  "AllTrialsDisclosed": true,
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "SourceBrokerRequests": 0,
+  "Checkpoint": {
+    "Id": 15125624461,
+    "Run": 45837796648,
+    "Sha256": "455d204b97c1df36908d55e905aaa893b66d0e12dadbdfb2114201334bed4b9b"
+  }
+}
