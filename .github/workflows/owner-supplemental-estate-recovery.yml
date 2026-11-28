@@ -4,7 +4,7 @@ on:
     paths: ['research/supplemental_estate_prr1_eca1_qpi1_1.json','research/owner_supplemental_estate_recovery.py','src/Mxm.Replay/Program.cs','.github/workflows/owner-supplemental-estate-recovery.yml']
   push:
     branches: [main]
-    paths: ['research/supplemental_estate_prr1_eca1_qpi1_1.json']
+    paths: ['research/supplemental_estate_prr1_eca1_qpi1_1.json','.github/workflows/owner-supplemental-estate-recovery.yml']
 permissions:
   contents: read
   actions: read
@@ -27,6 +27,7 @@ jobs:
       - run: dotnet build src/Mxm.Replay -c Release
       - run: dotnet run --project tests/Mxm.Checks -c Release
   recover:
+    environment: mxm-r3-custody-v1
     needs: technical
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu'
     runs-on: ubuntu-24.04
