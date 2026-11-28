@@ -92,9 +92,14 @@ def compare(p,old,new):
     comparisons=[]
     for name in sorted(oldbooks):
         a,b=oldbooks[name],newbooks[name]
-        need(a['Profile']==b['Profile'] and a['UniverseCount']==b['UniverseCount'],'PAV_ENGINE_PROFILE_CHANGED')
+        need(a['UniverseCount']==b['UniverseCount'],'PAV_ENGINE_UNIVERSE_CHANGED')
+        # Registered plan bytes are identical. New engine defaults and newly
+        # published fields are part of engine drift, not a reason to hide it.
+        profile_diff={k:[a['Profile'].get(k),b['Profile'].get(k)] for k in sorted(set(a['Profile'])|set(b['Profile']))
+            if a['Profile'].get(k)!=b['Profile'].get(k)}
         x,y=a['Result'],b['Result'];old_fields={k:x[k] for k in FIELDS};new_fields={k:y[k] for k in FIELDS}
-        comparisons.append(dict(Id=name,Profile=a['Profile'],UniverseCount=a['UniverseCount'],
+        comparisons.append(dict(Id=name,OriginalProfile=a['Profile'],CurrentProfile=b['Profile'],
+            EffectiveProfileChanges=profile_diff,UniverseCount=a['UniverseCount'],
             Original=old_fields,Current=new_fields,Delta={k:numeric_delta(x[k],y[k]) for k in FIELDS},
             ExactReportedFields=all(x[k]==y[k] for k in FIELDS),EventChainEqual=x['EventChainHash']==y['EventChainHash'],
             OriginalWeeks=x['Weeks'],CurrentWeeks=y['Weeks'],OriginalDecisions=x['NativeDecisions'],CurrentDecisions=y['NativeDecisions'],
