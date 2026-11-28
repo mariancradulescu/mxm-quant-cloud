@@ -8,6 +8,8 @@ if(args is ["--distribution",var distributionSource,var distributionOutput]){Env
 if(args is ["--distribution-causal",var causalSource,var causalOutput]){Environment.Exit(DistributionAnnual.Run(causalSource,causalOutput,true));return;}
 if(args is ["--breadth-ridge-monetary-signals",var rmSource,var rmResult,var rmOffers]){Environment.Exit(BreadthRidgeAnnual.Run(rmSource,rmResult,rmOffers));return;}
 if(args is ["--breadth57-ridge",var ridgeSource,var ridgeOutput]){Environment.Exit(BreadthRidgeAnnual.Run(ridgeSource,ridgeOutput));return;}
+if(args is ["--bcf1-curve-self-test"]){Environment.Exit(BondCurveRecovery.SelfTest());return;}
+if(args is ["--bcf1-curve-price",var bondSource,var bondOutput]){Environment.Exit(BondCurveRecovery.Run(bondSource,bondOutput));return;}
 if(args is ["--estate-recovery",var estateSource,var estateOutput]){Environment.Exit(RecoveredTransitionEstate.Run(estateSource,estateOutput));return;}
 if(args.Length!=2)throw new ArgumentException("ANNUAL_PATH_ARGUMENTS");
 var bytes=File.ReadAllBytes(args[0]);
