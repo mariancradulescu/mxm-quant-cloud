@@ -1,7 +1,7 @@
 """Controlled historical-engine comparison on byte-identical original PAV1 input.
 
 The original 45 outcomes remain immutable. Reuse a verified exact source cache
-if available; otherwise reconstruct once from the original read-only artifacts.
+from the already verified original source recovery. Never reconstruct it again.
 Each scenario is independently checkpointed and compared with its own archived
 same-profile result. This is exposed development, never a qualification study.
 """
@@ -28,6 +28,7 @@ def check():
         p['CapitalEur']==300 and p['SameProfileSourceAndCalendar'] and p['AllTrialsDisclosed'] and
         not p['IndependentConfirmation'] and p['SourceBrokerRequests']==p['Orders']==0 and not p['CloudActivated'],
         'PAV_ENGINE_REGISTRATION')
+    need(p['Checkpoint']['Id']==15125624461 and p['Checkpoint']['Run']==45837796648 and len(p['Checkpoint']['Sha256'])==64,'PAV_ENGINE_CHECKPOINT_PIN')
     return p
 def api(path):
     return json.loads(subprocess.check_output(['gh','api',path]))
@@ -50,36 +51,6 @@ def restore(p,spec,root):
     need(manifest['Study']=='PAV1_MARKET_TIME_FX_1' and manifest['Orders']==0 and not manifest['CloudActivated'],
         'PAV_ENGINE_SOURCE_MANIFEST')
     check_source(root,p);shutil.rmtree(folder)
-def locate(p,work):
-    # Only accept complete successful main runs of the original exact-source
-    # recovery workflow. No PR artifacts and no unverified alternate source.
-    repo=os.environ['GITHUB_REPOSITORY']
-    pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',
-        f'repos/{repo}/actions/artifacts?name={p["OriginalCheckpointName"]}&per_page=100']))
-    candidates=[]
-    for page in pages:
-        for a in page['artifacts']:
-            if a['expired'] or a['name']!=p['OriginalCheckpointName']:continue
-            run=api(f'repos/{repo}/actions/runs/{a["workflow_run"]["id"]}')
-            if run['status']=='completed' and run['conclusion']=='success' and run['head_branch']=='main' and \
-                run['path']=='.github/workflows/owner-pav1-final-recovery.yml':
-                candidates.append(dict(Id=a['id'],Run=run['id'],Sha256=a['digest'].removeprefix('sha256:')))
-    PUBLIC.mkdir(exist_ok=True)
-    if candidates:
-        spec=max(candidates,key=lambda x:x['Id'])
-        # Fail closed rather than silently replace a corrupt complete cache.
-        restore(p,spec,work)
-        write(PUBLIC/'source-binding.json',dict(Artifact=spec,SourceSha256=p['SourceSha256'],
-            ProtocolSha256=p['ProtocolSha256'],ReusedExisting=True))
-    with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:out.write('reuse='+('true' if candidates else 'false')+'\n')
-def bind_new(p,work):
-    check_source(work,p)
-    receipt=read(Path('market-checkpoint/checkpoint-receipt.json'))
-    need(receipt['Complete'] and receipt['SourceSha256']==p['SourceSha256'] and
-        receipt['RunId']==os.environ['GITHUB_RUN_ID'],'PAV_ENGINE_NEW_CHECKPOINT')
-    PUBLIC.mkdir(exist_ok=True)
-    write(PUBLIC/'source-binding.json',dict(Artifact=None,SourceSha256=p['SourceSha256'],
-        ProtocolSha256=p['ProtocolSha256'],ReusedExisting=False,CheckpointRun=int(os.environ['GITHUB_RUN_ID'])))
 def numeric_delta(a,b):
     if type(a) is bool or type(b) is bool:return None
     return b-a if isinstance(a,(int,Decimal)) and isinstance(b,(int,Decimal)) else None
@@ -107,15 +78,7 @@ def compare(p,old,new):
     return comparisons
 def execute(p,work,cost):
     work.mkdir(mode=0o700,parents=True)
-    repo=os.environ['GITHUB_REPOSITORY'];rid=int(os.environ['GITHUB_RUN_ID'])
-    binding=read(Path('regression-source-binding/source-binding.json'))
-    need(binding['SourceSha256']==p['SourceSha256'] and binding['ProtocolSha256']==p['ProtocolSha256'],'PAV_ENGINE_BINDING')
-    spec=binding['Artifact']
-    if spec is None:
-        a=[a for a in api(f'repos/{repo}/actions/runs/{rid}/artifacts?per_page=100')['artifacts']
-            if a['name']=='pav1-engine-regression-exact-source' and not a['expired']]
-        need(len(a)==1 and binding['CheckpointRun']==rid,'PAV_ENGINE_NEW_ARTIFACT')
-        spec=dict(Id=a[0]['id'],Run=rid,Sha256=a[0]['digest'].removeprefix('sha256:'))
+    spec=p['Checkpoint']
     root=work/'exact';restore(p,spec,root)
     original=download_original(p,work/'original')
     out=work/'current';out.mkdir()
@@ -136,8 +99,6 @@ def execute(p,work,cost):
         OriginalResultsModified=False,Orders=0,CloudActivated=False,IndependentConfirmation=False,EconomicPromotion=False))
     shutil.copyfile(out/'result.json',PUBLIC/f'S{cost}-current-result.json')
 def main():
-    a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','locate','bind','evaluate']);a.add_argument('--work',type=Path);a.add_argument('--cost',type=int,choices=range(3));args=a.parse_args();p=check()
-    if args.stage=='locate':locate(p,args.work)
-    elif args.stage=='bind':bind_new(p,args.work)
-    elif args.stage=='evaluate':execute(p,args.work,args.cost)
+    a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','evaluate']);a.add_argument('--work',type=Path);a.add_argument('--cost',type=int,choices=range(3));args=a.parse_args();p=check()
+    if args.stage=='evaluate':execute(p,args.work,args.cost)
 if __name__=='__main__':main()
