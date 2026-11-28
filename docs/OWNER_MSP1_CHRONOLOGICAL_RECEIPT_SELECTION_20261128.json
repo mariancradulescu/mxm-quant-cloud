@@ -1,0 +1,119 @@
+{
+  "Study": "MSP1_CHRONOLOGICAL_RECEIPT_SELECTION_1",
+  "SourceRun": 41790872494,
+  "OriginalArtifact": 13303256995,
+  "OriginalZipSha256": "0020db24818c91a669e316b8c4d428d102d9411824845ca79e7be80b1772b8d2",
+  "OriginalJsonSha256": "7eecc3f8c8fce1fc1d55cf238faebe93dd538686af76a36c086ee8d39edf8d7f",
+  "RegisteredRevision": "50c7bf47e5341ba7c41c8f30fde1cc54bfea5f2c",
+  "FullDeterministicOutputSha256": "0c7e0f17ecf516c801adbd149cf091536d933e80cb658cea2815142e0db920e2",
+  "Groups": 288,
+  "Scenarios": 3,
+  "Symbols": 12,
+  "Selectors": [
+    {
+      "Selector": "PRIMARY_ROBUST",
+      "Active": 0,
+      "Wait": 12
+    },
+    {
+      "Selector": "ALL_VARIANTS_ROBUST",
+      "Active": 0,
+      "Wait": 12
+    },
+    {
+      "Selector": "CENTRAL_ONLY_DIAGNOSTIC",
+      "Active": 4,
+      "Wait": 8,
+      "LaterCounts": {
+        "CENTRAL": {
+          "Positive": 0,
+          "Negative": 0,
+          "Incomplete": 2,
+          "ZeroOrCash": 2
+        },
+        "ADVERSE": {
+          "Positive": 0,
+          "Negative": 0,
+          "Incomplete": 2,
+          "ZeroOrCash": 2
+        },
+        "STRESS": {
+          "Positive": 0,
+          "Negative": 0,
+          "Incomplete": 1,
+          "ZeroOrCash": 3
+        }
+      },
+      "Selected": [
+        {
+          "Symbol": "EURUSD",
+          "Id": "EURUSD_60_4",
+          "Variant": "REMOVE_PERSISTENT",
+          "SelectionConditionalNetBps": [
+            "52.901173758303514",
+            "-19.553285549314985",
+            "6.890707899372245"
+          ],
+          "LaterConditionalNetBps": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "Symbol": "JPN225",
+          "Id": "JPN225_15_4",
+          "Variant": "REMOVE_PERSISTENT",
+          "SelectionConditionalNetBps": [
+            "87.19150667185782",
+            "-11.353600996920651",
+            "0"
+          ],
+          "LaterConditionalNetBps": [
+            null,
+            null,
+            "0"
+          ]
+        },
+        {
+          "Symbol": "USDCAD",
+          "Id": "USDCAD_15_4",
+          "Variant": "REMOVE_PERSISTENT",
+          "SelectionConditionalNetBps": [
+            "23.170384294203426",
+            "0",
+            "0"
+          ],
+          "LaterConditionalNetBps": [
+            "0",
+            "0",
+            "0"
+          ]
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Id": "XAUUSD_60_4",
+          "Variant": "REMOVE_PERSISTENT",
+          "SelectionConditionalNetBps": [
+            "202.46969541401066",
+            null,
+            "0"
+          ],
+          "LaterConditionalNetBps": [
+            null,
+            null,
+            null
+          ]
+        }
+      ]
+    }
+  ],
+  "Conclusion": "No complete active candidate positive across all costs on the original selection phase, even with ablations. Central-only diagnostic selects four transitory/skeptic variants but has no complete positive subsequent result. Future native redevelopment must improve causal forecast discrimination or calibrated lifecycle; do not simply promote removal of persistent component. This is an unfunded quote-return diagnostic, no new price forecasts or independent confirmation.",
+  "FundedNetEur": null,
+  "CommonBookEvaluations": 0,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "SourceBrokerRequests": 0,
+  "OriginalResultsChanged": false
+}

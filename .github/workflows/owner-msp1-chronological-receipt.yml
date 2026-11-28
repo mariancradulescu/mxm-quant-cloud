@@ -1,0 +1,45 @@
+name: OWNER MSP1 original-receipt chronological diagnostic
+on:
+  pull_request:
+    paths: ['research/owner_msp1_chronological_receipt_selection.py','docs/OWNER_MSP1_CHRONOLOGICAL_RECEIPT_SELECTION_20261128.json','.github/workflows/owner-msp1-chronological-receipt.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/41790872494/artifacts?per_page=100" > "$RUNNER_TEMP/inventory.json"
+          python -c 'import json,sys; r=[a for a in json.load(open(sys.argv[1]))["artifacts"] if a["id"]==13303256995]; assert len(r)==1 and r[0]["workflow_run"]["id"]==41790872494 and not r[0]["expired"] and r[0]["digest"]=="sha256:0020db24818c91a669e316b8c4d428d102d9411824845ca79e7be80b1772b8d2"' "$RUNNER_TEMP/inventory.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/13303256995/zip" > "$RUNNER_TEMP/msp1.zip"
+          python -m research.owner_msp1_chronological_receipt_selection "$RUNNER_TEMP/msp1.zip" "$RUNNER_TEMP/result.json"
+          python -c 'import json,hashlib,sys; p=json.load(open("docs/OWNER_MSP1_CHRONOLOGICAL_RECEIPT_SELECTION_20261128.json")); assert hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()==p["FullDeterministicOutputSha256"]' "$RUNNER_TEMP/result.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: |
+          python - "$RUNNER_TEMP/msp1.zip" <<'PY'
+          from research.owner_msp1_chronological_receipt_selection import verified_receipt,evaluate
+          import sys
+          data=verified_receipt(sys.argv[1]); baseline=evaluate(data)
+          for row in data['Groups']:
+              for case in row['ExposedAudit']:
+                  if case['ConditionalNetBpsSum'] is not None: case['ConditionalNetBpsSum']=1000000
+          changed=evaluate(data)
+          for a,b in zip(baseline['Results'],changed['Results']):
+              def selection(r):return [(x['Symbol'],x['Decision'],x.get('Variant'),x.get('SelectionScore')) for x in r['Decisions']]
+              assert selection(a)==selection(b)
+          print('MSP1_DIAGNOSTIC_CAUSAL_PHASE_SELECTION_AND_ORIGINAL_RECEIPT_PASS')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: msp1-chronological-receipt-diagnostic
+          path: ${{ runner.temp }}/result.json
+          retention-days: 90
+          if-no-files-found: error
