@@ -44,7 +44,8 @@ def evaluate(work,cost):
     need(controls['Rows']==42 and controls['SourceSha256']==p['SourceSha256'] and controls['Orders']==0,'FOCUSED_PAV1_CONTROL_RECEIPT')
     prior={x['Id']:x for x in controls['Books'] if x['Stress']==p['Stresses'][cost]}
     OUT.mkdir();write(OUT/'registered-plan.json',plan)
-    out=work/'result';out.mkdir();env=dict(os.environ,MXM_ECONOMIC_COMPACT_REGISTRY='1',MXM_ECONOMIC_STREAM_REGISTRY='1',
+    out=work/'result';out.mkdir();env=dict(os.environ,MXM_ECONOMIC_BOUNDED_NEIGHBORS='1',MXM_ECONOMIC_PAIRED_DISTRIBUTION='1',
+        MXM_ECONOMIC_COMPACT_REGISTRY='1',MXM_ECONOMIC_COMPACT_PATH='1',MXM_ECONOMIC_STREAM_REGISTRY='1',
         DOTNET_GCHeapHardLimit='0x280000000')
     with (OUT/'progress.log').open('w') as log:
         proc=subprocess.Popen(['dotnet',REPLAY,'--owner-standalone-estate-controls',str(path),str(root/'source.json'),str(out),
