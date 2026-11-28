@@ -120,7 +120,8 @@ class ManagementFactorialDriver(unittest.TestCase):
    import shutil
    original_phase=checkpoint.parent
    migrated=root/'migrated';shutil.copytree(original_phase,migrated)
-   migration=json.loads((migrated/'resume.json').read_bytes())
+   from .merge_eur_scenarios import read
+   migration=read(migrated/'resume.json')
    for name in migration['Files']:
     if name.endswith('-observer.json'):
      old=migrated/(name+'.old');(migrated/name).rename(old)
