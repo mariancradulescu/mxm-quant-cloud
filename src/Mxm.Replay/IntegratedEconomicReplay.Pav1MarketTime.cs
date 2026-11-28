@@ -51,17 +51,18 @@ internal static partial class IntegratedEconomicReplay
         using(var stream=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(stream,Json)!;
         int fullCount=input.Markets.Length,originalCount=p.OriginalInstruments.Length;
         bool focusedEstateStudy=standaloneEstateStudy&&p.Study=="MONETARY_STANDALONE_PAV1_FACTORIAL_1";
+        bool normalizedEstateStudy=standaloneEstateStudy&&p.Study=="MONETARY_PAV1_NORMALIZED_TRANSITION_1";
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         bool Grid(long[]? rows)=>rows is null||rows.SequenceEqual(rows.OrderBy(x=>x).Distinct())&&
             rows.All(t=>t>=input.Start&&t<input.End+7*HistoricalDay&&t%EurStep==EurOffset);
-        if(p.Study!=(focusedEstateStudy?"MONETARY_STANDALONE_PAV1_FACTORIAL_1":standaloneEstateStudy?"MONETARY_STANDALONE_ESTATE_CONTROLS_1":monetaryReduceStudy?"MONETARY_REDUCE_COMMON_BOOK_1":"PAV1_MARKET_TIME_FX_1")||
+        if(p.Study!=(normalizedEstateStudy?"MONETARY_PAV1_NORMALIZED_TRANSITION_1":focusedEstateStudy?"MONETARY_STANDALONE_PAV1_FACTORIAL_1":standaloneEstateStudy?"MONETARY_STANDALONE_ESTATE_CONTROLS_1":monetaryReduceStudy?"MONETARY_REDUCE_COMMON_BOOK_1":"PAV1_MARKET_TIME_FX_1")||
             p.Exposure!="PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT"||
             p.SourceProtocolSha256!=input.ProtocolSha256||p.EvidenceManifestSha256!=input.EvidenceManifestSha256||
             p.Start!=input.Start||p.End!=input.End||!(p.Start<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End)||
             (standaloneEstateStudy?(fullCount!=61||originalCount!=25||valuationRegistryPath is null):(fullCount!=25||originalCount!=21))||p.OriginalInstruments.Distinct().Count()!=originalCount||
             p.OriginalInstruments.Any(n=>!input.Markets.Any(m=>m.Market.Name==n))||!input.ExtendedEconomicContext||
             !p.Stresses.SequenceEqual(new[]{0m,.5m,1m})||!p.Stresses.Contains(stress)||
-            p.Variants.Length!=(focusedEstateStudy?8:standaloneEstateStudy?13:monetaryReduceStudy?14:13)||
+            p.Variants.Length!=(normalizedEstateStudy?6:focusedEstateStudy?8:standaloneEstateStudy?13:monetaryReduceStudy?14:13)||
             p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
             input.Markets.Any(m=>!Grid(m.ScheduledClocks)||!Grid(m.AmbiguousCalendarClocks))||
             p.Variants.Any(v=>(v.UniverseCount!=originalCount&&v.UniverseCount!=fullCount)||
@@ -79,13 +80,14 @@ internal static partial class IntegratedEconomicReplay
                 !g.Any(v=>v.Profile.EconomicManagement=="TRANSITION_VALUE"))))
             throw new ArgumentException("MONETARY_REDUCE_PAIRED_FAMILY_BINDING");
         if(standaloneEstateStudy&&
-            (p.Variants.Count(v=>v.UniverseCount==originalCount)!=(focusedEstateStudy?4:2)||
+            (p.Variants.Count(v=>v.UniverseCount==originalCount)!=(normalizedEstateStudy?3:focusedEstateStudy?4:2)||
              p.Variants.Any(v=>!v.Profile.UseStandaloneEconomicProtection||!v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps||
                 !v.Profile.ReserveMarginForStopRisk||!v.Profile.UseWitnessedPortfolioDrawdownGuard||
                 !v.Profile.ReservePreventiveDrawdownHeadroom||!v.Profile.PersistWitnessedPortfolioCloseUntilExecutable||
                 v.Profile.CompeteEconomicFamilies)||
-             p.Variants.Select(v=>v.Profile.EconomicMechanism).Distinct().Count()!=(focusedEstateStudy?1:7)||
-             focusedEstateStudy&&p.Variants.Any(v=>v.Profile.EconomicMechanism!=NativeEconomicMechanisms.Transition)))
+             p.Variants.Select(v=>v.Profile.EconomicMechanism).Distinct().Count()!=((focusedEstateStudy||normalizedEstateStudy)?1:7)||
+             (focusedEstateStudy||normalizedEstateStudy)&&p.Variants.Any(v=>v.Profile.EconomicMechanism!=NativeEconomicMechanisms.Transition)||
+             normalizedEstateStudy&&p.Variants.Any(v=>!v.Profile.UseRangeNormalizedPav1)))
             throw new InvalidDataException("STANDALONE_ESTATE_PROTECTION_OR_FAMILY_BINDING");
         string planHash=GeneralSha(planBytes),sourceHash=FactorialFileSha(sourcePath);
         Directory.CreateDirectory(directory);
@@ -148,7 +150,7 @@ internal static partial class IntegratedEconomicReplay
         Checkpoint("SELECTION_BEFORE_LATER");
         Observe(p.EvaluationFrom,p.End);
         Checkpoint("TERMINAL");
-        if(focusedEstateStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
+        if(focusedEstateStudy||normalizedEstateStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
             JsonSerializer.SerializeToUtf8Bytes(conditionalSource.HoldingValuationGapReport(),Json));
         var output=new {p.Study,p.Exposure,Stress=stress,ProtocolSha256=planHash,SourceSha256=sourceHash,input.EvidenceManifestSha256,
             p.Start,p.SelectionFrom,p.EvaluationFrom,p.End,Selection=selection,

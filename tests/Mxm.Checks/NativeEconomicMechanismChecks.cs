@@ -322,6 +322,18 @@ internal static class NativeEconomicMechanismChecks
             {EurCredit=extended.Quote.EurCredit/10m,EurDebit=extended.Quote.EurDebit/10m},
             ClosedBars=extended.ClosedBars! with {Windows=extended.ClosedBars.Windows.Select(Scaled).ToArray()},
             EconomicTransitionWindows=extended.EconomicTransitionWindows!.Select(Scaled).ToArray()};
+        var normalized=NativeEconomicMechanisms.TransitionPayoff(extended,at,1,1m,.01m,"H1",24,true);
+        var normalizedScaled=NativeEconomicMechanisms.TransitionPayoff(scaledBoundary,at,1,1m,.01m,"H1",24,true);
+        check(normalized is {ReconciledEpisodes:>=2,ObservationDays:>=1,NetMeanEur:>0m}&&normalizedScaled is not null&&
+            Math.Abs(normalized.NetMeanEur-normalizedScaled.NetMeanEur)<.000000001m&&
+            normalized.ObservedPositiveNetFraction==normalizedScaled.ObservedPositiveNetFraction,
+            "Range-normalized transitions retain causal support and denomination-invariant EUR payoff");
+        check(NativeEconomicMechanisms.TransitionPayoff(extended,at,1,1m,1000m,"H1",24,true) is {NetLowerEur:<0m,ObservedPositiveNetFraction:0m},
+            "A positive price forecast cannot justify arbitrary execution costs");
+        var futureNormalized=extended with {EconomicTransitionWindows=extended.EconomicTransitionWindows!.Select(w=>w with
+            {Bars=w.Bars.Append(w.Bars[^1] with {CloseAt=at}).ToArray()}).ToArray()};
+        check(NativeEconomicMechanisms.TransitionPayoff(futureNormalized,at,1,1m,.01m,"H1",24,true) is null,
+            "Normalized transition rejects a label at the decision clock");
         var scaledForecast=NativeEconomicMechanisms.BoundaryDistributionEur(scaledBoundary,at,1,1020m,1000m,1040m,"H1");
         check(scaledForecast is not null&&boundaryForecast is not null&&scaledForecast.Count==boundaryForecast.Count&&
             Math.Abs(scaledForecast.Mean-boundaryForecast.Mean)<.000000001m&&
