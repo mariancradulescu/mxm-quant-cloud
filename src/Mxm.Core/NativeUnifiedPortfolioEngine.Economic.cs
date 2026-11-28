@@ -359,7 +359,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             string? horizon=eurDevelopmentProfile.MatchEconomicTransitionHorizonAtFill
                 ?eurDevelopmentProfile.EconomicGeometryTimeframe:null;
             if(NativeEconomicMechanisms.TransitionPayoff(observed,frame.At,plan.Side,units,transitionCost+debit,horizon,
-                    eurDevelopmentProfile.Pav1TransitionBars)
+                    eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1)
                 is not {GrossLowerEur:>0m,NetLowerEur:>0m})
             {
                 if(eurDevelopmentProfile.MatchEconomicTransitionHorizonAtFill)
@@ -368,7 +368,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             }
             if(eurDevelopmentProfile.RequirePav1FastAgreement&&
                 NativeEconomicMechanisms.TransitionPayoff(observed,frame.At,plan.Side,units,transitionCost+debit,"M15",
-                    eurDevelopmentProfile.Pav1TransitionBars) is not {GrossLowerEur:>0m,NetLowerEur:>0m})
+                    eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1) is not {GrossLowerEur:>0m,NetLowerEur:>0m})
             {Count("EUR_PAV1_M15_FILL_DISAGREEMENT");return null;}
         }
         if(policy is EurGeneralSelect or EurGeneralPooled)
