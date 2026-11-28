@@ -280,6 +280,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
             throw new ArgumentException("UCP1_UNDECLARED_COMPLETE_POLICY");
         this.policy=policy;
         VerifyEurDevelopmentProfile(eurDevelopmentProfile);
+        if(eurDevelopmentProfile?.UseStandaloneEconomicProtection==true&&(fundingScenarioId is null||policy is not (EurGeneralProbe or EurGeneralCash)))
+            throw new ArgumentException("EUR_STANDALONE_PROTECTION_REPLAY_ONLY");
         this.eurDevelopmentProfile=eurDevelopmentProfile;
         if(reserveAccruedFunding&&!Cpe1)throw new ArgumentException("FUNDING_RESERVES_REQUIRE_CPE1_LIFECYCLE");
         if(fundingScenarioId is not null && (!OwnerEur||!string.IsNullOrWhiteSpace(brokerBinding)))
@@ -310,6 +312,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(s.Version!=Version)throw new ArgumentException("UCP1_CHECKPOINT_VERSION");
         policy=s.Policy;
         VerifyEurDevelopmentProfile(s.EurDevelopmentProfile);
+        if(s.EurDevelopmentProfile?.UseStandaloneEconomicProtection==true&&(s.AccruedFunding?.ScenarioId is null||policy is not (EurGeneralProbe or EurGeneralCash)))
+            throw new ArgumentException("EUR_STANDALONE_PROTECTION_REPLAY_ONLY");
         eurDevelopmentProfile=s.EurDevelopmentProfile;
         if(s.AccruedFunding is not null)
         {
