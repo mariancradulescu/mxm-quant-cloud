@@ -27,6 +27,7 @@ from .decode import need
 REG=Path('research/estate_staged_technical_recovery_1.json')
 REPORT=Path('estate-monetary-report')
 RESUME=Path('research/estate_staged_resume_2.json')
+ASSEMBLY_REPAIR=Path('research/estate_staged_assembly_resume_3.json')
 FRAGMENTS=['base','T4','T5','T6','T7','T8','T9','T10','T11','legacy']
 
 def check():
@@ -73,9 +74,11 @@ def restore_artifact(spec,folder):
     verified_download(spec['Id'],run,spec['Sha256'],cipher)
     receipt=read(cipher/'checkpoint-receipt.json')
     need(receipt['RunId']==run,'STAGED_CHECKPOINT_ORIGIN')
-    restore_checkpoint(cipher,folder,os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),
+    manifest=restore_checkpoint(cipher,folder,os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),
         run,receipt['SourceSha256'])
-    return receipt
+    need(manifest=={k:v for k,v in receipt.items() if k!='ManifestCipherSha256'},'STAGED_AUTHENTIC_MANIFEST_PARITY')
+    shutil.rmtree(cipher)
+    return manifest
 
 def tranche(spec,root,work,tape,source,markets,tapes,proof,p):
     key=os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode()
@@ -168,9 +171,46 @@ def append_file(source,destination):
     destination.parent.mkdir(parents=True,exist_ok=True)
     with source.open('rb') as incoming,destination.open('ab') as target:shutil.copyfileobj(incoming,target,1024*1024)
 
+def fragment_files(part,folder,manifest):
+    """Use only authenticated manifest paths; empty legacy dirs are not archived."""
+    need(part in FRAGMENTS and manifest['Study']==check()['Study'] and manifest['Complete'] is True
+        and manifest['Orders']==0 and not manifest['CloudActivated'],'STAGED_FRAGMENT_MANIFEST')
+    rows=manifest['Files'];paths=[r['Path'] for r in rows]
+    need(len(paths)==len(set(paths))==manifest['ExpectedFiles'] and 'source.json' in paths,
+        'STAGED_FRAGMENT_MANIFEST_INVENTORY')
+    series=[];protection=[]
+    for row in rows:
+        rel=Path(row['Path']);f=folder/rel
+        need(f.is_file() and not f.is_symlink() and f.stat().st_size==row['Bytes'],'STAGED_FRAGMENT_FILE_RESTORED')
+        if row['Path']=='source.json':continue
+        need(len(rel.parts)==2 and rel.parts[0] in ('estate','verified-protection'),'STAGED_FRAGMENT_FILE_SCOPE')
+        if rel.parts[0]=='estate':
+            need(rel.suffix=='.json','STAGED_FRAGMENT_SERIES_TYPE');series.append(f)
+        else:protection.append(f)
+    need(bool(series),'STAGED_FRAGMENT_SERIES_REQUIRED')
+    for dirname,expected in (('estate',series),('verified-protection',protection)):
+        directory=folder/dirname
+        actual=list(directory.iterdir()) if directory.is_dir() else []
+        need(set(actual)==set(expected) and (not directory.exists() or directory.is_dir()),
+            'STAGED_FRAGMENT_RESTORED_INVENTORY')
+    if part=='legacy':
+        need(not protection,'STAGED_LEGACY_PROTECTION_SCOPE')
+    else:
+        need(bool(protection) and any(f.stat().st_size>0 for f in protection),'STAGED_REQUIRED_PROTECTION')
+    return series,protection
+
+def assembly_repair():
+    p=read(ASSEMBLY_REPAIR)
+    need(p['Study']=='FULL_ESTATE_STAGED_ASSEMBLY_RESUME_3' and p['FailedRun']==46153028923
+        and p['FailedJob']==141003895797 and p['OriginalFragmentRun']==46150207165
+        and p['OriginalResumeSha256']==sha(RESUME) and p['EconomicPolicyChanged'] is False
+        and p['Orders']==p['SourceBrokerRequests']==0 and not p['CloudActivated'],'STAGED_ASSEMBLY_REPAIR_REGISTRATION')
+    return p
+
 def market_rows(markets,by,merged,p,history):
     for name in sorted(markets):
         entry=markets[name];m=entry['Market'];m5=None
+        if m.get('AdditionalTimeframes') is None:m['AdditionalTimeframes']={}
         for tf in src.PERIODS:
             item=by.get(name,{}).get(tf);rows=read(merged/item['File'])['Bars'] if item else []
             if tf=='M5':m5=rows
@@ -187,23 +227,25 @@ def market_rows(markets,by,merged,p,history):
         markets[name]=None;del entry,m,m5,rows;gc.collect()
         print('STAGED_MARKET_WRITTEN',name,flush=True)
 
-def assemble(work,reuse=False):
-    check();p=original.check();work.mkdir(mode=0o700,parents=True);REPORT.mkdir()
+def collect_fragments(work,reuse):
     root=work/'estate';root.mkdir();tape=work/'verified-protection';tape.mkdir()
     markets={};tapes={};proof=[];fragment_bindings=[];source=None
     pinned=pinned_fragments() if reuse else None
     for part in FRAGMENTS:
         spec=pinned[part]['sealed'] if pinned is not None else latest('estate-fragment-'+part+'-sealed-attempt');folder=work/part
-        restore_artifact(spec,folder);data=read(folder/'source.json')
+        manifest=restore_artifact(spec,folder);series,protection=fragment_files(part,folder,manifest)
+        data=read(folder/'source.json')
+        need(manifest['SourceSha256']==sha(folder/'source.json'),'STAGED_FRAGMENT_SOURCE_SHA')
         need(data['Role']==part and data['OriginalRegistrationSha256']==sha(original.REGISTRATION),'STAGED_FRAGMENT_BINDING')
-        binding=dict(Role=part,Artifact=spec,SourceSha256=sha(folder/'source.json'))
+        binding=dict(Role=part,Artifact=spec,SourceSha256=sha(folder/'source.json'),SeriesFiles=len(series),ProtectionFiles=len(protection),
+            AuthenticatedManifestSha256=hashlib.sha256(exact_json(manifest).encode()).hexdigest())
         if pinned is not None:
             public=pinned[part]['public'];dest=work/(part+'-public')
             verified_download(public['Id'],public['RunId'],public['Sha256'],dest)
             receipt=read(dest/'receipt.json')
             need(receipt['Role']==part and receipt['SourceSha256']==binding['SourceSha256'] and
                 receipt['OriginalRegistrationSha256']==sha(original.REGISTRATION) and
-                receipt['Series']==len(list((folder/'estate').glob('*.json'))) and
+                receipt['Series']==len(series) and
                 receipt['Orders']==receipt['SourceBrokerRequests']==0 and not receipt['CloudActivated'],'STAGED_RESUME_PUBLIC_BINDING')
             binding['PublicArtifact']=public
         fragment_bindings.append(binding)
@@ -218,11 +260,19 @@ def assemble(work,reuse=False):
         if part=='legacy':
             older=work/'older';older.mkdir();write(older/'estate-provenance.json',data['Proof'])
         elif part!='base':proof.extend(data['Proof'])
-        for f in (folder/'estate').glob('*.json'):
+        for f in series:
             dest=root/f.name;need(not dest.exists(),'STAGED_SERIES_IDENTITY');os.link(f,dest)
-        for f in (folder/'verified-protection').iterdir():append_file(f,tape/f.name)
+        for f in protection:append_file(f,tape/f.name)
+        shutil.rmtree(folder)  # hard-linked bars and appended tapes remain; original sealed artifacts immutable
         del data;gc.collect();print('STAGED_FRAGMENT_RESTORED',part,flush=True)
+    need([b['Role'] for b in fragment_bindings]==FRAGMENTS,'STAGED_ALL_ROLES')
+    return source,markets,tapes,proof,fragment_bindings,root,tape
+
+def assemble(work,reuse=False):
+    check();p=original.check();work.mkdir(mode=0o700,parents=True);REPORT.mkdir()
+    source,markets,tapes,proof,fragment_bindings,root,tape=collect_fragments(work,reuse)
     merged,manifest=estate.reconcile_series(root,REPORT)
+    shutil.rmtree(root)
     by=defaultdict(dict)
     for row in manifest:by[row['Symbol']][row['Timeframe']]=row
     need(set(p['HistoricalUniverse106']).issubset(by) and sorted(markets)==p['Universe'],'STAGED_COMPLETE_UNIVERSE')
@@ -243,6 +293,7 @@ def assemble(work,reuse=False):
         history[name]=dict(Hourly=len(hourly),DerivedHourly=len(derived),OriginalHourly=len(existing));del hourly,m5,derived;gc.collect()
     evidence=dict(RegistrationSha256=sha(original.REGISTRATION),TechnicalRecoverySha256=sha(REG),Tranches=proof,Fragments=fragment_bindings,
         QuoteQuality=quality,RecoveryHistory=history,ManifestSha256=sha(REPORT/'recovered-estate-manifest.json'),
+        LegacyProvenanceSha256=sha(REPORT/'estate-provenance.json'),
         RegistryBundleSha256=sha(Path(p['RegistryBundle'])),RegistryRows=p['RegistryRows'],
         InformationalMarkets=sorted(by),EconomicMarkets=sorted(markets),HistoricalTariffsCertified=False)
     protocol=hashlib.sha256(exact_json(plan).encode()).hexdigest();digest=hashlib.sha256(exact_json(evidence).encode()).hexdigest()
@@ -262,9 +313,13 @@ def assemble(work,reuse=False):
 
 def restore_source(work):
     work.mkdir(mode=0o700,parents=True)
-    spec=latest('full-estate-monetary-reusable-source-attempt');root=work/'prepared';restore_artifact(spec,root)
+    spec=latest('full-estate-monetary-reusable-source-attempt');root=work/'prepared';manifest=restore_artifact(spec,root)
     public=latest('full-estate-prepared-public-attempt');verified_download(public['Id'],public['RunId'],public['Sha256'],work/'original')
-    receipt=read(work/'original/source-receipt.json');need(sha(root/'source.json')==receipt['SourceSha256'] and sha(root/'plan.json')==receipt['ProtocolSha256'],'STAGED_PREPARED_SHA')
+    receipt=read(work/'original/source-receipt.json');need(manifest['Study']==receipt['Study']==original.STUDY and
+        manifest['SourceSha256']==sha(root/'source.json')==receipt['SourceSha256'] and
+        manifest['ProtocolSha256']==sha(root/'plan.json')==receipt['ProtocolSha256'] and
+        sha(root/'reconciled-estate/manifest.json')==receipt['Evidence']['ManifestSha256'] and
+        (root/'verified-protection').is_dir() and any((root/'verified-protection').iterdir()),'STAGED_PREPARED_SHA')
     return root,receipt
 
 def information(work):
@@ -314,7 +369,7 @@ def finalize(work):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('stage',choices=['check','fragment','assemble','information','evaluate','finalize','conserve'])
     parser.add_argument('--reuse-fragments',action='store_true');parser.add_argument('--work',type=Path);parser.add_argument('--part',choices=FRAGMENTS);parser.add_argument('--cost',type=int,choices=range(3));a=parser.parse_args()
-    if a.stage=='check':check();resume_fragments()
+    if a.stage=='check':check();resume_fragments();assembly_repair()
     elif a.stage=='fragment':fragment(a.work,a.part)
     elif a.stage=='assemble':assemble(a.work,a.reuse_fragments)
     elif a.stage=='information':information(a.work)
