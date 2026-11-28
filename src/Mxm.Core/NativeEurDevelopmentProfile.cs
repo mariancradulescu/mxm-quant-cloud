@@ -102,6 +102,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool RequirePav1FastAgreement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseRangeNormalizedPav1 { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Pav1TransitionBars { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool RequireMaturedCashForLargerVolume { get; init; }
@@ -183,6 +185,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (OptimizeTransitionNetVolume?"/JOINT_EXPECTED_TRANSITION_NET_VOLUME":"") +
         (UseMarketTimeFxValuation?"/CONDITIONAL_MARKET_TIME_FX":"") +
         (RequirePav1FastAgreement?"/PAV1_M15_AGREEMENT":"") +
+        (UseRangeNormalizedPav1?"/PAV1_RANGE_NORMALIZED_CAUSAL":"") +
         (Pav1TransitionBars>0?$"/PAV1_TRANSITION_BARS:{Pav1TransitionBars}":"") +
         (RequireMaturedCashForLargerVolume?"/MATURED_CASH_MARGINAL_VOLUME":"") +
         (ReserveObservedBarGaps?"/OBSERVED_GAP_RESERVE":"") +
@@ -255,7 +258,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(AllocatePav1AtMinimumVolume&&(EconomicMechanism!=NativeEconomicMechanisms.Transition||
             !MinimumContractVolumeOnly||!MatchEconomicTransitionHorizonAtFill||!KeepAdmissionRiskAtFill||!ResizeWithinAdmissionRiskAtFill))
             throw new ArgumentException("PAV1_MINIMUM_MONETARY_ALLOCATION");
-        if((RequirePav1FastAgreement||Pav1TransitionBars>0||RequireMaturedCashForLargerVolume||ReserveObservedBarGaps&&!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection)&&
+        if((UseRangeNormalizedPav1||RequirePav1FastAgreement||Pav1TransitionBars>0||RequireMaturedCashForLargerVolume||ReserveObservedBarGaps&&!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection)&&
             EconomicMechanism!=NativeEconomicMechanisms.Transition||
             Pav1TransitionBars!=0&&Pav1TransitionBars is not (24 or 72)||
             RequireMaturedCashForLargerVolume&&!OptimizeTransitionNetVolume)
