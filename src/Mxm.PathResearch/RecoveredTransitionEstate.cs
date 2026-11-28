@@ -5,6 +5,7 @@ using Mxm.Core;
 internal static class RecoveredTransitionEstate
 {
     const long Day=86400000L;
+    static readonly int[] Horizons={1,3};
     static readonly long Selection=new DateTimeOffset(2026,5,1,0,0,0,TimeSpan.Zero).ToUnixTimeMilliseconds();
     static readonly long Evaluation=new DateTimeOffset(2026,8,1,0,0,0,TimeSpan.Zero).ToUnixTimeMilliseconds();
     static string Phase(long at)=>at<Selection?"DEVELOPMENT":at<Evaluation?"SELECTION":"EXPOSED";
@@ -19,13 +20,18 @@ internal static class RecoveredTransitionEstate
     }
     static int Hrc(NativeClosedMarketBar[] bars,int i,int n)
     {
-        if(i<n+1)return 0;decimal[] r=new decimal[n+1];
+        if(i<n+1)return 0;Span<decimal> r=stackalloc decimal[n+1];
         for(int j=0;j<=n;j++){int k=i-n+j;if(bars[k-1].CloseAt!=bars[k].OpenAt)return 0;r[j]=bars[k].Close-bars[k-1].Close;}
         decimal x=0,y=0;for(int j=0;j<n;j++){x+=r[j];y+=r[j+1];}x/=n;y/=n;
         decimal xy=0,xx=0,yy=0;for(int j=0;j<n;j++){decimal a=r[j]-x,b=r[j+1]-y;xy+=a*b;xx+=a*a;yy+=b*b;}
         if(xx==0||yy==0)return 0;
         double corr=(double)xy/(Math.Sqrt((double)xx)*Math.Sqrt((double)yy));
         return Math.Abs(corr)<.2?0:Math.Sign(corr)*Math.Sign(r[^1]);
+    }
+    static bool Contiguous(NativeClosedMarketBar[] bars,int first,int last)
+    {
+        for(int j=first;j<=last;j++)if(bars[j-1].CloseAt!=bars[j].OpenAt)return false;
+        return true;
     }
     public static int Run(string folder,string output)
     {
@@ -51,16 +57,16 @@ internal static class RecoveredTransitionEstate
                 if(bars[i-1].CloseAt!=bars[i].OpenAt){run=0;prev=0;continue;}
                 int side=Math.Sign(bars[i].Close-bars[i-1].Close);
                 run=side==0?0:side==prev?run+1:1;prev=side;
-                if(i<8||Enumerable.Range(i-7,8).Any(j=>bars[j-1].CloseAt!=bars[j].OpenAt))continue;
+                if(i<8||!Contiguous(bars,i-7,i))continue;
                 decimal atr=0;for(int j=i-7;j<=i;j++)atr+=Math.Max(bars[j].High-bars[j].Low,Math.Max(Math.Abs(bars[j].High-bars[j-1].Close),Math.Abs(bars[j].Low-bars[j-1].Close)));
                 atr/=8;if(atr<=0)continue;
                 decimal upper=decimal.MinValue,lower=decimal.MaxValue,range=0;
                 for(int j=i-8;j<i;j++){upper=Math.Max(upper,bars[j].High);lower=Math.Min(lower,bars[j].Low);range+=bars[j].High-bars[j].Low;}
                 int compression=(upper-lower)<=range*.65m?(bars[i].Close>upper?1:bars[i].Close<lower?-1:0):0;
                 var signals=new[]{side,Hrc(bars,i,4),Hrc(bars,i,8),Hrc(bars,i,21),0,compression};
-                foreach(int h in new[]{1,3})
+                foreach(int h in Horizons)
                 {
-                    if(i%h!=0||i+h>=bars.Length||Enumerable.Range(i+1,h).Any(j=>bars[j-1].CloseAt!=bars[j].OpenAt))continue;
+                    if(i%h!=0||i+h>=bars.Length||!Contiguous(bars,i+1,i+h))continue;
                     long at=bars[i].CloseAt+1,mature=bars[i+h].CloseAt+1;if(Phase(at)!=Phase(mature))continue;
                     decimal up=0,down=0;for(int j=i+1;j<=i+h;j++){up=Math.Max(up,(bars[j].High-bars[i].Close)/atr);down=Math.Max(down,(bars[i].Close-bars[j].Low)/atr);}
                     labels.Add(new(at,mature,h,side,Math.Min(run,4),signals,(bars[i+h].Close-bars[i].Close)/atr,up,down));
