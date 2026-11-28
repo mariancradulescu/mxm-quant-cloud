@@ -652,9 +652,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     policy is EurContextRank or EurGeneralSelect?context:null,CaptureEurDiagnostics||eurDevelopmentProfile?.LifecycleEstimator is not null?ScoreDiagnostic:null):null;
                 if(eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition&&risk is >0m&&debit.HasValue)
                     payoff=NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+debit.Value,
-                        eurDevelopmentProfile.EconomicGeometryTimeframe,eurDevelopmentProfile.Pav1TransitionBars);
+                        eurDevelopmentProfile.EconomicGeometryTimeframe,eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1);
                 if(eurDevelopmentProfile?.RequirePav1FastAgreement==true&&
-                    NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+(debit??0m),"M15",eurDevelopmentProfile.Pav1TransitionBars)
+                    NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+(debit??0m),"M15",eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1)
                         is not {GrossLowerEur:>0m,NetLowerEur:>0m})
                 {Count("EUR_PAV1_M15_ADMISSION_DISAGREEMENT");continue;}
                 if(eurDevelopmentProfile?.RequireMaturedCashForLargerVolume==true&&units>market.Contract.MinimumUnits)
