@@ -4,7 +4,7 @@ on:
     paths: ['research/bcf1_curve_price_recovery_1.json','research/owner_bcf1_curve_price_recovery.py','src/Mxm.PathResearch/BondCurveRecovery.cs','src/Mxm.PathResearch/Program.cs','.github/workflows/owner-bcf1-curve-recovery.yml']
   push:
     branches: [main]
-    paths: ['research/bcf1_curve_price_recovery_1.json']
+    paths: ['research/bcf1_curve_price_recovery_1.json','.github/workflows/owner-bcf1-curve-recovery.yml']
 permissions:
   contents: read
   actions: read
@@ -27,6 +27,7 @@ jobs:
       - run: dotnet build src/Mxm.PathResearch -c Release
       - run: dotnet src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll --bcf1-curve-self-test
   recover:
+    environment: mxm-r3-custody-v1
     needs: technical
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu'
     runs-on: ubuntu-24.04
