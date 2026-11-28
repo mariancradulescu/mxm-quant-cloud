@@ -590,7 +590,7 @@ if(args.Length==3 && args[2] is ("--native-fce1" or "--native-fce1-contracts"))
 }
 
 // Preregistered pullback and range-rejection development portfolio.
-if(args.Length==3 && args[2] is ("--native-prr1" or "--native-prr1-contracts"))
+if(args.Length==3 && args[2] is ("--native-prr1" or "--native-prr1-contracts" or "--native-prr1-lifecycle-recovery"))
 {
     string stage="input";
     try
@@ -633,6 +633,47 @@ if(args.Length==3 && args[2] is ("--native-prr1" or "--native-prr1-contracts"))
             stage=mode;
             return Mxm.Core.NativeHistoricalProductReplay.Evaluate(tape,
                 UnqualifiedShadowMode:true,ResearchMode:mode);
+        }
+        if(args[2]=="--native-prr1-lifecycle-recovery")
+        {
+            // Separate registered comparison; same exact source, offers, volume,
+            // cost engine, protective ceilings, and common initial EUR300.
+            var policies=new (string Id,string Index,string Crude)[]{
+                ("ORIGINAL",Mxm.Core.NativeCausalExitResearch.Chandelier,Mxm.Core.NativeCausalExitResearch.EquilibriumReversion),
+                ("VOLATILITY",Mxm.Core.NativeCausalExitResearch.VolatilityTarget,Mxm.Core.NativeCausalExitResearch.VolatilityTarget),
+                ("INVALIDATION",Mxm.Core.NativeCausalExitResearch.PredictionInvalidation,Mxm.Core.NativeCausalExitResearch.PredictionInvalidation),
+                ("PROFIT_LOCK",Mxm.Core.NativeCausalExitResearch.AtrProfitLock,Mxm.Core.NativeCausalExitResearch.AtrProfitLock)
+            };
+            var results=new List<object>();
+            foreach(var p in policies)
+            {
+                var scenario=tape with { Quotes=tape.Quotes.Select(mark=>mark.Quote.Symbol switch
+                {
+                    "US2000"=>mark with {ExitPolicy=p.Index},
+                    "SpotCrude"=>mark with {ExitPolicy=p.Crude},
+                    _=>mark
+                }).ToArray() };
+                foreach(var mode in new[]{"PRR1_JOINT","PRR1_INDEX","PRR1_CRUDE","PRR1_LONG","PRR1_SHORT"})
+                {
+                    stage=p.Id+":"+mode;
+                    var r=Mxm.Core.NativeHistoricalProductReplay.Evaluate(scenario,UnqualifiedShadowMode:true,ResearchMode:mode);
+                    decimal high=300m,dd=0m;
+                    foreach(var mark in r.SampledEquity)
+                    {
+                        if(mark.AdverseEquityEur is not decimal val)continue;
+                        high=Math.Max(high,val);dd=Math.Max(dd,(high-val)/high);
+                    }
+                    results.Add(new {Policy=p.Id,Mode=mode,Receipt=r,SampledAdverseDrawdown=dd,
+                        MissingAdverseMarks=r.SampledEquity.Count(x=>!x.AdverseEquityEur.HasValue)});
+                }
+            }
+            File.WriteAllText(args[1],JsonSerializer.Serialize(new {
+                Study="PRR1_LIFECYCLE_RECOVERY_1",SourceSha256=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
+                CommonBookEvaluations=results.Count,InitialCapitalEur=300,Results=results,
+                CashComparatorEur=0,Exposure="PROJECT_EXPOSED_DEVELOPMENT",IndependentConfirmation=false,
+                ContinuousDrawdownCertified=false,EconomicPromotion=false,Orders=0,CloudActivated=false
+            }));
+            return 0;
         }
         var joint=Run("PRR1_JOINT");
         var index=Run("PRR1_INDEX");
