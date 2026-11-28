@@ -36,6 +36,9 @@ def await_source(run,staged=False):
     if not staged:return items
     chosen={}
     for name in ('full-estate-monetary-public','full-estate-monetary-reusable-source'):
+        if name=='full-estate-monetary-reusable-source' and os.environ.get('MXM_ESTATE_MONETARY_RESUME')=='1':
+            from .owner_estate_staged_recovery import pinned_monetary_resume
+            chosen[name]=pinned_monetary_resume()['Artifacts']['PreparedSource'];continue
         matches=[a for key,a in items.items() if key.startswith(name+'-attempt')]
         need(bool(matches),'RIDGE_STAGED_SOURCE_ARTIFACT');chosen[name]=max(matches,key=lambda a:a['Id'])
     return chosen
@@ -48,7 +51,7 @@ def prepare(work):
     # actual source receipt; the original failed run remains in registration.
     items=await_source(run,staged is not None);public=items['full-estate-monetary-public'];cache=items['full-estate-monetary-reusable-source']
     verified_download(public['Id'],run,public['Sha256'],work/'original')
-    receipt=read(work/'original/source-receipt.json');verified_download(cache['Id'],run,cache['Sha256'],work/'cipher')
+    receipt=read(work/'original/source-receipt.json');verified_download(cache['Id'],cache['RunId'],cache['Sha256'],work/'cipher')
     if staged is not None:
         summary=read(work/'original/summary.json')
         need(summary['Study']==estate.STUDY and summary['CommonBookEvaluations']==15 and
@@ -56,7 +59,7 @@ def prepare(work):
             'RIDGE_STAGED_ECONOMIC_BINDING')
         need({x['Role'] for x in receipt['Evidence']['Fragments']}=={'base','T4','T5','T6','T7','T8','T9','T10','T11','legacy'},
             'RIDGE_STAGED_FRAGMENT_COVERAGE')
-    root=work/'estate';restore_checkpoint(work/'cipher',root,os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),str(run),receipt['SourceSha256'])
+    root=work/'estate';restore_checkpoint(work/'cipher',root,os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),str(cache['RunId']),receipt['SourceSha256'])
     original=read(root/'plan.json');need(sha(root/'plan.json')==receipt['ProtocolSha256'] and original['Study']==estate.STUDY,'RIDGE_ORIGINAL_ESTATE_PLAN')
     names=original['OriginalInstruments'];manifest=read(work/'original/recovered-estate-manifest.json')
     lookup={(x['Symbol'],x['Timeframe']):x for x in manifest};classes={}
