@@ -392,10 +392,7 @@ internal static partial class IntegratedEconomicReplay
             }
             foreach(var c in distinctObservers)
             {
-                using var observerFile=File.OpenRead(CheckedPath(c.Id+"-observer.json"));
-                var state=JsonSerializer.Deserialize<ObserverCheckpoint>(observerFile,NativeHistoricalCheckpointJson.Options)
-                    ??throw new InvalidDataException("FACTORIAL_CHECKPOINT_OBSERVER");
-                c.Observer!.Restore(state,saved.LastClock);
+                c.Observer!.RestoreFile(CheckedPath(c.Id+"-observer.json"),saved.LastClock);
             }
             source.RestoreHoldingGaps(saved.HoldingGaps,saved.LastClock);
             foreach(var (key,value) in saved.FxCounts)source.FxEvidenceCounts.Add(key,value);
