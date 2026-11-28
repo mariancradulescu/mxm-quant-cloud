@@ -258,6 +258,7 @@ def restore_checkpoint(folder,destination,key,run,expected_source_sha256,source_
         need(offset==row['Bytes'] and digest.hexdigest()==row['Sha256'],'PAV_MT_CHECKPOINT_FILE_INTEGRITY')
     with (destination/'source.json').open('rb') as source:
         need(hashlib.file_digest(source,'sha256').hexdigest()==expected_source_sha256,'PAV_MT_RESTORED_SOURCE_IDENTITY')
+    return manifest  # Authenticated, decrypted manifest; callers may enforce role-specific inventory.
 
 
 def partition(p,work,stress):

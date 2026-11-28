@@ -6,7 +6,7 @@ from pathlib import Path
 from .bounded_exact_json import write,write_arrays
 from .merge_eur_scenarios import exact_json,read
 from .owner_estate_recovery import merge_series,merge_series_parts
-from .owner_estate_staged_recovery import check,market_rows,restore_artifact,resume_fragments,pinned_fragments
+from .owner_estate_staged_recovery import check,market_rows,restore_artifact,resume_fragments,pinned_fragments,assembly_repair
 from .owner_earlier_lifecycle_digest_recovery import normalized_run_id,verified_download
 from . import owner_earlier_lifecycle_digest_recovery as downloader
 class BoundedEstate(unittest.TestCase):
@@ -30,7 +30,7 @@ class BoundedEstate(unittest.TestCase):
   rows,q=merge_series_parts(iter(shards));self.assertEqual(rows,[]);self.assertEqual(q['ConflictingOpens'],1)
   self.assertEqual((rows,q),merge_series(*shards))
  def test_staged_registration_retains_original_policies(self):
-  p=check();self.assertEqual(len(p['Fragments']),10);self.assertFalse(p['EconomicPolicyChanged'])
+  p=check();self.assertEqual(len(p['Fragments']),10);self.assertFalse(p['EconomicPolicyChanged']);self.assertFalse(assembly_repair()['EconomicPolicyChanged'])
  def test_run_id_normalizes_int_and_string_and_rejects_invalid(self):
   self.assertEqual(normalized_run_id(46150207165),normalized_run_id('46150207165'))
   for value in (True,False,0,-1,1.0,'',' 1','01','1.0','-1','１',None):
@@ -57,7 +57,8 @@ class BoundedEstate(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{'GITHUB_RUN_ID':'999','R3_CUSTODY_PRIVATE_KEY_PEM':'fixture'}):
    dest=Path(d)/'base'
    module='research.owner_estate_staged_recovery.'
-   with patch(module+'verified_download') as download,patch(module+'read',return_value={'RunId':str(p['OriginRun']),'SourceSha256':'fixture'}),patch(module+'restore_checkpoint') as restore:
+   manifest={'RunId':str(p['OriginRun']),'SourceSha256':'fixture'}
+   with patch(module+'verified_download',side_effect=lambda a,r,h,d:d.mkdir()) as download,patch(module+'read',return_value=dict(manifest,ManifestCipherSha256='fixture')),patch(module+'restore_checkpoint',return_value=manifest) as restore:
     restore_artifact(spec,dest)
     self.assertEqual(download.call_args.args[1],str(p['OriginRun']))
     self.assertEqual(restore.call_args.args[3],str(p['OriginRun']))
