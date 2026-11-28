@@ -21,5 +21,10 @@
   "IndependentConfirmation": false,
   "Orders": 0,
   "CloudActivated": false,
-  "SourceBrokerRequests": 0
+  "SourceBrokerRequests": 0,
+  "Checkpoint": {
+    "Id": 15125624461,
+    "Run": 45837796648,
+    "Sha256": "455d204b97c1df36908d55e905aaa893b66d0e12dadbdfb2114201334bed4b9b"
+  }
 }
