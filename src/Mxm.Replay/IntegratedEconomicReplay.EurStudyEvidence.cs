@@ -10,6 +10,9 @@ internal static partial class IntegratedEconomicReplay
         Dictionary<string,int> Counts,NativeEurCalibrationOutcome[] Labels,
         ObserverEpisodeCheckpoint?[] Episodes,int[] FreeSlots);
 
+    sealed record CompactObserverHeader(string Format,long ObservedThrough,int MaxConcurrent,int MaxConcurrentEpisodes,
+        Dictionary<string,int> Counts,NativeEurCalibrationOutcome[] Labels,int EpisodeCount,int[] FreeSlots);
+
     sealed class EurOpportunityObserver(NativeEurDevelopmentProfile profile,string scenario,decimal stress,
         EerEvidence source,EerProtectionTape protection,Dictionary<string,EerStream> markets)
     {
@@ -25,8 +28,14 @@ internal static partial class IntegratedEconomicReplay
         int maxConcurrent;
         int maxConcurrentEpisodes;
 
-        NativeUnifiedPortfolioEngine ResearchEpisode() => new(NativeUnifiedPortfolioEngine.EurGeneralProbe,
-            fundingScenarioId:scenario,eurDevelopmentProfile:episodeProfile);
+        static bool CompactObserver=>Environment.GetEnvironmentVariable("MXM_ECONOMIC_COMPACT_OBSERVER")=="1";
+        NativeUnifiedPortfolioEngine ResearchEpisode()
+        {
+            var book=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
+                fundingScenarioId:scenario,eurDevelopmentProfile:episodeProfile);
+            if(CompactObserver)book.EnableCompactObserverTrace();
+            return book;
+        }
 
         void Count(string reason,int amount=1) => results[reason]=results.GetValueOrDefault(reason)+amount;
 
@@ -40,7 +49,20 @@ internal static partial class IntegratedEconomicReplay
             string temporary=path+".tmp";
             using(var file=new FileStream(temporary,FileMode.Create,FileAccess.Write))
             {
-                NativeHistoricalCheckpointJson.WriteObserver(file,observedThrough,maxConcurrent,maxConcurrentEpisodes,
+                if(CompactObserver)
+                {
+                    using var zip=new System.IO.Compression.GZipStream(file,System.IO.Compression.CompressionLevel.Fastest,true);
+                    using var output=new StreamWriter(zip,new System.Text.UTF8Encoding(false));
+                    var header=new CompactObserverHeader("MXM_OBSERVER_CHUNKED_V1",observedThrough,maxConcurrent,maxConcurrentEpisodes,
+                        results,labels.ToArray(),episodes.Count,freeSlots.ToArray());
+                    output.WriteLine(JsonSerializer.Serialize(header,NativeHistoricalCheckpointJson.Options));
+                    foreach(var episode in episodes)
+                    {
+                        var item=episode is null?null:new ObserverEpisodeCheckpoint(episode.Key,episode.Book.HistoricalEurCheckpoint());
+                        output.WriteLine(JsonSerializer.Serialize(item,NativeHistoricalCheckpointJson.Options));
+                    }
+                }
+                else NativeHistoricalCheckpointJson.WriteObserver(file,observedThrough,maxConcurrent,maxConcurrentEpisodes,
                     results,labels,episodes.Select(episode=>episode is null?null:
                         new ObserverEpisodeCheckpoint(episode.Key,episode.Book.HistoricalEurCheckpoint())),freeSlots);
                 file.Flush(true);
@@ -48,29 +70,69 @@ internal static partial class IntegratedEconomicReplay
             File.Move(temporary,path,true);
         }
 
-        public void Restore(ObserverCheckpoint state,long expectedClock)
+        public void RestoreFile(string path,long expectedClock)
         {
-            if(state.ObservedThrough!=expectedClock||state.Labels.Any(x=>x.AvailableAt>expectedClock)||
-                !state.FreeSlots.OrderBy(i=>i).SequenceEqual(Enumerable.Range(0,state.Episodes.Length)
-                    .Where(i=>state.Episodes[i] is null)))
-                throw new ArgumentException("EUR_OBSERVER_CHECKPOINT_CLOCK_OR_SLOTS");
-            observedThrough=state.ObservedThrough;
-            maxConcurrent=state.MaxConcurrent;
-            maxConcurrentEpisodes=state.MaxConcurrentEpisodes;
-            foreach(var (reason,count) in state.Counts)results.Add(reason,count);
-            labels.AddRange(state.Labels);
-            for(int i=0;i<state.Episodes.Length;i++)
+            using var file=File.OpenRead(path);
+            int first=file.ReadByte(),second=file.ReadByte();file.Position=0;
+            if(first==31&&second==139)
             {
-                var saved=state.Episodes[i];
-                if(saved is null){episodes.Add(null);continue;}
-                var episode=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(saved.Book);
-                if(episode.FundingScenarioId!=scenario||episode.PolicyName!=NativeUnifiedPortfolioEngine.EurGeneralProbe||
-                    episode.LastObservationAt!=expectedClock||!markets.ContainsKey(saved.Key.Symbol))
-                    throw new ArgumentException("EUR_OBSERVER_CHECKPOINT_EPISODE");
-                active.Add(saved.Key,i);
-                episodes.Add(new(saved.Key,episode));
+                using var zip=new System.IO.Compression.GZipStream(file,System.IO.Compression.CompressionMode.Decompress);
+                using var input=new StreamReader(zip);
+                var header=JsonSerializer.Deserialize<CompactObserverHeader>(input.ReadLine()??throw new InvalidDataException("EUR_OBSERVER_HEADER"),
+                    NativeHistoricalCheckpointJson.Options)??throw new InvalidDataException("EUR_OBSERVER_HEADER");
+                if(header.Format!="MXM_OBSERVER_CHUNKED_V1")throw new InvalidDataException("EUR_OBSERVER_FORMAT");
+                IEnumerable<ObserverEpisodeCheckpoint?> Entries()
+                {
+                    for(int i=0;i<header.EpisodeCount;i++)
+                    {
+                        string line=input.ReadLine()??throw new InvalidDataException("EUR_OBSERVER_TRUNCATED");
+                        yield return JsonSerializer.Deserialize<ObserverEpisodeCheckpoint>(line,NativeHistoricalCheckpointJson.Options);
+                    }
+                    if(input.ReadLine() is not null)throw new InvalidDataException("EUR_OBSERVER_TRAILING_ROWS");
+                }
+                RestoreEntries(header.ObservedThrough,header.MaxConcurrent,header.MaxConcurrentEpisodes,
+                    header.Counts,header.Labels,header.FreeSlots,header.EpisodeCount,Entries(),expectedClock);
             }
-            foreach(int slot in state.FreeSlots.Reverse())freeSlots.Push(slot);
+            else
+            {
+                var state=JsonSerializer.Deserialize<ObserverCheckpoint>(file,NativeHistoricalCheckpointJson.Options)
+                    ??throw new InvalidDataException("FACTORIAL_CHECKPOINT_OBSERVER");
+                Restore(state,expectedClock);
+            }
+        }
+        public void Restore(ObserverCheckpoint state,long expectedClock)
+            =>RestoreEntries(state.ObservedThrough,state.MaxConcurrent,state.MaxConcurrentEpisodes,state.Counts,
+                state.Labels,state.FreeSlots,state.Episodes.Length,state.Episodes,expectedClock);
+
+        void RestoreEntries(long through,int concurrent,int concurrentEpisodes,Dictionary<string,int> counts,
+            NativeEurCalibrationOutcome[] matured,int[] slots,int count,IEnumerable<ObserverEpisodeCheckpoint?> savedEpisodes,long expectedClock)
+        {
+            if(through!=expectedClock||matured.Any(x=>x.AvailableAt>expectedClock)||count<0||
+                slots.Distinct().Count()!=slots.Length||slots.Any(i=>i<0||i>=count))
+                throw new ArgumentException("EUR_OBSERVER_CHECKPOINT_CLOCK_OR_SLOTS");
+            var free=slots.ToHashSet();
+            observedThrough=through;maxConcurrent=concurrent;maxConcurrentEpisodes=concurrentEpisodes;
+            foreach(var (reason,value) in counts)results.Add(reason,value);
+            labels.AddRange(matured);
+            int index=0;
+            foreach(var saved in savedEpisodes)
+            {
+                if(index>=count||free.Contains(index)!=(saved is null))
+                    throw new ArgumentException("EUR_OBSERVER_CHECKPOINT_SLOT_PARITY");
+                if(saved is null)episodes.Add(null);
+                else
+                {
+                    var episode=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(saved.Book);
+                    if(episode.FundingScenarioId!=scenario||episode.PolicyName!=NativeUnifiedPortfolioEngine.EurGeneralProbe||
+                        episode.LastObservationAt!=expectedClock||!markets.ContainsKey(saved.Key.Symbol))
+                        throw new ArgumentException("EUR_OBSERVER_CHECKPOINT_EPISODE");
+                    if(CompactObserver)episode.EnableCompactObserverTrace();
+                    active.Add(saved.Key,index);episodes.Add(new(saved.Key,episode));
+                }
+                index++;
+            }
+            if(index!=count)throw new ArgumentException("EUR_OBSERVER_CHECKPOINT_COUNT");
+            foreach(int slot in slots.Reverse())freeSlots.Push(slot);
         }
 
         void Admit(ObserverEpisodeKey key,NativeUnifiedPortfolioEngine book)
