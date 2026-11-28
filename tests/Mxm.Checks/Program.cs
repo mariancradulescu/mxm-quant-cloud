@@ -205,6 +205,18 @@ using(var checkpointDocument=System.Text.Json.JsonDocument.Parse(fragmentedHisto
 fragmentedHistory.Position=0;
 Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fragmentedHistory,historyJson)!["BOOK"]==longBook,
     "historical checkpoint round trip preserves all ledger bytes and Unicode boundaries");
+{
+    var labels=new[]{new {At=1L,Value=1.25m}};
+    var episodes=new[]{new {Key=new {Symbol="SYNTH",Family="F",Side=1},Book="short"},null,
+        new {Key=new {Symbol="SYNTH2",Family="F",Side=-1},Book=longBook}};
+    var counts=new Dictionary<string,int>{{"active",2}};
+    var slots=new[]{1};
+    var expected=System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new {ObservedThrough=10L,MaxConcurrent=1,
+        MaxConcurrentEpisodes=2,Counts=counts,Labels=labels,Episodes=episodes,FreeSlots=slots},historyJson);
+    using var streamed=new MemoryStream();
+    NativeHistoricalCheckpointJson.WriteObserver(streamed,10L,1,2,counts,labels,episodes,slots);
+    Check(streamed.ToArray().SequenceEqual(expected),"streamed observer preserves exact legacy checkpoint bytes including null slots and fragmented ledger strings");
+}
 const long bdpSyntheticStart=1762128000000L;
 var bdpSyntheticBars=new List<ProgramBar>();
 void AddProgramWindow(long start,int count)
