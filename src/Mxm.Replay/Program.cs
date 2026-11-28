@@ -12,6 +12,8 @@ if(args is ["--owner-eer1-extended",var eerInput,var eerReport,var eerCalibratio
     return IntegratedEconomicReplay.RunEer1(eerInput,eerReport,eerCalibrations);
 if(args is ["--owner-eur-general",var generalPhase,var generalInput,var generalOutput,var generalModels])
     return IntegratedEconomicReplay.RunGeneralEur(generalPhase,generalInput,generalOutput,generalModels);
+if(args is ["--owner-standalone-estate-controls",var scProtocol,var scSource,var scDirectory,var scTape,var scStress,var scRegistry])
+    return IntegratedEconomicReplay.RunPavMarketTime(scProtocol,scSource,scDirectory,scTape,scStress,standaloneEstateStudy:true,valuationRegistryPath:scRegistry);
 if(args is ["--owner-pav1-market-time",var pmProtocol,var pmSource,var pmDirectory,var pmTape,var pmStress])
     return IntegratedEconomicReplay.RunPavMarketTime(pmProtocol,pmSource,pmDirectory,pmTape,pmStress);
 if(args is ["--owner-monetary-reduce-common-book",var mrProtocol,var mrSource,var mrDirectory,var mrTape,var mrStress])

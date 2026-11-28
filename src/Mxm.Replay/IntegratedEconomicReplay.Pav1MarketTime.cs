@@ -43,43 +43,58 @@ internal static partial class IntegratedEconomicReplay
             Limitation="RESEARCH_ONLY_DAY_CLUSTER_STATISTIC; NO_INDEPENDENT_CONFIRMATION; TERMINAL_EQUITY_INCLUDES_OPEN_HOLDINGS"};
     }
 
-    public static int RunPavMarketTime(string protocolPath,string sourcePath,string directory,string protectionDirectory,string stressText,bool monetaryReduceStudy=false)
+    public static int RunPavMarketTime(string protocolPath,string sourcePath,string directory,string protectionDirectory,string stressText,bool monetaryReduceStudy=false,bool standaloneEstateStudy=false,string? valuationRegistryPath=null)
     {
-        var planBytes=File.ReadAllBytes(protocolPath);var sourceBytes=File.ReadAllBytes(sourcePath);
+        var planBytes=File.ReadAllBytes(protocolPath);
         var p=JsonSerializer.Deserialize<PavMarketPlan>(planBytes,Json)!;
-        var input=JsonSerializer.Deserialize<EerInput>(sourceBytes,Json)!;
+        EerInput input;
+        using(var stream=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(stream,Json)!;
+        int fullCount=input.Markets.Length,originalCount=p.OriginalInstruments.Length;
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         bool Grid(long[]? rows)=>rows is null||rows.SequenceEqual(rows.OrderBy(x=>x).Distinct())&&
             rows.All(t=>t>=input.Start&&t<input.End+7*HistoricalDay&&t%EurStep==EurOffset);
-        if(p.Study!=(monetaryReduceStudy?"MONETARY_REDUCE_COMMON_BOOK_1":"PAV1_MARKET_TIME_FX_1")||
+        if(p.Study!=(standaloneEstateStudy?"MONETARY_STANDALONE_ESTATE_CONTROLS_1":monetaryReduceStudy?"MONETARY_REDUCE_COMMON_BOOK_1":"PAV1_MARKET_TIME_FX_1")||
             p.Exposure!="PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT"||
             p.SourceProtocolSha256!=input.ProtocolSha256||p.EvidenceManifestSha256!=input.EvidenceManifestSha256||
             p.Start!=input.Start||p.End!=input.End||!(p.Start<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End)||
-            input.Markets.Length!=25||p.OriginalInstruments.Length!=21||p.OriginalInstruments.Distinct().Count()!=21||
+            (standaloneEstateStudy?(fullCount!=61||originalCount!=25||valuationRegistryPath is null):(fullCount!=25||originalCount!=21))||p.OriginalInstruments.Distinct().Count()!=originalCount||
             p.OriginalInstruments.Any(n=>!input.Markets.Any(m=>m.Market.Name==n))||!input.ExtendedEconomicContext||
             !p.Stresses.SequenceEqual(new[]{0m,.5m,1m})||!p.Stresses.Contains(stress)||
-            p.Variants.Length!=(monetaryReduceStudy?14:13)||
+            p.Variants.Length!=(standaloneEstateStudy?13:monetaryReduceStudy?14:13)||
             p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
             input.Markets.Any(m=>!Grid(m.ScheduledClocks)||!Grid(m.AmbiguousCalendarClocks))||
-            p.Variants.Any(v=>v.UniverseCount is not (21 or 25)||
-                (!monetaryReduceStudy&&v.Profile.EconomicMechanism!=NativeEconomicMechanisms.Transition)||
+            p.Variants.Any(v=>(v.UniverseCount!=originalCount&&v.UniverseCount!=fullCount)||
+                (!standaloneEstateStudy&&!monetaryReduceStudy&&v.Profile.EconomicMechanism!=NativeEconomicMechanisms.Transition)||
                 (monetaryReduceStudy&&(v.UniverseCount!=25||!v.Profile.UseMarketTimeFxValuation||
                     v.Profile.MinimumContractVolumeOnly||
                     v.Profile.EconomicManagement is not ("TRANSITION_VALUE" or NativeEconomicMechanisms.MonetaryReduce)))||
                 !v.Profile.KeepAdmissionRiskAtFill||!v.Profile.ResizeWithinAdmissionRiskAtFill||
                 v.Profile.ModelFundingAtPriorClosedSessionQuote||!v.Profile.ObserveIntentExecutionOnTicks||v.Profile.ModeledStopLatencyMs is null||
-                v.Profile.LearnFromOpportunityEpisodes||v.Profile.CaptureStudyDiagnostics))
+                v.Profile.LearnFromOpportunityEpisodes||v.Profile.CaptureStudyDiagnostics||v.Profile.UseStandaloneEconomicProtection!=standaloneEstateStudy))
             throw new ArgumentException("PAV1_MARKET_TIME_BINDING");
         if(monetaryReduceStudy&&(p.Variants.GroupBy(v=>v.Profile.EconomicMechanism).Count()!=7||
             p.Variants.GroupBy(v=>v.Profile.EconomicMechanism).Any(g=>g.Count()!=2||
                 !g.Any(v=>v.Profile.EconomicManagement==NativeEconomicMechanisms.MonetaryReduce)||
                 !g.Any(v=>v.Profile.EconomicManagement=="TRANSITION_VALUE"))))
             throw new ArgumentException("MONETARY_REDUCE_PAIRED_FAMILY_BINDING");
-        string planHash=GeneralSha(planBytes),sourceHash=GeneralSha(sourceBytes);
+        if(standaloneEstateStudy&&
+            (p.Variants.Count(v=>v.UniverseCount==originalCount)!=2||
+             p.Variants.Any(v=>!v.Profile.UseStandaloneEconomicProtection||!v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps||
+                !v.Profile.ReserveMarginForStopRisk||!v.Profile.UseWitnessedPortfolioDrawdownGuard||
+                !v.Profile.ReservePreventiveDrawdownHeadroom||!v.Profile.PersistWitnessedPortfolioCloseUntilExecutable||
+                v.Profile.CompeteEconomicFamilies)||
+             p.Variants.Select(v=>v.Profile.EconomicMechanism).Distinct().Count()!=7))
+            throw new InvalidDataException("STANDALONE_ESTATE_PROTECTION_OR_FAMILY_BINDING");
+        string planHash=GeneralSha(planBytes),sourceHash=FactorialFileSha(sourcePath);
         Directory.CreateDirectory(directory);
         var tape=new EerProtectionTape(protectionDirectory);
-        var sources=new[]{new EerEvidence(input),new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape}};
-        var streamsByCount=new[]{21,25}.ToDictionary(count=>count,count=>input.Markets.Where(m=>count==25||p.OriginalInstruments.Contains(m.Market.Name))
+        var conditionalSource=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,
+            MinimumFundingHorizonMs=standaloneEstateStudy?3_600_000L:0L,
+            CaptureHoldingValuationGaps=standaloneEstateStudy,RecoverFreshHoldingMarks=standaloneEstateStudy,
+            CaptureBetweenDecisionValuationGaps=standaloneEstateStudy,RecoverFreshRegistryHoldingMarks=standaloneEstateStudy,
+            HeldRegistry=standaloneEstateStudy?LoadValuationRegistry(valuationRegistryPath):null};
+        var sources=standaloneEstateStudy?new[]{conditionalSource,conditionalSource}:new[]{new EerEvidence(input),conditionalSource};
+        var streamsByCount=new[]{originalCount,fullCount}.ToDictionary(count=>count,count=>input.Markets.Where(m=>count==fullCount||p.OriginalInstruments.Contains(m.Market.Name))
             .ToDictionary(m=>m.Market.Name,m=>new EerStream(m),StringComparer.Ordinal));
         var cases=p.Variants.Select(v=>
         {
@@ -87,20 +102,20 @@ internal static partial class IntegratedEconomicReplay
             return new PavMarketCase(v,new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
                 fundingScenarioId:scenario,eurDevelopmentProfile:v.Profile),sources[v.Profile.UseMarketTimeFxValuation?1:0],streamsByCount[v.UniverseCount],scenario);
         }).ToList();
-        foreach(bool conditional in monetaryReduceStudy?new[]{true}:new[]{false,true})
+        foreach(bool conditional in monetaryReduceStudy||standaloneEstateStudy?new[]{true}:new[]{false,true})
         {
             var profile=p.Variants.First(v=>v.Profile.UseMarketTimeFxValuation==conditional).Profile;
-            var v=new PavMarketVariant(conditional?"CASH_MARKET_TIME":"CASH_STRICT",25,profile);
+            var v=new PavMarketVariant(conditional?"CASH_MARKET_TIME":"CASH_STRICT",fullCount,profile);
             string scenario=EerHash(planHash+"|"+FormattableString.Invariant($"{stress:G29}"));
             cases.Add(new(v,new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralCash,
-                fundingScenarioId:scenario,eurDevelopmentProfile:profile),sources[conditional?1:0],streamsByCount[25],scenario));
+                fundingScenarioId:scenario,eurDevelopmentProfile:profile),sources[conditional?1:0],streamsByCount[fullCount],scenario));
         }
         void Observe(long from,long through)
         {
             int processed=0;
             for(long at=from+EurOffset;at<through;at+=EurStep)
             {
-                foreach(var s in sources)s.BeginHistoricalClock();
+                foreach(var s in sources.Distinct())s.BeginHistoricalClock();
                 // Frame caches are scoped to clock/mode/universe. Scenario is
                 // bound by the native call; no future point enters a frame.
                 var frames=new Dictionary<(bool Mode,int Count),Ucp1Frame>();
@@ -139,12 +154,12 @@ internal static partial class IntegratedEconomicReplay
                 HeldOutMonetary=PavCashScore(c.Book,p.EvaluationFrom,p.End),
                 Details=EconomicStudyDetails(c.Book,c.Source,c.Streams),
                 Forecasts=HistoricalForecasts(c.Book)}).ToArray(),
-            SourceAvailability=streamsByCount[25].Select(x=>new {Symbol=x.Key,x.Value.Counts}).ToArray(),
-            FxEvidence=sources.Select(s=>new {Conditional=s.MarketTimeFx,Counts=s.FxEvidenceCounts,Witnesses=s.ClosedPriceWitnesses}).ToArray(),
+            SourceAvailability=streamsByCount[fullCount].Select(x=>new {Symbol=x.Key,x.Value.Counts}).ToArray(),
+            FxEvidence=sources.Distinct().Select(s=>new {Conditional=s.MarketTimeFx,Counts=s.FxEvidenceCounts,Witnesses=s.ClosedPriceWitnesses}).ToArray(),
             SharedPortfolioEvaluations=cases.Count,CheckpointPhases=2,
             FxBasis="TWO_HOURS_OPEN_SESSION_AGE_WITH_FOUR_DAY_AUTHENTIC_LATEST_PREFIX_CAP; VERIFIED_CALENDAR; MARK_ONLY_CLOSED_HOLDINGS; CONDITIONAL_NOT_BROKER_SETTLEMENT",
             SelectionBasis="FROZEN_CHRONOLOGICAL_COMMON_BOOK_DAILY_NET_LOWER_AND_TERMINAL_EQUITY; FINAL_CROSS_STRESS_SELECTION_COMBINED_FROM_SELECTION_SNAPSHOTS_ONLY",
-            MarketExpansionBasis="FOUR_ADDITIONAL_MARKETS_ONLY_AT_AUTHENTIC_AVAILABLE_CLOCKS_NOV23_25; NO_BACKFILLED_QUOTES",
+            MarketExpansionBasis=standaloneEstateStudy?"ORIGINAL_25_VS_61_IDENTICAL_AUTHENTIC_SOURCE_AND_CLOCKS; NO_BACKFILLED_QUOTES":"FOUR_ADDITIONAL_MARKETS_ONLY_AT_AUTHENTIC_AVAILABLE_CLOCKS_NOV23_25; NO_BACKFILLED_QUOTES",
             OriginalResultsModified=false,SourceBrokerRequests=0,EconomicPromotionCertified=false,IndependentConfirmationCertified=false,Orders=0,CloudActivated=false};
         File.WriteAllBytes(Path.Combine(directory,"result.json"),JsonSerializer.SerializeToUtf8Bytes(output,Json));
         Console.WriteLine($"{(monetaryReduceStudy?p.Study:"PAV1_MARKET_TIME")}_COMPLETE stress={stressText} books={cases.Count}");

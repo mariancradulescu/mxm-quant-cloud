@@ -145,6 +145,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReserveMarginForStopRisk { get; init; }
+    // Explicit historical standalone controls share the current protective gate.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseStandaloneEconomicProtection { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool RequireEconomicBoundaryEdge { get; init; }
@@ -184,6 +187,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (RequireMaturedCashForLargerVolume?"/MATURED_CASH_MARGINAL_VOLUME":"") +
         (ReserveObservedBarGaps?"/OBSERVED_GAP_RESERVE":"") +
         (ReserveMarginForStopRisk?"/STOP_ADJUSTED_MARGIN_HEADROOM":"") +
+        (UseStandaloneEconomicProtection?"/STANDALONE_HISTORICAL_PROTECTION":"") +
         (RequireEconomicBoundaryEdge?"/VOLATILITY_NORMALIZED_BOUNDARY_ENTRY_EDGE":"") +
         (EconomicManagement is NativeEconomicMechanisms.BoundaryValue or NativeEconomicMechanisms.BoundaryReduce?
             $"/BOUNDARY_SUPPORT:{BoundaryMinimumSamples}/{BoundaryMinimumDays}/UNSCALED:{UseUnscaledBoundaryPaths}":"") +
@@ -216,10 +220,17 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(RequireEconomicBoundaryEdge&&(!CompeteEconomicFamilies||
             EconomicManagement is not (NativeEconomicMechanisms.BoundaryValue or NativeEconomicMechanisms.BoundaryReduce)))
             throw new ArgumentException("EUR_BOUNDARY_EDGE_PROFILE");
-        if(ReserveMarginForStopRisk&&!CompeteEconomicFamilies)throw new ArgumentException("EUR_STOP_ADJUSTED_MARGIN_PROFILE");
+        if(UseStandaloneEconomicProtection&&
+            (CompeteEconomicFamilies||LearnFromOpportunityEpisodes||CaptureStudyDiagnostics||
+             EconomicMechanism is not ("PAV1_LOCAL_TRANSITION" or "EQUILIBRIUM_REVERSION" or "INTERMARKET_DISLOCATION" or "M5_FOLLOW" or "M5_REVERSE" or "RANGE_CONTINUATION" or "V33_MULTISCALE_ACTIVITY")||
+             !UseAvailableContext||!KeepAdmissionRiskAtFill||!ResizeWithinAdmissionRiskAtFill||
+             !ReserveObservedBarGaps||!ReserveMarginForStopRisk||!UseWitnessedPortfolioDrawdownGuard||
+             !ReservePreventiveDrawdownHeadroom||!PersistWitnessedPortfolioCloseUntilExecutable))
+            throw new ArgumentException("EUR_STANDALONE_HISTORICAL_PROTECTION_PROFILE");
+        if(ReserveMarginForStopRisk&&!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection)throw new ArgumentException("EUR_STOP_ADJUSTED_MARGIN_PROFILE");
         if((PersistWitnessedPortfolioCloseUntilExecutable||ReservePreventiveDrawdownHeadroom)&&!UseWitnessedPortfolioDrawdownGuard)
             throw new ArgumentException("EUR_PORTFOLIO_PROTECTION_RECOVERY_PROFILE");
-        if(UseWitnessedPortfolioDrawdownGuard&&(!CompeteEconomicFamilies||!ObserveIntentExecutionOnTicks||
+        if(UseWitnessedPortfolioDrawdownGuard&&(!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection||!ObserveIntentExecutionOnTicks||
             !UseMarketTimeFxValuation||!ReserveMarginForStopRisk||ModeledStopLatencyMs is null))
             throw new ArgumentException("EUR_WITNESSED_PORTFOLIO_GUARD_PROFILE");
         if(CaptureLifecycleRecencyEvidence&&LifecycleEstimator!="CENTERED_COST_CONTEXT")
@@ -244,7 +255,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(AllocatePav1AtMinimumVolume&&(EconomicMechanism!=NativeEconomicMechanisms.Transition||
             !MinimumContractVolumeOnly||!MatchEconomicTransitionHorizonAtFill||!KeepAdmissionRiskAtFill||!ResizeWithinAdmissionRiskAtFill))
             throw new ArgumentException("PAV1_MINIMUM_MONETARY_ALLOCATION");
-        if((RequirePav1FastAgreement||Pav1TransitionBars>0||RequireMaturedCashForLargerVolume||ReserveObservedBarGaps&&!CompeteEconomicFamilies)&&
+        if((RequirePav1FastAgreement||Pav1TransitionBars>0||RequireMaturedCashForLargerVolume||ReserveObservedBarGaps&&!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection)&&
             EconomicMechanism!=NativeEconomicMechanisms.Transition||
             Pav1TransitionBars!=0&&Pav1TransitionBars is not (24 or 72)||
             RequireMaturedCashForLargerVolume&&!OptimizeTransitionNetVolume)
