@@ -29,7 +29,7 @@ jobs:
       - run: dotnet build src/Mxm.Replay -c Release
       - run: dotnet build src/Mxm.Cloud -c Release
       - run: dotnet run --project tests/Mxm.Checks -c Release
-      - run: python -m unittest research.test_estate_sealed_assembly research.test_bounded_estate_recovery research.test_estate_monetary_competition research.test_estate_recovery research.test_causal_ridge_common_book research.test_management_factorial_driver -v
+      - run: python -m unittest research.test_estate_sealed_assembly research.test_bounded_estate_recovery research.test_estate_monetary_competition research.test_estate_recovery research.test_causal_ridge_common_book research.test_management_factorial_driver research.test_ridge_resume_provenance -v
   ridge:
     env:
       MXM_ESTATE_MONETARY_RESUME: '1'
