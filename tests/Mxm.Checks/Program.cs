@@ -252,6 +252,20 @@ Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fra
         "restored compact tail continues identically");
 }
 {
+    foreach(var policy in new[]{NativeUnifiedPortfolioEngine.EurGeneralSelect,NativeUnifiedPortfolioEngine.EurGeneralCash})
+    {
+        var scope=new string('a',64);
+        var plain=new NativeUnifiedPortfolioEngine(policy,fundingScenarioId:scope);
+        var compactBook=new NativeUnifiedPortfolioEngine(policy,fundingScenarioId:scope);
+        compactBook.EnableCompactCommonBookTrace();
+        for(int i=1;i<=1025;i++)
+        {
+            var frame=new Ucp1Frame(1762128000000L+i*300000L,Array.Empty<Ucp1MarketFrame>());
+            Check(plain.Advance(frame)==compactBook.Advance(frame),"common book trace mode preserves decision state");
+        }
+        var restoredBook=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(compactBook.HistoricalEurCheckpoint());
+        Check(restoredBook.Checkpoint()==plain.Checkpoint(),"common book compressed checkpoint preserves full state and trace");
+    }
     var proxy=new NativeEurPayoff(4,2,2m,1m,1.8m,.8m,1m,-1m,3m);
     var past=new NativeEurCalibrationOutcome("past","F",1,10,20,1m,-1m,1m);
     var future=past with {PositionId="future",AvailableAt=30,NetEur=99m};
