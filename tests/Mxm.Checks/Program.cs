@@ -216,6 +216,18 @@ Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fra
     using var streamed=new MemoryStream();
     NativeHistoricalCheckpointJson.WriteObserver(streamed,10L,1,2,counts,labels,episodes,slots);
     Check(streamed.ToArray().SequenceEqual(expected),"streamed observer preserves exact legacy checkpoint bytes including null slots and fragmented ledger strings");
+    using var compressed=new MemoryStream();
+    using(var zip=new System.IO.Compression.GZipStream(compressed,System.IO.Compression.CompressionLevel.Fastest,true))
+    {
+        foreach(var episode in episodes)NativeHistoricalCheckpointJson.WriteJsonLine(zip,episode);
+    }
+    compressed.Position=0;
+    using var decoded=new System.IO.Compression.GZipStream(compressed,System.IO.Compression.CompressionMode.Decompress,true);
+    using var lines=new StreamReader(decoded);
+    foreach(var episode in episodes)
+        Check(lines.ReadLine()==System.Text.Json.JsonSerializer.Serialize(episode,historyJson),
+            "streamed compressed observer JSONL preserves exact records including null and fragmented Unicode ledger");
+    Check(lines.ReadLine() is null,"streamed compressed observer JSONL has no extra records");
 }
 {
     var raw=new NativeLosslessResearchTrace<Ucp1CurvePoint>();

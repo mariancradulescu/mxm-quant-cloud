@@ -11,6 +11,14 @@ internal static class NativeHistoricalCheckpointJson
     internal const int ChunkCharacters = 8 * 1024 * 1024;
     internal static readonly JsonSerializerOptions Options = new() { Converters = { new CheckpointStringConverter() } };
 
+    // Serialize each compressed JSONL record straight into the destination.
+    // Avoid the additional full UTF-16 JSON string produced by Serialize(value).
+    internal static void WriteJsonLine<T>(System.IO.Stream stream,T value)
+    {
+        JsonSerializer.Serialize(stream,value,Options);
+        stream.WriteByte(10);
+    }
+
     // Keep the historical observer wire schema and ordering, but never build
     // an array containing all serialized active episode books in memory.
     internal static void WriteObserver<TLabel,TEpisode>(System.IO.Stream stream,long observedThrough,
