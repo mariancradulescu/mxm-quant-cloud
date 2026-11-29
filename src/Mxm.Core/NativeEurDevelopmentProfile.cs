@@ -255,8 +255,13 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             !ObserveIntentExecutionOnTicks||EconomicGeometryTimeframe is null||
             LearnFromOpportunityEpisodes&&!ObserveFamilyDirectionsOnClosedBars))
             throw new ArgumentException("EUR_COMPETITIVE_FAMILY_PROFILE");
+        // Historical normalized RISK retains its original fill horizon for the
+        // isolated allocation comparison. The fill still requires positive
+        // gross and NET payoff, plus all existing admission/post-fill guards.
+        bool isolatedNormalizedRiskAllocation=UseRangeNormalizedPav1&&UseStandaloneEconomicProtection;
         if(AllocatePav1AtMinimumVolume&&(EconomicMechanism!=NativeEconomicMechanisms.Transition||
-            !MinimumContractVolumeOnly||!MatchEconomicTransitionHorizonAtFill||!KeepAdmissionRiskAtFill||!ResizeWithinAdmissionRiskAtFill))
+            !MinimumContractVolumeOnly||(!MatchEconomicTransitionHorizonAtFill&&!isolatedNormalizedRiskAllocation)||
+            !KeepAdmissionRiskAtFill||!ResizeWithinAdmissionRiskAtFill))
             throw new ArgumentException("PAV1_MINIMUM_MONETARY_ALLOCATION");
         if((UseRangeNormalizedPav1||RequirePav1FastAgreement||Pav1TransitionBars>0||RequireMaturedCashForLargerVolume||ReserveObservedBarGaps&&!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection)&&
             EconomicMechanism!=NativeEconomicMechanisms.Transition||
