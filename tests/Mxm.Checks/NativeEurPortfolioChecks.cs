@@ -507,6 +507,14 @@ internal static class NativeEurPortfolioChecks
         check(observed.FundingCapital is {DemonstrableEquityEur:null,ConditionalEquityEur:>0m,PostedFinancingEur:-.05m},
             "Conditional debit affects the same cash ledger and admission equity");
         var heldState=book.HistoricalEurCheckpoint();
+        using(var stream=new System.IO.MemoryStream())
+        {
+            book.WriteHistoricalEurCheckpoint(stream);
+            var streamed=System.Text.Encoding.UTF8.GetString(stream.ToArray());
+            check(streamed==heldState,"Streamed historical checkpoint preserves exact JSON bytes");
+            check(NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(streamed).HistoricalEurCheckpoint()==heldState,
+                "Streamed historical checkpoint preserves restored monetary state");
+        }
         var restored=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(heldState);
         check(restored.HistoricalEurCheckpoint()==heldState,"Research checkpoint roundtrips held financing state and traces");
         check(restored.FundingScenarioId==scenario&&restored.ModelSummary==book.ModelSummary,
