@@ -61,13 +61,27 @@ public sealed partial class NativeUnifiedPortfolioEngine
         [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? CompactCurve=null);
 
-    internal string HistoricalEurCheckpoint()
+    internal string HistoricalEurCheckpoint()=>JsonSerializer.Serialize(CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
+
+    // The on-disk schema is unchanged. Avoid materializing the entire outer JSON string.
+    internal void WriteHistoricalEurCheckpoint(System.IO.Stream destination)
+        =>JsonSerializer.Serialize(destination,CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
+
+    internal void WriteHistoricalEurCheckpoint(string path)
+    {
+        string temporary=path+".tmp";
+        using(var stream=new System.IO.FileStream(temporary,System.IO.FileMode.Create,System.IO.FileAccess.Write,System.IO.FileShare.None))
+            WriteHistoricalEurCheckpoint(stream);
+        System.IO.File.Move(temporary,path,true);
+    }
+
+    EurResearchState CaptureHistoricalEurState()
     {
         if(!OwnerEur||FundingScenarioId is null||researchFork)
             throw new InvalidOperationException("EUR_HISTORICAL_CHECKPOINT_REPLAY_ONLY");
         var compactFacts=facts.SaveCompressed();var compactCurve=curve.SaveCompressed();
         if((compactFacts is null)!=(compactCurve is null))throw new InvalidOperationException("EUR_COMPACT_TRACE_PAIR");
-        return JsonSerializer.Serialize(new EurResearchState(EurResearchCheckpointVersion,
+        return new EurResearchState(EurResearchCheckpointVersion,
             compactFacts is null?Checkpoint():Checkpoint(includeTrace:false),
             PolicyName,FundingScenarioId,LastObservationAt,eurHistory.Values.SelectMany(x=>x).ToArray(),
             eurOpportunities.ToArray(),eurDecisionActivity.ToArray(),eurMarginMaxima.Values.ToArray(),
@@ -75,8 +89,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             cpe1ScoredEpisodes.ToArray(),UsePairedDistribution?pairedEurPayoff.Select(x=>
                 new EurPairedCalibrationState(x.Key.Family,x.Key.Side,x.Value.Residuals)).ToArray():null,
             researchPlanOrder?.Checkpoint(),eurRealizedErrors.Count==0?null:eurRealizedErrors.Values.SelectMany(x=>x).ToArray(),
-            compactFacts,compactCurve),
-            NativeHistoricalCheckpointJson.Options);
+            compactFacts,compactCurve);
     }
 
     internal static NativeUnifiedPortfolioEngine RestoreHistoricalEurCheckpoint(string checkpoint,long? initialCalibrationBefore=null)
