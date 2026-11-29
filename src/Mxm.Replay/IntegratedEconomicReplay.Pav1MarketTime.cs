@@ -152,7 +152,7 @@ internal static partial class IntegratedEconomicReplay
         Checkpoint("SELECTION_BEFORE_LATER");
         Observe(p.EvaluationFrom,p.End);
         Checkpoint("TERMINAL");
-        if(focusedEstateStudy||normalizedEstateStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
+        if(focusedEstateStudy||normalizedEstateStudy||marginalRiskStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
             JsonSerializer.SerializeToUtf8Bytes(conditionalSource.HoldingValuationGapReport(),Json));
         var output=new {p.Study,p.Exposure,Stress=stress,ProtocolSha256=planHash,SourceSha256=sourceHash,input.EvidenceManifestSha256,
             p.Start,p.SelectionFrom,p.EvaluationFrom,p.End,Selection=selection,
