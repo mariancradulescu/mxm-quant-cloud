@@ -185,7 +185,7 @@ def source_correction(work,tapes,registry):
     return dict(Books=5,WholePolicyReevaluated=True,SourceSha256=corrected_receipt['SourceSha256'],ReusedAuthenticRequests=receipt['Requests']+raw_held['PacketsReconciled'],
         SourceBrokerRequests=0,ContinuousDrawdownCertified=False,IndependentConfirmationCertified=False)
 
-def evaluate(work,prepared=False):
+def evaluate(work,prepared=False,continuation=None):
     if prepared:
         state=read(work/'prepared-paths.json');registry=Path(state['Registry'])
         need(sha(registry)==state['RegistrySha256'] and sha(work/'source.json')==state['SourceSha256'] and
@@ -197,6 +197,7 @@ def evaluate(work,prepared=False):
         out=PARTS/f'S{i}';out.mkdir(parents=True)
         env=dict(os.environ,MXM_ECONOMIC_BOUNDED_NEIGHBORS='1',MXM_ECONOMIC_PAIRED_DISTRIBUTION='1',MXM_ECONOMIC_PROFILE='1',
             MXM_ECONOMIC_COMPACT_REGISTRY='1',MXM_ECONOMIC_COMPACT_PATH='1',MXM_ECONOMIC_STREAM_REGISTRY='1')
+        if i==0 and continuation is not None:env['MXM_FACTORIAL_RESUME_FROM']=str(continuation)
         subprocess.run(['dotnet',REPLAY,'--owner-path-distribution',str(work/'plan.json'),str(work/'source.json'),str(out),str(tapes),stress,str(registry)],env=env,check=True)
         result=read(out/'result.json');need(result['Study']==STUDY and result['SharedPortfolioEvaluations']==5 and result['Orders']==0,'RIDGE_MONETARY_RESULT')
         baseline=next(b['Result'] for b in read(original/f'S{i}-result.json')['CommonBooks'] if b['Id']=='RECOVERED_FAMILIES')
