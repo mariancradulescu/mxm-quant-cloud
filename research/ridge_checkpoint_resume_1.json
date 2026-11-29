@@ -26,5 +26,8 @@
   "SourceBrokerRequests": 0,
   "RecomputeCompletedEstate": false,
   "SupersededRevision": "b8a594ea514ff44cadb5342986c68b1eac6e22ed",
-  "RevisionAuthority": "GitHub Actions run 46191491520 head_sha; native checkpoint binds GITHUB_SHA"
+  "RevisionAuthority": "GitHub Actions run 46191491520 head_sha; native checkpoint binds GITHUB_SHA",
+  "ContinuationRevision": 2,
+  "PreviousVerifiedRun": 46251834091,
+  "InitialCalibrationBoundary": 1792972800000
 }
