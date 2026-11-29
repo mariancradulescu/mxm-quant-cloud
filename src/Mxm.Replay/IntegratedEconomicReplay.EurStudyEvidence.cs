@@ -52,14 +52,13 @@ internal static partial class IntegratedEconomicReplay
                 if(CompactObserver)
                 {
                     using var zip=new System.IO.Compression.GZipStream(file,System.IO.Compression.CompressionLevel.Fastest,true);
-                    using var output=new StreamWriter(zip,new System.Text.UTF8Encoding(false));
                     var header=new CompactObserverHeader("MXM_OBSERVER_CHUNKED_V1",observedThrough,maxConcurrent,maxConcurrentEpisodes,
                         results,labels.ToArray(),episodes.Count,freeSlots.ToArray());
-                    output.WriteLine(JsonSerializer.Serialize(header,NativeHistoricalCheckpointJson.Options));
+                    NativeHistoricalCheckpointJson.WriteJsonLine(zip,header);
                     foreach(var episode in episodes)
                     {
                         var item=episode is null?null:new ObserverEpisodeCheckpoint(episode.Key,episode.Book.HistoricalEurCheckpoint());
-                        output.WriteLine(JsonSerializer.Serialize(item,NativeHistoricalCheckpointJson.Options));
+                        NativeHistoricalCheckpointJson.WriteJsonLine(zip,item);
                     }
                 }
                 else NativeHistoricalCheckpointJson.WriteObserver(file,observedThrough,maxConcurrent,maxConcurrentEpisodes,
