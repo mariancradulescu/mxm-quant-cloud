@@ -1,7 +1,7 @@
 {
   "Study": "RIDGE_AUTHENTICATED_CHECKPOINT_RESUME_1",
   "PreviousRun": 46191491520,
-  "PreviousRevision": "b8a594ea514ff44cadb5342986c68b1eac6e22ed",
+  "PreviousRevision": "8aa58c7c107d411bb85af20c96cc7c3d7363d3ee",
   "PhaseThrough": 1792972800000,
   "Artifacts": {
     "Source": {
@@ -24,5 +24,7 @@
   "Orders": 0,
   "CloudActivated": false,
   "SourceBrokerRequests": 0,
-  "RecomputeCompletedEstate": false
+  "RecomputeCompletedEstate": false,
+  "SupersededRevision": "b8a594ea514ff44cadb5342986c68b1eac6e22ed",
+  "RevisionAuthority": "GitHub Actions run 46191491520 head_sha; native checkpoint binds GITHUB_SHA"
 }
