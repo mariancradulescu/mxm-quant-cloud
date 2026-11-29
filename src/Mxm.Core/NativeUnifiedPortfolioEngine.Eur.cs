@@ -23,6 +23,12 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? EffectiveObservationDays { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PriceProxyNetMeanEur { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PriceProxyPositiveFraction { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? FundedOutcomePositiveFraction { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? LatestEligibleObservationAt { get; init; }
 }
 public sealed record NativeEurBarState(NativeBarTimeframe Timeframe,int Direction,bool AboveRecentRange);
@@ -164,6 +170,18 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         // A modeled exit reason does not prove physical first-touch ordering.
                         0m,1m,
                         (trip.CloseAt-trip.OpenAt)/60000m):null});
+    }
+
+    NativeEurPayoff? TransitionMonetaryPayoff(Ucp1MarketFrame market,long at,string family,int side,
+        decimal units,decimal risk,decimal cost,string? horizon)
+    {
+        var profile=eurDevelopmentProfile!;
+        var proxy=NativeEconomicMechanisms.TransitionPayoff(market,at,side,units,cost,horizon,
+            profile.Pav1TransitionBars,profile.UseRangeNormalizedPav1);
+        if(proxy is null||!profile.CalibrateTransitionFromFundedOutcomes)return proxy;
+        var rows=eurHistory.GetValueOrDefault((family,side));
+        return NativeFundedTransitionCalibration.Estimate(proxy,rows??new List<NativeEurCalibrationOutcome>(),
+            market.Symbol,at,risk,cost);
     }
 
     void AddEurOutcome(NativeEurCalibrationOutcome outcome)
@@ -651,8 +669,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var payoff=risk is >0m&&(IsEurRank||eurDevelopmentProfile is null)?CompetitiveCandidatePayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit!.Value,
                     policy is EurContextRank or EurGeneralSelect?context:null,CaptureEurDiagnostics||eurDevelopmentProfile?.LifecycleEstimator is not null?ScoreDiagnostic:null):null;
                 if(eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition&&risk is >0m&&debit.HasValue)
-                    payoff=NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+debit.Value,
-                        eurDevelopmentProfile.EconomicGeometryTimeframe,eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1);
+                    payoff=TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,
+                        eurDevelopmentProfile.EconomicGeometryTimeframe);
                 if(eurDevelopmentProfile?.RequirePav1FastAgreement==true&&
                     NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+(debit??0m),"M15",eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1)
                         is not {GrossLowerEur:>0m,NetLowerEur:>0m})
