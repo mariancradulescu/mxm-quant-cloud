@@ -39,9 +39,9 @@ def restore_phase(p,work,receipt):
     # Preserve the original source identity; only checkpoint custody moves.
     if 'RecoveryBooks' in p:
         old=p
-        need(old['RecoveryRun']==46271573205 and old['RecoveryRevision']=='d9f876cbc673706a78e788767047b22b8562767f' and
-            old['RecoveryPhaseThrough']==1794182400000 and old['RecoveryBooks']['Id']==15316235774 and
-            old['RecoveryBooks']['Sha256']=='dac5c709621aafb7bb0bcb260c019018fc540b6641736259661794b9e8ad0b32','RIDGE_LATER_CUSTODY_BINDING')
+        need(old['RecoveryRun']==46287041348 and old['RecoveryRevision']=='f723b0796d1b351304f0d5881605416af3738610' and
+            old['RecoveryPhaseThrough']==1794787200000 and old['RecoveryBooks']['Id']==15321233019 and
+            old['RecoveryBooks']['Sha256']=='5dd980862170c41b757800779d0a9979a2fb36da7eb0bfa4cb57c8c0e0ae3d68','RIDGE_LATER_CUSTODY_BINDING')
         p=dict(p,PreviousRun=old['RecoveryRun'],PreviousRevision=old['RecoveryRevision'],
             PhaseThrough=old['RecoveryPhaseThrough'],Artifacts=dict(old['Artifacts'],Books=old['RecoveryBooks']))
     run=str(p['PreviousRun']);key=os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode()
