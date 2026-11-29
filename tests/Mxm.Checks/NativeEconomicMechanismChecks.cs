@@ -4,19 +4,21 @@ internal static class NativeEconomicMechanismChecks
 {
     internal static void Run(Action<bool,string> check)
     {
-        const long day=86_400_000L;
-        var ctx=new NativeEurDecisionContext("X","FX",120,new[]{new NativeEurBarState(NativeBarTimeframe.M5,1,false),
+        {
+        const long matchDay=86_400_000L;
+        var matchCtx=new NativeEurDecisionContext("X","FX",120,new[]{new NativeEurBarState(NativeBarTimeframe.M5,1,false),
             new NativeEurBarState(NativeBarTimeframe.M15,1,false),new NativeEurBarState(NativeBarTimeframe.H1,1,false)},0m,.1m,true);
-        var rows=Enumerable.Range(1,3).SelectMany(i=>new[]{new NativeEurCalibrationOutcome("A"+i,"A",1,i*day+2,i*day+3,2m,1m,1m){Context=ctx,DecisionAt=i*day},
-            new NativeEurCalibrationOutcome("B"+i,"B",1,i*day+2,i*day+3,3m,2m,1m){Context=ctx,DecisionAt=i*day}}).ToArray();
-        var future=rows[0] with {PositionId="future",AvailableAt=5*day,NetEur=100m};
-        var calibration=new NativeEurCalibration(4*day,new string('a',64),rows.Append(future).ToArray());
-        var matched=NativeMatchedOpportunityModel.Fit(calibration,3,2,1m);
-        var forecast=matched.Estimate("A",1,ctx,4*day+1);
-        check(forecast is {NetMeanEur:1m,RelativeNetLowerR:-1m,ReconciledEpisodes:3},"matched native predictor separates absolute and competing family outcome");
-        check(matched.Estimate("A",1,ctx,4*day) is null&&matched.Estimate("A",-1,ctx,4*day+1) is null,
-            "matched native predictor excludes equal boundary and unsupported directions");
-        check(NativeCenteredLifecycle.Reprice(forecast,1m,3m) is {NetLowerEur:<0m},"matched native prediction cannot bypass current cost floor");
+        var matchRows=Enumerable.Range(1,3).SelectMany(i=>new[]{new NativeEurCalibrationOutcome("A"+i,"A",1,i*matchDay+2,i*matchDay+3,2m,1m,1m){Context=matchCtx,DecisionAt=i*matchDay},
+            new NativeEurCalibrationOutcome("B"+i,"B",1,i*matchDay+2,i*matchDay+3,3m,2m,1m){Context=matchCtx,DecisionAt=i*matchDay}}).ToArray();
+        var matchFuture=matchRows[0] with {PositionId="matchFuture",AvailableAt=5*matchDay,NetEur=100m};
+        var matchCalibration=new NativeEurCalibration(4*matchDay,new string('a',64),matchRows.Append(matchFuture).ToArray());
+        var matchModel=NativeMatchedOpportunityModel.Fit(matchCalibration,3,2,1m);
+        var matchForecast=matchModel.Estimate("A",1,matchCtx,4*matchDay+1);
+        check(matchForecast is {NetMeanEur:1m,RelativeNetLowerR:-1m,ReconciledEpisodes:3},"matchModel native predictor separates absolute and competing family outcome");
+        check(matchModel.Estimate("A",1,matchCtx,4*matchDay) is null&&matchModel.Estimate("A",-1,matchCtx,4*matchDay+1) is null,
+            "matchModel native predictor excludes equal boundary and unsupported directions");
+        check(NativeCenteredLifecycle.Reprice(matchForecast,1m,3m) is {NetLowerEur:<0m},"matchModel native prediction cannot bypass current cost floor");
+        }
         const long at=1_785_800_015_000L;
         var market=Cpe1IntegratedEconomicChecks.Frame(at-300_000L,at,101m,false).Markets[0];
         var windows=NativeClosedMarketContext.CoverageWindows.Select(r=>
