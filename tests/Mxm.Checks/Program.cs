@@ -257,6 +257,12 @@ Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fra
     var future=past with {PositionId="future",AvailableAt=30,NetEur=99m};
     var fundedPriorOnly=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past}, "S",30,1m,.2m);
     var fundedWithUnmatured=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past,future}, "S",30,1m,.2m);
+    var regularized=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past},"S",30,1m,.2m,12);
+    Check(regularized.NetMeanEur>fundedPriorOnly.NetMeanEur&&regularized.NetMeanEur<proxy.NetMeanEur,
+        "regularization shrinks sparse funded feedback towards the existing price proxy");
+    var archived=past with {ArchiveSymbol="S"};
+    Check(NativeFundedTransitionCalibration.Estimate(proxy,new[]{archived,future},"S",30,1m,.2m,12)==regularized,
+        "archive feedback rejects same-clock labels and preserves sparse prior weighting");
     Check(fundedPriorOnly==fundedWithUnmatured&&fundedPriorOnly.FundedOutcomePositiveFraction==0m&&fundedPriorOnly.PriceProxyPositiveFraction==1m&&fundedPriorOnly.NetMeanEur<proxy.NetMeanEur,
         "funded transition calibration separates price proxy, strictly matured NET and probability");
 }

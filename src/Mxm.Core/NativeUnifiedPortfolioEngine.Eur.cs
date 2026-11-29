@@ -72,6 +72,8 @@ public sealed record NativeEurCalibrationOutcome(string PositionId,string Family
     public long? DecisionAt { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? EconomicManagement { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ArchiveSymbol { get; init; }
 }
 public sealed record NativeEurCalibration(long ObservationThrough,string LedgerEventChainSha256,
     NativeEurCalibrationOutcome[] Outcomes)
@@ -172,16 +174,39 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         (trip.CloseAt-trip.OpenAt)/60000m):null});
     }
 
+    NativeEurCalibrationOutcome[]? archivedTransitionOutcomes;
+    internal void InstallArchivedTransitionOutcomes(NativeEurCalibrationOutcome[] rows)
+    {
+        if(PolicyName!=EurGeneralProbe||FundingScenarioId is null||eurDevelopmentProfile?.UseArchivedTransitionOutcomes!=true||
+            archivedTransitionOutcomes is not null||rows.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=rows.Length||
+            rows.Any(x=>string.IsNullOrWhiteSpace(x.ArchiveSymbol)||string.IsNullOrWhiteSpace(x.Family)||x.Side is not (-1 or 1)||
+                x.RiskEur<=0m||x.ClosedAt>x.AvailableAt||x.DecisionAt is not long decision||decision>x.ClosedAt||x.Context is not null))
+            throw new ArgumentException("ARCHIVED_TRANSITION_OUTCOME_BINDING");
+        archivedTransitionOutcomes=rows.ToArray();
+    }
+
     NativeEurPayoff? TransitionMonetaryPayoff(Ucp1MarketFrame market,long at,string family,int side,
-        decimal units,decimal risk,decimal cost,string? horizon)
+        decimal units,decimal risk,decimal cost,string? horizon,bool atFill=false)
     {
         var profile=eurDevelopmentProfile!;
         var proxy=NativeEconomicMechanisms.TransitionPayoff(market,at,side,units,cost,horizon,
             profile.Pav1TransitionBars,profile.UseRangeNormalizedPav1);
         if(proxy is null||!profile.CalibrateTransitionFromFundedOutcomes)return proxy;
-        var rows=eurHistory.GetValueOrDefault((family,side));
-        return NativeFundedTransitionCalibration.Estimate(proxy,rows??new List<NativeEurCalibrationOutcome>(),
-            market.Symbol,at,risk,cost);
+        IEnumerable<NativeEurCalibrationOutcome> rows=profile.UseArchivedTransitionOutcomes
+            ?(archivedTransitionOutcomes??throw new InvalidOperationException("ARCHIVED_TRANSITION_OUTCOMES_REQUIRED")).Where(x=>x.Family==family&&x.Side==side)
+            :eurHistory.GetValueOrDefault((family,side))??new List<NativeEurCalibrationOutcome>();
+        var estimate=NativeFundedTransitionCalibration.Estimate(proxy,rows,market.Symbol,at,risk,cost,
+            profile.FundedTransitionPriorDays==0?3:profile.FundedTransitionPriorDays);
+        if(profile.FundedTransitionPriorDays>0)
+        {
+            string stage=atFill?"FILL":"ADMISSION";
+            Count("EUR_FUNDED_"+stage+"_"+(estimate.FundedOutcomePositiveFraction is null?"NO_MATURED_SUPPORT":"MATURED_SUPPORT"));
+            if(proxy is {GrossLowerEur:>0m,NetLowerEur:>0m} && estimate is not {GrossLowerEur:>0m,NetLowerEur:>0m})
+                Count("EUR_FUNDED_"+stage+"_PROXY_PASS_MONETARY_FAIL");
+            if(proxy is not {GrossLowerEur:>0m,NetLowerEur:>0m} && estimate is {GrossLowerEur:>0m,NetLowerEur:>0m})
+                Count("EUR_FUNDED_"+stage+"_PROXY_FAIL_MONETARY_PASS");
+        }
+        return estimate;
     }
 
     void AddEurOutcome(NativeEurCalibrationOutcome outcome)
