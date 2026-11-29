@@ -104,6 +104,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseRangeNormalizedPav1 { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CalibrateTransitionFromFundedOutcomes { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int Pav1TransitionBars { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool RequireMaturedCashForLargerVolume { get; init; }
@@ -186,6 +188,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (UseMarketTimeFxValuation?"/CONDITIONAL_MARKET_TIME_FX":"") +
         (RequirePav1FastAgreement?"/PAV1_M15_AGREEMENT":"") +
         (UseRangeNormalizedPav1?"/PAV1_RANGE_NORMALIZED_CAUSAL":"") +
+        (CalibrateTransitionFromFundedOutcomes?"/PAV1_FUNDED_MONETARY_CALIBRATION_V1":"") +
         (Pav1TransitionBars>0?$"/PAV1_TRANSITION_BARS:{Pav1TransitionBars}":"") +
         (RequireMaturedCashForLargerVolume?"/MATURED_CASH_MARGINAL_VOLUME":"") +
         (ReserveObservedBarGaps?"/OBSERVED_GAP_RESERVE":"") +
@@ -258,6 +261,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         // Historical normalized RISK retains its original fill horizon for the
         // isolated allocation comparison. The fill still requires positive
         // gross and NET payoff, plus all existing admission/post-fill guards.
+        if(CalibrateTransitionFromFundedOutcomes&&(!UseRangeNormalizedPav1||!UseStandaloneEconomicProtection||
+            EconomicMechanism!=NativeEconomicMechanisms.Transition))
+            throw new ArgumentException("PAV1_FUNDED_CALIBRATION_RESEARCH_PROFILE");
         bool isolatedNormalizedRiskAllocation=UseRangeNormalizedPav1&&UseStandaloneEconomicProtection;
         if(AllocatePav1AtMinimumVolume&&(EconomicMechanism!=NativeEconomicMechanisms.Transition||
             !MinimumContractVolumeOnly||(!MatchEconomicTransitionHorizonAtFill&&!isolatedNormalizedRiskAllocation)||

@@ -358,8 +358,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 bracket.Entry,plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
             string? horizon=eurDevelopmentProfile.MatchEconomicTransitionHorizonAtFill
                 ?eurDevelopmentProfile.EconomicGeometryTimeframe:null;
-            if(NativeEconomicMechanisms.TransitionPayoff(observed,frame.At,plan.Side,units,transitionCost+debit,horizon,
-                    eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1)
+            if(TransitionMonetaryPayoff(observed,frame.At,plan.Family,plan.Side,units,risk,transitionCost+debit,horizon)
                 is not {GrossLowerEur:>0m,NetLowerEur:>0m})
             {
                 if(eurDevelopmentProfile.MatchEconomicTransitionHorizonAtFill)
