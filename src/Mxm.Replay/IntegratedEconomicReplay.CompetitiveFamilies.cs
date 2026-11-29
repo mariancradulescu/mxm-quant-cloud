@@ -321,7 +321,12 @@ internal static partial class IntegratedEconomicReplay
             using var profile=NativeEconomicProfiler.Measure("replay.checkpoint");
             Progress("WRITE_CHECKPOINT",totalBooks:books.Length,force:true);
             var root=Path.Combine(directory,"checkpoints",phase);Directory.CreateDirectory(root);
-            foreach(var c in books)File.WriteAllText(Path.Combine(root,c.Id+".json"),c.Book.HistoricalEurCheckpoint());
+            int writtenBooks=0;
+            foreach(var c in books)
+            {
+                c.Book.WriteHistoricalEurCheckpoint(Path.Combine(root,c.Id+".json"));
+                Progress("WRITE_CHECKPOINT",completedBooks:++writtenBooks,totalBooks:books.Length,force:true);
+            }
             int writtenObservers=0;
             foreach(var c in distinctObservers)
             {
