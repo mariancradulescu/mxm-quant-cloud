@@ -241,6 +241,15 @@ Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fra
         System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(raw.ToArray()).SequenceEqual(expected),
         "lossless observer trace compaction preserves exact decimal and null values in chronological order");
     Check(raw.CompressedBytes<expected.Length,"observer trace chunks reduce repeated serialized history");
+    var snapshot=raw.SaveCompressed()!;
+    var roundtrip=System.Text.Json.JsonSerializer.Deserialize<NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot>(
+        System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(snapshot))!;
+    var resumed=new NativeLosslessResearchTrace<Ucp1CurvePoint>();resumed.RestoreCompressed(roundtrip);
+    Check(resumed.CompressedBytes==raw.CompressedBytes&&System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(resumed.ToArray()).SequenceEqual(expected),
+        "compressed checkpoint retains exact ordered trace without expanding full arrays");
+    resumed.Add(samples[0]);raw.Add(samples[0]);
+    Check(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(resumed.ToArray()).SequenceEqual(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(raw.ToArray())),
+        "restored compact tail continues identically");
 }
 const long bdpSyntheticStart=1762128000000L;
 var bdpSyntheticBars=new List<ProgramBar>();

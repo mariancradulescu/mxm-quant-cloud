@@ -36,6 +36,14 @@ def validate_state(p,state,receipt,chosen,report):
     write(report,audit);print('RIDGE_RESUME_BINDING_AUDIT '+exact_json(audit),flush=True)
     for key,valid in checks.items():need(valid,'RIDGE_RESUME_STATE_BINDING_'+key.upper())
 def restore_phase(p,work,receipt):
+    # Preserve the original source identity; only checkpoint custody moves.
+    if 'RecoveryBooks' in p:
+        old=p
+        need(old['RecoveryRun']==46271573205 and old['RecoveryRevision']=='d9f876cbc673706a78e788767047b22b8562767f' and
+            old['RecoveryPhaseThrough']==1794182400000 and old['RecoveryBooks']['Id']==15316235774 and
+            old['RecoveryBooks']['Sha256']=='dac5c709621aafb7bb0bcb260c019018fc540b6641736259661794b9e8ad0b32','RIDGE_LATER_CUSTODY_BINDING')
+        p=dict(p,PreviousRun=old['RecoveryRun'],PreviousRevision=old['RecoveryRevision'],
+            PhaseThrough=old['RecoveryPhaseThrough'],Artifacts=dict(old['Artifacts'],Books=old['RecoveryBooks']))
     run=str(p['PreviousRun']);key=os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode()
     cipher=work/'checkpoint-cipher';fetch(p,'Books',cipher)
     public=read(cipher/'checkpoint-receipt.json');sealed=(cipher/'manifest.sealed').read_bytes()

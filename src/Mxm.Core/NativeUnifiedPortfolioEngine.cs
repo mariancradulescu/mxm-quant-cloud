@@ -306,9 +306,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
             "UCP1_BROKER_READ_ONLY_"+policy:brokerBinding);
     }
     private NativeUnifiedPortfolioEngine(Ucp1Checkpoint s,EurPairedCalibrationState[]? pairedCalibration=null,
-        ResearchPlanSlots? planSlots=null)
+        ResearchPlanSlots? planSlots=null,
+        NativeLosslessResearchTrace<LedgerEvent>.Snapshot? compactFacts=null,
+        NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? compactCurve=null)
     {
         researchFork=s.ResearchFork;
+        if((compactFacts is null)!=(compactCurve is null)||compactFacts is not null&&
+            (s.Events.Length!=0||s.Curve.Length!=0||researchFork||s.Policy!=EurGeneralProbe||s.AccruedFunding?.ScenarioId is null))
+            throw new ArgumentException("EUR_COMPACT_CHECKPOINT_BINDING");
         if(s.Version!=Version)throw new ArgumentException("UCP1_CHECKPOINT_VERSION");
         policy=s.Policy;
         VerifyEurDevelopmentProfile(s.EurDevelopmentProfile);
@@ -337,13 +342,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(s.Scp1Choices is not null)scoredChoices.AddRange(s.Scp1Choices);
         model=NativeFundedSession.Restore(s.Session,"UCP1_MODEL_EUR300_"+policy);
         fundingReserves?.ValidateHeldBinding(model.Ledger.PositionSnapshot());
-        if(fundingReserves is not null)model.Ledger.RecoverFundingDirections(s.Events);
+        if(compactFacts is not null)facts.RestoreCompressed(compactFacts);
+        if(compactCurve is not null)curve.RestoreCompressed(compactCurve);
+        if(fundingReserves is not null)model.Ledger.RecoverFundingDirections(compactFacts is null?s.Events:facts);
         broker=NativeFundedSession.Restore(s.BrokerSession,s.BrokerBinding);
         foreach(var p in s.Plans)plans.Add(p.Key,p.Value);
         if(FundingScenarioId is not null)researchPlanOrder=new(plans.Keys,planSlots);
         foreach(var p in s.LastSignalBar)lastSignalBar.Add(p.Key,p.Value);
         foreach(var p in s.Reasons)reasons.Add(p.Key,p.Value);
-        facts.AddRange(s.Events);trips.AddRange(s.Trips);curve.AddRange(s.Curve);
+        if(compactFacts is null)facts.AddRange(s.Events);
+        trips.AddRange(s.Trips);
+        if(compactCurve is null)curve.AddRange(s.Curve);
         cpe1UnreconciledFunding=s.Cpe1UnreconciledFunding;
         if(s.EurCalibration is { } calibration)RestoreEurCalibration(calibration,pairedCalibration);
         previousClock=s.LastAt;seq=s.Sequence;
