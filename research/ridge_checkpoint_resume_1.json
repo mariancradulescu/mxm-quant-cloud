@@ -1,0 +1,28 @@
+{
+  "Study": "RIDGE_AUTHENTICATED_CHECKPOINT_RESUME_1",
+  "PreviousRun": 46191491520,
+  "PreviousRevision": "b8a594ea514ff44cadb5342986c68b1eac6e22ed",
+  "PhaseThrough": 1792972800000,
+  "Artifacts": {
+    "Source": {
+      "Id": 15283552996,
+      "Sha256": "a053b9c46da898503ff9a646ac3048c29d89b974216e740b94dc7a6ccf8ca0ac"
+    },
+    "Public": {
+      "Id": 15283193719,
+      "Sha256": "6fd066ab48ad9a9a82ff555db155a92577f397a0247f33c29a0c86e64222854f"
+    },
+    "Books": {
+      "Id": 15284845141,
+      "Sha256": "565c85f3e9b1efe59cf2b78b1079a93779bfbcabbd2da42385ab4e67ecc260f2"
+    },
+    "EstatePublic": {
+      "Id": 15283736752,
+      "Sha256": "9dbef8a1358d59328ad169f21700f9aa1aa5e253060f698fd8d012b920a78bf0"
+    }
+  },
+  "Orders": 0,
+  "CloudActivated": false,
+  "SourceBrokerRequests": 0,
+  "RecomputeCompletedEstate": false
+}
