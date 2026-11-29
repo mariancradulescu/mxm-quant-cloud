@@ -246,9 +246,9 @@ Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fra
     var proxy=new NativeEurPayoff(4,2,2m,1m,1.8m,.8m,1m,-1m,3m);
     var past=new NativeEurCalibrationOutcome("past","F",1,10,20,1m,-1m,1m);
     var future=past with {PositionId="future",AvailableAt=30,NetEur=99m};
-    var a=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past}, "S",30,1m,.2m);
-    var b=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past,future}, "S",30,1m,.2m);
-    Check(a==b&&a.FundedOutcomePositiveFraction==0m&&a.PriceProxyPositiveFraction==1m&&a.NetMeanEur<proxy.NetMeanEur,
+    var fundedPriorOnly=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past}, "S",30,1m,.2m);
+    var fundedWithUnmatured=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past,future}, "S",30,1m,.2m);
+    Check(fundedPriorOnly==fundedWithUnmatured&&fundedPriorOnly.FundedOutcomePositiveFraction==0m&&fundedPriorOnly.PriceProxyPositiveFraction==1m&&fundedPriorOnly.NetMeanEur<proxy.NetMeanEur,
         "funded transition calibration separates price proxy, strictly matured NET and probability");
 }
 const long bdpSyntheticStart=1762128000000L;
