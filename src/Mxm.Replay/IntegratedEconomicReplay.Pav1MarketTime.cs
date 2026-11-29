@@ -144,7 +144,7 @@ internal static partial class IntegratedEconomicReplay
         void Checkpoint(string phase)
         {
             var root=Path.Combine(directory,"checkpoints",phase);Directory.CreateDirectory(root);
-            foreach(var c in cases)File.WriteAllText(Path.Combine(root,c.Variant.Id+".json"),c.Book.HistoricalEurCheckpoint());
+            foreach(var c in cases)c.Book.WriteHistoricalEurCheckpoint(Path.Combine(root,c.Variant.Id+".json"));
             Console.WriteLine($"{(monetaryReduceStudy?p.Study:"PAV1_MARKET_TIME")}_CHECKPOINT stress={stressText} phase={phase} books={cases.Count}");
         }
         Observe(p.SelectionFrom,p.EvaluationFrom);
