@@ -1,0 +1,28 @@
+{
+  "Study": "MONETARY_LEGACY_FAMILY_MANAGEMENT_1",
+  "ParentRun": 46190644511,
+  "ParentArtifact": 15280464933,
+  "ParentSha256": "d2f6062084720d2a5981c8603a930bce73bde2b9b6e86f1e0f7fe1b2003f842e",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "Models": [
+    "EQUILIBRIUM_REVERSION_REDUCE_61",
+    "INTERMARKET_DISLOCATION_REDUCE_61",
+    "M5_FOLLOW_REDUCE_61",
+    "M5_REVERSE_REDUCE_61",
+    "RANGE_CONTINUATION_REDUCE_61",
+    "V33_MULTISCALE_ACTIVITY_REDUCE_61"
+  ],
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "CapitalEur": 300,
+  "ActiveEvaluations": 18,
+  "CashControls": 3,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "SourceBrokerRequests": 0
+}
