@@ -59,7 +59,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
         [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         NativeLosslessResearchTrace<LedgerEvent>.Snapshot? CompactFacts=null,
         [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? CompactCurve=null);
+        NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? CompactCurve=null,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        NativeEurCalibrationOutcome[]? ArchivedTransitionOutcomes=null);
 
     internal string HistoricalEurCheckpoint()=>JsonSerializer.Serialize(CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
 
@@ -89,7 +91,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             cpe1ScoredEpisodes.ToArray(),UsePairedDistribution?pairedEurPayoff.Select(x=>
                 new EurPairedCalibrationState(x.Key.Family,x.Key.Side,x.Value.Residuals)).ToArray():null,
             researchPlanOrder?.Checkpoint(),eurRealizedErrors.Count==0?null:eurRealizedErrors.Values.SelectMany(x=>x).ToArray(),
-            compactFacts,compactCurve);
+            compactFacts,compactCurve,archivedTransitionOutcomes);
     }
 
     internal static NativeUnifiedPortfolioEngine RestoreHistoricalEurCheckpoint(string checkpoint,long? initialCalibrationBefore=null)
@@ -138,6 +140,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_FORECAST_ERRORS");
             foreach(var error in realized)book.RememberEurForecastError(error);
         }
+        if(s.ArchivedTransitionOutcomes is { } archive)book.InstallArchivedTransitionOutcomes(archive);
+        if(book.eurDevelopmentProfile?.UseArchivedTransitionOutcomes==true&&book.PolicyName==EurGeneralProbe&&s.ArchivedTransitionOutcomes is null)
+            throw new ArgumentException("ARCHIVED_TRANSITION_CHECKPOINT_REQUIRED");
         book.eurHistory.Clear();
         foreach(var row in s.History)book.AddEurOutcome(row);
         book.eurOpportunities.Clear();
