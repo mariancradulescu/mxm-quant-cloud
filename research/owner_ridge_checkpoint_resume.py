@@ -13,12 +13,28 @@ REG=Path('research/ridge_checkpoint_resume_1.json')
 def check():
     p=read(REG);ridge.check()
     need(p['Study']=='RIDGE_AUTHENTICATED_CHECKPOINT_RESUME_1' and p['PreviousRun']==46191491520 and
-        p['PhaseThrough']==1792972800000 and len(p['PreviousRevision'])==40 and set(p['Artifacts'])=={'Source','Public','Books','EstatePublic'} and
+        p['PhaseThrough']==1792972800000 and p['PreviousRevision']=='8aa58c7c107d411bb85af20c96cc7c3d7363d3ee' and p['SupersededRevision']=='b8a594ea514ff44cadb5342986c68b1eac6e22ed' and set(p['Artifacts'])=={'Source','Public','Books','EstatePublic'} and
         len({s['Id'] for s in p['Artifacts'].values()})==4 and all(len(s['Sha256'])==64 for s in p['Artifacts'].values()) and
         p['Orders']==p['SourceBrokerRequests']==0 and not p['CloudActivated'] and not p['RecomputeCompletedEstate'],'RIDGE_RESUME_REGISTRATION')
     return p
 def fetch(p,name,dest):
     a=p['Artifacts'][name];verified_download(a['Id'],p['PreviousRun'],a['Sha256'],dest)
+def validate_state(p,state,receipt,chosen,report):
+    # The checkpoint RunnerRevision is GITHUB_SHA (the Actions run head),
+    # not a checkout/action log's unrelated "Commit:" line.
+    binding=state['Binding'];files=state['Files']
+    checks=dict(Version=state['Version']=='FACTORIAL_REPLAY_V1',Through=state['Through']==p['PhaseThrough'],
+        Clock=state['LastClock']<state['Through'],RunnerRevision=binding['RunnerRevision']==p['PreviousRevision'],
+        Source=binding['Source']==receipt['SourceSha256'],Protocol=binding['Protocol']==receipt['ProtocolSha256'],
+        Inventory=set(files)==set(chosen)-{'resume.json'},
+        FileHashes=all(n in chosen and chosen[n]['Sha256']==h for n,h in files.items()))
+    audit=dict(Checks=checks,ExpectedRunnerRevision=p['PreviousRevision'],ActualRunnerRevision=binding['RunnerRevision'],
+        PreviousRegisteredRevision=p['SupersededRevision'],ExpectedSource=receipt['SourceSha256'],ActualSource=binding['Source'],
+        ExpectedProtocol=receipt['ProtocolSha256'],ActualProtocol=binding['Protocol'],ExpectedThrough=p['PhaseThrough'],
+        ActualThrough=state['Through'],LastClock=state['LastClock'],ExpectedFiles=sorted(set(chosen)-{'resume.json'}),
+        ActualFiles=sorted(files),MismatchedFileHashes=sorted(n for n,h in files.items() if n not in chosen or chosen[n]['Sha256']!=h))
+    write(report,audit);print('RIDGE_RESUME_BINDING_AUDIT '+exact_json(audit),flush=True)
+    for key,valid in checks.items():need(valid,'RIDGE_RESUME_STATE_BINDING_'+key.upper())
 def restore_phase(p,work,receipt):
     run=str(p['PreviousRun']);key=os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode()
     cipher=work/'checkpoint-cipher';fetch(p,'Books',cipher)
@@ -44,10 +60,7 @@ def restore_phase(p,work,receipt):
                 out.write(clear);h.update(clear);offset+=len(clear)
         need(offset==row['Bytes'] and h.hexdigest()==row['Sha256'],'RIDGE_RESUME_FILE_SHA')
     state=read(root/'resume.json')
-    need(state['Version']=='FACTORIAL_REPLAY_V1' and state['Through']==p['PhaseThrough'] and state['LastClock']<state['Through'] and
-        state['Binding']['RunnerRevision']==p['PreviousRevision'] and state['Binding']['Source']==receipt['SourceSha256'] and
-        state['Binding']['Protocol']==receipt['ProtocolSha256'] and set(state['Files'])==set(chosen)-{'resume.json'} and
-        all(chosen[n]['Sha256']==h for n,h in state['Files'].items()),'RIDGE_RESUME_STATE_BINDING')
+    validate_state(p,state,receipt,chosen,ridge.REPORT/'ridge-resume-binding-audit.json')
     # The native restore revalidates every original binding and file SHA.
     # Only the runner revision changes; no ledger, observer, clock or model bytes change.
     state['Binding']['RunnerRevision']=os.environ['GITHUB_SHA'];write(root/'resume.json',state)
