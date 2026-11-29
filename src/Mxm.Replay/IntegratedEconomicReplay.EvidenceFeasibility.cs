@@ -7,6 +7,9 @@ internal static partial class IntegratedEconomicReplay
     {
         public int Scheduled,Quoted,Monetary,Context,Funded,Feasible,Positive;
         public List<decimal> Spread=new(),SpreadFraction=new(),Amplitude=new(),Cost=new(),Risk=new(),Margin=new(),Ratio=new(),Activity=new();
+        public int ZeroSpread,NonzeroSpread,SameTimestamp,ZeroSameTimestamp,ZeroDifferentTimestamp;
+        public int PositiveWithNonzeroMatchedQuote,PositiveWithZeroMatchedQuote,PositiveWithoutMatchedQuote;
+        public List<decimal> QuoteSideSkewMs=new(),NonzeroSpreads=new(),SameTimestampSpreads=new();
         public HashSet<long> Days=new();
         public static decimal? Quantile(List<decimal> values,decimal fraction)
         {
@@ -16,6 +19,11 @@ internal static partial class IntegratedEconomicReplay
         }
         public object Report()=>new {Scheduled,Quoted,Monetary,Context,Funded,Feasible,Positive,ObservedDays=Days.Count,
             MedianSpreadQuote=Quantile(Spread,.5m),P90SpreadQuote=Quantile(Spread,.9m),
+            ZeroSpread,NonzeroSpread,SameTimestamp,ZeroSameTimestamp,ZeroDifferentTimestamp,
+            MedianQuoteSideSkewMs=Quantile(QuoteSideSkewMs,.5m),P90QuoteSideSkewMs=Quantile(QuoteSideSkewMs,.9m),
+            MedianNonzeroSpreadQuote=Quantile(NonzeroSpreads,.5m),MedianSameTimestampSpreadQuote=Quantile(SameTimestampSpreads,.5m),
+            PositiveWithNonzeroMatchedQuote,PositiveWithZeroMatchedQuote,PositiveWithoutMatchedQuote,
+            ExecutableZeroSpreadCertified=false,
             MedianSpreadFraction=Quantile(SpreadFraction,.5m),P90SpreadFraction=Quantile(SpreadFraction,.9m),
             MedianH1RangeEurAtMinimum=Quantile(Amplitude,.5m),MedianRoundTripCostAndCarryCeilingEur=Quantile(Cost,.5m),
             MedianStopRiskEur=Quantile(Risk,.5m),MedianMarginEur=Quantile(Margin,.5m),
@@ -44,10 +52,22 @@ internal static partial class IntegratedEconomicReplay
                 if(stream.Source.ScheduledClocks is not { } calendar||Array.BinarySearch(calendar,at)<0)continue;
                 row.Scheduled++;
                 var raw=source.At(symbol,at);
+                bool witnessedQuote=false;
                 if(raw is not null&&raw.Bid>0m&&raw.Ask>=raw.Bid&&raw.BidAt<=at&&raw.AskAt<=at&&
                     at-raw.BidAt<=30000L&&at-raw.AskAt<=30000L)
                 {
                     row.Quoted++;row.Spread.Add(raw.Ask-raw.Bid);
+                    witnessedQuote=raw.BidAt>0&&raw.AskAt>0;
+                    decimal spread=raw.Ask-raw.Bid;
+                    if(spread==0m)row.ZeroSpread++;
+                    else{row.NonzeroSpread++;row.NonzeroSpreads.Add(spread);}
+                    row.QuoteSideSkewMs.Add(Math.Abs(raw.BidAt-raw.AskAt));
+                    if(raw.BidAt==raw.AskAt)
+                    {
+                        row.SameTimestamp++;row.SameTimestampSpreads.Add(spread);
+                        if(spread==0m)row.ZeroSameTimestamp++;
+                    }
+                    else if(spread==0m)row.ZeroDifferentTimestamp++;
                     row.SpreadFraction.Add((raw.Ask-raw.Bid)/((raw.Ask+raw.Bid)/2m));
                     row.Days.Add(at/86_400_000L);
                 }
@@ -79,7 +99,18 @@ internal static partial class IntegratedEconomicReplay
                     feasible=true;
                     if(NativeEconomicMechanisms.TransitionPayoff(frame,at,side,units,cost,"H1") is {NetLowerEur:>0m,GrossLowerEur:>0m})positive=true;
                 }
-                if(funded)row.Funded++;if(feasible)row.Feasible++;if(positive)row.Positive++;
+                if(funded)row.Funded++;if(feasible)row.Feasible++;
+                if(positive)
+                {
+                    row.Positive++;
+                    // Price equality alone does not certify simultaneous or executable quotes.
+                    if(witnessedQuote&&raw is not null&&q.Bid==raw.Bid&&q.Ask==raw.Ask)
+                    {
+                        if(raw.Ask>raw.Bid)row.PositiveWithNonzeroMatchedQuote++;
+                        else row.PositiveWithZeroMatchedQuote++;
+                    }
+                    else row.PositiveWithoutMatchedQuote++;
+                }
             }
         }
         var result=new {Study="OWNER_SELECTION_FEASIBILITY_1",From=p.SelectionFrom,ThroughExclusive=p.EvaluationFrom,
