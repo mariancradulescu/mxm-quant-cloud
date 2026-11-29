@@ -312,7 +312,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     {
         researchFork=s.ResearchFork;
         if((compactFacts is null)!=(compactCurve is null)||compactFacts is not null&&
-            (s.Events.Length!=0||s.Curve.Length!=0||researchFork||s.Policy!=EurGeneralProbe||s.AccruedFunding?.ScenarioId is null))
+            (s.Events.Length!=0||s.Curve.Length!=0||researchFork||s.Policy is not (EurGeneralProbe or EurGeneralSelect or EurGeneralCash)||s.AccruedFunding?.ScenarioId is null))
             throw new ArgumentException("EUR_COMPACT_CHECKPOINT_BINDING");
         if(s.Version!=Version)throw new ArgumentException("UCP1_CHECKPOINT_VERSION");
         policy=s.Policy;
@@ -373,6 +373,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
             throw new InvalidOperationException("COMPACT_OBSERVER_TRACE_REPLAY_ONLY");
         facts.EnableCompaction();curve.EnableCompaction();
     }
+    internal void EnableCompactCommonBookTrace()
+    {
+        if(!OwnerEur||FundingScenarioId is null||PolicyName is not (EurGeneralSelect or EurGeneralCash)||researchFork)
+            throw new InvalidOperationException("COMPACT_COMMON_BOOK_TRACE_REPLAY_ONLY");
+        facts.EnableCompaction();curve.EnableCompaction();
+    }
+    internal object HistoricalTraceFootprint()=>new {Facts=facts.Count,FactTail=facts.ResidentTailCount,
+        FactChunks=facts.CompressedChunkCount,FactCompressedBytes=facts.CompressedBytes,
+        Curve=curve.Count,CurveTail=curve.ResidentTailCount,CurveChunks=curve.CompressedChunkCount,
+        CurveCompressedBytes=curve.CompressedBytes,Trips=trips.Count,History=eurHistory.Values.Sum(x=>x.Count),
+        Opportunities=eurOpportunities.Count,Activity=eurDecisionActivity.Count,Plans=plans.Count};
     public LedgerEvent[] OriginalModelEvents=>facts.ToArray();
     public LedgerSummary ModelSummary=>model.Ledger.Summary();
     public string? FundingScenarioId=>fundingReserves?.ScenarioId;

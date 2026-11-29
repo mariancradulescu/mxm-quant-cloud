@@ -220,6 +220,14 @@ internal static partial class IntegratedEconomicReplay
         var cash=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralCash,
             fundingScenarioId:scenario,eurDevelopmentProfile:p.Variants[0].Profile);
         (string Id,NativeUnifiedPortfolioEngine Book)[] books=cases.Select(c=>(Id:c.Id,Book:c.Book)).Append((Id:"CASH_MARKET_TIME",Book:cash)).ToArray();
+        bool compactCommonBooks=Environment.GetEnvironmentVariable("MXM_ECONOMIC_COMPACT_COMMON_BOOKS")=="1";
+        void TraceFootprints(string stage)
+        {
+            if(!compactCommonBooks)return;
+            Console.WriteLine("MXM_COMMON_BOOK_RESIDENT_TRACE "+JsonSerializer.Serialize(new {Stage=stage,
+                ManagedBytes=GC.GetTotalMemory(false),Books=books.Select(c=>new {c.Id,Trace=c.Book.HistoricalTraceFootprint()})}));
+        }
+        if(compactCommonBooks)foreach(var c in books)c.Book.EnableCompactCommonBookTrace();
         var fits=new List<object>();
         long lastClock=-1;
         string? resumeFrom=Environment.GetEnvironmentVariable("MXM_FACTORIAL_RESUME_FROM");
@@ -319,6 +327,7 @@ internal static partial class IntegratedEconomicReplay
         void Checkpoint(string phase,int? phaseIndex=null)
         {
             using var profile=NativeEconomicProfiler.Measure("replay.checkpoint");
+            TraceFootprints("BEFORE_CHECKPOINT");
             Progress("WRITE_CHECKPOINT",totalBooks:books.Length,force:true);
             var root=Path.Combine(directory,"checkpoints",phase);Directory.CreateDirectory(root);
             int writtenBooks=0;
@@ -397,6 +406,7 @@ internal static partial class IntegratedEconomicReplay
             {
                 var (id,book)=books[i];
                 var restored=RestoreHistoricalBook(File.ReadAllText(CheckedPath(id+".json")),book.PolicyName,scenario,bookClock,phase==0?saved.Through:null);
+                if(compactCommonBooks)restored.EnableCompactCommonBookTrace();
                 books[i]=(id,restored);
                 if(i<cases.Length)
                 {
@@ -417,6 +427,7 @@ internal static partial class IntegratedEconomicReplay
             observerAdvances=saved.ObserverAdvances;calibrationFits=saved.CalibrationFits;calibrationLabels=saved.CalibrationLabels;
             if(stopAfter.HasValue&&stopAfter.Value<=completedPhase)
                 throw new InvalidDataException("FACTORIAL_CHECKPOINT_STOP_NOT_FORWARD");
+            TraceFootprints("RESTORED");
             Progress("FACTORIAL_CHECKPOINT_RESTORED",current,totalBooks:books.Length,force:true);
         }
         else

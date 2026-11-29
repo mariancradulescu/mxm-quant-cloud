@@ -13,7 +13,7 @@ namespace Mxm.Core;
 internal sealed class NativeLosslessResearchTrace<T> : IEnumerable<T>
 {
     const int ChunkSize=256;
-    readonly List<T> tail=new();
+    List<T> tail=new();
     readonly List<byte[]> chunks=new();
     bool compact;
     internal sealed record Snapshot(int Count,byte[][] Chunks,T[] Tail);
@@ -30,11 +30,15 @@ internal sealed class NativeLosslessResearchTrace<T> : IEnumerable<T>
     }
     public int Count {get;private set;}
     public long CompressedBytes=>chunks.Sum(x=>(long)x.Length);
+    internal int ResidentTailCount=>tail.Count;
+    internal int CompressedChunkCount=>chunks.Count;
     public void EnableCompaction()
     {
         if(compact)return;
-        var saved=tail.ToArray();tail.Clear();tail.TrimExcess();Count=0;compact=true;
-        AddRange(saved);
+        // Transfer ownership instead of allocating a second full trace array.
+        var saved=tail;tail=new List<T>(ChunkSize);Count=0;compact=true;
+        foreach(var row in saved)Add(row);
+        saved.Clear();
     }
     public void Add(T item)
     {
