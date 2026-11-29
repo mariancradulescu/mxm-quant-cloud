@@ -1,0 +1,37 @@
+{
+  "Study": "MONETARY_PAV1_ARCHIVE_FEEDBACK_1",
+  "ParentRun": 46316204317,
+  "ParentArtifacts": [
+    {
+      "Id": 15331478815,
+      "Sha256": "a3d911467305898d6e3002816ff63a2d7b7685c70e116d4b8e8267c9f6bd7af7"
+    },
+    {
+      "Id": 15332237011,
+      "Sha256": "2d23c7f33b436da52069208b4b940c39c26fcfe6ad6cca503778fd0583d3f4b8"
+    },
+    {
+      "Id": 15331409116,
+      "Sha256": "a3705209ee8baf43e3e4b4e7d0c631cc7898c73d1f7ca0b35bd14c527323cb01"
+    }
+  ],
+  "Models": [
+    "PAV1_NORM_RISK_REGULARIZED_25",
+    "PAV1_NORM_RISK_ARCHIVED_25",
+    "PAV1_NORM_RISK_REGULARIZED_61",
+    "PAV1_NORM_RISK_ARCHIVED_61"
+  ],
+  "PriorDays": 12,
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "CapitalEur": 300,
+  "ActiveEvaluations": 12,
+  "CashControls": 3,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "SourceBrokerRequests": 0
+}
