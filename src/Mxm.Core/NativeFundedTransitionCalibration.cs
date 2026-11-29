@@ -9,7 +9,7 @@ namespace Mxm.Core;
 internal static class NativeFundedTransitionCalibration
 {
     internal static NativeEurPayoff Estimate(NativeEurPayoff proxy,IEnumerable<NativeEurCalibrationOutcome> history,
-        string symbol,long at,decimal risk,decimal cost)
+        string symbol,long at,decimal risk,decimal cost,int priorDays=3)
     {
         var rows=history.Where(x=>x.AvailableAt<at&&x.ClosedAt<=x.AvailableAt&&x.RiskEur>0m).ToArray();
         var tagged=proxy with {PriceProxyNetMeanEur=proxy.NetMeanEur,PriceProxyPositiveFraction=proxy.ObservedPositiveNetFraction};
@@ -20,7 +20,7 @@ internal static class NativeFundedTransitionCalibration
             {
                 decimal gross=x.GrossEur/x.RiskEur*risk;
                 decimal net=Math.Min(x.NetEur/x.RiskEur*risk,gross-cost);
-                return (Gross:gross,Net:net,Weight:x.Context?.Symbol==symbol?2m:1m);
+                return (Gross:gross,Net:net,Weight:(x.Context?.Symbol??x.ArchiveSymbol)==symbol?2m:1m);
             }).ToArray();
             decimal weight=values.Sum(x=>x.Weight);
             return (Gross:values.Sum(x=>x.Gross*x.Weight)/weight,Net:values.Sum(x=>x.Net*x.Weight)/weight,
@@ -30,7 +30,7 @@ internal static class NativeFundedTransitionCalibration
         decimal Width(Func<(decimal Gross,decimal Net,decimal Positive,decimal Worst,decimal Best),decimal> selector,decimal mean)
             =>days.Length>1?(decimal)Math.Sqrt(days.Sum(x=>Math.Pow((double)(selector(x)-mean),2))/(days.Length*(days.Length-1d))):
                 Math.Max(Math.Abs(mean),Math.Max(Math.Abs(days[0].Worst-nm),Math.Abs(days[0].Best-nm)));
-        const decimal prior=3m;
+        decimal prior=priorDays;
         decimal Blend(decimal price,decimal monetary)=>(price*prior+monetary*days.Length)/(prior+days.Length);
         decimal grossMean=Blend(proxy.GrossMeanEur,gm),netMean=Math.Min(Blend(proxy.NetMeanEur,nm),grossMean-cost);
         decimal grossLower=Math.Min(grossMean,Blend(proxy.GrossLowerEur,gm-Width(x=>x.Gross,gm)));
