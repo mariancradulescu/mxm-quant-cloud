@@ -12,6 +12,8 @@ if(args is ["--owner-eer1-extended",var eerInput,var eerReport,var eerCalibratio
     return IntegratedEconomicReplay.RunEer1(eerInput,eerReport,eerCalibrations);
 if(args is ["--owner-eur-general",var generalPhase,var generalInput,var generalOutput,var generalModels])
     return IntegratedEconomicReplay.RunGeneralEur(generalPhase,generalInput,generalOutput,generalModels);
+if(args is ["--owner-archived-quote-attribution",var aqaSource,var aqaTape,var aqaInput,var aqaOutput])
+    return IntegratedEconomicReplay.RunArchivedQuoteAttribution(aqaSource,aqaTape,aqaInput,aqaOutput);
 if(args is ["--owner-selection-feasibility",var feasPlan,var feasSource,var feasReport,var feasTape])
     return IntegratedEconomicReplay.RunEvidenceFeasibility(feasPlan,feasSource,feasReport,feasTape);
 if(args is ["--owner-standalone-estate-controls",var scProtocol,var scSource,var scDirectory,var scTape,var scStress,var scRegistry])
