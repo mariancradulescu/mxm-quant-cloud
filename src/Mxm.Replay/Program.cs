@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args is ["--owner-archived-monetary-calibration",var amcInput,var amcOutput])
+    return IntegratedEconomicReplay.RunArchivedMonetaryCalibration(amcInput,amcOutput);
+
 if(args is ["--owner-held-residual-plan",var residualSource,var residualTape,var residualDemands,var residualRegistry,var residualOutput])
     return IntegratedEconomicReplay.RunHeldRecoveryPlan(residualSource,residualTape,residualDemands,residualOutput,residualRegistry);
 
