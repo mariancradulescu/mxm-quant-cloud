@@ -28,7 +28,7 @@ def bucket(x):
     if x<=Decimal('.5'):return 'LE_50_PERCENT'
     return 'GT_50_PERCENT'
 def div(a,b):
-    return a/b if a is not None and b is not None and b>0 else None
+    return Decimal(a)/Decimal(b) if a is not None and b is not None and b>0 else None
 def summarize(rows):
     net=[x['Net'] for x in rows if x['Net'] is not None]
     gross=[x['Gross'] for x in rows if x['Gross'] is not None]
@@ -37,7 +37,7 @@ def summarize(rows):
     days=defaultdict(list)
     for x in rows:
         if x['AvailableAt'] is not None and x['Net'] is not None and x['Risk'] is not None and x['Risk']>0 and not x['UnknownPath']:
-            days[x['AvailableAt']//86400000].append(x['Net']/x['Risk'])
+            days[x['AvailableAt']//86400000].append(div(x['Net'],x['Risk']))
     daily=[sum(v)/len(v) for v in days.values()]
     return dict(Episodes=len(rows),NetKnown=len(net),GrossKnown=len(gross),CostsKnown=len(costs),
         NetSubtotalEur=sum(net),GrossSubtotalEur=sum(gross),ExplicitCostSubtotalEur=sum(costs),
@@ -59,7 +59,7 @@ def analyze(book,selection,evaluation,end):
         admissioncost=f.get('KnownRoundTripCostEur');funding=f.get('NextManagementFundingCeilingEur')
         costratio=div(admissioncost+funding,entryrisk) if admissioncost is not None and funding is not None else None
         row=dict(Net=e.get('NetEur'),Gross=e.get('GrossEur'),Costs=e.get('ExplicitExecutionCostsEur'),
-            Risk=risk,AvailableAt=available,UnknownPath=bool(e.get('CrossedUnknownHistory')))
+            Risk=risk,AvailableAt=available,UnknownPath=e['CrossedUnknownHistory'])
         allrows.append(row)
         period='SELECTION' if at is not None and at<evaluation else 'LATER' if at is not None else 'UNKNOWN'
         session='UNKNOWN' if at is None else str((at//3600000)%24//6*6).zfill(2)+'_UTC_6H'
