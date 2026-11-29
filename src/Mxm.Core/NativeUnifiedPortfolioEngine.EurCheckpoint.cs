@@ -71,7 +71,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             NativeHistoricalCheckpointJson.Options);
     }
 
-    internal static NativeUnifiedPortfolioEngine RestoreHistoricalEurCheckpoint(string checkpoint)
+    internal static NativeUnifiedPortfolioEngine RestoreHistoricalEurCheckpoint(string checkpoint,long? initialCalibrationBefore=null)
     {
         var s=JsonSerializer.Deserialize<EurResearchState>(checkpoint,NativeHistoricalCheckpointJson.Options)
             ??throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_REQUIRED");
@@ -80,14 +80,37 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var core=JsonSerializer.Deserialize<Ucp1Checkpoint>(s.CoreCheckpoint)
             ??throw new ArgumentException("UCP1_MISSING_CHECKPOINT");
         var book=new NativeUnifiedPortfolioEngine(core,s.PairedCalibration,s.PlanSlots);
+        // Phase zero has a calibrated but unadvanced comparison book.
+        // Only an authenticated replay boundary may establish its calibration horizon.
+        long historyThrough=s.LastAt;
+        bool initial=initialCalibrationBefore.HasValue&&s.LastAt==-1&&core.LastAt==-1&&
+            core.EurCalibration is { } calibration;
+        if(initial)
+        {
+            var fitted=core.EurCalibration!;
+            if(fitted.ObservationThrough>=initialCalibrationBefore!.Value||
+                core.Events.Length!=0||core.Trips.Length!=0||core.Curve.Length!=0||core.Plans.Count!=0||
+                s.Opportunities.Length!=0||s.DecisionActivity.Length!=0||s.MarginMaxima.Length!=0||
+                s.MarginExceedances.Length!=0||s.RealizedForecastErrors is {Length:>0})
+                throw new ArgumentException("EUR_HISTORICAL_INITIAL_CALIBRATION_BOUNDARY");
+            var original=fitted.Outcomes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
+            if(s.History.Length!=original.Count||s.History.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=original.Count||
+                s.History.Any(x=>!original.TryGetValue(x.PositionId,out var row)||
+                    JsonSerializer.Serialize(x)!=JsonSerializer.Serialize(row)))
+                throw new ArgumentException("EUR_HISTORICAL_INITIAL_CALIBRATION_HISTORY");
+            historyThrough=fitted.ObservationThrough;
+        }
         if(!book.OwnerEur||book.researchFork||book.FundingScenarioId is null||
            book.FundingScenarioId!=s.FundingScenarioId||book.PolicyName!=s.Policy||
            book.LastObservationAt!=s.LastAt||
-           s.History.Any(x=>x.AvailableAt>s.LastAt)||
+           s.History.Any(x=>x.AvailableAt>historyThrough)||
            s.Opportunities.Any(x=>x.At>s.LastAt)||
            s.DecisionActivity.Any(x=>x.At>s.LastAt)||
            s.MarginMaxima.Any(x=>x.At>s.LastAt)||s.MarginExceedances.Any(x=>x.At>s.LastAt))
-            throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_IDENTITY_OR_CAUSALITY");
+        {
+            throw new ArgumentException($"EUR_HISTORICAL_CHECKPOINT_IDENTITY_OR_CAUSALITY owner={book.OwnerEur} fork={book.researchFork} scenario={book.FundingScenarioId!=null&&book.FundingScenarioId==s.FundingScenarioId} policy={book.PolicyName==s.Policy} clock={book.LastObservationAt==s.LastAt} last={s.LastAt} historyThrough={historyThrough} futureHistory={s.History.Count(x=>x.AvailableAt>historyThrough)} futureOpportunities={s.Opportunities.Count(x=>x.At>s.LastAt)} futureActivity={s.DecisionActivity.Count(x=>x.At>s.LastAt)} futureMarginMax={s.MarginMaxima.Count(x=>x.At>s.LastAt)} futureMarginExceedances={s.MarginExceedances.Count(x=>x.At>s.LastAt)}");
+        }
+        if(initial)Console.WriteLine($"EUR_HISTORICAL_INITIAL_CALIBRATION_VERIFIED through={historyThrough} before={initialCalibrationBefore} labels={s.History.Length}");
         if(s.RealizedForecastErrors is { } realized)
         {
             if(book.eurDevelopmentProfile?.UseRealizedForecastFeedback!=true||realized.Any(e=>e.AvailableAt>s.LastAt))

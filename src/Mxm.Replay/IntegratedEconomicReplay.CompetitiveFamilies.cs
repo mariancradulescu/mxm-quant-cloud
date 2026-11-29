@@ -391,7 +391,7 @@ internal static partial class IntegratedEconomicReplay
             for(int i=0;i<books.Length;i++)
             {
                 var (id,book)=books[i];
-                var restored=RestoreHistoricalBook(File.ReadAllText(CheckedPath(id+".json")),book.PolicyName,scenario,bookClock);
+                var restored=RestoreHistoricalBook(File.ReadAllText(CheckedPath(id+".json")),book.PolicyName,scenario,bookClock,phase==0?saved.Through:null);
                 books[i]=(id,restored);
                 if(i<cases.Length)
                 {

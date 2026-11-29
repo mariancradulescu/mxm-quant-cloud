@@ -35,9 +35,9 @@ internal static partial class IntegratedEconomicReplay
         File.Move(temporary,path);
     }
 
-    static NativeUnifiedPortfolioEngine RestoreHistoricalBook(string payload,string policy,string scenario,long expectedClock)
+    static NativeUnifiedPortfolioEngine RestoreHistoricalBook(string payload,string policy,string scenario,long expectedClock,long? initialCalibrationBefore=null)
     {
-        var book=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(payload);
+        var book=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(payload,initialCalibrationBefore);
         if(book.PolicyName!=policy || book.FundingScenarioId!=scenario || book.LastObservationAt!=expectedClock)
             throw new InvalidDataException("EUR_HISTORICAL_CHECKPOINT_BOOK_BINDING");
         return book;
