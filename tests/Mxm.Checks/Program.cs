@@ -242,6 +242,15 @@ Check(System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(fra
         "lossless observer trace compaction preserves exact decimal and null values in chronological order");
     Check(raw.CompressedBytes<expected.Length,"observer trace chunks reduce repeated serialized history");
 }
+{
+    var proxy=new NativeEurPayoff(4,2,2m,1m,1.8m,.8m,1m,-1m,3m);
+    var past=new NativeEurCalibrationOutcome("past","F",1,10,20,1m,-1m,1m);
+    var future=past with {PositionId="future",AvailableAt=30,NetEur=99m};
+    var a=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past}, "S",30,1m,.2m);
+    var b=NativeFundedTransitionCalibration.Estimate(proxy,new[]{past,future}, "S",30,1m,.2m);
+    Check(a==b&&a.FundedOutcomePositiveFraction==0m&&a.PriceProxyPositiveFraction==1m&&a.NetMeanEur<proxy.NetMeanEur,
+        "funded transition calibration separates price proxy, strictly matured NET and probability");
+}
 const long bdpSyntheticStart=1762128000000L;
 var bdpSyntheticBars=new List<ProgramBar>();
 void AddProgramWindow(long start,int count)
