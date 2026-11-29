@@ -16,6 +16,18 @@ internal sealed class NativeLosslessResearchTrace<T> : IEnumerable<T>
     readonly List<T> tail=new();
     readonly List<byte[]> chunks=new();
     bool compact;
+    internal sealed record Snapshot(int Count,byte[][] Chunks,T[] Tail);
+    internal Snapshot? SaveCompressed()=>compact?new(Count,chunks.ToArray(),tail.ToArray()):null;
+    internal void RestoreCompressed(Snapshot snapshot)
+    {
+        if(Count!=0||compact||snapshot.Tail.Length>=ChunkSize||
+            (long)snapshot.Chunks.Length*ChunkSize+snapshot.Tail.Length!=snapshot.Count||
+            snapshot.Chunks.Any(b=>b.Length==0))
+            throw new InvalidDataException("RESEARCH_TRACE_SNAPSHOT_SHAPE");
+        compact=true;chunks.AddRange(snapshot.Chunks);tail.AddRange(snapshot.Tail);Count=snapshot.Count;
+        int count=0;foreach(var row in this)count++;
+        if(count!=Count)throw new InvalidDataException("RESEARCH_TRACE_SNAPSHOT_COUNT");
+    }
     public int Count {get;private set;}
     public long CompressedBytes=>chunks.Sum(x=>(long)x.Length);
     public void EnableCompaction()

@@ -27,7 +27,14 @@
   "RecomputeCompletedEstate": false,
   "SupersededRevision": "b8a594ea514ff44cadb5342986c68b1eac6e22ed",
   "RevisionAuthority": "GitHub Actions run 46191491520 head_sha; native checkpoint binds GITHUB_SHA",
-  "ContinuationRevision": 2,
+  "ContinuationRevision": 3,
   "PreviousVerifiedRun": 46251834091,
-  "InitialCalibrationBoundary": 1792972800000
+  "InitialCalibrationBoundary": 1792972800000,
+  "RecoveryRun": 46271573205,
+  "RecoveryRevision": "d9f876cbc673706a78e788767047b22b8562767f",
+  "RecoveryPhaseThrough": 1794182400000,
+  "RecoveryBooks": {
+    "Id": 15316235774,
+    "Sha256": "dac5c709621aafb7bb0bcb260c019018fc540b6641736259661794b9e8ad0b32"
+  }
 }

@@ -55,19 +55,27 @@ public sealed partial class NativeUnifiedPortfolioEngine
         Ucp1EurDecisionActivity[] DecisionActivity,Ucp1MarginObservation[] MarginMaxima,
         Ucp1MarginObservation[] MarginExceedances,Cpe1FamilyResearchState[] Cpe1Families,
         string[] Cpe1ScoredEpisodes,EurPairedCalibrationState[]? PairedCalibration,ResearchPlanSlots? PlanSlots,
-        EurRealizedForecastError[]? RealizedForecastErrors);
+        EurRealizedForecastError[]? RealizedForecastErrors,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        NativeLosslessResearchTrace<LedgerEvent>.Snapshot? CompactFacts=null,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? CompactCurve=null);
 
     internal string HistoricalEurCheckpoint()
     {
         if(!OwnerEur||FundingScenarioId is null||researchFork)
             throw new InvalidOperationException("EUR_HISTORICAL_CHECKPOINT_REPLAY_ONLY");
-        return JsonSerializer.Serialize(new EurResearchState(EurResearchCheckpointVersion,Checkpoint(),
+        var compactFacts=facts.SaveCompressed();var compactCurve=curve.SaveCompressed();
+        if((compactFacts is null)!=(compactCurve is null))throw new InvalidOperationException("EUR_COMPACT_TRACE_PAIR");
+        return JsonSerializer.Serialize(new EurResearchState(EurResearchCheckpointVersion,
+            compactFacts is null?Checkpoint():Checkpoint(includeTrace:false),
             PolicyName,FundingScenarioId,LastObservationAt,eurHistory.Values.SelectMany(x=>x).ToArray(),
             eurOpportunities.ToArray(),eurDecisionActivity.ToArray(),eurMarginMaxima.Values.ToArray(),
             eurMarginExceedances.ToArray(),cpe1History.Select(x=>x.Value.ResearchState(x.Key)).ToArray(),
             cpe1ScoredEpisodes.ToArray(),UsePairedDistribution?pairedEurPayoff.Select(x=>
                 new EurPairedCalibrationState(x.Key.Family,x.Key.Side,x.Value.Residuals)).ToArray():null,
-            researchPlanOrder?.Checkpoint(),eurRealizedErrors.Count==0?null:eurRealizedErrors.Values.SelectMany(x=>x).ToArray()),
+            researchPlanOrder?.Checkpoint(),eurRealizedErrors.Count==0?null:eurRealizedErrors.Values.SelectMany(x=>x).ToArray(),
+            compactFacts,compactCurve),
             NativeHistoricalCheckpointJson.Options);
     }
 
@@ -79,7 +87,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_VERSION");
         var core=JsonSerializer.Deserialize<Ucp1Checkpoint>(s.CoreCheckpoint)
             ??throw new ArgumentException("UCP1_MISSING_CHECKPOINT");
-        var book=new NativeUnifiedPortfolioEngine(core,s.PairedCalibration,s.PlanSlots);
+        var book=new NativeUnifiedPortfolioEngine(core,s.PairedCalibration,s.PlanSlots,s.CompactFacts,s.CompactCurve);
         // Phase zero has a calibrated but unadvanced comparison book.
         // Only an authenticated replay boundary may establish its calibration horizon.
         long historyThrough=s.LastAt;
