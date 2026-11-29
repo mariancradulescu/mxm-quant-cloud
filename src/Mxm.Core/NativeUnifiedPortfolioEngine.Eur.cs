@@ -450,9 +450,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(candidateRiskEur<=0m||currentCostFloorEur<0m)return null;
                 if(estimator is "MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER")
                 {
-                    var normalized=matchedOpportunityModel?.Estimate(family,side,target,scoredAt);
-                    diagnostic?.Invoke(normalized is null?"MATCHED_CONTEXT_NO_SUPPORT":normalized.RelativeNetLowerR.HasValue?"MATCHED_CONTEXT_PEER_SUPPORTED":"MATCHED_CONTEXT_ABSOLUTE_ONLY");
-                    return NativeCenteredLifecycle.Reprice(normalized,candidateRiskEur,currentCostFloorEur,diagnostic);
+                    var matchedEstimate=matchedOpportunityModel?.Estimate(family,side,target,scoredAt);
+                    diagnostic?.Invoke(matchedEstimate is null?"MATCHED_CONTEXT_NO_SUPPORT":matchedEstimate.RelativeNetLowerR.HasValue?"MATCHED_CONTEXT_PEER_SUPPORTED":"MATCHED_CONTEXT_ABSOLUTE_ONLY");
+                    return NativeCenteredLifecycle.Reprice(matchedEstimate,candidateRiskEur,currentCostFloorEur,diagnostic);
                 }
                 if(estimator.StartsWith("DISTRIBUTION_",StringComparison.Ordinal))
                 {
