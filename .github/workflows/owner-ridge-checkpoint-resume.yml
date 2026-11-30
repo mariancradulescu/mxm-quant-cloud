@@ -27,6 +27,7 @@ jobs:
       - run: python -m compileall -q research/owner_earlier_lifecycle_digest_recovery.py research/owner_causal_ridge_common_book.py research/owner_ridge_checkpoint_resume.py research/owner_estate_staged_recovery.py research/bounded_exact_json.py research/owner_estate_recovery.py
       - run: dotnet build src/Mxm.PathResearch -c Release
       - run: dotnet build src/Mxm.Replay -c Release
+      - run: dotnet src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll --owner-protection-storage-parity
       - run: dotnet build src/Mxm.Cloud -c Release
       - run: dotnet run --project tests/Mxm.Checks -c Release
       - run: python -m unittest research.test_estate_sealed_assembly research.test_bounded_estate_recovery research.test_estate_monetary_competition research.test_estate_recovery research.test_causal_ridge_common_book research.test_management_factorial_driver research.test_ridge_resume_provenance -v
@@ -35,6 +36,7 @@ jobs:
       MXM_ESTATE_MONETARY_RESUME: '1'
       MXM_ECONOMIC_COMPACT_OBSERVER: '1'
       MXM_ECONOMIC_COMPACT_COMMON_BOOKS: '1'
+      MXM_ECONOMIC_MAPPED_PROTECTION: '1'
       DOTNET_GCHeapHardLimit: '0x280000000'
     needs: technical
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
