@@ -31,6 +31,8 @@ if(args is ["--owner-held-recovery-plan",var hrSource,var hrTape,var hrDemands,v
     return IntegratedEconomicReplay.RunHeldRecoveryPlan(hrSource,hrTape,hrDemands,hrOutput);
 if(args is ["--owner-frozen-dd-audit",var ddCheckpoint,var ddReport,var ddId,var ddOutput])
     return IntegratedEconomicReplay.RunFrozenDrawdownAudit(ddCheckpoint,ddReport,ddId,ddOutput);
+if(args is ["--owner-protection-storage-parity"])
+    return IntegratedEconomicReplay.RunProtectionStorageParity();
 if(args is ["--owner-frozen-held-terminal",var ftSource,var ftTape,var ftRegistry,var ftCheckpoint,var ftReport,var ftId,var ftOutput])
     return IntegratedEconomicReplay.RunFrozenHeldTerminal(ftSource,ftTape,ftRegistry,ftCheckpoint,ftReport,ftId,ftOutput);
 if(args is ["--owner-frozen-held-equity",var feSource,var feTape,var feRegistry,var feCheckpoint,var feReport,var feId,var feOutput])
