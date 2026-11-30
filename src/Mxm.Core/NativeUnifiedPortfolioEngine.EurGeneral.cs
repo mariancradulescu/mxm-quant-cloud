@@ -254,6 +254,37 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 ? "WAIT_DRAWDOWN_RISK_BUDGET" : null;
         }
 
+        if(eurDevelopmentProfile?.UseCompetitiveAsymmetricManagement==true)
+        {
+            // Same one-hour forecast horizon. A prospective close does not
+            // release margin or authorize a replacement fill.
+            var heldPaths=new List<(string Id,string Family,NativeEurPayoff Path)>();
+            foreach(var exposure in model.Ledger.PositionSnapshot())
+            {
+                if(!markets.TryGetValue(exposure.Symbol,out var current)||!plans.TryGetValue(exposure.Id,out var prior)||
+                    prior.Integrated is not { } geometry||!Cpe1Usable(current,frame.At)||fundingReserves is null||fundingReserves.IsOutstanding(exposure.Id)||
+                    NativePortfolioFunding.OfferDebit(current,exposure.Side,exposure.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is null)continue;
+                if(NativeEconomicMechanisms.AsymmetricPathPayoff(current,frame.At,exposure.Side,exposure.Units,0m,geometry.Stop,geometry.Target) is { } path)
+                    heldPaths.Add((exposure.Id,prior.Family,path));
+            }
+            if(heldPaths.Count>0)
+            {
+                var alternative=heldPaths.OrderBy(h=>2m*h.Path.GrossMeanEur-h.Path.GrossLowerEur).First();
+                decimal upper=2m*alternative.Path.GrossMeanEur-alternative.Path.GrossLowerEur;
+                for(int i=0;i<choices.Count;i++)
+                {
+                    var c=choices[i];var carry=NativePortfolioFunding.OfferDebit(c.Market,c.Signal.Side,c.Receipt.Units,frame.At,FundingScenarioId,frame.At+3_600_000L);
+                    if(carry is null)continue;
+                    var candidate=NativeEconomicMechanisms.AsymmetricPathPayoff(c.Market,frame.At,c.Signal.Side,c.Receipt.Units,
+                        c.Receipt.KnownRoundTripCostEur+carry.Value,c.Geometry.Stop,c.Geometry.Target);
+                    if(candidate is null)continue;
+                    decimal delta=candidate.NetLowerEur-upper;
+                    Count(delta>0m&&candidate.NetLowerEur>0m?"COMPETITIVE_PATH_CANDIDATE_DOMINATES_OBSERVED_HELD":"COMPETITIVE_PATH_NO_ABSOLUTE_DOMINANCE");
+                    choices[i]=c with {Receipt=c.Receipt with {HeldPathComparison=new(alternative.Id,alternative.Family,
+                        candidate.NetLowerEur,upper,candidate.NetMeanEur,alternative.Path.GrossMeanEur,delta,false)}};
+                }
+            }
+        }
         decimal Net(EurCandidate candidate)
         {
             var payoff=candidate.Receipt.Payoff!;
@@ -358,6 +389,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(residual<=0m)return new("INTEGRATED_MECHANISM_TARGET",position.Units);
             string? management=geometry.SelectedEconomicManagement??eurDevelopmentProfile.EconomicManagement;
             if(management=="BRACKET")return null;
+            if(eurDevelopmentProfile.UseCompetitiveAsymmetricManagement&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id)&&
+                NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is not null&&
+                NativeEconomicMechanisms.AsymmetricPathPayoff(market,frame.At,side,position.Units,0m,geometry.Stop,geometry.Target) is { } commonPath)
+            {
+                // A winner is not closed solely for having a positive P/L.
+                if(2m*commonPath.GrossMeanEur-commonPath.GrossLowerEur<0m)
+                {Count("COMPETITIVE_ASYMMETRIC_FULL_CLOSE");return new("INTEGRATED_COMPETITIVE_ASYMMETRIC_CLOSE",position.Units);}
+                Count("COMPETITIVE_ASYMMETRIC_HOLD");return null;
+            }
             if(management==NativeEconomicMechanisms.AsymmetricPathHold)
             {
                 if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id)||

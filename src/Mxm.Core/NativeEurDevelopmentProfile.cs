@@ -140,6 +140,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsePathDistributionManagement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseCompetitiveAsymmetricManagement { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseWitnessedPortfolioDrawdownGuard { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool PersistWitnessedPortfolioCloseUntilExecutable { get; init; }
@@ -215,6 +217,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (IncludeRecoveredEconomicFamilies?"/RECOVERED_HRC_SQP_TWC_RCP_VIA_V1":"") +
         (RecoveredRidgeHorizons>0?$"/NATIVE_RIDGE_30_60_MASK:{RecoveredRidgeHorizons}":"") +
         (SelectEconomicManagementCausally?"/MATURED_PAIRED_MANAGEMENT_CHOICE_V1":"") +
+        (UseCompetitiveAsymmetricManagement?"/COMPETITIVE_ASYMMETRIC_MANAGEMENT_V1":"") +
         (UsePathDistributionManagement?"/CONDITIONAL_H1_PATH_MANAGEMENT_V1":"") +
         (UseWitnessedPortfolioDrawdownGuard?"/WITNESSED_PORTFOLIO_DRAWDOWN_GUARD_V1":"") +
         (PersistWitnessedPortfolioCloseUntilExecutable?"/PERSISTENT_MODEL_PORTFOLIO_PROTECTION":"") +
@@ -224,6 +227,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if(UseCompetitiveAsymmetricManagement&&(!CompeteEconomicFamilies||!UsePathDistributionManagement||EconomicMechanism!=NativeEconomicMechanisms.Scored))
+            throw new ArgumentException("COMPETITIVE_ASYMMETRIC_MANAGEMENT_PROFILE");
         if((UsePav1AsymmetricPathEntry||EconomicManagement==NativeEconomicMechanisms.AsymmetricPathHold)&&
             (!UseStandaloneEconomicProtection||!UseRangeNormalizedPav1||EconomicMechanism!=NativeEconomicMechanisms.Transition))
             throw new ArgumentException("PAV1_ASYMMETRIC_PROFILE");
