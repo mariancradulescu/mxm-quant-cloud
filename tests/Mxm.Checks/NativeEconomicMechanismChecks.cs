@@ -4,6 +4,8 @@ internal static class NativeEconomicMechanismChecks
 {
     internal static void Run(Action<bool,string> check)
     {
+        check(NativePredictiveSignalSources.LagDirection(new[]{0m,1m,2m,3m,4m},new[]{1m,1m,1m,-1m,1m})==1,"cross asset lag uses completed successor labels");
+        check(NativePredictiveSignalSources.LagDirection(new[]{0m,1m,2m,3m,4m},new[]{-1m,-1m,-1m,-1m,1m})==0,"cross asset lag does not train on current unlabeled state");
         {
         const long matchDay=86_400_000L;
         var matchCtx=new NativeEurDecisionContext("X","FX",120,new[]{new NativeEurBarState(NativeBarTimeframe.M5,1,false),
