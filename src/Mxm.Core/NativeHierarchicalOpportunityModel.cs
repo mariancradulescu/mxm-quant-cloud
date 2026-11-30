@@ -34,7 +34,7 @@ internal sealed class NativeHierarchicalOpportunityModel
                 decimal mean=values.Average();
                 return mean-penalty*(decimal)Math.Sqrt(values.Sum(v=>Math.Pow((double)(v-mean),2))/(values.Length*(values.Length-1d)));
             }
-            decimal Tail(decimal[] values)=>values.Order().Take(Math.Max(1,(values.Length+9)/10)).Average();
+            decimal Tail(decimal[] values)=>values.OrderBy(x=>x).Take(Math.Max(1,(values.Length+9)/10)).Average();
             var gross=days.Select(x=>x.Gross).ToArray();var net=days.Select(x=>x.Net).ToArray();
             return new(Samples,days.Length,gross.Average(),Lower(gross),net.Average(),Lower(net),days.Average(x=>x.Positive),Min,Max)
             {Cohort=$"HIERARCHICAL_L{key.Level}/{(key.Scope.StartsWith("S:",StringComparison.Ordinal)?"LOCAL":key.Scope.StartsWith("C:",StringComparison.Ordinal)?"CLASS":"FAMILY")}",
@@ -103,7 +103,7 @@ internal sealed class NativeHierarchicalOpportunityModel
         var fitted=new Dictionary<(string,int),Group>();
         foreach(var family in eligible.GroupBy(o=>(o.Family,o.Side)))
         {
-            var days=family.Select(o=>o.DecisionAt!.Value/Day).Distinct().Order().ToArray();
+            var days=family.Select(o=>o.DecisionAt!.Value/Day).Distinct().OrderBy(x=>x).ToArray();
             bool broad=false;int validationDays=0;decimal? fineLoss=null,broadLoss=null;
             if(days.Length>=2*minDays)
             {
