@@ -72,6 +72,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseActivityMonetaryGate { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UsePav1AsymmetricPathEntry { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MinimumContractVolumeOnly { get; init; }
 
     // Optional research geometry. Null fields preserve every frozen original.
@@ -182,6 +184,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (CaptureVolatilityContext?"/CLOSED_BAR_RELATIVE_VOLATILITY_V2":"") +
         (CaptureClosedBarActivity?"/CLOSED_BAR_ACTIVITY_V1":"") +
         (CaptureOpportunityPathEvidence?"/OBSERVED_LIFECYCLE_PATH_V1":"") +
+        (UsePav1AsymmetricPathEntry?"/PAV1_ASYMMETRIC_PATH_ENTRY":"") +
         (UseActivityMonetaryGate?"/V33_ACTIVITY_MONETARY_GATE":"") +
         (EconomicMechanism is not null?$"/MECHANISM:{EconomicMechanism}/MANAGEMENT:{EconomicManagement}/MINIMUM:{MinimumContractVolumeOnly}":"") +
         (EconomicGeometryTimeframe is not null?FormattableString.Invariant($"/GEOMETRY:{EconomicGeometryTimeframe}/{EconomicStopRanges:G29}"):"") +
@@ -221,6 +224,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if((UsePav1AsymmetricPathEntry||EconomicManagement==NativeEconomicMechanisms.AsymmetricPathHold)&&
+            (!UseStandaloneEconomicProtection||!UseRangeNormalizedPav1||EconomicMechanism!=NativeEconomicMechanisms.Transition))
+            throw new ArgumentException("PAV1_ASYMMETRIC_PROFILE");
         if(UseActivityMonetaryGate&&(!UseStandaloneEconomicProtection||EconomicMechanism!=NativeEconomicMechanisms.Activity||EconomicGeometryTimeframe is null))
             throw new ArgumentException("ACTIVITY_MONETARY_GATE_PROFILE");
         if(EconomicManagement==NativeEconomicMechanisms.MarginalHoldClose&&!UseStandaloneEconomicProtection)
