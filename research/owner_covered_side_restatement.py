@@ -12,7 +12,7 @@ def check():
     p=read(REG);frozen.check()
     need(p['Study']=='OWNER_COVERED_SIDE_RESTATEMENT_1' and p['MaximumCoveredWallAgeMs']==7200000 and
         p['MaximumFreshOppositeAgeMs']==30000 and p['RequireOfficialOpenUnambiguousCalendar'] and
-        p['SourceBrokerRequests']==p['Orders']==0 and not p['CloudActivated'] and not p['AdmissionPolicyReevaluated'],
+        p['RequireContinuousUnambiguousOpenGrid'] and p['SourceBrokerRequests']==p['Orders']==0 and not p['CloudActivated'] and not p['AdmissionPolicyReevaluated'],
         'COVERED_SIDE_RESTATEMENT_REGISTRATION')
     return p
 def evaluate(work,stress):

@@ -7,5 +7,6 @@
   "AdmissionPolicyReevaluated": false,
   "SourceBrokerRequests": 0,
   "Orders": 0,
-  "CloudActivated": false
+  "CloudActivated": false,
+  "RequireContinuousUnambiguousOpenGrid": true
 }

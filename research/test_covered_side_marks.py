@@ -4,12 +4,13 @@ from .test_owner_eur_checkpoint import fixture,START,END
 from .owner_pav1_market_time import REPLAY
 
 class CoveredSideMarks(unittest.TestCase):
-    def run_case(self,root,enabled=True,hole=False,both_old=False,ambiguous=False,crossed=False,conflict=False,future=False):
-        fixture(root);at=START+15_000;ask_at=at-56_000;bid_at=at-40_000 if both_old else at-1
+    def run_case(self,root,enabled=True,hole=False,both_old=False,ambiguous=False,crossed=False,conflict=False,future=False,session_break=False):
+        fixture(root);at=START+315_000;ask_at=at-56_000;bid_at=at-40_000 if both_old else at-1
         raw=json.loads((root/'source.json').read_bytes())
         for q in raw['Tapes'][0]['Quotes']:
             if q['At']==at:q.update(BidAt=bid_at,AskAt=ask_at,Bid=100,Ask=99.99 if crossed else 100.02)
         if ambiguous:raw['Markets'][0]['AmbiguousCalendarClocks']=[at]
+        if session_break:raw['Markets'][0]['ScheduledClocks'].remove(START+15_000)
         (root/'source.json').write_text(json.dumps(raw));tape=root/'verified-protection'
         prefix=hashlib.sha256(b'SYNTH_A').hexdigest()
         for side,stamp,price in [('bid',bid_at,10000000),('ask',ask_at,9999000 if crossed else 10002000)]:
@@ -36,7 +37,7 @@ class CoveredSideMarks(unittest.TestCase):
                 if enabled:self.assertIn('AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE -> AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE',r['Statuses'])
                 self.assertEqual((r['Orders'],r['SourceBrokerRequests']),(0,0))
     def test_missing_coverage_inactivity_ambiguity_crossing_and_conflict_reject(self):
-        for option in ('hole','both_old','ambiguous','crossed','conflict'):
+        for option in ('hole','both_old','ambiguous','crossed','conflict','session_break'):
             with self.subTest(option=option),tempfile.TemporaryDirectory() as d:
                 self.assertEqual(self.run_case(Path(d),**{option:True})['ResolvedBefore'],0)
     def test_future_tick_cannot_replace_the_latest_observed_side(self):

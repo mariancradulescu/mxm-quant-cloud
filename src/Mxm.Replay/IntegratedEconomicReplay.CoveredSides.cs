@@ -36,6 +36,14 @@ internal static partial class IntegratedEconomicReplay
             var b=Side(true,out bool bc);var a=Side(false,out bool ac);conflict=bc||ac;
             if(conflict||b is null||a is null||a.Price<b.Price||
                 at-b.At>30_000L&&at-a.At>30_000L)return null;
+            // Do not carry a pre-break side into a newly reopened session.
+            // Every covered decision-grid interval from the older observation
+            // to this valuation must be officially open and unambiguous.
+            long oldest=Math.Min(b.At,a.At);
+            if(oldest<Input.Start)return null;
+            for(long g=oldest-(oldest-EurOffset)%EurStep;g<=grid;g+=EurStep)
+                if(Array.BinarySearch(market.ScheduledClocks,g)<0||
+                    Array.BinarySearch(market.AmbiguousCalendarClocks,g)>=0)return null;
             return new(at,b.At,a.At,b.Price,a.Price,null!);
         }
         NativeOriginalFxRate? CoveredSideHeldFx(string asset,long at)
