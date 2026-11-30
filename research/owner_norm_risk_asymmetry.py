@@ -3,7 +3,7 @@ Descriptive diagnostics only: never select symbols or truncate winners retrospec
 """
 import argparse
 from collections import defaultdict
-from decimal import Decimal
+from decimal import Decimal,localcontext,ROUND_HALF_EVEN
 from pathlib import Path
 from .decode import need
 from .merge_eur_scenarios import read
@@ -16,6 +16,46 @@ from . import owner_risk_marginal_archive as allocated
 from . import owner_multifamily_archived_context as ctx
 OUT=Path('norm-risk-asymmetry-public')
 D=Decimal
+# System.Decimal: signed 96-bit coefficient, scale 0..28. Addition is
+# rounded only as needed to fit the coefficient. Reproduce sequential native
+# summation, not a broad monetary tolerance.
+def native_sum(values):
+    with localcontext() as c:
+        c.prec=100
+        total=D(0)
+        maximum=D(2**96-1)
+        for value in values:
+            exact=total+D(value)
+            scale=min(28,max(0,-exact.as_tuple().exponent))
+            while True:
+                rounded=exact.quantize(D(1).scaleb(-scale),rounding=ROUND_HALF_EVEN)
+                if abs(rounded.scaleb(scale))<=maximum:break
+                need(scale>0,'ASYMMETRY_NATIVE_DECIMAL_OVERFLOW')
+                scale-=1
+            total=rounded
+        return total
+def reconcile(rows,result,known_subtotal=None):
+    known=[D(r['Net']) for r in rows if r['Net'] is not None]
+    unknown=len(rows)-len(known)
+    with localcontext() as c:
+        c.prec=100
+        exact=sum(known,D(0))
+        gross=sum((D(r['Gross']) for r in rows),D(0))
+        native=native_sum(known);native_gross=native_sum(r['Gross'] for r in rows)
+        reported=result['ClosedNetEur'];reported_gross=result['ClosedGrossEur']
+        receipt=dict(UnknownEpisodes=unknown,ExactKnownNet=exact,NativeOrderedKnownNet=native,
+            ReportedClosedNet=reported,OriginalKnownSubtotal=known_subtotal,NativeGross=native_gross,
+            ExactGross=gross,ReportedGross=reported_gross,
+            NativeMinusExact=native-exact,ReportedMinusExact=None if reported is None else D(reported)-exact,
+            GrossReportedMinusExact=D(reported_gross)-gross)
+        receipt['ClosedNetMatches']=reported is None if unknown else reported==native
+        receipt['GrossMatches']=reported_gross==native_gross
+        # The public known subtotal is emitted by a separate enumeration of
+        # reconciliation rows, whose order need not match close order.
+        receipt['KnownSubtotalOrderIndependentExactMatch']=None if known_subtotal is None else known_subtotal==exact
+        print('ASYMMETRY_ACCOUNTING_RECEIPT '+__import__('research.merge_eur_scenarios',fromlist=['exact_json']).exact_json(receipt),flush=True)
+        need(receipt['ClosedNetMatches'] and receipt['GrossMatches'],'ASYMMETRY_NATIVE_ORDERED_RECONCILIATION')
+        return receipt
 def mean(rows):return sum(rows,D(0))/len(rows) if rows else None
 def ratio(a,b):return D(a)/D(b) if a is not None and b is not None and b>0 else None
 def stats(rows):
@@ -59,9 +99,10 @@ def analyze(book,plan):
             ('EXIT_RETROSPECTIVE',e['ExitReason'])]
         for k in keys:groups[k].append(row)
     need(len(rows)==book['Result']['Closed'],'ASYMMETRY_ORIGINAL_CLOSED')
-    overall=stats(rows);need(overall['NetAllClosed']==book['Result']['ClosedNetEur'],'ASYMMETRY_NET_RECONCILIATION')
+    accounting=reconcile(rows,book['Result'],book.get('KnownClosedNetSubtotalEur'))
+    overall=stats(rows)
     winners=sorted((r for r in rows if r['Net'] is not None and r['Net']>0),key=lambda x:-x['Net'])[:5]
-    return dict(Id=book['Id'],Overall=overall,Groups=[dict(Key=k,**stats(v)) for k,v in sorted(groups.items())],
+    return dict(Id=book['Id'],Accounting=accounting,Overall=overall,Groups=[dict(Key=k,**stats(v)) for k,v in sorted(groups.items())],
         LargestWinners=winners,ForecastLinked=sum(r['ForecastNetLower'] is not None for r in rows),TerminalNet=book['Result']['AllTerminalNetEur'],
         Hard21=book['Result']['Hard21AllFullRegisteredWeeks'],UnknownEquityClocks=book['Result']['UnknownEquityClocks'],
         PathAmplitudeNotReportedInOriginal=True,NoPostHocRemoval=True)
@@ -69,6 +110,9 @@ def check():
     normalized.check();marginal.check()
     r=dict(Net=D('3'),Gross=D('4'),Risk=D('1'),Cost=D('1'),Funding=D('0'),DecisionAt=0,DurationMs=5,UnknownPath=False)
     s=stats([r,dict(r,Net=D('-1'),Gross=D('0'))]);assert s['WinLossMagnitudeRatio']==3 and s['ProfitFactor']==3 and s['NetMean']==1
+    assert native_sum([D('100.00000000000000000000000001'),D('0.000000000000000000000000005')])==D('100.00000000000000000000000002')
+    assert reconcile([r,dict(r,Net=None)],dict(ClosedNetEur=None,ClosedGrossEur=8))['UnknownEpisodes']==1
+    assert reconcile([r],dict(ClosedNetEur=D(3),ClosedGrossEur=4))['ClosedNetMatches']
 def evaluate(work):
     check();work.mkdir();OUT.mkdir();p=marginal.check();reports=[]
     for i,stress in enumerate(p['Stresses']):
