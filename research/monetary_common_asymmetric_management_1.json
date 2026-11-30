@@ -18,5 +18,20 @@
   "CashControls": 3,
   "Orders": 0,
   "CloudActivated": false,
-  "IndependentConfirmation": false
+  "IndependentConfirmation": false,
+  "HierarchyRun": 46444347611,
+  "HierarchyArtifacts": [
+    {
+      "Id": 15391384472,
+      "Sha256": "a188556f25b43e6c8b887db158caa20a8d1f36ba664a516a5714340a3196c436"
+    },
+    {
+      "Id": 15391608960,
+      "Sha256": "33de0ee2b3691612f53d0c3b0fb0e5011cc150ba505e412a82174246e68ec0cb"
+    },
+    {
+      "Id": 15392207196,
+      "Sha256": "6947f1d3a46a48b42e00a4ef0357823cd32d3070893aad657c5acd98b21bbfb3"
+    }
+  ]
 }
