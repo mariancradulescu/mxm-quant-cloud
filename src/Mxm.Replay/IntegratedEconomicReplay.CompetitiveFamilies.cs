@@ -51,20 +51,21 @@ internal static partial class IntegratedEconomicReplay
         using(var sourceFile=File.OpenRead(sourcePath))
             input=JsonSerializer.Deserialize<EerInput>(sourceFile,Json)!;
         bool ridgeStudy=distributionStudy&&p.Study=="MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1";
-        bool estateStudy=distributionStudy&&(p.Study=="MONETARY_FULL_ESTATE_COMPETITION_1"||ridgeStudy);
+        bool matchedStudy=distributionStudy&&p.Study=="MONETARY_MATCHED_OPPORTUNITY_1";
+        bool estateStudy=distributionStudy&&(p.Study=="MONETARY_FULL_ESTATE_COMPETITION_1"||ridgeStudy||matchedStudy);
         bool persistentStudy=distributionStudy&&(p.Study=="MONETARY_PERSISTENT_RISK_RECOVERY_1"||estateStudy);
         bool riskStudy=distributionStudy&&(p.Study=="MONETARY_WITNESSED_RISK_GEOMETRY_1"||persistentStudy);
         bool factorialStudy=distributionStudy&&(p.Study=="MONETARY_MANAGEMENT_FACTORIAL_1"||riskStudy);
         bool costStudy=estimatorStudy&&!earlierEstimatorStudy&&p.Study=="MONETARY_COST_CONTEXT_GEOMETRY_1";
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         string planHash=GeneralSha(pb),sourceHash=FactorialFileSha(sourcePath);
-        if(p.Study!=(ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
+        if(p.Study!=(matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
             p.Start!=input.Start||p.End!=input.End||p.SourceProtocolSha256!=input.ProtocolSha256||
             p.EvidenceManifestSha256!=input.EvidenceManifestSha256||(estateStudy?(input.Markets.Length==0||!p.OriginalInstruments.Order().SequenceEqual(input.Markets.Select(m=>m.Market.Name).Order())):((multibarStudy||adaptiveStudy||distributionStudy)?input.Markets.Length is not (7 or 29):input.Markets.Length!=(earlierEstimatorStudy?7:29)))||
             input.Markets.Select(m=>m.Market.Name).Distinct().Count()!=input.Markets.Length||
             !(p.Start<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End)||
             !p.Stresses.SequenceEqual(new[]{0m,.5m,1m})||!p.Stresses.Contains(stress)||
-            p.Variants.Length!=(estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
+            p.Variants.Length!=(matchedStudy?2:estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
             p.Variants.Any(v=>v.UniverseCount!=input.Markets.Length||!v.Profile.CompeteEconomicFamilies||
                 !v.Profile.LearnFromOpportunityEpisodes||!v.Profile.ObserveFamilyDirectionsOnClosedBars||
                 !v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps)||
@@ -128,7 +129,10 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("RECOVERED_FAMILIES_REQUIRE_NEW_STUDY");
         if(estateStudy)
         {
-            var expected=ridgeStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
+            var expected=matchedStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
+                ("MATCHED_CONTEXT",true,"MATCHED_CONTEXT",2.5m,0),
+                ("MATCHED_CONTEXT_PEER",true,"MATCHED_CONTEXT_PEER",2.5m,0)}:
+                ridgeStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
                 ("RECOVERED_CONTROL",true,"CENTERED_COST_CONTEXT",2.5m,0),
                 ("RIDGE_30_COMPETITION",true,"CENTERED_COST_CONTEXT",2.5m,1),
                 ("RIDGE_60_COMPETITION",true,"CENTERED_COST_CONTEXT",2.5m,2),

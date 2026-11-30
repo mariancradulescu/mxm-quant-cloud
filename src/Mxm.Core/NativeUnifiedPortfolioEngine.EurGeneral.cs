@@ -254,7 +254,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 ? "WAIT_DRAWDOWN_RISK_BUDGET" : null;
         }
 
-        decimal Net(EurCandidate candidate)=>candidate.Receipt.Payoff!.NetLowerEur;
+        decimal Net(EurCandidate candidate)
+        {
+            var payoff=candidate.Receipt.Payoff!;
+            if(eurDevelopmentProfile?.LifecycleEstimator=="MATCHED_CONTEXT_PEER"&&payoff.RelativeNetLowerR is decimal relative)
+                return Math.Max(0m,payoff.NetLowerEur+Math.Min(0m,relative*candidate.Geometry.InitialRiskEur));
+            return payoff.NetLowerEur;
+        }
         decimal Value(EurCandidate candidate)
         {
             if(eurDevelopmentProfile?.UseAdaptiveAllocation!=true)return Net(candidate);

@@ -30,6 +30,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     public decimal? FundedOutcomePositiveFraction { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? LatestEligibleObservationAt { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? RelativeNetLowerR { get; init; }
 }
 public sealed record NativeEurBarState(NativeBarTimeframe Timeframe,int Direction,bool AboveRecentRange);
 public sealed record NativeEurDecisionContext(string Symbol,string? AssetClass, int UtcMinute,
@@ -111,6 +113,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     readonly Dictionary<(string Symbol,string Family,int Side,decimal Cost),(long At,NativeEurPayoff? Payoff)> eurPathPayoffs=new();
     long eurPathPayoffClock=-1;
     NativeEurAdaptiveEstimator? adaptivePayoff;
+    NativeMatchedOpportunityModel? matchedOpportunityModel;
     sealed record EurRealizedForecastError(string Symbol,string Family,int Side,long AvailableAt,decimal GrossR,decimal NetR);
     readonly Dictionary<(string Symbol,string Family,int Side),List<EurRealizedForecastError>> eurRealizedErrors=new();
 
@@ -272,6 +275,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         eurCenteredPayoffs.Clear();eurPathPayoffs.Clear();
         eurCalibration=calibration;
         foreach(var outcome in calibration.Outcomes)AddEurOutcome(outcome);
+        matchedOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER"} matched
+            ?NativeMatchedOpportunityModel.Fit(calibration,matched.MinimumEpisodes,matched.MinimumDays,matched.DayPenalty):null;
         if(eurDevelopmentProfile is {UseAdaptivePayoff:true} adaptive)
         {
             adaptivePayoff=NativeEurAdaptiveEstimator.Fit(calibration,adaptive.UseExtendedLocalPayoff,adaptive.UsePredictiveCalibration,adaptive.UseEconomicEstimatorObjective,adaptive.UseSelectionAwarePredictiveGrid,adaptive.UseForecastBandCalibration,adaptive.CaptureClosedBarActivity);
@@ -443,6 +448,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(scored.LifecycleEstimator is { } estimator)
             {
                 if(candidateRiskEur<=0m||currentCostFloorEur<0m)return null;
+                if(estimator is "MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER")
+                {
+                    var matchedEstimate=matchedOpportunityModel?.Estimate(family,side,target,scoredAt);
+                    diagnostic?.Invoke(matchedEstimate is null?"MATCHED_CONTEXT_NO_SUPPORT":matchedEstimate.RelativeNetLowerR.HasValue?"MATCHED_CONTEXT_PEER_SUPPORTED":"MATCHED_CONTEXT_ABSOLUTE_ONLY");
+                    return NativeCenteredLifecycle.Reprice(matchedEstimate,candidateRiskEur,currentCostFloorEur,diagnostic);
+                }
                 if(estimator.StartsWith("DISTRIBUTION_",StringComparison.Ordinal))
                 {
                     if(eurPathPayoffClock!=scoredAt){eurPathPayoffs.Clear();eurPathPayoffClock=scoredAt;}
