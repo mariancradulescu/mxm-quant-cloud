@@ -9,7 +9,7 @@ internal sealed class NativeHierarchicalOpportunityModel
     sealed record Key(string Scope,int Level,int H1,int M15,int M5,int Peer,int Session,int Cost);
     readonly record struct Block(int Count,decimal Gross,decimal Net,int Positive)
     {
-        public Block Add(decimal g,decimal n)=>new(Count+1,Gross+g,Net+n,Positive+(n>0m?1:0));
+        public Block Add(decimal g,decimal n,bool historicalPositive)=>new(Count+1,Gross+g,Net+n,Positive+(historicalPositive?1:0));
     }
     sealed class Accumulator
     {
@@ -23,7 +23,7 @@ internal sealed class NativeHierarchicalOpportunityModel
             // use favorable financing as evidence of negative excess cost.
             if(transfer)n=g-Math.Max(0m,g-n-row.Context!.CostRiskFraction);
             var key=(row.ClosedAt/Day,row.Context!.Symbol);
-            Blocks[key]=Blocks.GetValueOrDefault(key).Add(g,n);Samples++;Latest=Math.Max(Latest,row.AvailableAt);
+            Blocks[key]=Blocks.GetValueOrDefault(key).Add(g,n,row.NetEur>0m);Samples++;Latest=Math.Max(Latest,row.AvailableAt);
             Min=Math.Min(Min,n);Max=Math.Max(Max,n);
         }
         public NativeEurPayoff? Finish(Key key,int minimumEpisodes,int minimumDays,decimal penalty)
