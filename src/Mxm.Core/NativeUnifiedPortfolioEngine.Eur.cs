@@ -50,6 +50,8 @@ public sealed record NativeEurDecisionContext(string Symbol,string? AssetClass, 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal?[]? ClosedBarActivity { get; init; }
 }
+public sealed record NativeEurHeldComparison(string PositionId,string Family,decimal CandidateNetLowerEur,decimal HeldGrossUpperEur,
+    decimal CandidateNetMeanEur,decimal HeldGrossMeanEur,decimal ConditionalDifferenceEur,bool ReleaseAssumed);
 public sealed record NativeEurOpportunity(long At,string Symbol,string Family,int Side,
     decimal Units,decimal GrossTargetEur,decimal GrossRiskEur,decimal KnownRoundTripCostEur,
     decimal? NextManagementFundingCeilingEur,decimal? CurrentMarginEstimateEur,
@@ -60,6 +62,8 @@ public sealed record NativeEurOpportunity(long At,string Symbol,string Family,in
     public decimal? ConditionalNetRewardRisk { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? DisplacedAlternativeEur { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeEurHeldComparison? HeldPathComparison { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? ProtectiveStop { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
