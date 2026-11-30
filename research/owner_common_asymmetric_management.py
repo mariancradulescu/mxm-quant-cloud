@@ -32,6 +32,11 @@ def evaluate(work,cost):
     need(control['SourceSha256']==p['SourceSha256'] and control['Stress']==p['Stresses'][cost] and
         control['ProtocolSha256']==sha(work/'control/registered-plan.json') and control['Orders']==0 and not control['CloudActivated'],
         'COMMON_ASYMMETRIC_MANAGEMENT_CONTROL')
+    h=p['HierarchyArtifacts'][cost];verified_download(h['Id'],p['HierarchyRun'],h['Sha256'],work/'hierarchy-control')
+    hierarchy=read(work/'hierarchy-control/result.json')
+    need(hierarchy['Study']=='MONETARY_HIERARCHICAL_OPPORTUNITY_1' and hierarchy['SourceSha256']==p['SourceSha256'] and
+        hierarchy['ProtocolSha256']==sha(work/'hierarchy-control/registered-plan.json') and hierarchy['Stress']==p['Stresses'][cost] and
+        hierarchy['Orders']==0 and not hierarchy['CloudActivated'],'HIERARCHICAL_DIRECT_CONTROL_BINDING')
     registry=estate.risk.restore_registry(work,estate.check())
     plan=dict(original,Study=p['Study'],Variants=variants(n));path=work/'hierarchical-plan.json';write(path,plan)
     OUT.mkdir();write(OUT/'registered-plan.json',plan)
@@ -50,9 +55,10 @@ def evaluate(work,cost):
     baseline=next(b['Result'] for b in control['CommonBooks'] if b['Id']=='RECOVERED_FAMILIES')
     fields=('Closed','ClosedGrossEur','ClosedNetEur','AllTerminalNetEur','UnknownEquityClocks','SampledDrawdown',
         'Hard21AllFullRegisteredWeeks','CommissionEur','SpreadEur','SlippageEur','ConversionEur','FundingSettlementsEur')
+    hierarchy_baseline=next(b['Result'] for b in hierarchy['CommonBooks'] if b['Id']=='HIERARCHICAL_CONTEXT')
     rows=[]
     for b in result['CommonBooks']:
-        row=dict(Id=b['Id'],Original={k:baseline.get(k) for k in fields},Result={k:b['Result'].get(k) for k in fields})
+        row=dict(Id=b['Id'],Original={k:baseline.get(k) for k in fields},HierarchicalControl={k:hierarchy_baseline.get(k) for k in fields},Result={k:b['Result'].get(k) for k in fields})
         rows.append(row);print('COMMON_ASYMMETRIC_MANAGEMENT_CONTRAST '+exact_json(row),flush=True)
     for name in ('result.json','holding-valuation-gaps.json','persistent-risk-audit.json','hierarchical-fit-diagnostics.json'):(OUT/name).write_bytes((out/name).read_bytes())
     write(OUT/'summary.json',dict(Study=p['Study'],Stress=result['Stress'],SourceSha256=p['SourceSha256'],RegistrySha256=sha(registry),
