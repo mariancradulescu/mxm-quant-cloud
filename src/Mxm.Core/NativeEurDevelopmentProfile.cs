@@ -70,6 +70,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? EconomicManagement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseActivityMonetaryGate { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MinimumContractVolumeOnly { get; init; }
 
     // Optional research geometry. Null fields preserve every frozen original.
@@ -180,6 +182,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (CaptureVolatilityContext?"/CLOSED_BAR_RELATIVE_VOLATILITY_V2":"") +
         (CaptureClosedBarActivity?"/CLOSED_BAR_ACTIVITY_V1":"") +
         (CaptureOpportunityPathEvidence?"/OBSERVED_LIFECYCLE_PATH_V1":"") +
+        (UseActivityMonetaryGate?"/V33_ACTIVITY_MONETARY_GATE":"") +
         (EconomicMechanism is not null?$"/MECHANISM:{EconomicMechanism}/MANAGEMENT:{EconomicManagement}/MINIMUM:{MinimumContractVolumeOnly}":"") +
         (EconomicGeometryTimeframe is not null?FormattableString.Invariant($"/GEOMETRY:{EconomicGeometryTimeframe}/{EconomicStopRanges:G29}"):"") +
         (EconomicOpportunityVolumeIndex is int volume?FormattableString.Invariant($"/OBSERVED_VOLUME_INDEX:{volume}"):"") +
@@ -218,6 +221,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if(UseActivityMonetaryGate&&(!UseStandaloneEconomicProtection||EconomicMechanism!=NativeEconomicMechanisms.Activity||EconomicGeometryTimeframe is null))
+            throw new ArgumentException("ACTIVITY_MONETARY_GATE_PROFILE");
+        if(EconomicManagement==NativeEconomicMechanisms.MarginalHoldClose&&!UseStandaloneEconomicProtection)
+            throw new ArgumentException("MARGINAL_HOLD_CLOSE_STANDALONE_PROFILE");
         if(RecoveredRidgeHorizons is <0 or >3||RecoveredRidgeHorizons>0&&!IncludeRecoveredEconomicFamilies)
             throw new ArgumentException("RIDGE_REQUIRES_RECOVERED_COMMON_BOOK");
         if(IncludeRecoveredEconomicFamilies&&(!CompeteEconomicFamilies||EconomicStructureLookbackBars<1))
