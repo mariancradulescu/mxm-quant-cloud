@@ -26,6 +26,13 @@ def gate(row):
     need(a==x['ControlPass'] and b==x['AlternativePass'],'CAUSAL_GATE_FLAG_PARITY')
     return 'BOTH_PASS' if a and b else 'CONTROL_ONLY' if a else 'ALTERNATIVE_ONLY' if b else 'NEITHER_PASS'
 def key(r):return r['Symbol'],r['Family'],r['Side'],r['At']
+def receipt_rows(receipts,book_id,books):
+    # CASH inherits the capture profile and is exported alongside active books.
+    # Bind every export to its declared profile before selecting the active ID.
+    expected={b['Id'] for b in books if b['Profile'].get('CapturePairedTransitionEvidence',False)}
+    need(len(receipts)==len(expected) and {r['Id'] for r in receipts}==expected and
+        book_id in expected and all(isinstance(r['Rows'],list) for r in receipts),'CAUSAL_GATE_RECEIPT_BOOK')
+    return next(r['Rows'] for r in receipts if r['Id']==book_id)
 def phase(at,selection,evaluation):return 'BEFORE_SELECTION' if at<selection else 'SELECTION' if at<evaluation else 'LATER'
 def witness_index(rows,counts,start,end):
     by={};retained=Counter()
@@ -80,6 +87,14 @@ def check():
     r=dict(PairedTransition=dict(ControlGrossLowerEur=D(2),ControlNetLowerEur=D(1),AlternativeGrossLowerEur=None,AlternativeNetLowerEur=None,ControlPass=True,AlternativePass=False))
     assert gate(r)=='CONTROL_ONLY'
     assert same_inputs({},None) is None
+    b=[dict(Id=x,Profile=dict(CapturePairedTransitionEvidence=True)) for x in ('ACTIVE','CASH_MARKET_TIME')]
+    assert receipt_rows([dict(Id='CASH_MARKET_TIME',Rows=[]),dict(Id='ACTIVE',Rows=[r])],'ACTIVE',b)==[r]
+    from .guard import CaptureContractError
+    for bad in ([dict(Id='ACTIVE',Rows=[])], [dict(Id='ACTIVE',Rows=[])]*2,
+                [dict(Id='ACTIVE',Rows=[]),dict(Id='UNREGISTERED',Rows=[])]):
+        try:receipt_rows(bad,'ACTIVE',b)
+        except CaptureContractError:pass
+        else:raise AssertionError('CAUSAL_GATE_INVALID_EXPORT_ACCEPTED')
 def evaluate(work):
     check();work.mkdir();OUT.mkdir();p=factorial.check();reports=[]
     for i,(aid,digest) in enumerate(PINS):
@@ -95,8 +110,8 @@ def evaluate(work):
         ids=('PAV1_NORM_RISK_ASYM_HOLD_25','PAV1_NORM_RISK_25','PAV1_ASYMMETRIC_ENTRY_25')
         books=[next(b for b in d['CommonBooks'] if b['Id']==bid) for d,bid in zip(data,ids)]
         receipts=read(folders[0]/'paired-transition-evidence.json')
-        need(len(receipts)==1 and receipts[0]['Id']==ids[0],'CAUSAL_GATE_RECEIPT_BOOK')
-        d=data[0];z=contrast(receipts[0]['Rows'],*books,d['SelectionFrom'],d['EvaluationFrom'],d['Start'],d['End'])
+        rows=receipt_rows(receipts,ids[0],data[0]['CommonBooks'])
+        d=data[0];z=contrast(rows,*books,d['SelectionFrom'],d['EvaluationFrom'],d['Start'],d['End'])
         file=f'S{i}-causal-gate-attribution.json';write(OUT/file,z)
         report=dict(Stress=i,FactorialArtifact=aid,ControlArtifact=c['Id'],AlternativeArtifact=a['Id'],WitnessFile=file,
             **{k:v for k,v in z.items() if k!='Witnesses'})
