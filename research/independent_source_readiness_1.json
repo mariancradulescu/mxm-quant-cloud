@@ -1,0 +1,20 @@
+{
+  "Study": "OWNER_INDEPENDENT_SOURCE_READINESS_1",
+  "Symbols": [
+    "EURUSD",
+    "US500",
+    "XAUUSD",
+    "BTCUSD",
+    "AAPL.US",
+    "SpotBrent"
+  ],
+  "Year": 2024,
+  "WindowRule": "SECOND_WEDNESDAY_15_00_UTC",
+  "BarMinutes": 15,
+  "TickMinutes": 1,
+  "Exposure": "UNKNOWN_TREAT_AS_EXPOSED_FOR_QUALIFICATION",
+  "Purpose": "Source-only retention feasibility for six established cross-asset representatives. No retrospective economic selection; full 12-month confirmation requires separate immutable data, exposure reconciliation and frozen system.",
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmationCertified": false
+}
