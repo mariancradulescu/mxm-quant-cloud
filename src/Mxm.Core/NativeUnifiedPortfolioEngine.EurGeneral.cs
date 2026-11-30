@@ -358,6 +358,18 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(residual<=0m)return new("INTEGRATED_MECHANISM_TARGET",position.Units);
             string? management=geometry.SelectedEconomicManagement??eurDevelopmentProfile.EconomicManagement;
             if(management=="BRACKET")return null;
+            if(management==NativeEconomicMechanisms.AsymmetricPathHold)
+            {
+                if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id)||
+                    NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is null)return null;
+                var path=NativeEconomicMechanisms.AsymmetricPathPayoff(market,frame.At,side,position.Units,0m,geometry.Stop,geometry.Target);
+                if(path is null){Count("ASYMMETRIC_HOLD_UNSUPPORTED");return null;}
+                // Compare prospective movement against liquidation now. Entry
+                // fees are sunk; a carry ceiling is not a guaranteed debit.
+                if(2m*path.GrossMeanEur-path.GrossLowerEur<0m)
+                {Count("ASYMMETRIC_FULL_CLOSE_NEGATIVE_UPPER");return new("INTEGRATED_ASYMMETRIC_FULL_CLOSE",position.Units);}
+                Count("ASYMMETRIC_HOLD_UPSIDE_NOT_DOMINATED");return null;
+            }
             if(management==NativeEconomicMechanisms.MarginalHoldClose)
             {
                 // Compare HOLD to current executable liquidation over each
