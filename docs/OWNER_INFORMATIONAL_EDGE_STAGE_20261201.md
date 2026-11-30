@@ -46,4 +46,25 @@ The full source model is not uniformly more predictive. Across identical later p
 
 Actual economic quote traces contain approximately 356,000 queries per scenario. The chronological cursor is 2.99–3.47 times faster than binary lookup on those recorded traces, with exact object-reference parity. This component takes milliseconds; the complete native economic processes take approximately 129–132 seconds. No equivalent end-to-end speedup is inferred.
 
-The next registered controlled comparison reuses both original RANGE and full-amplitude results. It separates a full-model sign filter with the original destination, local-only learned amplitude, and peer-conditioned learned amplitude. No risk, financing, protective management, calendar or source changes are introduced. New native selection/terminal checkpoints are retained under protected custody to support later immutable-ledger monetary restatement.
+## Completed source and geometry isolation
+
+[Run 46531156613](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/46531156613) completed nine new active evaluations and three CASH controls, reusing original RANGE and full-amplitude archives. The [exact result receipt](../research/range_source_geometry_result_receipt_20261201.json) preserves the comparisons and source identity. No risk, financing, protective management, calendar or source changes were introduced.
+
+| RANGE conditional terminal NET EUR | S0 | S1 | S2 |
+|---|---:|---:|---:|
+| Full-source sign filter, original destination | 12.502981 | 0.676538 | -9.569739 |
+| Local-only learned amplitude | 9.712840 | 3.922895 | -3.200924 |
+| Local plus peer learned amplitude | 15.146225 | 10.243098 | 3.875275 |
+| Full-source learned amplitude, reused | 15.235165 | 8.920949 | 5.190864 |
+
+Peer information adds conditional NET of 5.433384 / 6.320203 / 7.076199 EUR over the registered local-amplitude reference, with positive NET per closure in every cost scenario. Under S2 both execute 166 round trips; the economic difference therefore is not explained by fewer total trades. It is the total realized common-book effect of the source change, including altered selections, destinations and subsequent capital paths, not a sum of independent per-opportunity causal effects. Full-model filtering alone remains cost-sensitive and negative under S2. All alternatives meet HARD21 in each registered full week; peer amplitude still has 48 / 15 / 12 unknown equity clocks and negative mean episode NET divided by admission reserved risk. The later development cohort is positive, but the same exposed history remains ineligible for independent confirmation. No alternative is qualified.
+
+Native selection/terminal checkpoints are retained under protected custody to support later immutable-ledger restatement.
+
+## Authentic source preparation and monetary causes
+
+[Source preparation 46529725758](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/46529725758) completed 469 authentic response packets, 156 monthly H1 windows and 78,605 H1 bars across all thirteen registered instruments. Both-sided bounded probes contain records in 145 of 156 instrument-months. Protected data were not scored economically. This establishes source preparation only; full-year execution evidence, historical terms and global non-exposure remain unresolved. The [receipt](../research/confirmation_context_result_receipt_20261201.json) pins public and protected archives.
+
+[Monetary cause recovery 46529725762](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/46529725762) preserved all 8,666 usable held-symbol-clock marks and found no additional usable alternative-FX marks. The remaining 1,668 demands comprise 1,224 lacking a fresh pair at an open or ambiguous clock, 426 missing a quote conversion, seventeen unsupported contract/cost/commission routes, and one authentic composed-side conflict. Funding support remains two of three registered targets. No broker requests were repeated. The [receipt](../research/valuation_cause_result_receipt_20261201.json) preserves exact counts and evidence metadata.
+
+A separate opt-in immutable-ledger experiment investigates cases with an authenticated latest-prefix proof complete through the valuation clock, an actual opposite-side update within thirty seconds, official unambiguous open-session evidence and a maximum two-hour age for the slower side. Original side timestamps are retained. Gaps, conflicts, crossed sides and both-sided inactivity reject the hypothesis. This is a conditional held-value research mark, not a new quote, executable price or fill. Admission/execution freshness, existing policy decisions and original cash/event ledgers are unchanged. The restatement must preserve every previously known equity value exactly; continuous drawdown and funding are never inferred from unsupported prices.

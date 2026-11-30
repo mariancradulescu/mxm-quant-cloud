@@ -1,0 +1,11 @@
+{
+  "Study": "OWNER_COVERED_SIDE_RESTATEMENT_1",
+  "MaximumCoveredWallAgeMs": 7200000,
+  "MaximumFreshOppositeAgeMs": 30000,
+  "RequireOfficialOpenUnambiguousCalendar": true,
+  "Method": "ACTUAL_LATEST_SIDE_EVENT_WITH_COMPLETE_COVERAGE_THROUGH_VALUATION_CLOCK_AND_FRESH_OPPOSITE; PRESERVE_ORIGINAL_TIMESTAMPS; VALUATION_ONLY",
+  "AdmissionPolicyReevaluated": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

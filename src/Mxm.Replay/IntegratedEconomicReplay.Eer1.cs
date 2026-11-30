@@ -210,7 +210,7 @@ internal static partial class IntegratedEconomicReplay
             return new(at,b.Value.At,a.Value.At,b.Value.Price,a.Value.Price,null!);
         }
         NativeOriginalFxRate? HeldConversion(string asset,long at)
-            =>PrimaryHeldConversion(asset,at)??AlternativeOfficialFx(asset,at,false);
+            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false);
         NativeOriginalFxRate? PrimaryHeldConversion(string asset,long at)
         {
             var original=ConversionAt(asset,at,false,ValuationTape);
@@ -275,16 +275,23 @@ internal static partial class IntegratedEconomicReplay
                 return Missing("CONFLICTING_AUTHENTIC_PAIR");
             var fresh=grid is null?tick:tick is null?grid:
                 Math.Min(grid.BidAt,grid.AskAt)>=Math.Min(tick.BidAt,tick.AskAt)?grid:tick;
-            bool composed=false;
+            bool composed=false,coveredSide=false;
             if(fresh is null&&ComposeHeldSides)
             {
                 fresh=ComposedHeldPair(name,at,out bool conflict);
                 if(conflict)return Missing("CONFLICTING_AUTHENTIC_COMPOSED_SIDES");
                 composed=fresh is not null;
             }
+            if(fresh is null&&CoveredSideRecoveryEnabled)
+            {
+                fresh=CoveredStablePair(name,at,out bool conflict);
+                if(conflict)return Missing("CONFLICTING_AUTHENTIC_COVERED_SIDES");
+                coveredSide=fresh is not null;
+            }
             decimal bid,ask;long bidAt,askAt;string basis;
             if(fresh is not null)
-            {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis=composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
+            {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis=coveredSide?
+                "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE":composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
             else
             {
                 if(marketTimeCalendars.GetValueOrDefault(name)?.Valid!=true)
