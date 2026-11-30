@@ -446,14 +446,15 @@ public static class NativeEconomicMechanisms
                     side=Math.Sign(transition.Mean);
                 break;
         }
-        if(signalSource=="ORTHOGONAL_AMPLITUDE"&&side!=0)
+        if(signalSource is "ORTHOGONAL_AMPLITUDE" or "ORTHOGONAL_FILTER" or "ORTHOGONAL_AMPLITUDE_LOCAL" or "ORTHOGONAL_AMPLITUDE_PEERS"&&side!=0)
         {
             // Preserve each family's original directional trigger. Learn its
             // attainable price destination from complementary observations.
-            var forecast=NativeComplementarySources.Forecast(m,frame,at,7);
+            int mask=signalSource=="ORTHOGONAL_AMPLITUDE_LOCAL"?0:signalSource=="ORTHOGONAL_AMPLITUDE_PEERS"?4:7;
+            var forecast=NativeComplementarySources.Forecast(m,frame,at,mask);
             if(forecast is null||h is null||side*forecast.Mean<=0m)
                 return Array.Empty<NativeIntegratedCandidate>();
-            destination=h.Bars[^1].Close+forecast.Mean*forecast.PriceRange;
+            if(signalSource!="ORTHOGONAL_FILTER")destination=h.Bars[^1].Close+forecast.Mean*forecast.PriceRange;
         }
         if(side==0)return Array.Empty<NativeIntegratedCandidate>();
         if(confirmM5&&side*shortDirection<=0)return Array.Empty<NativeIntegratedCandidate>();
