@@ -41,11 +41,15 @@ internal sealed class NativeHierarchicalOpportunityModel
                 LatestEligibleObservationAt=Latest,ExpectedShortfallEur=Tail(net),GrossExpectedShortfallEur=Tail(gross)};
         }
     }
-    sealed record Group(Dictionary<Key,NativeEurPayoff> Cells,bool BroadFirst,int ValidationDays,decimal? FineLoss,decimal? BroadLoss);
+    sealed record ValidationRow(long At,string Symbol,decimal Observed,decimal? Fine,decimal? Broad);
+    sealed record RankingReceipt(int MatchedClocks,int MatchedDays,decimal? MeanTopMinusBottomR,int PositivePredictions,decimal? PositiveObservedR,int NonpositivePredictions,decimal? NonpositiveObservedR);
+    sealed record Group(Dictionary<Key,NativeEurPayoff> Cells,bool BroadFirst,int ValidationDays,decimal? FineLoss,decimal? BroadLoss,RankingReceipt? FineRanking,RankingReceipt? BroadRanking);
     readonly Dictionary<(string Family,int Side),Group> groups;
     readonly long through;
-    NativeHierarchicalOpportunityModel(long through,Dictionary<(string,int),Group> groups)
-    {this.through=through;this.groups=groups;}
+    readonly int originalLabels,uniqueLabels,redundantLabels,conflictingGroups;
+    NativeHierarchicalOpportunityModel(long through,Dictionary<(string,int),Group> groups,int originalLabels,int uniqueLabels,int redundantLabels,int conflictingGroups)
+    {this.through=through;this.groups=groups;this.originalLabels=originalLabels;this.uniqueLabels=uniqueLabels;
+        this.redundantLabels=redundantLabels;this.conflictingGroups=conflictingGroups;}
     static IEnumerable<Key> Keys(NativeEurDecisionContext c,int side)
     {
         if(c.CostRiskFraction<0m)yield break;
@@ -95,39 +99,66 @@ internal sealed class NativeHierarchicalOpportunityModel
         foreach(var key in keys)if(cells.TryGetValue(key,out var payoff))return payoff;
         return null;
     }
+    static RankingReceipt Rank(ValidationRow[] rows,bool broad)
+    {
+        decimal? Score(ValidationRow r)=>broad?r.Broad:r.Fine;
+        var scored=rows.Where(r=>Score(r).HasValue).ToArray();
+        var contrasts=new List<(long Day,decimal Delta)>();
+        foreach(var clock in scored.GroupBy(r=>r.At))
+        {
+            var high=clock.Max(r=>Score(r)!.Value);var low=clock.Min(r=>Score(r)!.Value);
+            if(high==low)continue;
+            contrasts.Add((clock.Key/Day,clock.Where(r=>Score(r)==high).Average(r=>r.Observed)-
+                clock.Where(r=>Score(r)==low).Average(r=>r.Observed)));
+        }
+        var days=contrasts.GroupBy(r=>r.Day).Select(g=>g.Average(r=>r.Delta)).ToArray();
+        decimal? Mean(ValidationRow[] subset)=>subset.Length==0?null:subset.GroupBy(r=>r.At/Day).Average(g=>
+            g.GroupBy(r=>r.Symbol).Average(s=>s.Average(r=>r.Observed)));
+        var positive=scored.Where(r=>Score(r)>0m).ToArray();var other=scored.Where(r=>Score(r)<=0m).ToArray();
+        return new(contrasts.Count,days.Length,days.Length==0?null:days.Average(),positive.Length,Mean(positive),other.Length,Mean(other));
+    }
     internal static NativeHierarchicalOpportunityModel Fit(NativeEurCalibration calibration,int minEpisodes,int minDays,decimal penalty)
     {
-        var eligible=calibration.Outcomes.Where(o=>o.Context is not null&&o.DecisionAt is long d&&d<o.ClosedAt&&
-            o.ClosedAt<=o.AvailableAt&&o.AvailableAt<=calibration.ObservationThrough&&o.RiskEur>0m&&o.Side is -1 or 1)
-            .GroupBy(o=>(o.Family,o.Side,o.Context!.Symbol,o.DecisionAt)).Where(g=>g.Count()==1).Select(g=>g.Single()).ToArray();
+        if(minDays<2||minEpisodes<minDays||penalty<0m)throw new ArgumentException("HIERARCHICAL_SUPPORT_PARAMETERS");
+        var mature=calibration.Outcomes.Where(o=>o.Context is not null&&o.DecisionAt is long d&&d<o.ClosedAt&&
+            o.ClosedAt<=o.AvailableAt&&o.AvailableAt<=calibration.ObservationThrough&&o.RiskEur>0m&&o.Side is -1 or 1).ToArray();
+        var eligible=new List<NativeEurCalibrationOutcome>();int redundant=0,conflicts=0;
+        foreach(var duplicate in mature.GroupBy(o=>(o.Family,o.Side,o.Context!.Symbol,o.DecisionAt)))
+        {
+            var first=duplicate.First();var keys=Keys(first.Context!,first.Side).ToArray();
+            // Repeated equivalent evidence contributes one observation. Distinct
+            // monetary outcomes at the same opportunity are not interchangeable.
+            if(duplicate.Any(o=>o.ClosedAt!=first.ClosedAt||o.GrossEur!=first.GrossEur||o.NetEur!=first.NetEur||
+                o.RiskEur!=first.RiskEur||o.EconomicManagement!=first.EconomicManagement||
+                !Keys(o.Context!,o.Side).SequenceEqual(keys))) {conflicts++;continue;}
+            eligible.Add(first with {AvailableAt=duplicate.Max(o=>o.AvailableAt)});redundant+=duplicate.Count()-1;
+        }
         var fitted=new Dictionary<(string,int),Group>();
         foreach(var family in eligible.GroupBy(o=>(o.Family,o.Side)))
         {
             var days=family.Select(o=>o.DecisionAt!.Value/Day).Distinct().OrderBy(x=>x).ToArray();
             bool broad=false;int validationDays=0;decimal? fineLoss=null,broadLoss=null;
+            RankingReceipt? fineRanking=null,broadRanking=null;
             if(days.Length>=2*minDays)
             {
                 long split=days[Math.Max(minDays,days.Length*2/3)]*Day;
                 var train=Build(family.Where(o=>o.AvailableAt<split),minEpisodes,minDays,penalty);
-                var comparison=family.Where(o=>o.DecisionAt>=split).Select(o=>
+                var validation=family.Where(o=>o.DecisionAt>=split).Select(o=>new ValidationRow(o.DecisionAt!.Value,o.Context!.Symbol,
+                    o.NetEur/o.RiskEur,Predict(train,o.Context!,o.Side,false)?.NetMeanEur,Predict(train,o.Context!,o.Side,true)?.NetMeanEur)).ToArray();
+                fineRanking=Rank(validation,false);broadRanking=Rank(validation,true);
+                var comparison=validation.Where(x=>x.Fine.HasValue&&x.Broad.HasValue).Select(x=>(Day:x.At/Day,x.Symbol,
+                    Fine:Math.Abs(x.Fine!.Value-x.Observed),Broad:Math.Abs(x.Broad!.Value-x.Observed))).GroupBy(x=>x.Day).Select(g=>
                 {
-                    var fine=Predict(train,o.Context!,o.Side,false);var coarse=Predict(train,o.Context!,o.Side,true);
-                    decimal observed=o.NetEur/o.RiskEur;
-                    return (Day:o.DecisionAt!.Value/Day,Symbol:o.Context!.Symbol,
-                        Fine:fine is null?(decimal?)null:Math.Abs(fine.NetMeanEur-observed),
-                        Broad:coarse is null?(decimal?)null:Math.Abs(coarse.NetMeanEur-observed));
-                }).Where(x=>x.Fine.HasValue&&x.Broad.HasValue).GroupBy(x=>x.Day).Select(g=>
-                {
-                    var symbols=g.GroupBy(x=>x.Symbol).Select(s=>(Fine:s.Average(x=>x.Fine!.Value),Broad:s.Average(x=>x.Broad!.Value))).ToArray();
+                    var symbols=g.GroupBy(x=>x.Symbol).Select(s=>(Fine:s.Average(x=>x.Fine),Broad:s.Average(x=>x.Broad))).ToArray();
                     return (Fine:symbols.Average(x=>x.Fine),Broad:symbols.Average(x=>x.Broad));
                 }).ToArray();
                 validationDays=comparison.Length;
                 if(validationDays>=minDays)
                 {fineLoss=comparison.Average(x=>x.Fine);broadLoss=comparison.Average(x=>x.Broad);broad=broadLoss<fineLoss;}
             }
-            fitted.Add(family.Key,new(Build(family,minEpisodes,minDays,penalty),broad,validationDays,fineLoss,broadLoss));
+            fitted.Add(family.Key,new(Build(family,minEpisodes,minDays,penalty),broad,validationDays,fineLoss,broadLoss,fineRanking,broadRanking));
         }
-        return new(calibration.ObservationThrough,fitted);
+        return new(calibration.ObservationThrough,fitted,mature.Length,eligible.Count,redundant,conflicts);
     }
     internal NativeEurPayoff? Estimate(string family,int side,NativeEurDecisionContext ctx,long at)
     {
@@ -135,6 +166,7 @@ internal sealed class NativeHierarchicalOpportunityModel
         var estimate=Predict(group.Cells,ctx,side,group.BroadFirst);
         return estimate is null?null:estimate with {Cohort=estimate.Cohort+(group.BroadFirst?"/BROAD_VALIDATED":"/FINE_OR_SUPPORT_BACKOFF")};
     }
-    internal object Receipt()=>groups.Select(x=>new {x.Key.Family,x.Key.Side,SupportedCells=x.Value.Cells.Count,
-        x.Value.BroadFirst,x.Value.ValidationDays,x.Value.FineLoss,x.Value.BroadLoss}).ToArray();
+    internal object Receipt()=>new {OriginalMatureLabels=originalLabels,UniqueLabels=uniqueLabels,RedundantLabels=redundantLabels,ConflictingGroups=conflictingGroups,
+        Families=groups.Select(x=>new {x.Key.Family,x.Key.Side,SupportedCells=x.Value.Cells.Count,
+        x.Value.BroadFirst,x.Value.ValidationDays,x.Value.FineLoss,x.Value.BroadLoss,x.Value.FineRanking,x.Value.BroadRanking}).ToArray()};
 }
