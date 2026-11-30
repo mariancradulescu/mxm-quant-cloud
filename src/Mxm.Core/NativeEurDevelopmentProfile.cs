@@ -74,6 +74,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsePav1AsymmetricPathEntry { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CapturePairedTransitionEvidence { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool MinimumContractVolumeOnly { get; init; }
 
     // Optional research geometry. Null fields preserve every frozen original.
@@ -224,7 +226,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
-        if((UsePav1AsymmetricPathEntry||EconomicManagement==NativeEconomicMechanisms.AsymmetricPathHold)&&
+        if((CapturePairedTransitionEvidence||UsePav1AsymmetricPathEntry||EconomicManagement==NativeEconomicMechanisms.AsymmetricPathHold)&&
             (!UseStandaloneEconomicProtection||!UseRangeNormalizedPav1||EconomicMechanism!=NativeEconomicMechanisms.Transition))
             throw new ArgumentException("PAV1_ASYMMETRIC_PROFILE");
         if(UseActivityMonetaryGate&&(!UseStandaloneEconomicProtection||EconomicMechanism!=NativeEconomicMechanisms.Activity||EconomicGeometryTimeframe is null))
