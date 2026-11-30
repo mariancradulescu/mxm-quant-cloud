@@ -61,22 +61,32 @@ def prepare(work):
     work.mkdir(parents=True);d,p,a,root,receipt,registry=restore(work)
     # The native assessment already excludes usable quote pairs. Further
     # subtract positive prefixes from the authentic registry, side by side.
+    funding=work/'funding-plan.json'
+    env=dict(os.environ,MXM_ECONOMIC_COMPACT_REGISTRY='1',MXM_ECONOMIC_STREAM_REGISTRY='1')
+    subprocess.run(['dotnet',REPLAY,'--owner-estate-funding-plan',str(root/'source.json'),str(root/'verified-protection'),
+        str(registry),str(d/'funding-demands.json'),str(funding)],env=env,check=True)
+    finance=read(funding);need(finance['Demands']==3 and finance['RegistrySha256']==sha(registry),'ESTATE_FUNDING_PLAN')
+    groups=a['Groups']+finance['Groups']
     coverage={'Rows':[dict(Group=str(i),Symbol=g['Symbol'],Side=side,Mode=g['Mode'],From=g['From'],Through=g['Through'],
         Complete=False,AuthenticAbsence=False,MissingWindows=[[g['From'],g['Through']]])
-        for i,g in enumerate(a['Groups']) for side in ('BID','ASK')]}
+        for i,g in enumerate(groups) for side in g.get('Sides',('BID','ASK'))]}
     from .owner_estate_compact_observer_resume import StreamJson
-    relevant={g['Symbol'] for g in a['Groups']}
+    relevant={g['Symbol'] for g in groups}
+    class BoundedStreamJson(StreamJson):
+        def fill(self):
+            chunk=self.stream.read(16384)
+            if not chunk:self.eof=True
+            else:self.buffer+=chunk
     with registry.open(encoding='utf-8') as f:
-        j=StreamJson(f);j.consume('{');need(j.value()=='Rows','ESTATE_REGISTRY_ROWS');j.consume(':')
+        j=BoundedStreamJson(f);j.consume('{');need(j.value()=='Rows','ESTATE_REGISTRY_ROWS');j.consume(':')
         prefixes=[x for x in j.array() if x['Symbol'] in relevant];j.consume('}');need(j.peek()=='','ESTATE_REGISTRY_TAIL')
     targets=dedup(collector.pending_targets(coverage,prefixes));del prefixes;gc.collect()
-    # Funding demands are retained separately. Only native missing mark
-    # windows are authorized here, not assumed rollover conversion routes.
     collector.PLAN.mkdir();parts=[targets[i:i+200] for i in range(0,len(targets),200)] or [[]]
     write(collector.PLAN/'plan.json',dict(Study=collector.STUDY,RunId=os.environ['GITHUB_RUN_ID'],
         RegistrationSha256=sha(collector.REGISTRY),PriorRegistrySha256=sha(registry),Prior=PIN,
         Partitions=parts,Targets=len(targets),OriginalCaptureRun=45973360072,Orders=0,CloudActivated=False))
     write(collector.PLAN/'funding-demands.json',read(d/'funding-demands.json'))
+    write(collector.PLAN/'funding-plan.json',finance)
     with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('partitions='+exact_json(list(range(len(parts))))+'\n')
     print('ESTATE_RESIDUAL_SIDE_WINDOWS',len(targets),'PARTITIONS',len(parts),flush=True)
 def settle(work):
@@ -111,8 +121,22 @@ def settle(work):
         Requests=requests,AdditionalPrefixRows=count,IncompleteSides=sum(not g['Complete'] for g in coverage),
         FundingDemands=read(d/'funding-demands.json'),FundingReconciled=False,OriginalPoliciesReplayed=0,
         EquityRestatementPending=True,Orders=0,CloudActivated=False))
+    subprocess.run(['dotnet',REPLAY,'--owner-estate-funding-plan',str(root/'source.json'),str(root/'verified-protection'),
+        str(merged),str(d/'funding-demands.json'),str(OUT/'funding-after.json')],env=env,check=True)
     # Frozen original common books: authenticated final checkpoints only.
     verified_download(ctx.ESTATE['Id'],ctx.ESTATE['Run'],ctx.ESTATE['Sha256'],work/'original')
+    from . import owner_pav1_risk_marginal as marginal
+    from . import owner_risk_marginal_archive as recovered
+    mp=marginal.check();reports=[str(work/'original'/f'S{i}-result.json') for i in range(3)]
+    for i in range(3):
+        for tag,run,spec in [('normalized',mp['ParentRun'],mp['ParentArtifacts'][i]),('marginal',recovered.RUN,recovered.ARTIFACTS[i]),('funded',46316204317,ctx.FUNDED[i])]:
+            folder=work/f'{tag}-{i}';verified_download(spec['Id'],run,spec['Sha256'],folder)
+            original=read(folder/'result.json');need(original['ProtocolSha256']==sha(folder/'registered-plan.json') and
+                original['SourceSha256']==ctx.SOURCE,'ESTATE_FUNDING_ARCHIVE_BINDING')
+            reports.append(str(folder/'result.json'));del original
+    write(work/'funding-reports.json',reports)
+    subprocess.run(['dotnet',REPLAY,'--owner-estate-funding-restatement',str(root/'source.json'),str(root/'verified-protection'),
+        str(merged),str(work/'funding-reports.json'),str(OUT/'funding-restatement.json')],env=env,check=True)
     key=os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode();results=[]
     for i,spec in enumerate(BOOKS):
         report=work/'original'/f'S{i}-result.json';raw=read(report)
