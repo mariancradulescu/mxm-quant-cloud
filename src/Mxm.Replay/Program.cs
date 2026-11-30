@@ -35,6 +35,10 @@ if(args is ["--owner-frozen-held-terminal",var ftSource,var ftTape,var ftRegistr
     return IntegratedEconomicReplay.RunFrozenHeldTerminal(ftSource,ftTape,ftRegistry,ftCheckpoint,ftReport,ftId,ftOutput);
 if(args is ["--owner-frozen-held-equity",var feSource,var feTape,var feRegistry,var feCheckpoint,var feReport,var feId,var feOutput])
     return IntegratedEconomicReplay.RunFrozenHeldEquity(feSource,feTape,feRegistry,feCheckpoint,feReport,feId,feOutput);
+if(args is ["--owner-estate-funding-plan",var epSource,var epTape,var epRegistry,var epDemands,var epOutput])
+    return IntegratedEconomicReplay.RunEstateFundingPlan(epSource,epTape,epRegistry,epDemands,epOutput);
+if(args is ["--owner-estate-funding-restatement",var efSource,var efTape,var efRegistry,var efReports,var efOutput])
+    return IntegratedEconomicReplay.RunEstateFundingRestatement(efSource,efTape,efRegistry,efReports,efOutput);
 if(args is ["--owner-held-valuation-preflight",var hvSource,var hvTape,var hvRegistry,var hvScope,var hvOutput])
     return IntegratedEconomicReplay.RunHeldValuationPreflight(hvSource,hvTape,hvRegistry,hvScope,hvOutput);
 if(args is ["--owner-funding-coverage",var fcSource,var fcTape,var fcPlan,var fcOutput])
