@@ -219,6 +219,10 @@ def evaluate(work,prepared=False,continuation=None):
 def conserve():
     files=sorted(PARTS.glob('*/checkpoints/**/*.json'))
     if not files:return
+    # Future runs conserve each fully committed phase separately. A failure
+    # in one archive cannot mark other already sealed phases complete.
+    if os.environ.get('MXM_RIDGE_PHASE_CUSTODY')=='1':
+        conserve_phases();return
     receipt=read(REPORT/'source-receipt.json');public,_=derive_recipient(os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode())
     seal_files([(f,str(f.relative_to(PARTS))) for f in files],'ridge-monetary-books-sealed',public,os.environ['GITHUB_RUN_ID'],STUDY,
         receipt['SourceSha256'],complete=(REPORT/'primary-summary.json').exists(),protocol_sha=receipt['ProtocolSha256'])
@@ -228,6 +232,19 @@ def conserve():
         seal_files([(f,str(f.relative_to(Path('ridge-corrected-parts')))) for f in corrected],
             'ridge-monetary-corrected-books-sealed',public,os.environ['GITHUB_RUN_ID'],STUDY,other['SourceSha256'],
             complete=(REPORT/'source-correction-comparison.json').exists(),protocol_sha=other['ProtocolSha256'])
+def conserve_phases():
+    public,_=derive_recipient(os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode())
+    run=os.environ['GITHUB_RUN_ID'];root=Path('ridge-phase-custody');root.mkdir()
+    for prefix,parts,receipt_name in [('primary',PARTS,'source-receipt.json'),('corrected',Path('ridge-corrected-parts'),'source-corrected-receipt.json')]:
+        for phase in sorted(parts.glob('*/checkpoints/*')):
+            if not (phase/'resume.json').is_file():continue
+            receipt=read(REPORT/receipt_name);state=read(phase/'resume.json')
+            need(state['Binding']['Source']==receipt['SourceSha256'] and state['Binding']['Protocol']==receipt['ProtocolSha256'] and
+                str(state['Through'])==phase.name,'RIDGE_PHASE_CUSTODY_BINDING')
+            names=state['Files'];need(all(sha(phase/n)==h for n,h in names.items()),'RIDGE_PHASE_CUSTODY_HASH')
+            name=prefix+'-'+phase.parts[-3]+'-'+phase.name
+            seal_files([(phase/n,str((phase/n).relative_to(parts))) for n in sorted(set(names)|{'resume.json'})],
+                root/name,public,run,STUDY,receipt['SourceSha256'],complete=True,protocol_sha=receipt['ProtocolSha256'])
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('stage',choices=['check','prepare','evaluate','conserve']);parser.add_argument('--prepared',action='store_true');parser.add_argument('--work',type=Path);a=parser.parse_args()
     if a.stage=='check':check()
