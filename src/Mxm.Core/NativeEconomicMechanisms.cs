@@ -11,8 +11,9 @@ public static class NativeEconomicMechanisms
     public static readonly string[] All={Follow,Reverse,Range,Equilibrium,Activity,Intermarket,Transition,Scored};
     public const string MonetaryReduce="MONETARY_REDUCE";
     public const string MarginalHoldClose="MARGINAL_HOLD_CLOSE";
+    public const string AsymmetricPathHold="ASYMMETRIC_PATH_HOLD";
     public const string BoundaryValue="BOUNDARY_VALUE", BoundaryReduce="BOUNDARY_VALUE_REDUCE";
-    public static readonly string[] Management={"BRACKET","TRANSITION_VALUE","CAPTURE_VALUE",MonetaryReduce,BoundaryValue,BoundaryReduce,MarginalHoldClose};
+    public static readonly string[] Management={"BRACKET","TRANSITION_VALUE","CAPTURE_VALUE",MonetaryReduce,BoundaryValue,BoundaryReduce,MarginalHoldClose,AsymmetricPathHold};
 
     internal static NativeCausalManagementSelection.Choice SelectManagement(IEnumerable<NativeEurCalibrationOutcome> history,
         string family,int side,NativeEurDecisionContext context,long at,int pairs,int days,decimal penalty)
@@ -126,9 +127,10 @@ public static class NativeEconomicMechanisms
         decimal StopProbability,decimal TargetProbability,decimal AmbiguousProbability,
         long HorizonMs,long From,long Through);
 
+    internal sealed record AsymmetricPathSample(decimal GrossPerUnit,long Day,long DurationMs,decimal FavorablePerUnit,decimal AdversePerUnit);
     internal static BoundaryEstimate? BoundaryDistributionEur(Ucp1MarketFrame m,long at,
         int side,decimal now,decimal stop,decimal target,string? timeframe=null,
-        int minimumSamples=8,int minimumDays=1,bool normalize=true,int horizonBars=1)
+        int minimumSamples=8,int minimumDays=1,bool normalize=true,int horizonBars=1,List<AsymmetricPathSample>? capture=null)
     {
         if(minimumSamples<3||minimumDays<1||horizonBars is <1 or >6)return null;
         var tf=timeframe is null?NativeBarTimeframe.M15:Enum.Parse<NativeBarTimeframe>(timeframe);
@@ -159,7 +161,7 @@ public static class NativeEconomicMechanisms
             // Normalize using the range of the state bar, never the label.
             decimal scale=normalize?currentRange/priorRange:1m;
             decimal Project(decimal x)=>now+(x-previous.Close)*scale;
-            decimal v=0m;
+            decimal v=0m,favorable=0m,adverse=0m;long observedDuration=0;
             for(int j=i;j<i+horizonBars;j++)
             {
                 var step=bars[j];
@@ -173,10 +175,24 @@ public static class NativeEconomicMechanisms
                 if(stopped)stops++;
                 if(reached&&!stopped)targets++;
                 if(stopped&&reached)ambiguous++;
+                if(capture is not null)
+                {
+                    // Full OHLC excursions are censored at the first barrier.
+                    // On an exit bar the order of excursions is unknown: use
+                    // the observed exit value only, never infer pre-exit MFE.
+                    if(stopped||reached){favorable=Math.Max(favorable,v);adverse=Math.Min(adverse,v);}
+                    else
+                    {
+                        favorable=Math.Max(favorable,side*(Project(side>0?step.High:step.Low)-now)*m.Quote.EurCredit);
+                        adverse=Math.Min(adverse,side*(Project(side>0?step.Low:step.High)-now)*m.Quote.EurDebit);
+                    }
+                    observedDuration=step.CloseAt-label.OpenAt;
+                }
                 if(stopped||reached)break; // First barrier, adverse on same-bar ambiguity.
             }
             long labelEnd=bars[i+horizonBars-1].CloseAt;
             values.Add((v,labelEnd/86_400_000L,labelEnd));
+            capture?.Add(new(v,labelEnd/86_400_000L,observedDuration,favorable,adverse));
             // Non-overlapping forward labels; this does not certify independence.
             i+=horizonBars-1;
         }
@@ -194,6 +210,29 @@ public static class NativeEconomicMechanisms
         return new(mean,sem,values.Count,days.Length,stops/(decimal)values.Count,
             targets/(decimal)values.Count,ambiguous/(decimal)values.Count,(long)tf*60_000L*horizonBars,
             values.Min(x=>x.At),values.Max(x=>x.At));
+    }
+
+    internal static NativeEurPayoff? AsymmetricPathPayoff(Ucp1MarketFrame m,long at,int side,decimal units,decimal cost,decimal stop,decimal target)
+    {
+        if(units<=0m||cost<0m)return null;
+        var rows=new List<AsymmetricPathSample>();
+        decimal now=side>0?m.Quote.Bid:m.Quote.Ask;
+        // Same one-hour forecast horizon in both resolution paths. Prefer
+        // the finer path only when supported; never select the larger mean.
+        var forecast=BoundaryDistributionEur(m,at,side,now,stop,target,"M15",3,2,true,4,rows);
+        string tf="M15x4";
+        if(forecast is null){rows.Clear();forecast=BoundaryDistributionEur(m,at,side,now,stop,target,"H1",3,2,true,1,rows);tf="H1";}
+        if(forecast is null)return null;
+        var gross=rows.Select(x=>(Move:x.GrossPerUnit*units,x.Day)).ToArray();
+        var stats=NormalizedStatistics(gross);
+        var net=gross.Select(x=>x.Move-cost).ToArray();
+        decimal? Mean(decimal[] v)=>v.Length==0?null:v.Average();
+        return new(rows.Count,stats.Days,stats.Mean,stats.Mean-stats.Sem,stats.Mean-cost,stats.Mean-stats.Sem-cost,
+            gross.GroupBy(x=>x.Day).Average(g=>g.Average(x=>x.Move>cost?1m:0m)),net.Min(),net.Max())
+            {Cohort="CAUSAL_ASYMMETRIC_BARRIER_PRICE_PROXY_"+tf,LatestEligibleObservationAt=forecast.Through,
+             AsymmetricPath=new(Mean(net.Where(x=>x>0m).ToArray()),Mean(net.Where(x=>x<0m).Select(x=>-x).ToArray()),
+                 rows.Average(x=>x.FavorablePerUnit*units),rows.Average(x=>-x.AdversePerUnit*units),
+                 rows.Average(x=>(decimal)x.DurationMs),forecast.StopProbability,forecast.TargetProbability,forecast.AmbiguousProbability)};
     }
 
     internal static (decimal Mean,decimal Sem,int Count)? BoundaryContinuationEur(Ucp1MarketFrame m,long at,
