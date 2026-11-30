@@ -198,6 +198,7 @@ internal static partial class IntegratedEconomicReplay
         EerProtectionTape tape;
         using(NativeEconomicProfiler.Measure("replay.protection_restore"))
             tape=new EerProtectionTape(protectionDirectory);
+        using var tapeLifetime=tape;
         NativeReusableValuationRegistry? registry;
         using(NativeEconomicProfiler.Measure("replay.valuation_registry_restore"))
             registry=LoadValuationRegistry(valuationRegistryPath);
@@ -229,7 +230,8 @@ internal static partial class IntegratedEconomicReplay
         {
             if(!compactCommonBooks)return;
             Console.WriteLine("MXM_COMMON_BOOK_RESIDENT_TRACE "+JsonSerializer.Serialize(new {Stage=stage,
-                ManagedBytes=GC.GetTotalMemory(false),Books=books.Select(c=>new {c.Id,Trace=c.Book.HistoricalTraceFootprint()})}));
+                ManagedBytes=GC.GetTotalMemory(false),Protection=tape.StorageFootprint(),
+                Books=books.Select(c=>new {c.Id,Trace=c.Book.HistoricalTraceFootprint()})}));
         }
         if(compactCommonBooks)foreach(var c in books)c.Book.EnableCompactCommonBookTrace();
         var fits=new List<object>();

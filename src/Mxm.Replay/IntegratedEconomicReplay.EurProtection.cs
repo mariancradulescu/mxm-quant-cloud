@@ -3,15 +3,66 @@ using Mxm.Core;
 
 internal static partial class IntegratedEconomicReplay
 {
-    sealed class EerProtectionTape(string directory)
+    public static int RunProtectionStorageParity()
+    {
+        Console.WriteLine("MXM_MAPPED_PROTECTION_PARITY "+System.Text.Json.JsonSerializer.Serialize(EerProtectionTape.StorageParity()));
+        return 0;
+    }
+    sealed class EerProtectionTape(string directory):IDisposable
     {
         const long QuoteAgeMs=30_000L;
         record struct Tick(long At,long Raw);
         record struct Span(long Start,long End);
         record struct TickRange(long At,long Low,long High);
 
-        sealed class SideTape(Tick[] ticks,Span[] coverage)
+        // Replay-only immutable storage. Large sorted tick series move outside
+        // the managed heap; file-backed pages are reclaimable by the OS.
+        sealed class TickStore:IDisposable
         {
+            readonly Tick[]? resident;
+            readonly FileStream? file;
+            readonly System.IO.MemoryMappedFiles.MemoryMappedFile? map;
+            readonly System.IO.MemoryMappedFiles.MemoryMappedViewAccessor? view;
+            public int Length {get;}
+            public long ManagedBytes=>resident is null?0L:16L*Length;
+            public long MappedBytes=>view is null?0L:16L*Length;
+            public TickStore(List<Tick> ticks,bool mapped)
+            {
+                Length=ticks.Count;
+                if(!mapped||Length==0){resident=ticks.ToArray();return;}
+                string path=Path.Combine(Path.GetTempPath(),"mxm-protection-"+Guid.NewGuid().ToString("N")+".ticks");
+                FileStream? opened=null;System.IO.MemoryMappedFiles.MemoryMappedFile? mapping=null;
+                try
+                {
+                    opened=new FileStream(path,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,256*1024,FileOptions.DeleteOnClose);
+                    using(var writer=new BinaryWriter(opened,Encoding.UTF8,true))
+                        foreach(var tick in ticks){writer.Write(tick.At);writer.Write(tick.Raw);}
+                    opened.Flush();
+                    mapping=System.IO.MemoryMappedFiles.MemoryMappedFile.CreateFromFile(opened,null,0,
+                        System.IO.MemoryMappedFiles.MemoryMappedFileAccess.Read,HandleInheritability.None,true);
+                    view=mapping.CreateViewAccessor(0,16L*Length,System.IO.MemoryMappedFiles.MemoryMappedFileAccess.Read);
+                    map=mapping;file=opened;
+                }
+                catch {mapping?.Dispose();opened?.Dispose();throw;}
+            }
+            public Tick this[int index]
+            {
+                get
+                {
+                    if((uint)index>=(uint)Length)throw new ArgumentOutOfRangeException(nameof(index));
+                    if(resident is not null)return resident[index];
+                    long offset=16L*index;return new(view!.ReadInt64(offset),view.ReadInt64(offset+8));
+                }
+            }
+            public void Dispose(){view?.Dispose();map?.Dispose();file?.Dispose();}
+        }
+
+        sealed class SideTape(TickStore ticks,Span[] coverage):IDisposable
+        {
+            public int TickCount=>ticks.Length;
+            public long ManagedTickBytes=>ticks.ManagedBytes;
+            public long MappedTickBytes=>ticks.MappedBytes;
+            public void Dispose()=>ticks.Dispose();
             int LowerBound(long first)
             {
                 int lo=0,hi=ticks.Length;
@@ -65,6 +116,27 @@ internal static partial class IntegratedEconomicReplay
         }
 
         readonly Dictionary<(string Symbol,bool Bid),SideTape> sides=new();
+        public object StorageFootprint()=>new {Sides=sides.Count,Ticks=sides.Values.Sum(x=>(long)x.TickCount),
+            ManagedTickBytes=sides.Values.Sum(x=>x.ManagedTickBytes),MappedTickBytes=sides.Values.Sum(x=>x.MappedTickBytes)};
+        public void Dispose(){foreach(var side in sides.Values)side.Dispose();sides.Clear();}
+        public static object StorageParity()
+        {
+            var ticks=new List<Tick>(500_000);
+            for(int i=0;i<500_000;i++)ticks.Add(new(1_000L+i/2*20L,100_000L+(i%17==0?1:0)));
+            var coverage=new[]{new Span(1_000L,1_000L+2_000_000L),new Span(2_001_040L,6_001_000L)};
+            using var plain=new SideTape(new TickStore(ticks,false),coverage);
+            using var mapped=new SideTape(new TickStore(ticks,true),coverage);
+            long compared=0;
+            for(long at=1_000;at<=5_100_000;at+=137)
+            {
+                if(plain.QuoteAt(at)!=mapped.QuoteAt(at)||plain.Covers(at-100,at)!=mapped.Covers(at-100,at)||
+                    !plain.Events(at-100,at+100).SequenceEqual(mapped.Events(at-100,at+100)))
+                    throw new InvalidDataException("MAPPED_PROTECTION_PARITY");
+                compared++;
+            }
+            return new {Ticks=ticks.Count,ComparedQueries=compared,PlainManagedBytes=plain.ManagedTickBytes,
+                MappedManagedBytes=mapped.ManagedTickBytes,MappedFileBytes=mapped.MappedTickBytes,ExactParity=true};
+        }
 
         static void ReadPairs(string path,Action<long,long> read)
         {
@@ -103,7 +175,8 @@ internal static partial class IntegratedEconomicReplay
                 else if(span.End>merged[^1].End)merged[^1]=merged[^1] with {End=span.End};
             }
             ticks.Sort((a,b)=>a.At.CompareTo(b.At));
-            var result=new SideTape(ticks.ToArray(),merged.ToArray());
+            bool mapped=Environment.GetEnvironmentVariable("MXM_ECONOMIC_MAPPED_PROTECTION")=="1"&&ticks.Count>=250_000;
+            var result=new SideTape(new TickStore(ticks,mapped),merged.ToArray());
             sides.Add(key,result);
             return result;
         }
