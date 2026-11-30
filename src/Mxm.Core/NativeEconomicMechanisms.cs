@@ -10,8 +10,9 @@ public static class NativeEconomicMechanisms
         Scored="SCP1_LOCAL_LIFECYCLE";
     public static readonly string[] All={Follow,Reverse,Range,Equilibrium,Activity,Intermarket,Transition,Scored};
     public const string MonetaryReduce="MONETARY_REDUCE";
+    public const string MarginalHoldClose="MARGINAL_HOLD_CLOSE";
     public const string BoundaryValue="BOUNDARY_VALUE", BoundaryReduce="BOUNDARY_VALUE_REDUCE";
-    public static readonly string[] Management={"BRACKET","TRANSITION_VALUE","CAPTURE_VALUE",MonetaryReduce,BoundaryValue,BoundaryReduce};
+    public static readonly string[] Management={"BRACKET","TRANSITION_VALUE","CAPTURE_VALUE",MonetaryReduce,BoundaryValue,BoundaryReduce,MarginalHoldClose};
 
     internal static NativeCausalManagementSelection.Choice SelectManagement(IEnumerable<NativeEurCalibrationOutcome> history,
         string family,int side,NativeEurDecisionContext context,long at,int pairs,int days,decimal penalty)
@@ -250,6 +251,39 @@ public static class NativeEconomicMechanisms
         if(rows.Length<2)return null;
         var s=NormalizedStatistics(rows);
         return (s.Mean,s.Sem,rows.Length);
+    }
+
+    // V33 price proxy conditioned on direction and relative tick activity of
+    // an already closed state bar. Never use label volume to select the state.
+    internal static NativeEurPayoff? ActivityPayoff(Ucp1MarketFrame m,long at,int side,decimal units,decimal cost,string? timeframe)
+    {
+        if(side is not (-1 or 1)||units<=0m||cost<0m||m.Quote.EurCredit<=0m||m.Quote.EurDebit<m.Quote.EurCredit)return null;
+        var tf=timeframe is null?NativeBarTimeframe.H1:Enum.Parse<NativeBarTimeframe>(timeframe);
+        var w=m.ClosedBars?.DecisionAt==at?m.EconomicTransitionWindows?.Where(x=>x.Timeframe==tf&&x.Ready&&x.Bars.All(b=>b.CloseAt<at))
+            .OrderByDescending(x=>x.Bars.Length).FirstOrDefault():null;
+        w??=Window(m,tf,at);
+        if(w is null||w.Bars.Length<8)return null;
+        var b=w.Bars;
+        (int Direction,bool Active,decimal Range)? State(int i)
+        {
+            for(int j=i-4;j<=i;j++)if(b[j-1].CloseAt!=b[j].OpenAt)return null;
+            decimal prior=b.Skip(i-5).Take(5).Average(v=>(decimal)v.TickVolume);
+            decimal range=TrueRange(b[i],b[i-1].Close);
+            return prior<=0m||range<=0m?null:(Math.Sign(b[i].Close-b[i-1].Close),b[i].TickVolume>prior,range);
+        }
+        if(State(b.Length-1) is not { } current)return null;
+        var samples=new List<(decimal Move,long Day)>();
+        for(int i=5;i<b.Length-1;i++)
+        {
+            if(b[i].CloseAt!=b[i+1].OpenAt||State(i) is not { } state||state.Direction!=current.Direction||state.Active!=current.Active)continue;
+            decimal move=side*(b[i+1].Close-b[i].Close)/state.Range*current.Range*units;
+            samples.Add((move*(move>=0m?m.Quote.EurCredit:m.Quote.EurDebit),b[i+1].CloseAt/86_400_000L));
+        }
+        if(samples.Count<2||samples.Select(x=>x.Day).Distinct().Count()<2)return null;
+        var stats=NormalizedStatistics(samples.ToArray());
+        return new(samples.Count,stats.Days,stats.Mean,stats.Mean-stats.Sem,stats.Mean-cost,stats.Mean-stats.Sem-cost,
+            samples.GroupBy(x=>x.Day).Average(g=>(decimal)g.Count(x=>x.Move>cost)/g.Count()),samples.Min(x=>x.Move)-cost,samples.Max(x=>x.Move)-cost)
+            {Cohort="V33_CAUSAL_ACTIVITY_RANGE_NORMALIZED_PRICE_PROXY_NOT_REALIZED_NET"};
     }
 
     internal static NativeEurPayoff? TransitionPayoff(Ucp1MarketFrame m,long at,int side,
