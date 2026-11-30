@@ -71,6 +71,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public string? EconomicManagement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseActivityMonetaryGate { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? PredictiveSignalSource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsePav1AsymmetricPathEntry { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -189,6 +191,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (CaptureClosedBarActivity?"/CLOSED_BAR_ACTIVITY_V1":"") +
         (CaptureOpportunityPathEvidence?"/OBSERVED_LIFECYCLE_PATH_V1":"") +
         (UsePav1AsymmetricPathEntry?"/PAV1_ASYMMETRIC_PATH_ENTRY":"") +
+        (PredictiveSignalSource is not null?"/SIGNAL_SOURCE:"+PredictiveSignalSource:"") +
         (UseActivityMonetaryGate?"/V33_ACTIVITY_MONETARY_GATE":"") +
         (EconomicMechanism is not null?$"/MECHANISM:{EconomicMechanism}/MANAGEMENT:{EconomicManagement}/MINIMUM:{MinimumContractVolumeOnly}":"") +
         (EconomicGeometryTimeframe is not null?FormattableString.Invariant($"/GEOMETRY:{EconomicGeometryTimeframe}/{EconomicStopRanges:G29}"):"") +
@@ -229,6 +232,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
+            !((PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
+              (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket))))
+            throw new ArgumentException("PREDICTIVE_SIGNAL_SOURCE_PROFILE");
         if(UseCompetitiveAsymmetricManagement&&(!CompeteEconomicFamilies||!UsePathDistributionManagement||EconomicMechanism!=NativeEconomicMechanisms.Scored))
             throw new ArgumentException("COMPETITIVE_ASYMMETRIC_MANAGEMENT_PROFILE");
         if((CapturePairedTransitionEvidence||UsePav1AsymmetricPathEntry||EconomicManagement==NativeEconomicMechanisms.AsymmetricPathHold)&&

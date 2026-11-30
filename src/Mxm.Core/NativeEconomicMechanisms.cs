@@ -350,7 +350,7 @@ public static class NativeEconomicMechanisms
 
     internal static NativeIntegratedCandidate[] Describe(string mechanism,Ucp1MarketFrame m,long at,
         decimal targetRanges,Ucp1Frame? frame=null,string? geometryTimeframe=null,decimal? stopRanges=null,bool closedStructure=false,
-        int structureLookback=0,bool confirmM5=false,int transitionLookback=0,bool normalizedTransition=false)
+        int structureLookback=0,bool confirmM5=false,int transitionLookback=0,bool normalizedTransition=false,string? signalSource=null)
     {
         if(!All.Contains(mechanism,StringComparer.Ordinal))throw new ArgumentException("ECONOMIC_MECHANISM_UNKNOWN");
         var w=Window(m,NativeBarTimeframe.M5,at);
@@ -367,7 +367,13 @@ public static class NativeEconomicMechanisms
         var h=Window(m,NativeBarTimeframe.H1,at);
         var z=Window(m,NativeBarTimeframe.M15,at);
         int shortDirection=Math.Sign(b[^1].Close-b[^2].Close);
-        switch(mechanism)
+        if(signalSource=="REGIME_EXPANSION")
+        {
+            if(z is null||h is null)return Array.Empty<NativeIntegratedCandidate>();
+            side=NativePredictiveSignalSources.Expansion(b,z.Bars,h.Bars,mechanism==Activity);
+        }
+        else if(signalSource=="CROSS_ASSET_LAG")side=NativePredictiveSignalSources.CrossAssetLag(m,frame,at);
+        else switch(mechanism)
         {
             case Follow:side=Math.Sign(gb[^1].Close-gb[^2].Close);break;
             case Reverse:side=-Math.Sign(gb[^1].Close-gb[^2].Close);
