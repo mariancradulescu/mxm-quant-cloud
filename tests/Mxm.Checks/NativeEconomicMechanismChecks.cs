@@ -29,6 +29,10 @@ internal static class NativeEconomicMechanismChecks
             "equivalent duplicate counts once and preserves genuine support");
         var conflictModel=NativeHierarchicalOpportunityModel.Fit(matchCalibration with {Outcomes=matchCalibration.Outcomes.Append(matchRows[0] with {PositionId="conflicting-copy",NetEur=9m}).ToArray()},3,2,1m);
         check(conflictModel.Estimate("A",1,sparse,4*matchDay+1) is null,"conflicting monetary labels are not silently selected");
+        var transfer=NativeHierarchicalOpportunityModel.Fit(matchCalibration,3,2,1m,true);
+        check(transfer.Estimate("A",1,sparse with {CostRiskFraction = .9m},4*matchDay+1) is {NetMeanEur:1.1m,ObservedPositiveNetFraction:1m},
+            "cost transfer preserves actual historical sign and learns residual execution burden across cost bands");
+        check(transfer.Estimate("A",1,sparse,4*matchDay) is null,"cost transfer uses only matured observations");
         check(hierarchical.Estimate("A",1,sparse with {CostRiskFraction = .9m},4*matchDay+1) is null,
             "hierarchical backoff preserves historical cost-risk band");
         }

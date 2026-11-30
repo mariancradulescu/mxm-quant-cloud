@@ -1,0 +1,37 @@
+{
+  "Study": "MONETARY_HIERARCHICAL_COST_TRANSFER_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "ControlRun": 46191491520,
+  "ControlArtifact": 15283736752,
+  "ControlSha256": "9dbef8a1358d59328ad169f21700f9aa1aa5e253060f698fd8d012b920a78bf0",
+  "Models": [
+    "HIERARCHICAL_COST_TRANSFER"
+  ],
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "CapitalEur": 300,
+  "ActiveEvaluations": 3,
+  "CashControls": 3,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "HierarchyRun": 46444347611,
+  "HierarchyArtifacts": [
+    {
+      "Id": 15391384472,
+      "Sha256": "a188556f25b43e6c8b887db158caa20a8d1f36ba664a516a5714340a3196c436"
+    },
+    {
+      "Id": 15391608960,
+      "Sha256": "33de0ee2b3691612f53d0c3b0fb0e5011cc150ba505e412a82174246e68ec0cb"
+    },
+    {
+      "Id": 15392207196,
+      "Sha256": "6947f1d3a46a48b42e00a4ef0357823cd32d3070893aad657c5acd98b21bbfb3"
+    }
+  ]
+}
