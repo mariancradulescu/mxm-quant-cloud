@@ -24,7 +24,7 @@ internal static class NativeEconomicMechanismChecks
             "hierarchical support backs off without inventing missing timeframe evidence");
         check(hierarchical.Estimate("A",1,sparse,4*matchDay) is null&&hierarchical.Estimate("B",-1,sparse,4*matchDay+1) is null,
             "hierarchy remains causal and does not borrow opposite directions");
-        check(hierarchical.Estimate("A",1,sparse with {CostRiskFraction:.9m},4*matchDay+1) is null,
+        check(hierarchical.Estimate("A",1,sparse with {CostRiskFraction = .9m},4*matchDay+1) is null,
             "hierarchical backoff preserves historical cost-risk band");
         }
         const long at=1_785_800_015_000L;
