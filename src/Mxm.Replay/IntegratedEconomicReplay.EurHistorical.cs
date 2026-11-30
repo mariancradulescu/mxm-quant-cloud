@@ -429,7 +429,7 @@ internal static partial class IntegratedEconomicReplay
         var episodes=book.CompleteModelTrips.Where(x=>x.EconomicEntry is not null)
             .ToDictionary(x=>(x.Symbol,x.Family,x.Side,x.EconomicEntry!.DecisionAt));
         var reconciliation=book.ReconciledModelEpisodes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
-        return book.EurOpportunityReceipts.Where(x=>x.Payoff is not null).Select(x=>
+        return book.EurOpportunityReceipts.Where(x=>x.Payoff is not null&&(x.PairedTransition is null||x.Decision is "LONG_PENDING" or "SHORT_PENDING")).Select(x=>
         {
             var episode=episodes.GetValueOrDefault((x.Symbol,x.Family,x.Side,x.At));
             return new {DecisionAt=x.At,x.Symbol,x.Family,x.Side,x.Units,x.ReservedRiskEur,x.KnownRoundTripCostEur,
