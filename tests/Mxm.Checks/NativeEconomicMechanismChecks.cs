@@ -18,6 +18,19 @@ internal static class NativeEconomicMechanismChecks
         check(matchModel.Estimate("A",1,matchCtx,4*matchDay) is null&&matchModel.Estimate("A",-1,matchCtx,4*matchDay+1) is null,
             "matchModel native predictor excludes equal boundary and unsupported directions");
         check(NativeCenteredLifecycle.Reprice(matchForecast,1m,3m) is {NetLowerEur:<0m},"matchModel native prediction cannot bypass current cost floor");
+        var hierarchical=NativeHierarchicalOpportunityModel.Fit(matchCalibration,3,2,1m);
+        var sparse=matchCtx with {ClosedStates=Array.Empty<NativeEurBarState>()};
+        check(hierarchical.Estimate("A",1,sparse,4*matchDay+1) is {NetMeanEur:1m,ReconciledEpisodes:3},
+            "hierarchical support backs off without inventing missing timeframe evidence");
+        check(hierarchical.Estimate("A",1,sparse,4*matchDay) is null&&hierarchical.Estimate("B",-1,sparse,4*matchDay+1) is null,
+            "hierarchy remains causal and does not borrow opposite directions");
+        var duplicateModel=NativeHierarchicalOpportunityModel.Fit(matchCalibration with {Outcomes=matchCalibration.Outcomes.Append(matchRows[0] with {PositionId="equivalent-copy"}).ToArray()},3,2,1m);
+        check(duplicateModel.Estimate("A",1,sparse,4*matchDay+1) is {NetMeanEur:1m,ReconciledEpisodes:3},
+            "equivalent duplicate counts once and preserves genuine support");
+        var conflictModel=NativeHierarchicalOpportunityModel.Fit(matchCalibration with {Outcomes=matchCalibration.Outcomes.Append(matchRows[0] with {PositionId="conflicting-copy",NetEur=9m}).ToArray()},3,2,1m);
+        check(conflictModel.Estimate("A",1,sparse,4*matchDay+1) is null,"conflicting monetary labels are not silently selected");
+        check(hierarchical.Estimate("A",1,sparse with {CostRiskFraction = .9m},4*matchDay+1) is null,
+            "hierarchical backoff preserves historical cost-risk band");
         }
         const long at=1_785_800_015_000L;
         var market=Cpe1IntegratedEconomicChecks.Frame(at-300_000L,at,101m,false).Markets[0];
