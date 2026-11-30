@@ -88,13 +88,15 @@ internal static partial class IntegratedEconomicReplay
                 return lo<coverage.Length && coverage[lo].Start<=from && coverage[lo].End>=through;
             }
 
-            public Tick? QuoteAt(long at,long maximumAge=QuoteAgeMs)
+            public Tick? QuoteAt(long at,long maximumAge=QuoteAgeMs)=>InspectQuoteAt(at,maximumAge,out _);
+            public Tick? InspectQuoteAt(long at,long maximumAge,out bool conflict)
             {
+                conflict=false;
                 int i=LowerBound(at+1)-1;
                 if(i<0 || at-ticks[i].At>maximumAge || !Covers(ticks[i].At,at))return null;
                 var latest=ticks[i];
                 while(--i>=0 && ticks[i].At==latest.At)
-                    if(ticks[i].Raw!=latest.Raw)return null;
+                    if(ticks[i].Raw!=latest.Raw){conflict=true;return null;}
                 return latest;
             }
 
@@ -201,9 +203,10 @@ internal static partial class IntegratedEconomicReplay
                 CompleteSinceOriginalFill=tape.Covers(openedAt+1,touch.At)};
         }
 
-        public NativeHistoricalFundingPrefix? LatestPrefix(string symbol,bool bid,long at)
+        public NativeHistoricalFundingPrefix? LatestPrefix(string symbol,bool bid,long at)=>InspectPrefix(symbol,bid,at,345600000L,out _);
+        public NativeHistoricalFundingPrefix? InspectPrefix(string symbol,bool bid,long at,long maxAge,out bool conflict)
         {
-            var point=Side(symbol,bid).QuoteAt(at,345600000L);
+            var point=Side(symbol,bid).InspectQuoteAt(at,maxAge,out conflict);
             return point is { } p?new("AUTHENTIC_LATEST_PREFIX",p.At,at,p.At,p.Raw/100000m,true,true):null;
         }
 
