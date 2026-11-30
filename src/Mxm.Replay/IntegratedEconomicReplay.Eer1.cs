@@ -60,7 +60,7 @@ internal static partial class IntegratedEconomicReplay
     }
     static string EerHash(string text)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant();
 
-    sealed class EerEvidence
+    sealed partial class EerEvidence
     {
         public bool UseRecoveredEconomicFamilies { get; init; }
         readonly Dictionary<string,Dictionary<long,NativeRidgeEconomicForecast[]>> ridgeForecasts=new(StringComparer.Ordinal);
@@ -210,6 +210,8 @@ internal static partial class IntegratedEconomicReplay
             return new(at,b.Value.At,a.Value.At,b.Value.Price,a.Value.Price,null!);
         }
         NativeOriginalFxRate? HeldConversion(string asset,long at)
+            =>PrimaryHeldConversion(asset,at)??AlternativeOfficialFx(asset,at,false);
+        NativeOriginalFxRate? PrimaryHeldConversion(string asset,long at)
         {
             var original=ConversionAt(asset,at,false,ValuationTape);
             if(original is not null||!ComposeHeldSides)return original;
@@ -432,7 +434,8 @@ internal static partial class IntegratedEconomicReplay
             Dictionary<(string Symbol,long ChargeAt),long>? priorClocks=null)
         {
             if(!reuseCurrentFrames||charge)
-                return SourceConversionAt(asset,at,charge,protection,priorClocks);
+                return SourceConversionAt(asset,at,charge,protection,priorClocks)??
+                    (charge?AlternativeOfficialFx(asset,at,true):null);
             var key=(asset,at,protection is not null);
             if(!clockConversions.TryGetValue(key,out var rate))
                 clockConversions.Add(key,rate=SourceConversionAt(asset,at,false,protection,null));

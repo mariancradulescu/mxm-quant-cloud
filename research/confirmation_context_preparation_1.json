@@ -1,0 +1,33 @@
+{
+  "Study": "OWNER_CONFIRMATION_CONTEXT_PREPARATION_1",
+  "ExposureSnapshotHead": "4e37de05de85ed89bf0c426c42bb4e85416cad59",
+  "ExposureSnapshotSha256": "2625ee9518009b6c399e8d218f1f5d2b02bd7904896c8f2a1dd3241a637a315f",
+  "Symbols": [
+    "EURUSD",
+    "US500",
+    "XAUUSD",
+    "BTCUSD",
+    "AAPL.US",
+    "SpotBrent",
+    "GBPUSD",
+    "USDJPY",
+    "EURJPY",
+    "GER40-F",
+    "XAGUSD",
+    "ETHUSD",
+    "SpotCrude"
+  ],
+  "FromMs": 1727740800000,
+  "UntilMs": 1759276800000,
+  "BarPeriod": "H1",
+  "TickProbeMinutes": 1,
+  "ProbeRule": "FIRST_WEDNESDAY_15_00_UTC",
+  "Reason": "Preserve twelve calendar months of cross-asset closed-price context and extend beyond the six source-readiness representatives, without economic exposure; relationships relevant to PAV1, intermarket, range, activity and cost diversification.",
+  "NotASymbolCeiling": true,
+  "Exposure": "UNKNOWN_PENDING_188_GLOBAL_METADATA_GAPS; NOT_ELIGIBLE_FOR_PROMOTION",
+  "EconomicAccessBeforeExposureReconciled": false,
+  "IndependentConfirmationCertified": false,
+  "OutcomesScored": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
