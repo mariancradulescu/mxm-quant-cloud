@@ -41,7 +41,7 @@ def evaluate(work,cost):
     OUT.mkdir();write(OUT/'registered-plan.json',plan)
     out=work/'result';out.mkdir()
     env=dict(os.environ,MXM_ECONOMIC_BOUNDED_NEIGHBORS='1',MXM_ECONOMIC_PAIRED_DISTRIBUTION='1',MXM_ECONOMIC_COMPACT_REGISTRY='1',
-        MXM_ECONOMIC_COMPACT_PATH='1',MXM_ECONOMIC_STREAM_REGISTRY='1',DOTNET_GCHeapHardLimit='0x280000000')
+        MXM_ECONOMIC_COMPACT_PATH='1',MXM_ECONOMIC_STREAM_REGISTRY='1',MXM_ECONOMIC_MAPPED_PROTECTION='1',MXM_ECONOMIC_COMPACT_CLOCK_INDEX='1',DOTNET_GCHeapHardLimit='0x280000000')
     with (OUT/'progress.log').open('w') as log:
         proc=subprocess.Popen(['dotnet',REPLAY,'--owner-standalone-estate-controls',str(path),str(root/'source.json'),str(out),
             str(root/'verified-protection'),str(p['Stresses'][cost]),str(registry)],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
@@ -55,8 +55,8 @@ def evaluate(work,cost):
     fields=('Closed','ClosedNetEur','AllTerminalNetEur','UnknownEquityClocks','SampledDrawdown','Hard21AllFullRegisteredWeeks',
         'CommissionEur','SpreadEur','SlippageEur','ConversionEur','FundingSettlementsEur')
     pairs=[]
-    for n in (25,61):
-        control=f'PAV1_NORM_RISK_{n}';alternative=f'PAV1_NORM_RISK_ALLOCATE_{n}';a=prior[control];b=current[alternative]
+    for v in variants():
+        n=25;control='PAV1_NORM_RISK_25';alternative=v['Id'];a=prior[control];b=current[alternative]
         pair=dict(Control=control,Alternative=alternative,Scope=n,ControlResult={k:a.get(k) for k in fields},
             AlternativeResult={k:b.get(k) for k in fields},Delta={k:b[k]-a[k] if type(a.get(k)) in (int,Decimal) and type(b.get(k)) in (int,Decimal) else None for k in fields})
         pairs.append(pair);print('ASYMMETRIC_PATH_CONTRAST '+exact_json(pair),flush=True)
