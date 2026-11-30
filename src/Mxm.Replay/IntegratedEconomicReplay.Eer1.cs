@@ -173,12 +173,73 @@ internal static partial class IntegratedEconomicReplay
                 ?new SourceQuote(at,bid.At,ask.At,bid.Price,ask.Price,null!):null;
         }
 
+        // Valuation-only, opt-in. Combine separately authenticated fresh
+        // bid/ask sides, never extend a witness, never bypass a contradiction.
+        bool ComposeHeldSides=>Environment.GetEnvironmentVariable("MXM_ECONOMIC_COMPOSE_HELD_SIDES")=="1";
+        SourceQuote? ComposedHeldPair(string name,long at,out bool conflict)
+        {
+            conflict=false;
+            var grid=At(name,at);
+            (long At,decimal Price)? Side(bool bid,out bool invalid)
+            {
+                invalid=false;var candidates=new List<(long At,decimal Price)>();
+                if(grid is not null)
+                {
+                    long observed=bid?grid.BidAt:grid.AskAt;decimal price=bid?grid.Bid:grid.Ask;
+                    if(observed<=at&&at-observed<=30_000L&&price>0m)candidates.Add((observed,price));
+                }
+                bool tapeConflict=false,registryConflict=false;
+                var tick=ValuationTape?.InspectPrefix(name,bid,at,30_000L,out tapeConflict);
+                var registry=HeldRegistry?.InspectAt(name,bid,at,out registryConflict);
+                if(tapeConflict||registryConflict){invalid=true;return null;}
+                if(tick?.PriceAtCharge(at,30_000L) is decimal t)candidates.Add((tick.At,t));
+                if(registry?.PriceAtCharge(at,30_000L) is decimal r)candidates.Add((registry.At,r));
+                // Two fully covered latest-prefix witnesses at the same
+                // valuation instant must agree, not just at equal timestamps.
+                if(tick?.PriceAtCharge(at,30_000L) is decimal tv&&registry?.PriceAtCharge(at,30_000L) is decimal rv&&
+                    (tick.At!=registry.At||tv!=rv)){invalid=true;return null;}
+                if(candidates.GroupBy(x=>x.At).Any(g=>g.Select(x=>x.Price).Distinct().Count()>1))
+                {invalid=true;return null;}
+                if(candidates.Count==0)return null;
+                return candidates.OrderByDescending(x=>x.At).First();
+            }
+            var b=Side(true,out bool bc);var a=Side(false,out bool ac);
+            conflict=bc||ac;
+            if(conflict||b is null||a is null)return null;
+            if(a.Value.Price<b.Value.Price){conflict=true;return null;}
+            return new(at,b.Value.At,a.Value.At,b.Value.Price,a.Value.Price,null!);
+        }
+        NativeOriginalFxRate? HeldConversion(string asset,long at)
+        {
+            var original=ConversionAt(asset,at,false,ValuationTape);
+            if(original is not null||!ComposeHeldSides)return original;
+            if(!Input.Routes.TryGetValue(asset,out var route)||route.Length is <1 or >4)return null;
+            decimal credit=1m,debit=1m;string current=asset;
+            var visited=new HashSet<string>(StringComparer.Ordinal){current};
+            foreach(var h in route)
+            {
+                decimal bid,ask;var q=ComposedHeldPair(h.Symbol,at,out bool conflict);
+                if(conflict)return null;
+                if(q is not null){bid=q.Bid;ask=q.Ask;}
+                else if(VerifiedClosedNow(h.Symbol,at)&&MarketPrice(h.Symbol,true,at) is { } b&&
+                    MarketPrice(h.Symbol,false,at) is { } a&&a.Price>=b.Price){bid=b.Price;ask=a.Price;}
+                else return null;
+                if(string.IsNullOrWhiteSpace(h.BaseAsset)||string.IsNullOrWhiteSpace(h.QuoteAsset)||h.BaseAsset==h.QuoteAsset)return null;
+                if(h.BaseAsset==current){credit*=bid;debit*=ask;current=h.QuoteAsset;}
+                else if(h.QuoteAsset==current){credit/=ask;debit/=bid;current=h.BaseAsset;}
+                else return null;
+                if(!visited.Add(current))return null;
+            }
+            return current=="EUR"&&credit>0m&&debit>=credit?new(credit,debit,route.Select(h=>h.Symbol).ToArray()):null;
+        }
+
         public bool HasValuationPair(string name,long at)
         {
             // Planning only: proven fresh sides are already covered, even when
             // cost/FX remains unresolved. Do not recollect those same sides.
             if(At(name,at) is { } q&&Fresh(q,at,30000L)||ValuationTape?.QuoteAt(name,at) is not null||
                 FreshRegistryPair(name,at) is not null)return true;
+            if(ComposeHeldSides&&ComposedHeldPair(name,at,out _ ) is not null)return true;
             return VerifiedClosedNow(name,at)&&MarketPrice(name,true,at) is { } bid&&
                 MarketPrice(name,false,at) is { } ask&&ask.Price>=bid.Price;
         }
@@ -212,9 +273,16 @@ internal static partial class IntegratedEconomicReplay
                 return Missing("CONFLICTING_AUTHENTIC_PAIR");
             var fresh=grid is null?tick:tick is null?grid:
                 Math.Min(grid.BidAt,grid.AskAt)>=Math.Min(tick.BidAt,tick.AskAt)?grid:tick;
+            bool composed=false;
+            if(fresh is null&&ComposeHeldSides)
+            {
+                fresh=ComposedHeldPair(name,at,out bool conflict);
+                if(conflict)return Missing("CONFLICTING_AUTHENTIC_COMPOSED_SIDES");
+                composed=fresh is not null;
+            }
             decimal bid,ask;long bidAt,askAt;string basis;
             if(fresh is not null)
-            {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis="AUTHENTIC_FRESH_PAIR";}
+            {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis=composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
             else
             {
                 if(marketTimeCalendars.GetValueOrDefault(name)?.Valid!=true)
@@ -235,10 +303,10 @@ internal static partial class IntegratedEconomicReplay
             }
             if(bid<=0m||ask<bid||bidAt>at||askAt>at)return Missing("INCONSISTENT_PAIR");
             var c=terms.Contract;
-            var fx=ConversionAt(c.QuoteAsset,at,false,ValuationTape);
+            var fx=HeldConversion(c.QuoteAsset,at);
             if(fx is null)return Missing("MISSING_QUOTE_CONVERSION",c.QuoteAsset);
-            var usd=ConversionAt("USD",at,false,ValuationTape);
-            var min=c.MinimumCommissionAsset is { } a0?ConversionAt(a0,at,false,ValuationTape):null;
+            var usd=HeldConversion("USD",at);
+            var min=c.MinimumCommissionAsset is { } a0?HeldConversion(a0,at):null;
             decimal margin=terms.Margin.Where(x=>x.Units>0m).Select(x=>Math.Max(x.BuyMargin,x.SellMargin)/x.Units).DefaultIfEmpty().Max();
             if(margin<=0m)return Missing("MISSING_MARGIN");
             try
