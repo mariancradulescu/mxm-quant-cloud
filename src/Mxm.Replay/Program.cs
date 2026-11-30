@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args is ["--owner-complementary-information",var ciPlan,var ciSource,var ciOutput])
+    return IntegratedEconomicReplay.RunComplementaryInformation(ciPlan,ciSource,ciOutput);
+
 if(args is ["--owner-archived-monetary-calibration",var amcInput,var amcOutput])
     return IntegratedEconomicReplay.RunArchivedMonetaryCalibration(amcInput,amcOutput);
 

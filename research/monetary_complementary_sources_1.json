@@ -1,0 +1,43 @@
+{
+  "Study": "MONETARY_COMPLEMENTARY_SOURCES_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "ControlsRegistrationSha256": "18171ae8018d77d69a6428236b3f1b7a382a21a50a69c107c5091d538f36e711",
+  "Models": [
+    "INTERMARKET_ORTHOGONAL_BASE_61",
+    "INTERMARKET_ORTHOGONAL_PEERS_61",
+    "INTERMARKET_ORTHOGONAL_ALL_61",
+    "RANGE_ORTHOGONAL_AMPLITUDE_61",
+    "V33_ORTHOGONAL_AMPLITUDE_61"
+  ],
+  "Masks": [
+    0,
+    1,
+    2,
+    4,
+    3,
+    5,
+    6,
+    7
+  ],
+  "HorizonBars": [
+    1,
+    2
+  ],
+  "CapitalEur": 300,
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "ActiveEvaluations": 15,
+  "CashControls": 3,
+  "CommonSupport": "ALL_SEVEN_FEATURES_OBSERVED_WITH_IDENTICAL_ROWS_FOR_EVERY_ABLATION",
+  "InternalValidation": "LAST_TWO_AVAILABLE_DAYS_WITH_CROSS_BOUNDARY_LABEL_PURGE; FIT_OLDER_ROWS_ONLY; DAY_BALANCED",
+  "SourceSelection": "FIXED_EIGHT_SOURCE_SUBSETS; NO_WINNER_SELECTED_ON_LATER_RESULTS",
+  "HorizonChoice": "LOWEST_INTERNAL_CHRONOLOGICAL_MSE_DIVIDED_BY_HORIZON; SHORTER_ON_TIE",
+  "IndependentConfirmation": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

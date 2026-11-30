@@ -367,7 +367,17 @@ public static class NativeEconomicMechanisms
         var h=Window(m,NativeBarTimeframe.H1,at);
         var z=Window(m,NativeBarTimeframe.M15,at);
         int shortDirection=Math.Sign(b[^1].Close-b[^2].Close);
-        if(signalSource=="REGIME_EXPANSION")
+        if(signalSource is "ORTHOGONAL_BASE" or "ORTHOGONAL_PEERS" or "ORTHOGONAL_ALL")
+        {
+            var forecast=NativeComplementarySources.Forecast(m,frame,at,signalSource=="ORTHOGONAL_BASE"?0:signalSource=="ORTHOGONAL_PEERS"?4:7);
+            if(forecast is null||h is null||forecast.Lower<=0m&&forecast.Upper>=0m)
+                return Array.Empty<NativeIntegratedCandidate>();
+            side=Math.Sign(forecast.Mean);
+            // Monetary geometry follows the ex ante expected amplitude, not
+            // a fixed reward/risk ratio or an imposed holding duration.
+            destination=h.Bars[^1].Close+forecast.Mean*forecast.PriceRange;
+        }
+        else if(signalSource=="REGIME_EXPANSION")
         {
             if(z is null||h is null)return Array.Empty<NativeIntegratedCandidate>();
             side=NativePredictiveSignalSources.Expansion(b,z.Bars,h.Bars,mechanism==Activity);
@@ -435,6 +445,15 @@ public static class NativeEconomicMechanisms
                 if((normalizedTransition?NormalizedContinuation(m,at,geometryTimeframe,transitionLookback):Continuation(m,at,geometryTimeframe,transitionLookback)) is { } transition&&Math.Abs(transition.Mean)>transition.Sem)
                     side=Math.Sign(transition.Mean);
                 break;
+        }
+        if(signalSource=="ORTHOGONAL_AMPLITUDE"&&side!=0)
+        {
+            // Preserve each family's original directional trigger. Learn its
+            // attainable price destination from complementary observations.
+            var forecast=NativeComplementarySources.Forecast(m,frame,at,7);
+            if(forecast is null||h is null||side*forecast.Mean<=0m)
+                return Array.Empty<NativeIntegratedCandidate>();
+            destination=h.Bars[^1].Close+forecast.Mean*forecast.PriceRange;
         }
         if(side==0)return Array.Empty<NativeIntegratedCandidate>();
         if(confirmM5&&side*shortDirection<=0)return Array.Empty<NativeIntegratedCandidate>();

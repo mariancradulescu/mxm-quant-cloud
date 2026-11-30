@@ -7,6 +7,9 @@ internal static partial class IntegratedEconomicReplay
     // suffices. A one-entry cache preserves repeated same-clock lookup speed.
     sealed class ExactClockIndex<T> where T:class
     {
+        static readonly List<ExactClockIndex<T>> capturedIndexes=new();
+        static int capturedQueries;
+        readonly List<long>? queryTrace;
         readonly T[]? sorted;
         readonly Dictionary<long,T>? legacy;
         readonly Func<T,long> key;
@@ -15,7 +18,7 @@ internal static partial class IntegratedEconomicReplay
         int lastLowerBound;
         public int Count=>sorted?.Length??legacy!.Count;
         public bool ReusesInput {get;}
-        public ExactClockIndex(T[] values,Func<T,long> key,bool compact,bool? cursor=null)
+        public ExactClockIndex(T[] values,Func<T,long> key,bool compact,bool? cursor=null,bool capture=true)
         {
             this.key=key;chronologicalCursor=cursor??Environment.GetEnvironmentVariable("MXM_ECONOMIC_CHRONOLOGICAL_CLOCK_CURSOR")=="1";
             if(!compact){legacy=values.ToDictionary(key);return;}
@@ -24,9 +27,12 @@ internal static partial class IntegratedEconomicReplay
             sorted=ordered?values:values.OrderBy(key).ToArray();ReusesInput=ordered;
             for(int i=1;i<sorted.Length;i++)if(key(sorted[i-1])==key(sorted[i]))
                 throw new ArgumentException("EXACT_CLOCK_DUPLICATE_TIMESTAMP");
+            if(capture&&Environment.GetEnvironmentVariable("MXM_ECONOMIC_CAPTURE_CLOCK_TRACE")=="1")
+            {queryTrace=new();capturedIndexes.Add(this);}
         }
         public T? At(long at)
         {
+            if(queryTrace is not null&&capturedQueries<500_000){queryTrace.Add(at);capturedQueries++;}
             if(legacy is not null)return legacy.GetValueOrDefault(at);
             if(hasLast&&lastClock==at)return lastValue;
             int lo=0,hi=sorted!.Length;
@@ -50,6 +56,30 @@ internal static partial class IntegratedEconomicReplay
             }
             lastValue=lo<sorted.Length&&key(sorted[lo])==at?sorted[lo]:null;
             lastLowerBound=lo;lastClock=at;hasLast=true;return lastValue;
+        }
+        public static object EconomicTraceBenchmark()
+        {
+            double binaryMs=0d,cursorMs=0d;long count=0;
+            foreach(var original in capturedIndexes.Where(x=>x.queryTrace is {Count:>0}))
+            {
+                var binary=new ExactClockIndex<T>(original.sorted!,original.key,true,false,false);
+                var cursor=new ExactClockIndex<T>(original.sorted!,original.key,true,true,false);
+                var trace=original.queryTrace!;
+                foreach(long at in trace)
+                    if(!ReferenceEquals(binary.At(at),cursor.At(at)))throw new InvalidDataException("ECONOMIC_CLOCK_TRACE_PARITY");
+                // Warmed actual query order, misses and repeated clocks. This
+                // measures the indexed component, not an end-to-end speedup.
+                double Measure(ExactClockIndex<T> index)
+                {
+                    var watch=Stopwatch.StartNew();foreach(long at in trace)_=index.At(at);
+                    return watch.Elapsed.TotalMilliseconds;
+                }
+                binaryMs+=Measure(binary);cursorMs+=Measure(cursor);count+=trace.Count;
+            }
+            var report=new{Queries=count,Indexes=capturedIndexes.Count(x=>x.queryTrace is {Count:>0}),
+                BinaryMilliseconds=binaryMs,CursorMilliseconds=cursorMs,ExactReferenceParity=true,
+                ActualEconomicQueryOrder=true,EndToEndSpeedupCertified=false};
+            capturedIndexes.Clear();capturedQueries=0;return report;
         }
     }
     sealed record ExactClockFixture(long At,decimal Value);
