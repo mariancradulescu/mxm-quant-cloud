@@ -63,22 +63,23 @@ def contrast(book,labels,start,end):
             state='MATCHED_UNFILLED' if v['FillAt'] is None else 'MATCHED_FILLED'
             actual=episodes.get(v['PositionId'])
             if actual is not None and actual['NetEur'] is not None and actual['ReservedRiskAtFillEur'] is not None and actual['ReservedRiskAtFillEur']>0:
-                shadow_r=shadow['NetEur']/shadow['RiskEur'];actual_r=actual['NetEur']/actual['ReservedRiskAtFillEur']
+                shadow_r=Decimal(shadow['NetEur'])/Decimal(shadow['RiskEur']);actual_r=Decimal(actual['NetEur'])/Decimal(actual['ReservedRiskAtFillEur'])
                 paired[k[1]].append((k,shadow_r,actual_r,actual['NetEur'],shadow['NetEur'],actual['ReservedRiskAtFillEur']==shadow['RiskEur']))
-        by[(k[1],state)].append((k,shadow['NetEur']/shadow['RiskEur']))
+        by[(k[1],state)].append((k,Decimal(shadow['NetEur'])/Decimal(shadow['RiskEur'])))
     result=[]
     for family,rows in sorted(paired.items()):
         result.append(dict(Family=family,Isolated=stats([(k,s) for k,s,_,_,_,_ in rows]),
             Funded=stats([(k,f) for k,_,f,_,_,_ in rows]),Delta=stats([(k,f-s) for k,s,f,_,_,_ in rows]),
             EqualReservedRisk=sum(eq for *_,eq in rows),FundedNetSubtotalEur=sum(v for _,_,_,v,_,_ in rows)))
-    known=[x for x in episodes.values() if x['NetEur'] is not None]
-    return dict(Id=book['Id'],Closed=len(episodes),KnownClosed=len(known),NetKnownSubtotal=sum(x['NetEur'] for x in known),
+    phase=[x for pid,x in episodes.items() if pid in a and start<=a[pid]['DecisionAt']<end]
+    known=[x for x in phase if x['NetEur'] is not None]
+    return dict(Id=book['Id'],Closed=len(phase),KnownClosed=len(known),NetKnownSubtotal=sum(x['NetEur'] for x in known),
         MeanKnownNetEur=avg([x['NetEur'] for x in known]),AmbiguousAdmissions=ambiguous,UnattributedAdmissionFamily=unknownFamily,
         Cohorts=[dict(Family=f,Participation=s,**stats(rows)) for (f,s),rows in sorted(by.items())],MatchedFundedOutcomes=result)
 def complement(labels,start,end):
     clocks=defaultdict(dict)
     for (symbol,family,side,at),x in labels.items():
-        if start<=at<end:clocks[symbol,side,at][family]=x['NetEur']/x['RiskEur']
+        if start<=at<end:clocks[symbol,side,at][family]=Decimal(x['NetEur'])/Decimal(x['RiskEur'])
     pairs=defaultdict(list)
     for (_,_,at),rows in clocks.items():
         for a,b in itertools.combinations(sorted(rows),2):pairs[a,b].append((at,rows[a],rows[b]))
