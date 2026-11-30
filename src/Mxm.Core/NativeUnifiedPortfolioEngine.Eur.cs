@@ -66,7 +66,11 @@ public sealed record NativeEurOpportunity(long At,string Symbol,string Family,in
     public decimal? PriceTarget { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeEurDecisionContext? Context { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativePairedTransitionEvidence? PairedTransition { get; init; }
 }
+public sealed record NativePairedTransitionEvidence(decimal? ControlGrossLowerEur,decimal? ControlNetLowerEur,
+    decimal? AlternativeGrossLowerEur,decimal? AlternativeNetLowerEur,bool ControlPass,bool AlternativePass);
 
 public sealed record NativeEurCalibrationOutcome(string PositionId,string Family,int Side,
     long ClosedAt,long AvailableAt,decimal GrossEur,decimal NetEur,decimal RiskEur)
@@ -681,8 +685,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             Count("EUR_"+state);
             if(activity is not null)activity[state]=activity.GetValueOrDefault(state)+1;
-            if(!researchFork&&(eurDevelopmentProfile is null||state is "LONG_PENDING" or "SHORT_PENDING"))eurOpportunities.Add(o with {Decision=state,
-                HeldMarginEur=capital.HeldMarginEur,PendingMarginEur=pending.Sum(x=>x.MarginEur)});
+            bool admittedState=state is "LONG_PENDING" or "SHORT_PENDING";
+            if(!researchFork&&(eurDevelopmentProfile is null||admittedState||o.PairedTransition is {ControlPass:true} or {AlternativePass:true}))
+                eurOpportunities.Add(o with {Decision=state,Context=admittedState||eurDevelopmentProfile is null?o.Context:null,
+                    HeldMarginEur=capital.HeldMarginEur,PendingMarginEur=pending.Sum(x=>x.MarginEur)});
         }
         foreach(var (s,market) in options.OrderBy(x=>x.Frame.Symbol,StringComparer.Ordinal)
             .ThenBy(x=>x.Signal.Family,StringComparer.Ordinal).ThenBy(x=>x.Signal.Side))
@@ -733,6 +739,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         NativeEconomicMechanisms.AsymmetricPathPayoff(market,at,s.Side,units,roundTripCost+debit.Value,levels.Stop,levels.Target):
                         TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,
                             eurDevelopmentProfile.EconomicGeometryTimeframe);
+                NativePairedTransitionEvidence? pairedTransition=null;
+                if(eurDevelopmentProfile?.CapturePairedTransitionEvidence==true&&risk is >0m&&debit.HasValue)
+                {
+                    var original=eurDevelopmentProfile.UsePav1AsymmetricPathEntry?
+                        TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,eurDevelopmentProfile.EconomicGeometryTimeframe):payoff;
+                    var alternate=eurDevelopmentProfile.UsePav1AsymmetricPathEntry?payoff:
+                        NativeEconomicMechanisms.AsymmetricPathPayoff(market,at,s.Side,units,roundTripCost+debit.Value,levels.Stop,levels.Target);
+                    bool a=original is {GrossLowerEur:>0m,NetLowerEur:>0m},b=alternate is {GrossLowerEur:>0m,NetLowerEur:>0m};
+                    pairedTransition=new(original?.GrossLowerEur,original?.NetLowerEur,alternate?.GrossLowerEur,alternate?.NetLowerEur,a,b);
+                    Count(a?(b?"PAV1_PAIRED_BOTH_PASS":"PAV1_PAIRED_CONTROL_ONLY"):(b?"PAV1_PAIRED_ALTERNATIVE_ONLY":"PAV1_PAIRED_NEITHER_PASS"));
+                }
                 if(eurDevelopmentProfile?.UseActivityMonetaryGate==true&&risk is >0m&&debit.HasValue)
                     payoff=NativeEconomicMechanisms.ActivityPayoff(market,at,s.Side,units,roundTripCost+debit.Value,eurDevelopmentProfile.EconomicGeometryTimeframe);
                 if(eurDevelopmentProfile?.RequirePav1FastAgreement==true&&
@@ -770,7 +787,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     ConditionalNetRewardRisk=risk is >0m?(bracket.RewardEur-debit)/risk:null,
                     ProtectiveStop=IsEurGeneral?levels.Stop:null,
                     PriceTarget=IsEurGeneral?levels.Target:null,
-                    Context=context
+                    Context=context,PairedTransition=pairedTransition
                 };
                 string? unavailable=margin is null?"WAIT_VOLUME_MARGIN_EVIDENCE":debit is null?"WAIT_FUNDING_CEILING":
                     grossRisk<=0m||grossTarget<=0m||risk is not >0m||bracket.RewardEur<=debit.Value?"WAIT_PRICE_GEOMETRY":
