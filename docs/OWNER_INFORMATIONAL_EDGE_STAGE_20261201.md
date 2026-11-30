@@ -25,3 +25,25 @@ Monetary recovery distinguishes coverage from usable quotes, bid/ask freshness, 
 The metadata exposure snapshot contains 259 entries, with 188 unresolved date scopes and zero independently certified months. A separate source-only preparation spans 1 October 2024 to 1 October 2025 across 13 relevant instruments, extending the initial six representatives. The calendar avoids the currently declared research union but remains unqualified while global exposure is unresolved. Monthly H1 collection and bounded two-sided probes preserve protected packets; no economic outcome is fitted, scored or published. H1 availability and monthly tick probes are not annual execution coverage or twelve-month economic confirmation.
 
 Zero LIVE/DEMO orders, Cloud activations or economic promotions are authorized by this stage. Independent verification remains with the separate AUDITOR.
+
+## Completed complementary-source economics
+
+[Run 46527384755](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/46527384755) completed all fifteen active evaluations and three CASH controls. The original source and monetary registry were reused without broker requests or replaying the controls. The [exact result receipt](../research/complementary_sources_result_receipt_20261201.json) pins all three original archives and preserves every comparison, week and information ablation.
+
+| RANGE amplitude | S0 | S1 | S2 |
+|---|---:|---:|---:|
+| Closed round trips | 235 | 197 | 176 |
+| Conditional terminal NET EUR | 15.235165 | 8.920949 | 5.190864 |
+| NET per closed trade EUR | 0.064830 | 0.045284 | 0.029494 |
+| Original RANGE NET per trade EUR | -0.026780 | -0.081990 | -0.107310 |
+| Unknown equity clocks | 86 | 60 | 14 |
+| Sampled drawdown | 2.858% | 3.633% | 3.927% |
+| HARD21 in each registered full week | true | true | true |
+
+This is a funded conditional development improvement in both aggregate and per-trade EUR. It does not isolate how much comes from source information, sign-based filtering or the changed monetary destination. Returns are concentrated: excluding the five best closures leaves negative NET in every scenario. The per-episode mean of NET divided by admission reserved risk is also negative despite positive aggregate NET per total reserved risk. Unknown equity, limited regimes, cost assumptions and absent independent confirmation prevent qualification.
+
+The full source model is not uniformly more predictive. Across identical later price observations, one-H1-bar squared error is 1.0862 for the local reference, 1.0189 with activity/range, 1.0246 with peers and 1.3899 for the full model. At two H1 bars, the peer model improves Brier loss from 0.3197 to 0.2986, while the full model worsens squared error from 1.0032 to 1.4745. These are day-balanced price-information metrics in state-bar true-range units, not funded portfolio risk units or independent confirmation. V33 amplitude remains economically negative; the INTERMARKET alternatives improve full-sample NET per closure but remain unqualified and generally cost-sensitive.
+
+Actual economic quote traces contain approximately 356,000 queries per scenario. The chronological cursor is 2.99–3.47 times faster than binary lookup on those recorded traces, with exact object-reference parity. This component takes milliseconds; the complete native economic processes take approximately 129–132 seconds. No equivalent end-to-end speedup is inferred.
+
+The next registered controlled comparison reuses both original RANGE and full-amplitude results. It separates a full-model sign filter with the original destination, local-only learned amplitude, and peer-conditioned learned amplitude. No risk, financing, protective management, calendar or source changes are introduced. New native selection/terminal checkpoints are retained under protected custody to support later immutable-ledger monetary restatement.
