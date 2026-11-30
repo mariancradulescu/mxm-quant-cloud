@@ -707,6 +707,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition&&risk is >0m&&debit.HasValue)
                     payoff=TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,
                         eurDevelopmentProfile.EconomicGeometryTimeframe);
+                if(eurDevelopmentProfile?.UseActivityMonetaryGate==true&&risk is >0m&&debit.HasValue)
+                    payoff=NativeEconomicMechanisms.ActivityPayoff(market,at,s.Side,units,roundTripCost+debit.Value,eurDevelopmentProfile.EconomicGeometryTimeframe);
                 if(eurDevelopmentProfile?.RequirePav1FastAgreement==true&&
                     NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+(debit??0m),"M15",eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1)
                         is not {GrossLowerEur:>0m,NetLowerEur:>0m})
@@ -748,7 +750,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     grossRisk<=0m||grossTarget<=0m||risk is not >0m||bracket.RewardEur<=debit.Value?"WAIT_PRICE_GEOMETRY":
                     policy is EurCash or EurGeneralCash?"WAIT_CASH":
                     capital.MaximumSampledFundingAdjustedDrawdown>=.28m?"WAIT_PORTFOLIO_DRAWDOWN":
-                    (IsEurRank||eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition)&&
+                    (IsEurRank||eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition||eurDevelopmentProfile?.UseActivityMonetaryGate==true)&&
                         payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}
                         ?"WAIT_RECONCILED_PAYOFF_EVIDENCE":null;
                 if(unavailable is not null){Trace(receipt,unavailable);continue;}
