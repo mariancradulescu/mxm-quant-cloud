@@ -358,6 +358,23 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(residual<=0m)return new("INTEGRATED_MECHANISM_TARGET",position.Units);
             string? management=geometry.SelectedEconomicManagement??eurDevelopmentProfile.EconomicManagement;
             if(management=="BRACKET")return null;
+            if(management==NativeEconomicMechanisms.MarginalHoldClose)
+            {
+                // Compare HOLD to current executable liquidation over each
+                // available closed-bar horizon. No forced horizon exit, no
+                // repeat charge for entry fees, no fabricated future credit.
+                var estimates=new[]{"M15","H1"}.Select(tf=>NativeEconomicMechanisms.BoundaryDistributionEur(
+                    market,frame.At,side,price,geometry.Stop,geometry.Target,tf,minimumSamples:3,minimumDays:2)).OfType<NativeEconomicMechanisms.BoundaryEstimate>().ToArray();
+                if(estimates.Length==0){Count("MARGINAL_HOLD_NO_PATH_SUPPORT");return null;}
+                if(estimates.Any(v=>NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,
+                    frame.At+v.HorizonMs) is null)){Count("MARGINAL_HOLD_UNKNOWN_FUNDING");return null;}
+                if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id))return null;
+                // A debit ceiling is not an actual future charge. Demand
+                // negative price continuation even before subtracting it.
+                if(estimates.All(v=>v.Mean+v.Sem<0m))
+                {Count("MARGINAL_FULL_CLOSE_NEGATIVE_UPPER");return new("INTEGRATED_MECHANISM_MARGINAL_FULL_CLOSE",position.Units);}
+                Count("MARGINAL_HOLD_NOT_DOMINATED");return null;
+            }
             bool boundary=management is NativeEconomicMechanisms.BoundaryValue or NativeEconomicMechanisms.BoundaryReduce;
             string? tf=eurDevelopmentProfile.EconomicManagementTimeframe??eurDevelopmentProfile.EconomicGeometryTimeframe;
             var projected=boundary?BoundaryForecast(market,frame.At,side,price,geometry.Stop,geometry.Target,eurDevelopmentProfile,"MANAGEMENT"):null;
