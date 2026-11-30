@@ -114,6 +114,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
     long eurPathPayoffClock=-1;
     NativeEurAdaptiveEstimator? adaptivePayoff;
     NativeMatchedOpportunityModel? matchedOpportunityModel;
+    NativeHierarchicalOpportunityModel? hierarchicalOpportunityModel;
+    internal object? HierarchicalOpportunityReceipt()=>hierarchicalOpportunityModel?.Receipt();
     sealed record EurRealizedForecastError(string Symbol,string Family,int Side,long AvailableAt,decimal GrossR,decimal NetR);
     readonly Dictionary<(string Symbol,string Family,int Side),List<EurRealizedForecastError>> eurRealizedErrors=new();
 
@@ -277,6 +279,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         foreach(var outcome in calibration.Outcomes)AddEurOutcome(outcome);
         matchedOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER"} matched
             ?NativeMatchedOpportunityModel.Fit(calibration,matched.MinimumEpisodes,matched.MinimumDays,matched.DayPenalty):null;
+        hierarchicalOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"HIERARCHICAL_CONTEXT"} hierarchy
+            ?NativeHierarchicalOpportunityModel.Fit(calibration,hierarchy.MinimumEpisodes,hierarchy.MinimumDays,hierarchy.DayPenalty):null;
         if(eurDevelopmentProfile is {UseAdaptivePayoff:true} adaptive)
         {
             adaptivePayoff=NativeEurAdaptiveEstimator.Fit(calibration,adaptive.UseExtendedLocalPayoff,adaptive.UsePredictiveCalibration,adaptive.UseEconomicEstimatorObjective,adaptive.UseSelectionAwarePredictiveGrid,adaptive.UseForecastBandCalibration,adaptive.CaptureClosedBarActivity);
@@ -448,6 +452,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(scored.LifecycleEstimator is { } estimator)
             {
                 if(candidateRiskEur<=0m||currentCostFloorEur<0m)return null;
+                if(estimator=="HIERARCHICAL_CONTEXT")
+                {
+                    var hierarchyEstimate=hierarchicalOpportunityModel?.Estimate(family,side,target,scoredAt);
+                    diagnostic?.Invoke(hierarchyEstimate?.Cohort??"HIERARCHICAL_NO_SUPPORT");
+                    return NativeCenteredLifecycle.Reprice(hierarchyEstimate,candidateRiskEur,currentCostFloorEur,diagnostic);
+                }
                 if(estimator is "MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER")
                 {
                     var matchedEstimate=matchedOpportunityModel?.Estimate(family,side,target,scoredAt);
