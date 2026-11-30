@@ -79,6 +79,7 @@ def check():
 def evaluate(work,stress):
     check();work.mkdir(parents=True);OUT.mkdir()
     verified_download(*REPORT,work/'previous');prev=work/'previous';proof=read(prev/'registry-receipt.json')
+    (work/'base').mkdir()
     d,p,a,root,receipt,old=prior.restore(work/'base')
     extended=registry(work,old,proof)
     verified_download(prior.ctx.ESTATE['Id'],prior.ctx.ESTATE['Run'],prior.ctx.ESTATE['Sha256'],work/'original')
