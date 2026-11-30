@@ -284,8 +284,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         foreach(var outcome in calibration.Outcomes)AddEurOutcome(outcome);
         matchedOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER"} matched
             ?NativeMatchedOpportunityModel.Fit(calibration,matched.MinimumEpisodes,matched.MinimumDays,matched.DayPenalty):null;
-        hierarchicalOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"HIERARCHICAL_CONTEXT"} hierarchy
-            ?NativeHierarchicalOpportunityModel.Fit(calibration,hierarchy.MinimumEpisodes,hierarchy.MinimumDays,hierarchy.DayPenalty):null;
+        hierarchicalOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER"} hierarchy
+            ?NativeHierarchicalOpportunityModel.Fit(calibration,hierarchy.MinimumEpisodes,hierarchy.MinimumDays,hierarchy.DayPenalty,hierarchy.LifecycleEstimator=="HIERARCHICAL_COST_TRANSFER"):null;
         if(eurDevelopmentProfile is {UseAdaptivePayoff:true} adaptive)
         {
             adaptivePayoff=NativeEurAdaptiveEstimator.Fit(calibration,adaptive.UseExtendedLocalPayoff,adaptive.UsePredictiveCalibration,adaptive.UseEconomicEstimatorObjective,adaptive.UseSelectionAwarePredictiveGrid,adaptive.UseForecastBandCalibration,adaptive.CaptureClosedBarActivity);
@@ -457,10 +457,19 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(scored.LifecycleEstimator is { } estimator)
             {
                 if(candidateRiskEur<=0m||currentCostFloorEur<0m)return null;
-                if(estimator=="HIERARCHICAL_CONTEXT")
+                if(estimator is "HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER")
                 {
                     var hierarchyEstimate=hierarchicalOpportunityModel?.Estimate(family,side,target,scoredAt);
                     diagnostic?.Invoke(hierarchyEstimate?.Cohort??"HIERARCHICAL_NO_SUPPORT");
+                    if(estimator=="HIERARCHICAL_COST_TRANSFER"&&hierarchyEstimate is { } transfer)
+                    {
+                        decimal floor=currentCostFloorEur/candidateRiskEur;
+                        hierarchyEstimate=transfer with {NetMeanEur=transfer.NetMeanEur-floor,NetLowerEur=transfer.NetLowerEur-floor,
+                            NetWorstEur=transfer.NetWorstEur-floor,NetBestEur=transfer.NetBestEur-floor,
+                            ExpectedShortfallEur=transfer.ExpectedShortfallEur-floor,
+                            // Historic pre-reprice sign rate is not a forecast of current win probability.
+                            ObservedPositiveNetFraction=0m,Cohort=transfer.Cohort+"/CURRENT_FLOOR_PLUS_HISTORICAL_EXCESS"};
+                    }
                     return NativeCenteredLifecycle.Reprice(hierarchyEstimate,candidateRiskEur,currentCostFloorEur,diagnostic);
                 }
                 if(estimator is "MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER")
