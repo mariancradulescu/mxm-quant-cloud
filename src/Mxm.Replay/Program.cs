@@ -1,6 +1,11 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args is ["--owner-valuation-cause-recovery",var vcSource,var vcTape,var vcRegistry,var vcDemands,var vcOutput])
+    return IntegratedEconomicReplay.RunValuationCauseRecovery(vcSource,vcTape,vcRegistry,vcDemands,vcOutput);
+if(args is ["--owner-alternative-fx-parity"])
+    return IntegratedEconomicReplay.RunAlternativeFxParity();
+
 if(args is ["--owner-complementary-information",var ciPlan,var ciSource,var ciOutput])
     return IntegratedEconomicReplay.RunComplementaryInformation(ciPlan,ciSource,ciOutput);
 
