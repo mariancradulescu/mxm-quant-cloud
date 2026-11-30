@@ -467,8 +467,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         hierarchyEstimate=transfer with {NetMeanEur=transfer.NetMeanEur-floor,NetLowerEur=transfer.NetLowerEur-floor,
                             NetWorstEur=transfer.NetWorstEur-floor,NetBestEur=transfer.NetBestEur-floor,
                             ExpectedShortfallEur=transfer.ExpectedShortfallEur-floor,
-                            // Historic pre-reprice sign rate is not a forecast of current win probability.
-                            ObservedPositiveNetFraction=0m,Cohort=transfer.Cohort+"/CURRENT_FLOOR_PLUS_HISTORICAL_EXCESS"};
+                            // ObservedPositiveNetFraction retains actual historical sign frequency.
+                            Cohort=transfer.Cohort+"/CURRENT_FLOOR_PLUS_HISTORICAL_EXCESS"};
                     }
                     return NativeCenteredLifecycle.Reprice(hierarchyEstimate,candidateRiskEur,currentCostFloorEur,diagnostic);
                 }
