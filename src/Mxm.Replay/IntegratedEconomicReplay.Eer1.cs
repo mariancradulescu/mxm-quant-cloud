@@ -100,8 +100,8 @@ internal static partial class IntegratedEconomicReplay
             .OrderBy(g=>g.Key.Symbol,StringComparer.Ordinal).ThenBy(g=>g.Key.Reason,StringComparer.Ordinal)
             .Select(g=>new{g.Key.Symbol,g.Key.Reason,Clocks=g.Select(x=>x.At).OrderBy(x=>x).ToArray()}).ToArray();
         public EerInput Input;
-        readonly Dictionary<string,Dictionary<long,SourceQuote>> tape;
-        readonly Dictionary<string,Dictionary<long,DatedRolloverQuote>> funding;
+        readonly Dictionary<string,ExactClockIndex<SourceQuote>> tape;
+        readonly Dictionary<string,ExactClockIndex<DatedRolloverQuote>> funding;
         readonly Dictionary<string,EerMarket> marketCalendars;
         readonly Dictionary<string,NativeMarketTimeCalendar> marketTimeCalendars;
         public bool MarketTimeFx { get; init; }
@@ -128,16 +128,21 @@ internal static partial class IntegratedEconomicReplay
         public EerEvidence(EerInput input)
         {
             Input=input;
-            tape=input.Tapes.ToDictionary(m=>m.Name,m=>m.Quotes.ToDictionary(q=>q.At),StringComparer.Ordinal);
-            funding=input.Tapes.ToDictionary(m=>m.Name,m=>m.FundingQuotes.ToDictionary(q=>q.At),StringComparer.Ordinal);
+            bool compact=Environment.GetEnvironmentVariable("MXM_ECONOMIC_COMPACT_CLOCK_INDEX")=="1";
+            tape=input.Tapes.ToDictionary(m=>m.Name,m=>new ExactClockIndex<SourceQuote>(m.Quotes,q=>q.At,compact),StringComparer.Ordinal);
+            funding=input.Tapes.ToDictionary(m=>m.Name,m=>new ExactClockIndex<DatedRolloverQuote>(m.FundingQuotes,q=>q.At,compact),StringComparer.Ordinal);
+            if(compact)Console.WriteLine("MXM_EXACT_CLOCK_INDEX "+System.Text.Json.JsonSerializer.Serialize(new {
+                Quotes=tape.Values.Sum(x=>(long)x.Count),Funding=funding.Values.Sum(x=>(long)x.Count),
+                ReusedQuoteArrays=tape.Values.Count(x=>x.ReusesInput),ReusedFundingArrays=funding.Values.Count(x=>x.ReusesInput),
+                ManagedBytes=GC.GetTotalMemory(false),WorkingSetBytes=Environment.WorkingSet}));
             marketCalendars=input.Markets.ToDictionary(m=>m.Market.Name,StringComparer.Ordinal);
             marketTimeCalendars=input.Markets.Where(m=>m.ScheduledClocks is not null&&m.AmbiguousCalendarClocks is not null&&
                 m.CalendarStatus is "CONDITIONAL_OFFICIAL_SNAPSHOT" or "PARTIALLY_SUPPORTED_SNAPSHOT" or "SYNTHETIC_COMPLETE_CALENDAR")
                 .ToDictionary(m=>m.Market.Name,m=>new NativeMarketTimeCalendar(input.Start,input.End+7*HistoricalDay,
                     m.ScheduledClocks,m.AmbiguousCalendarClocks,EerHash(input.EvidenceManifestSha256+"|"+m.Market.Name)),StringComparer.Ordinal);
         }
-        public SourceQuote? At(string name,long at)=>tape.GetValueOrDefault(name)?.GetValueOrDefault(at);
-        public DatedRolloverQuote? FundingAt(string name,long at)=>funding.GetValueOrDefault(name)?.GetValueOrDefault(at);
+        public SourceQuote? At(string name,long at)=>tape.GetValueOrDefault(name)?.At(at);
+        public DatedRolloverQuote? FundingAt(string name,long at)=>funding.GetValueOrDefault(name)?.At(at);
 
         public bool VerifiedClosedNow(string name,long at)
         {
