@@ -6,6 +6,9 @@ namespace Mxm.Core;
 
 public sealed record NativeEurMarginObservation(int Side,decimal Units,decimal MarginEur,
     long ObservedAt,string SourceSha256);
+public sealed record NativeAsymmetricPathForecast(decimal? MeanPositiveNetEur,decimal? MeanNegativeMagnitudeEur,
+    decimal MeanCensoredFavorableEur,decimal MeanCensoredAdverseEur,decimal MeanBarCensoredDurationMs,
+    decimal StopFraction,decimal TargetFraction,decimal AmbiguousFraction);
 public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     decimal GrossMeanEur,decimal GrossLowerEur,decimal NetMeanEur,decimal NetLowerEur,
     decimal ObservedPositiveNetFraction,decimal NetWorstEur,decimal NetBestEur)
@@ -32,6 +35,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     public long? LatestEligibleObservationAt { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? RelativeNetLowerR { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeAsymmetricPathForecast? AsymmetricPath { get; init; }
 }
 public sealed record NativeEurBarState(NativeBarTimeframe Timeframe,int Direction,bool AboveRecentRange);
 public sealed record NativeEurDecisionContext(string Symbol,string? AssetClass, int UtcMinute,
@@ -715,8 +720,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var payoff=risk is >0m&&(IsEurRank||eurDevelopmentProfile is null)?CompetitiveCandidatePayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit!.Value,
                     policy is EurContextRank or EurGeneralSelect?context:null,CaptureEurDiagnostics||eurDevelopmentProfile?.LifecycleEstimator is not null?ScoreDiagnostic:null):null;
                 if(eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition&&risk is >0m&&debit.HasValue)
-                    payoff=TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,
-                        eurDevelopmentProfile.EconomicGeometryTimeframe);
+                    payoff=eurDevelopmentProfile.UsePav1AsymmetricPathEntry?
+                        NativeEconomicMechanisms.AsymmetricPathPayoff(market,at,s.Side,units,roundTripCost+debit.Value,levels.Stop,levels.Target):
+                        TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,
+                            eurDevelopmentProfile.EconomicGeometryTimeframe);
                 if(eurDevelopmentProfile?.UseActivityMonetaryGate==true&&risk is >0m&&debit.HasValue)
                     payoff=NativeEconomicMechanisms.ActivityPayoff(market,at,s.Side,units,roundTripCost+debit.Value,eurDevelopmentProfile.EconomicGeometryTimeframe);
                 if(eurDevelopmentProfile?.RequirePav1FastAgreement==true&&
