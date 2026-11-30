@@ -41,6 +41,9 @@ public sealed record Ucp1BrokerFrame(BrokerIdentitySnapshot Identity,
 public sealed record Ucp1Frame(long At,Ucp1MarketFrame[] Markets,
     Ucp1BrokerFrame? Broker=null,decimal? IntermarketBreadth=null)
 {
+    // Informational price series need no invented executable quote or volume.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeSourceSeries[]? ContextualH1Sources { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeAccruedFundingEvidence[]? FundingEvidence { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

@@ -234,7 +234,11 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     {
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
             !((PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
-              (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket))))
+              (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
+              (PredictiveSignalSource is "ORTHOGONAL_BASE" or "ORTHOGONAL_PEERS" or "ORTHOGONAL_ALL"&&
+                EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
+              (PredictiveSignalSource=="ORTHOGONAL_AMPLITUDE"&&
+                EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity))))
             throw new ArgumentException("PREDICTIVE_SIGNAL_SOURCE_PROFILE");
         if(UseCompetitiveAsymmetricManagement&&(!CompeteEconomicFamilies||!UsePathDistributionManagement||EconomicMechanism!=NativeEconomicMechanisms.Scored))
             throw new ArgumentException("COMPETITIVE_ASYMMETRIC_MANAGEMENT_PROFILE");
