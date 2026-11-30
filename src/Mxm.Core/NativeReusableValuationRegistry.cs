@@ -71,8 +71,10 @@ public sealed class NativeReusableValuationRegistry
         }
         return new NativeReusableValuationRegistry(Rows(),compact:true);
     }
-    public NativeHistoricalFundingPrefix? At(string symbol,bool bid,long at)
+    public NativeHistoricalFundingPrefix? At(string symbol,bool bid,long at)=>InspectAt(symbol,bid,at,out _);
+    public NativeHistoricalFundingPrefix? InspectAt(string symbol,bool bid,long at,out bool conflict)
     {
+        conflict=false;
         if(!rows.TryGetValue((symbol,bid?"BID":"ASK"),out var candidates))return null;
         int lo=0,hi=candidates.Length;
         while(lo<hi){int mid=lo+(hi-lo)/2;if(candidates.Witness(mid).At<=at)lo=mid+1;else hi=mid;}
@@ -85,7 +87,7 @@ public sealed class NativeReusableValuationRegistry
             var witness=candidates.Witness(i);
             if(witness.SearchFrom>at||at>witness.SearchThrough)continue;
             if(latest is null)latest=witness;
-            else if(witness.At!=latest.At||witness.Price!=latest.Price)return null;
+            else if(witness.At!=latest.At||witness.Price!=latest.Price){conflict=true;return null;}
         }
         return latest is null?null:latest with {SearchThrough=at};
     }
