@@ -74,7 +74,12 @@ internal static class NativeDecisionMarkTrajectory
             if(!states.TryGetValue(at,out var state)||!observations.TryGetValue((side,horizon),out var rows))return null;
             int lo=0,hi=rows.Length;long start=at-8*NativeConditionalTrajectory.Day;
             while(lo<hi){int m=lo+(hi-lo)/2;if(rows[m].At<start)lo=m+1;else hi=m;}
-            var d=NativeConditionalTrajectory.Estimate(rows.Skip(lo).TakeWhile(r=>r.At<at),state.Features,at,mask,conditional);
+            // Match the decision's intrahour phase rather than recycling an
+            // H1-origin path. Hourly-spaced states also avoid concentrating
+            // the 72-row pilot history into a single six-hour session.
+            var eligible=rows.Skip(lo).TakeWhile(r=>r.At<at)
+                .Where(r=>r.At%NativeConditionalTrajectory.Hour==at%NativeConditionalTrajectory.Hour);
+            var d=NativeConditionalTrajectory.Estimate(eligible,state.Features,at,mask,conditional);
             return d is null?null:new(state,side,horizon,d);
         }
     }
