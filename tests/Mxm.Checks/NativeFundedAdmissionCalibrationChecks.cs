@@ -33,7 +33,7 @@ internal static class NativeFundedAdmissionCalibrationChecks
         var supported=NativeFundedAdmissionCalibration.Adjust(raw,pooled,"X","F",1,at,2m,.5m);
         check(supported.FundedFeedback is {Scope:"SYMBOL_FAMILY_SIDE",Count:3,Days:3},
             "local matured support takes precedence over broader transfer without profit-based selection");
-        check(NativeFundedAdmissionCalibration.Adjust(raw,new[]{negative with {Side:-1}},"X","F",1,at,2m,.5m).FundedFeedback?.Count==0,
+        check(NativeFundedAdmissionCalibration.Adjust(raw,new[]{negative with {Side=-1}},"X","F",1,at,2m,.5m).FundedFeedback?.Count==0,
             "direction-specific residual support is not invented from opposite-side outcomes");
     }
 }
