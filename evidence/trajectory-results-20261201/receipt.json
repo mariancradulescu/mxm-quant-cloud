@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-01",
+  "source_sha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "valuation_registry_sha256": "41528a208fa402ce05a3277de4ccc485ed0ffb786ec456e591022ab2692111dc",
+  "artifacts": [
+    {
+      "run": 46661823890,
+      "id": 15495061979,
+      "name": "conditional-trajectory-public",
+      "sha256": "9f29b382faa23b0fcd6237ab7677d84911bcd02c4d5181662407ffab1ccc0cb3",
+      "summary_sha256": "1f95aa99d1730629ce098532d231fe8a6107852ed472389551571984eeb9f5cf",
+      "information_sha256": "85b87a206ce83bcc763a8802c29dbc76760baaf6e5eeec406f036e4e7bff5f71",
+      "protocol_sha256": "9d945f3a28f300fc36df355dc2d48b9a73420d3bb25911782f7dc3df851da3ba"
+    },
+    {
+      "run": 46666490126,
+      "id": 15499436004,
+      "name": "trajectory-geometry-S0-public",
+      "sha256": "4b32de1fc329bfbb9cb1112f1b9d4b0e1dec8a7aa286424ea8386b9a2e44431a",
+      "summary_sha256": "866239be5ad1b102be61d5a84351ed2d05e34fbb8aa2fa49a6d1f59e17e8731a",
+      "result_sha256": "38e6c6d40f71f215d2b851480383ddec56614e70b89178c32e735f597050dfb9"
+    },
+    {
+      "run": 46666490126,
+      "id": 15497677319,
+      "name": "trajectory-geometry-S1-public",
+      "sha256": "cdeb1c3344367de6c5df211fb9ac4df7045ccc340c044e73dda567709335e0ba",
+      "summary_sha256": "8ff42a55ae34255682daee875d0afaa64b73d5c2a9fa0e7c3ca9007ba0ca8f2b",
+      "result_sha256": "d4c0f958ecacddbeaefa1c26ae174d943e484ba23c16429e8a686ad233b4c3b9"
+    },
+    {
+      "run": 46666490126,
+      "id": 15499366157,
+      "name": "trajectory-geometry-S2-public",
+      "sha256": "25810d96af60fcd0a930e78855e2d58f1fbe3b3a67a7e26f5f0669309b9009d9",
+      "summary_sha256": "ae1edf583f5481dbb3930d3c717e362b6279ac2d359e804c18175a91a8b10e42",
+      "result_sha256": "cb41810166cc64041a79c8d028987f830d4aff7cb2f0c65abfc6f6417ecf0232"
+    }
+  ],
+  "geometry_protocol_sha256": "97940c4157cf965f1768691145a34d19b64a9347b604eb68eed160948525f5a5",
+  "geometry": {
+    "active_completed": 18,
+    "positive_closed_net": 0,
+    "cash_controls": 3,
+    "verdict": "NOT_PROMOTED",
+    "note": "Closed net is not terminal net where terminal equity remains unknown. Preserve exact original artifacts. No claim of independent confirmation."
+  },
+  "information": {
+    "states": 90768,
+    "valid_labels": 50272,
+    "natural_local": 50008,
+    "natural_relational": 42195,
+    "natural_multiscale_activity": 32398,
+    "common_complete": 27484
+  },
+  "archive_status": "Receipt pins verified downloaded ZIP bytes and internal JSON hashes. Binary archives remain GitHub Actions artifacts, subject to retention until permanently copied."
+}
