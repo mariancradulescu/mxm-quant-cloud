@@ -493,6 +493,10 @@ internal static partial class IntegratedEconomicReplay
         if(persistentStudy)WritePersistentRiskAudit(books,directory);
         if(hierarchyStudy||transferStudy||commonAsymmetryStudy)File.WriteAllBytes(Path.Combine(directory,"hierarchical-fit-diagnostics.json"),
             JsonSerializer.SerializeToUtf8Bytes(cases.Select(c=>new {c.Id,Fit=c.Book.HierarchicalOpportunityReceipt()}).ToArray(),Json));
+        if(resourceStudy)File.WriteAllBytes(Path.Combine(directory,"resource-frontier-evidence.json"),
+            JsonSerializer.SerializeToUtf8Bytes(books.Select(c=>new {c.Id,Rows=c.Book.EurOpportunityReceipts
+                .Where(x=>x.ResourceAllocation is not null).Select(x=>new {x.At,x.Symbol,x.Family,x.Side,x.Units,
+                    x.KnownRoundTripCostEur,x.NextManagementFundingCeilingEur,x.ReservedRiskEur,x.Payoff,x.ResourceAllocation})}).ToArray(),Json));
         var result=new {p.Study,p.Exposure,Stress=stress,SourceSha256=sourceHash,ProtocolSha256=planHash,
             input.EvidenceManifestSha256,Selection=selection,Fits=fits,
             CommonBooks=books.Select(c=>new {c.Id,Result=HistoricalBook(c.Book,new[]{p.SelectionFrom,p.EvaluationFrom,p.End}),
