@@ -57,18 +57,18 @@ def transport(earlier,current,s):
     need(all(len({x['PositionId'] for x in rs})==len(rs) and all(x['DecisionAt']<x['ClosedAt']<=x['AvailableAt'] and x['RiskEur']>0 for x in rs) for rs in (ol,nl)),'TRANSPORT_LABELS')
     older=defaultdict(list)
     for x in ol:
-        if x['AvailableAt']<np['Start']:older[key(x)].append((x['AvailableAt'],x['NetEur']/x['RiskEur']))
+        if x['AvailableAt']<np['Start']:older[key(x)].append((x['AvailableAt'],D(x['NetEur'])/D(x['RiskEur'])))
     hist=defaultdict(list);pool=defaultdict(list);ordered=sorted(nl,key=lambda x:x['AvailableAt']);i=0;rows=defaultdict(list)
     for x in sorted(nl,key=lambda x:x['DecisionAt']):
         at=x['DecisionAt'];k=key(x)
         while i<len(ordered) and ordered[i]['AvailableAt']<at:
-            t=ordered[i];v=t['AvailableAt'],t['NetEur']/t['RiskEur'];hist[key(t)].append(v);pool[t['Family'],t['Side']].append(v);i+=1
+            t=ordered[i];v=t['AvailableAt'],D(t['NetEur'])/D(t['RiskEur']);hist[key(t)].append(v);pool[t['Family'],t['Side']].append(v);i+=1
         if at<np['SelectionFrom'] or k not in older:continue
         local=daily(hist[k]);p=daily(pool[x['Family'],x['Side']]);h=daily(older[k])
         if not p:continue
         base=(sum(local)+3*statistics.mean(p))/(len(local)+3)
         ext=(sum(local)+3*statistics.mean(p)+3*statistics.mean(h))/(len(local)+6)
-        rows['LATER' if at>=np['EvaluationFrom'] else 'SELECTION'].append((at//DAY,x['NetEur']/x['RiskEur'],base,ext,statistics.mean(h)))
+        rows['LATER' if at>=np['EvaluationFrom'] else 'SELECTION'].append((at//DAY,D(x['NetEur'])/D(x['RiskEur']),base,ext,statistics.mean(h)))
     def score(rs):
         by=defaultdict(list)
         for r in rs:by[r[0]].append(r)
