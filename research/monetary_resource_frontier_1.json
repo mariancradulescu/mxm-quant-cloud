@@ -1,0 +1,35 @@
+{
+  "Study": "MONETARY_RESOURCE_FRONTIER_1",
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "RegistrySha256": "41528a208fa402ce05a3277de4ccc485ed0ffb786ec456e591022ab2692111dc",
+  "ControlRun": 46191491520,
+  "ControlArtifact": 15283736752,
+  "ControlSha256": "9dbef8a1358d59328ad169f21700f9aa1aa5e253060f698fd8d012b920a78bf0",
+  "ControlId": "RECOVERED_DISTRIBUTION",
+  "Models": [
+    "RESOURCE_FRONTIER_DISTRIBUTION"
+  ],
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "CapitalEur": 300,
+  "ActiveEvaluations": 3,
+  "CashControls": 3,
+  "SearchWidth": 8,
+  "FrontierLanes": [
+    "LOWER_NET",
+    "LOWER_NET_PER_MARGIN",
+    "LOWER_NET_PER_TAIL_RISK_PROXY"
+  ],
+  "FinalObjective": "MAXIMUM_FEASIBLE_LOWER_NET",
+  "ReleaseAssumed": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "EconomicPromotion": false
+}
