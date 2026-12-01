@@ -7,6 +7,8 @@ public sealed record NativeFundedFeedbackEvidence(int Count,int Days,string Scop
     decimal RawGrossMeanEur,decimal RawNetMeanEur,decimal RawGrossLowerEur,decimal RawNetLowerEur,
     decimal RawPositiveFraction,decimal GrossAdjustmentEur,decimal NetAdjustmentEur,
     decimal PositiveAdjustment,decimal GrossResidualSemEur,decimal NetResidualSemEur,long? LatestAvailableAt);
+public sealed record NativeFundedFillForecast(long At,decimal RequestedUnits,decimal FilledUnits,decimal ReservedRiskEur,
+    decimal KnownRoundTripCostEur,decimal FundingCeilingEur,NativeEurPayoff Payoff);
 internal static class NativeFundedAdmissionCalibration
 {
     internal sealed record Error(string Symbol,string Family,int Side,long AvailableAt,
