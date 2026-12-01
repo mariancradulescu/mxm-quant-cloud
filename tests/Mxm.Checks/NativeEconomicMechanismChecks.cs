@@ -6,6 +6,7 @@ internal static class NativeEconomicMechanismChecks
     {
         NativeComplementarySourceChecks.Run(check);
         NativeConditionalTrajectoryChecks.Run(check);
+        NativeDecisionMarkTrajectoryChecks.Run(check);
         check(NativePredictiveSignalSources.LagDirection(new[]{0m,1m,2m,3m,4m},new[]{1m,1m,1m,-1m,1m})==1,"cross asset lag uses completed successor labels");
         check(NativePredictiveSignalSources.LagDirection(new[]{0m,1m,2m,3m,4m},new[]{-1m,-1m,-1m,-1m,1m})==0,"cross asset lag does not train on current unlabeled state");
         {
