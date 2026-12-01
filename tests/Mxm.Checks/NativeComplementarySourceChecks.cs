@@ -21,6 +21,26 @@ internal static class NativeComplementarySourceChecks
         var repeated=NativeComplementarySources.Estimate(rows,target,at,4)!;
         check(Math.Abs(repeated.Mean-richer.Mean)<.00000001m,
             "duplicating a complementary source does not multiply its prediction or evidence");
+        NativeSourceDayLoss[] localDays=Array.Empty<NativeSourceDayLoss>(),peerDays=Array.Empty<NativeSourceDayLoss>();
+        var localFit=NativeComplementarySources.Estimate(rows,target,at,0,captureValidation:x=>localDays=x)!;
+        var peerFit=NativeComplementarySources.Estimate(rows,target,at,4,captureValidation:x=>peerDays=x)!;
+        check(localDays.Length==2&&localDays.Select(d=>d.Day).SequenceEqual(peerDays.Select(d=>d.Day))&&
+            Math.Abs(localDays.Average(d=>d.SquaredError)-localFit.ValidationLoss)<.00000001m,
+            "adaptive validation captures exactly the matured common day-balanced loss");
+        var localCandidate=new NativeSourceCandidate(0,localFit,localDays.Select(d=>d with {SquaredError=4m}).ToArray());
+        var stable=new NativeSourceCandidate(4,peerFit,peerDays.Select(d=>d with {SquaredError=2m}).ToArray());
+        var unstable=stable with {Validation=new[]{peerDays[0] with {SquaredError=0m},peerDays[1] with {SquaredError=5m}}};
+        check(NativeComplementarySources.SelectAdaptive(new[]{localCandidate,stable}).Mask==4,
+            "paired consistent earlier improvement admits an adaptive peer model");
+        check(NativeComplementarySources.SelectAdaptive(new[]{localCandidate,unstable}).Mask==0,
+            "single-day improvement cannot conceal adverse paired day under the one-SE heuristic");
+        check(NativeComplementarySources.SelectAdaptive(new[]{localCandidate,stable with {Mask=7},stable}).Mask==4,
+            "equal adaptive gains prefer fewer feature blocks regardless of enumeration order");
+        bool unpaired=false;
+        try{NativeComplementarySources.SelectAdaptive(new[]{localCandidate,stable with
+            {Validation=stable.Validation.Reverse().ToArray()}});}
+        catch(ArgumentException){unpaired=true;}
+        check(unpaired,"adaptive source selection refuses nonaligned validation days");
         var future=rows[0] with {At=at-1,AvailableAt=at,Outcome=10000m};
         var unchanged=NativeComplementarySources.Estimate(rows.Append(future),target,at,7)!;
         check(System.Text.Json.JsonSerializer.Serialize(unchanged)==System.Text.Json.JsonSerializer.Serialize(richer),
