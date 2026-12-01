@@ -26,6 +26,8 @@ public sealed record NativeJointOpportunityEntry(
     public decimal? AdmissionProjectedRewardEur { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? AdmissionReservedRiskEur { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeFundedFillForecast? FundedFillForecast { get; init; }
 }
 
 public sealed record NativeJointOpportunityMark(
