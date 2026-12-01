@@ -1,0 +1,18 @@
+{
+  "ReceiptSha256": "f6a3fe13e984f97a0302a1d56f9bf84181052ba9a453b5281a36fbff537bdcf4",
+  "ExecutableSha256": "e352fd1a7e237dea18242c2fb38172ffb25572fbd78f6f0b1407157a76b4e693",
+  "FrozenMain": "34f59c2441546768b8911c8fed4e5c4ee8ded3b1",
+  "ArtifactRuns": {
+    "15432102435": 46531156613,
+    "15431653689": 46531156613,
+    "15433390281": 46531156613,
+    "15430872051": 46527384755,
+    "15431520149": 46527384755,
+    "15429643791": 46527384755,
+    "15488209958": 46651087491
+  },
+  "Scope": "PUBLIC_EXPOSED_DEVELOPMENT_ONLY",
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
