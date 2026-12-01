@@ -15,6 +15,9 @@ public sealed record NativeSourceSeries(string Symbol,string? AssetClass,NativeC
 // Feature blocks: local H1 return; multiscale structure; activity/range;
 // same-class and equal-class-weight cross-asset information. Every ablation
 // uses the identical complete, aligned rows, including adverse outcomes.
+internal sealed record NativeSourceDayLoss(long Day,decimal SquaredError);
+internal sealed record NativeSourceCandidate(int Mask,NativeSourceForecast Forecast,NativeSourceDayLoss[] Validation);
+
 internal static class NativeComplementarySources
 {
     const long Day=86_400_000L;
@@ -69,7 +72,7 @@ internal static class NativeComplementarySources
         return new(mean,columns.ToArray(),redundant.ToArray());
     }
     internal static NativeSourceForecast? Estimate(IEnumerable<NativeSourceObservation> history,decimal[] target,
-        long at,int mask,int horizon=1,decimal priceRange=1m)
+        long at,int mask,int horizon=1,decimal priceRange=1m,Action<NativeSourceDayLoss[]>? captureValidation=null)
     {
         if(mask is <0 or >7||horizon is <1 or >2||target.Length!=7||priceRange<=0m)
             throw new ArgumentException("COMPLEMENTARY_SOURCE_OPTIONS");
@@ -89,6 +92,12 @@ internal static class NativeComplementarySources
         var errors=validation.Select(r=>(double)r.Outcome-older.Predict(r.Features)).ToArray();
         double correction=errors.Select((v,i)=>v*w[i]).Sum();
         double loss=errors.Select((v,i)=>v*v*w[i]).Sum()/horizon;
+        // Only older fit predictions against already available calibration
+        // labels. This optional diagnostic leaves the original fit unchanged.
+        if(captureValidation is not null)
+            captureValidation(validation.Select((r,i)=>(Day:r.AvailableAt/Day,Error:errors[i]))
+                .GroupBy(r=>r.Day).OrderBy(g=>g.Key)
+                .Select(g=>new NativeSourceDayLoss(g.Key,(decimal)(g.Average(r=>r.Error*r.Error)/horizon))).ToArray());
         var days=validation.Select((r,i)=>(Day:r.AvailableAt/Day,Error:errors[i],Weight:w[i])).GroupBy(r=>r.Day)
             .Select(g=>g.Sum(r=>r.Error*r.Weight)/g.Sum(r=>r.Weight)).ToArray();
         double sampleVariance=errors.Select((v,i)=>(v-correction)*(v-correction)*w[i]).Sum();
@@ -101,6 +110,39 @@ internal static class NativeComplementarySources
             Weighted(r=>r.Favorable),Weighted(r=>r.Adverse),(decimal)loss,rows.Length,
             train.Select(r=>r.AvailableAt/Day).Distinct().Count(),days.Length,current.Columns.Length,current.Redundant,
             rows.Max(r=>r.AvailableAt),horizon,priceRange);
+    }
+    // Experimental source selector on identical already matured labels.
+    // The local model is the control. Require paired improvement exceeding
+    // one day-cluster standard error; this is a development heuristic, not
+    // a significance test, economic admission gate or independent evidence.
+    internal static NativeSourceCandidate SelectAdaptive(IReadOnlyList<NativeSourceCandidate> candidates)
+    {
+        if(candidates.Count==0||candidates.Select(c=>c.Mask).Distinct().Count()!=candidates.Count||
+            candidates.Any(c=>c.Mask is <0 or >7)||!candidates.Any(c=>c.Mask==0))
+            throw new ArgumentException("ADAPTIVE_SOURCE_CANDIDATES");
+        var baseline=candidates.Single(c=>c.Mask==0);
+        var reference=baseline.Forecast;
+        var days=baseline.Validation.Select(d=>d.Day).ToArray();
+        if(days.Length<2||days.Distinct().Count()!=days.Length||days.Length!=reference.ValidationDays||
+            candidates.Any(c=>!c.Validation.Select(d=>d.Day).SequenceEqual(days)||
+                c.Validation.Any(d=>d.SquaredError<0m)||c.Forecast.Samples!=reference.Samples||
+                c.Forecast.TrainingDays!=reference.TrainingDays||c.Forecast.ValidationDays!=reference.ValidationDays||
+                c.Forecast.HorizonBars!=reference.HorizonBars||c.Forecast.LatestAvailableAt!=reference.LatestAvailableAt||
+                c.Forecast.PriceRange!=reference.PriceRange))
+            throw new ArgumentException("ADAPTIVE_SOURCE_UNPAIRED_VALIDATION");
+        var best=baseline;decimal bestGain=0m;
+        int Complexity(int mask)=>(mask&1)+((mask>>1)&1)+((mask>>2)&1);
+        foreach(var candidate in candidates.Where(c=>c.Mask!=0)
+            .OrderBy(c=>Complexity(c.Mask)).ThenBy(c=>c.Forecast.Rank).ThenBy(c=>c.Mask))
+        {
+            var gains=baseline.Validation.Zip(candidate.Validation,(a,b)=>a.SquaredError-b.SquaredError).ToArray();
+            decimal mean=gains.Average();
+            if(mean<=bestGain)continue;
+            double se=Math.Sqrt(gains.Sum(v=>Math.Pow((double)(v-mean),2))/(gains.Length*(gains.Length-1d)));
+            if((double)mean<=se)continue;
+            best=candidate;bestGain=mean;
+        }
+        return best;
     }
     static decimal Range(NativeClosedMarketBar bar,decimal previous)=>Math.Max(bar.High-bar.Low,
         Math.Max(Math.Abs(bar.High-previous),Math.Abs(bar.Low-previous)));
