@@ -699,7 +699,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         plannedFill!.InitialRiskEur,
                         request.Side*fillUnits*px,fillUnits*q.MarginPerUnit,true)
                         { AdmissionProjectedRewardEur=p.Integrated!.InitialRewardEur,
-                          AdmissionReservedRiskEur=p.Integrated!.InitialRiskEur } : p.EconomicEntry};
+                          AdmissionReservedRiskEur=p.Integrated!.InitialRiskEur,
+                          FundedFillForecast=plannedFill!.FundedFillForecast } : p.EconomicEntry};
                 fundingReserves?.Open(request.PositionId,request.Symbol,request.Side,fillUnits,t);
                 if(resized)Count("EUR_FILL_VOLUME_REDUCED_TO_ADMISSION_BUDGET");
                 openFills++;

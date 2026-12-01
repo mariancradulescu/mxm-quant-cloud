@@ -379,6 +379,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(NativeEconomicMechanisms.ActivityPayoff(observed,frame.At,plan.Side,units,activityCost+debit,eurDevelopmentProfile.EconomicGeometryTimeframe)
                 is not {GrossLowerEur:>0m,NetLowerEur:>0m}){Count("V33_ACTIVITY_FILL_NO_MONETARY_EDGE");return null;}
         }
+        NativeFundedFillForecast? fundedFill=null;
         if(policy is EurGeneralSelect or EurGeneralPooled)
         {
             decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,
@@ -397,8 +398,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 guard.ProjectedPostFillLiquidationEquityEur,current.ObservedPeakEur,
                 Math.Max(0m,guard.AggregateReservedRiskEur-risk),risk,guard.TotalReservedMarginEur,payoff.ExpectedShortfallEur))
             {Count("EUR_FILL_PATH_TAIL_CAPACITY");return null;}
+            if(eurDevelopmentProfile?.UseFundedAdmissionCalibration==true&&policy==EurGeneralSelect&&!researchFork)
+                fundedFill=new(frame.At,plan.Units,units,risk,cost,debit,payoff);
         }
-        return prior with {InitialRiskEur=risk,InitialRewardEur=reward};
+        return prior with {InitialRiskEur=risk,InitialRewardEur=reward,FundedFillForecast=fundedFill};
     }
 
     Ucp1Plan Cpe1AccrueOrMarkFunding(Ucp1Plan plan,LedgerPosition held,

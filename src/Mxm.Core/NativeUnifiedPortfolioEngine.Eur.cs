@@ -37,6 +37,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     public decimal? RelativeNetLowerR { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeAsymmetricPathForecast? AsymmetricPath { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeFundedFeedbackEvidence? FundedFeedback { get; init; }
 }
 public sealed record NativeEurBarState(NativeBarTimeframe Timeframe,int Direction,bool AboveRecentRange);
 public sealed record NativeEurDecisionContext(string Symbol,string? AssetClass, int UtcMinute,
@@ -136,6 +138,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     internal object? HierarchicalOpportunityReceipt()=>hierarchicalOpportunityModel?.Receipt();
     sealed record EurRealizedForecastError(string Symbol,string Family,int Side,long AvailableAt,decimal GrossR,decimal NetR);
     readonly Dictionary<(string Symbol,string Family,int Side),List<EurRealizedForecastError>> eurRealizedErrors=new();
+    readonly List<NativeFundedAdmissionCalibration.Error> fundedAdmissionErrors=new();
 
     void RememberEurForecastError(EurRealizedForecastError error)
     {
@@ -174,6 +177,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(evidence is not {ClosedGrossEur:decimal gross,ClosedNetEur:decimal net,ReservedRiskEur:>0m})return;
         if(IsEurRank&&eurCalibration is not null)
         {
+            if(eurDevelopmentProfile is {UseFundedAdmissionCalibration:true}&&policy==EurGeneralSelect&&!researchFork&&
+                trip.EconomicEntry is {AdmissionReservedRiskEur:decimal admissionRisk} fundedEntry)
+            {
+                var receipt=eurOpportunities.FindLast(o=>o.At==fundedEntry.DecisionAt&&o.Symbol==trip.Symbol&&
+                    o.Family==trip.Family&&o.Side==trip.Side&&o.Decision==(trip.Side>0?"LONG_PENDING":"SHORT_PENDING"));
+                var error=receipt is null?null:NativeFundedAdmissionCalibration.Observe(receipt,trip.Symbol,trip.Family,trip.Side,
+                    fundedEntry.DecisionAt,trip.OpenAt,trip.CloseAt,reconciled.AvailableAt,trip.Units,admissionRisk,gross,net);
+                if(error is not null&&fundedEntry.FillAt==trip.OpenAt&&fundedEntry.EpisodeId==trip.PositionId)
+                {fundedAdmissionErrors.Add(error);Count("EUR_FUNDED_FEEDBACK_RECONCILED");}
+                else Count("EUR_FUNDED_FEEDBACK_UNMATCHED_OR_RESIZED");
+            }
             if(eurDevelopmentProfile is {UseRealizedForecastFeedback:true} && trip.EconomicEntry is { } entry &&
                 eurOpportunities.FindLast(o=>o.At==entry.DecisionAt && o.Symbol==trip.Symbol && o.Family==trip.Family &&
                     o.Side==trip.Side && o.ReservedRiskEur is >0m && o.Payoff is not null &&
@@ -440,7 +454,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var empirical=EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
             return NativeCenteredLifecycle.Corroborate(empirical,direct);
         }
-        return EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
+        var raw=EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
+        if(raw is null||eurDevelopmentProfile?.UseFundedAdmissionCalibration!=true||policy!=EurGeneralSelect||researchFork)return raw;
+        var adjusted=NativeFundedAdmissionCalibration.Adjust(raw,fundedAdmissionErrors,market.Symbol,family,side,at,risk,cost);
+        diagnostic?.Invoke("FUNDED_FEEDBACK_"+adjusted.FundedFeedback!.Scope);
+        return adjusted;
     }
 
     internal NativeEurPayoff? EurPayoff(string family,int side,decimal candidateRiskEur,decimal currentCostFloorEur,

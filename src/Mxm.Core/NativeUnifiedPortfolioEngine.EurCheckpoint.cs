@@ -61,7 +61,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
         [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? CompactCurve=null,
         [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        NativeEurCalibrationOutcome[]? ArchivedTransitionOutcomes=null);
+        NativeEurCalibrationOutcome[]? ArchivedTransitionOutcomes=null,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        NativeFundedAdmissionCalibration.Error[]? FundedAdmissionErrors=null);
 
     internal string HistoricalEurCheckpoint()=>JsonSerializer.Serialize(CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
 
@@ -91,7 +93,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
             cpe1ScoredEpisodes.ToArray(),UsePairedDistribution?pairedEurPayoff.Select(x=>
                 new EurPairedCalibrationState(x.Key.Family,x.Key.Side,x.Value.Residuals)).ToArray():null,
             researchPlanOrder?.Checkpoint(),eurRealizedErrors.Count==0?null:eurRealizedErrors.Values.SelectMany(x=>x).ToArray(),
-            compactFacts,compactCurve,archivedTransitionOutcomes);
+            compactFacts,compactCurve,archivedTransitionOutcomes,
+            fundedAdmissionErrors.Count==0?null:fundedAdmissionErrors.ToArray());
     }
 
     internal static NativeUnifiedPortfolioEngine RestoreHistoricalEurCheckpoint(string checkpoint,long? initialCalibrationBefore=null)
@@ -114,7 +117,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(fitted.ObservationThrough>=initialCalibrationBefore!.Value||
                 core.Events.Length!=0||core.Trips.Length!=0||core.Curve.Length!=0||core.Plans.Count!=0||
                 s.Opportunities.Length!=0||s.DecisionActivity.Length!=0||s.MarginMaxima.Length!=0||
-                s.MarginExceedances.Length!=0||s.RealizedForecastErrors is {Length:>0})
+                s.MarginExceedances.Length!=0||s.RealizedForecastErrors is {Length:>0}||s.FundedAdmissionErrors is {Length:>0})
                 throw new ArgumentException("EUR_HISTORICAL_INITIAL_CALIBRATION_BOUNDARY");
             var original=fitted.Outcomes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
             if(s.History.Length!=original.Count||s.History.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=original.Count||
@@ -139,6 +142,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(book.eurDevelopmentProfile?.UseRealizedForecastFeedback!=true||realized.Any(e=>e.AvailableAt>s.LastAt))
                 throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_FORECAST_ERRORS");
             foreach(var error in realized)book.RememberEurForecastError(error);
+        }
+        if(s.FundedAdmissionErrors is { } funded)
+        {
+            if(book.eurDevelopmentProfile?.UseFundedAdmissionCalibration!=true||
+                funded.Any(e=>e.AvailableAt>s.LastAt||e.Side is not (-1 or 1)||e.PositiveError is < -1m or >1m))
+                throw new ArgumentException("EUR_FUNDED_ADMISSION_FEEDBACK_CHECKPOINT");
+            book.fundedAdmissionErrors.AddRange(funded);
         }
         if(s.ArchivedTransitionOutcomes is { } archive)book.InstallArchivedTransitionOutcomes(archive);
         if(book.eurDevelopmentProfile?.UseArchivedTransitionOutcomes==true&&book.PolicyName==EurGeneralProbe&&s.ArchivedTransitionOutcomes is null)

@@ -1,0 +1,42 @@
+{
+  "Study": "MONETARY_FUNDED_ADMISSION_CALIBRATION_1",
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "RegistrySha256": "41528a208fa402ce05a3277de4ccc485ed0ffb786ec456e591022ab2692111dc",
+  "ControlRun": 46669596943,
+  "ControlId": "RESOURCE_FRONTIER_DISTRIBUTION",
+  "Models": [
+    "FUNDED_ADMISSION_CALIBRATION"
+  ],
+  "ControlArtifacts": [
+    {
+      "Id": 15502490842,
+      "Sha256": "1cd310c2c29bc2ae98ce3a4411a00399614d1748441f22ceac67552d00cbb280"
+    },
+    {
+      "Id": 15500903534,
+      "Sha256": "7eb27cb6c4b73228da47669c37c034d4b607266605cbe669086d455ffb15ec3b"
+    },
+    {
+      "Id": 15501922155,
+      "Sha256": "360a3acb7431c202666f2d0dff17906b050454ce1dbd4e4ffc6e0be6d19d7280"
+    }
+  ],
+  "Feedback": "SIGNED_DAY_BALANCED_UNADJUSTED_ADMISSION_RESIDUAL_SAME_VOLUME_ONLY",
+  "LocalSupportDays": 3,
+  "ZeroResidualPriorDayMass": 3,
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "CapitalEur": 300,
+  "ActiveEvaluations": 3,
+  "CashControls": 3,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "EconomicPromotion": false
+}

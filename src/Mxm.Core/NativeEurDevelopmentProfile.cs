@@ -64,6 +64,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseResourceFrontierAllocation { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseFundedAdmissionCalibration { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseForecastBandCalibration { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CaptureClosedBarActivity { get; init; }
@@ -235,6 +237,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if(UseFundedAdmissionCalibration&&(!UseResourceFrontierAllocation||UseRealizedForecastFeedback))
+            throw new ArgumentException("FUNDED_ADMISSION_CALIBRATION_REQUIRES_RESOURCE_DISTRIBUTION");
         if(UseResourceFrontierAllocation&&(!CompeteEconomicFamilies||LifecycleEstimator!="DISTRIBUTION_CONTEXT"||
             !CaptureOpportunityPathEvidence||!ReserveMarginForStopRisk||!UseWitnessedPortfolioDrawdownGuard))
             throw new ArgumentException("RESOURCE_FRONTIER_REQUIRES_FUNDED_PATH_DISTRIBUTION");
