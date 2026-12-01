@@ -1,0 +1,45 @@
+name: OWNER permanent original trajectory evidence
+on:
+  push:
+    branches: ['evidence/trajectory-results-20261201']
+    paths: ['.github/workflows/owner-permanent-trajectory-evidence.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    if: github.actor == 'mariancradulescu' && github.ref == 'refs/heads/evidence/trajectory-results-20261201'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: evidence/trajectory-results-20261201
+      - name: Download exact public evidence and validate immutable identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/trajectory-results-20261201/original
+          cd evidence/trajectory-results-20261201/original
+          while read -r run id name sha; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id" --jq '.workflow_run.id' | grep -Fx "$run"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$name.zip.tmp"
+            echo "$sha  $name.zip.tmp" | sha256sum --check
+            if [ -f "$name.zip" ]; then cmp "$name.zip" "$name.zip.tmp"; rm "$name.zip.tmp"; else mv "$name.zip.tmp" "$name.zip"; fi
+          done <<'PINS'
+          46661823890 15495061979 conditional-trajectory-public 9f29b382faa23b0fcd6237ab7677d84911bcd02c4d5181662407ffab1ccc0cb3
+          46666490126 15499436004 trajectory-geometry-S0-public 4b32de1fc329bfbb9cb1112f1b9d4b0e1dec8a7aa286424ea8386b9a2e44431a
+          46666490126 15497677319 trajectory-geometry-S1-public cdeb1c3344367de6c5df211fb9ac4df7045ccc340c044e73dda567709335e0ba
+          46666490126 15499366157 trajectory-geometry-S2-public 25810d96af60fcd0a930e78855e2d58f1fbe3b3a67a7e26f5f0669309b9009d9
+          46669596943 15502490842 resource-frontier-S0-public 1cd310c2c29bc2ae98ce3a4411a00399614d1748441f22ceac67552d00cbb280
+          46669596943 15500903534 resource-frontier-S1-public 7eb27cb6c4b73228da47669c37c034d4b607266605cbe669086d455ffb15ec3b
+          46669596943 15501922155 resource-frontier-S2-public 360a3acb7431c202666f2d0dff17906b050454ce1dbd4e4ffc6e0be6d19d7280
+          PINS
+          sha256sum *.zip > SHA256SUMS
+      - name: Preserve original ZIP bytes in Git
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add evidence/trajectory-results-20261201/original
+          if ! git diff --cached --quiet; then git commit -m 'Preserve seven exact original SHA-256 verified research archives'; git push origin HEAD:refs/heads/evidence/trajectory-results-20261201; fi
