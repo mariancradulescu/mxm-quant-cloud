@@ -500,6 +500,10 @@ internal static partial class IntegratedEconomicReplay
             JsonSerializer.SerializeToUtf8Bytes(books.Select(c=>new {c.Id,Rows=c.Book.EurOpportunityReceipts
                 .Where(x=>x.ResourceAllocation is not null).Select(x=>new {x.At,x.Symbol,x.Family,x.Side,x.Units,
                     x.KnownRoundTripCostEur,x.NextManagementFundingCeilingEur,x.ReservedRiskEur,x.Payoff,x.ResourceAllocation})}).ToArray(),Json));
+        if(fundedFeedbackStudy)File.WriteAllBytes(Path.Combine(directory,"funded-fill-forecast-evidence.json"),
+            JsonSerializer.SerializeToUtf8Bytes(books.Select(c=>new {c.Id,Rows=c.Book.CompleteModelTrips
+                .Where(x=>x.EconomicEntry?.FundedFillForecast is not null).Select(x=>new {x.PositionId,x.Symbol,x.Family,x.Side,
+                    x.OpenAt,x.CloseAt,x.Units,Entry=x.EconomicEntry})}).ToArray(),Json));
         var result=new {p.Study,p.Exposure,Stress=stress,SourceSha256=sourceHash,ProtocolSha256=planHash,
             input.EvidenceManifestSha256,Selection=selection,Fits=fits,
             CommonBooks=books.Select(c=>new {c.Id,Result=HistoricalBook(c.Book,new[]{p.SelectionFrom,p.EvaluationFrom,p.End}),
