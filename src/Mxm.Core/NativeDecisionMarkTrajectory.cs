@@ -84,8 +84,23 @@ internal static class NativeDecisionMarkTrajectory
     internal static PathValue? Value(Forecast f,LedgerQuote q,long at,decimal units,decimal stop,decimal target,
         decimal entrySlip,decimal exitSlip,decimal? fundingCeiling)
     {
+        if(f.Distribution.LatestAvailableAt>=at)return null;
+        return Evaluate(f,q,at,units,stop,target,entrySlip,exitSlip,fundingCeiling);
+    }
+    // A matured outcome uses the same fixed current cost/FX basis for scoring,
+    // but is never passed through the prospective estimator as known at origin.
+    internal static PathValue? ObservedValue(State origin,int side,int horizon,NativeTrajectoryPath path,long asOf,
+        LedgerQuote quote,decimal units,decimal stop,decimal target,decimal entrySlip,decimal exitSlip,decimal? fundingCeiling)
+    {
+        if(horizon is not (3 or 12)||path.Highs.Length!=horizon||asOf<=origin.At+horizon*Step)return null;
+        var d=new NativeTrajectoryDistribution(new[]{path},new[]{1m},1,1,origin.At+horizon*Step);
+        return Evaluate(new(origin,side,horizon,d),quote,origin.At,units,stop,target,entrySlip,exitSlip,fundingCeiling);
+    }
+    static PathValue? Evaluate(Forecast f,LedgerQuote q,long at,decimal units,decimal stop,decimal target,
+        decimal entrySlip,decimal exitSlip,decimal? fundingCeiling)
+    {
         if(f.Origin.At!=at||q.At!=at||f.Origin.Bid!=q.Bid||f.Origin.Ask!=q.Ask||
-            f.Distribution.LatestAvailableAt>=at||units<=0m||entrySlip<0m||exitSlip<0m||
+            units<=0m||entrySlip<0m||exitSlip<0m||
             fundingCeiling is not >=0m||q.EurCredit<=0m||q.EurDebit<q.EurCredit)return null;
         int side=f.Side;decimal now=side>0?q.Bid:q.Ask;
         if(side is not (-1 or 1)||side*(target-now)<=0m||side*(now-stop)<=0m||stop<=0m||target<=0m)return null;
