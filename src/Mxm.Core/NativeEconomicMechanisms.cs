@@ -489,6 +489,13 @@ public static class NativeEconomicMechanisms
             }
             else destination??=anchor+side*targetRanges*geometryAtr;
         }
+        if(NativeTrajectoryGeometry.IsMode(signalSource))
+        {
+            if(h is null||frame?.At!=at||NativeTrajectoryGeometry.Target(frame.ContextualH1Sources,m.Symbol,
+                h.Bars[^1].CloseAt,at,side,signalSource!) is not decimal pathDestination)
+                return Array.Empty<NativeIntegratedCandidate>();
+            destination=pathDestination;
+        }
         decimal target=Tick(destination??entry+side*targetRanges*geometryAtr,tick,side>0);
         return stop>0m&&target>0m&&side*(exit-stop)>0m&&side*(target-entry)>0m&&
             NativeIntegratedLifecycle.ProtectionCompatible(side,stop,target,m)
