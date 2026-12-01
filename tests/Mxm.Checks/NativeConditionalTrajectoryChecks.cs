@@ -57,5 +57,18 @@ internal static class NativeConditionalTrajectoryChecks
         check(unchanged is not null&&natural is not null&&unchanged.Weights.SequenceEqual(natural.Weights)&&
             unchanged.Mean(p=>p.Up)==natural.Mean(p=>p.Up),
             "precomputed history index cannot expose future path labels or features");
+        var context=NativeTrajectoryGeometry.ClosedSeries(new[]{local},clock);
+        var empirical=NativeTrajectoryGeometry.Target(context,"LOCAL",bars[^2].CloseAt,clock,1,NativeTrajectoryGeometry.Empirical);
+        var conditional=NativeTrajectoryGeometry.Target(context,"LOCAL",bars[^2].CloseAt,clock,1,NativeTrajectoryGeometry.Conditional);
+        var available=NativeTrajectoryGeometry.Target(context,"LOCAL",bars[^2].CloseAt,clock,1,NativeTrajectoryGeometry.Available);
+        check(empirical>bars[^2].Close&&conditional>bars[^2].Close&&available>bars[^2].Close,
+            "all registered trajectory geometry modes retain genuine local support without peers");
+        check(NativeTrajectoryGeometry.Target(context,"LOCAL",bars[^2].CloseAt,clock+60_000L,1,NativeTrajectoryGeometry.Conditional)==conditional,
+            "a later intrahour decision does not move the already fixed H1 forecast destination");
+        check(NativeTrajectoryGeometry.Target(new[]{local},"LOCAL",bars[^2].CloseAt,clock,1,NativeTrajectoryGeometry.Conditional) is null,
+            "trajectory geometry rejects context containing future bars before consulting cached forecasts");
+        check(NativeTrajectoryGeometry.Target(context,"LOCAL",bars[^2].CloseAt,clock,-1,NativeTrajectoryGeometry.Conditional)<bars[^2].Close,
+            "short destination uses down excursion rather than the long target");
+
     }
 }

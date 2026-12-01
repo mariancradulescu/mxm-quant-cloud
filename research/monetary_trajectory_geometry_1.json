@@ -1,0 +1,53 @@
+{
+  "Study": "MONETARY_TRAJECTORY_GEOMETRY_1",
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "InformationStudy": "OWNER_CONDITIONAL_TRAJECTORY_1",
+  "InformationRun": 46661823890,
+  "Families": [
+    "RANGE_ORTHOGONAL_AMPLITUDE_61",
+    "V33_ORTHOGONAL_AMPLITUDE_61"
+  ],
+  "Modes": [
+    "TRAJECTORY_EMPIRICAL_GEOMETRY",
+    "TRAJECTORY_CONDITIONAL_GEOMETRY",
+    "TRAJECTORY_AVAILABLE_GEOMETRY"
+  ],
+  "Destination": "MEDIAN_SIDE_FAVORABLE_PATH_H1_FIXED_AT_CLOSED_STATE",
+  "AvailabilityHierarchy": [
+    7,
+    3,
+    4,
+    0
+  ],
+  "Question": "Isolates conditional destination geometry and optional context availability while retaining original family triggers, stops, management, and common funded protections.",
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "CapitalEur": 300,
+  "ActiveEvaluations": 18,
+  "CashControls": 3,
+  "ParentRun": 46527384755,
+  "ParentArtifacts": [
+    {
+      "Id": 15430872051,
+      "Sha256": "d3de38a11b203d3a17c7b0960ab3d7315a8755101895c65dbdbee84d2e1ed3fb"
+    },
+    {
+      "Id": 15431520149,
+      "Sha256": "0b3bfffb6908d3f42f368cb941cc9e334d4cc5f0dbf6a8202cca5e34bce5c074"
+    },
+    {
+      "Id": 15429643791,
+      "Sha256": "b763be110d64b94e25e277274fbec0f8e53da9128334d0b6a4f2e150783b3b93"
+    }
+  ],
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "EconomicPromotion": false
+}
