@@ -60,6 +60,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     // any positive computational width without altering the OWNER risk gates.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int JointMonetarySearchWidth { get; init; }
+    // Selection-only experiment: same funded geometry and observer outcomes.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseResourceFrontierAllocation { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseForecastBandCalibration { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -232,6 +235,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if(UseResourceFrontierAllocation&&(!CompeteEconomicFamilies||LifecycleEstimator!="DISTRIBUTION_CONTEXT"||
+            !CaptureOpportunityPathEvidence||!ReserveMarginForStopRisk||!UseWitnessedPortfolioDrawdownGuard))
+            throw new ArgumentException("RESOURCE_FRONTIER_REQUIRES_FUNDED_PATH_DISTRIBUTION");
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
             !((PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
               (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
