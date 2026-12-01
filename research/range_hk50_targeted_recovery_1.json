@@ -1,0 +1,13 @@
+{
+  "Study": "OWNER_RANGE_HK50_TARGETED_RECOVERY_1",
+  "ParentArtifact": 15535044076,
+  "ParentRun": 46736302583,
+  "ParentSha256": "aaafba04ed3af1aed2aa30d074d0da2ae911ff90fc2dc7490530113d9102625d",
+  "PreviousRecovered": 337,
+  "PreviousUnknown": 258,
+  "RangeGroups": 81,
+  "FundingSymbol": "HK50",
+  "Orders": 0,
+  "OriginalPoliciesReplayed": 0,
+  "CloudActivated": false
+}
