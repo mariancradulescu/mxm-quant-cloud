@@ -1,0 +1,111 @@
+{
+  "Study": "OWNER_FROZEN_ECONOMIC_COMPLEMENTARITY_1",
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "ParentMain": "6723276474a6a24cd8eb4c5512cadb8e9894cc52",
+  "OwnerSpecBlob": "03fee95eb7cf43ebd8232c27c54773b586ea9041",
+  "Executable": "research/owner_economic_complementarity.py",
+  "ExecutableBlob": "41388ca4172549c2626044b23eb4796bbb68c2de",
+  "ExecutableSha256": "e352fd1a7e237dea18242c2fb38172ffb25572fbd78f6f0b1407157a76b4e693",
+  "FullLocallyGeneratedReceiptSha256": "f6a3fe13e984f97a0302a1d56f9bf84181052ba9a453b5281a36fbff537bdcf4",
+  "FullReceiptStoredInGit": false,
+  "Reproduce": "python research/owner_economic_complementarity.py DIRECTORY_CONTAINING_SEVEN_PINNED_ZIPS OUTPUT.json",
+  "LocalUnitTests": {
+    "Passed": 4,
+    "Failed": 0,
+    "Command": "python -m unittest -v research.test_economic_complementarity"
+  },
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "AlignedClockAndEvidence": [
+    1786320000000,
+    1792972800000,
+    1794787200000,
+    1795651200000,
+    "9c9ae805d8c900558ee2ec119cb63e5160e41690b8ee705ca56d7c95eb8d2c4b"
+  ],
+  "EconomicArchives": 6,
+  "AdaptiveArchive": 15488209958,
+  "AdaptiveArchiveSha256": "78fd932fd9ea952e8a64b481f8b6b4ef8ad7a3f06e136e7e945c854434ae6d25",
+  "AdaptiveRun": 46651087491,
+  "SeparateFundedBooks": 24,
+  "ClosedEpisodesAcrossSeparateBooks": 9237,
+  "PairContrasts": 84,
+  "DecisionPhasesPerPair": 2,
+  "PeerMinusLocal": [
+    {
+      "Scenario": 0,
+      "ExactFillMatches": 176,
+      "MatchedDeltaNetEur": "-1.0812715638879938774918030765",
+      "UnmatchedDeltaNetEur": "6.5146560426836729550089208132",
+      "TotalClosedDeltaNetEur": "5.4333844787956790775171177367"
+    },
+    {
+      "Scenario": 1,
+      "ExactFillMatches": 139,
+      "MatchedDeltaNetEur": "-0.5513396137851681452254601405",
+      "UnmatchedDeltaNetEur": "6.8715430425074354446553987594",
+      "TotalClosedDeltaNetEur": "6.3202034287222672994299386190"
+    },
+    {
+      "Scenario": 2,
+      "ExactFillMatches": 128,
+      "MatchedDeltaNetEur": "-1.1729768919563781971601944960",
+      "UnmatchedDeltaNetEur": "8.2491761111333553920006602029",
+      "TotalClosedDeltaNetEur": "7.0761992191769771948404657069"
+    }
+  ],
+  "FixedSource": {
+    "Support": 12590,
+    "IdenticalFavorableAdverseLossAcrossMasks": true,
+    "Interpretation": "Source masks change close-movement predictions, not the existing unconditional favorable/adverse calibration means."
+  },
+  "Adaptive": {
+    "FixedForecastParity": true,
+    "Support": 12590,
+    "LocalSelections": 7724,
+    "Symbols": 20,
+    "Later": [
+      {
+        "HorizonH1Bars": 1,
+        "Observations": 2137,
+        "MseDeltaVsLocal": -0.016657,
+        "BrierDeltaVsLocal": 0.000912,
+        "SignedGrossProxyDeltaVsLocal": 0.001292,
+        "MseOmitOneDayRangeRounded": [
+          -0.03344,
+          0.012772
+        ],
+        "MseOmitOneSymbolRangeRounded": [
+          -0.023121,
+          0.013623
+        ],
+        "SignedGrossProxyDeltaVsPeer": -0.012974
+      },
+      {
+        "HorizonH1Bars": 2,
+        "Observations": 1943,
+        "MseDeltaVsLocal": 0.003924,
+        "BrierDeltaVsLocal": -0.007647,
+        "SignedGrossProxyDeltaVsLocal": -0.00397,
+        "MseOmitOneDayRangeRounded": [
+          -0.000158,
+          0.013098
+        ],
+        "MseOmitOneSymbolRangeRounded": [
+          -0.006336,
+          0.008034
+        ],
+        "SignedGrossProxyDeltaVsPeer": -0.015121
+      }
+    ],
+    "SummaryDecimalsRounded": true,
+    "RobustSuperiorityDemonstrated": false,
+    "PortfolioEvaluated": false
+  },
+  "Interpretation": "Matched observational fills, separate books, no causal attribution or synthetic pooling. No protected independent confirmation access, no orders, no Cloud activation, no promotion.",
+  "ReplayRuns": 0,
+  "NewBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "EconomicPromotion": false
+}
