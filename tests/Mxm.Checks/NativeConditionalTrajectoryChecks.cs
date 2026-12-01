@@ -4,6 +4,7 @@ internal static class NativeConditionalTrajectoryChecks
 {
     internal static void Run(Action<bool,string> check)
     {
+        NativeDecisionMarkTrajectoryChecks.Run(check);
         const long day=86_400_000L,hour=3_600_000L,at=10*day;
         var both=new NativeTrajectoryPath(new[]{2m},new[]{-2m},.1m);
         check(both.Touch(1,1m,1m)==NativeTrajectoryTouch.Ambiguous&&both.Touch(-1,1m,1m)==NativeTrajectoryTouch.Ambiguous,
