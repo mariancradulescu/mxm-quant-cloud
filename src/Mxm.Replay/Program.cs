@@ -15,6 +15,9 @@ if(args is ["--owner-conditional-trajectory",var ctPlan,var ctSource,var ctOutpu
 if(args is ["--owner-complementary-information",var ciPlan,var ciSource,var ciOutput])
     return IntegratedEconomicReplay.RunComplementaryInformation(ciPlan,ciSource,ciOutput);
 
+if(args is ["--owner-stage-monetary-learning",var smlInput,var smlOutput])
+    return IntegratedEconomicReplay.RunStageMonetaryLearning(smlInput,smlOutput);
+
 if(args is ["--owner-archived-monetary-calibration",var amcInput,var amcOutput])
     return IntegratedEconomicReplay.RunArchivedMonetaryCalibration(amcInput,amcOutput);
 
