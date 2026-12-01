@@ -17,6 +17,7 @@ PINS = {
     'complementary-S1.zip': (15431520149, '0b3bfffb6908d3f42f368cb941cc9e334d4cc5f0dbf6a8202cca5e34bce5c074', 1),
     'complementary-S2.zip': (15429643791, 'b763be110d64b94e25e277274fbec0f8e53da9128334d0b6a4f2e150783b3b93', 2),
 }
+ADAPTIVE_PIN=(15488209958,'78fd932fd9ea952e8a64b481f8b6b4ef8ad7a3f06e136e7e945c854434ae6d25')
 DAY=86400000
 
 def require(ok, label):
@@ -134,8 +135,47 @@ def information(info):
                 MseOmitOneSymbolRange=[min(mse_symbols),max(mse_symbols)] if mse_symbols else None))
     return dict(CommonSupport=info['CommonSymbolHorizonClocks'],Missing=info['Missing'],Contrasts=rows)
 
+def adaptive(root, original):
+    p=root/'adaptive-source-selection-public.zip'; aid,digest=ADAPTIVE_PIN
+    require(hashlib.sha256(p.read_bytes()).hexdigest()==digest,'ADAPTIVE_ARCHIVE_SHA256')
+    with ZipFile(p) as z:
+        raw=z.read('information.json'); info=parse(raw); summary=parse(z.read('summary.json'))
+    require(hashlib.sha256(raw).hexdigest()==summary['InformationSha256'] and
+            info['SourceSha256']==summary['SourceSha256']==SOURCE and info['ProtocolSha256']==summary['NativeProtocolSha256']==original['ProtocolSha256'] and
+            not summary['EconomicPromotion'] and not summary['IndependentConfirmation'] and not summary['CloudActivated'] and
+            summary['PortfolioEvaluations']==summary['Orders']==summary['SourceBrokerRequests']==0,'ADAPTIVE_IDENTITY')
+    # The selector must not rewrite earlier fixed forecasts or support.
+    require(all(info[k]==original[k] for k in ('Daily','Summaries','MarginalContributions','Missing','CommonSymbolHorizonClocks')),'FIXED_FORECAST_PARITY')
+    a=info['AdaptiveSourceSelection']; require(not a['EconomicPolicyChanged'] and a['CommonSupport']==summary['CommonSupport']==info['CommonSymbolHorizonClocks'],'ADAPTIVE_SUPPORT')
+    metrics=('DeltaMseVsLocal','DeltaMseVsPeer','DeltaBrierVsLocal','DeltaBrierVsPeer','DeltaSignedGrossVsLocal','DeltaSignedGrossVsPeer')
+    grouped=defaultdict(list); seen=set()
+    for r in a['Daily']:
+        key=(r['Phase'],r['Horizon'],r['Day'],r['Symbol'],r['Regime']);require(key not in seen,'DUPLICATE_ADAPTIVE_ROW');seen.add(key)
+        require(r['Count']>0 and sum(m['Count'] for m in r['SelectedMasks'])==r['Count'],'ADAPTIVE_MASK_COUNT')
+        grouped[key[:4]].append(r)
+    fixed={(r['Phase'],r['Horizon'],r['Day'],r['Symbol']):r['Count'] for r in original['Daily'] if r['Mask']==0}
+    require({k:sum(r['Count'] for r in rows) for k,rows in grouped.items()}==fixed,'ADAPTIVE_PAIRED_FIXED_SUPPORT')
+    rows=[]
+    for phase,h in sorted({k[:2] for k in grouped}):
+        sub={k:v for k,v in grouped.items() if k[:2]==(phase,h)}; deltas=[]; masks=defaultdict(int); support=0
+        for k,rs in sub.items():
+            count=sum(r['Count'] for r in rs);support+=count
+            deltas.append(dict(Day=k[2],Symbol=k[3],**{m:sum((r[m]*r['Count'] for r in rs),D(0))/count for m in metrics}))
+            for r in rs:
+                for m in r['SelectedMasks']:masks[m['Mask']]+=m['Count']
+        days=sorted({r['Day'] for r in deltas}); symbols=sorted({r['Symbol'] for r in deltas})
+        sensitivity={}
+        for m in metrics:
+            ds=[group_mean([r for r in deltas if r['Day']!=d],m) for d in days] if len(days)>1 else []
+            ss=[group_mean([r for r in deltas if r['Symbol']!=s],m) for s in symbols] if len(symbols)>1 else []
+            sensitivity[m]=dict(OmitOneDayRange=[min(ds),max(ds)] if ds else None,OmitOneSymbolRange=[min(ss),max(ss)] if ss else None)
+        rows.append(dict(Phase=phase,Horizon=h,Days=len(days),Symbols=len(symbols),Observations=support,SelectedMasks=dict(sorted(masks.items())),
+                         Delta={m:group_mean(deltas,m) for m in metrics},Sensitivity=sensitivity))
+    return dict(ArtifactId=aid,ArchiveSha256=digest,InformationSha256=summary['InformationSha256'],RegistrationSha256=summary['RegistrationSha256'],
+                FixedForecastParity=True,CommonSupport=a['CommonSupport'],Contrasts=rows,Regimes=a['Summaries'],PortfolioEvaluated=False)
+
 def evaluate(root):
-    by_s=defaultdict(dict); archives=[]; identity=None; inf=None
+    by_s=defaultdict(dict); archives=[]; identity=None; inf=None; original_info=None
     for name,(artifact,digest,s) in PINS.items():
         raw=(root/name).read_bytes(); require(hashlib.sha256(raw).hexdigest()==digest,'ARCHIVE_SHA256')
         with ZipFile(root/name) as z:
@@ -151,7 +191,7 @@ def evaluate(root):
                 require(b['Id'] not in by_s[s] and b['Result']['InitialCapitalEur']==300,'COMMON_BOOK_IDENTITY')
                 by_s[s][b['Id']]=b
             if 'information.json' in z.namelist():
-                info=parse(z.read('information.json')); require(info['ProtocolSha256']==d['ProtocolSha256'],'INFORMATION_PROTOCOL'); inf=information(info)
+                info=parse(z.read('information.json')); require(info['ProtocolSha256']==d['ProtocolSha256'],'INFORMATION_PROTOCOL'); inf=information(info); original_info=info
     output=[]
     for s,books in sorted(by_s.items()):
         require(len(books)==8,'EXPECTED_EIGHT_BOOKS')
@@ -170,7 +210,7 @@ def evaluate(root):
             pairs.append(dict(A=a,B=b,**full,Phases=phases))
         output.append(dict(Scenario=s,Books=summaries,Pairs=pairs))
     return dict(Study='OWNER_FROZEN_ECONOMIC_COMPLEMENTARITY_1',SourceSha256=SOURCE,Archives=archives,AlignedClocksAndEvidence=list(identity),
-        Scenarios=output,FixedInformation=inf,ReplayRuns=0,NewBrokerRequests=0,Orders=0,CloudActivated=False,IndependentConfirmation=False,EconomicPromotion=False,
+        Scenarios=output,FixedInformation=inf,AdaptiveInformation=adaptive(root,original_info),ReplayRuns=0,NewBrokerRequests=0,Orders=0,CloudActivated=False,IndependentConfirmation=False,EconomicPromotion=False,
         Interpretation='Descriptive exposed-development contrasts; no pooled portfolio, causal policy, independent test or selection rule.')
 
 def main():
