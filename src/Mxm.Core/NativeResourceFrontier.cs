@@ -1,0 +1,78 @@
+namespace Mxm.Core;
+
+// Selection-only experiment on a single funded ledger. Costs and risk remain
+// in the existing payoff and financeability guards. Resource efficiency
+// diversifies a bounded search frontier; final objective is NET lower value,
+// never a fixed reward/risk, cost coefficient, or holding-time rule.
+internal static class NativeResourceFrontier
+{
+    internal sealed record ResourceChoice<T>(T[] Items,decimal ValueEur,decimal MarginEur,
+        decimal RiskProxyEur,Dictionary<string,decimal> AlternativeWithoutSymbolEur,int ExploredStates);
+    sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk);
+    internal static ResourceChoice<T> Search<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
+        Func<T,decimal> net,Func<T,decimal> margin,Func<T,decimal> risk,
+        Func<T,IReadOnlyList<T>,bool> feasible,int width)
+    {
+        if(width<1)throw new ArgumentOutOfRangeException(nameof(width));
+        var values=candidates.Select(net).ToArray();
+        var margins=candidates.Select(margin).ToArray();
+        var risks=candidates.Select(risk).ToArray();
+        var symbols=candidates.Select(symbol).ToArray();
+        if(margins.Any(x=>x<=0m)||risks.Any(x=>x<=0m))throw new ArgumentException("RESOURCE_FRONTIER_CAPACITY");
+        var empty=new State(Array.Empty<int>(),0m,0m,0m);
+        State best=empty;
+        var beam=new[]{empty};
+        var retained=new List<State>{empty};
+        int explored=0;
+        string Key(State s)=>string.Join(",",s.Indices);
+        bool Better(State a,State b)=>a.Value>b.Value||a.Value==b.Value&&
+            (a.Risk<b.Risk||a.Risk==b.Risk&&a.Margin<b.Margin);
+        while(beam.Length>0)
+        {
+            var next=new List<State>();
+            foreach(var state in beam)
+            {
+                var items=state.Indices.Select(i=>candidates[i]).ToArray();
+                var used=state.Indices.Select(i=>symbols[i]).ToHashSet(StringComparer.Ordinal);
+                for(int i=0;i<candidates.Count;i++)
+                {
+                    if(values[i]<=0m||used.Contains(symbols[i])||!feasible(candidates[i],items))continue;
+                    var child=new State(state.Indices.Append(i).ToArray(),state.Value+values[i],
+                        state.Margin+margins[i],state.Risk+risks[i]);
+                    explored++;next.Add(child);
+                    if(Better(child,best))best=child;
+                }
+            }
+            if(next.Count==0)break;
+            // Do not collapse distinct orderings: feasibility of a next
+            // candidate depends on the actual prefix and its correlated risk.
+            // Keep the same total width as the registered control.
+            var lanes=new[]{
+                next.OrderByDescending(s=>s.Value).ThenBy(s=>s.Risk).ThenBy(s=>s.Margin).ThenBy(Key,StringComparer.Ordinal).ToArray(),
+                next.OrderByDescending(s=>s.Value/s.Margin).ThenByDescending(s=>s.Value).ThenBy(Key,StringComparer.Ordinal).ToArray(),
+                next.OrderByDescending(s=>s.Value/s.Risk).ThenByDescending(s=>s.Value).ThenBy(Key,StringComparer.Ordinal).ToArray()};
+            var chosen=new List<State>();var seen=new HashSet<string>(StringComparer.Ordinal);
+            var cursor=new int[lanes.Length];
+            while(chosen.Count<width)
+            {
+                bool added=false;
+                for(int lane=0;lane<lanes.Length&&chosen.Count<width;lane++)
+                {
+                    while(cursor[lane]<lanes[lane].Length)
+                    {
+                        var s=lanes[lane][cursor[lane]++];
+                        if(!seen.Add(Key(s)))continue;
+                        chosen.Add(s);added=true;break;
+                    }
+                }
+                if(!added)break;
+            }
+            beam=chosen.ToArray();retained.AddRange(beam);
+        }
+        // Feasible alternatives among retained prefixes, NOT a global optimum
+        // or a counterfactual execution. The empty set is always available.
+        var alternatives=best.Indices.Select(i=>symbols[i]).Distinct(StringComparer.Ordinal)
+            .ToDictionary(s=>s,s=>retained.Where(x=>x.Indices.All(i=>symbols[i]!=s)).Max(x=>x.Value),StringComparer.Ordinal);
+        return new(best.Indices.Select(i=>candidates[i]).ToArray(),best.Value,best.Margin,best.Risk,alternatives,explored);
+    }
+}
