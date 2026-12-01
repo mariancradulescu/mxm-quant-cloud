@@ -64,6 +64,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseResourceFrontierAllocation { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseRotatingOpportunityObservationClock { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseFundedAdmissionCalibration { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseForecastBandCalibration { get; init; }
@@ -192,6 +194,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (IncludeRecoveredStructure?"/RANGE_TRANSITION+EQUILIBRIUM_REPAIR":"") +
         (ModelFundingAtPriorClosedSessionQuote?"/CLOSED_SESSION_FUNDING":"") +
         (ObserveFamilyDirectionsOnClosedBars?"/CLOSED_BAR_FAMILY_DIRECTION_OBSERVATION":"") +
+        (UseRotatingOpportunityObservationClock?"/ROTATING_HOURLY_BUDGET_M5_PHASE_V1":"") +
         (CaptureVolatilityContext?"/CLOSED_BAR_RELATIVE_VOLATILITY_V2":"") +
         (CaptureClosedBarActivity?"/CLOSED_BAR_ACTIVITY_V1":"") +
         (CaptureOpportunityPathEvidence?"/OBSERVED_LIFECYCLE_PATH_V1":"") +
@@ -237,6 +240,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if(UseRotatingOpportunityObservationClock&&(!UseResourceFrontierAllocation||!LearnFromOpportunityEpisodes||
+            !ObserveFamilyDirectionsOnClosedBars||!CompeteEconomicFamilies||UseFundedAdmissionCalibration))
+            throw new ArgumentException("ROTATING_OBSERVER_PROFILE_BINDING");
         if(UseFundedAdmissionCalibration&&(!UseResourceFrontierAllocation||UseRealizedForecastFeedback))
             throw new ArgumentException("FUNDED_ADMISSION_CALIBRATION_REQUIRES_RESOURCE_DISTRIBUTION");
         if(UseResourceFrontierAllocation&&(!CompeteEconomicFamilies||LifecycleEstimator!="DISTRIBUTION_CONTEXT"||

@@ -5,6 +5,7 @@ internal static class NativeResourceFrontierChecks
     sealed record Offer(string Symbol,decimal Net,decimal Margin,decimal Risk);
     internal static void Run(Action<bool,string> check)
     {
+        NativeOpportunityObservationClockChecks.Run(check);
         NativeFundedAdmissionCalibrationChecks.Run(check);
         var a=new Offer("A",8m,8m,8m);
         var b=new Offer("B",5m,2m,2m);

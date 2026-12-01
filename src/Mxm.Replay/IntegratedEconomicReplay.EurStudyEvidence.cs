@@ -17,7 +17,7 @@ internal static partial class IntegratedEconomicReplay
         EerEvidence source,EerProtectionTape protection,Dictionary<string,EerStream> markets)
     {
         readonly NativeEurDevelopmentProfile episodeProfile=profile with
-            {CaptureStudyDiagnostics=false,LearnFromOpportunityEpisodes=false,ObserveFamilyDirectionsOnClosedBars=false};
+            {CaptureStudyDiagnostics=false,LearnFromOpportunityEpisodes=false,ObserveFamilyDirectionsOnClosedBars=false,UseRotatingOpportunityObservationClock=false};
         readonly Dictionary<ObserverEpisodeKey,int> active=new();
         readonly List<ObserverEpisode?> episodes=new();
         readonly Stack<int> freeSlots=new();
@@ -182,11 +182,17 @@ internal static partial class IntegratedEconomicReplay
             // with a pre-outcome ordering, and observe at most one episode per
             // symbol at a time. Co-moving markets still share calendar days.
             bool broad=profile.ObserveFamilyDirectionsOnClosedBars;
-            if((!broad||profile.CompeteEconomicFamilies)&&frame.At%3_600_000L!=EurOffset)return;
+            bool rotating=profile.UseRotatingOpportunityObservationClock;
+            if(!rotating&&(!broad||profile.CompeteEconomicFamilies)&&frame.At%3_600_000L!=EurOffset)return;
             using var signalProfile=NativeEconomicProfiler.Measure("observer.discover_and_admit");
             var describe=descriptor??=ResearchEpisode();
             foreach(var market in frame.Markets)
             {
+                if(rotating)
+                {
+                    if(!NativeOpportunityObservationClock.IsScheduled(market.Symbol,frame.At))continue;
+                    Count("ROTATING_OBSERVED_PHASE_"+(frame.At%3_600_000L/300_000L));
+                }
                 var offers=describe.DescribeEurGeneral(market,frame.At,frame);
                 Count("SIGNALS",offers.Length);
                 if(offers.Length==0)continue;
@@ -234,7 +240,7 @@ internal static partial class IntegratedEconomicReplay
 
         public object Report()=>new {Counts=results,RightCensoredEpisodes=active.Count,
             SimultaneousSymbolsMaximum=maxConcurrent,SimultaneousEpisodesMaximum=maxConcurrentEpisodes,
-            Observation=profile.ObserveFamilyDirectionsOnClosedBars
+            Observation=profile.UseRotatingOpportunityObservationClock?"ROTATING_HOURLY_BUDGET_M5_PHASE_V1":profile.ObserveFamilyDirectionsOnClosedBars
                 ?"CLOSED_M5_GRID_ONE_MINIMUM_VOLUME_EPISODE_PER_SYMBOL_FAMILY_DIRECTION"
                 :"ISOLATED_ONE_CONTRACTUAL_MINIMUM_VOLUME_EPISODE",
             CountedAsSharedBookRoundTrips=false,IndependentSamples=false,Labels=Export().Outcomes.Select(l=>new
