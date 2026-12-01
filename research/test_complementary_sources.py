@@ -46,5 +46,9 @@ class ComplementarySources(unittest.TestCase):
             subprocess.run(['dotnet',REPLAY,'--owner-complementary-information',str(pp),str(path),str(out)],check=True,stdout=subprocess.DEVNULL)
             info=json.loads(out.read_bytes());self.assertEqual(info['CommonSymbolHorizonClocks'],0)
             self.assertTrue(info['Missing']);self.assertFalse(info['PortfolioEvaluated'])
+            adaptive=info['AdaptiveSourceSelection']
+            self.assertEqual(adaptive['CommonSupport'],0)
+            self.assertEqual((adaptive['Daily'],adaptive['Summaries']),([],[]))
+            self.assertFalse(adaptive['EconomicPolicyChanged'])
 
 if __name__=='__main__':unittest.main()

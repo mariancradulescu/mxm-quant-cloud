@@ -1,0 +1,34 @@
+{
+  "Study": "OWNER_ADAPTIVE_SOURCE_SELECTION_1",
+  "ParentStudy": "MONETARY_COMPLEMENTARY_SOURCES_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "Masks": [
+    0,
+    1,
+    2,
+    4,
+    3,
+    5,
+    6,
+    7
+  ],
+  "HorizonBars": [
+    1,
+    2
+  ],
+  "Selection": "PAIRED_DAY_LOCAL_CONTROL_ONE_SE",
+  "Regime": "PREDECISION_ACTIVITY_AND_RANGE_RELATIVE_TO_PREVIOUS_SIX_BARS",
+  "FixedControls": [
+    0,
+    4
+  ],
+  "Compare": "IDENTICAL_COMPLETED_LABELS; SELECTION_AND_LATER_REPORTED_SEPARATELY",
+  "IndependentConfirmation": false,
+  "SourceBrokerRequests": 0,
+  "PortfolioEvaluations": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "EconomicPromotion": false
+}
