@@ -36,7 +36,7 @@ def summarize(result):
     for key,rs in sorted(grouped.items()):
         metrics=[k for k in rs[0][1]['EMPIRICAL'] if k!='Count'];days=defaultdict(list)
         for k,g in rs:days[k[5]].append(g)
-        def mean(v,metric,model):return sum(g[model][metric]*g[model]['Count'] for g in v)/sum(g[model]['Count'] for g in v)
+        def mean(v,metric,model):return sum((Decimal(g[model][metric])*g[model]['Count'] for g in v),Decimal(0))/Decimal(sum(g[model]['Count'] for g in v))
         def difference(v,metric):return mean(v,metric,'CONDITIONAL')-mean(v,metric,'EMPIRICAL')
         output.append(dict(zip(keys[:5],key),Observations=sum(g['EMPIRICAL']['Count'] for _,g in rs),Days=len(days),
             Symbols=len({k[6] for k,_ in rs}),Families=sorted({k[7] for k,_ in rs}),
