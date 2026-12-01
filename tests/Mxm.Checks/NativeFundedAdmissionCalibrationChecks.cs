@@ -4,6 +4,7 @@ internal static class NativeFundedAdmissionCalibrationChecks
 {
     internal static void Run(Action<bool,string> check)
     {
+        NativeStageMonetaryLearningChecks.Run(check);
         const long day=86_400_000L,at=10*day;
         var raw=new NativeEurPayoff(50,7,2m,1m,1.5m,.5m,.6m,-2m,4m)
             {ExpectedShortfallEur=-1m,LatestEligibleObservationAt=at-1};
