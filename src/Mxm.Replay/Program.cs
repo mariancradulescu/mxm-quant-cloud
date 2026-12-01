@@ -6,6 +6,9 @@ if(args is ["--owner-valuation-cause-recovery",var vcSource,var vcTape,var vcReg
 if(args is ["--owner-alternative-fx-parity"])
     return IntegratedEconomicReplay.RunAlternativeFxParity();
 
+if(args is ["--owner-decision-mark-trajectory",var dmPlan,var dmSource,var dmTape,var dmOutput,var dmStress])
+    return IntegratedEconomicReplay.RunDecisionMarkTrajectory(dmPlan,dmSource,dmTape,dmOutput,dmStress);
+
 if(args is ["--owner-conditional-trajectory",var ctPlan,var ctSource,var ctOutput])
     return IntegratedEconomicReplay.RunConditionalTrajectory(ctPlan,ctSource,ctOutput);
 
