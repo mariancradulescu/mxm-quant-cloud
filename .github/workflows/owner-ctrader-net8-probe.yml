@@ -1,4 +1,4 @@
-name: OWNER official cTrader Windows installer continuation
+name: OWNER official cTrader documented project command routes
 on:
   pull_request:
     paths:
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025]
+        os: [windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:

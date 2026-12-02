@@ -49,7 +49,16 @@ plain dict left PSMODULEPATH intact. Archive 15663977826 has SHA-256
 d0efbad202fa95b06d2aedf7a342febbd7ed2b757896efc3ba6a3939e6a2768d.
 The continuation removes the key case-insensitively and asserts its absence.
 Linux, macOS and Desktop results are preserved and are not repeated by this
-Windows-only continuation. Installer success remains pending, not assumed.
+Windows-only continuation. Run 46988964766 succeeded: Windows PowerShell selects native Archive 1.0.1.0,
+extracts 34 files and the unmodified official WinGet installer exits 0. Installed
+CLI is **5.9.0.38**. Artifact 15663048236 SHA-256:
+8c5e54e3c00186faf7b19020bc1a1d7825bbeebd5cc3d6dd99c362d87234edf2.
+The -q create/build route then stops at missing CTID, so no net8 compiler result
+is inferred for this distribution. Both documented project-command routes are
+checked next without credentials: named options with and without -q. This is
+normal public build/scaffold usage; no authentication checks are disabled.
+The remaining comparison runs Windows and macOS only; Linux and Desktop evidence
+remain preserved.
 https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-7.6
 
 ## Procedure

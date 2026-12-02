@@ -189,10 +189,19 @@ def main():
         return {p:digest(p) for root in roots if root.exists() for p in root.rglob('*.algo')}
     def build(label,project):
         before=algos()
-        rc=invoke(label+'-build',['build','--project-path='+ (mapped(project) if project.is_relative_to(WORK) else str(project)),'-q'])
+        build_args=['build','--project-path='+ (mapped(project) if project.is_relative_to(WORK) else str(project))]
+        build_label=label+'-build'
+        rc=invoke(build_label,[*build_args,'-q'])
+        # Both routes are documented for these unauthenticated project commands.
+        # Never supply credentials or skip an authentication check. A missing
+        # CTID in both routes is preserved as an authentication dependency.
+        messages='\n'.join((OUT/(build_label+suffix)).read_text(errors='replace') for suffix in ('.txt','.stderr.txt'))
+        if 'Missing --ctid' in messages:
+            build_label+='-documented-batch'
+            rc=invoke(build_label,build_args)
         found={p:h for p,h in algos().items() if before.get(p)!=h}
         (OUT/(label+'-generated.json')).write_text(json.dumps([dict(File=p.name,Sha256=h) for p,h in found.items()],indent=2))
-        payloads=json_objects((OUT/(label+'-build.txt')).read_text(errors='replace'))
+        payloads=json_objects((OUT/(build_label+'.txt')).read_text(errors='replace'))
         status=[x for x in payloads if isinstance(x,dict) and 'success' in x]
         if rc or not found or not status or status[-1]['success'] is not True:return False
         by={h:p for p,h in found.items()}
@@ -206,6 +215,9 @@ def main():
         return reference_probe(invoke,mapped,build)
     # Ask the currently distributed official tool for its own template.
     scaffold=invoke('scaffold',['create','--kind=cbot','--name=MxmOfficialNet8Probe','--language=csharp','-q'])
+    scaffold_messages='\n'.join((OUT/('scaffold'+suffix)).read_text(errors='replace') for suffix in ('.txt','.stderr.txt'))
+    if 'Missing --ctid' in scaffold_messages:
+        scaffold=invoke('scaffold-documented-batch',['create','--kind=cbot','--name=MxmOfficialNet8Probe','--language=csharp'])
     projects=project_files('MxmOfficialNet8Probe')
     template_tfm=None;scaffold_ok=False
     if scaffold==0 and len(projects)==1:
