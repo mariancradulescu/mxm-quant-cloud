@@ -64,22 +64,23 @@ internal static partial class IntegratedEconomicReplay
         bool riskStudy=distributionStudy&&(p.Study=="MONETARY_WITNESSED_RISK_GEOMETRY_1"||persistentStudy);
         bool factorialStudy=distributionStudy&&(p.Study=="MONETARY_MANAGEMENT_FACTORIAL_1"||riskStudy);
         bool regimeStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_REGIME_COMPLEMENTARITY_1";
+        bool softRegimeStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_SOFT_REGIME_1";
         bool opportunitySourceStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_OPPORTUNITY_SOURCE_1";
         bool causalRefreshStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_CAUSAL_REFRESH_1";
-        bool transitionSupportStudy=regimeStudy||opportunitySourceStudy||causalRefreshStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_TRANSITION_SUPPORT_1";
+        bool transitionSupportStudy=softRegimeStudy||regimeStudy||opportunitySourceStudy||causalRefreshStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_TRANSITION_SUPPORT_1";
         bool persistenceGridStudy=transitionSupportStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_PREDICTIVE_PERSISTENCE_1";
         bool familyGeometryStudy=regimeStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_FAMILY_GEOMETRY_1";
         bool geometryGridStudy=familyGeometryStudy||persistenceGridStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1";
         bool costStudy=estimatorStudy&&!earlierEstimatorStudy&&p.Study=="MONETARY_COST_CONTEXT_GEOMETRY_1";
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         string planHash=GeneralSha(pb),sourceHash=FactorialFileSha(sourcePath);
-        if(p.Study!=(regimeStudy?"MONETARY_EARLIER_REGIME_COMPLEMENTARITY_1":mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":opportunitySourceStudy?"MONETARY_EARLIER_OPPORTUNITY_SOURCE_1":causalRefreshStudy?"MONETARY_EARLIER_CAUSAL_REFRESH_1":transitionSupportStudy?"MONETARY_EARLIER_TRANSITION_SUPPORT_1":persistenceGridStudy?"MONETARY_EARLIER_PREDICTIVE_PERSISTENCE_1":familyGeometryStudy?"MONETARY_EARLIER_FAMILY_GEOMETRY_1":geometryGridStudy?"MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
+        if(p.Study!=(softRegimeStudy?"MONETARY_EARLIER_SOFT_REGIME_1":regimeStudy?"MONETARY_EARLIER_REGIME_COMPLEMENTARITY_1":mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":opportunitySourceStudy?"MONETARY_EARLIER_OPPORTUNITY_SOURCE_1":causalRefreshStudy?"MONETARY_EARLIER_CAUSAL_REFRESH_1":transitionSupportStudy?"MONETARY_EARLIER_TRANSITION_SUPPORT_1":persistenceGridStudy?"MONETARY_EARLIER_PREDICTIVE_PERSISTENCE_1":familyGeometryStudy?"MONETARY_EARLIER_FAMILY_GEOMETRY_1":geometryGridStudy?"MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
             p.Start!=input.Start||p.End!=input.End||p.SourceProtocolSha256!=input.ProtocolSha256||
             p.EvidenceManifestSha256!=input.EvidenceManifestSha256||(estateStudy?(input.Markets.Length==0||!p.OriginalInstruments.Order().SequenceEqual(input.Markets.Select(m=>m.Market.Name).Order())):((multibarStudy||adaptiveStudy||distributionStudy)?input.Markets.Length is not (7 or 29):input.Markets.Length!=(earlierEstimatorStudy?7:29)))||
             input.Markets.Select(m=>m.Market.Name).Distinct().Count()!=input.Markets.Length||
             !(p.Start<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End)||
             !p.Stresses.SequenceEqual(new[]{0m,.5m,1m})||!p.Stresses.Contains(stress)||
-            p.Variants.Length!=(regimeStudy?7:resourceStudy||commonAsymmetryStudy||hierarchyStudy||transferStudy?1:matchedStudy?2:estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:opportunitySourceStudy||causalRefreshStudy?3:transitionSupportStudy?4:familyGeometryStudy?3:geometryGridStudy?6:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
+            p.Variants.Length!=(softRegimeStudy?2:regimeStudy?7:resourceStudy||commonAsymmetryStudy||hierarchyStudy||transferStudy?1:matchedStudy?2:estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:opportunitySourceStudy||causalRefreshStudy?3:transitionSupportStudy?4:familyGeometryStudy?3:geometryGridStudy?6:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
             p.Variants.Any(v=>v.UniverseCount!=input.Markets.Length||!v.Profile.CompeteEconomicFamilies||
                 !v.Profile.LearnFromOpportunityEpisodes||!v.Profile.ObserveFamilyDirectionsOnClosedBars||
                 !v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps)||
@@ -155,7 +156,7 @@ internal static partial class IntegratedEconomicReplay
                 p.Variants.Select(v=>v.Profile with {LifecycleEstimator="CENTERED_TRANSFER",UseCausalLifecycleRefresh=false}).Distinct().Count()!=1)
                 throw new InvalidDataException("EARLIER_CAUSAL_REFRESH_AXES");
         }
-        if(!regimeStudy&&p.Variants.Any(v=>(v.Profile.CompetitiveOpportunitySource is not null)!=opportunitySourceStudy))
+        if(!regimeStudy&&!softRegimeStudy&&p.Variants.Any(v=>(v.Profile.CompetitiveOpportunitySource is not null)!=opportunitySourceStudy))
             throw new InvalidDataException("OPPORTUNITY_SOURCE_STUDY_BINDING");
         if(opportunitySourceStudy&&(!p.Variants.Select(v=>v.Profile.CompetitiveOpportunitySource).ToHashSet().SetEquals(new[]{"RANGE_RETEST","REPAIR_TURN","BOTH"})||
             p.Variants.Any(v=>v.Profile.CompetitiveTransitionHistoryBars!=72||v.Profile.Pav1CompetitiveForecast!="NORMALIZED_DIRECT"||
@@ -164,7 +165,7 @@ internal static partial class IntegratedEconomicReplay
                 !v.Profile.ReserveMarginForStopRisk||!v.Profile.ModelFundingAtPriorClosedSessionQuote)||
             p.Variants.Select(v=>v.Profile with {CompetitiveOpportunitySource=null}).Distinct().Count()!=1))
             throw new InvalidDataException("EARLIER_OPPORTUNITY_SOURCE_AXES");
-        if(transitionSupportStudy&&!causalRefreshStudy&&!opportunitySourceStudy&&!regimeStudy)
+        if(transitionSupportStudy&&!causalRefreshStudy&&!opportunitySourceStudy&&!regimeStudy&&!softRegimeStudy)
         {
             var axes=new[]{24,72}.SelectMany(n=>new[]{"NORMALIZED_DIRECT","NORMALIZED_PERSISTENCE"}.Select(m=>(n,(string?)m))).ToHashSet();
             if(!p.Variants.Select(v=>(v.Profile.CompetitiveTransitionHistoryBars,v.Profile.Pav1CompetitiveForecast)).ToHashSet().SetEquals(axes)||
@@ -202,8 +203,19 @@ internal static partial class IntegratedEconomicReplay
                 p.Variants.Select(v=>v.Profile with {DistributionTargetRanges=2.5m,EconomicManagement="TRANSITION_VALUE"}).Distinct().Count()!=1)
                 throw new InvalidDataException("EARLIER_FUNDED_GEOMETRY_GRID_BINDING");
         }
-        if(p.Variants.Any(v=>(v.Profile.CaptureRegimeTransitionContext||v.Profile.UseRegimeTransitionPayoff||v.Profile.UseMarginalCoMovementAllocation)&&!regimeStudy))
+        if(p.Variants.Any(v=>(v.Profile.CaptureRegimeTransitionContext||v.Profile.UseRegimeTransitionPayoff||v.Profile.UseMarginalCoMovementAllocation)&&!regimeStudy&&!softRegimeStudy))
             throw new InvalidDataException("REGIME_COMPLEMENTARITY_STUDY_BINDING");
+        if(p.Variants.Any(v=>(v.Profile.SoftRegimeMode is not null)!=softRegimeStudy))
+            throw new InvalidDataException("SOFT_REGIME_STUDY_BINDING");
+        if(softRegimeStudy&&(!p.Variants.Select(v=>v.Profile.SoftRegimeMode).ToHashSet().SetEquals(new[]{"FAST","ALL"})||
+            p.Variants.Any(v=>!v.Profile.CaptureRegimeTransitionContext||!v.Profile.UseRegimeTransitionPayoff||
+                v.Profile.UseMarginalCoMovementAllocation||v.Profile.CompetitiveOpportunitySource!="BOTH"||
+                v.Profile.CompetitiveTransitionHistoryBars!=72||v.Profile.Pav1CompetitiveForecast!="NORMALIZED_DIRECT"||
+                v.Profile.LifecycleEstimator!="CENTERED_TRANSFER"||v.Profile.EconomicManagement!="TRANSITION_VALUE"||
+                v.Profile.DistributionTargetRanges!=2.5m||!v.Profile.ReservePreventiveDrawdownHeadroom||
+                !v.Profile.ReserveMarginForStopRisk||!v.Profile.ModelFundingAtPriorClosedSessionQuote)||
+            p.Variants.Select(v=>v.Profile with {SoftRegimeMode=null}).Distinct().Count()!=1))
+            throw new InvalidDataException("SOFT_REGIME_MONETARY_AXES");
         if(regimeStudy)
         {
             var axes=Enumerable.Range(1,7).Select(i=>((i&1)!=0,(i&2)!=0,(i&4)!=0)).ToHashSet();
