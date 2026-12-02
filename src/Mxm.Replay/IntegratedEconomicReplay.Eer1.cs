@@ -213,7 +213,7 @@ internal static partial class IntegratedEconomicReplay
             return new(at,b.Value.At,a.Value.At,b.Value.Price,a.Value.Price,null!);
         }
         NativeOriginalFxRate? HeldConversion(string asset,long at)
-            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false)??BothCoveredHeldFx(asset,at);
+            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false)??BothCoveredHeldFx(asset,at)??ConditionalMarketTimeHeldFx(asset,at);
         NativeOriginalFxRate? PrimaryHeldConversion(string asset,long at)
         {
             var original=ConversionAt(asset,at,false,ValuationTape);
@@ -297,9 +297,16 @@ internal static partial class IntegratedEconomicReplay
                 if(conflict)return Missing("CONFLICTING_AUTHENTIC_BOTH_COVERED_SIDES");
                 coveredSide=fresh is not null;
             }
+            bool marketTimeConditional=false;
+            if(fresh is null&&AllowConditionalMarketTimeHeldMarks&&!VerifiedClosedNow(name,at))
+            {
+                fresh=ConditionalMarketTimePair(name,at,out bool conflict);
+                if(conflict)return Missing("CONFLICTING_AUTHENTIC_MARKET_TIME_PREFIX");
+                marketTimeConditional=fresh is not null;
+            }
             decimal bid,ask;long bidAt,askAt;string basis;
             if(fresh is not null)
-            {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis=coveredSide?
+            {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis=marketTimeConditional?"CONDITIONAL_MARKET_TIME_LATEST_PREFIX_NO_EXECUTION":coveredSide?
                 (at-bidAt>30_000L&&at-askAt>30_000L?
                 "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION":"AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE"):composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
             else
