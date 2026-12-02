@@ -42,6 +42,9 @@ def variants():
 def check():
     replay=Path('src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs').read_text()
     need('p.Study=="'+STUDY+'"' in replay and 'EARLIER_FAMILY_GEOMETRY_AXES' in replay,'PERSISTENCE_NATIVE_BINDING')
+    # Exercise exact serialization of the actual registered proof axes before custody.
+    axes=[list(axis) for axis in AXES]
+    need(exact_json(axes)=='[[true,0],[false,2],[true,2]]','FAMILY_GEOMETRY_EXACT_AXES')
     rows=variants()
     need(len(rows)==3 and len({v['Id'] for v in rows})==3 and
         {(v['Profile'].get('CompetitiveReverseNaturalTarget',False),v['Profile'].get('CompetitiveV33TargetRanges',D(0))) for v in rows}==set(AXES),
@@ -77,7 +80,7 @@ def prepare(work):
     proof=dict(OriginalSourceSha256=SOURCE,OriginalProtocolSha256=original['ProtocolSha256'],
         RecoveryRun=FUNDING[1],RecoveryArtifact=FUNDING[0],RecoveryArchiveSha256=FUNDING[2],
         RegistrySha256=REGISTRY,Overlay=overlay,OriginalWindowsConditionallyReconciled=40,
-        FamilyAxes=list(AXES),FixedOtherTarget=D('2.5'),FixedPav1Forecast='DIRECT',FixedManagement='TRANSITION_VALUE',SelectionMultiplicity=9,
+        FamilyAxes=[list(axis) for axis in AXES],FixedOtherTarget=D('2.5'),FixedPav1Forecast='DIRECT',FixedManagement='TRANSITION_VALUE',SelectionMultiplicity=9,
         SelectionPenalty=D('2.78'),FundingForecastHorizonMs=3600000,Orders=0,SourceBrokerRequests=0,
         OriginalPoliciesReplayed=0,CloudActivated=False,IndependentConfirmation=False)
     digest=lambda x:hashlib.sha256(exact_json(x).encode()).hexdigest()
