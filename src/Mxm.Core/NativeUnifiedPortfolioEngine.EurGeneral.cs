@@ -22,7 +22,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if (market.Quote.At != at || market.EurTickSize is not decimal tick || !Cpe1Usable(market, at))
             return Array.Empty<Ucp1DecisionSignal>();
         NativeIntegratedCandidate[] candidates;
-        if(eurDevelopmentProfile is {CompeteEconomicFamilies:true} joint)
+        if(eurDevelopmentProfile is {ComponentProfiles:{ } components} root)
+            candidates=components.Prepend(root).SelectMany(p=>NativeEconomicMechanisms.Describe(p.EconomicMechanism!,
+                market,at,p.DistributionTargetRanges,sharedFrame,p.EconomicGeometryTimeframe,p.EconomicStopRanges,
+                p.AnchorEconomicGeometryToClosedStructure,p.EconomicStructureLookbackBars,p.ConfirmEconomicEntryOnM5,
+                p.Pav1TransitionBars,p.UseRangeNormalizedPav1,p.PredictiveSignalSource)).ToArray();
+        else if(eurDevelopmentProfile is {CompeteEconomicFamilies:true} joint)
             candidates=NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored)
                 .SelectMany(x=>NativeEconomicMechanisms.Describe(x,market,at,joint.DistributionTargetRanges,sharedFrame,
                     joint.EconomicGeometryTimeframe,joint.EconomicStopRanges,joint.AnchorEconomicGeometryToClosedStructure,
@@ -401,16 +406,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
     NativeModelCloseInstruction? ManageGeneralEur(Ucp1Plan plan, LedgerPosition position,
         Ucp1MarketFrame market, Ucp1Frame frame, NativeFundingCapital? capital, decimal price, decimal displacement)
     {
+        var familyProfile=eurDevelopmentProfile?.ComponentFor(plan.Family);
         var geometry = plan.Integrated!;
         var q = market.Quote;
         int side = position.Side;
         decimal residual = side * (geometry.Target - price);
-        if(eurDevelopmentProfile?.EconomicMechanism is not null)
+        if(familyProfile?.EconomicMechanism is not null)
         {
             if(residual<=0m)return new("INTEGRATED_MECHANISM_TARGET",position.Units);
-            string? management=geometry.SelectedEconomicManagement??eurDevelopmentProfile.EconomicManagement;
+            string? management=geometry.SelectedEconomicManagement??familyProfile.EconomicManagement;
             if(management=="BRACKET")return null;
-            if(eurDevelopmentProfile.UseCompetitiveAsymmetricManagement&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id)&&
+            if(familyProfile.UseCompetitiveAsymmetricManagement&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id)&&
                 NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is not null&&
                 NativeEconomicMechanisms.AsymmetricPathPayoff(market,frame.At,side,position.Units,0m,geometry.Stop,geometry.Target) is { } commonPath)
             {
@@ -449,13 +455,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 Count("MARGINAL_HOLD_NOT_DOMINATED");return null;
             }
             bool boundary=management is NativeEconomicMechanisms.BoundaryValue or NativeEconomicMechanisms.BoundaryReduce;
-            string? tf=eurDevelopmentProfile.EconomicManagementTimeframe??eurDevelopmentProfile.EconomicGeometryTimeframe;
-            var projected=boundary?BoundaryForecast(market,frame.At,side,price,geometry.Stop,geometry.Target,eurDevelopmentProfile,"MANAGEMENT"):null;
-            bool distribution=eurDevelopmentProfile.UsePathDistributionManagement;
+            string? tf=familyProfile.EconomicManagementTimeframe??familyProfile.EconomicGeometryTimeframe;
+            var projected=boundary?BoundaryForecast(market,frame.At,side,price,geometry.Stop,geometry.Target,familyProfile,"MANAGEMENT"):null;
+            bool distribution=familyProfile.UsePathDistributionManagement;
             (decimal Mean,decimal Sem,int Count)? estimate=distribution?
                 NativeDistributionLifecycle.Continuation(market,frame.At,side):boundary?
                 projected is null?null:(projected.Mean,projected.Sem,projected.Count):
-                NativeEconomicMechanisms.Continuation(market,frame.At,tf,eurDevelopmentProfile.Pav1TransitionBars);
+                NativeEconomicMechanisms.Continuation(market,frame.At,tf,familyProfile.Pav1TransitionBars);
             decimal? debit=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,
                 distribution?frame.At+3_600_000L:projected is null?0:frame.At+projected.HorizonMs);
             if(boundary&&debit is null)Count("BOUNDARY_MANAGEMENT_UNFUNDED_FORECAST_HORIZON");

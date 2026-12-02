@@ -711,6 +711,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         void Trace(NativeEurOpportunity o,string state)
         {
             Count("EUR_"+state);
+            if(eurDevelopmentProfile?.ComponentProfiles is not null)Count("COMPONENT_ADMISSION_"+o.Family+"/"+state);
             if(activity is not null)activity[state]=activity.GetValueOrDefault(state)+1;
             bool admittedState=state is "LONG_PENDING" or "SHORT_PENDING";
             if(!researchFork&&(eurDevelopmentProfile is null||admittedState||o.PairedTransition is {ControlPass:true} or {AlternativePass:true}))
@@ -720,19 +721,21 @@ public sealed partial class NativeUnifiedPortfolioEngine
         foreach(var (s,market) in options.OrderBy(x=>x.Frame.Symbol,StringComparer.Ordinal)
             .ThenBy(x=>x.Signal.Family,StringComparer.Ordinal).ThenBy(x=>x.Signal.Side))
         {
+            var familyProfile=eurDevelopmentProfile?.ComponentFor(s.Family);
+            if(eurDevelopmentProfile?.ComponentProfiles is not null&&familyProfile is null)throw new InvalidOperationException("COMMON_COMPONENT_ADMISSION_MISSING");
             if(!Cpe1Usable(market,at)||EurLevels(s,market) is not { } levels)continue;
             var marketState=IsEurGeneral?DescribeGeneralState(market,frame,s.Side):null;
-            var volatility=eurDevelopmentProfile?.CaptureVolatilityContext==true?DescribeRelativeVolatility(market,frame.At):null;
-            var activityContext=eurDevelopmentProfile?.CaptureClosedBarActivity==true?DescribeClosedBarActivity(market,frame.At,s.Side):null;
+            var volatility=familyProfile?.CaptureVolatilityContext==true?DescribeRelativeVolatility(market,frame.At):null;
+            var activityContext=familyProfile?.CaptureClosedBarActivity==true?DescribeClosedBarActivity(market,frame.At,s.Side):null;
             var witnessedUnits=(market.EurMargins??Array.Empty<NativeEurMarginObservation>())
                 .Where(x=>x.Side==s.Side&&x.Units>0m).Select(x=>x.Units)
                 .Append(market.Contract.MinimumUnits).Distinct().OrderBy(x=>x).ToArray();
-            var unitsOffered=eurDevelopmentProfile?.OptimizeTransitionNetVolume==true||
-                frame.ObservationEpisodeOnly&&eurDevelopmentProfile?.OptimizeEconomicOpportunityVolume==true
+            var unitsOffered=familyProfile?.OptimizeTransitionNetVolume==true||
+                frame.ObservationEpisodeOnly&&familyProfile?.OptimizeEconomicOpportunityVolume==true
                 ?witnessedUnits
-                :frame.ObservationEpisodeOnly&&eurDevelopmentProfile?.EconomicOpportunityVolumeIndex is int volumeIndex
+                :frame.ObservationEpisodeOnly&&familyProfile?.EconomicOpportunityVolumeIndex is int volumeIndex
                 ?witnessedUnits.Skip(volumeIndex).Take(1)
-                :witnessedUnits.Where(units=>(!frame.ObservationEpisodeOnly&&eurDevelopmentProfile?.MinimumContractVolumeOnly!=true)||
+                :witnessedUnits.Where(units=>(!frame.ObservationEpisodeOnly&&familyProfile?.MinimumContractVolumeOnly!=true)||
                     units==market.Contract.MinimumUnits).OrderByDescending(x=>x);
             foreach(var units in unitsOffered)
             {
@@ -748,7 +751,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var margin=EurMargin(market,s.Side,units,at);
                 var debit=NativePortfolioFunding.OfferDebit(market,s.Side,units,at,FundingScenarioId);
                 decimal gap=0m;
-                if(eurDevelopmentProfile?.ReserveObservedBarGaps==true&&market.ClosedBars is { } bars)
+                if(familyProfile?.ReserveObservedBarGaps==true&&market.ClosedBars is { } bars)
                 {
                     var w=market.EconomicTransitionWindows?.SingleOrDefault(x=>x.Timeframe==NativeBarTimeframe.H1&&x.Ready&&
                         x.Bars.All(b=>b.CloseAt<at))??bars.Windows.SingleOrDefault(x=>x.Timeframe==NativeBarTimeframe.H1&&x.Ready);
@@ -759,34 +762,39 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     capital.ResearchAdmissionEquityEur,risk,roundTripCost);
                 if(context is not null&&marketState is not null)context=context with {MarketState=marketState,RelativeVolatility=volatility,ClosedBarActivity=activityContext};
                 if(CaptureEurDiagnostics&&policy==EurGeneralSelect&&context is null)ScoreDiagnostic("NO_CONTEXT");
-                var payoff=risk is >0m&&(IsEurRank||eurDevelopmentProfile is null)?CompetitiveCandidatePayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit!.Value,
-                    policy is EurContextRank or EurGeneralSelect?context:null,CaptureEurDiagnostics||eurDevelopmentProfile?.LifecycleEstimator is not null?ScoreDiagnostic:null):null;
-                if(eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition&&risk is >0m&&debit.HasValue)
-                    payoff=eurDevelopmentProfile.UsePav1AsymmetricPathEntry?
+                var payoff=risk is >0m&&(IsEurRank||familyProfile is null)?CompetitiveCandidatePayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit!.Value,
+                    policy is EurContextRank or EurGeneralSelect?context:null,CaptureEurDiagnostics||familyProfile?.LifecycleEstimator is not null?ScoreDiagnostic:null):null;
+                if(familyProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition&&risk is >0m&&debit.HasValue)
+                    payoff=familyProfile.UsePav1AsymmetricPathEntry?
                         NativeEconomicMechanisms.AsymmetricPathPayoff(market,at,s.Side,units,roundTripCost+debit.Value,levels.Stop,levels.Target):
                         TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,
-                            eurDevelopmentProfile.EconomicGeometryTimeframe);
+                            familyProfile.EconomicGeometryTimeframe);
                 NativePairedTransitionEvidence? pairedTransition=null;
-                if(eurDevelopmentProfile?.CapturePairedTransitionEvidence==true&&risk is >0m&&debit.HasValue)
+                if(familyProfile?.CapturePairedTransitionEvidence==true&&risk is >0m&&debit.HasValue)
                 {
-                    var original=eurDevelopmentProfile.UsePav1AsymmetricPathEntry?
-                        TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,eurDevelopmentProfile.EconomicGeometryTimeframe):payoff;
-                    var alternate=eurDevelopmentProfile.UsePav1AsymmetricPathEntry?payoff:
+                    var original=familyProfile.UsePav1AsymmetricPathEntry?
+                        TransitionMonetaryPayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit.Value,familyProfile.EconomicGeometryTimeframe):payoff;
+                    var alternate=familyProfile.UsePav1AsymmetricPathEntry?payoff:
                         NativeEconomicMechanisms.AsymmetricPathPayoff(market,at,s.Side,units,roundTripCost+debit.Value,levels.Stop,levels.Target);
                     bool a=original is {GrossLowerEur:>0m,NetLowerEur:>0m},b=alternate is {GrossLowerEur:>0m,NetLowerEur:>0m};
                     pairedTransition=new(original?.GrossLowerEur,original?.NetLowerEur,alternate?.GrossLowerEur,alternate?.NetLowerEur,a,b);
                     Count(a?(b?"PAV1_PAIRED_BOTH_PASS":"PAV1_PAIRED_CONTROL_ONLY"):(b?"PAV1_PAIRED_ALTERNATIVE_ONLY":"PAV1_PAIRED_NEITHER_PASS"));
                 }
-                if(eurDevelopmentProfile?.UseActivityMonetaryGate==true&&risk is >0m&&debit.HasValue)
-                    payoff=NativeEconomicMechanisms.ActivityPayoff(market,at,s.Side,units,roundTripCost+debit.Value,eurDevelopmentProfile.EconomicGeometryTimeframe);
-                if(eurDevelopmentProfile is {FamilyBarrierHorizonBars:>0} familyBarrier&&risk is >0m&&debit.HasValue)
+                if(familyProfile?.UseActivityMonetaryGate==true&&risk is >0m&&debit.HasValue)
+                    payoff=NativeEconomicMechanisms.ActivityPayoff(market,at,s.Side,units,roundTripCost+debit.Value,familyProfile.EconomicGeometryTimeframe);
+                if(familyProfile is {FamilyBarrierHorizonBars:>0} familyBarrier&&risk is >0m&&debit.HasValue)
+                {
                     payoff=NativeEconomicMechanisms.FamilyBarrierPayoff(market,at,s.Family,s.Side,units,roundTripCost+debit.Value,
                         levels.Stop,levels.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars);
-                if(eurDevelopmentProfile?.RequirePav1FastAgreement==true&&
-                    NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+(debit??0m),"M15",eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1)
+                    if(eurDevelopmentProfile?.ComponentProfiles is not null)
+                        Count("COMPONENT_BARRIER_ADMISSION_"+s.Family+"/"+(payoff is null?"UNSUPPORTED":
+                            payoff.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":payoff.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
+                }
+                if(familyProfile?.RequirePav1FastAgreement==true&&
+                    NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+(debit??0m),"M15",familyProfile.Pav1TransitionBars,familyProfile.UseRangeNormalizedPav1)
                         is not {GrossLowerEur:>0m,NetLowerEur:>0m})
                 {Count("EUR_PAV1_M15_ADMISSION_DISAGREEMENT");continue;}
-                if(eurDevelopmentProfile?.RequireMaturedCashForLargerVolume==true&&units>market.Contract.MinimumUnits)
+                if(familyProfile?.RequireMaturedCashForLargerVolume==true&&units>market.Contract.MinimumUnits)
                 {
                     if(maturedCash is null)
                     {
@@ -802,8 +810,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         }).ToArray();
                     }
                     var fitted=context is not null&&risk is >0m?NativeEconomicMechanisms.EntryQualityPayoff(maturedCash,s.Family,s.Side,
-                        context,at,risk.Value,roundTripCost+(debit??0m),eurDevelopmentProfile.MinimumEpisodes,
-                        eurDevelopmentProfile.MinimumDays,eurDevelopmentProfile.DayPenalty,true):null;
+                        context,at,risk.Value,roundTripCost+(debit??0m),familyProfile.MinimumEpisodes,
+                        familyProfile.MinimumDays,familyProfile.DayPenalty,true):null;
                     if(fitted is not {GrossLowerEur:>0m,NetLowerEur:>0m})
                     {Count("EUR_PAV1_LARGER_VOLUME_NO_MATURED_MONETARY_EDGE");continue;}
                     if(payoff is not null)payoff=payoff with {GrossLowerEur=Math.Min(payoff.GrossLowerEur,fitted.GrossLowerEur),
@@ -823,8 +831,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     grossRisk<=0m||grossTarget<=0m||risk is not >0m||bracket.RewardEur<=debit.Value?"WAIT_PRICE_GEOMETRY":
                     policy is EurCash or EurGeneralCash?"WAIT_CASH":
                     capital.MaximumSampledFundingAdjustedDrawdown>=.28m?"WAIT_PORTFOLIO_DRAWDOWN":
-                    eurDevelopmentProfile is {FamilyBarrierHorizonBars:>0}&&payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}?"WAIT_FAMILY_BARRIER_NET_EDGE":
-                    (IsEurRank||eurDevelopmentProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition||eurDevelopmentProfile?.UseActivityMonetaryGate==true)&&
+                    familyProfile is {FamilyBarrierHorizonBars:>0}&&payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}?"WAIT_FAMILY_BARRIER_NET_EDGE":
+                    (IsEurRank||familyProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition||familyProfile?.UseActivityMonetaryGate==true)&&
                         payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}
                         ?"WAIT_RECONCILED_PAYOFF_EVIDENCE":null;
                 if(unavailable is not null){Trace(receipt,unavailable);continue;}
@@ -863,6 +871,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             IEnumerable<EurCandidate> ranked=IsEurRank?choices.OrderByDescending(x=>x.Receipt.Payoff!.NetLowerEur):
                 policy==EurGeneralProbe?choices.OrderBy(x=>ProbeKey(x.Receipt),StringComparer.Ordinal):choices;
+            // Deliberate fixed-priority ablation, not a retrospective winner.
+            if(eurDevelopmentProfile?.PrioritizePav1Component==true)
+                ranked=choices.OrderBy(x=>x.Signal.Family==NativeEconomicMechanisms.Transition?0:1)
+                    .ThenBy(x=>ProbeKey(x.Receipt),StringComparer.Ordinal);
             bool optimizeVolume=frame.ObservationEpisodeOnly&&eurDevelopmentProfile?.OptimizeEconomicOpportunityVolume==true;
             if(optimizeVolume)
             {
