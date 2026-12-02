@@ -86,6 +86,10 @@ internal static class NativeEconomicMechanismChecks
                 Math.Min(price,i==0?price:prices[i-1])-.1m,price,100)).ToArray();
             var window=new NativeBarWindow(NativeBarTimeframe.H1,bars.Length,last,at,"SYNTHETIC",NativeBarStatus.Ready,bars);
             var persistenceMarket=market with {ClosedBars=new(at,new[]{window})};
+            var diagnostics=new List<string>();
+            check(NativeEconomicMechanisms.TransitionPayoff(persistenceMarket,at,1,1m,0m,"H1",24,true,2,3,2,diagnostics.Add) is null&&
+                diagnostics.Contains("CLOSED_WINDOW_UNAVAILABLE")&&diagnostics.Contains("INSUFFICIENT_MATCHED_SAMPLES"),
+                "Explicit extended support does not silently substitute the short coverage window");
             var single=NativeEconomicMechanisms.NormalizedTransitionSamples(persistenceMarket,at,"H1");
             var paired=NativeEconomicMechanisms.NormalizedTransitionSamples(persistenceMarket,at,"H1",stateDepth:2);
             check(single.Length==5&&paired.Length==2&&paired.Any(x=>x.Move<0m)&&paired.Any(x=>x.Move>0m),

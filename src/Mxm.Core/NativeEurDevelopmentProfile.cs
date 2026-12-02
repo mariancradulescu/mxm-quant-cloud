@@ -231,6 +231,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public bool CaptureLifecycleRecencyEvidence { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Pav1CompetitiveForecast { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int CompetitiveTransitionHistoryBars { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReserveMarginForStopRisk { get; init; }
@@ -291,6 +293,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (FundedTransitionPriorDays>0?$"/FUNDED_PRIOR_DAYS:{FundedTransitionPriorDays}":"") +
         (UseArchivedTransitionOutcomes?"/ARCHIVED_CONTROL_MATURED_OUTCOMES":"") +
         (Pav1TransitionBars>0?$"/PAV1_TRANSITION_BARS:{Pav1TransitionBars}":"") +
+        (CompetitiveTransitionHistoryBars>0?$"/COMPETITIVE_TRANSITION_HISTORY:{CompetitiveTransitionHistoryBars}":"") +
         (RequireMaturedCashForLargerVolume?"/MATURED_CASH_MARGINAL_VOLUME":"") +
         (ReserveObservedBarGaps?"/OBSERVED_GAP_RESERVE":"") +
         (ReserveMarginForStopRisk?"/STOP_ADJUSTED_MARGIN_HEADROOM":"") +
@@ -403,6 +406,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(LifecycleRecencyHalfLifeDays!=0&&(LifecycleRecencyHalfLifeDays is <7 or >90||
             LifecycleEstimator!="CENTERED_COST_CONTEXT"||Pav1CompetitiveForecast is ("DIRECT" or "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
             throw new ArgumentException("EUR_LIFECYCLE_RECENCY_PROFILE");
+        if(CompetitiveTransitionHistoryBars!=0&&(CompetitiveTransitionHistoryBars is not (24 or 72)||
+            !CompeteEconomicFamilies||EconomicGeometryTimeframe!="H1"||
+            Pav1CompetitiveForecast is not ("NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
+            throw new ArgumentException("COMPETITIVE_TRANSITION_HISTORY_PROFILE");
         if(Pav1CompetitiveForecast is not null&&(!CompeteEconomicFamilies||LifecycleEstimator is null||
             Pav1CompetitiveForecast is not ("DIRECT" or "CORROBORATED" or "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
             throw new ArgumentException("EUR_PAV1_COMPETITIVE_FORECAST_PROFILE");
