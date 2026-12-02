@@ -133,6 +133,22 @@ public static class NativeEconomicMechanisms
         decimal StopProbability,decimal TargetProbability,decimal AmbiguousProbability,
         long HorizonMs,long From,long Through);
 
+    // Same-horizon envelope, not a pooled confidence interval. A supported
+    // fast path cannot erase the contextual path or vice versa.
+    internal static (decimal Mean,decimal Sem,int Count)? ConsensusBoundary(BoundaryEstimate? fast,BoundaryEstimate? slow,long at)
+    {
+        if(fast is null||slow is null||fast.Through>=at||slow.Through>=at||
+            fast.HorizonMs!=3_600_000L||slow.HorizonMs!=3_600_000L||
+            fast.Count<3||slow.Count<3||fast.Days<2||slow.Days<2||fast.Sem<0m||slow.Sem<0m)return null;
+        decimal lower=Math.Min(fast.Mean-fast.Sem,slow.Mean-slow.Sem);
+        decimal upper=Math.Max(fast.Mean+fast.Sem,slow.Mean+slow.Sem);
+        return ((lower+upper)/2m,(upper-lower)/2m,Math.Min(fast.Count,slow.Count));
+    }
+
+    internal static decimal? CappedRepairDestination(int side,decimal entry,decimal natural,decimal forecast)
+        =>side is 1 or -1&&side*(natural-entry)>0m&&side*(forecast-entry)>0m
+            ?entry+side*Math.Min(side*(natural-entry),side*(forecast-entry)):null;
+
     internal sealed record AsymmetricPathSample(decimal GrossPerUnit,long Day,long DurationMs,decimal FavorablePerUnit,decimal AdversePerUnit);
     internal static BoundaryEstimate? BoundaryDistributionEur(Ucp1MarketFrame m,long at,
         int side,decimal now,decimal stop,decimal target,string? timeframe=null,
@@ -491,7 +507,7 @@ public static class NativeEconomicMechanisms
                 if(h is null||z is null)break;
                 var anchor=geometryTimeframe is null?h:geometry;
                 var typical=anchor.Bars.Select(x=>(x.High+x.Low+x.Close)/3m).ToArray();
-                bool robustEquilibrium=signalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION";
+                bool robustEquilibrium=signalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION" or "ROBUST_EQUILIBRIUM_REPAIR_AMPLITUDE";
                 decimal center=robustEquilibrium?MedianRepairCenter(typical):typical.Average();
                 decimal dispersion=signalSource=="ROBUST_EQUILIBRIUM_DISPERSION"
                     ?MedianRepairCenter(typical.Select(v=>Math.Abs(v-center))):0m;
@@ -528,7 +544,7 @@ public static class NativeEconomicMechanisms
                 var peers=frame.Markets.Where(p=>p.Symbol!=m.Symbol&&p.OfficialAssetClass==m.OfficialAssetClass)
                     .Select(p=>Window(p,relative.Timeframe,at)).OfType<NativeBarWindow>()
                     .Where(p=>p.ExpectedCloseAt==relative.ExpectedCloseAt).ToArray();
-                bool robustIntermarket=signalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION";
+                bool robustIntermarket=signalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION" or "ROBUST_INTERMARKET_REPAIR_AMPLITUDE";
                 if(peers.Length<(robustIntermarket?3:2))break;
                 decimal Move(NativeBarWindow p)=>(p.Bars[^1].Close-p.Bars[0].Open)/p.Bars[0].Open;
                 var moves=peers.Select(Move).ToArray();
@@ -596,6 +612,14 @@ public static class NativeEconomicMechanisms
                 h.Bars[^1].CloseAt,at,side,signalSource!) is not decimal pathDestination)
                 return Array.Empty<NativeIntegratedCandidate>();
             destination=pathDestination;
+        }
+        if(signalSource is "ROBUST_EQUILIBRIUM_REPAIR_AMPLITUDE" or "ROBUST_INTERMARKET_REPAIR_AMPLITUDE")
+        {
+            var forecast=NativeComplementarySources.Forecast(m,frame,at,7);
+            if(forecast is null||h is null||destination is not decimal natural||side*forecast.Mean<=0m||
+                (side>0?forecast.Lower<=0m:forecast.Upper>=0m))return Array.Empty<NativeIntegratedCandidate>();
+            destination=CappedRepairDestination(side,entry,natural,h.Bars[^1].Close+forecast.Mean*forecast.PriceRange);
+            if(destination is null)return Array.Empty<NativeIntegratedCandidate>();
         }
         decimal target=Tick(destination??entry+side*targetRanges*geometryAtr,tick,side>0);
         return stop>0m&&target>0m&&side*(exit-stop)>0m&&side*(target-entry)>0m&&
