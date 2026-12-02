@@ -32,7 +32,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 .SelectMany(x=>NativeEconomicMechanisms.Describe(x,market,at,
                     x==NativeEconomicMechanisms.Activity&&joint.CompetitiveV33TargetRanges>0m?joint.CompetitiveV33TargetRanges:joint.DistributionTargetRanges,sharedFrame,
                     joint.EconomicGeometryTimeframe,joint.EconomicStopRanges,joint.AnchorEconomicGeometryToClosedStructure,
-                    joint.EconomicStructureLookbackBars,joint.ConfirmEconomicEntryOnM5,naturalReverseTarget:joint.CompetitiveReverseNaturalTarget)).ToArray();
+                    joint.EconomicStructureLookbackBars,joint.ConfirmEconomicEntryOnM5,
+                    signalSource:joint.CompetitiveOpportunitySource is "RANGE_RETEST" or "BOTH"&&x==NativeEconomicMechanisms.Range?"RANGE_RETEST":
+                        joint.CompetitiveOpportunitySource is "REPAIR_TURN" or "BOTH"&&x==NativeEconomicMechanisms.Equilibrium?"EQUILIBRIUM_REJECTION":
+                        joint.CompetitiveOpportunitySource is "REPAIR_TURN" or "BOTH"&&x==NativeEconomicMechanisms.Intermarket?"INTERMARKET_REPAIR_TURN":null,
+                    naturalReverseTarget:joint.CompetitiveReverseNaturalTarget)).ToArray();
         else if(eurDevelopmentProfile is {EconomicMechanism:{ } mechanism} distinct)
             candidates=NativeEconomicMechanisms.Describe(mechanism,market,at,distinct.DistributionTargetRanges,sharedFrame,
                 distinct.EconomicGeometryTimeframe,distinct.EconomicStopRanges,distinct.AnchorEconomicGeometryToClosedStructure,
