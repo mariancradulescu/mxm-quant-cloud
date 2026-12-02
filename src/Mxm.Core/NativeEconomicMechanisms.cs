@@ -468,9 +468,18 @@ public static class NativeEconomicMechanisms
             {Cohort="PAV1_LOCAL_ADJACENT_PRICE_PROXY_NOT_REALIZED_LIFECYCLE"};
     }
 
+    // A natural repair is not an entitlement to extend the destination.
+    internal static decimal? NaturalReverseTarget(int side,decimal entry,decimal previousClose,decimal atr,decimal targetRanges)
+    {
+        if(side is not (-1 or 1)||entry<=0m||previousClose<=0m||atr<=0m||targetRanges<=0m)return null;
+        decimal repair=side*(previousClose-entry);
+        return repair<=0m?null:entry+side*Math.Min(repair,atr*targetRanges);
+    }
+
     internal static NativeIntegratedCandidate[] Describe(string mechanism,Ucp1MarketFrame m,long at,
         decimal targetRanges,Ucp1Frame? frame=null,string? geometryTimeframe=null,decimal? stopRanges=null,bool closedStructure=false,
-        int structureLookback=0,bool confirmM5=false,int transitionLookback=0,bool normalizedTransition=false,string? signalSource=null)
+        int structureLookback=0,bool confirmM5=false,int transitionLookback=0,bool normalizedTransition=false,string? signalSource=null,
+        bool naturalReverseTarget=false)
     {
         if(!All.Contains(mechanism,StringComparer.Ordinal))throw new ArgumentException("ECONOMIC_MECHANISM_UNKNOWN");
         var w=Window(m,NativeBarTimeframe.M5,at);
@@ -592,7 +601,13 @@ public static class NativeEconomicMechanisms
         // Reverse uses the preceding closed price as a natural repair
         // destination only when it is still ahead of the executable entry.
         // Otherwise the registered range extension remains a separate hypothesis.
-        if(mechanism==Reverse&&destination is decimal repair)
+        if(mechanism==Reverse&&naturalReverseTarget)
+        {
+            if(geometryTimeframe is null||closedStructure)return Array.Empty<NativeIntegratedCandidate>();
+            destination=NaturalReverseTarget(side,entry,gb[^2].Close,geometryAtr,targetRanges);
+            if(destination is null)return Array.Empty<NativeIntegratedCandidate>();
+        }
+        else if(mechanism==Reverse&&destination is decimal repair)
         {
             if(side*(repair-entry)<=0m)destination=null;
             else destination=entry+side*Math.Max(side*(repair-entry),targetRanges*geometryAtr);
