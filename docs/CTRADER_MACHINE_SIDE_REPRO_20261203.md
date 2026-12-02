@@ -15,7 +15,26 @@ Run [46976051239](https://github.com/mariancradulescu/mxm-quant-cloud/actions/ru
   archive contains WinGet stdout but **not** the detailed installer log it names.
   The root cause is therefore still unconfirmed. WinGet's wrapper exit is distinct.
 
-## Follow-up actually configured, not yet a result
+## Executed follow-up, run 46984259252
+
+| Actual route | Observed result | Public archive / SHA-256 |
+| --- | --- | --- |
+| Linux Homebrew + runtimes 6/8 | CLI 5.9.0.28 starts; native net6 template builds and metadata reads; explicit net8 rejected CT0004 | 15660619062 / c979c63f5a99087e8e03f54f4c121ec86dab08d03918442bd203d3166871518a |
+| Windows signed Desktop installer | Installer succeeds, signature Valid (SPOTWARE SYSTEMS LTD); bundled CLI 5.10.22.54872 builds net6 template; net8 TimeProvider fails CS0234 | 15659744195 / 2d90216f754c632c632ac20a21a5bfe51dfe76859e89fa2949298097444a64f5 |
+| macOS 15 arm64 Homebrew | CLI 5.9.0.3 starts, packaged runtimeconfig net10; create/build stop at missing CTID, compiler not reached | 15658509989 / 9d2179be97240824ee23aa703751196ccce904e30b0ce189ba8421f66cd2a3ab |
+| Windows WinGet | Detailed Inno Setup log identifies PrepareToInstall failure in Expand-Archive for embedded Python, before installation | 15661661913 / ce60a2e9fedf2c93b34cf6bc05d7be5981f5679067ee7b7050fe6673b29e6c81 |
+
+All four archive digests were verified locally. Desktop's GUI compiler was not
+automated; the observed compiler is its bundled CLI. No new .NET 8 product was
+built, authenticated, run or promoted. Docker's previous evidence was reused.
+
+The next Windows prerequisite diagnostic downloads the exact official embedded
+Python ZIP named by the installer, validates ZIP/CRC and captures native Windows
+PowerShell and pwsh Expand-Archive results without executing its contents. It does
+not patch the installer or change security settings. A prerequisite failure
+location is not yet a proven underlying cause of the extraction error.
+
+## Procedure
 
 The PR workflow installs Microsoft's .NET 6 and 8 SDKs, including both runtimes,
 on Linux, Windows and macOS. It records `--list-runtimes`, `--list-sdks`, executable
@@ -54,8 +73,12 @@ bundled CLI. No protection is disabled and no account is signed in.
 
 Relevant agent instructions: CLI SKILL, setup, algo lifecycle, routing/results and
 exit codes. Formula version is `5.9.0`, with platform-specific SHA-256 pins; a package
-version is not the CLI assembly's four-part version. The OWNER-cited 5.9.0.38 is
-a comparison target; it is not inferred to be installed or net8-compatible.
+version is not the CLI assembly's four-part version. The OWNER-cited 5.9.0.38 was found in the initial official agent instructions,
+commit 818548455eca1fae6ed78ec4cc17322d61c38064, as the observed build for an
+August 2026 documentation audit. Commit 1a4e9f5df9ec63efa89ff4393b01b6ac8c3b7405
+removed that build-specific claim in v0.2.0. It is not a guaranteed current package
+version or evidence of .NET 8 support. Current distribution differences are
+measured separately above, including the much newer Desktop-bundled CLI.
 Setup/FAQ/optimisation and Windows installation documentation were also inspected.
 
 Official optimization supports Grid, Genetic, GetFitness, multiple criteria and

@@ -14,6 +14,8 @@ import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
+import urllib.request
+import zipfile
 
 ROOT=pathlib.Path.cwd()
 OUT=ROOT/'net8-probe-public'
@@ -54,6 +56,32 @@ def collect_windows_logs():
         if root.exists():
             for f in root.glob('*.log'):
                 if f.is_file():shutil.copyfile(f,OUT/('winget-'+f.name))
+def windows_archive_preflight():
+    # Reproduce the failing *prerequisite* without modifying the installer or
+    # executing anything from the downloaded official embedded Python archive.
+    archive=WORK/'python-3.13.2-embed-amd64.zip'
+    url='https://getctraderwin.spotware.com/python/python-3.13.2-embed-amd64.zip'
+    with urllib.request.urlopen(url,timeout=60) as response,archive.open('wb') as dest:
+        shutil.copyfileobj(response,dest)
+    valid=zipfile.is_zipfile(archive)
+    bad=None
+    if valid:
+        with zipfile.ZipFile(archive) as z:bad=z.testzip()
+    (OUT/'python-archive.json').write_text(json.dumps(dict(Url=url,Bytes=archive.stat().st_size,
+        Sha256=digest(archive),IsZip=valid,FirstCrcFailure=bad),indent=2))
+    if not valid or bad is not None:return
+    script=WORK/'archive-preflight.ps1'
+    script.write_text('''param([string]$Archive,[string]$Destination)
+$ErrorActionPreference = 'Stop'
+$PSVersionTable | Out-String | Write-Output
+Get-Command Expand-Archive | Format-List Name,Source,Version | Out-String | Write-Output
+$env:PSModulePath | Write-Output
+Expand-Archive -LiteralPath $Archive -DestinationPath $Destination -Force
+(Get-ChildItem $Destination -File).Count | Write-Output
+''')
+    for executable in ('powershell.exe','pwsh'):
+        call('archive-'+executable,['%s'%executable,'-NoProfile','-NonInteractive','-File',script,
+            '-Archive',archive,'-Destination',WORK/('unpacked-'+executable)],timeout=120)
 def desktop_install():
     if os.name!='nt':raise ValueError('Windows desktop route requires Windows')
     # Public cross-broker installer linked by https://ctrader.com/download.
@@ -118,6 +146,7 @@ def main():
             rc=desktop_install()
             executable=locate(desktop=True)
         elif os.name=='nt':
+            windows_archive_preflight()
             rc=call('install',['winget','install','--id','Spotware.cTrader.CLI','--exact','--source','winget',
                '--accept-package-agreements','--accept-source-agreements','--disable-interactivity','--silent',
                '--log',str(OUT/'installer.log')],timeout=600)
@@ -175,6 +204,8 @@ def main():
     project=minimal/'MxmNet8Minimal.csproj'
     project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AlgoBuild>true</AlgoBuild><AlgoPublish>false</AlgoPublish></PropertyGroup><ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21"/></ItemGroup></Project>')
     (minimal/'MxmNet8Minimal.cs').write_text('using cAlgo.API; namespace cAlgo.Robots { [Robot(AccessRights = AccessRights.None)] public class MxmNet8Minimal : Robot { protected override void OnStart() { Print(System.TimeProvider.System.GetUtcNow()); } } }')
+    shutil.copyfile(project,OUT/'MxmNet8Minimal.csproj')
+    shutil.copyfile(minimal/'MxmNet8Minimal.cs',OUT/'MxmNet8Minimal.cs')
     minimal_ok=build('minimal-net8',project)
     # Only attempt the full graph when minimal net8 packaging is supported.
     product_ok=False
