@@ -75,6 +75,25 @@ internal static class NativeEconomicMechanismChecks
         market=market with {ClosedBars=new(at,windows),EurTickSize=.01m,
             M5=windows.Single(w=>w.Timeframe==NativeBarTimeframe.M5).Bars,
             M15=windows.Single(w=>w.Timeframe==NativeBarTimeframe.M15).Bars};
+        // The same last directional move can follow persistence or reversal.
+        // Every selected successor is closed strictly before the decision.
+        {
+            const long hour=3_600_000L;
+            long last=at/hour*hour;
+            decimal[] prices={100m,101m,100m,101m,102m,101m,102m,103m,104m};
+            var bars=prices.Select((price,i)=>new NativeClosedMarketBar(last-(prices.Length-i)*hour,
+                last-(prices.Length-i-1)*hour,i==0?price:prices[i-1],Math.Max(price,i==0?price:prices[i-1])+.1m,
+                Math.Min(price,i==0?price:prices[i-1])-.1m,price,100)).ToArray();
+            var window=new NativeBarWindow(NativeBarTimeframe.H1,bars.Length,last,at,"SYNTHETIC",NativeBarStatus.Ready,bars);
+            var persistenceMarket=market with {ClosedBars=new(at,new[]{window})};
+            var single=NativeEconomicMechanisms.NormalizedTransitionSamples(persistenceMarket,at,"H1");
+            var paired=NativeEconomicMechanisms.NormalizedTransitionSamples(persistenceMarket,at,"H1",stateDepth:2);
+            check(single.Length==5&&paired.Length==2&&paired.Any(x=>x.Move<0m)&&paired.Any(x=>x.Move>0m),
+                "Predictive persistence retains both favorable and adverse matured labels");
+            check(NativeEconomicMechanisms.NormalizedTransitionSamples(persistenceMarket,at-1,"H1",stateDepth:2).Length==0&&
+                NativeEconomicMechanisms.TransitionPayoff(persistenceMarket,at,1,1m,0m,"H1",normalized:true,stateDepth:2,minimumSamples:3,minimumDays:2) is null,
+                "Predictive persistence rejects wrong decision clock and insufficient samples");
+        }
         // Composition must dispatch each recipe without creating a second book.
         {
             var componentRoot=new NativeEurDevelopmentProfile(true,2.5m)
