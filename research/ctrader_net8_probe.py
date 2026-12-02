@@ -89,7 +89,11 @@ Expand-Archive -LiteralPath $Archive -DestinationPath $Destination -Force
     # intermediate-process child, so Windows PowerShell builds its own defaults.
     # Test the exact same unmodified official ZIP first.
     child_env=os.environ.copy()
-    child_env.pop('PSModulePath',None)
+    # Windows normalizes os.environ keys to uppercase; a plain dict pop with
+    # mixed case would leave the inherited variable intact.
+    for key in list(child_env):
+        if key.upper()=='PSMODULEPATH':del child_env[key]
+    if any(key.upper()=='PSMODULEPATH' for key in child_env):raise ValueError('inherited module path remains')
     rc=call('archive-windows-native-module-path',['powershell.exe','-NoProfile','-NonInteractive','-File',script,
         '-Archive',archive,'-Destination',WORK/'unpacked-native-windows'],timeout=120,env=child_env)
     return child_env if rc==0 else None

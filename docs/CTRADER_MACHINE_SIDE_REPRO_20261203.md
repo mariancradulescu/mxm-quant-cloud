@@ -43,7 +43,13 @@ inheritance problem and recommends removing PSModulePath from the child process
 environment. The follow-up tests that exact documented remedy on the same ZIP,
 then installs the unmodified official WinGet package with only that child-process
 environment corrected. No global setting, execution policy or vendor file is
-changed. The installer fix is pending execution, not assumed successful.
+changed. The first remedy run 46987686301 still failed because Windows Python normalizes
+environment names to uppercase: popping mixed-case PSModulePath from a copied
+plain dict left PSMODULEPATH intact. Archive 15663977826 has SHA-256
+d0efbad202fa95b06d2aedf7a342febbd7ed2b757896efc3ba6a3939e6a2768d.
+The continuation removes the key case-insensitively and asserts its absence.
+Linux, macOS and Desktop results are preserved and are not repeated by this
+Windows-only continuation. Installer success remains pending, not assumed.
 https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-7.6
 
 ## Procedure
