@@ -1,7 +1,7 @@
 name: OWNER frozen bounded FX convention residual equity restatement
 on:
   pull_request:
-    paths: ['research/owner_common_stage_frozen_fx.py','.github/workflows/owner-common-stage-frozen-fx.yml']
+    paths: ['research/owner_common_stage_frozen_fx.py','research/owner_earlier_lifecycle_digest_recovery.py','research/test_verified_artifact_read_retry.py','.github/workflows/owner-common-stage-frozen-fx.yml']
   push:
     branches: [main]
     paths: ['research/owner_common_stage_frozen_fx.py']
@@ -25,7 +25,7 @@ jobs:
       - run: python -m research.owner_common_stage_frozen_fx check
       - run: dotnet build src/Mxm.Replay -c Release
       - run: dotnet run --project tests/Mxm.Checks -c Release
-      - run: python -m unittest research.test_held_residual_reconstruction research.test_valuation_causes research.test_covered_side_marks research.test_frozen_wall_time_fx -v
+      - run: python -m unittest research.test_held_residual_reconstruction research.test_valuation_causes research.test_covered_side_marks research.test_frozen_wall_time_fx research.test_verified_artifact_read_retry -v
   evaluate:
     needs: technical
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
