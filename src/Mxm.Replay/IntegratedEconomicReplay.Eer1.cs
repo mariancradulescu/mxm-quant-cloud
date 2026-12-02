@@ -210,7 +210,7 @@ internal static partial class IntegratedEconomicReplay
             return new(at,b.Value.At,a.Value.At,b.Value.Price,a.Value.Price,null!);
         }
         NativeOriginalFxRate? HeldConversion(string asset,long at)
-            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false);
+            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false)??BothCoveredHeldFx(asset,at);
         NativeOriginalFxRate? PrimaryHeldConversion(string asset,long at)
         {
             var original=ConversionAt(asset,at,false,ValuationTape);
@@ -288,10 +288,17 @@ internal static partial class IntegratedEconomicReplay
                 if(conflict)return Missing("CONFLICTING_AUTHENTIC_COVERED_SIDES");
                 coveredSide=fresh is not null;
             }
+            if(fresh is null&&AllowBothCoveredHeldMarks)
+            {
+                fresh=CoveredStablePair(name,at,out bool conflict,allowBoth:true);
+                if(conflict)return Missing("CONFLICTING_AUTHENTIC_BOTH_COVERED_SIDES");
+                coveredSide=fresh is not null;
+            }
             decimal bid,ask;long bidAt,askAt;string basis;
             if(fresh is not null)
             {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis=coveredSide?
-                "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE":composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
+                (at-bidAt>30_000L&&at-askAt>30_000L?
+                "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION":"AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE"):composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
             else
             {
                 if(marketTimeCalendars.GetValueOrDefault(name)?.Valid!=true)

@@ -57,6 +57,8 @@ internal static partial class IntegratedEconomicReplay
         var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=new(tapePath),HeldRegistry=LoadValuationRegistry(registryPath)};
         var reports=JsonSerializer.Deserialize<string[]>(File.ReadAllBytes(reportsPath),Json)!;
         var rows=new List<object>();int windows=0,resolved=0;
+        bool priorSession=Environment.GetEnvironmentVariable("MXM_ECONOMIC_FROZEN_PRIOR_CLOSED_ROLLOVER")=="1";
+        var priorReceipts=new List<object>();
         foreach(var report in reports)
         {
             using var stream=File.OpenRead(report);using var doc=JsonDocument.Parse(stream);
@@ -81,14 +83,24 @@ internal static partial class IntegratedEconomicReplay
                         throw new InvalidDataException("ESTATE_FUNDING_CONTRACT");
                     var registered=w.GetProperty("ChargeEvidence").EnumerateArray().Select(x=>x.GetProperty("At").GetInt64()).ToHashSet();
                     decimal? amount;
+                    var prior=priorSession?new Dictionary<(string Symbol,long ChargeAt),long>():null;
                     try {amount=Financing(terms,w.GetProperty("FromExclusive").GetInt64(),w.GetProperty("Through").GetInt64(),
                         w.GetProperty("Side").GetInt32(),w.GetProperty("Units").GetDecimal(),
-                        at=>registered.Contains(at)?source.Charge(symbol,asset,at):throw new InvalidDataException("ESTATE_FUNDING_CHARGE_SCOPE"));}
+                        at=>registered.Contains(at)?source.Charge(symbol,asset,at,prior):throw new InvalidDataException("ESTATE_FUNDING_CHARGE_SCOPE"));}
                     catch(ArgumentException){amount=null;}
                     if(amount<0m)amount*=1m+stress;
                     decimal? delta=amount-w.GetProperty("BookedSignedEur").GetDecimal();
                     if(delta is decimal value){known++;additional+=value;resolved++;}
                     windows++;
+                    if(priorSession)priorReceipts.Add(new{Symbol=symbol,PositionId=w.GetProperty("PositionId").GetString(),
+                        Resolved=amount.HasValue,ChargeEvidence=registered.Order().Select(at=>
+                        {
+                            var q=source.Charge(symbol,asset,at,prior);
+                            return new {At=at,HasBid=q.Bid.HasValue,HasConversion=q.QuoteToEur is not null,
+                                Components=source.ValuationComponents(symbol,at)};
+                        }).ToArray(),
+                        PriorClocks=prior!.OrderBy(x=>x.Key.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Key.ChargeAt)
+                            .Select(x=>new{x.Key.Symbol,x.Key.ChargeAt,PriorAt=x.Value}).ToArray()});
                     receipts.Add(new {Symbol=symbol,PositionId=w.GetProperty("PositionId").GetString(),FundingSignedEur=amount,
                         AdditionalFundingSignedEur=delta,Closed=w.GetProperty("ClosedAt").ValueKind!=JsonValueKind.Null});
                 }
@@ -104,6 +116,7 @@ internal static partial class IntegratedEconomicReplay
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new {SourceSha256=sourceSha,RegistrySha256=FactorialFileSha(registryPath),
             Windows=windows,ConditionallyResolved=resolved,Rows=rows,Orders=0,CloudActivated=false,
             OriginalPoliciesReplayed=0,HistoricalTariffCertified=false,IndependentConfirmationCertified=false},Json));
+        if(priorSession)File.WriteAllBytes(output+".residual.json",JsonSerializer.SerializeToUtf8Bytes(new{ConditionalPriorClosedSession=true,HistoricalTariffCertified=false,Orders=0,Rows=priorReceipts},Json));
         return 0;
     }
 }

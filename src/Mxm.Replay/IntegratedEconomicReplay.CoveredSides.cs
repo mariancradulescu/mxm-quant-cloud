@@ -5,11 +5,14 @@ internal static partial class IntegratedEconomicReplay
     sealed partial class EerEvidence
     {
         bool CoveredSideRecoveryEnabled=>Environment.GetEnvironmentVariable("MXM_ECONOMIC_COVERED_SIDE_MARKS")=="1";
+        // Enabled only by the immutable equity restatement entrypoint.
+        // Conditional latest-observed quote basis, not executable liquidity.
+        public bool AllowBothCoveredHeldMarks {get;init;}
         // Valuation-only hypothesis. One side must have a recent actual update.
         // A slower side needs an authenticated latest-prefix proof extending
         // exactly through this clock. Its original event time is preserved.
         // This does not produce an executable frame, a new quote or a fill.
-        SourceQuote? CoveredStablePair(string name,long at,out bool conflict)
+        SourceQuote? CoveredStablePair(string name,long at,out bool conflict,bool allowBoth=false)
         {
             conflict=false;
             if(!marketCalendars.TryGetValue(name,out var market)||marketTimeCalendars.GetValueOrDefault(name)?.Valid!=true||
@@ -35,7 +38,7 @@ internal static partial class IntegratedEconomicReplay
             }
             var b=Side(true,out bool bc);var a=Side(false,out bool ac);conflict=bc||ac;
             if(conflict||b is null||a is null||a.Price<b.Price||
-                at-b.At>30_000L&&at-a.At>30_000L)return null;
+                !allowBoth&&at-b.At>30_000L&&at-a.At>30_000L)return null;
             // Do not carry a pre-break side into a newly reopened session.
             // Every covered decision-grid interval from the older observation
             // to this valuation must be officially open and unambiguous.
@@ -45,6 +48,18 @@ internal static partial class IntegratedEconomicReplay
                 if(Array.BinarySearch(market.ScheduledClocks,g)<0||
                     Array.BinarySearch(market.AmbiguousCalendarClocks,g)>=0)return null;
             return new(at,b.At,a.At,b.Price,a.Price,null!);
+        }
+        NativeOriginalFxRate? BothCoveredHeldFx(string asset,long at)
+        {
+            if(!AllowBothCoveredHeldMarks)return null;
+            (decimal,decimal)? Pair(EerHop hop)
+            {
+                var fresh=ComposedHeldPair(hop.Symbol,at,out bool conflict);
+                if(conflict)return null;
+                var quote=fresh??CoveredStablePair(hop.Symbol,at,out conflict,allowBoth:true);
+                return !conflict&&quote is not null?(quote.Bid,quote.Ask):null;
+            }
+            return VerifiedAlternativeRoute(asset,at,Input.Routes.Values.SelectMany(x=>x).ToArray(),Pair);
         }
         NativeOriginalFxRate? CoveredSideHeldFx(string asset,long at)
         {
