@@ -76,6 +76,26 @@ internal static class NativeRegimeTransitionChecks
         check(NativeForwardRegimeForecast.Brier(point,category)==0m&&
             NativeForwardRegimeForecast.Brier(point,category with {Fast=-1})==2m,
             "persistence point mass provides a proper matched probability comparator");
+        var rewardRows=new[]{
+            new NativeMatureRewardFeedback.Outcome("r1","A","F",1,dayMs,dayMs+1,dayMs+2,1m,.5m),
+            new NativeMatureRewardFeedback.Outcome("r2","A","F",1,2*dayMs,2*dayMs+1,2*dayMs+2,-1m,-1.5m),
+            new NativeMatureRewardFeedback.Outcome("future","A","F",1,3*dayMs,3*dayMs+1,4*dayMs,99m,99m)};
+        NativeMatureRewardFeedback.Validate(rewardRows);
+        var rewardErrors=new[]{
+            new NativeMatureRewardFeedback.Error("e1","A","F",1,"ADMISSION",dayMs,dayMs+1,dayMs+2,-1m,-1m,-.5m),
+            new NativeMatureRewardFeedback.Error("e2","A","F",1,"FILL",dayMs,dayMs+1,dayMs+2,1m,1m,.5m),
+            new NativeMatureRewardFeedback.Error("e3","A","F",1,"ADMISSION",3*dayMs,3*dayMs+1,4*dayMs,99m,99m,1m)};
+        var admission=NativeMatureRewardFeedback.Predict(rewardRows,rewardErrors,"A","F",1,"ADMISSION",4*dayMs,30,1,1m)!;
+        var fill=NativeMatureRewardFeedback.Predict(rewardRows,rewardErrors,"A","F",1,"FILL",4*dayMs,30,1,1m)!;
+        check(admission.Baseline.Observations==2&&admission.Baseline.NetR==-.5m&&admission.FeedbackObservations==1&&admission.FeedbackWeight==.5m,
+            "reward calibration excludes same-clock settlement and balances mature outcomes");
+        check(admission.Adaptive.NetR==-1m&&fill.Adaptive.NetR==0m&&admission.Adaptive.Positive==.25m&&fill.Adaptive.Positive==.75m,
+            "reward correction separates admission and fill and retains adverse residuals");
+        bool rewardDuplicate=false;
+        try{NativeMatureRewardFeedback.Validate(rewardRows.Append(rewardRows[0] with {Id="duplicate"}));}
+        catch(ArgumentException){rewardDuplicate=true;}
+        check(rewardDuplicate&&NativeMatureRewardFeedback.Predict(rewardRows,rewardErrors,"A","F",-1,"ADMISSION",4*dayMs,30,1,1m) is null,
+            "reward feedback rejects duplicate origins and unrelated directions");
         var items=new[]{(Symbol:"A",Net:3m),(Symbol:"B",Net:2m),(Symbol:"C",Net:1.9m)};
         decimal Utility(IReadOnlyList<(string Symbol,decimal Net)> x)=>
             x.Sum(a=>a.Net/(1m+x.Count(b=>b.Symbol!=a.Symbol&&new[]{a.Symbol,b.Symbol}.All(s=>s is "A" or "B"))));
