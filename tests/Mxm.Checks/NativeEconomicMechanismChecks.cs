@@ -23,6 +23,25 @@ internal static class NativeEconomicMechanismChecks
                 NativeEconomicMechanisms.CappedRepairDestination(1,100m,105m,99m) is null,
                 "Repair amplitude preserves direction and never extends the natural target");
         }
+        {
+            long width=3600000L;
+            NativeClosedMarketBar B(int i,decimal o,decimal h,decimal l,decimal c)=>new(i*width,(i+1)*width,o,h,l,c,100);
+            var prior=Enumerable.Range(0,4).Select(i=>B(i,100m,101m,99m,100m)).ToArray();
+            var retest=prior.Append(B(4,100m,103m,100m,102m)).Append(B(5,101m,102m,100.9m,101.5m)).ToArray();
+            check(NativePredictiveSignalSources.RangeRetest(retest,6*width+1)==1&&
+                NativePredictiveSignalSources.RangeRetest(retest,6*width)==0&&
+                NativePredictiveSignalSources.RangeRetest(retest.Take(5).ToArray(),6*width+1)==0,
+                "Range retest is a distinct completed opportunity after breakout and excludes equal-clock input");
+            var rejection=prior.Append(B(4,98.5m,100m,98m,99.5m)).ToArray();
+            check(NativePredictiveSignalSources.EquilibriumRejection(rejection,5*width+1)==(1,100m)&&
+                NativePredictiveSignalSources.EquilibriumRejection(rejection,5*width).Side==0,
+                "Equilibrium rejection uses prior center and completed failed excursion");
+            check(NativePredictiveSignalSources.RelativeRepair(.04m,.02m,.01m)==-1&&
+                NativePredictiveSignalSources.RelativeRepair(-.04m,-.02m,.01m)==1&&
+                NativePredictiveSignalSources.RelativeRepair(.04m,.05m,.01m)==0&&
+                NativePredictiveSignalSources.RelativeRepair(.04m,-.02m,.01m)==0,
+                "Relative repair distinguishes narrowing from widening or crossing equilibrium");
+        }
         NativeConditionalTrajectoryChecks.Run(check);
         NativeResourceFrontierChecks.Run(check);
         check(NativePredictiveSignalSources.LagDirection(new[]{0m,1m,2m,3m,4m},new[]{1m,1m,1m,-1m,1m})==1,"cross asset lag uses completed successor labels");
