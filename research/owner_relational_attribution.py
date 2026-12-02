@@ -57,6 +57,27 @@ def load_common(work,plan,cost):
              'RELATIONAL_EXACT_COMMON_CONTROL')
     return {b['Id']:b for b in d['CommonBooks']},dict(Run=COMMON_RUN,Artifact=aid,Sha256=digest,ResultSha256=sha(folder/'result.json'))
 
+FRONTIER_RUN=46845453001
+FRONTIER_PINS=((15587457125,'f72025d3ee5e81e1cd17131ba165c45e321fabc8d6ccc98422ad5414aa92d3e9'),
+               (15587475946,'e79b72e2bb5f2b5c3cd7a12e1e9c25c7828775ebaea32669bae10db751652999'),
+               (15587117830,'f3bb05a2bf989bc87a3291d950f7da8834d430032451f074b90426b99a49aac3'))
+
+def load_frontier(work,plan,cost):
+    aid,digest=FRONTIER_PINS[cost]
+    folder=work/'frontier-original';verified_download(aid,FRONTIER_RUN,digest,folder)
+    d=read(folder/'result.json');p=read(folder/'registered-plan.json');s=read(folder/'summary.json')
+    need(d['Study']=='MONETARY_RELATIONAL_COMMON_ADMISSION_1' and d['SourceSha256']==SOURCE and
+         d['Stress']==STRESSES[cost] and d['ProtocolSha256']==sha(folder/'registered-plan.json') and
+         s['RegistrySha256']==REGISTRY and all(d[k]==plan[k] for k in
+         ('Start','SelectionFrom','EvaluationFrom','End','EvidenceManifestSha256')) and
+         d['Orders']==0 and not d['CloudActivated'],'RELATIONAL_FRONTIER_BINDING')
+    profile=next(v['Profile'] for v in p['Variants'] if v['Id']=='PAV1_RANGE_V33')
+    need(all(profile=={k:x for k,x in v['Profile'].items() if k!='RelationalAllocationMode'} for v in variants()),
+         'RELATIONAL_FRONTIER_PROFILE')
+    book=next(b for b in d['CommonBooks'] if b['Id']=='PAV1_RANGE_V33')
+    need(book['Result']['InitialCapitalEur']==300,'RELATIONAL_FRONTIER_CAPITAL')
+    return book,dict(Run=FRONTIER_RUN,Artifact=aid,Sha256=digest,ResultSha256=sha(folder/'result.json'))
+
 def controls():
     return {PAV:next(v['Profile'] for v,_ in dual.specs() if v['Id']==PAV),
         RANGE:next(x['Profile'] for x in barrier.bases() if x['Id']==RANGE),
@@ -166,6 +187,7 @@ def evaluate(work,cost):
     plan=dict(old,Study=STUDY,OriginalInstruments=names,Variants=variants());path=work/'component-plan.json';write(path,plan)
     prior,pins=load_controls(work,plan,cost)
     common,common_pin=load_common(work,plan,cost)
+    frontier,frontier_pin=load_frontier(work,plan,cost)
     registry=estate.risk.restore_registry(work,estate.check());need(sha(registry)==REGISTRY,'COMPONENT_REGISTRY')
     OUT.mkdir();write(OUT/'registered-plan.json',plan)
     out=work/'result';out.mkdir()
@@ -208,7 +230,17 @@ def evaluate(work,cost):
             CommonAdmissionContrasts={k:compare_admissions(original,book,prior[k]['Profile']['EconomicMechanism']) for k in (PAV,*extra)}))
         print('COMPONENT_NATIVE_RESULT '+exact_json(dict(Id=name,Closed=actual['Closed'],Net=actual['ClosedNetEur'],
             Terminal=actual['AllTerminalNetEur'],Hard21=actual['Hard21AllFullRegisteredWeeks'])),flush=True)
+    stages=[common['PAV1_RANGE_V33'],books[MODELS[0][0]],books[MODELS[1][0]],frontier]
+    fields=('Closed','ClosedGrossEur','ClosedNetEur','AllTerminalNetEur','SampledDrawdown')
+    def delta(a,b):
+        x=a['Result'];y=b['Result']
+        return {k:y[k]-x[k] if x[k] is not None and y[k] is not None else None for k in fields}
+    attribution=dict(CommonOriginalToMatchedGuard=delta(*stages[:2]),
+        EstimatorAtFixedGreedy=delta(*stages[1:3]),FrontierAtFixedEstimator=delta(*stages[2:]),
+        Total=delta(stages[0],stages[-1]),PathDependent=True,NotFactorialInteractionCertificate=True,
+        FrontierControl=describe(frontier,split),Stages=[describe(b,split) for b in stages])
     write(OUT/'summary.json',dict(Study=STUDY,Stress=STRESSES[cost],SourceSha256=SOURCE,RegistrySha256=REGISTRY,
+        Attribution=attribution,FrontierControlPin=frontier_pin,
         ProtocolSha256=sha(path),PriorControls=pins,OriginalCommonControl=common_pin,Original=control_reports,Reports=reports,
         NativeEvaluations=2,CashControls=1,ControlsReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=False,
         IndependentConfirmation=False,EconomicPromotion=False,CapitalAdditive=False))
