@@ -29,9 +29,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 p.Pav1TransitionBars,p.UseRangeNormalizedPav1,p.PredictiveSignalSource)).ToArray();
         else if(eurDevelopmentProfile is {CompeteEconomicFamilies:true} joint)
             candidates=NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored)
-                .SelectMany(x=>NativeEconomicMechanisms.Describe(x,market,at,joint.DistributionTargetRanges,sharedFrame,
+                .SelectMany(x=>NativeEconomicMechanisms.Describe(x,market,at,
+                    x==NativeEconomicMechanisms.Activity&&joint.CompetitiveV33TargetRanges>0m?joint.CompetitiveV33TargetRanges:joint.DistributionTargetRanges,sharedFrame,
                     joint.EconomicGeometryTimeframe,joint.EconomicStopRanges,joint.AnchorEconomicGeometryToClosedStructure,
-                    joint.EconomicStructureLookbackBars,joint.ConfirmEconomicEntryOnM5)).ToArray();
+                    joint.EconomicStructureLookbackBars,joint.ConfirmEconomicEntryOnM5,naturalReverseTarget:joint.CompetitiveReverseNaturalTarget)).ToArray();
         else if(eurDevelopmentProfile is {EconomicMechanism:{ } mechanism} distinct)
             candidates=NativeEconomicMechanisms.Describe(mechanism,market,at,distinct.DistributionTargetRanges,sharedFrame,
                 distinct.EconomicGeometryTimeframe,distinct.EconomicStopRanges,distinct.AnchorEconomicGeometryToClosedStructure,
