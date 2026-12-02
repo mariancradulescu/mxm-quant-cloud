@@ -241,6 +241,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public bool CaptureRegimeTransitionContext { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseRegimeTransitionPayoff { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SoftRegimeMode { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseMarginalCoMovementAllocation { get; init; }
 
@@ -424,6 +426,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             (!CompeteEconomicFamilies||LifecycleEstimator!="CENTERED_TRANSFER"||!ReserveMarginForStopRisk||
              !ReservePreventiveDrawdownHeadroom||UseRegimeTransitionPayoff&&!CaptureRegimeTransitionContext))
             throw new ArgumentException("REGIME_MARGINAL_PROFILE");
+        if(SoftRegimeMode is not null&&(SoftRegimeMode is not ("FAST" or "ALL")||!UseRegimeTransitionPayoff||!CaptureRegimeTransitionContext))
+            throw new ArgumentException("SOFT_REGIME_PROFILE");
         if(CompetitiveOpportunitySource is not null&&(!CompeteEconomicFamilies||EconomicGeometryTimeframe!="H1"||
             CompetitiveOpportunitySource is not ("RANGE_RETEST" or "REPAIR_TURN" or "BOTH")))
             throw new ArgumentException("COMPETITIVE_OPPORTUNITY_SOURCE_PROFILE");
