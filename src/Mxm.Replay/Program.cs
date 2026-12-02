@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args is ["--owner-frozen-fx-walltime-diagnostic",var fwSource,var fwTape,var fwRegistry,var fwDemands,var fwOutput])
+    return IntegratedEconomicReplay.RunValuationCauseRecovery(fwSource,fwTape,fwRegistry,fwDemands,fwOutput,true);
 if(args is ["--owner-valuation-cause-recovery",var vcSource,var vcTape,var vcRegistry,var vcDemands,var vcOutput])
     return IntegratedEconomicReplay.RunValuationCauseRecovery(vcSource,vcTape,vcRegistry,vcDemands,vcOutput);
 if(args is ["--owner-alternative-fx-parity"])
