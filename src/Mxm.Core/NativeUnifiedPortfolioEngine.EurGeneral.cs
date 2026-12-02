@@ -417,6 +417,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             if(residual<=0m)return new("INTEGRATED_MECHANISM_TARGET",position.Units);
             string? management=geometry.SelectedEconomicManagement??familyProfile.EconomicManagement;
+            (decimal Mean,decimal Sem,int Count)? consensus=null;
+            if(familyProfile.UseMultiscaleBoundaryManagement)
+            {
+                var fast=NativeEconomicMechanisms.BoundaryDistributionEur(market,frame.At,side,price,geometry.Stop,geometry.Target,
+                    "M15",3,2,true,4);
+                var slow=NativeEconomicMechanisms.BoundaryDistributionEur(market,frame.At,side,price,geometry.Stop,geometry.Target,
+                    "H1",3,2,true,1);
+                consensus=NativeEconomicMechanisms.ConsensusBoundary(fast,slow,frame.At);
+                Count(consensus.HasValue?"MULTISCALE_MANAGEMENT_BOTH_SUPPORTED":"MULTISCALE_MANAGEMENT_ORIGINAL_FALLBACK");
+                if(consensus.HasValue)management=NativeEconomicMechanisms.BoundaryReduce;
+            }
             if(management=="BRACKET")return null;
             if(familyProfile.UseCompetitiveAsymmetricManagement&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id)&&
                 NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is not null&&
@@ -458,17 +469,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
             }
             bool boundary=management is NativeEconomicMechanisms.BoundaryValue or NativeEconomicMechanisms.BoundaryReduce;
             string? tf=familyProfile.EconomicManagementTimeframe??familyProfile.EconomicGeometryTimeframe;
-            var projected=boundary?BoundaryForecast(market,frame.At,side,price,geometry.Stop,geometry.Target,familyProfile,"MANAGEMENT"):null;
+            var projected=boundary&&!consensus.HasValue?BoundaryForecast(market,frame.At,side,price,geometry.Stop,geometry.Target,familyProfile,"MANAGEMENT"):null;
             bool distribution=familyProfile.UsePathDistributionManagement;
-            (decimal Mean,decimal Sem,int Count)? estimate=distribution?
+            (decimal Mean,decimal Sem,int Count)? estimate=consensus??(distribution?
                 NativeDistributionLifecycle.Continuation(market,frame.At,side):boundary?
                 projected is null?null:(projected.Mean,projected.Sem,projected.Count):
                 familyProfile.UseNormalizedManagement?NativeEconomicMechanisms.NormalizedContinuation(market,frame.At,tf,familyProfile.Pav1TransitionBars):
-                NativeEconomicMechanisms.Continuation(market,frame.At,tf,familyProfile.Pav1TransitionBars);
+                NativeEconomicMechanisms.Continuation(market,frame.At,tf,familyProfile.Pav1TransitionBars));
             if(familyProfile.UseNormalizedManagement)
                 Count("PAV1_STAGE_MANAGEMENT_"+tf+"_"+(estimate is null?"UNSUPPORTED":"SUPPORTED"));
             decimal? debit=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,
-                distribution?frame.At+3_600_000L:projected is null?0:frame.At+projected.HorizonMs);
+                distribution||consensus.HasValue?frame.At+3_600_000L:projected is null?0:frame.At+projected.HorizonMs);
             if(boundary&&debit is null)Count("BOUNDARY_MANAGEMENT_UNFUNDED_FORECAST_HORIZON");
             if(debit is null||estimate is not { } transition)return null;
             // Preserve the original decimal operation order for all frozen
@@ -515,7 +526,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                                 Horizon(retainedUnits)!=fullHorizon||EurMargin(market,side,retainedUnits,frame.At) is null)continue;
                             decimal close=position.Units-retainedUnits;
                             var remainderDebit=NativePortfolioFunding.OfferDebit(market,side,retainedUnits,frame.At,FundingScenarioId,
-                                projected is null?0:frame.At+projected.HorizonMs);
+                                consensus.HasValue?frame.At+3_600_000L:projected is null?0:frame.At+projected.HorizonMs);
                             if(remainderDebit is not decimal residualDebit)continue;
                             decimal residualFee=Fee(q,retainedUnits,-side);
                             // The common ledger releases booked risk proportionally.
@@ -538,7 +549,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     return new(NativeSimulatedCloseLifecycle.AdaptiveContinuationReduction,closeUnits);
                 }
                 Count("EUR_MONETARY_REDUCE_NO_EVIDENCED_DOMINANCE");
-                return value+uncertainty<0m?new("INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION",position.Units):null;
+                // For the new envelope, a funding ceiling is not a guaranteed
+                // debit: require negative gross upper continuation for CLOSE.
+                bool closeDominates=consensus.HasValue?value+uncertainty+debit.Value<0m:value+uncertainty<0m;
+                if(consensus.HasValue)Count(closeDominates?"MULTISCALE_MANAGEMENT_CLOSE":"MULTISCALE_MANAGEMENT_HOLD");
+                return closeDominates?new("INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION",position.Units):null;
             }
             if(value+uncertainty<0m)return new("INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION",position.Units);
             if((management=="CAPTURE_VALUE"||management==NativeEconomicMechanisms.BoundaryValue)&&position.EntryQuote is { } entry&&

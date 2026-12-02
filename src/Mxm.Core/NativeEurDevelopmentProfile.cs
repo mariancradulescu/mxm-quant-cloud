@@ -86,6 +86,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public int FamilyBarrierHistoryBars { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseNormalizedManagement { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseMultiscaleBoundaryManagement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? PredictiveSignalSource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -261,6 +263,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (FamilyBarrierHorizonBars>0?$"/FAMILY_BARRIER_ENTRY_V1:{FamilyBarrierHorizonBars}":"") +
         (FamilyBarrierHistoryBars>0?$"/FAMILY_BARRIER_HISTORY_V1:{FamilyBarrierHistoryBars}":"") +
         (UseNormalizedManagement?"/NORMALIZED_STAGE_MANAGEMENT_V1":"") +
+        (UseMultiscaleBoundaryManagement?"/MULTISCALE_BOUNDARY_MANAGEMENT_V1":"") +
         (EconomicMechanism is not null?$"/MECHANISM:{EconomicMechanism}/MANAGEMENT:{EconomicManagement}/MINIMUM:{MinimumContractVolumeOnly}":"") +
         (EconomicGeometryTimeframe is not null?FormattableString.Invariant($"/GEOMETRY:{EconomicGeometryTimeframe}/{EconomicStopRanges:G29}"):"") +
         (EconomicOpportunityVolumeIndex is int volume?FormattableString.Invariant($"/OBSERVED_VOLUME_INDEX:{volume}"):"") +
@@ -324,8 +327,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
             !((PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
               (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
-              (PredictiveSignalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION"&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||
-              (PredictiveSignalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
+              (PredictiveSignalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION" or "ROBUST_EQUILIBRIUM_REPAIR_AMPLITUDE"&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||
+              (PredictiveSignalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION" or "ROBUST_INTERMARKET_REPAIR_AMPLITUDE"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               (PredictiveSignalSource is "ORTHOGONAL_BASE" or "ORTHOGONAL_PEERS" or "ORTHOGONAL_ALL"&&
                 EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               ((NativeTrajectoryGeometry.IsMode(PredictiveSignalSource)||PredictiveSignalSource is "ORTHOGONAL_AMPLITUDE" or "ORTHOGONAL_FILTER" or "ORTHOGONAL_AMPLITUDE_LOCAL" or "ORTHOGONAL_AMPLITUDE_PEERS")&&
@@ -339,6 +342,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(FamilyBarrierHistoryBars!=0&&(FamilyBarrierHistoryBars is not (144 or 288)||FamilyBarrierHorizonBars!=2||
             EconomicMechanism!=NativeEconomicMechanisms.Activity||EconomicGeometryTimeframe!="H1"||PredictiveSignalSource!="ORTHOGONAL_AMPLITUDE"))
             throw new ArgumentException("V33_EXTENDED_BARRIER_HISTORY_PROFILE");
+        if(UseMultiscaleBoundaryManagement&&(!UseStandaloneEconomicProtection||ComponentProfiles is not null||UseNormalizedManagement||
+            EconomicManagement is not ("CAPTURE_VALUE" or "BRACKET")||EconomicMechanism is not
+            (NativeEconomicMechanisms.Transition or NativeEconomicMechanisms.Equilibrium or NativeEconomicMechanisms.Intermarket)))
+            throw new ArgumentException("MULTISCALE_BOUNDARY_MANAGEMENT_PROFILE");
         if(UseNormalizedManagement&&(!UseStandaloneEconomicProtection||EconomicMechanism!=NativeEconomicMechanisms.Transition||
             !RequirePav1DualHorizonAtFill||!UseRangeNormalizedPav1||EconomicManagement!="CAPTURE_VALUE"||
             EconomicManagementTimeframe is not ("H1" or "M15")||ComponentProfiles is not null))
