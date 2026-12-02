@@ -63,16 +63,17 @@ internal static partial class IntegratedEconomicReplay
         bool persistentStudy=distributionStudy&&(p.Study=="MONETARY_PERSISTENT_RISK_RECOVERY_1"||estateStudy);
         bool riskStudy=distributionStudy&&(p.Study=="MONETARY_WITNESSED_RISK_GEOMETRY_1"||persistentStudy);
         bool factorialStudy=distributionStudy&&(p.Study=="MONETARY_MANAGEMENT_FACTORIAL_1"||riskStudy);
+        bool geometryGridStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1";
         bool costStudy=estimatorStudy&&!earlierEstimatorStudy&&p.Study=="MONETARY_COST_CONTEXT_GEOMETRY_1";
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         string planHash=GeneralSha(pb),sourceHash=FactorialFileSha(sourcePath);
-        if(p.Study!=(mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
+        if(p.Study!=(mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":geometryGridStudy?"MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
             p.Start!=input.Start||p.End!=input.End||p.SourceProtocolSha256!=input.ProtocolSha256||
             p.EvidenceManifestSha256!=input.EvidenceManifestSha256||(estateStudy?(input.Markets.Length==0||!p.OriginalInstruments.Order().SequenceEqual(input.Markets.Select(m=>m.Market.Name).Order())):((multibarStudy||adaptiveStudy||distributionStudy)?input.Markets.Length is not (7 or 29):input.Markets.Length!=(earlierEstimatorStudy?7:29)))||
             input.Markets.Select(m=>m.Market.Name).Distinct().Count()!=input.Markets.Length||
             !(p.Start<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End)||
             !p.Stresses.SequenceEqual(new[]{0m,.5m,1m})||!p.Stresses.Contains(stress)||
-            p.Variants.Length!=(resourceStudy||commonAsymmetryStudy||hierarchyStudy||transferStudy?1:matchedStudy?2:estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
+            p.Variants.Length!=(resourceStudy||commonAsymmetryStudy||hierarchyStudy||transferStudy?1:matchedStudy?2:estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:geometryGridStudy?6:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
             p.Variants.Any(v=>v.UniverseCount!=input.Markets.Length||!v.Profile.CompeteEconomicFamilies||
                 !v.Profile.LearnFromOpportunityEpisodes||!v.Profile.ObserveFamilyDirectionsOnClosedBars||
                 !v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps)||
@@ -90,7 +91,7 @@ internal static partial class IntegratedEconomicReplay
         if(earlierEstimatorStudy&&(!estimatorStudy||input.Markets.Length!=7||
             !p.OriginalInstruments.Order().SequenceEqual(input.Markets.Select(m=>m.Market.Name).Order())))
             throw new InvalidDataException("EARLIER_ESTIMATOR_UNIVERSE_BINDING");
-        if(earlierEstimatorStudy&&p.Variants.Count(v=>v.Profile.Pav1CompetitiveForecast is not null)!=3||
+        if(earlierEstimatorStudy&&!geometryGridStudy&&p.Variants.Count(v=>v.Profile.Pav1CompetitiveForecast is not null)!=3||
             !earlierEstimatorStudy&&!costStudy&&!boundaryStudy&&!factorialStudy&&p.Variants.Any(v=>v.Profile.Pav1CompetitiveForecast is not null))
             throw new InvalidDataException("EARLIER_PAV1_FORECAST_ABLATION_BINDING");
         if((boundaryStudy||multibarStudy)&&(p.Variants.Count(v=>v.Profile.Pav1CompetitiveForecast=="DIRECT")!=2||
@@ -116,7 +117,7 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("CONTROLLED_RECENCY_PROFILE_PARITY");
         if(costStudy&&(p.Variants.Any(v=>!v.Profile.ReserveMarginForStopRisk)||
             p.Variants.Count(v=>v.Profile.LifecycleEstimator=="CENTERED_COST_CONTEXT")!=6)||
-            !costStudy&&!boundaryStudy&&!adaptiveStudy&&!distributionStudy&&p.Variants.Any(v=>v.Profile.ReserveMarginForStopRisk||v.Profile.LifecycleEstimator=="CENTERED_COST_CONTEXT"))
+            !geometryGridStudy&&!costStudy&&!boundaryStudy&&!adaptiveStudy&&!distributionStudy&&p.Variants.Any(v=>v.Profile.ReserveMarginForStopRisk||v.Profile.LifecycleEstimator=="CENTERED_COST_CONTEXT"))
             throw new InvalidDataException("COST_CONTEXT_GEOMETRY_BINDING");
         if(estimatorStudy&&p.Variants.Any(v=>v.Profile.LifecycleEstimator is null)||
             !estimatorStudy&&p.Variants.Any(v=>v.Profile.LifecycleEstimator is not null))
@@ -125,11 +126,19 @@ internal static partial class IntegratedEconomicReplay
             p.Variants.Count(v=>v.Profile.UsePathDistributionManagement)!=1||p.Variants.Count(v=>v.Profile.RequirePathTailCapacity)!=2||
             !p.Variants.Select(v=>v.Profile.LifecycleEstimator).Order().SequenceEqual(new[]{"CENTERED_COST_CONTEXT","DISTRIBUTION_CONTEXT","DISTRIBUTION_CONTEXT","DISTRIBUTION_CONTEXT"})))
             throw new InvalidDataException("DISTRIBUTION_STUDY_ABLATION_BINDING");
-        if(p.Variants.Any(v=>v.Profile.UseWitnessedPortfolioDrawdownGuard!=riskStudy))
+        if(p.Variants.Any(v=>v.Profile.UseWitnessedPortfolioDrawdownGuard!=(riskStudy||geometryGridStudy)))
             throw new InvalidDataException("WITNESSED_RISK_STUDY_BINDING");
-        if(p.Variants.Any(v=>v.Profile.PersistWitnessedPortfolioCloseUntilExecutable!=persistentStudy||
-            v.Profile.ReservePreventiveDrawdownHeadroom!=(persistentStudy&&v.Profile.UsePathDistributionManagement)))
+        if(p.Variants.Any(v=>v.Profile.PersistWitnessedPortfolioCloseUntilExecutable!=(persistentStudy||geometryGridStudy)||
+            v.Profile.ReservePreventiveDrawdownHeadroom!=(geometryGridStudy||persistentStudy&&v.Profile.UsePathDistributionManagement)))
             throw new InvalidDataException("PERSISTENT_RISK_STUDY_BINDING");
+        if(geometryGridStudy)
+        {
+            var axes=new[]{2m,2.5m,3m}.SelectMany(t=>new[]{"TRANSITION_VALUE",NativeEconomicMechanisms.MonetaryReduce}.Select(m=>(t,(string?)m))).ToHashSet();
+            if(!p.Variants.Select(v=>(v.Profile.DistributionTargetRanges,v.Profile.EconomicManagement)).ToHashSet().SetEquals(axes)||
+                p.Variants.Any(v=>v.Profile.Pav1CompetitiveForecast!="DIRECT"||v.Profile.LifecycleEstimator!="CENTERED_TRANSFER"||!v.Profile.ReserveMarginForStopRisk||!v.Profile.ModelFundingAtPriorClosedSessionQuote)||
+                p.Variants.Select(v=>v.Profile with {DistributionTargetRanges=2.5m,EconomicManagement="TRANSITION_VALUE"}).Distinct().Count()!=1)
+                throw new InvalidDataException("EARLIER_FUNDED_GEOMETRY_GRID_BINDING");
+        }
         if(!ridgeStudy&&p.Variants.Any(v=>v.Profile.RecoveredRidgeHorizons!=0))
             throw new InvalidDataException("RIDGE_FAMILIES_REQUIRE_NEW_STUDY");
         if(!estateStudy&&p.Variants.Any(v=>v.Profile.IncludeRecoveredEconomicFamilies))
@@ -222,9 +231,9 @@ internal static partial class IntegratedEconomicReplay
         NativeReusableValuationRegistry? registry;
         using(NativeEconomicProfiler.Measure("replay.valuation_registry_restore"))
             registry=LoadValuationRegistry(valuationRegistryPath);
-        var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,MinimumFundingHorizonMs=distributionStudy?3_600_000L:(multibarStudy||adaptiveStudy)?1_800_000L:boundaryStudy?900_000L:0L,
-            CaptureHoldingValuationGaps=multibarStudy||adaptiveStudy||distributionStudy,RecoverFreshHoldingMarks=controlledRecencyStudy||distributionStudy,
-            CaptureBetweenDecisionValuationGaps=controlledRecencyStudy||distributionStudy,
+        var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,MinimumFundingHorizonMs=(distributionStudy||geometryGridStudy)?3_600_000L:(multibarStudy||adaptiveStudy)?1_800_000L:boundaryStudy?900_000L:0L,
+            CaptureHoldingValuationGaps=multibarStudy||adaptiveStudy||distributionStudy||geometryGridStudy,RecoverFreshHoldingMarks=controlledRecencyStudy||distributionStudy||geometryGridStudy,
+            CaptureBetweenDecisionValuationGaps=controlledRecencyStudy||distributionStudy||geometryGridStudy,
             RecoverFreshRegistryHoldingMarks=factorialStudy,
             HeldRegistry=registry,UseRecoveredEconomicFamilies=estateStudy};
         var streams=input.Markets.ToDictionary(m=>m.Market.Name,m=>new EerStream(m),StringComparer.Ordinal);
@@ -495,11 +504,11 @@ internal static partial class IntegratedEconomicReplay
         if(selection is null)throw new InvalidDataException("COMPETITIVE_SELECTION_NOT_CAPTURED");
         if(boundaryStudy)File.WriteAllBytes(Path.Combine(directory,"boundary-forecast-diagnostics.json"),
             JsonSerializer.SerializeToUtf8Bytes(books.Select(c=>new {c.Id,Forecasts=c.Book.BoundaryForecastDiagnostics()}).ToArray(),Json));
-        if(multibarStudy||adaptiveStudy||distributionStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
+        if(multibarStudy||adaptiveStudy||distributionStudy||geometryGridStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
             JsonSerializer.SerializeToUtf8Bytes(source.HoldingValuationGapReport(),Json));
         if(controlledRecencyStudy)File.WriteAllBytes(Path.Combine(directory,"held-mark-evidence-counts.json"),
             JsonSerializer.SerializeToUtf8Bytes(source.FxEvidenceCounts,Json));
-        if(persistentStudy)WritePersistentRiskAudit(books,directory);
+        if(persistentStudy||geometryGridStudy)WritePersistentRiskAudit(books,directory);
         if(hierarchyStudy||transferStudy||commonAsymmetryStudy)File.WriteAllBytes(Path.Combine(directory,"hierarchical-fit-diagnostics.json"),
             JsonSerializer.SerializeToUtf8Bytes(cases.Select(c=>new {c.Id,Fit=c.Book.HierarchicalOpportunityReceipt()}).ToArray(),Json));
         if(resourceStudy)File.WriteAllBytes(Path.Combine(directory,"resource-frontier-evidence.json"),
