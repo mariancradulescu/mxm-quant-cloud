@@ -133,7 +133,7 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("PERSISTENT_RISK_STUDY_BINDING");
         if(geometryGridStudy)
         {
-            var axes=new[]{2m,2.5m,3m}.SelectMany(t=>new[]{"TRANSITION_VALUE",NativeEconomicMechanisms.MonetaryReduce}.Select(m=>(t,m))).ToHashSet();
+            var axes=new[]{2m,2.5m,3m}.SelectMany(t=>new[]{"TRANSITION_VALUE",NativeEconomicMechanisms.MonetaryReduce}.Select(m=>(t,(string?)m))).ToHashSet();
             if(!p.Variants.Select(v=>(v.Profile.DistributionTargetRanges,v.Profile.EconomicManagement)).ToHashSet().SetEquals(axes)||
                 p.Variants.Any(v=>v.Profile.Pav1CompetitiveForecast!="DIRECT"||v.Profile.LifecycleEstimator!="CENTERED_TRANSFER"||!v.Profile.ReserveMarginForStopRisk||!v.Profile.ModelFundingAtPriorClosedSessionQuote)||
                 p.Variants.Select(v=>v.Profile with {DistributionTargetRanges=2.5m,EconomicManagement="TRANSITION_VALUE"}).Distinct().Count()!=1)
