@@ -26,6 +26,39 @@ internal static class NativeRegimeTransitionChecks
         var future=losses.Select(x=>x with {AvailableAt=10*86_400_000L});
         check(NativeRegimeTransition.Estimate(future,"FAMILY",1,context,10*86_400_000L,3,3,0m) is null,
             "regime labels require settlement strictly before the decision");
+        // Forward distribution is a different target from current-state payoff.
+        const long dayMs=86_400_000L,horizon=900_000L;
+        var origin=new NativeRegimeTransitionState(1,1,1,null);
+        var inverse=new NativeRegimeTransitionState(-1,-1,-1,null);
+        var query=new NativeForwardRegimeForecast.Query("A","FAMILY",1,5*dayMs,horizon,origin);
+        NativeForwardRegimeForecast.Label Label(string id,long start,NativeRegimeTransitionState from,
+            NativeRegimeTransitionState to,long? availability=null)
+            =>new(id,"A","FAMILY",1,start,start+horizon,availability??start+horizon,from,to);
+        var labels=new[]{Label("a",dayMs,origin,origin),Label("b",2*dayMs,inverse,inverse),
+            Label("c",2*dayMs+horizon,inverse,inverse),Label("future",4*dayMs,origin,inverse,5*dayMs)};
+        var neutral=new NativeForwardRegimeForecast.Weights(0m,0m,0m,0m);
+        var matches=new NativeForwardRegimeForecast.Weights(1m,1m,1m,100m);
+        var baseline=NativeForwardRegimeForecast.Predict(labels,query,neutral)!;
+        var forecast=NativeForwardRegimeForecast.Predict(labels,query,matches)!;
+        check(baseline.Observations==3&&baseline.Days==2&&baseline.Up==.5m&&baseline.Down==.5m,
+            "forward regime excludes unmatured targets and balances unequal origin-day counts");
+        check(forecast.Up==.8m&&forecast.Expanding==.8m&&forecast.Cells.Sum(x=>x.Probability)==1m&&
+            forecast.EffectiveDays<2m&&forecast.LatestAvailableAt<query.At,
+            "forward regime marginal matching gives no bonus for missing peer state");
+        check(NativeForwardRegimeForecast.Brier(forecast,origin)<NativeForwardRegimeForecast.Brier(baseline,origin)&&
+            NativeForwardRegimeForecast.Brier(forecast,inverse)>NativeForwardRegimeForecast.Brier(baseline,inverse),
+            "proper score distinguishes predictive success from confident failure");
+        check(NativeForwardRegimeForecast.Predict(labels,query with {HorizonMs=horizon*2},matches) is null&&
+            NativeForwardRegimeForecast.Predict(labels,query with {Symbol="B"},matches) is null,
+            "forward regime does not silently transfer across horizons or instruments");
+        var reordered=NativeForwardRegimeForecast.Predict(labels.Reverse(),query,matches)!;
+        check(reordered.Cells.SequenceEqual(forecast.Cells),"forward probabilities invariant to label order");
+        bool duplicateRejected=false,immatureRejected=false;
+        try{NativeForwardRegimeForecast.Predict(labels.Append(labels[0] with {Id="new-id"}),query,matches);}
+        catch(ArgumentException){duplicateRejected=true;}
+        try{NativeForwardRegimeForecast.Predict(new[]{labels[0] with {AvailableAt=dayMs}},query,matches);}
+        catch(ArgumentException){immatureRejected=true;}
+        check(duplicateRejected&&immatureRejected,"forward labels reject duplicated origins and pre-target availability");
         var items=new[]{(Symbol:"A",Net:3m),(Symbol:"B",Net:2m),(Symbol:"C",Net:1.9m)};
         decimal Utility(IReadOnlyList<(string Symbol,decimal Net)> x)=>
             x.Sum(a=>a.Net/(1m+x.Count(b=>b.Symbol!=a.Symbol&&new[]{a.Symbol,b.Symbol}.All(s=>s is "A" or "B"))));
