@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 using Mxm.Core;
+if(args is ["--etf-native-context-self-test"]){Environment.Exit(EtfNativeContext.SelfTest());return;}
+if(args is ["--etf-native-context",var etfSource,var etfOutput]){Environment.Exit(EtfNativeContext.Run(etfSource,etfOutput));return;}
 
 // Annual information diagnostic. Authentic trendbars are not executable
 // prices. No fees, fill, financing, equity or portfolio is inferred.
