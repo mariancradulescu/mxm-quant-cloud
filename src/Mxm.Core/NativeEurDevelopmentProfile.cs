@@ -121,6 +121,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool RequirePav1FastAgreement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequirePav1DualHorizonAtFill { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseRangeNormalizedPav1 { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CalibrateTransitionFromFundedOutcomes { get; init; }
@@ -218,6 +220,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (OptimizeTransitionNetVolume?"/JOINT_EXPECTED_TRANSITION_NET_VOLUME":"") +
         (UseMarketTimeFxValuation?"/CONDITIONAL_MARKET_TIME_FX":"") +
         (RequirePav1FastAgreement?"/PAV1_M15_AGREEMENT":"") +
+        (RequirePav1DualHorizonAtFill?"/PAV1_EXPLICIT_H1_M15_FILL_ONLY_V1":"") +
         (UseRangeNormalizedPav1?"/PAV1_RANGE_NORMALIZED_CAUSAL":"") +
         (CalibrateTransitionFromFundedOutcomes?"/PAV1_FUNDED_MONETARY_CALIBRATION_V1":"") +
         (FundedTransitionPriorDays>0?$"/FUNDED_PRIOR_DAYS:{FundedTransitionPriorDays}":"") +
@@ -259,9 +262,15 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(UseResourceFrontierAllocation&&(!CompeteEconomicFamilies||LifecycleEstimator!="DISTRIBUTION_CONTEXT"||
             !CaptureOpportunityPathEvidence||!ReserveMarginForStopRisk||!UseWitnessedPortfolioDrawdownGuard))
             throw new ArgumentException("RESOURCE_FRONTIER_REQUIRES_FUNDED_PATH_DISTRIBUTION");
+        if(RequirePav1DualHorizonAtFill&&(!UseStandaloneEconomicProtection||EconomicMechanism!=NativeEconomicMechanisms.Transition||
+            !MatchEconomicTransitionHorizonAtFill||EconomicGeometryTimeframe!="H1"||RequirePav1FastAgreement||
+            UsePav1AsymmetricPathEntry||CalibrateTransitionFromFundedOutcomes||!MinimumContractVolumeOnly))
+            throw new ArgumentException("PAV1_DUAL_HORIZON_FILL_PROFILE");
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
             !((PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
               (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
+              (PredictiveSignalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION"&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||
+              (PredictiveSignalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               (PredictiveSignalSource is "ORTHOGONAL_BASE" or "ORTHOGONAL_PEERS" or "ORTHOGONAL_ALL"&&
                 EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               ((NativeTrajectoryGeometry.IsMode(PredictiveSignalSource)||PredictiveSignalSource is "ORTHOGONAL_AMPLITUDE" or "ORTHOGONAL_FILTER" or "ORTHOGONAL_AMPLITUDE_LOCAL" or "ORTHOGONAL_AMPLITUDE_PEERS")&&

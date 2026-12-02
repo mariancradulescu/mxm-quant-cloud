@@ -361,6 +361,19 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var transitionPayoff=eurDevelopmentProfile.UsePav1AsymmetricPathEntry?
                 NativeEconomicMechanisms.AsymmetricPathPayoff(observed,frame.At,plan.Side,units,transitionCost+debit,prior.Stop,prior.Target):
                 TransitionMonetaryPayoff(observed,frame.At,plan.Family,plan.Side,units,risk,transitionCost+debit,horizon,atFill:true);
+            if(eurDevelopmentProfile.RequirePav1DualHorizonAtFill)
+            {
+                // Both estimates see exactly the same post-financial-gate
+                // fill state, units, costs and strictly closed information.
+                var fast=NativeEconomicMechanisms.TransitionPayoff(observed,frame.At,plan.Side,units,transitionCost+debit,"M15",
+                    eurDevelopmentProfile.Pav1TransitionBars,eurDevelopmentProfile.UseRangeNormalizedPav1);
+                string Classify(NativeEurPayoff? p)=>p is null?"UNSUPPORTED":
+                    p.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":p.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS";
+                string slowState=Classify(transitionPayoff),fastState=Classify(fast);
+                Count("PAV1_DUAL_FILL_H1_"+slowState);Count("PAV1_DUAL_FILL_M15_"+fastState);
+                Count("PAV1_DUAL_FILL_PAIR_"+slowState+"__"+fastState);
+                if(slowState!="PASS"||fastState!="PASS")return null;
+            }
             if(transitionPayoff is not {GrossLowerEur:>0m,NetLowerEur:>0m})
             {
                 if(eurDevelopmentProfile.MatchEconomicTransitionHorizonAtFill)
