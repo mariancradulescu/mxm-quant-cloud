@@ -67,9 +67,9 @@ internal static class NativeEconomicMechanismChecks
                 return new NativeClosedMarketBar(last-(72-i)*hour,last-(71-i)*hour,
                     p-.1m,p+.01m,p-.11m,p,100+i);
             }).ToArray();
-            var extended=new NativeBarWindow(NativeBarTimeframe.H1,72,last,at,"SYNTHETIC",
+            var familyExtended=new NativeBarWindow(NativeBarTimeframe.H1,72,last,at,"SYNTHETIC",
                 NativeBarStatus.Ready,bars);
-            var view=market with {EconomicTransitionWindows=new[]{extended}};
+            var view=market with {EconomicTransitionWindows=new[]{familyExtended}};
             decimal mid=(view.Quote.Bid+view.Quote.Ask)/2m;
             var forecast=NativeEconomicMechanisms.FamilyBarrierPayoff(view,at,NativeEconomicMechanisms.Follow,1,
                 1m,0m,mid-2m,mid+2m,"H1",1);
@@ -80,7 +80,7 @@ internal static class NativeEconomicMechanismChecks
                 "Same monotonic support rejects reverse, without changing its sign");
             check(NativeEconomicMechanisms.FamilyBarrierPayoff(view,at,NativeEconomicMechanisms.Follow,1,
                 1m,10m,mid-2m,mid+2m,"H1",1) is {NetLowerEur:<0m},"Current costs can remove family path edge");
-            var unavailable=view with {EconomicTransitionWindows=new[]{extended with {Bars=bars.Append(bars[^1] with {CloseAt=at}).ToArray()}},
+            var unavailable=view with {EconomicTransitionWindows=new[]{familyExtended with {Bars=bars.Append(bars[^1] with {CloseAt=at}).ToArray()}},
                 ClosedBars=new(at,Array.Empty<NativeBarWindow>())};
             check(NativeEconomicMechanisms.FamilyBarrierPayoff(unavailable,at,NativeEconomicMechanisms.Follow,1,
                 1m,0m,mid-2m,mid+2m,"H1",1) is null,"Unclosed label never trains a family path estimate");
