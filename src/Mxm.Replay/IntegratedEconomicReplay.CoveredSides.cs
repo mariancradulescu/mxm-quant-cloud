@@ -5,6 +5,9 @@ internal static partial class IntegratedEconomicReplay
     sealed partial class EerEvidence
     {
         bool CoveredSideRecoveryEnabled=>Environment.GetEnvironmentVariable("MXM_ECONOMIC_COVERED_SIDE_MARKS")=="1";
+        // Enabled only by the immutable equity restatement entrypoint.
+        // Conditional latest-observed quote basis, not executable liquidity.
+        public bool AllowBothCoveredHeldMarks {get;init;}
         // Valuation-only hypothesis. One side must have a recent actual update.
         // A slower side needs an authenticated latest-prefix proof extending
         // exactly through this clock. Its original event time is preserved.
@@ -35,7 +38,7 @@ internal static partial class IntegratedEconomicReplay
             }
             var b=Side(true,out bool bc);var a=Side(false,out bool ac);conflict=bc||ac;
             if(conflict||b is null||a is null||a.Price<b.Price||
-                at-b.At>30_000L&&at-a.At>30_000L)return null;
+                !AllowBothCoveredHeldMarks&&at-b.At>30_000L&&at-a.At>30_000L)return null;
             // Do not carry a pre-break side into a newly reopened session.
             // Every covered decision-grid interval from the older observation
             // to this valuation must be officially open and unambiguous.
