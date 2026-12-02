@@ -131,6 +131,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public NativeEurDevelopmentProfile[]? ComponentProfiles { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool PrioritizePav1Component { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseRelationalCommonAdmission { get; init; }
 
     internal NativeEurDevelopmentProfile? ComponentFor(string family)
     {
@@ -141,18 +143,19 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     {
         if(ComponentProfiles is null)
         {
-            if(PrioritizePav1Component)throw new ArgumentException("COMPONENT_PRIORITY_REQUIRES_COMMON_BOOK");
+            if(PrioritizePav1Component||UseRelationalCommonAdmission)throw new ArgumentException("COMPONENT_PRIORITY_REQUIRES_COMMON_BOOK");
             return;
         }
         if(ComponentProfiles.Length is <1 or >2||ComponentProfiles.Any(p=>p is null||
-            p.ComponentProfiles is not null||p.PrioritizePav1Component)||
+            p.ComponentProfiles is not null||p.PrioritizePav1Component||p.UseRelationalCommonAdmission)||
             ComponentProfiles.Select(p=>p.EconomicMechanism).Distinct().Count()!=ComponentProfiles.Length||
             EconomicMechanism!=NativeEconomicMechanisms.Transition||!RequirePav1DualHorizonAtFill||
             !UseRangeNormalizedPav1||!UseStandaloneEconomicProtection||!MinimumContractVolumeOnly||
             DistributionTargetRanges!=2.5m||EconomicGeometryTimeframe!="H1"||EconomicStopRanges!=.75m||
-            EconomicManagement!="CAPTURE_VALUE"||PrioritizePav1Component&&ComponentProfiles.Length!=2)
+            EconomicManagement!="CAPTURE_VALUE"||PrioritizePav1Component&&ComponentProfiles.Length!=2||
+            PrioritizePav1Component&&UseRelationalCommonAdmission)
             throw new ArgumentException("COMMON_COMPONENT_ROOT_BINDING");
-        var root=this with {ComponentProfiles=null,PrioritizePav1Component=false,RequirePav1DualHorizonAtFill=false,
+        var root=this with {ComponentProfiles=null,PrioritizePav1Component=false,UseRelationalCommonAdmission=false,RequirePav1DualHorizonAtFill=false,
             MatchEconomicTransitionHorizonAtFill=false,UseRangeNormalizedPav1=false};
         foreach(var p in ComponentProfiles)
         {
@@ -271,6 +274,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (RequirePav1FastAgreement?"/PAV1_M15_AGREEMENT":"") +
         (RequirePav1DualHorizonAtFill?"/PAV1_EXPLICIT_H1_M15_FILL_ONLY_V1":"") +
         (ComponentProfiles is not null?"/COMMON_COMPONENTS_V1:"+string.Join("|",ComponentProfiles.OrderBy(p=>p.EconomicMechanism,StringComparer.Ordinal).Select(p=>p.GeometryIdentity))+"/PAV1_FIRST:"+PrioritizePav1Component:"") +
+        (UseRelationalCommonAdmission?"/COMMON_RELATIONAL_H1_PROXY_V1":"") +
         (UseRangeNormalizedPav1?"/PAV1_RANGE_NORMALIZED_CAUSAL":"") +
         (CalibrateTransitionFromFundedOutcomes?"/PAV1_FUNDED_MONETARY_CALIBRATION_V1":"") +
         (FundedTransitionPriorDays>0?$"/FUNDED_PRIOR_DAYS:{FundedTransitionPriorDays}":"") +
