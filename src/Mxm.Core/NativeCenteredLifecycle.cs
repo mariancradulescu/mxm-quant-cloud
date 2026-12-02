@@ -31,12 +31,46 @@ internal static class NativeCenteredLifecycle
             GrossExpectedShortfallEur=normalized.GrossExpectedShortfallEur*risk};
     }
 
+    // Select the value of recent information on preceding mature day blocks.
+    // Predict each validation day from strictly earlier blocks. False positive
+    // NET forecasts are penalized by the actual adverse monetary outcome.
+    // No permanent exclusion; both decay and baseline remain available.
+    internal static decimal RefreshWeight((long Day,decimal Gross,decimal Net)[] daily,int minimumDays)
+    {
+        if(minimumDays<2)throw new ArgumentException("REFRESH_MINIMUM_DAYS");
+        var rows=daily.OrderBy(x=>x.Day).ToArray();
+        if(rows.Select(x=>x.Day).Distinct().Count()!=rows.Length)throw new ArgumentException("REFRESH_DAY_IDENTITY");
+        if(rows.Length<minimumDays+5)return 0m;
+        decimal plainLoss=0m,recentLoss=0m;
+        int validations=0;
+        for(int i=minimumDays;i<rows.Length;i++)
+        {
+            // Validate on the most recent 14 calendar days, not the most
+            // favorable period. Earlier days can supply only training.
+            if(rows[i].Day<rows[^1].Day-13)continue;
+            decimal g=0m,n=0m,wg=0m,wn=0m,mass=0m;
+            for(int j=0;j<i;j++)
+            {
+                decimal w=(decimal)Math.Pow(.5,(rows[i-1].Day-rows[j].Day)/7d);
+                g+=rows[j].Gross;n+=rows[j].Net;wg+=w*rows[j].Gross;wn+=w*rows[j].Net;mass+=w;
+            }
+            if(mass<=0m)continue;
+            decimal Loss(decimal pg,decimal pn)
+                =>Math.Abs(pg-rows[i].Gross)+Math.Abs(pn-rows[i].Net)+
+                    (pg>0m&&pn>0m&&rows[i].Net<0m?-rows[i].Net:0m);
+            plainLoss+=Loss(g/i,n/i);recentLoss+=Loss(wg/mass,wn/mass);validations++;
+        }
+        // Shrink improvement toward zero with five prior validation-day units.
+        if(validations<5||plainLoss<=0m||recentLoss>=plainLoss)return 0m;
+        return (plainLoss-recentLoss)/plainLoss*validations/(validations+5m);
+    }
+
     // Predeclared dimensionless bands compare historical execution-cost burden
     // at the actual candidate risk, without reducing its executable fees.
     internal static int CostBand(decimal costRisk)=>costRisk<=.1m?0:costRisk<=.25m?1:costRisk<=.5m?2:3;
     internal static NativeEurPayoff? Estimate(IEnumerable<NativeEurCalibrationOutcome> history,
         string family,int side,NativeEurDecisionContext context,long at,decimal risk,decimal cost,
-        int minimumEpisodes,int minimumDays,decimal penalty,bool transfer,Action<string>? diagnostic=null,bool costMatched=false,int halfLifeDays=0,bool captureRecencyEvidence=false)
+        int minimumEpisodes,int minimumDays,decimal penalty,bool transfer,Action<string>? diagnostic=null,bool costMatched=false,int halfLifeDays=0,bool captureRecencyEvidence=false,bool causalRefresh=false)
     {
         if(risk<=0m||cost<0m||minimumEpisodes<minimumDays||minimumDays<2||penalty<0m||halfLifeDays<0)return null;
         int? Regime(NativeEurDecisionContext c)=>c.ClosedStates.SingleOrDefault(x=>x.Timeframe==NativeBarTimeframe.H1)?.Direction;
@@ -87,17 +121,29 @@ internal static class NativeCenteredLifecycle
         // Relative age to newest eligible day preserves a frozen calibration cache.
         // The same causal estimator applies to every family and direction.
         long newest=daily.Max(x=>x.Day);
-        var weights=daily.Select(x=>halfLifeDays==0?1m:(decimal)Math.Pow(.5,(newest-x.Day)/(double)halfLifeDays)).ToArray();
+        // Daily outcomes are already risk-normalized in the engine's cached
+        // unit-risk fit. Day blocks use their latest availability for causal
+        // validation, not closing date, when settlement arrives later.
+        var matured=causalRefresh?pool.GroupBy(x=>x.AvailableAt/86_400_000L).Select(day=>
+        {
+            var symbols=day.GroupBy(x=>x.Context!.Symbol).Select(g=>(Gross:g.Average(x=>x.GrossEur/x.RiskEur),
+                Net:g.Average(x=>x.NetEur/x.RiskEur))).ToArray();
+            return (Day:day.Key,Gross:symbols.Average(x=>x.Gross),Net:symbols.Average(x=>x.Net));
+        }).ToArray():Array.Empty<(long Day,decimal Gross,decimal Net)>();
+        decimal refresh=causalRefresh?RefreshWeight(matured,minimumDays):0m;
+        bool weighted=halfLifeDays>0||refresh>0m;
+        var weights=daily.Select(x=>halfLifeDays>0?(decimal)Math.Pow(.5,(newest-x.Day)/(double)halfLifeDays):
+            refresh>0m?1m-refresh+refresh*(decimal)Math.Pow(.5,(newest-x.Day)/7d):1m).ToArray();
         decimal mass=weights.Sum(),squares=weights.Sum(w=>w*w);
         decimal effective=mass*mass/squares;
-        if(halfLifeDays>0&&effective<minimumDays)
+        if(weighted&&effective<minimumDays)
         {diagnostic?.Invoke("RECENCY_EFFECTIVE_DAYS_INSUFFICIENT");return null;}
         decimal Weighted(IEnumerable<decimal> values)=>values.Zip(weights,(v,w)=>v*w).Sum()/mass;
-        decimal gross=halfLifeDays==0?daily.Average(x=>x.Gross):Weighted(daily.Select(x=>x.Gross));
-        decimal historicalNet=halfLifeDays==0?daily.Average(x=>x.Net):Weighted(daily.Select(x=>x.Net));
+        decimal gross=!weighted?daily.Average(x=>x.Gross):Weighted(daily.Select(x=>x.Gross));
+        decimal historicalNet=!weighted?daily.Average(x=>x.Net):Weighted(daily.Select(x=>x.Net));
         decimal Lower(decimal mean,IEnumerable<decimal> values)
         {
-            if(halfLifeDays==0)return mean-penalty*(decimal)Math.Sqrt(values.Sum(v=>Math.Pow((double)(v-mean),2))/(daily.Length*(daily.Length-1d)));
+            if(!weighted)return mean-penalty*(decimal)Math.Sqrt(values.Sum(v=>Math.Pow((double)(v-mean),2))/(daily.Length*(daily.Length-1d)));
             decimal variance=Weighted(values.Select(v=>(v-mean)*(v-mean)))*effective/(effective-1m);
             return mean-penalty*(decimal)Math.Sqrt((double)(variance/effective));
         }
@@ -105,10 +151,11 @@ internal static class NativeCenteredLifecycle
         decimal historicalLower=Lower(historicalNet,daily.Select(x=>x.Net));
         decimal net=Math.Min(historicalNet,gross-cost),netLower=Math.Min(historicalLower,grossLower-cost);
         if(halfLifeDays>0)cohort+=$"/RECENCY_HALF_LIFE_DAYS:{halfLifeDays}";
+        if(causalRefresh)cohort+=refresh>0m?"/CAUSAL_REFRESH_ACTIVE":"/CAUSAL_REFRESH_BASELINE";
         diagnostic?.Invoke("CENTERED_"+cohort);
         diagnostic?.Invoke(grossLower<=0m?"CENTERED_GROSS_LOWER_NONPOSITIVE":
             netLower<=0m?"CENTERED_NET_LOWER_NONPOSITIVE":"CENTERED_POSITIVE");
-        return new(pool.Length,daily.Length,gross,grossLower,net,netLower,halfLifeDays==0?daily.Average(x=>x.Positive):Weighted(daily.Select(x=>x.Positive)),
+        return new(pool.Length,daily.Length,gross,grossLower,net,netLower,!weighted?daily.Average(x=>x.Positive):Weighted(daily.Select(x=>x.Positive)),
             pool.Min(x=>x.NetEur/x.RiskEur)*risk,pool.Max(x=>x.NetEur/x.RiskEur)*risk)
             {Cohort="CENTERED_"+cohort,EffectiveObservationDays=captureRecencyEvidence?effective:null,
              LatestEligibleObservationAt=captureRecencyEvidence?pool.Max(x=>x.AvailableAt):null};
