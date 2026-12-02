@@ -51,9 +51,11 @@ internal static class NativeForwardRegimeForecast
             return (Rows:weighted,Mass:weighted.Sum(x=>x.Weight));
         }).ToArray();
         decimal mass=daily.Sum(g=>g.Mass),effective=mass*mass/daily.Sum(g=>g.Mass*g.Mass);
-        var cells=(from f in Enumerable.Range(-3,7) from e in Enumerable.Range(-1,3)
-            select new Cell(f,e,daily.Sum(g=>g.Rows.Where(x=>x.Label.Target.Fast==f&&
-                x.Label.Target.RangeShift==e).Sum(x=>x.Weight))/mass)).ToArray();
+        var cellMass=new decimal[21];
+        foreach(var day in daily)
+            foreach(var x in day.Rows)
+                cellMass[(x.Label.Target.Fast+3)*3+x.Label.Target.RangeShift+1]+=x.Weight;
+        var cells=Enumerable.Range(0,21).Select(i=>new Cell(i/3-3,i%3-1,cellMass[i]/mass)).ToArray();
         return new(rows.Length,daily.Length,effective,rows.Max(x=>x.AvailableAt),cells);
     }
 
