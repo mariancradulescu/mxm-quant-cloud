@@ -5,7 +5,9 @@ class SupportPreflight(unittest.TestCase):
         return [dict(OpenAt=i*HOUR,CloseAt=(i+1)*HOUR,Open=100+i,Close=101+i,High=102+i,Low=99+i) for i in range(n)]
     def test_support(self):
         b=self.bars(72)
-        self.assertEqual(stats(b,2,6,72*HOUR+1)[0],'INSUFFICIENT_DAYS')
+        # Avoid midnight: the completed label at midnight legitimately belongs to the next UTC day.
+        self.assertEqual(stats(b[:-1],2,6,71*HOUR+1)[0],'INSUFFICIENT_DAYS')
+        self.assertEqual(stats(b,2,6,72*HOUR+1)[0],'SUPPORTED')
         self.assertEqual(stats(b,2,72,72*HOUR+1)[0],'SUPPORTED')
         self.assertEqual(stats(b[:6],1,24,72*HOUR+1)[0],'WINDOW_UNAVAILABLE')
     def test_strict_clock(self):
