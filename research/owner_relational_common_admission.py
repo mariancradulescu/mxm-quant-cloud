@@ -68,6 +68,9 @@ def variants():
         UseRelationalCommonAdmission=True)) for name,extra,priority in MODELS]
 
 def check():
+    replay=Path('src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs').read_text()
+    need('p.Study=="'+STUDY+'"' in replay and 'v.Profile.UseRelationalCommonAdmission!=relationalStudy' in replay,
+         'RELATIONAL_NATIVE_PROTOCOL_BINDING')
     p=controls();rows=variants()
     need(len(rows)==3 and len({v['Id'] for v in rows})==3,'COMPONENT_SCOPE')
     shared=('UseStandaloneEconomicProtection','ReserveObservedBarGaps','ReserveMarginForStopRisk',
