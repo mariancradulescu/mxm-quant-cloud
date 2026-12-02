@@ -63,20 +63,21 @@ internal static partial class IntegratedEconomicReplay
         bool persistentStudy=distributionStudy&&(p.Study=="MONETARY_PERSISTENT_RISK_RECOVERY_1"||estateStudy);
         bool riskStudy=distributionStudy&&(p.Study=="MONETARY_WITNESSED_RISK_GEOMETRY_1"||persistentStudy);
         bool factorialStudy=distributionStudy&&(p.Study=="MONETARY_MANAGEMENT_FACTORIAL_1"||riskStudy);
-        bool transitionSupportStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_TRANSITION_SUPPORT_1";
+        bool causalRefreshStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_CAUSAL_REFRESH_1";
+        bool transitionSupportStudy=causalRefreshStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_TRANSITION_SUPPORT_1";
         bool persistenceGridStudy=transitionSupportStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_PREDICTIVE_PERSISTENCE_1";
         bool familyGeometryStudy=earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_FAMILY_GEOMETRY_1";
         bool geometryGridStudy=familyGeometryStudy||persistenceGridStudy||earlierEstimatorStudy&&p.Study=="MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1";
         bool costStudy=estimatorStudy&&!earlierEstimatorStudy&&p.Study=="MONETARY_COST_CONTEXT_GEOMETRY_1";
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         string planHash=GeneralSha(pb),sourceHash=FactorialFileSha(sourcePath);
-        if(p.Study!=(mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":transitionSupportStudy?"MONETARY_EARLIER_TRANSITION_SUPPORT_1":persistenceGridStudy?"MONETARY_EARLIER_PREDICTIVE_PERSISTENCE_1":familyGeometryStudy?"MONETARY_EARLIER_FAMILY_GEOMETRY_1":geometryGridStudy?"MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
+        if(p.Study!=(mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":causalRefreshStudy?"MONETARY_EARLIER_CAUSAL_REFRESH_1":transitionSupportStudy?"MONETARY_EARLIER_TRANSITION_SUPPORT_1":persistenceGridStudy?"MONETARY_EARLIER_PREDICTIVE_PERSISTENCE_1":familyGeometryStudy?"MONETARY_EARLIER_FAMILY_GEOMETRY_1":geometryGridStudy?"MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
             p.Start!=input.Start||p.End!=input.End||p.SourceProtocolSha256!=input.ProtocolSha256||
             p.EvidenceManifestSha256!=input.EvidenceManifestSha256||(estateStudy?(input.Markets.Length==0||!p.OriginalInstruments.Order().SequenceEqual(input.Markets.Select(m=>m.Market.Name).Order())):((multibarStudy||adaptiveStudy||distributionStudy)?input.Markets.Length is not (7 or 29):input.Markets.Length!=(earlierEstimatorStudy?7:29)))||
             input.Markets.Select(m=>m.Market.Name).Distinct().Count()!=input.Markets.Length||
             !(p.Start<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End)||
             !p.Stresses.SequenceEqual(new[]{0m,.5m,1m})||!p.Stresses.Contains(stress)||
-            p.Variants.Length!=(resourceStudy||commonAsymmetryStudy||hierarchyStudy||transferStudy?1:matchedStudy?2:estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:transitionSupportStudy?4:familyGeometryStudy?3:geometryGridStudy?6:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
+            p.Variants.Length!=(resourceStudy||commonAsymmetryStudy||hierarchyStudy||transferStudy?1:matchedStudy?2:estateStudy?4:factorialStudy?8:distributionStudy?4:controlledRecencyStudy?3:adaptiveStudy?4:multibarStudy?6:boundaryStudy?13:costStudy?7:causalRefreshStudy?3:transitionSupportStudy?4:familyGeometryStudy?3:geometryGridStudy?6:earlierEstimatorStudy?9:estimatorStudy?5:causalManagementStudy?3:2)||p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
             p.Variants.Any(v=>v.UniverseCount!=input.Markets.Length||!v.Profile.CompeteEconomicFamilies||
                 !v.Profile.LearnFromOpportunityEpisodes||!v.Profile.ObserveFamilyDirectionsOnClosedBars||
                 !v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps)||
@@ -139,7 +140,20 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("EARLIER_PREDICTIVE_MODE_BINDING");
         if(p.Variants.Any(v=>(v.Profile.CompetitiveTransitionHistoryBars>0)!=transitionSupportStudy))
             throw new InvalidDataException("EARLIER_TRANSITION_SUPPORT_BINDING");
-        if(transitionSupportStudy)
+        if(p.Variants.Any(v=>v.Profile.UseCausalLifecycleRefresh&&!causalRefreshStudy))
+            throw new InvalidDataException("EARLIER_REFRESH_STUDY_BINDING");
+        if(causalRefreshStudy)
+        {
+            var axes=new[]{("CENTERED_TRANSFER",true),("CENTERED_COST_CONTEXT",false),("CENTERED_COST_CONTEXT",true)}.ToHashSet();
+            if(!p.Variants.Select(v=>(v.Profile.LifecycleEstimator!,v.Profile.UseCausalLifecycleRefresh)).ToHashSet().SetEquals(axes)||
+                p.Variants.Any(v=>v.Profile.CompetitiveTransitionHistoryBars!=72||v.Profile.Pav1CompetitiveForecast!="NORMALIZED_DIRECT"||
+                    v.Profile.DistributionTargetRanges!=2.5m||v.Profile.EconomicGeometryTimeframe!="H1"||
+                    v.Profile.EconomicManagement!="TRANSITION_VALUE"||!v.Profile.ModelFundingAtPriorClosedSessionQuote||
+                    !v.Profile.ReserveMarginForStopRisk)||
+                p.Variants.Select(v=>v.Profile with {LifecycleEstimator="CENTERED_TRANSFER",UseCausalLifecycleRefresh=false}).Distinct().Count()!=1)
+                throw new InvalidDataException("EARLIER_CAUSAL_REFRESH_AXES");
+        }
+        if(transitionSupportStudy&&!causalRefreshStudy)
         {
             var axes=new[]{24,72}.SelectMany(n=>new[]{"NORMALIZED_DIRECT","NORMALIZED_PERSISTENCE"}.Select(m=>(n,(string?)m))).ToHashSet();
             if(!p.Variants.Select(v=>(v.Profile.CompetitiveTransitionHistoryBars,v.Profile.Pav1CompetitiveForecast)).ToHashSet().SetEquals(axes)||
