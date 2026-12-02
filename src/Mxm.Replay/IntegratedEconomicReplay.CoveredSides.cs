@@ -8,6 +8,50 @@ internal static partial class IntegratedEconomicReplay
         // Enabled only by the immutable equity restatement entrypoint.
         // Conditional latest-observed quote basis, not executable liquidity.
         public bool AllowBothCoveredHeldMarks {get;init;}
+        // Frozen valuation only. Market-time age, not execution freshness.
+        public bool AllowConditionalMarketTimeHeldMarks {get;init;}
+        SourceQuote? ConditionalMarketTimePair(string name,long at,out bool conflict)
+        {
+            conflict=false;
+            if(!AllowConditionalMarketTimeHeldMarks||marketTimeCalendars.GetValueOrDefault(name) is not {Valid:true} calendar)return null;
+            NativeHistoricalFundingPrefix? Side(bool bid,out bool bad)
+            {
+                bool tc=false,rc=false;bad=false;
+                var tick=ValuationTape?.InspectPrefix(name,bid,at,345_600_000L,out tc);
+                var registered=HeldRegistry?.InspectAt(name,bid,at,out rc);
+                if(registered?.PriceAtCharge(at,345_600_000L) is null)registered=null;
+                if(tc||rc||tick is not null&&registered is not null&&(tick.At!=registered.At||tick.Price!=registered.Price))
+                {bad=true;return null;}
+                var p=tick??registered;
+                if(p is null||p.PriceAtCharge(at,345_600_000L) is null||
+                    calendar.OpenAge(p.At,at) is not long age||age>7_200_000L)return null;
+                var grid=At(name,at);
+                if(grid is not null)
+                {
+                    long stamp=bid?grid.BidAt:grid.AskAt;decimal price=bid?grid.Bid:grid.Ask;
+                    if(stamp<=at&&(stamp>p.At||stamp==p.At&&price!=p.Price)){bad=true;return null;}
+                }
+                return p;
+            }
+            var b=Side(true,out bool bc);var a=Side(false,out bool ac);conflict=bc||ac;
+            if(conflict||b is null||a is null)return null;
+            if(a.Price<b.Price){conflict=true;return null;}
+            return new(at,b.At,a.At,b.Price,a.Price,null!);
+        }
+        NativeOriginalFxRate? ConditionalMarketTimeHeldFx(string asset,long at)
+        {
+            if(!AllowConditionalMarketTimeHeldMarks)return null;
+            (decimal,decimal)? Pair(EerHop hop)
+            {
+                var fresh=ComposedHeldPair(hop.Symbol,at,out bool conflict);
+                if(conflict)return null;
+                var q=fresh??CoveredStablePair(hop.Symbol,at,out conflict,allowBoth:true);
+                if(conflict)return null;
+                q??=ConditionalMarketTimePair(hop.Symbol,at,out conflict);
+                return !conflict&&q is not null?(q.Bid,q.Ask):null;
+            }
+            return VerifiedAlternativeRoute(asset,at,Input.Routes.Values.SelectMany(x=>x).ToArray(),Pair);
+        }
         // Valuation-only hypothesis. One side must have a recent actual update.
         // A slower side needs an authenticated latest-prefix proof extending
         // exactly through this clock. Its original event time is preserved.
