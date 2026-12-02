@@ -18,7 +18,7 @@ internal static class NativeSoftRegimeChecks
         check(baseline.GrossMeanEur==0m&&fast.GrossMeanEur<0m&&all.GrossMeanEur<fast.GrossMeanEur&&
             fast.Cohort!.EndsWith("SOFT_REGIME:FAST")&&all.Cohort!.EndsWith("SOFT_REGIME:ALL"),
             "soft weighting retains adverse matched outcomes and all baseline cohort days without future labels");
-        check(fast.Observations==baseline.Observations&&all.Days==baseline.Days&&
+        check(fast.ReconciledEpisodes==baseline.ReconciledEpisodes&&all.ObservationDays==baseline.ObservationDays&&
             fast.EffectiveObservationDays<4m&&all.EffectiveObservationDays<fast.EffectiveObservationDays,
             "soft weighting reports effective day support instead of increasing sample count");
         var fallback=Estimate("ALL",days:4);
