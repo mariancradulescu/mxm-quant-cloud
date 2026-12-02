@@ -31,8 +31,20 @@ built, authenticated, run or promoted. Docker's previous evidence was reused.
 The next Windows prerequisite diagnostic downloads the exact official embedded
 Python ZIP named by the installer, validates ZIP/CRC and captures native Windows
 PowerShell and pwsh Expand-Archive results without executing its contents. It does
-not patch the installer or change security settings. A prerequisite failure
-location is not yet a proven underlying cause of the extraction error.
+not patch the installer or change security settings. Run 46987026667 reproduced the underlying error with the same official ZIP
+(valid ZIP/CRC, SHA-256 0ace3ff385039915005a85b3fb9a3fbefb3b4c9d31e248e4b699d91fdb93e057):
+Windows PowerShell 5.1 selects Microsoft.PowerShell.Archive 1.2.7 from the inherited
+PowerShell 7 module paths and fails resolving the 3-argument ExtractToDirectory
+overload. pwsh 7.6.10 extracts the same 34 files successfully. The public Windows
+archive 15663966975 has SHA-256 46e06eca0c70ab13387fa2b0159614a7c40e9bee223f6687113dced0427f2aa2.
+
+Microsoft's official about_PSModulePath documents this intermediate-process
+inheritance problem and recommends removing PSModulePath from the child process
+environment. The follow-up tests that exact documented remedy on the same ZIP,
+then installs the unmodified official WinGet package with only that child-process
+environment corrected. No global setting, execution policy or vendor file is
+changed. The installer fix is pending execution, not assumed successful.
+https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_psmodulepath?view=powershell-7.6
 
 ## Procedure
 

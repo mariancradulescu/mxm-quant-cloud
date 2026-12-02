@@ -25,9 +25,9 @@ USER_DIR=pathlib.Path.home()
 MODE=sys.argv[1]
 IMAGE='ghcr.io/spotware/ctrader-console:latest'
 records=[]
-def call(label,args,cwd=None,timeout=240):
+def call(label,args,cwd=None,timeout=240,env=None):
     try:
-        p=subprocess.run([str(x) for x in args],cwd=cwd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+        p=subprocess.run([str(x) for x in args],cwd=cwd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
         data,err,rc=p.stdout,p.stderr,p.returncode
     except subprocess.TimeoutExpired as e:
         data,err,rc=(e.stdout or b'')+b'\nTIMEOUT\n',e.stderr or b'',124
@@ -74,7 +74,8 @@ def windows_archive_preflight():
     script.write_text('''param([string]$Archive,[string]$Destination)
 $ErrorActionPreference = 'Stop'
 $PSVersionTable | Out-String | Write-Output
-Get-Command Expand-Archive | Format-List Name,Source,Version | Out-String | Write-Output
+Get-Command Expand-Archive | Format-List Name,Source,Version,ModuleName | Out-String | Write-Output
+(Get-Command Expand-Archive).Module.ModuleBase | Write-Output
 $env:PSModulePath | Write-Output
 Expand-Archive -LiteralPath $Archive -DestinationPath $Destination -Force
 (Get-ChildItem $Destination -File).Count | Write-Output
@@ -82,6 +83,16 @@ Expand-Archive -LiteralPath $Archive -DestinationPath $Destination -Force
     for executable in ('powershell.exe','pwsh'):
         call('archive-'+executable,['%s'%executable,'-NoProfile','-NonInteractive','-File',script,
             '-Archive',archive,'-Destination',WORK/('unpacked-'+executable)],timeout=120)
+    # WinGet's installer launches Windows PowerShell 5.1. The runner's pwsh
+    # parent supplies PS7 module paths and 5.1 can select an incompatible Archive
+    # module. Microsoft documents removing the inherited variable for an
+    # intermediate-process child, so Windows PowerShell builds its own defaults.
+    # Test the exact same unmodified official ZIP first.
+    child_env=os.environ.copy()
+    child_env.pop('PSModulePath',None)
+    rc=call('archive-windows-native-module-path',['powershell.exe','-NoProfile','-NonInteractive','-File',script,
+        '-Archive',archive,'-Destination',WORK/'unpacked-native-windows'],timeout=120,env=child_env)
+    return child_env if rc==0 else None
 def desktop_install():
     if os.name!='nt':raise ValueError('Windows desktop route requires Windows')
     # Public cross-broker installer linked by https://ctrader.com/download.
@@ -146,10 +157,11 @@ def main():
             rc=desktop_install()
             executable=locate(desktop=True)
         elif os.name=='nt':
-            windows_archive_preflight()
-            rc=call('install',['winget','install','--id','Spotware.cTrader.CLI','--exact','--source','winget',
+            installer_env=windows_archive_preflight()
+            if installer_env is None:return False
+            rc=call('install-native-windows-module-path',['winget','install','--id','Spotware.cTrader.CLI','--exact','--source','winget',
                '--accept-package-agreements','--accept-source-agreements','--disable-interactivity','--silent',
-               '--log',str(OUT/'installer.log')],timeout=600)
+               '--log',str(OUT/'installer.log')],timeout=600,env=installer_env)
             collect_windows_logs()
         else:
             if call('tap',['brew','tap','spotware/tap','https://github.com/spotware/homebrew-tap'],timeout=300):return False
