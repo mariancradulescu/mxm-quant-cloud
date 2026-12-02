@@ -33,6 +33,131 @@ internal static class RecoveredTransitionEstate
         for(int j=first;j<=last;j++)if(bars[j-1].CloseAt!=bars[j].OpenAt)return false;
         return true;
     }
+    // Predictive comparison only. Future bars are used exclusively for scoring
+    // matured labels, never for selecting a state or creating a forecast.
+    sealed class PersistenceScore
+    {
+        public long Eligible,Supported,Censored,Scored,Active,DirectionHits,PositiveSigned,NegativeSigned;
+        public decimal AbsoluteError,SquaredError,SignedMove,FavorableObserved,AdverseObserved;
+        public void Add((decimal Mean,decimal Sem,int Count,int Days)? f,decimal? move,decimal up,decimal down)
+        {
+            Eligible++;
+            if(f is not { } v)return;
+            Supported++;
+            if(move is not decimal actual){Censored++;return;}
+            Scored++;decimal error=v.Mean-actual;AbsoluteError+=Math.Abs(error);SquaredError+=error*error;
+            int side=Math.Abs(v.Mean)>v.Sem?Math.Sign(v.Mean):0;
+            if(side==0)return;
+            Active++;decimal signed=side*actual;SignedMove+=signed;
+            if(signed>0){DirectionHits++;PositiveSigned++;}else if(signed<0)NegativeSigned++;
+            FavorableObserved+=side>0?up:down;AdverseObserved+=side>0?down:up;
+        }
+        public object Report()=>new {Eligible,Supported,Censored,Scored,Active,DirectionHits,PositiveSigned,NegativeSigned,
+            MeanAbsoluteError=Scored==0?(decimal?)null:AbsoluteError/Scored,
+            MeanSquaredError=Scored==0?(decimal?)null:SquaredError/Scored,
+            MeanSignedCloseMove=Scored==0?(decimal?)null:SignedMove/Scored,
+            ActiveDirectionHitFraction=Active==0?(decimal?)null:(decimal)DirectionHits/Active,
+            MeanRetrospectiveFavorable=Active==0?(decimal?)null:FavorableObserved/Active,
+            MeanRetrospectiveAdverse=Active==0?(decimal?)null:AdverseObserved/Active};
+    }
+    static decimal PersistenceRange(NativeClosedMarketBar b,decimal previous)=>
+        Math.Max(b.High-b.Low,Math.Max(Math.Abs(b.High-previous),Math.Abs(b.Low-previous)));
+    static (decimal Mean,decimal Sem,int Count,int Days)? PersistenceEstimate(List<(decimal Move,long Day)> rows)
+    {
+        if(rows.Count<3)return null;
+        var days=rows.GroupBy(x=>x.Day).Select(g=>g.Average(x=>x.Move)).ToArray();
+        if(days.Length<2)return null;
+        decimal mean=days.Average();
+        decimal sem=(decimal)Math.Sqrt(rows.Sum(x=>Math.Pow((double)(x.Move-mean),2))/(rows.Count*(rows.Count-1d)));
+        decimal cluster=(decimal)Math.Sqrt(days.Sum(x=>Math.Pow((double)(x-mean),2))/(days.Length*(days.Length-1d)));
+        return (mean,Math.Max(sem,cluster),rows.Count,days.Length);
+    }
+    public static int RunPersistence(string folder,string output)
+    {
+        var options=new JsonSerializerOptions{NumberHandling=JsonNumberHandling.AllowReadingFromString};
+        string manifestPath=Path.Combine(folder,"manifest.json");
+        var manifest=JsonSerializer.Deserialize<Item[]>(File.ReadAllBytes(manifestPath),options)!;
+        if(manifest.Length!=701||manifest.Select(x=>x.Symbol).Distinct().Count()!=111||
+            manifest.Select(x=>(x.Symbol,x.Timeframe)).Distinct().Count()!=manifest.Length)
+            throw new InvalidDataException("PERSISTENCE_ESTATE_MANIFEST");
+        var results=new List<object>();long labels=0;int series=0;
+        foreach(var item in manifest.Where(x=>x.Timeframe is "M15" or "H1"))
+        {
+            if(Path.GetFileName(item.File)!=item.File)throw new InvalidDataException("PERSISTENCE_ESTATE_PATH");
+            string path=Path.Combine(folder,item.File);
+            using(var stream=File.OpenRead(path))
+                if(Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant()!=item.Sha256)
+                    throw new InvalidDataException("PERSISTENCE_ESTATE_HASH");
+            var data=JsonSerializer.Deserialize<Series>(File.ReadAllBytes(path),options)!;
+            var bars=data.Bars;long width=(long)Enum.Parse<NativeBarTimeframe>(item.Timeframe)*60000;
+            if(data.Symbol!=item.Symbol||data.Timeframe!=item.Timeframe||bars.Length!=item.Rows||
+                bars.Any(b=>b.CloseAt-b.OpenAt!=width||b.Low<=0||b.Low>Math.Min(b.Open,b.Close)||b.High<Math.Max(b.Open,b.Close))||
+                bars.Zip(bars.Skip(1)).Any(p=>p.First.CloseAt>p.Second.OpenAt))
+                throw new InvalidDataException("PERSISTENCE_ESTATE_SERIES");
+            var strata=new Dictionary<(string Phase,int Window,string Model),PersistenceScore>();
+            PersistenceScore Score(string phase,int window,string model)
+            {
+                var key=(phase,window,model);
+                if(!strata.TryGetValue(key,out var v))strata.Add(key,v=new());
+                return v;
+            }
+            int[] directions=new int[bars.Length];decimal[] ranges=new decimal[bars.Length];
+            bool[] contiguous=new bool[bars.Length];
+            for(int i=1;i<bars.Length;i++)
+            {
+                contiguous[i]=bars[i-1].CloseAt==bars[i].OpenAt;
+                if(!contiguous[i])continue;
+                directions[i]=Math.Sign(bars[i].Close-bars[i-1].Close);
+                ranges[i]=PersistenceRange(bars[i],bars[i-1].Close);
+            }
+            for(int i=2;i<bars.Length;i++)
+            {
+                if(!contiguous[i]||!contiguous[i-1]||ranges[i]<=0m)continue;
+                long at=bars[i].CloseAt+1;string phase=Phase(at);
+                foreach(int window in new[]{24,72})
+                {
+                    var single=new List<(decimal Move,long Day)>();var paired=new List<(decimal Move,long Day)>();
+                    // j+1 is the matured successor; j+1<=i, so its close is strictly before at.
+                    for(int j=Math.Max(2,i-window+1);j<i;j++)
+                    {
+                        if(!contiguous[j-1]||!contiguous[j]||!contiguous[j+1]||ranges[j]<=0m||
+                            directions[j]!=directions[i]||bars[j+1].CloseAt>=at)continue;
+                        var row=((bars[j+1].Close-bars[j].Close)/ranges[j],bars[j+1].CloseAt/Day);
+                        single.Add(row);if(directions[j-1]==directions[i-1])paired.Add(row);
+                    }
+                    var first=PersistenceEstimate(single);var second=PersistenceEstimate(paired);
+                    // The score's availability cannot change the above forecasts or their eligibility.
+                    decimal? actual=null;decimal up=0m,down=0m;
+                    if(i+1<bars.Length&&contiguous[i+1]&&Phase(bars[i+1].CloseAt+1)==phase)
+                    {
+                        actual=(bars[i+1].Close-bars[i].Close)/ranges[i];
+                        up=Math.Max(0m,(bars[i+1].High-bars[i].Close)/ranges[i]);
+                        down=Math.Max(0m,(bars[i].Close-bars[i+1].Low)/ranges[i]);
+                    }
+                    Score(phase,window,"SINGLE").Add(first,actual,up,down);
+                    Score(phase,window,"PERSISTENCE").Add(second,actual,up,down);
+                    if(first.HasValue&&second.HasValue)
+                    {
+                        Score(phase,window,"MATCHED_SINGLE").Add(first,actual,up,down);
+                        Score(phase,window,"MATCHED_PERSISTENCE").Add(second,actual,up,down);
+                    }
+                    if(window==24&&actual.HasValue)labels++;
+                }
+            }
+            series++;
+            results.Add(new {item.Symbol,item.Timeframe,item.Rows,Results=strata.OrderBy(x=>x.Key.Phase).ThenBy(x=>x.Key.Window).ThenBy(x=>x.Key.Model)
+                .Select(x=>new {x.Key.Phase,x.Key.Window,x.Key.Model,Metrics=x.Value.Report()}).ToArray()});
+            Console.WriteLine($"ESTATE_PERSISTENCE_SERIES {item.Symbol} {item.Timeframe} {item.Rows}");
+        }
+        using var manifestStream=File.OpenRead(manifestPath);
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new {Study="OWNER_ESTATE_PERSISTENCE_BREADTH_1",
+            ManifestSha256=Convert.ToHexString(SHA256.HashData(manifestStream)).ToLowerInvariant(),
+            InventoryMarkets=111,EvaluatedSeries=series,EvaluatedMarkets=manifest.Where(x=>x.Timeframe is "M15" or "H1").Select(x=>x.Symbol).Distinct().Count(),
+            MaturedLabelClocksAcrossSeries=labels,Windows=new[]{24,72},MinimumSamples=3,MinimumDays=2,
+            PriceInformationOnly=true,RetrospectiveExcursionNotExecutable=true,PortfolioEvaluated=false,
+            IndependentConfirmationCertified=false,Orders=0,CloudActivated=false,Results=results}));
+        return 0;
+    }
     public static int Run(string folder,string output)
     {
         var options=new JsonSerializerOptions{NumberHandling=JsonNumberHandling.AllowReadingFromString};
