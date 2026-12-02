@@ -102,7 +102,8 @@ internal static partial class IntegratedEconomicReplay
         var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(sourcePath),Json)!;
         bool both=Environment.GetEnvironmentVariable("MXM_ECONOMIC_BOTH_COVERED_HELD_MARKS")=="1";
         var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=new(tapePath),HeldRegistry=LoadValuationRegistry(registryPath),
-            AllowBothCoveredHeldMarks=both};
+            AllowBothCoveredHeldMarks=both,AllowConditionalMarketTimeHeldMarks=both&&
+                Environment.GetEnvironmentVariable("MXM_ECONOMIC_FROZEN_MARKET_TIME_PREFIX")=="1"};
         var wrapper=JsonSerializer.Deserialize<FrozenWrapper>(File.ReadAllBytes(checkpointPath),NativeHistoricalCheckpointJson.Options)!;
         var core=JsonSerializer.Deserialize<FrozenCore>(wrapper.CoreCheckpoint,Json)!;
         using var original=JsonDocument.Parse(File.ReadAllBytes(originalReport));
