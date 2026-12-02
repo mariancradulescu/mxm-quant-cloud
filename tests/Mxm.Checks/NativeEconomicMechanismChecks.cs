@@ -98,6 +98,11 @@ internal static class NativeEconomicMechanismChecks
                 NativeEconomicMechanisms.TransitionPayoff(persistenceMarket,at,1,1m,0m,"H1",normalized:true,stateDepth:2,minimumSamples:3,minimumDays:2) is null,
                 "Predictive persistence rejects wrong decision clock and insufficient samples");
         }
+        check(NativeEconomicMechanisms.NaturalReverseTarget(1,100m,101m,2m,2.5m)==101m&&
+            NativeEconomicMechanisms.NaturalReverseTarget(-1,100m,90m,2m,2.5m)==95m&&
+            NativeEconomicMechanisms.NaturalReverseTarget(1,100m,99m,2m,2.5m) is null&&
+            NativeEconomicMechanisms.NaturalReverseTarget(-1,100m,101m,2m,2.5m) is null,
+            "Natural repair never extends the destination or enters after invalidation; both directions");
         // Composition must dispatch each recipe without creating a second book.
         {
             var componentRoot=new NativeEurDevelopmentProfile(true,2.5m)
