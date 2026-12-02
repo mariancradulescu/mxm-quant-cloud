@@ -61,6 +61,33 @@ internal static class NativeEconomicMechanismChecks
         market=market with {ClosedBars=new(at,windows),EurTickSize=.01m,
             M5=windows.Single(w=>w.Timeframe==NativeBarTimeframe.M5).Bars,
             M15=windows.Single(w=>w.Timeframe==NativeBarTimeframe.M15).Bars};
+        // Composition must dispatch each recipe without creating a second book.
+        {
+            var componentRoot=new NativeEurDevelopmentProfile(true,2.5m)
+            {
+                EconomicMechanism=NativeEconomicMechanisms.Transition,EconomicManagement="CAPTURE_VALUE",
+                EconomicGeometryTimeframe="H1",EconomicStopRanges=.75m,ModeledStopLatencyMs=100,
+                ObserveIntentExecutionOnTicks=true,MinimumContractVolumeOnly=true,CaptureClosedBarActivity=true,
+                KeepAdmissionRiskAtFill=true,ResizeWithinAdmissionRiskAtFill=true,MatchEconomicTransitionHorizonAtFill=true,
+                UseMarketTimeFxValuation=true,UseStandaloneEconomicProtection=true,ReserveObservedBarGaps=true,
+                ReserveMarginForStopRisk=true,UseWitnessedPortfolioDrawdownGuard=true,ReservePreventiveDrawdownHeadroom=true,
+                PersistWitnessedPortfolioCloseUntilExecutable=true,UseRangeNormalizedPav1=true,RequirePav1DualHorizonAtFill=true
+            };
+            var componentRange=componentRoot with {EconomicMechanism=NativeEconomicMechanisms.Range,DistributionTargetRanges=2m,
+                EconomicGeometryTimeframe="M15",EconomicStopRanges=1m,PredictiveSignalSource="ORTHOGONAL_AMPLITUDE_PEERS",
+                MatchEconomicTransitionHorizonAtFill=false,UseRangeNormalizedPav1=false,RequirePav1DualHorizonAtFill=false};
+            var composite=componentRoot with {ComponentProfiles=new[]{componentRange}};
+            composite.Verify();
+            check(composite.ComponentFor(NativeEconomicMechanisms.Range)==componentRange&&
+                composite.ComponentFor(NativeEconomicMechanisms.Transition)==composite&&
+                composite.ComponentFor(NativeEconomicMechanisms.Activity) is null,
+                "Shared book dispatches the registered component and no unregistered family");
+            check(composite.GeometryIdentity!=componentRoot.GeometryIdentity,"Common composition retains a distinct immutable identity");
+            bool componentRejected=false;
+            try{(composite with {ComponentProfiles=new[]{componentRange with {ReservePreventiveDrawdownHeadroom=false}}}).Verify();}
+            catch(ArgumentException){componentRejected=true;}
+            check(componentRejected,"Shared component cannot weaken common preventive risk");
+        }
         // Deterministic three-day monotonic price path, never broker evidence.
         {
             const long hour=3_600_000L;

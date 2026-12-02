@@ -122,6 +122,49 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public bool RequirePav1FastAgreement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool RequirePav1DualHorizonAtFill { get; init; }
+    // Root is the original PAV1 recipe; additional components share its ledger.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeEurDevelopmentProfile[]? ComponentProfiles { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PrioritizePav1Component { get; init; }
+
+    internal NativeEurDevelopmentProfile? ComponentFor(string family)
+    {
+        if(ComponentProfiles is null||family==EconomicMechanism)return this;
+        return ComponentProfiles.SingleOrDefault(x=>x.EconomicMechanism==family);
+    }
+    void VerifyComponents()
+    {
+        if(ComponentProfiles is null)
+        {
+            if(PrioritizePav1Component)throw new ArgumentException("COMPONENT_PRIORITY_REQUIRES_COMMON_BOOK");
+            return;
+        }
+        if(ComponentProfiles.Length is <1 or >2||ComponentProfiles.Any(p=>p is null||
+            p.ComponentProfiles is not null||p.PrioritizePav1Component)||
+            ComponentProfiles.Select(p=>p.EconomicMechanism).Distinct().Count()!=ComponentProfiles.Length||
+            EconomicMechanism!=NativeEconomicMechanisms.Transition||!RequirePav1DualHorizonAtFill||
+            !UseRangeNormalizedPav1||!UseStandaloneEconomicProtection||!MinimumContractVolumeOnly||
+            DistributionTargetRanges!=2.5m||EconomicGeometryTimeframe!="H1"||EconomicStopRanges!=.75m||
+            EconomicManagement!="CAPTURE_VALUE"||PrioritizePav1Component&&ComponentProfiles.Length!=2)
+            throw new ArgumentException("COMMON_COMPONENT_ROOT_BINDING");
+        var root=this with {ComponentProfiles=null,PrioritizePav1Component=false,RequirePav1DualHorizonAtFill=false,
+            MatchEconomicTransitionHorizonAtFill=false,UseRangeNormalizedPav1=false};
+        foreach(var p in ComponentProfiles)
+        {
+            var expected=p.EconomicMechanism switch
+            {
+                NativeEconomicMechanisms.Range=>root with {EconomicMechanism=NativeEconomicMechanisms.Range,
+                    DistributionTargetRanges=2m,EconomicGeometryTimeframe="M15",EconomicStopRanges=1m,
+                    PredictiveSignalSource="ORTHOGONAL_AMPLITUDE_PEERS"},
+                NativeEconomicMechanisms.Activity=>root with {EconomicMechanism=NativeEconomicMechanisms.Activity,
+                    PredictiveSignalSource="ORTHOGONAL_AMPLITUDE",FamilyBarrierHorizonBars=2},
+                _=>throw new ArgumentException("COMMON_COMPONENT_FAMILY")
+            };
+            if(p!=expected)throw new ArgumentException("COMMON_COMPONENT_PROFILE_PARITY");
+            p.Verify();
+        }
+    }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseRangeNormalizedPav1 { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -221,6 +264,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (UseMarketTimeFxValuation?"/CONDITIONAL_MARKET_TIME_FX":"") +
         (RequirePav1FastAgreement?"/PAV1_M15_AGREEMENT":"") +
         (RequirePav1DualHorizonAtFill?"/PAV1_EXPLICIT_H1_M15_FILL_ONLY_V1":"") +
+        (ComponentProfiles is not null?"/COMMON_COMPONENTS_V1:"+string.Join("|",ComponentProfiles.OrderBy(p=>p.EconomicMechanism,StringComparer.Ordinal).Select(p=>p.GeometryIdentity))+"/PAV1_FIRST:"+PrioritizePav1Component:"") +
         (UseRangeNormalizedPav1?"/PAV1_RANGE_NORMALIZED_CAUSAL":"") +
         (CalibrateTransitionFromFundedOutcomes?"/PAV1_FUNDED_MONETARY_CALIBRATION_V1":"") +
         (FundedTransitionPriorDays>0?$"/FUNDED_PRIOR_DAYS:{FundedTransitionPriorDays}":"") +
@@ -249,6 +293,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        VerifyComponents();
         if(UseMechanismOpportunityObservationClock&&(!UseResourceFrontierAllocation||!LearnFromOpportunityEpisodes||
             !ObserveFamilyDirectionsOnClosedBars||!CompeteEconomicFamilies||UseFundedAdmissionCalibration||
             UseRotatingOpportunityObservationClock||RecoveredRidgeHorizons!=0||!IncludeRecoveredEconomicFamilies||
