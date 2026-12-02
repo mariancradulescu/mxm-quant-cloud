@@ -445,7 +445,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
 
     NativeEurPayoff? CompetitiveCandidatePayoff(Ucp1MarketFrame market,long at,string family,int side,
         decimal units,decimal risk,decimal cost,NativeEurDecisionContext? context,Action<string>? diagnostic=null,
-        string? managementOverride=null)
+        string? managementOverride=null,string predictionStage="ADMISSION")
     {
         if(eurDevelopmentProfile is {Pav1CompetitiveForecast:{ } mode} profile&&family==NativeEconomicMechanisms.Transition)
         {
@@ -453,8 +453,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var direct=NativeEconomicMechanisms.TransitionPayoff(market,at,side,units,cost,
                 profile.EconomicGeometryTimeframe,profile.Pav1TransitionBars,normalized,
                 stateDepth:mode=="NORMALIZED_PERSISTENCE"?2:1,minimumSamples:normalized?3:2,minimumDays:normalized?2:1);
-            if(normalized)Count("PAV1_COMPETITIVE_"+mode+"_"+(direct is null?"UNSUPPORTED":
-                direct.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":direct.NetLowerEur<=0m?"NET_NONPOSITIVE":"SUPPORTED_POSITIVE"));
+            if(normalized)
+            {
+                string outcome=direct is null?"UNSUPPORTED":direct.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":direct.NetLowerEur<=0m?"NET_NONPOSITIVE":"SUPPORTED_POSITIVE";
+                Count("PAV1_COMPETITIVE_"+mode+"_"+outcome);
+                Count("PAV1_COMPETITIVE_"+mode+"_"+predictionStage+"_"+outcome);
+            }
             diagnostic?.Invoke(direct is {GrossLowerEur:>0m,NetLowerEur:>0m}
                 ?"PAV1_COMPETITIVE_DIRECT_POSITIVE":"PAV1_COMPETITIVE_DIRECT_UNSUPPORTED_OR_NONPOSITIVE");
             if(mode=="DIRECT"||normalized)return direct;
