@@ -72,7 +72,7 @@ def prepare(work):
     overlay=recovery.apply_recovered_registry(source,read(witness),SOURCE)
     need(overlay['Filled']>0,'GRID_RECOVERY_NOT_APPLIED')
     from .owner_predictive_support_preflight import probe
-    preflight=probe(source,plan)
+    preflight=probe(source,plan) # Decimal normalization of authentic source OHLC
     plan.update(Study=STUDY,Variants=variants())
     proof=dict(OriginalSourceSha256=SOURCE,OriginalProtocolSha256=original['ProtocolSha256'],
         RecoveryRun=FUNDING[1],RecoveryArtifact=FUNDING[0],RecoveryArchiveSha256=FUNDING[2],
