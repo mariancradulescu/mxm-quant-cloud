@@ -13,8 +13,19 @@ public sealed record NativeOriginalPrediction(string Method,string Target,
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? UncertaintyEur { get; init; }
-    public static NativeOriginalPrediction? From(NativeEurPayoff? p,string target="WHOLE_EPISODE")
-        =>p is null?null:new(p.Cohort??"ENGINE_PAYOFF",target,p.GrossMeanEur,p.NetMeanEur,
+    public static string TargetOf(NativeEurPayoff p)
+    {
+        string cohort=p.Cohort??"";
+        return cohort.StartsWith("CAUSAL_FAMILY_BARRIER_PRICE_PROXY_",StringComparison.Ordinal)||
+            cohort.StartsWith("CAUSAL_ASYMMETRIC_BARRIER_PRICE_PROXY_",StringComparison.Ordinal)||
+            cohort.StartsWith("V33_CAUSAL_ACTIVITY_",StringComparison.Ordinal)||
+            cohort.StartsWith("PAV1_CAUSAL_",StringComparison.Ordinal)||
+            cohort.StartsWith("PAV1_LOCAL_ADJACENT_",StringComparison.Ordinal)||
+            cohort.StartsWith("PAV1_PRICE_PROXY_COLD_START_",StringComparison.Ordinal)
+            ?"PRICE_PROXY":"WHOLE_EPISODE";
+    }
+    public static NativeOriginalPrediction? From(NativeEurPayoff? p,string? target=null)
+        =>p is null?null:new(p.Cohort??"ENGINE_PAYOFF",target??TargetOf(p),p.GrossMeanEur,p.NetMeanEur,
             p.ObservedPositiveNetFraction,p.GrossLowerEur,p.NetLowerEur,
             p.LatestEligibleObservationAt,null,JsonSerializer.Serialize(p));
 }

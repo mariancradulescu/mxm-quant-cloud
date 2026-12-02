@@ -50,6 +50,9 @@ matching actual units, fill risk and clock, complete native monetary reconciliat
 and no crossed unknown path. Management is never labeled with the whole
 entry-to-close outcome. WAIT/observer opportunities are not automatic feasible
 funded counterfactuals. Incomplete and unsupported rows stay in memory.
+Pure transition/activity/barrier price proxies keep a PRICE_PROXY target and are
+not scored or recalibrated with whole financed-episode rewards. A primary funded
+lifecycle forecast corroborated by a price proxy remains a lifecycle forecast.
 
 Feedback uses only original mature errors with `AvailableAt < decisionAt`, balanced
 by maturity day, for the same symbol/family/side/stage/book. Gross, net and

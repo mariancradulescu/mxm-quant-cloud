@@ -51,6 +51,15 @@ internal static class NativeOriginalDecisionMemoryChecks
         check(!learner.Observe(admission,outcome)&&learner.Observe(fill,outcome),"actual stage learner accepts only reconciled same-volume original forecasts");
         Reject(()=>learner.Observe(fill,outcome),"one financed episode supplies at most one label per stage");
         var monetary=new NativeOriginalFeedbackOptions(MinimumDays:1,PriorDays:1m);
+        var proxy=payoff with {Cohort="PAV1_LOCAL_ADJACENT_PRICE_PROXY_NOT_REALIZED_LIFECYCLE"};
+        var proxyMemory=new NativeOriginalDecisionMemory();
+        var proxyReceipt=proxyMemory.Append(a with {At=at+1,Stage="FILL",Decision="FILLED",Units=1m,RiskEur=1m,
+            Prediction=NativeOriginalPrediction.From(proxy)});
+        check(NativeOriginalDecisionMemory.Score(proxyReceipt,outcome).Status=="FORECAST_TARGET_MISMATCH"&&
+            learner.Adjust(proxy,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,monetary)==proxy,
+            "barrier and price proxies retain original targets and never learn whole funded episode reward as their own target");
+        check(NativeOriginalPrediction.From(payoff with {Cohort="CENTERED_LOCAL/CORROBORATED_PAV1_DIRECT_PRICE_PROXY"})!.Target=="WHOLE_EPISODE",
+            "funded lifecycle prediction corroborated by a price proxy keeps its original primary lifecycle target");
         var unchanged=learner.Adjust(payoff,a.BookDomain,"X","F",1,"FILL",outcome.AvailableAt,1m,.2m,state,monetary);
         var corrected=learner.Adjust(payoff,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,monetary);
         check(unchanged==payoff&&corrected.GrossMeanEur==.3m&&corrected.NetMeanEur==.05m&&

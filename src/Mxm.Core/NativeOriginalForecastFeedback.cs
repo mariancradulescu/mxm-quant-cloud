@@ -35,6 +35,7 @@ public sealed class NativeOriginalForecastFeedback
         options.Verify();
         if(stage is not ("ADMISSION" or "FILL")||risk<=0m||cost<0m||raw.OriginalFeedback is not null)
             throw new ArgumentException("ORIGINAL_FEEDBACK_QUERY");
+        if(NativeOriginalPrediction.TargetOf(raw)!="WHOLE_EPISODE")return raw;
         var pool=rows.Where(r=>r.Error.BookDomain==book&&r.Error.Symbol==symbol&&r.Error.Family==family&&
             r.Error.Side==side&&r.Error.Stage==stage&&r.Error.AvailableAt<at&&
             (options.LookbackDays==0||r.Error.AvailableAt>=at-(long)options.LookbackDays*Day)&&
