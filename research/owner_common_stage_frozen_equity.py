@@ -14,6 +14,18 @@ from . import owner_estate_frozen_recovery as frozen
 from . import owner_pav1_archived_mark_preflight as pav
 from . import owner_range_hk50_targeted_recovery as target
 from .owner_pav1_market_time import REPLAY
+from . import owner_official_eur_source as wire
+
+ORIGINAL_ROSTER=(14922310335,45396314675,'d978b97e08d75a9ca92638c570d1ff77f9ceb300733244b0c9da2346a3c6faba')
+
+def restore_original_roster():
+    # The archived readback binds the original contract IDs, not the current broker inventory.
+    if not wire.ORIGINAL.exists():
+        verified_download(*ORIGINAL_ROSTER,wire.ORIGINAL)
+    need((wire.ORIGINAL/'receipt.json').is_file(),'COMMON_STAGE_ORIGINAL_ROSTER_MISSING')
+    receipt=wire.public_original() # verifies the original pinned receipt SHA-256
+    need(len(receipt['contractRoster'])>0,'COMMON_STAGE_ORIGINAL_ROSTER_EMPTY')
+    return dict(Artifact=ORIGINAL_ROSTER[0],Run=ORIGINAL_ROSTER[1],ArchiveSha256=ORIGINAL_ROSTER[2],ReceiptSha256=sha(wire.ORIGINAL/'receipt.json'))
 
 STUDY='OWNER_COMMON_STAGE_FROZEN_EQUITY_1'
 OUT=Path('common-stage-frozen-equity-public')
@@ -31,6 +43,7 @@ def check():
     pins=[p for _,_,_,ps in SOURCES for p in ps]
     need(len(pins)==6 and len({x for p in pins for x in (p[0],p[2])})==12 and
          all(len(p[1])==len(p[3])==64 for p in pins) and sum(x[2] for x in SOURCES)==10,'COMMON_STAGE_FROZEN_SCOPE')
+    need(len(ORIGINAL_ROSTER[2])==64,'COMMON_STAGE_ROSTER_PIN')
     pav.check()
 
 def manifest(folder,key,run,study,report):
@@ -47,6 +60,7 @@ def manifest(folder,key,run,study,report):
 
 def evaluate(work,stress):
     check();work.mkdir(parents=True);OUT.mkdir()
+    roster=restore_original_roster()
     root,registry=base.restore(work/'restore')
     need(sha(registry)==base.EXTENDED,'COMMON_STAGE_REGISTRY')
     key=os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode()
@@ -68,7 +82,7 @@ def evaluate(work,stress):
         before=pav.assessment(root,registry,dp,work/'before.json',demands)
         material=work/'raw-readback';material.mkdir()
         records=pav.materialize(material,root,before['Groups'])
-    write(OUT/'raw-readback-receipt.json',dict(Study=STUDY,DemandSha256=sha(dp),DistinctSymbolClocks=len(demands),Records=records,
+    write(OUT/'raw-readback-receipt.json',dict(Study=STUDY,DemandSha256=sha(dp),DistinctSymbolClocks=len(demands),Records=records,OriginalRoster=roster,
         SourceBrokerRequests=0,Orders=0,CloudActivated=False))
     env=target.env();results=[]
     for i,(study,run,count,pa,ph,path,raw,books) in enumerate(prepared):
