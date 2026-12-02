@@ -3,6 +3,47 @@ using Mxm.Core;
 internal static class NativeResourceFrontierChecks
 {
     sealed record Offer(string Symbol,decimal Net,decimal Margin,decimal Risk);
+    // Native algorithm microbenchmark. Representative bounded offer arrays
+    // are synthetic, not an assertion of historical candidate frequencies.
+    internal static void Benchmark()
+    {
+        var reports=new List<object>();
+        foreach(int symbols in new[]{7,25,61})
+        foreach(int positive in new[]{0,1,3})
+        {
+            var rows=Enumerable.Range(0,symbols).SelectMany(i=>Enumerable.Range(0,3).Select(j=>
+                new Offer("S"+i,i<positive?(i+1m)/(j+1m):-.1m,20m+j*3m,1m+j))).ToArray();
+            bool Fits(Offer x,IReadOnlyList<Offer> prefix)=>prefix.Sum(v=>v.Margin)+x.Margin<=210m&&prefix.Sum(v=>v.Risk)+x.Risk<=12m;
+            NativeResourceFrontier.ResourceChoice<Offer> Run(bool full)=>NativeResourceFrontier.Search(rows,x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Fits,8,forceGeneral:full);
+            var baseline=Run(true);var fast=Run(false);
+            if(!baseline.Items.SequenceEqual(fast.Items)||baseline.ValueEur!=fast.ValueEur||baseline.MarginEur!=fast.MarginEur||
+                baseline.RiskProxyEur!=fast.RiskProxyEur||baseline.ExploredStates!=fast.ExploredStates||
+                !baseline.AlternativeWithoutSymbolEur.OrderBy(x=>x.Key).SequenceEqual(fast.AlternativeWithoutSymbolEur.OrderBy(x=>x.Key)))
+                throw new InvalidDataException("RESOURCE_BENCHMARK_PARITY");
+            int n=positive==3?400:10000;
+            for(int i=0;i<100;i++){Run(true);Run(false);}
+            var fullTimes=new List<double>();var fastTimes=new List<double>();var fullBytes=new List<long>();var fastBytes=new List<long>();
+            void Measure(bool full)
+            {
+                long alloc=GC.GetAllocatedBytesForCurrentThread();
+                var watch=System.Diagnostics.Stopwatch.StartNew();
+                decimal checksum=0m;for(int i=0;i<n;i++)checksum+=Run(full).ValueEur;
+                watch.Stop();long bytes=GC.GetAllocatedBytesForCurrentThread()-alloc;
+                if(checksum!=baseline.ValueEur*n)throw new InvalidDataException("RESOURCE_BENCHMARK_CHECKSUM");
+                (full?fullTimes:fastTimes).Add(watch.Elapsed.TotalMilliseconds);
+                (full?fullBytes:fastBytes).Add(bytes);
+            }
+            for(int round=0;round<5;round++){Measure(round%2==0);Measure(round%2!=0);}
+            double a=fullTimes.Order().ElementAt(2),b=fastTimes.Order().ElementAt(2);
+            reports.Add(new{Symbols=symbols,Offers=rows.Length,PositiveSymbols=positive,Iterations=n,Width=8,
+                BaselineMs=a,ShortcutMs=b,Speedup=a/b,BaselineAllocatedBytes=fullBytes.Order().ElementAt(2),
+                ShortcutAllocatedBytes=fastBytes.Order().ElementAt(2),BaselineSamplesMs=fullTimes,ShortcutSamplesMs=fastTimes,
+                ExploredStates=baseline.ExploredStates,ExactParity=true});
+        }
+        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new{Study="RESOURCE_FRONTIER_NATIVE_BENCHMARK_1",
+            SyntheticOffers=true,ActualNativeSearch=true,CompleteFinanceGuardBenchmark=false,WholeReplayBenchmark=false,
+            Orders=0,CloudActivated=false,Reports=reports}));
+    }
     internal static void Run(Action<bool,string> check)
     {
         NativeOpportunityObservationClockChecks.Run(check);
