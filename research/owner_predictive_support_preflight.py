@@ -32,7 +32,7 @@ def probe(source,plan):
     need(source.get('ExtendedEconomicContext') is True,'PREFLIGHT_EXTENDED_CONTEXT_REQUIRED')
     report=[]
     for row in source['Markets']:
-        market=row['Market'];bars=market['H1']
+        market=row['Market'];bars=[dict(b,**{k:D(str(b[k])) for k in ('Open','High','Low','Close')}) for b in market['H1']]
         need(all(b['CloseAt']-b['OpenAt']==HOUR and b['Low']>0 and b['Low']<=min(b['Open'],b['Close'])<=max(b['Open'],b['Close'])<=b['High']
             for b in bars) and all(a['CloseAt']<=b['OpenAt'] for a,b in zip(bars,bars[1:])), 'PREFLIGHT_H1_GEOMETRY')
         counts=Counter()
