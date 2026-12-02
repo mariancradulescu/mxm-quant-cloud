@@ -1,0 +1,32 @@
+name: OWNER estate funding and recurrence attribution
+on:
+  pull_request:
+    paths:
+      - 'research/owner_estate_funding_recurrence_attribution.py'
+      - '.github/workflows/owner-estate-funding-recurrence-attribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_estate_funding_recurrence_attribution check
+      - run: python -m py_compile research/owner_estate_funding_recurrence_attribution.py
+      - if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        run: python -m research.owner_estate_funding_recurrence_attribution evaluate --root estate-attribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: estate-funding-recurrence-attribution-public
+          path: estate-attribution/summary.json
+          if-no-files-found: error
+          retention-days: 90
