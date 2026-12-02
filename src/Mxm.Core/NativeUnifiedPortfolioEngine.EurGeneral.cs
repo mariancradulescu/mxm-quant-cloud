@@ -299,6 +299,18 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 return Math.Max(0m,payoff.NetLowerEur+Math.Min(0m,relative*candidate.Geometry.InitialRiskEur));
             return payoff.NetLowerEur;
         }
+        if(relationalCommon && eurDevelopmentProfile?.RelationalAllocationMode is { } mode)
+        {
+            var ordered=mode=="ORIGINAL_GREEDY"?choices.OrderBy(x=>ProbeKey(x.Receipt),StringComparer.Ordinal):
+                choices.OrderByDescending(Net).ThenBy(x=>ProbeKey(x.Receipt),StringComparer.Ordinal);
+            foreach(var item in ordered)
+            {
+                if(Rejection(item) is { } reason){trace(item.Receipt,reason);continue;}
+                if(mode=="PROXY_GREEDY"&&Net(item)<=0m){trace(item.Receipt,"WAIT_RELATIONAL_PROXY_NONPOSITIVE");continue;}
+                admit(item);
+            }
+            return;
+        }
         decimal Value(EurCandidate candidate)
         {
             if(eurDevelopmentProfile?.UseAdaptiveAllocation!=true)return Net(candidate);
