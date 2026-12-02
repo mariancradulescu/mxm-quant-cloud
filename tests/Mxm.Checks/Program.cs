@@ -4,6 +4,11 @@ if (args is ["--cpe1-technical-parity"])
     Cpe1RecoveryParityChecks.WriteTrace();
     return;
 }
+if (args is ["--resource-frontier-benchmark"])
+{
+    NativeResourceFrontierChecks.Benchmark();
+    return;
+}
 var passed = 0;
 NativeReusableValuationChecks.Run(Check);
 NativeRecoveryHistoryChecks.Run(Check);
