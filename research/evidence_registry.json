@@ -3491,5 +3491,69 @@
   "twelveMonthIndependentEconomicConfirmation": false,
   "ordersSubmitted": 0,
   "cloudActivated": false
-}
+},
+  "earlierNativeFundingRecovery2": {
+    "status": "CONDITIONALLY_RECONCILED_FROZEN_WINDOWS_NOT_CAUSAL_PROFIT",
+    "run": 45938256450,
+    "artifact": 15172246535,
+    "archiveSha256": "61ef7a266613eeadf4b0c39688c77d14fba094004f819aa9db01e5d38f43ad6b",
+    "registrySha256": "70b9584c73efa7ddad357a42346287356074c6c341c02e9642a8ae79575a007f",
+    "originalEarlierRun": 45902423354,
+    "earlierWindows": 40,
+    "earlierReconciledWindows": 40,
+    "originalPoliciesReplayed": 0,
+    "independent": false,
+    "qualification": false,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
+  },
+  "earlierFundedGeometryGrid1": {
+    "status": "COMPLETED_REJECTED_ECONOMICALLY",
+    "run": 46817558796,
+    "summaryArtifact": 15574229928,
+    "summaryArchiveSha256": "2ffcea8fd64a40ac14d89fc92c287e4d49bb0e9082539bcab62384c2de4ede95",
+    "scenarioArtifacts": [
+      {
+        "id": 15575595024,
+        "sha256": "194046eaf460f7f9c4a3c94e23eec252d14b20100ac42071225e2d4cb7f7d747"
+      },
+      {
+        "id": 15574363892,
+        "sha256": "66400dd8f10729a022d030d02a5672d4cc63b403e538dbe1ce67a22e7e3e9001"
+      },
+      {
+        "id": 15574029990,
+        "sha256": "31edc2ccd7f7e6de1621bf9b9432cf8a459f9017bff09f2e21d52b91d0337610"
+      }
+    ],
+    "newEvaluations": 18,
+    "positiveTerminal": 0,
+    "hard21Full": 0,
+    "unknownFundingWindows": 0,
+    "preventiveDrawdownTriggeredBooks": 2,
+    "exposedDevelopmentOnly": true,
+    "independent": false,
+    "qualification": false,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
+  },
+  "hk50CoveredGapSettlement1": {
+    "status": "COMPLETED_UNRESOLVED_RAW_MATERIALIZATION_REQUIRED",
+    "run": 46818118655,
+    "publicArtifact": 15574976486,
+    "publicArchiveSha256": "9125237636a297cdd75d982da7d89af12b3ce9fb30f6fec50726dff32d908481",
+    "protectedArtifact": 15573054647,
+    "protectedArchiveSha256": "048eeadba4e66c4f9139b66bedfe20bb00538381159b4d746c35919c75211d76",
+    "chargeAt": 1795644000000,
+    "requests": 16,
+    "verifiedTicks": 373,
+    "reconciledWindows": 0,
+    "reuseOriginalPartitions": [
+      9,
+      10
+    ],
+    "reuseOriginalRun": 46407528642,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
+  }
 }
