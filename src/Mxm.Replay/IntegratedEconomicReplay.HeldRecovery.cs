@@ -100,7 +100,9 @@ internal static partial class IntegratedEconomicReplay
         string checkpointPath,string originalReport,string id,string output)
     {
         var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(sourcePath),Json)!;
-        var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=new(tapePath),HeldRegistry=LoadValuationRegistry(registryPath)};
+        bool both=Environment.GetEnvironmentVariable("MXM_ECONOMIC_BOTH_COVERED_HELD_MARKS")=="1";
+        var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=new(tapePath),HeldRegistry=LoadValuationRegistry(registryPath),
+            AllowBothCoveredHeldMarks=both};
         var wrapper=JsonSerializer.Deserialize<FrozenWrapper>(File.ReadAllBytes(checkpointPath),NativeHistoricalCheckpointJson.Options)!;
         var core=JsonSerializer.Deserialize<FrozenCore>(wrapper.CoreCheckpoint,Json)!;
         using var original=JsonDocument.Parse(File.ReadAllBytes(originalReport));
@@ -117,6 +119,7 @@ internal static partial class IntegratedEconomicReplay
         var ledger=new NativeFundedLedger(staleness);int eventIndex=0,unknownBefore=0,unknownAfter=0,recovered=0;
         decimal peak=300m,dd=0m,maxMargin=0m;int newlyMeasurable=0,aboveMargin=0;
         var changes=new List<object>();
+        var residual=new List<object>();var markBases=new List<object>();
         foreach(var p in core.Curve)
         {
             while(eventIndex<core.Events.Length&&core.Events[eventIndex].At<=p.At)ledger.Apply(core.Events[eventIndex++]);
@@ -127,11 +130,19 @@ internal static partial class IntegratedEconomicReplay
             decimal? before=p.FundingCapital?.ConditionalEquityEur;
             if(before is null)unknownBefore++;
             source.BeginHistoricalClock();
-            var marks=ledger.PositionSnapshot().Select(x=>x.Symbol).Distinct(StringComparer.Ordinal)
-                .Select(name=>source.InspectHeldMark(name,p.At,stress,true).Quote).OfType<LedgerQuote>().ToArray();
+            var receipts=ledger.PositionSnapshot().Select(x=>x.Symbol).Distinct(StringComparer.Ordinal)
+                .Select(name=>source.InspectHeldMark(name,p.At,stress,true)).ToArray();
+            var marks=receipts.Select(r=>r.Quote).OfType<LedgerQuote>().ToArray();
             var current=ledger.InspectConditionalValuation(p.At,marks);
             decimal? equity=before??(current.LiquidationEquityEur-ceiling);
-            if(equity is null)unknownAfter++;
+            if(equity is null)
+            {
+                unknownAfter++;
+                if(both)residual.Add(new{p.At,FundingCeilingKnown=ceiling.HasValue,
+                    Marks=receipts.Select(r=>new{r.Symbol,r.Status,r.RequiredAsset,r.OfficialRouteSymbols,r.BidAt,r.AskAt,r.EvidenceSha256,
+                        Components=r.Quote is null?source.ValuationComponents(r.Symbol,p.At):null})});
+            }
+            if(both&&before is null&&equity is not null)markBases.Add(new{p.At,Marks=receipts.Select(r=>new{r.Symbol,r.Status,r.BidAt,r.AskAt,r.EvidenceSha256})});
             else
             {
                 peak=Math.Max(peak,equity.Value);dd=Math.Max(dd,1m-equity.Value/peak);
@@ -158,6 +169,10 @@ internal static partial class IntegratedEconomicReplay
             MaximumMeasuredHeldPendingMarginFraction=maxMargin,SampledDrawdownWithRecoveredMarks=dd,
             final.CashEur,final.EventChainHash,NewAdmissions=0,AdmissionPolicyReevaluated=false,
             OriginalPoliciesReplayed=0,Orders=0,CloudActivated=false,ContinuousDrawdownCertified=false,Changes=changes},Json));
+        if(both)File.WriteAllBytes(output+".residual.json",JsonSerializer.SerializeToUtf8Bytes(new{Id=id,stress,
+            RegistrySha256=GeneralSha(File.ReadAllBytes(registryPath)),ConditionalBothLatestCoveredOnly=true,
+            ExecutableLiquidityCertified=false,Orders=0,CloudActivated=false,UnknownAfter=unknownAfter,Residual=residual,
+            RecoveredMarkBases=markBases},Json));
         return 0;
     }
 
