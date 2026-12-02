@@ -89,6 +89,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseMultiscaleBoundaryManagement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CaptureBoundaryInformation { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? PredictiveSignalSource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsePav1AsymmetricPathEntry { get; init; }
@@ -268,6 +270,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (FamilyBarrierHistoryBars>0?$"/FAMILY_BARRIER_HISTORY_V1:{FamilyBarrierHistoryBars}":"") +
         (UseNormalizedManagement?"/NORMALIZED_STAGE_MANAGEMENT_V1":"") +
         (UseMultiscaleBoundaryManagement?"/MULTISCALE_BOUNDARY_MANAGEMENT_V1":"") +
+        (CaptureBoundaryInformation is not null?"/CAPTURE_BOUNDARY_INFORMATION_V1:"+CaptureBoundaryInformation:"") +
         (EconomicMechanism is not null?$"/MECHANISM:{EconomicMechanism}/MANAGEMENT:{EconomicManagement}/MINIMUM:{MinimumContractVolumeOnly}":"") +
         (EconomicGeometryTimeframe is not null?FormattableString.Invariant($"/GEOMETRY:{EconomicGeometryTimeframe}/{EconomicStopRanges:G29}"):"") +
         (EconomicOpportunityVolumeIndex is int volume?FormattableString.Invariant($"/OBSERVED_VOLUME_INDEX:{volume}"):"") +
@@ -347,6 +350,11 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(FamilyBarrierHistoryBars!=0&&(FamilyBarrierHistoryBars is not (144 or 288)||FamilyBarrierHorizonBars!=2||
             EconomicMechanism!=NativeEconomicMechanisms.Activity||EconomicGeometryTimeframe!="H1"||PredictiveSignalSource!="ORTHOGONAL_AMPLITUDE"))
             throw new ArgumentException("V33_EXTENDED_BARRIER_HISTORY_PROFILE");
+        if(CaptureBoundaryInformation is not null&&(!UseStandaloneEconomicProtection||ComponentProfiles is not null||
+            UseMultiscaleBoundaryManagement||UseNormalizedManagement||!RequirePav1DualHorizonAtFill||!UseRangeNormalizedPav1||
+            EconomicMechanism!=NativeEconomicMechanisms.Transition||EconomicManagement!="CAPTURE_VALUE"||!MinimumContractVolumeOnly||
+            CaptureBoundaryInformation is not ("H1" or "H1_M15")))
+            throw new ArgumentException("CAPTURE_BOUNDARY_INFORMATION_PROFILE");
         if(UseMultiscaleBoundaryManagement&&(!UseStandaloneEconomicProtection||ComponentProfiles is not null||UseNormalizedManagement||
             EconomicManagement is not ("CAPTURE_VALUE" or "BRACKET")||EconomicMechanism is not
             (NativeEconomicMechanisms.Transition or NativeEconomicMechanisms.Equilibrium or NativeEconomicMechanisms.Intermarket)))
