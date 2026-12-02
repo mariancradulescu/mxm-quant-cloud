@@ -27,5 +27,21 @@ internal static class NativeResourceFrontierChecks
         check(wait.Items.Length==0&&wait.ValueEur==0m,"no financeable set selects CASH instead of fabricating released capital");
         var tie=NativeResourceFrontier.Search(new[]{new Offer("T",2m,3m,2m),new Offer("T",2m,1m,1m)},x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,(_,__)=>true,8);
         check(tie.Items.Single().Margin==1m,"equal lower NET retains the smaller resource commitment");
+        // Exhaust the small finite axes with same-symbol alternative sizes and
+        // zero/negative offers. Compare all returned semantics, not just NET.
+        foreach(int width in new[]{1,2,8})
+        foreach(int v in Enumerable.Range(-1,4))
+        foreach(int w in Enumerable.Range(-1,4))
+        foreach(int limit in Enumerable.Range(0,4))
+        {
+            var rows=new[]{new Offer("S",v,1m,2m),new Offer("S",w,2m,1m),new Offer("OTHER",0m,1m,1m)};
+            bool Fits(Offer x,IReadOnlyList<Offer> prefix)=>prefix.Count==0&&x.Margin<=limit;
+            var fast=NativeResourceFrontier.Search(rows,x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Fits,width);
+            var full=NativeResourceFrontier.Search(rows,x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Fits,width,forceGeneral:true);
+            check(fast.Items.SequenceEqual(full.Items)&&fast.ValueEur==full.ValueEur&&fast.MarginEur==full.MarginEur&&
+                fast.RiskProxyEur==full.RiskProxyEur&&fast.ExploredStates==full.ExploredStates&&
+                fast.AlternativeWithoutSymbolEur.OrderBy(x=>x.Key).SequenceEqual(full.AlternativeWithoutSymbolEur.OrderBy(x=>x.Key)),
+                "certified single-positive-symbol shortcut is exactly equivalent to full resource search");
+        }
     }
 }

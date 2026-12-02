@@ -8,10 +8,13 @@ internal static class NativeResourceFrontier
 {
     internal sealed record ResourceChoice<T>(T[] Items,decimal ValueEur,decimal MarginEur,
         decimal RiskProxyEur,Dictionary<string,decimal> AlternativeWithoutSymbolEur,int ExploredStates);
-    sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk);
+    sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk)
+    {
+        public string Key { get; }=string.Join(",",Indices);
+    }
     internal static ResourceChoice<T> Search<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
         Func<T,decimal> net,Func<T,decimal> margin,Func<T,decimal> risk,
-        Func<T,IReadOnlyList<T>,bool> feasible,int width)
+        Func<T,IReadOnlyList<T>,bool> feasible,int width,bool forceGeneral=false)
     {
         if(width<1)throw new ArgumentOutOfRangeException(nameof(width));
         var values=candidates.Select(net).ToArray();
@@ -19,12 +22,31 @@ internal static class NativeResourceFrontier
         var risks=candidates.Select(risk).ToArray();
         var symbols=candidates.Select(symbol).ToArray();
         if(margins.Any(x=>x<=0m)||risks.Any(x=>x<=0m))throw new ArgumentException("RESOURCE_FRONTIER_CAPACITY");
+        // Exact certificate: with at most one positive symbol every feasible
+        // sequence has length <=1. General search cannot discover a longer set.
+        // Keep original order, risk/margin tie-breaks, feasibility and trace counts.
+        if(!forceGeneral&&Enumerable.Range(0,candidates.Count).Where(i=>values[i]>0m)
+            .Select(i=>symbols[i]).Distinct(StringComparer.Ordinal).Take(2).Count()<=1)
+        {
+            int winner=-1,count=0;
+            var noPrefix=Array.Empty<T>();
+            for(int i=0;i<candidates.Count;i++)
+            {
+                if(values[i]<=0m||!feasible(candidates[i],noPrefix))continue;
+                count++;
+                if(winner<0||values[i]>values[winner]||values[i]==values[winner]&&
+                    (risks[i]<risks[winner]||risks[i]==risks[winner]&&margins[i]<margins[winner]))winner=i;
+            }
+            return winner<0?new(noPrefix,0m,0m,0m,new(StringComparer.Ordinal),count):
+                new(new[]{candidates[winner]},values[winner],margins[winner],risks[winner],
+                    new(StringComparer.Ordinal){{symbols[winner],0m}},count);
+        }
         var empty=new State(Array.Empty<int>(),0m,0m,0m);
         State best=empty;
         var beam=new[]{empty};
         var retained=new List<State>{empty};
         int explored=0;
-        string Key(State s)=>string.Join(",",s.Indices);
+        string Key(State s)=>s.Key;
         bool Better(State a,State b)=>a.Value>b.Value||a.Value==b.Value&&
             (a.Risk<b.Risk||a.Risk==b.Risk&&a.Margin<b.Margin);
         while(beam.Length>0)
