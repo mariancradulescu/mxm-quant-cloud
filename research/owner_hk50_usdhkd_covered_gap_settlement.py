@@ -118,7 +118,7 @@ def reuse(root,registry,coverage):
         # them at the latest timestamp. Never infer absence from lost records.
         before=spans(tape,side)
         append(tf,sorted(set(x['Ticks'])));append(cf,sorted(set(x['Spans'])))
-        facts.append(dict(Side=side,PriorRawCoverage=before,ReusedPositiveWitnesses=len(set(x['Ticks'])),
+        facts.append(dict(Side=side,PriorRawCoverage=[list(x) for x in before],ReusedPositiveWitnesses=len(set(x['Ticks'])),
             ReusedCoverageSpans=len(set(x['Spans'])),TickFileSha256=sha(tf) if tf.exists() else None,
             CoverageFileSha256=sha(cf) if cf.exists() else None))
     return facts
