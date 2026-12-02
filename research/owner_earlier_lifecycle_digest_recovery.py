@@ -3,7 +3,7 @@ The failed attempt never reached a policy evaluation; preserve its run and
 registered plan. Cross-check the exact pinned artifact via run inventory and
 archive SHA, independent of the individual artifact endpoint's metadata.
 """
-import hashlib,json,os,subprocess,tempfile,zipfile
+import hashlib,json,os,subprocess,tempfile,zipfile,time
 from pathlib import Path
 from . import owner_earlier_lifecycle_estimation as earlier
 from . import owner_eur_recent_archive as archive
@@ -22,11 +22,25 @@ def normalized_run_id(value):
     need(number>0,'EARLIER_RECOVERY_RUN_ID')
     return number
 
+def _gh_read(command,stream=None):
+    # Retry only failed read transport. Integrity and identity failures below
+    # remain fatal. A partial response is discarded before every retry.
+    for attempt in range(4):
+        try:
+            if stream is None:return subprocess.check_output(command)
+            stream.seek(0);stream.truncate()
+            subprocess.run(command,stdout=stream,check=True)
+            return None
+        except subprocess.CalledProcessError:
+            if attempt==3:raise
+            print('EARLIER_RECOVERY_READ_RETRY',attempt+1,flush=True)
+            time.sleep(2**attempt)
+
 def verified_download(artifact_id,run_id,expected_hash,destination):
     run_id=normalized_run_id(run_id)
     repo=os.environ['GITHUB_REPOSITORY']
     endpoint=f'repos/{repo}/actions/runs/{run_id}/artifacts?per_page=100'
-    pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',endpoint]))
+    pages=json.loads(_gh_read(['gh','api','--paginate','--slurp',endpoint]))
     matches=[a for page in pages for a in page['artifacts'] if a['id']==artifact_id]
     need(len(matches)==1,'EARLIER_RECOVERY_ARTIFACT_UNIQUE_IN_RUN')
     a=matches[0]
@@ -35,7 +49,7 @@ def verified_download(artifact_id,run_id,expected_hash,destination):
     need(a['digest']=='sha256:'+expected_hash,
          f"EARLIER_RECOVERY_DIGEST_MISMATCH artifact={artifact_id} expected={expected_hash} actual={a['digest']}")
     with tempfile.TemporaryFile() as stream:
-        subprocess.run(['gh','api',f'repos/{repo}/actions/artifacts/{artifact_id}/zip'],stdout=stream,check=True)
+        _gh_read(['gh','api',f'repos/{repo}/actions/artifacts/{artifact_id}/zip'],stream)
         stream.seek(0);need(hashlib.file_digest(stream,'sha256').hexdigest()==expected_hash,'EARLIER_RECOVERY_ARCHIVE_SHA')
         stream.seek(0);destination=Path(destination);destination.mkdir(mode=0o700)
         with zipfile.ZipFile(stream) as z:
