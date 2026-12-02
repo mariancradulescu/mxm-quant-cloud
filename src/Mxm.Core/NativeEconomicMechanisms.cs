@@ -648,7 +648,8 @@ public static class NativeEconomicMechanisms
             destination=CappedRepairDestination(side,entry,natural,h.Bars[^1].Close+forecast.Mean*forecast.PriceRange);
             if(destination is null)return Array.Empty<NativeIntegratedCandidate>();
         }
-        decimal target=Tick(destination??entry+side*targetRanges*geometryAtr,tick,side>0);
+        decimal target=Tick(destination??entry+side*targetRanges*geometryAtr,tick,
+            mechanism==Reverse&&naturalReverseTarget?side<0:side>0);
         return stop>0m&&target>0m&&side*(exit-stop)>0m&&side*(target-entry)>0m&&
             NativeIntegratedLifecycle.ProtectionCompatible(side,stop,target,m)
             ?new[]{new NativeIntegratedCandidate(mechanism,side,stop,target,geometryAtr,b[^1].CloseAt)}
