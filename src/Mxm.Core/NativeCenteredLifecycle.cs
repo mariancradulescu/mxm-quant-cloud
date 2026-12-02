@@ -70,7 +70,7 @@ internal static class NativeCenteredLifecycle
     internal static int CostBand(decimal costRisk)=>costRisk<=.1m?0:costRisk<=.25m?1:costRisk<=.5m?2:3;
     internal static NativeEurPayoff? Estimate(IEnumerable<NativeEurCalibrationOutcome> history,
         string family,int side,NativeEurDecisionContext context,long at,decimal risk,decimal cost,
-        int minimumEpisodes,int minimumDays,decimal penalty,bool transfer,Action<string>? diagnostic=null,bool costMatched=false,int halfLifeDays=0,bool captureRecencyEvidence=false,bool causalRefresh=false)
+        int minimumEpisodes,int minimumDays,decimal penalty,bool transfer,Action<string>? diagnostic=null,bool costMatched=false,int halfLifeDays=0,bool captureRecencyEvidence=false,bool causalRefresh=false,string? softRegimeMode=null)
     {
         if(risk<=0m||cost<0m||minimumEpisodes<minimumDays||minimumDays<2||penalty<0m||halfLifeDays<0)return null;
         int? Regime(NativeEurDecisionContext c)=>c.ClosedStates.SingleOrDefault(x=>x.Timeframe==NativeBarTimeframe.H1)?.Direction;
@@ -110,6 +110,11 @@ internal static class NativeCenteredLifecycle
         }
         if(!Supported(pool)){diagnostic?.Invoke(costMatched?"COST_CONTEXT_INSUFFICIENT_SUPPORT":"CENTERED_INSUFFICIENT_SUPPORT");return null;}
         if(costMatched)cohort+=":COST_BAND_"+CostBand(context.CostRiskFraction);
+        if(softRegimeMode is not null)
+        {
+            var soft=NativeSoftRegimePayoff.Estimate(pool,context,risk,cost,minimumDays,penalty,cohort,softRegimeMode);
+            if(soft is not null)return soft;
+        }
         // Equal day weights and equal symbol weights within each day.
         var daily=pool.GroupBy(x=>x.ClosedAt/86_400_000L).Select(day=>
         {
