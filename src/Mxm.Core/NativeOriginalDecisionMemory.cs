@@ -1,0 +1,126 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Mxm.Core;
+
+// The payload is serialized at the decision, before an outcome exists. Keeping
+// immutable JSON also protects it from later mutation of context/payoff arrays.
+public sealed record NativeOriginalPrediction(string Method,string Target,
+    decimal? GrossEur,decimal? NetEur,decimal? PositiveNetProbability,
+    decimal? GrossLowerEur,decimal? NetLowerEur,long? LatestEligibleObservationAt,
+    long? HorizonMs,string? OriginalPayoffJson)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? UncertaintyEur { get; init; }
+    public static NativeOriginalPrediction? From(NativeEurPayoff? p,string target="WHOLE_EPISODE")
+        =>p is null?null:new(p.Cohort??"ENGINE_PAYOFF",target,p.GrossMeanEur,p.NetMeanEur,
+            p.ObservedPositiveNetFraction,p.GrossLowerEur,p.NetLowerEur,
+            p.LatestEligibleObservationAt,null,JsonSerializer.Serialize(p));
+}
+public sealed record NativeOriginalDecision(string BookDomain,string OpportunityKey,string? EpisodeId,
+    long At,string Symbol,string Family,int Side,string Stage,string Decision,decimal Units,
+    decimal RiskEur,decimal? KnownExecutionCostEur,decimal? FundingCeilingEur,
+    decimal? GeometricRewardEur,string InformationHash,long? SourceClosedAt,
+    NativeOriginalPrediction? Prediction,NativeEurDecisionContext? Context,
+    string ForecastOrigin="ENGINE_ORIGINAL")
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalPrediction[]? ContributingPredictions { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalDecisionCapital? Capital { get; init; }
+    public string RiskBasis { get; init; }="STAGE_RESERVED";
+}
+public sealed record NativeOriginalDecisionCapital(decimal? EquityEur,decimal? HeldMarginEur,decimal? PendingMarginEur);
+public sealed record NativeOriginalDecisionReceipt(long Sequence,string PreviousHash,string PayloadJson,string Hash);
+public sealed record NativeOriginalFundedOutcome(string BookDomain,string EpisodeId,string Symbol,string Family,
+    int Side,long FillAt,long ClosedAt,long AvailableAt,decimal FilledUnits,decimal FillRiskEur,
+    decimal GrossEur,decimal? NetEur,bool Complete,string EvidenceJson);
+public sealed record NativeOriginalDecisionError(long DecisionSequence,string ReceiptHash,string BookDomain,
+    string EpisodeId,string Symbol,string Family,int Side,string Stage,long At,long AvailableAt,string Status,
+    decimal? GrossErrorEur,decimal? NetErrorEur,decimal? ProbabilityError,decimal? Brier,decimal RiskEur);
+
+public sealed class NativeOriginalDecisionMemory
+{
+    readonly List<NativeOriginalDecisionReceipt> rows=new();
+    readonly Dictionary<(string Book,string Episode),List<NativeOriginalDecisionReceipt>> episodes=new();
+    string tail="";
+    public NativeOriginalDecisionReceipt[] Snapshot()=>rows.ToArray();
+    public NativeOriginalDecisionReceipt[] ForEpisode(string book,string episode)
+        =>episodes.TryGetValue((book,episode),out var found)?found.ToArray():Array.Empty<NativeOriginalDecisionReceipt>();
+    void Index(NativeOriginalDecisionReceipt r,NativeOriginalDecision d)
+    {
+        if(d.EpisodeId is null)return;
+        var key=(d.BookDomain,d.EpisodeId);
+        if(!episodes.TryGetValue(key,out var found))episodes.Add(key,found=new());
+        found.Add(r);
+    }
+    static string Hash(long sequence,string previous,string payload)
+        =>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sequence+"\n"+previous+"\n"+payload))).ToLowerInvariant();
+    static void Validate(NativeOriginalDecision d)
+    {
+        if(string.IsNullOrWhiteSpace(d.BookDomain)||string.IsNullOrWhiteSpace(d.OpportunityKey)||
+           string.IsNullOrWhiteSpace(d.Symbol)||string.IsNullOrWhiteSpace(d.Family)||d.Side is not (-1 or 1)||
+           d.Stage is not ("ADMISSION" or "FILL" or "MANAGEMENT")||string.IsNullOrWhiteSpace(d.Decision)||
+           d.At<0||d.Units<=0m||d.RiskEur<0m||d.KnownExecutionCostEur<0m||d.FundingCeilingEur<0m||
+           d.InformationHash.Length!=64||d.InformationHash.Any(c=>!Uri.IsHexDigit(c))||
+           d.SourceClosedAt>=d.At||d.ForecastOrigin!="ENGINE_ORIGINAL"||
+           d.Prediction is {LatestEligibleObservationAt:long fitted}&&fitted>=d.At||
+           d.Prediction?.PositiveNetProbability is <0m or >1m)
+            throw new ArgumentException("ORIGINAL_DECISION_IDENTITY_OR_CAUSALITY");
+        if(d.ContributingPredictions?.Any(p=>p.LatestEligibleObservationAt>=d.At||p.PositiveNetProbability is <0m or >1m)==true)
+            throw new ArgumentException("ORIGINAL_DECISION_COMPONENT_CAUSALITY");
+    }
+    public NativeOriginalDecisionReceipt Append(NativeOriginalDecision decision)
+    {
+        Validate(decision);
+        if(rows.Count>0&&Read(rows[^1]).At>decision.At)throw new ArgumentException("ORIGINAL_DECISION_CLOCK_ORDER");
+        string payload=JsonSerializer.Serialize(decision);
+        var r=new NativeOriginalDecisionReceipt(rows.Count+1L,tail,payload,Hash(rows.Count+1L,tail,payload));
+        rows.Add(r);Index(r,decision);tail=r.Hash;return r;
+    }
+    public static NativeOriginalDecision Read(NativeOriginalDecisionReceipt receipt)
+    {
+        if(receipt.Sequence<=0||receipt.Hash!=Hash(receipt.Sequence,receipt.PreviousHash,receipt.PayloadJson))
+            throw new ArgumentException("ORIGINAL_DECISION_RECEIPT_HASH");
+        var d=JsonSerializer.Deserialize<NativeOriginalDecision>(receipt.PayloadJson)
+            ??throw new ArgumentException("ORIGINAL_DECISION_PAYLOAD");
+        Validate(d);return d;
+    }
+    public static NativeOriginalDecisionMemory Restore(IEnumerable<NativeOriginalDecisionReceipt> receipts,long through)
+    {
+        var memory=new NativeOriginalDecisionMemory();long last=-1;
+        foreach(var r in receipts)
+        {
+            var d=Read(r);
+            if(r.Sequence!=memory.rows.Count+1L||r.PreviousHash!=memory.tail||d.At<last||d.At>through)
+                throw new ArgumentException("ORIGINAL_DECISION_CHECKPOINT_CHAIN");
+            memory.rows.Add(r);memory.Index(r,d);memory.tail=r.Hash;last=d.At;
+        }
+        return memory;
+    }
+    public static NativeOriginalDecisionError Score(NativeOriginalDecisionReceipt receipt,NativeOriginalFundedOutcome o)
+    {
+        var d=Read(receipt);
+        if(d.BookDomain!=o.BookDomain||d.EpisodeId!=o.EpisodeId||d.Symbol!=o.Symbol||d.Family!=o.Family||d.Side!=o.Side||
+           o.FillAt>d.At&&d.Stage!="ADMISSION"||o.FillAt>o.ClosedAt||o.ClosedAt>o.AvailableAt||d.At>o.ClosedAt||
+           o.FilledUnits<=0m||o.FillRiskEur<=0m)
+            throw new ArgumentException("ORIGINAL_DECISION_OUTCOME_BINDING");
+        string status=!o.Complete||o.NetEur is null?"INCOMPLETE_OUTCOME":
+            d.Stage=="MANAGEMENT"?"REMAINING_OUTCOME_NOT_RECONCILED":
+            d.Stage=="FILL"&&d.Decision!="FILLED"?"UNEXECUTED_INTENT":
+            d.Stage=="ADMISSION"&&d.Decision is not ("LONG_PENDING" or "SHORT_PENDING")?"UNFINANCED_ACTION":
+            d.Stage=="ADMISSION"&&d.At>=o.FillAt?"ADMISSION_FILL_CLOCK_MISMATCH":
+            d.Stage=="FILL"&&d.At!=o.FillAt?"FILL_CLOCK_MISMATCH":
+            d.Units!=o.FilledUnits?"RESIZED_VOLUME_NOT_DIRECTLY_COMPARABLE":
+            d.Stage=="FILL"&&d.RiskEur!=o.FillRiskEur?"FILL_RISK_MISMATCH":
+            d.Prediction is null?"ORIGINAL_FORECAST_NOT_PRODUCED":
+            d.Prediction.Target!="WHOLE_EPISODE"?"FORECAST_TARGET_MISMATCH":"RECONCILED";
+        var p=d.Prediction;bool scored=status=="RECONCILED";
+        decimal positive=o.NetEur>0m?1m:0m;
+        decimal? error=scored&&p?.PositiveNetProbability is decimal probability?positive-probability:null;
+        return new(receipt.Sequence,receipt.Hash,d.BookDomain,o.EpisodeId,d.Symbol,d.Family,d.Side,d.Stage,d.At,o.AvailableAt,
+            status,scored&&p?.GrossEur is decimal gross?o.GrossEur-gross:null,
+            scored&&p?.NetEur is decimal net?o.NetEur-net:null,error,error*error,d.RiskEur);
+    }
+}

@@ -42,6 +42,16 @@ public sealed record NativeIntegratedPlan(decimal Stop, decimal Target,
     public string? SelectedEconomicManagement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeFundedFillForecast? FundedFillForecast { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalPrediction[]? OriginalFillPredictions { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeEurDecisionContext? OriginalFillContext { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? OriginalFillExecutionCostEur { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? OriginalFillFundingCeilingEur { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalDecisionCapital? OriginalFillCapital { get; init; }
 }
 
 public sealed record NativeIntegratedEpisode(decimal InitialPlannedRewardEur,

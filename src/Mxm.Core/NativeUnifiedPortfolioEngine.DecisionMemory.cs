@@ -1,0 +1,107 @@
+using System.Text.Json;
+
+namespace Mxm.Core;
+
+public sealed partial class NativeUnifiedPortfolioEngine
+{
+    NativeOriginalDecisionMemory originalDecisionMemory=new();
+    readonly NativeOriginalForecastFeedback originalFeedback=new();
+    readonly HashSet<string> originalOutcomeIds=new(StringComparer.Ordinal);
+    bool CaptureOriginalMemory=>OwnerEur&&!researchFork&&eurDevelopmentProfile?.CaptureOriginalDecisionMemory==true;
+    string OriginalBookDomain=>policy+"/"+(FundingScenarioId??"AUTHENTIC_TERMS")+"/"+Sha(JsonSerializer.Serialize(eurDevelopmentProfile));
+    public NativeOriginalDecisionReceipt[] OriginalDecisions=>originalDecisionMemory.Snapshot();
+    void RestoreOriginalDecisions(NativeOriginalDecisionReceipt[]? rows,long through)
+    {
+        if(rows is null)return;
+        if(!CaptureOriginalMemory||rows.Any(r=>NativeOriginalDecisionMemory.Read(r).BookDomain!=OriginalBookDomain))
+            throw new ArgumentException("ORIGINAL_DECISION_CHECKPOINT_DOMAIN");
+        originalDecisionMemory=NativeOriginalDecisionMemory.Restore(rows,through);
+    }
+    // Hash the actual supplied market and relational information, excluding
+    // broker identity/credentials. Context and full original payoff are copied
+    // into the receipt; raw source bars remain in the authenticated source estate.
+    static string OriginalInformation(Ucp1MarketFrame market,Ucp1Frame frame)
+        =>Sha(JsonSerializer.Serialize(new{frame.At,frame.Markets,frame.ContextualH1Sources,frame.IntermarketBreadth}));
+    void RememberOriginal(NativeOriginalDecision d)
+    {
+        if(CaptureOriginalMemory)originalDecisionMemory.Append(d);
+    }
+    static long? OriginalClosedAt(Ucp1MarketFrame m,long at)
+        =>m.M5.Concat(m.M15).Where(b=>b.CloseAt<at).Select(b=>(long?)b.CloseAt).Max();
+    void RememberOriginalAdmission(NativeEurOpportunity o,string decision,Ucp1Frame frame,
+        decimal? heldMargin,decimal pendingMargin)
+    {
+        if(!CaptureOriginalMemory)return;
+        var m=frame.Markets.Single(x=>x.Symbol==o.Symbol);
+        string key="UCP1/"+policy+"/"+o.Symbol+"/"+o.Family+"/"+o.At;
+        bool accepted=decision is "LONG_PENDING" or "SHORT_PENDING";
+        string opportunity=key+"/"+o.Side+"/"+o.Units.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        RememberOriginal(new NativeOriginalDecision(OriginalBookDomain,opportunity,accepted?key:null,o.At,o.Symbol,o.Family,o.Side,
+            "ADMISSION",decision,o.Units,o.ReservedRiskEur??0m,o.KnownRoundTripCostEur,
+            o.NextManagementFundingCeilingEur,o.GrossTargetEur,OriginalInformation(m,frame),OriginalClosedAt(m,o.At),
+            NativeOriginalPrediction.From(o.Payoff),o.Context)
+            {Capital=new(o.EquityEur,heldMargin,pendingMargin),RiskBasis="ADMISSION_RESERVED"});
+    }
+    void RememberOriginalFill(Ucp1Plan plan,Ucp1MarketFrame market,Ucp1Frame frame,NativeIntegratedPlan? fill)
+    {
+        if(!CaptureOriginalMemory)return;
+        var predictions=fill?.OriginalFillPredictions;
+        var f=fill?.FundedFillForecast;
+        RememberOriginal(new NativeOriginalDecision(OriginalBookDomain,plan.Id,plan.Id,frame.At,plan.Symbol,plan.Family,
+            plan.Side,"FILL","FILLED",plan.Units,plan.RiskEur,fill?.OriginalFillExecutionCostEur??f?.KnownRoundTripCostEur,
+            fill?.OriginalFillFundingCeilingEur??f?.FundingCeilingEur,
+            fill?.InitialRewardEur,OriginalInformation(market,frame),OriginalClosedAt(market,frame.At),
+            predictions?.LastOrDefault()??NativeOriginalPrediction.From(f?.Payoff),fill?.OriginalFillContext)
+            {ContributingPredictions=predictions,RiskBasis="ACTUAL_FILL_RESERVED",Capital=fill?.OriginalFillCapital});
+    }
+    void RememberOriginalUnfilled(Ucp1Plan plan,Ucp1Frame frame,string reason)
+    {
+        if(!CaptureOriginalMemory)return;
+        // A requested volume/risk is retained explicitly as an unfilled reserve.
+        // It is neither an execution forecast nor a financed counterfactual.
+        RememberOriginal(new NativeOriginalDecision(OriginalBookDomain,plan.Id,plan.Id,frame.At,plan.Symbol,plan.Family,
+            plan.Side,"FILL","WAIT/"+reason,plan.Units,plan.RiskEur,null,null,plan.Integrated?.InitialRewardEur,
+            Sha(JsonSerializer.Serialize(new{frame.At,frame.Markets,frame.ContextualH1Sources,frame.IntermarketBreadth})),
+            null,null,null){RiskBasis="ADMISSION_RESERVE_UNFILLED"});
+    }
+    void RememberOriginalManagement(Ucp1Plan plan,LedgerPosition held,Ucp1MarketFrame market,Ucp1Frame frame,
+        NativeModelCloseInstruction? instruction,NativeOriginalPrediction? prediction)
+    {
+        if(!CaptureOriginalMemory)return;
+        string action=instruction is null?"HOLD":instruction.Units<held.Units?"REDUCE":"CLOSE";
+        RememberOriginal(new(OriginalBookDomain,plan.Id,plan.Id,frame.At,plan.Symbol,plan.Family,plan.Side,
+            "MANAGEMENT",action+(instruction is null?"":"/"+instruction.Reason),held.Units,plan.RiskEur,null,null,
+            null,OriginalInformation(market,frame),OriginalClosedAt(market,frame.At),prediction,null)
+            {RiskBasis="HELD_PLAN_RESERVED"});
+    }
+    public NativeOriginalDecisionError[] OriginalForecastErrors()
+    {
+        var complete=ReconciledModelEpisodes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
+        var closed=trips.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
+        var scores=new List<NativeOriginalDecisionError>();
+        foreach(var receipt in OriginalDecisions)
+        {
+            var d=NativeOriginalDecisionMemory.Read(receipt);
+            if(d.EpisodeId is null||!closed.TryGetValue(d.EpisodeId,out var t)||
+               !complete.TryGetValue(d.EpisodeId,out var r)||t.EconomicEntry is null)continue;
+            var e=r.Evidence;
+            scores.Add(NativeOriginalDecisionMemory.Score(receipt,new(OriginalBookDomain,t.PositionId,t.Symbol,t.Family,
+                t.Side,t.OpenAt,t.CloseAt,r.AvailableAt,t.Units,t.EconomicEntry.ReservedRiskEur,t.GrossEur,e.ClosedNetEur,
+                e.ConditionalNetKnown&&!t.CrossedUnknownHistory,JsonSerializer.Serialize(e))));
+        }
+        return scores.ToArray();
+    }
+    void RememberOriginalOutcome(Ucp1Episode trip,Ucp1ReconciledEpisode reconciled)
+    {
+        if(!CaptureOriginalMemory||eurDevelopmentProfile?.OriginalDecisionFeedback is null||
+           trip.CrossedUnknownHistory||trip.EconomicEntry is null||!reconciled.Evidence.ConditionalNetKnown||
+           !originalOutcomeIds.Add(trip.PositionId))return;
+        var e=reconciled.Evidence;
+        var outcome=new NativeOriginalFundedOutcome(OriginalBookDomain,trip.PositionId,trip.Symbol,trip.Family,trip.Side,
+            trip.OpenAt,trip.CloseAt,reconciled.AvailableAt,trip.Units,trip.EconomicEntry.ReservedRiskEur,
+            e.ClosedGrossEur!.Value,e.ClosedNetEur,true,JsonSerializer.Serialize(e));
+        foreach(var receipt in originalDecisionMemory.ForEpisode(OriginalBookDomain,trip.PositionId))
+            if(NativeOriginalDecisionMemory.Read(receipt).Stage is "ADMISSION" or "FILL")
+                originalFeedback.Observe(receipt,outcome);
+    }
+}

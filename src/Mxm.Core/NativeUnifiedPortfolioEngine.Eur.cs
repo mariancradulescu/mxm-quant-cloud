@@ -39,6 +39,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     public NativeAsymmetricPathForecast? AsymmetricPath { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeFundedFeedbackEvidence? FundedFeedback { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalFeedbackEvidence? OriginalFeedback { get; init; }
 }
 public sealed record NativeEurBarState(NativeBarTimeframe Timeframe,int Direction,bool AboveRecentRange);
 public sealed record NativeEurDecisionContext(string Symbol,string? AssetClass, int UtcMinute,
@@ -165,6 +167,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
     {
         if(options is null)return;
         if(!IsEurGeneral)throw new ArgumentException("EUR_PROFILE_REQUIRES_GENERAL_POLICY");
+        if(options.OriginalDecisionFeedback is not null&&policy is not (EurGeneralSelect or EurGeneralPooled))
+            throw new ArgumentException("ORIGINAL_FEEDBACK_REQUIRES_COMPETITIVE_FUNDED_BOOK");
         options.Verify();
     }
 
@@ -181,6 +185,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     {
         var evidence=reconciled.Evidence;
         if(evidence is not {ClosedGrossEur:decimal gross,ClosedNetEur:decimal net,ReservedRiskEur:>0m})return;
+        RememberOriginalOutcome(trip,reconciled);
         if(IsEurRank&&eurCalibration is not null)
         {
             if(eurDevelopmentProfile is {UseFundedAdmissionCalibration:true}&&policy==EurGeneralSelect&&!researchFork&&
@@ -447,6 +452,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
     }
 
     NativeEurPayoff? CompetitiveCandidatePayoff(Ucp1MarketFrame market,long at,string family,int side,
+        decimal units,decimal risk,decimal cost,NativeEurDecisionContext? context,Action<string>? diagnostic=null,
+        string? managementOverride=null,string predictionStage="ADMISSION")
+    {
+        var raw=OriginalCompetitiveCandidatePayoff(market,at,family,side,units,risk,cost,context,diagnostic,
+            managementOverride,predictionStage);
+        return raw is null||!CaptureOriginalMemory||eurDevelopmentProfile?.OriginalDecisionFeedback is not { } options?raw:
+            originalFeedback.Adjust(raw,OriginalBookDomain,market.Symbol,family,side,predictionStage,at,risk,cost,context,options);
+    }
+    NativeEurPayoff? OriginalCompetitiveCandidatePayoff(Ucp1MarketFrame market,long at,string family,int side,
         decimal units,decimal risk,decimal cost,NativeEurDecisionContext? context,Action<string>? diagnostic=null,
         string? managementOverride=null,string predictionStage="ADMISSION")
     {
@@ -749,6 +763,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         void ScoreDiagnostic(string state) => Count("EUR_PAYOFF_"+state);
         void Trace(NativeEurOpportunity o,string state)
         {
+            RememberOriginalAdmission(o,state,frame,capital.HeldMarginEur,pending.Sum(x=>x.MarginEur));
             Count("EUR_"+state);
             if(eurDevelopmentProfile?.ComponentProfiles is not null||eurDevelopmentProfile?.FamilyBarrierHistoryBars>0)Count("COMPONENT_ADMISSION_"+o.Family+"/"+state);
             if(activity is not null)activity[state]=activity.GetValueOrDefault(state)+1;

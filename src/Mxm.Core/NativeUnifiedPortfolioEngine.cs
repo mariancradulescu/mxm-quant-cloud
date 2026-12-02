@@ -123,6 +123,8 @@ public sealed record Ucp1Checkpoint(string Version,string Policy,string Session,
     public NativeEurCalibration? EurCalibration { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeEurDevelopmentProfile? EurDevelopmentProfile { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalDecisionReceipt[]? OriginalDecisions { get; init; }
 }
 public sealed record Scp1ChoiceReceipt(long At,string Symbol,string Family,int Side,
     decimal? ConditionalExpectedNetEur,decimal? AdverseLowerNetEur,
@@ -361,6 +363,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         cpe1UnreconciledFunding=s.Cpe1UnreconciledFunding;
         if(s.EurCalibration is { } calibration)RestoreEurCalibration(calibration,pairedCalibration);
         previousClock=s.LastAt;seq=s.Sequence;
+        RestoreOriginalDecisions(s.OriginalDecisions,s.LastAt);
         if(Cpe1)
             foreach(var trip in trips)RememberCpe1Episode(trip,previousClock);
         proposed=s.Proposed;admitted=s.Admitted;openFills=s.OpenFills;
@@ -438,7 +441,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
             ResearchFork = researchFork || asResearchFork,
             Cpe1UnreconciledFunding=cpe1UnreconciledFunding,
             AccruedFunding=fundingReserves?.Checkpoint(), EurCalibration=eurCalibration,
-            EurDevelopmentProfile=eurDevelopmentProfile });
+            EurDevelopmentProfile=eurDevelopmentProfile,
+            OriginalDecisions=originalDecisionMemory.Snapshot() is {Length:>0} memory?memory:null });
     static string Sha(string s)=>Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes(s))).ToLowerInvariant();
     LedgerEvent Event(string kind,long at,string id="",string sym="",int side=0,
@@ -651,6 +655,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(between && !readyIntents!.Contains(request.PositionId))continue;
             if(t-request.At>(Cpe1?2*300000L:ResponseWindow))
             {
+                RememberOriginalUnfilled(plans[request.PositionId],frame,"INTENT_EXPIRED");
                 Apply(Event("MODEL_OPEN_INTENT_EXPIRED",t,request.PositionId,
                     request.Symbol,request.Side,request.Units,
                     reason:"MODEL_UNTRANSMITTED_OPEN_RESPONSE_WINDOW_EXPIRED"));
@@ -671,6 +676,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 !CoherentIntegrated
                 ?!IntegratedFillStillAdmissible(plan,input,start,px):plannedFill is null))
             {
+                RememberOriginalUnfilled(plan,frame,"FILL_REVALIDATION_REJECTED");
                 Apply(Event("MODEL_OPEN_INTENT_EXPIRED",t,request.PositionId,
                     request.Symbol,request.Side,request.Units,
                     reason:"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED"));
@@ -703,6 +709,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         { AdmissionProjectedRewardEur=p.Integrated!.InitialRewardEur,
                           AdmissionReservedRiskEur=p.Integrated!.InitialRiskEur,
                           FundedFillForecast=plannedFill!.FundedFillForecast } : p.EconomicEntry};
+                RememberOriginalFill(plans[request.PositionId],input!,frame,plannedFill);
                 fundingReserves?.Open(request.PositionId,request.Symbol,request.Side,fillUnits,t);
                 if(resized)Count("EUR_FILL_VOLUME_REDUCED_TO_ADMISSION_BUDGET");
                 openFills++;

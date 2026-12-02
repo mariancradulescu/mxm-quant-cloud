@@ -13,6 +13,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CaptureStudyDiagnostics { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CaptureOriginalDecisionMemory { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalFeedbackOptions? OriginalDecisionFeedback { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool IncludeRecoveredStructure { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool LearnFromOpportunityEpisodes { get; init; }
@@ -339,6 +343,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     internal void Verify()
     {
         VerifyComponents();
+        OriginalDecisionFeedback?.Verify();
+        if(OriginalDecisionFeedback is not null&&(!CaptureOriginalDecisionMemory||UseFundedAdmissionCalibration||UseRealizedForecastFeedback))
+            throw new ArgumentException("ORIGINAL_FEEDBACK_REQUIRES_ORIGINAL_MEMORY_AND_DISTINCT_ABLATION");
         if(UseMechanismOpportunityObservationClock&&(!UseResourceFrontierAllocation||!LearnFromOpportunityEpisodes||
             !ObserveFamilyDirectionsOnClosedBars||!CompeteEconomicFamilies||UseFundedAdmissionCalibration||
             UseRotatingOpportunityObservationClock||RecoveredRidgeHorizons!=0||!IncludeRecoveredEconomicFamilies||
