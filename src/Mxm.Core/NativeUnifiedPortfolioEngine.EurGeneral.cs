@@ -440,6 +440,22 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 Count(consensus.HasValue?"MULTISCALE_MANAGEMENT_BOTH_SUPPORTED":"MULTISCALE_MANAGEMENT_ORIGINAL_FALLBACK");
                 if(consensus.HasValue)management=NativeEconomicMechanisms.BoundaryReduce;
             }
+            if(familyProfile.CaptureBoundaryInformation is { } captureInfo)
+            {
+                var slow=NativeEconomicMechanisms.BoundaryDistributionEur(market,frame.At,side,price,geometry.Stop,geometry.Target,
+                    "H1",3,2,true,1);
+                if(captureInfo=="H1")
+                    consensus=slow is {Days:>=2,Count:>=3,HorizonMs:3_600_000L}&&slow.Through<frame.At
+                        ?(slow.Mean,slow.Sem,slow.Count):null;
+                else
+                {
+                    var fast=NativeEconomicMechanisms.BoundaryDistributionEur(market,frame.At,side,price,geometry.Stop,geometry.Target,
+                        "M15",3,2,true,4);
+                    consensus=NativeEconomicMechanisms.ConsensusBoundary(fast,slow,frame.At);
+                }
+                Count("CAPTURE_INFORMATION_"+captureInfo+"_"+(consensus.HasValue?"SUPPORTED":"ORIGINAL_FALLBACK"));
+                // The original CAPTURE_VALUE decision rule remains unchanged.
+            }
             if(management=="BRACKET")return null;
             if(familyProfile.UseCompetitiveAsymmetricManagement&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id)&&
                 NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is not null&&
@@ -479,7 +495,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 {Count("MARGINAL_FULL_CLOSE_NEGATIVE_UPPER");return new("INTEGRATED_MECHANISM_MARGINAL_FULL_CLOSE",position.Units);}
                 Count("MARGINAL_HOLD_NOT_DOMINATED");return null;
             }
-            bool boundary=management is NativeEconomicMechanisms.BoundaryValue or NativeEconomicMechanisms.BoundaryReduce;
+            bool boundary=consensus.HasValue||management is NativeEconomicMechanisms.BoundaryValue or NativeEconomicMechanisms.BoundaryReduce;
             string? tf=familyProfile.EconomicManagementTimeframe??familyProfile.EconomicGeometryTimeframe;
             var projected=boundary&&!consensus.HasValue?BoundaryForecast(market,frame.At,side,price,geometry.Stop,geometry.Target,familyProfile,"MANAGEMENT"):null;
             bool distribution=familyProfile.UsePathDistributionManagement;
@@ -567,7 +583,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(consensus.HasValue)Count(closeDominates?"MULTISCALE_MANAGEMENT_CLOSE":"MULTISCALE_MANAGEMENT_HOLD");
                 return closeDominates?new("INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION",position.Units):null;
             }
-            if(value+uncertainty<0m)return new("INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION",position.Units);
+            if(value+uncertainty<0m)
+            {
+                if(familyProfile.CaptureBoundaryInformation is not null)Count("CAPTURE_INFORMATION_NEGATIVE_UPPER_CLOSE");
+                return new("INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION",position.Units);
+            }
             if((management=="CAPTURE_VALUE"||management==NativeEconomicMechanisms.BoundaryValue)&&position.EntryQuote is { } entry&&
                 position.EntryPrice is decimal entryPrice)
             {
@@ -576,8 +596,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 decimal now=NativeExecutableEconomics.EstimateNet(entry,q,side,position.Units,
                     entryPrice,price,q.LiquidationSlippagePerSide??position.SlippagePerSide)+position.FinancingRemaining;
                 if(now>0m&&value<=0m&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id))
+                {
+                    if(familyProfile.CaptureBoundaryInformation is not null)Count("CAPTURE_INFORMATION_PROFIT_CAPTURE_CLOSE");
                     return new("INTEGRATED_MECHANISM_CAPTURE_NONPOSITIVE_CONTINUATION",position.Units);
+                }
             }
+            if(familyProfile.CaptureBoundaryInformation is not null)Count("CAPTURE_INFORMATION_HOLD");
             if(boundary)return null; // no arbitrary minimum-lot reduction without portfolio dominance
             decimal minimum=market.Contract.MinimumUnits,volumeStep=market.Contract.VolumeStepUnits;
             decimal rest=position.Units-minimum;
