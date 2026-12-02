@@ -355,22 +355,25 @@ public static class NativeEconomicMechanisms
     // state bar (never the future label). Current price scale is known before
     // admission. Retain every matching observation, including adverse moves.
     internal static (decimal Move,long Day)[] NormalizedTransitionSamples(Ucp1MarketFrame m,long at,
-        string? timeframe=null,int lookback=0)
+        string? timeframe=null,int lookback=0,int stateDepth=1)
     {
         var tf=timeframe is null?NativeBarTimeframe.M15:Enum.Parse<NativeBarTimeframe>(timeframe);
         var w=lookback>0?(m.ClosedBars?.DecisionAt==at?m.EconomicTransitionWindows?.SingleOrDefault(x=>x.Timeframe==tf&&x.Ready&&
             x.Bars.Length>=lookback&&x.Bars.All(b=>b.CloseAt<at)):null):Window(m,tf,at);
         if(w is null)return Array.Empty<(decimal,long)>();
         var b=lookback>0?w.Bars.TakeLast(lookback).ToArray():w.Bars;
-        if(b.Length<3||b[^2].CloseAt!=b[^1].OpenAt)return Array.Empty<(decimal,long)>();
+        if(stateDepth is not (1 or 2)||b.Length<stateDepth+2||b[^2].CloseAt!=b[^1].OpenAt||
+            stateDepth==2&&b[^3].CloseAt!=b[^2].OpenAt)return Array.Empty<(decimal,long)>();
         int state=Math.Sign(b[^1].Close-b[^2].Close);
+        int previousState=stateDepth==2?Math.Sign(b[^2].Close-b[^3].Close):0;
         decimal current=TrueRange(b[^1],b[^2].Close);
         if(current<=0m)return Array.Empty<(decimal,long)>();
         var values=new List<(decimal,long)>();
-        for(int i=2;i<b.Length;i++)
+        for(int i=stateDepth+1;i<b.Length;i++)
         {
             if(b[i-2].CloseAt!=b[i-1].OpenAt||b[i-1].CloseAt!=b[i].OpenAt||
-                Math.Sign(b[i-1].Close-b[i-2].Close)!=state)continue;
+                Math.Sign(b[i-1].Close-b[i-2].Close)!=state||
+                stateDepth==2&&(b[i-3].CloseAt!=b[i-2].OpenAt||Math.Sign(b[i-2].Close-b[i-3].Close)!=previousState))continue;
             decimal range=TrueRange(b[i-1],b[i-2].Close);
             if(range<=0m)continue;
             values.Add(((b[i].Close-b[i-1].Close)/range*current,b[i].CloseAt/86_400_000L));
@@ -434,18 +437,20 @@ public static class NativeEconomicMechanisms
     }
 
     internal static NativeEurPayoff? TransitionPayoff(Ucp1MarketFrame m,long at,int side,
-        decimal units,decimal cost,string? timeframe=null,int lookback=0,bool normalized=false)
+        decimal units,decimal cost,string? timeframe=null,int lookback=0,bool normalized=false,
+        int stateDepth=1,int minimumSamples=2,int minimumDays=1)
     {
         if(normalized)
         {
-            var rows=NormalizedTransitionSamples(m,at,timeframe,lookback);
-            if(rows.Length<2||units<=0m||cost<0m||side is not (-1 or 1)||m.Quote.EurCredit<=0m||m.Quote.EurDebit<m.Quote.EurCredit)return null;
+            var rows=NormalizedTransitionSamples(m,at,timeframe,lookback,stateDepth);
+            if(minimumSamples<2||minimumDays<1||rows.Length<minimumSamples||rows.Select(x=>x.Day).Distinct().Count()<minimumDays||units<=0m||cost<0m||side is not (-1 or 1)||m.Quote.EurCredit<=0m||m.Quote.EurDebit<m.Quote.EurCredit)return null;
             var euro=rows.Select(x=>{decimal v=side*x.Move*units;return (Move:v*(v>=0m?m.Quote.EurCredit:m.Quote.EurDebit),x.Day);}).ToArray();
             var s=NormalizedStatistics(euro);
             decimal probability=euro.GroupBy(x=>x.Day).Average(g=>(decimal)g.Count(x=>x.Move>cost)/g.Count());
             return new(rows.Length,s.Days,s.Mean,s.Mean-s.Sem,s.Mean-cost,s.Mean-s.Sem-cost,
                 probability,euro.Min(x=>x.Move)-cost,euro.Max(x=>x.Move)-cost)
-                {Cohort="PAV1_CAUSAL_RANGE_NORMALIZED_DAY_WEIGHTED_PRICE_PROXY_NOT_REALIZED_NET"};
+                {Cohort=stateDepth==2?"PAV1_CAUSAL_TWO_TRANSITION_STATE_RANGE_NORMALIZED_PRICE_PROXY_NOT_REALIZED_NET":
+                    "PAV1_CAUSAL_RANGE_NORMALIZED_DAY_WEIGHTED_PRICE_PROXY_NOT_REALIZED_NET"};
         }
         if(Continuation(m,at,timeframe,lookback) is not { } transition)return null;
         var q=m.Quote;

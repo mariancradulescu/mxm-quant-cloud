@@ -449,11 +449,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
     {
         if(eurDevelopmentProfile is {Pav1CompetitiveForecast:{ } mode} profile&&family==NativeEconomicMechanisms.Transition)
         {
+            bool normalized=mode is "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE";
             var direct=NativeEconomicMechanisms.TransitionPayoff(market,at,side,units,cost,
-                profile.EconomicGeometryTimeframe,profile.Pav1TransitionBars);
+                profile.EconomicGeometryTimeframe,profile.Pav1TransitionBars,normalized,
+                stateDepth:mode=="NORMALIZED_PERSISTENCE"?2:1,minimumSamples:normalized?3:2,minimumDays:normalized?2:1);
+            if(normalized)Count("PAV1_COMPETITIVE_"+mode+"_"+(direct is null?"UNSUPPORTED":
+                direct.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":direct.NetLowerEur<=0m?"NET_NONPOSITIVE":"SUPPORTED_POSITIVE"));
             diagnostic?.Invoke(direct is {GrossLowerEur:>0m,NetLowerEur:>0m}
                 ?"PAV1_COMPETITIVE_DIRECT_POSITIVE":"PAV1_COMPETITIVE_DIRECT_UNSUPPORTED_OR_NONPOSITIVE");
-            if(mode=="DIRECT")return direct;
+            if(mode=="DIRECT"||normalized)return direct;
             var empirical=EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
             return NativeCenteredLifecycle.Corroborate(empirical,direct);
         }
