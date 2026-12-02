@@ -19,34 +19,76 @@ ROOT=pathlib.Path.cwd()
 OUT=ROOT/'net8-probe-public'
 OUT.mkdir(exist_ok=False)
 WORK=pathlib.Path(tempfile.mkdtemp(prefix='mxm-compiler-',dir=os.environ.get('RUNNER_TEMP')))
-HOME=pathlib.Path.home()
+USER_DIR=pathlib.Path.home()
 MODE=sys.argv[1]
 IMAGE='ghcr.io/spotware/ctrader-console:latest'
 records=[]
 def call(label,args,cwd=None,timeout=240):
     try:
-        p=subprocess.run([str(x) for x in args],cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout)
-        data,rc=p.stdout,p.returncode
+        p=subprocess.run([str(x) for x in args],cwd=cwd,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+        data,err,rc=p.stdout,p.stderr,p.returncode
     except subprocess.TimeoutExpired as e:
-        data,rc=(e.stdout or b'')+b'\nTIMEOUT\n',124
+        data,err,rc=(e.stdout or b'')+b'\nTIMEOUT\n',e.stderr or b'',124
     except OSError as e:
-        data,rc=str(e).encode(),127
+        data,err,rc=b'',str(e).encode(),127
     (OUT/(label+'.txt')).write_bytes(data)
+    (OUT/(label+'.stderr.txt')).write_bytes(err)
     records.append(dict(Stage=label,ExitCode=rc))
     print(label,rc,flush=True)
     return rc
 def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def json_objects(text):
+    decoder=json.JSONDecoder();results=[];at=0
+    while at<len(text):
+        if text[at] not in '{[':at+=1;continue
+        try:
+            value,end=decoder.raw_decode(text,at);results.append(value);at=end
+        except ValueError:at+=1
+    return results
+def collect_windows_logs():
+    # Disposable unauthenticated runner only. Preserve the installer diagnostic
+    # whose path was printed, rather than interpreting WinGet's wrapper status.
+    roots=[USER_DIR/'AppData/Local/Packages/Microsoft.DesktopAppInstaller_8wekyb3d8bbwe/LocalState/DiagOutputDir']
+    for root in roots:
+        if root.exists():
+            for f in root.glob('*.log'):
+                if f.is_file():shutil.copyfile(f,OUT/('winget-'+f.name))
+def desktop_install():
+    if os.name!='nt':raise ValueError('Windows desktop route requires Windows')
+    # Public cross-broker installer linked by https://ctrader.com/download.
+    # No account sign-in, application automation, security changes or bot run.
+    script=WORK/'desktop.ps1'
+    script.write_text('''$ErrorActionPreference = 'Stop'
+$installer = Join-Path $env:RUNNER_TEMP 'ctrader-spotware-setup.exe'
+Invoke-WebRequest -Uri 'https://getctraderwin.spotware.com/ctrader-spotware-setup.exe' -OutFile $installer
+$signature = Get-AuthenticodeSignature $installer
+[pscustomobject]@{Status=[string]$signature.Status;Signer=$signature.SignerCertificate.Subject;Sha256=(Get-FileHash $installer -Algorithm SHA256).Hash} | ConvertTo-Json
+if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Spotware|cTrader') { throw 'Official installer signature not confirmed' }
+# Launch the normal signed installer in the disposable runner. Do not invent
+# silent switches, disable protection, supply credentials or start a cBot.
+$process = Start-Process $installer -PassThru
+if (-not $process.WaitForExit(240000)) { Stop-Process -Id $process.Id -Force; exit 124 }
+exit $process.ExitCode
+''')
+    rc=call('desktop-install',['pwsh','-NoProfile','-File',script],timeout=300)
+    for root in (pathlib.Path(os.environ['TEMP']),USER_DIR/'AppData/Local/Spotware'):
+        if root.exists():
+            for f in root.rglob('*.log'):
+                if f.is_file() and ('ctrader' in str(f).lower() or 'spotware' in str(f).lower()):
+                    shutil.copyfile(f,OUT/('desktop-'+hashlib.sha256(str(f).encode()).hexdigest()[:12]+'.log'))
+    return rc
 def save(**extra):
     (OUT/'receipt.json').write_text(json.dumps(dict(Mode=MODE,OS=platform.platform(),Stages=records,
       RequestedFramework='net8.0',Authenticated=False,BacktestExecuted=False,OptimizationExecuted=False,
       Orders=0,CloudActivated=False,ReleaseQualified=False,**extra),indent=2))
-def locate():
-    p=shutil.which('ctrader-cli') or shutil.which('ctrader-cli.exe')
+def locate(desktop=False):
+    p=None if desktop else shutil.which('ctrader-cli') or shutil.which('ctrader-cli.exe')
     if p:return p
     if os.name=='nt':
-        for root in (HOME/'AppData/Local/Microsoft/WinGet/Links',HOME/'AppData/Local/Microsoft/WinGet/Packages',
-                     HOME/'AppData/Local/Spotware/cTrader'):
+        for root in ([USER_DIR/'AppData/Local/Spotware/cTrader'] if desktop else
+                     [USER_DIR/'AppData/Local/Programs/cTrader CLI',USER_DIR/'AppData/Local/Microsoft/WinGet/Links',
+                      USER_DIR/'AppData/Local/Microsoft/WinGet/Packages',USER_DIR/'AppData/Local/Spotware/cTrader']):
             if root.exists():
                 for x in root.rglob('ctrader-cli.exe'):
                     return str(x)
@@ -69,32 +111,45 @@ def main():
               '--workdir','/work/'+rel,cli_image,*args],timeout=240)
         def mapped(p):return '/work/'+p.relative_to(WORK).as_posix()
         roots=[WORK]
-    elif MODE=='local':
-        if os.name=='nt':
+    elif MODE in ('local','desktop'):
+        call('dotnet-runtimes',['dotnet','--list-runtimes'])
+        call('dotnet-sdks',['dotnet','--list-sdks'])
+        if MODE=='desktop':
+            rc=desktop_install()
+            executable=locate(desktop=True)
+        elif os.name=='nt':
             rc=call('install',['winget','install','--id','Spotware.cTrader.CLI','--exact','--source','winget',
-               '--accept-package-agreements','--accept-source-agreements','--disable-interactivity','--silent'],timeout=600)
+               '--accept-package-agreements','--accept-source-agreements','--disable-interactivity','--silent',
+               '--log',str(OUT/'installer.log')],timeout=600)
+            collect_windows_logs()
         else:
             if call('tap',['brew','tap','spotware/tap','https://github.com/spotware/homebrew-tap'],timeout=300):return False
             rc=call('install',['brew','install','spotware/tap/ctrader-cli'],timeout=600)
-        executable=locate()
+        if MODE!='desktop':executable=locate()
         if rc or not executable:return False
         (OUT/'executable-sha256.txt').write_text(digest(pathlib.Path(executable))+'\n')
         def invoke(label,args,cwd=WORK):return call(label,[executable,*args],cwd,timeout=240)
         def mapped(p):return str(p)
-        roots=[WORK,HOME/'cAlgo',HOME/'Documents/cAlgo',HOME/'Documents/Algo']
+        roots=[WORK,USER_DIR/'cAlgo',USER_DIR/'Documents/cAlgo',USER_DIR/'Documents/Algo']
     else:raise ValueError(MODE)
     if invoke('version',['--version']):return False
-    invoke('help',['--help']);invoke('optimize-help',['optimize','--help'])
+    invoke('help',['--help']);invoke('commands',['--commands']);invoke('optimize-help',['optimize','--help'])
+    if MODE in ('local','desktop'):
+        folder=pathlib.Path(executable).resolve().parent
+        for f in folder.glob('*.runtimeconfig.json'):
+            shutil.copyfile(f,OUT/f.name)
     def project_files(name):
         return sorted(set(p for root in roots if root.exists() for p in root.rglob(name+'.csproj')))
     def algos():
         return {p:digest(p) for root in roots if root.exists() for p in root.rglob('*.algo')}
     def build(label,project):
         before=algos()
-        rc=invoke(label+'-build',['build',mapped(project) if project.is_relative_to(WORK) else str(project)])
+        rc=invoke(label+'-build',['build','--project-path='+ (mapped(project) if project.is_relative_to(WORK) else str(project)),'-q'])
         found={p:h for p,h in algos().items() if before.get(p)!=h}
         (OUT/(label+'-generated.json')).write_text(json.dumps([dict(File=p.name,Sha256=h) for p,h in found.items()],indent=2))
-        if rc or not found:return False
+        payloads=json_objects((OUT/(label+'-build.txt')).read_text(errors='replace'))
+        status=[x for x in payloads if isinstance(x,dict) and 'success' in x]
+        if rc or not found or not status or status[-1]['success'] is not True:return False
         by={h:p for p,h in found.items()}
         if len(by)!=1:return False
         h,p=next(iter(by.items()))
@@ -105,7 +160,7 @@ def main():
     if MODE=='docker-reference':
         return reference_probe(invoke,mapped,build)
     # Ask the currently distributed official tool for its own template.
-    scaffold=invoke('scaffold',['create','cbot','MxmOfficialNet8Probe','csharp'])
+    scaffold=invoke('scaffold',['create','--kind=cbot','--name=MxmOfficialNet8Probe','--language=csharp','-q'])
     projects=project_files('MxmOfficialNet8Probe')
     template_tfm=None;scaffold_ok=False
     if scaffold==0 and len(projects)==1:
@@ -119,7 +174,7 @@ def main():
     minimal=WORK/'MxmNet8Minimal';minimal.mkdir()
     project=minimal/'MxmNet8Minimal.csproj'
     project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AlgoBuild>true</AlgoBuild><AlgoPublish>false</AlgoPublish></PropertyGroup><ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21"/></ItemGroup></Project>')
-    (minimal/'MxmNet8Minimal.cs').write_text('using cAlgo.API; namespace cAlgo.Robots { [Robot(AccessRights = AccessRights.None)] public class MxmNet8Minimal : Robot { protected override void OnStart() { Print("COMPILER_PROBE_ONLY"); } } }')
+    (minimal/'MxmNet8Minimal.cs').write_text('using cAlgo.API; namespace cAlgo.Robots { [Robot(AccessRights = AccessRights.None)] public class MxmNet8Minimal : Robot { protected override void OnStart() { Print(System.TimeProvider.System.GetUtcNow()); } } }')
     minimal_ok=build('minimal-net8',project)
     # Only attempt the full graph when minimal net8 packaging is supported.
     product_ok=False
@@ -135,7 +190,8 @@ def main():
         product_ok=build('product-net8',source/'src/Mxm.Cloud/Mxm.Cloud.csproj')
     save(OfficialTemplateFramework=template_tfm,OfficialTemplateBuildAndMetadata=scaffold_ok,
          ExplicitNet8MinimalBuildAndMetadata=minimal_ok,ExplicitNet8ProductBuildAndMetadata=product_ok,
-         ActualArtifactFrameworkCertified=False,ProductAttempted=minimal_ok or (scaffold_ok and template_tfm=='net8.0'))
+         ActualArtifactFrameworkCertified=False,DocumentedExampleVersion='5.9.0.38',
+         RuntimeInstallationIsNotProductFrameworkEvidence=True,ProductAttempted=minimal_ok or (scaffold_ok and template_tfm=='net8.0'))
     return product_ok
 def reference_probe(invoke,mapped,build):
     # Compile a .NET 8-specific API, not merely a csproj spelling. This proves

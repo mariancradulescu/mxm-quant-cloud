@@ -7,29 +7,11 @@ on:
 permissions:
   contents: read
 jobs:
-  current-official-docker:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
-        with:
-          dotnet-version: '8.0.x'
-      - run: python3 research/ctrader_net8_probe.py docker-reference
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: ctrader-current-docker-reference-probe
-          path: net8-probe-public/
-          if-no-files-found: error
-          retention-days: 90
   current-official-local:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, ubuntu-24.04]
+        os: [windows-2025, ubuntu-24.04, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     steps:
@@ -39,6 +21,11 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
       - name: Prepare official Windows Package Manager
         if: runner.os == 'Windows'
         shell: pwsh
@@ -72,6 +59,30 @@ jobs:
         if: always()
         with:
           name: ctrader-current-local-${{ matrix.os }}
+          path: net8-probe-public/
+          if-no-files-found: error
+          retention-days: 90
+  current-official-desktop:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            6.0.x
+            8.0.x
+      - name: Install signed official Desktop and inspect its bundled CLI
+        run: python research/ctrader_net8_probe.py desktop
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ctrader-current-desktop-windows-2025
           path: net8-probe-public/
           if-no-files-found: error
           retention-days: 90
