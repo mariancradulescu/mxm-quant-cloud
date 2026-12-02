@@ -210,7 +210,7 @@ internal static partial class IntegratedEconomicReplay
             return new(at,b.Value.At,a.Value.At,b.Value.Price,a.Value.Price,null!);
         }
         NativeOriginalFxRate? HeldConversion(string asset,long at)
-            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false);
+            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false)??BothCoveredHeldFx(asset,at);
         NativeOriginalFxRate? PrimaryHeldConversion(string asset,long at)
         {
             var original=ConversionAt(asset,at,false,ValuationTape);
@@ -286,6 +286,12 @@ internal static partial class IntegratedEconomicReplay
             {
                 fresh=CoveredStablePair(name,at,out bool conflict);
                 if(conflict)return Missing("CONFLICTING_AUTHENTIC_COVERED_SIDES");
+                coveredSide=fresh is not null;
+            }
+            if(fresh is null&&AllowBothCoveredHeldMarks)
+            {
+                fresh=CoveredStablePair(name,at,out bool conflict,allowBoth:true);
+                if(conflict)return Missing("CONFLICTING_AUTHENTIC_BOTH_COVERED_SIDES");
                 coveredSide=fresh is not null;
             }
             decimal bid,ask;long bidAt,askAt;string basis;
