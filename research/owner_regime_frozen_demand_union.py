@@ -106,10 +106,13 @@ def run(work,out):
         RawUnknownPoints=sum(b['UnknownPoints'] for b in books),DistinctUnknownClocks=len(clocks),
         RawHeldMarkReferences=sum(b['HeldMarkReferences'] for b in books),DistinctHeldSymbolClocks=len(marks),
         DistinctExplicitGapSymbolClocks=len(explicit),FundingCeilingUnknownPoints=sum(funding.values()),
-        OldResidualClocks=dict(old_clocks),OldDistinctComponents=len(old_components),
+        OldResidualClocks={str(t):n for t,n in sorted(old_clocks.items())},OldDistinctComponents=len(old_components),
         DemandSha256=sha(out/'demands.json'),RecoveredEquityPoints=0,OriginalPoliciesReplayed=0,
         SourceBrokerRequests=0,ExecutableLiquidityCertified=False,ContinuousDrawdownCertified=False,
         Orders=0,CloudActivated=False,IndependentConfirmation=False))
+    summary=read(out/'summary.json')
+    need(summary['DemandSha256']==sha(out/'demands.json') and read(out/'demands.json')['Study']==STUDY,
+         'UNION_SERIALIZATION_READBACK')
     print('FROZEN_DEMAND_UNION_COMPLETE',len(clocks),len(marks),len(explicit),flush=True)
 
 if __name__=='__main__':
