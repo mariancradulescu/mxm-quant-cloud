@@ -388,10 +388,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(CaptureLifecycleRecencyEvidence&&LifecycleEstimator!="CENTERED_COST_CONTEXT")
             throw new ArgumentException("EUR_RECENCY_EVIDENCE_PROFILE");
         if(LifecycleRecencyHalfLifeDays!=0&&(LifecycleRecencyHalfLifeDays is <7 or >90||
-            LifecycleEstimator!="CENTERED_COST_CONTEXT"||Pav1CompetitiveForecast=="DIRECT"))
+            LifecycleEstimator!="CENTERED_COST_CONTEXT"||Pav1CompetitiveForecast is ("DIRECT" or "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
             throw new ArgumentException("EUR_LIFECYCLE_RECENCY_PROFILE");
         if(Pav1CompetitiveForecast is not null&&(!CompeteEconomicFamilies||LifecycleEstimator is null||
-            Pav1CompetitiveForecast is not ("DIRECT" or "CORROBORATED")))
+            Pav1CompetitiveForecast is not ("DIRECT" or "CORROBORATED" or "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
             throw new ArgumentException("EUR_PAV1_COMPETITIVE_FORECAST_PROFILE");
         if(LifecycleEstimator is not null&&(!CompeteEconomicFamilies||
             SelectEconomicManagementCausally||LifecycleEstimator is not ("CENTERED_LOCAL" or "CENTERED_TRANSFER" or "CENTERED_COST_CONTEXT" or "DISTRIBUTION_LOCAL" or "DISTRIBUTION_POOLED" or "DISTRIBUTION_CONTEXT" or "MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER" or "HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER")))
