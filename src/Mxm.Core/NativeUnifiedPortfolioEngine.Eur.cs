@@ -468,7 +468,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 ?"PAV1_COMPETITIVE_DIRECT_POSITIVE":"PAV1_COMPETITIVE_DIRECT_UNSUPPORTED_OR_NONPOSITIVE");
             if(mode=="DIRECT"||normalized)
             {
-                if(profile.UseRegimeTransitionPayoff)
+                if(profile.UseRegimeTransitionPayoff&&profile.SoftRegimeMode is null)
                 {
                     var contextual=EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
                     if(contextual?.Cohort?.Contains("/REGIME_TRANSITION_LEVEL:",StringComparison.Ordinal)==true)
@@ -558,16 +558,19 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 NativeEurPayoff? normalized;
                 if(!cache||!eurCenteredPayoffs.TryGetValue(key,out normalized))
                 {
-                    normalized=scored.UseRegimeTransitionPayoff?NativeRegimeTransition.Estimate(scoredHistory,family,side,target,scoredAt,
+                    normalized=scored.UseRegimeTransitionPayoff&&scored.SoftRegimeMode is null?NativeRegimeTransition.Estimate(scoredHistory,family,side,target,scoredAt,
                         scored.MinimumEpisodes,scored.MinimumDays,scored.DayPenalty):null;
                     normalized??=NativeCenteredLifecycle.Estimate(scoredHistory,family,side,target,scoredAt,
                         1m,0m,scored.MinimumEpisodes,scored.MinimumDays,scored.DayPenalty,
                         estimator!="CENTERED_LOCAL",costMatched:matched,halfLifeDays:scored.LifecycleRecencyHalfLifeDays,
                         captureRecencyEvidence:scored.CaptureLifecycleRecencyEvidence||scored.UseCausalLifecycleRefresh,
-                        causalRefresh:scored.UseCausalLifecycleRefresh);
+                        causalRefresh:scored.UseCausalLifecycleRefresh,softRegimeMode:scored.SoftRegimeMode);
                     if(cache)eurCenteredPayoffs[key]=normalized;
                 }
-                if(scored.UseRegimeTransitionPayoff)
+                if(scored.SoftRegimeMode is not null)
+                    diagnostic?.Invoke(normalized?.Cohort?.Contains("/SOFT_REGIME:",StringComparison.Ordinal)==true?
+                        "SOFT_REGIME_SUPPORTED":"SOFT_REGIME_BASELINE");
+                else if(scored.UseRegimeTransitionPayoff)
                     diagnostic?.Invoke(normalized?.Cohort?.Contains("/REGIME_TRANSITION_LEVEL:",StringComparison.Ordinal)==true?
                         "REGIME_TRANSITION_SUPPORTED":"REGIME_TRANSITION_UNSUPPORTED_BASELINE");
                 if(scored.UseCausalLifecycleRefresh)
