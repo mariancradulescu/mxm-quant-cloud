@@ -151,6 +151,10 @@ def restore_and_plan(work,output):
             known=spans(root/'verified-protection',side)
             for c in coverage:
                 if c['Symbol']!=SYMBOL or c['Side']!=side:continue
+                if c['Mode']=='CLOSED_PREFIX':
+                    # Prefix search is not full-window coverage: only its verified absence or the actual positive prefix span can be reused.
+                    if c['Complete'] and c['AuthenticAbsence']:known.append((c['From'],c['Through']))
+                    continue
                 for a,b in target.subtract(c['From'],c['Through'],c['MissingWindows']):
                     if a<=AT and b>=LO:known.append((a,b))
             for a,b in target.subtract(LO,AT,known):
