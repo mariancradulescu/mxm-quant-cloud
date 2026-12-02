@@ -69,12 +69,12 @@ def evaluate(work,cost):
             'ROTATING_OBSERVER_LABEL_BINDING')
         from collections import Counter
         return dict(Labels=len(labels),Families=len({x['Family'] for x in labels}),Symbols=len({x['Symbol'] for x in labels}),
-            LabelClockPhases=dict(Counter((x['DecisionAt']%3600000)//300000 for x in labels)),
+            LabelClockPhases=dict(Counter(str((x['DecisionAt']%3600000)//300000) for x in labels)),
             LabelCountsByFamily=dict(Counter(x['Family'] for x in labels)),Counts=counts,
             RightCensored=observer['RightCensoredEpisodes'],Observation=observer['Observation'],
             LaterLabels=sum(x['DecisionAt']>=plan['EvaluationFrom'] for x in labels))
     oldobs=describe_observer(control);newobs=describe_observer(result)
-    need(newobs['Observation']=='ROTATING_HOURLY_BUDGET_M5_PHASE_V1' and set(oldobs['LabelClockPhases'])=={0},'ROTATING_OBSERVER_CLOCK_SCOPE')
+    need(newobs['Observation']=='ROTATING_HOURLY_BUDGET_M5_PHASE_V1' and set(oldobs['LabelClockPhases'])=={'0'},'ROTATING_OBSERVER_CLOCK_SCOPE')
     fields=('Closed','ClosedGrossEur','ClosedNetEur','AllTerminalNetEur','UnknownEquityClocks','SampledDrawdown',
         'Hard21AllFullRegisteredWeeks','CommissionEur','SpreadEur','SlippageEur','ConversionEur','FundingSettlementsEur')
     def describe(b):return dict(Id=b['Id'],Result={k:b['Result'].get(k) for k in fields},Later=b['HeldOutMonetary'])
