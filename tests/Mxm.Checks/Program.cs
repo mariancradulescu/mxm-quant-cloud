@@ -10,6 +10,7 @@ if (args is ["--resource-frontier-benchmark"])
     return;
 }
 var passed = 0;
+NativeRegimeTransitionChecks.Run(Check);
 NativeReusableValuationChecks.Run(Check);
 NativeRecoveryHistoryChecks.Run(Check);
 NativeRidgeEconomicChecks.Run(Check);

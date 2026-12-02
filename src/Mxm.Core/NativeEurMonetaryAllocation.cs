@@ -12,7 +12,7 @@ internal static class NativeEurMonetaryAllocation
     internal sealed record Choice<T>(T[] Items,decimal ValueEur);
     internal static Choice<T> Search<T>(IReadOnlyList<T> candidates,
         Func<T,string> symbol,Func<T,decimal> net,
-        Func<T,IReadOnlyList<T>,bool> feasible,int width)
+        Func<T,IReadOnlyList<T>,bool> feasible,int width,Func<IReadOnlyList<T>,decimal>? setValue=null)
     {
         if(width<1)throw new ArgumentOutOfRangeException(nameof(width));
         var best=new Choice<T>(Array.Empty<T>(),0m);
@@ -32,7 +32,7 @@ internal static class NativeEurMonetaryAllocation
                     decimal value=net(item);
                     if(value<=0m||used.Contains(symbol(item))||!feasible(item,items))continue;
                     var indices=state.Indices.Append(i).ToArray();
-                    decimal total=state.Value+value;
+                    decimal total=setValue is null?state.Value+value:setValue(indices.Select(k=>candidates[k]).ToArray());
                     string key=string.Join(",",indices.OrderBy(x=>x));
                     if(!next.ContainsKey(key))next.Add(key,(indices,total));
                     if(total>best.ValueEur)best=new(indices.Select(k=>candidates[k]).ToArray(),total);
