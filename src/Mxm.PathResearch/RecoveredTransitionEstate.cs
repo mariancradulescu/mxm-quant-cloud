@@ -72,12 +72,65 @@ internal static class RecoveredTransitionEstate
         decimal cluster=(decimal)Math.Sqrt(days.Sum(x=>Math.Pow((double)(x-mean),2))/(days.Length*(days.Length-1d)));
         return (mean,Math.Max(sem,cluster),rows.Count,days.Length);
     }
-    public static int RunPersistence(string folder,string output)
+    // Prequential estimation of the marginal value of the second state.
+    // Equal weight per mature day; no independence assumption on forecasts.
+    sealed class BlendMemory
+    {
+        readonly Queue<(long At,decimal Cross,decimal Square)> pending=new();
+        readonly SortedDictionary<long,(decimal Cross,decimal Square,int N)> daily=new();
+        public void Observe(long maturity,decimal first,decimal second,decimal actual)
+        {
+            decimal d=second-first;
+            pending.Enqueue((maturity,d*(actual-first),d*d));
+        }
+        public decimal Weight(long at)
+        {
+            while(pending.TryPeek(out var x)&&x.At<at)
+            {
+                pending.Dequeue();long day=x.At/Day;
+                var d=daily.GetValueOrDefault(day);
+                daily[day]=(d.Cross+x.Cross,d.Square+x.Square,d.N+1);
+            }
+            foreach(long d in daily.Keys.TakeWhile(d=>d<at/Day-30).ToArray())daily.Remove(d);
+            if(daily.Count<3)return 0m;
+            decimal numerator=daily.Values.Sum(d=>d.Cross/d.N),denominator=daily.Values.Sum(d=>d.Square/d.N);
+            if(denominator<=0m)return 0m;
+            return Math.Clamp(numerator/denominator,0m,1m)*daily.Count/(daily.Count+4m);
+        }
+    }
+    static (decimal Mean,decimal Sem,int Count,int Days)? Blend(
+        (decimal Mean,decimal Sem,int Count,int Days)? first,
+        (decimal Mean,decimal Sem,int Count,int Days)? second,decimal w)
+    {
+        if(first is not { } a||second is not { } b||w<=0m)return first;
+        if(w>1m)throw new ArgumentException("PERSISTENCE_BLEND_WEIGHT");
+        decimal mean=(1m-w)*a.Mean+w*b.Mean;
+        // The extra state is nested inside the first; errors are correlated.
+        // Never shrink uncertainty just because two related estimates exist.
+        decimal sem=Math.Max(a.Sem,(1m-w)*a.Sem+w*b.Sem+w*(1m-w)*Math.Abs(a.Mean-b.Mean));
+        return (mean,sem,a.Count,a.Days);
+    }
+    public static int PersistenceBlendSelfTest()
+    {
+        var a=(Mean:1m,Sem:.2m,Count:12,Days:4);
+        var b=(Mean:2m,Sem:.1m,Count:6,Days:3);
+        if(Blend(a,b,0m)!=a||Blend(a,b,.5m) is not {Mean:1.5m,Sem:>=.2m}||Blend(a,null,.5m)!=a)
+            throw new InvalidDataException("PERSISTENCE_BLEND_PARITY");
+        var m=new BlendMemory();
+        for(int i=1;i<=3;i++)m.Observe(i*Day,1m,2m,2m);
+        if(m.Weight(3*Day)!=0m||m.Weight(3*Day+1)!=3m/7m||m.Weight(40*Day)!=0m)
+            throw new InvalidDataException("PERSISTENCE_BLEND_MATURITY");
+        var adverse=new BlendMemory();
+        for(int i=1;i<=3;i++)adverse.Observe(i*Day,1m,2m,0m);
+        if(adverse.Weight(4*Day)!=0m)throw new InvalidDataException("PERSISTENCE_BLEND_ADVERSE");
+        return 0;
+    }
+    public static int RunPersistence(string folder,string output,bool incremental=false)
     {
         var options=new JsonSerializerOptions{NumberHandling=JsonNumberHandling.AllowReadingFromString};
         string manifestPath=Path.Combine(folder,"manifest.json");
         var manifest=JsonSerializer.Deserialize<Item[]>(File.ReadAllBytes(manifestPath),options)!;
-        if(manifest.Length!=701||manifest.Select(x=>x.Symbol).Distinct().Count()!=111||
+        if((incremental?manifest.Length is <701 or >707:manifest.Length!=701)||manifest.Select(x=>x.Symbol).Distinct().Count()!=111||
             manifest.Select(x=>(x.Symbol,x.Timeframe)).Distinct().Count()!=manifest.Length)
             throw new InvalidDataException("PERSISTENCE_ESTATE_MANIFEST");
         var results=new List<object>();long labels=0;int series=0;
@@ -95,6 +148,13 @@ internal static class RecoveredTransitionEstate
                 bars.Zip(bars.Skip(1)).Any(p=>p.First.CloseAt>p.Second.OpenAt))
                 throw new InvalidDataException("PERSISTENCE_ESTATE_SERIES");
             var strata=new Dictionary<(string Phase,int Window,string Model),PersistenceScore>();
+            var memories=new[]{new BlendMemory(),new BlendMemory()};
+            var usage=new Dictionary<(string Phase,int Window,string Model),(long Count,long Active,decimal Weight)>();
+            void WeightReceipt(string phase,int window,string model,decimal weight)
+            {
+                var key=(phase,window,model);var old=usage.GetValueOrDefault(key);
+                usage[key]=(old.Count+1,old.Active+(weight>0m?1:0),old.Weight+weight);
+            }
             PersistenceScore Score(string phase,int window,string model)
             {
                 var key=(phase,window,model);
@@ -126,6 +186,12 @@ internal static class RecoveredTransitionEstate
                         single.Add(row);if(directions[j-1]==directions[i-1])paired.Add(row);
                     }
                     var first=PersistenceEstimate(single);var second=PersistenceEstimate(paired);
+                    var memory=memories[window==24?0:1];
+                    decimal fixedWeight=incremental&&first.HasValue&&second.HasValue?(decimal)second.Value.Days/(second.Value.Days+4m):0m;
+                    decimal learnedWeight=incremental?memory.Weight(at):0m;
+                    if(!first.HasValue||!second.HasValue)learnedWeight=0m;
+                    var shrunk=incremental?Blend(first,second,fixedWeight):null;
+                    var learned=incremental?Blend(first,second,learnedWeight):null;
                     // The score's availability cannot change the above forecasts or their eligibility.
                     decimal? actual=null;decimal up=0m,down=0m;
                     if(i+1<bars.Length&&contiguous[i+1]&&Phase(bars[i+1].CloseAt+1)==phase)
@@ -141,16 +207,37 @@ internal static class RecoveredTransitionEstate
                         Score(phase,window,"MATCHED_SINGLE").Add(first,actual,up,down);
                         Score(phase,window,"MATCHED_PERSISTENCE").Add(second,actual,up,down);
                     }
+                    if(incremental)
+                    {
+                        Score(phase,window,"SHRINK_FIXED").Add(shrunk,actual,up,down);
+                        Score(phase,window,"SHRINK_PREQUENTIAL").Add(learned,actual,up,down);
+                        if(first.HasValue)
+                        {
+                            WeightReceipt(phase,window,"SHRINK_FIXED",fixedWeight);
+                            WeightReceipt(phase,window,"SHRINK_PREQUENTIAL",learnedWeight);
+                        }
+                        if(first.HasValue&&second.HasValue)
+                        {
+                            Score(phase,window,"MATCHED_SHRINK_FIXED").Add(shrunk,actual,up,down);
+                            Score(phase,window,"MATCHED_SHRINK_PREQUENTIAL").Add(learned,actual,up,down);
+                            if(actual is decimal matured)
+                                memory.Observe(bars[i+1].CloseAt,first.Value.Mean,second.Value.Mean,matured);
+                        }
+                    }
                     if(window==24&&actual.HasValue)labels++;
                 }
             }
             series++;
-            results.Add(new {item.Symbol,item.Timeframe,item.Rows,Results=strata.OrderBy(x=>x.Key.Phase).ThenBy(x=>x.Key.Window).ThenBy(x=>x.Key.Model)
-                .Select(x=>new {x.Key.Phase,x.Key.Window,x.Key.Model,Metrics=x.Value.Report()}).ToArray()});
+            var reports=strata.OrderBy(x=>x.Key.Phase).ThenBy(x=>x.Key.Window).ThenBy(x=>x.Key.Model)
+                .Select(x=>new {x.Key.Phase,x.Key.Window,x.Key.Model,Metrics=x.Value.Report()}).ToArray();
+            if(incremental)results.Add(new {item.Symbol,item.Timeframe,item.Rows,Results=reports,
+                BlendUsage=usage.OrderBy(x=>x.Key.Phase).ThenBy(x=>x.Key.Window).ThenBy(x=>x.Key.Model).Select(x=>new {x.Key.Phase,x.Key.Window,x.Key.Model,
+                    x.Value.Count,x.Value.Active,MeanWeight=x.Value.Weight/x.Value.Count}).ToArray()});
+            else results.Add(new {item.Symbol,item.Timeframe,item.Rows,Results=reports});
             Console.WriteLine($"ESTATE_PERSISTENCE_SERIES {item.Symbol} {item.Timeframe} {item.Rows}");
         }
         using var manifestStream=File.OpenRead(manifestPath);
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new {Study="OWNER_ESTATE_PERSISTENCE_BREADTH_1",
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new {Study=incremental?"OWNER_ESTATE_INCREMENTAL_CONTEXT_1":"OWNER_ESTATE_PERSISTENCE_BREADTH_1",
             ManifestSha256=Convert.ToHexString(SHA256.HashData(manifestStream)).ToLowerInvariant(),
             InventoryMarkets=111,EvaluatedSeries=series,EvaluatedMarkets=manifest.Where(x=>x.Timeframe is "M15" or "H1").Select(x=>x.Symbol).Distinct().Count(),
             MaturedLabelClocksAcrossSeries=labels,Windows=new[]{24,72},MinimumSamples=3,MinimumDays=2,
