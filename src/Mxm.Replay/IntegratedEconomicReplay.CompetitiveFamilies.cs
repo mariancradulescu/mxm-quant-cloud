@@ -52,7 +52,8 @@ internal static partial class IntegratedEconomicReplay
             input=JsonSerializer.Deserialize<EerInput>(sourceFile,Json)!;
         bool fundedFeedbackStudy=distributionStudy&&p.Study=="MONETARY_FUNDED_ADMISSION_CALIBRATION_1";
         bool rotatingObserverStudy=distributionStudy&&p.Study=="MONETARY_ROTATING_OBSERVER_1";
-        bool resourceStudy=distributionStudy&&(p.Study=="MONETARY_RESOURCE_FRONTIER_1"||fundedFeedbackStudy||rotatingObserverStudy);
+        bool mechanismObserverStudy=distributionStudy&&p.Study=="MONETARY_MECHANISM_OBSERVER_1";
+        bool resourceStudy=distributionStudy&&(p.Study=="MONETARY_RESOURCE_FRONTIER_1"||fundedFeedbackStudy||rotatingObserverStudy||mechanismObserverStudy);
         bool ridgeStudy=distributionStudy&&p.Study=="MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1";
         bool transferStudy=distributionStudy&&p.Study=="MONETARY_HIERARCHICAL_COST_TRANSFER_1";
         bool commonAsymmetryStudy=distributionStudy&&p.Study=="MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1";
@@ -65,7 +66,7 @@ internal static partial class IntegratedEconomicReplay
         bool costStudy=estimatorStudy&&!earlierEstimatorStudy&&p.Study=="MONETARY_COST_CONTEXT_GEOMETRY_1";
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         string planHash=GeneralSha(pb),sourceHash=FactorialFileSha(sourcePath);
-        if(p.Study!=(rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
+        if(p.Study!=(mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
             p.Start!=input.Start||p.End!=input.End||p.SourceProtocolSha256!=input.ProtocolSha256||
             p.EvidenceManifestSha256!=input.EvidenceManifestSha256||(estateStudy?(input.Markets.Length==0||!p.OriginalInstruments.Order().SequenceEqual(input.Markets.Select(m=>m.Market.Name).Order())):((multibarStudy||adaptiveStudy||distributionStudy)?input.Markets.Length is not (7 or 29):input.Markets.Length!=(earlierEstimatorStudy?7:29)))||
             input.Markets.Select(m=>m.Market.Name).Distinct().Count()!=input.Markets.Length||
@@ -133,6 +134,8 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("RIDGE_FAMILIES_REQUIRE_NEW_STUDY");
         if(!estateStudy&&p.Variants.Any(v=>v.Profile.IncludeRecoveredEconomicFamilies))
             throw new InvalidDataException("RECOVERED_FAMILIES_REQUIRE_NEW_STUDY");
+        if(p.Variants.Any(v=>v.Profile.UseMechanismOpportunityObservationClock!=mechanismObserverStudy))
+            throw new InvalidDataException("MECHANISM_OBSERVER_STUDY_BINDING");
         if(p.Variants.Any(v=>v.Profile.UseRotatingOpportunityObservationClock!=rotatingObserverStudy))
             throw new InvalidDataException("ROTATING_OBSERVER_STUDY_BINDING");
         if(p.Variants.Any(v=>v.Profile.UseFundedAdmissionCalibration!=fundedFeedbackStudy))
@@ -142,7 +145,7 @@ internal static partial class IntegratedEconomicReplay
         if(estateStudy)
         {
             var expected=resourceStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
-                (rotatingObserverStudy?"ROTATING_OBSERVER_DISTRIBUTION":fundedFeedbackStudy?"FUNDED_ADMISSION_CALIBRATION":"RESOURCE_FRONTIER_DISTRIBUTION",true,"DISTRIBUTION_CONTEXT",2.5m,0)}:commonAsymmetryStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
+                (mechanismObserverStudy?"MECHANISM_OBSERVER_DISTRIBUTION":rotatingObserverStudy?"ROTATING_OBSERVER_DISTRIBUTION":fundedFeedbackStudy?"FUNDED_ADMISSION_CALIBRATION":"RESOURCE_FRONTIER_DISTRIBUTION",true,"DISTRIBUTION_CONTEXT",2.5m,0)}:commonAsymmetryStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
                 ("COMMON_ASYMMETRIC_MANAGEMENT",true,"HIERARCHICAL_CONTEXT",2.5m,0)}:transferStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
                 ("HIERARCHICAL_COST_TRANSFER",true,"HIERARCHICAL_COST_TRANSFER",2.5m,0)}:hierarchyStudy?new (string Id,bool Recovery,string? Estimator,decimal Target,int Ridge)[]{
                 ("HIERARCHICAL_CONTEXT",true,"HIERARCHICAL_CONTEXT",2.5m,0)}:
