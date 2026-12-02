@@ -291,7 +291,8 @@ internal static partial class IntegratedEconomicReplay
             decimal bid,ask;long bidAt,askAt;string basis;
             if(fresh is not null)
             {bid=fresh.Bid;ask=fresh.Ask;bidAt=fresh.BidAt;askAt=fresh.AskAt;basis=coveredSide?
-                "AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE":composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
+                (at-bidAt>30_000L&&at-askAt>30_000L?
+                "CONDITIONAL_BOTH_LATEST_COVERED_SIDES_NO_EXECUTION":"AUTHENTIC_LATEST_COVERED_SIDE_WITH_FRESH_OPPOSITE"):composed?"AUTHENTIC_COMPOSED_FRESH_SIDES":"AUTHENTIC_FRESH_PAIR";}
             else
             {
                 if(marketTimeCalendars.GetValueOrDefault(name)?.Valid!=true)
