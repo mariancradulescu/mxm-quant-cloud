@@ -68,7 +68,7 @@ def book_report(b,p):
     for e in episodes:
         group[(e['Family'],'ALL')].append(e)
         group[(e['Family'],phase(e['OpenAt'],p))].append(e)
-    groups=[dict(Family=k[0],AdmissionClockPhase=k[1],**matched(v)) for k,v in sorted(group.items())]
+    groups=[dict(Family=k[0],EntryFillClockPhase=k[1],**matched(v)) for k,v in sorted(group.items())]
     days=defaultdict(Counter)
     first_unknown=first_unbounded=last_fill=None
     for e in eq:
