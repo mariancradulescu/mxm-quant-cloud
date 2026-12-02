@@ -382,8 +382,24 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     trace(item.Receipt,"WAIT_RESOURCE_FRONTIER_ALTERNATIVE");
                 return;
             }
+            // Allocation utility, not a second NET forecast or a risk offset.
+            // Identical signed exposures share the same economic move; count
+            // their positive forecast only in proportion to new information.
+            decimal MarginalValue(IReadOnlyList<EurCandidate> items)
+                =>items.Sum(c=>
+                {
+                    decimal risk=c.Geometry.InitialRiskEur;
+                    if(risk<=0m)return 0m;
+                    decimal common=CorrelatedRisk(c,held.Concat(pending));
+                    common+=items.Where(x=>!ReferenceEquals(x,c)).Sum(x=>CoMovement(c,x.Market,x.Signal.Side)*
+                        Math.Min(risk,x.Geometry.InitialRiskEur));
+                    return Net(c)/(1m+common/risk);
+                });
             var selected=NativeEurMonetaryAllocation.Search(choices,x=>x.Market.Symbol,Net,Feasible,
-                eurDevelopmentProfile.JointMonetarySearchWidth>0?eurDevelopmentProfile.JointMonetarySearchWidth:8);
+                eurDevelopmentProfile.JointMonetarySearchWidth>0?eurDevelopmentProfile.JointMonetarySearchWidth:8,
+                eurDevelopmentProfile.UseMarginalCoMovementAllocation?MarginalValue:null);
+            if(eurDevelopmentProfile.UseMarginalCoMovementAllocation)
+                Count(selected.ValueEur<selected.Items.Sum(Net)?"MARGINAL_ALLOCATION_COMMON_EXPOSURE_DISCOUNT":"MARGINAL_ALLOCATION_NO_OBSERVED_REDUNDANCY");
             foreach(var item in selected.Items)
             {
                 if(Rejection(item) is { } reason){trace(item.Receipt,reason);continue;}

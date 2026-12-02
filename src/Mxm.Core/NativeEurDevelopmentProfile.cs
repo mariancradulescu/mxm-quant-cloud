@@ -238,6 +238,13 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? CompetitiveOpportunitySource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CaptureRegimeTransitionContext { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseRegimeTransitionPayoff { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseMarginalCoMovementAllocation { get; init; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CompetitiveReverseNaturalTarget { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public decimal CompetitiveV33TargetRanges { get; init; }
@@ -271,6 +278,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (UseRotatingOpportunityObservationClock?"/ROTATING_HOURLY_BUDGET_M5_PHASE_V1":"") +
         (UseMechanismOpportunityObservationClock?"/MECHANISM_NATIVE_PHASE_V1":"") +
         (CaptureVolatilityContext?"/CLOSED_BAR_RELATIVE_VOLATILITY_V2":"") +
+        (CaptureRegimeTransitionContext?"/REGIME_TRANSITION_CONTEXT_V1":"") +
         (CaptureClosedBarActivity?"/CLOSED_BAR_ACTIVITY_V1":"") +
         (CaptureOpportunityPathEvidence?"/OBSERVED_LIFECYCLE_PATH_V1":"") +
         (UsePav1AsymmetricPathEntry?"/PAV1_ASYMMETRIC_PATH_ENTRY":"") +
@@ -412,6 +420,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(UseWitnessedPortfolioDrawdownGuard&&(!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection||!ObserveIntentExecutionOnTicks||
             !UseMarketTimeFxValuation||!ReserveMarginForStopRisk||ModeledStopLatencyMs is null))
             throw new ArgumentException("EUR_WITNESSED_PORTFOLIO_GUARD_PROFILE");
+        if((CaptureRegimeTransitionContext||UseRegimeTransitionPayoff||UseMarginalCoMovementAllocation)&&
+            (!CompeteEconomicFamilies||LifecycleEstimator!="CENTERED_TRANSFER"||!ReserveMarginForStopRisk||
+             !ReservePreventiveDrawdownHeadroom||UseRegimeTransitionPayoff&&!CaptureRegimeTransitionContext))
+            throw new ArgumentException("REGIME_MARGINAL_PROFILE");
         if(CompetitiveOpportunitySource is not null&&(!CompeteEconomicFamilies||EconomicGeometryTimeframe!="H1"||
             CompetitiveOpportunitySource is not ("RANGE_RETEST" or "REPAIR_TURN" or "BOTH")))
             throw new ArgumentException("COMPETITIVE_OPPORTUNITY_SOURCE_PROFILE");

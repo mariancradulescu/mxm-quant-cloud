@@ -51,6 +51,9 @@ public sealed record NativeEurDecisionContext(string Symbol,string? AssetClass, 
     public decimal?[]? RelativeVolatility { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal?[]? ClosedBarActivity { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeRegimeTransitionState? RegimeTransition { get; init; }
+
 }
 public sealed record NativeEurHeldComparison(string PositionId,string Family,decimal CandidateNetLowerEur,decimal HeldGrossUpperEur,
     decimal CandidateNetMeanEur,decimal HeldGrossMeanEur,decimal ConditionalDifferenceEur,bool ReleaseAssumed);
@@ -132,7 +135,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     readonly Dictionary<(string Symbol,string Family,int Side,int? Regime),NativeCausalManagementSelection.Choice> eurManagementChoices=new();
     // Normalized daily statistics are invariant across candidate volumes and
     // executable fee schedules within one frozen causal calibration.
-    readonly Dictionary<(string Symbol,string? AssetClass,string Family,int Side,int? Regime,int? Fast,int? CostBand),NativeEurPayoff?> eurCenteredPayoffs=new();
+    readonly Dictionary<(string Symbol,string? AssetClass,string Family,int Side,int? Regime,int? Fast,int? CostBand,string? Transition),NativeEurPayoff?> eurCenteredPayoffs=new();
     readonly Dictionary<(string Symbol,string Family,int Side,decimal Cost),(long At,NativeEurPayoff? Payoff)> eurPathPayoffs=new();
     long eurPathPayoffClock=-1;
     NativeEurAdaptiveEstimator? adaptivePayoff;
@@ -463,7 +466,19 @@ public sealed partial class NativeUnifiedPortfolioEngine
             }
             diagnostic?.Invoke(direct is {GrossLowerEur:>0m,NetLowerEur:>0m}
                 ?"PAV1_COMPETITIVE_DIRECT_POSITIVE":"PAV1_COMPETITIVE_DIRECT_UNSUPPORTED_OR_NONPOSITIVE");
-            if(mode=="DIRECT"||normalized)return direct;
+            if(mode=="DIRECT"||normalized)
+            {
+                if(profile.UseRegimeTransitionPayoff)
+                {
+                    var contextual=EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
+                    if(contextual?.Cohort?.Contains("/REGIME_TRANSITION_LEVEL:",StringComparison.Ordinal)==true)
+                    {
+                        Count("PAV1_REGIME_TRANSITION_CORROBORATED_"+predictionStage);
+                        return NativeCenteredLifecycle.Corroborate(contextual,direct);
+                    }
+                }
+                return direct;
+            }
             var empirical=EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
             return NativeCenteredLifecycle.Corroborate(empirical,direct);
         }
@@ -538,18 +553,23 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 bool matched=estimator=="CENTERED_COST_CONTEXT";
                 int? fast=matched?target.ClosedStates.SingleOrDefault(x=>x.Timeframe==NativeBarTimeframe.M15)?.Direction:null;
                 int? costBand=matched?NativeCenteredLifecycle.CostBand(target.CostRiskFraction):null;
-                var key=(target.Symbol,target.AssetClass,family,side,regime,fast,costBand);
+                var key=(target.Symbol,target.AssetClass,family,side,regime,fast,costBand,scored.UseRegimeTransitionPayoff?target.RegimeTransition?.Key:null);
                 bool cache=eurCalibration is not null&&eurCalibration.ObservationThrough<scoredAt;
                 NativeEurPayoff? normalized;
                 if(!cache||!eurCenteredPayoffs.TryGetValue(key,out normalized))
                 {
-                    normalized=NativeCenteredLifecycle.Estimate(scoredHistory,family,side,target,scoredAt,
+                    normalized=scored.UseRegimeTransitionPayoff?NativeRegimeTransition.Estimate(scoredHistory,family,side,target,scoredAt,
+                        scored.MinimumEpisodes,scored.MinimumDays,scored.DayPenalty):null;
+                    normalized??=NativeCenteredLifecycle.Estimate(scoredHistory,family,side,target,scoredAt,
                         1m,0m,scored.MinimumEpisodes,scored.MinimumDays,scored.DayPenalty,
                         estimator!="CENTERED_LOCAL",costMatched:matched,halfLifeDays:scored.LifecycleRecencyHalfLifeDays,
                         captureRecencyEvidence:scored.CaptureLifecycleRecencyEvidence||scored.UseCausalLifecycleRefresh,
                         causalRefresh:scored.UseCausalLifecycleRefresh);
                     if(cache)eurCenteredPayoffs[key]=normalized;
                 }
+                if(scored.UseRegimeTransitionPayoff)
+                    diagnostic?.Invoke(normalized?.Cohort?.Contains("/REGIME_TRANSITION_LEVEL:",StringComparison.Ordinal)==true?
+                        "REGIME_TRANSITION_SUPPORTED":"REGIME_TRANSITION_UNSUPPORTED_BASELINE");
                 if(scored.UseCausalLifecycleRefresh)
                     diagnostic?.Invoke(normalized is null?"CAUSAL_REFRESH_UNSUPPORTED":normalized.Cohort!.EndsWith("/CAUSAL_REFRESH_ACTIVE",StringComparison.Ordinal)?"CAUSAL_REFRESH_ACTIVE":"CAUSAL_REFRESH_BASELINE");
                 if((scored.CaptureLifecycleRecencyEvidence||scored.UseCausalLifecycleRefresh)&&normalized is {LatestEligibleObservationAt:long newest,EffectiveObservationDays:decimal effective})
@@ -776,7 +796,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 decimal? risk=debit is decimal knownDebit?ReservedEurRisk(bracket.RiskEur,knownDebit)+gap*units*q.EurDebit:null;
                 var context=DescribeEurContext(market,at,s.Side,(capital.HeldMarginEur??0m)+pending.Sum(x=>x.MarginEur),
                     capital.ResearchAdmissionEquityEur,risk,roundTripCost);
-                if(context is not null&&marketState is not null)context=context with {MarketState=marketState,RelativeVolatility=volatility,ClosedBarActivity=activityContext};
+                if(context is not null&&marketState is not null)context=context with {MarketState=marketState,RelativeVolatility=volatility,ClosedBarActivity=activityContext,RegimeTransition=familyProfile?.CaptureRegimeTransitionContext==true?NativeRegimeTransition.Describe(market,frame,s.Side):null};
                 if(CaptureEurDiagnostics&&policy==EurGeneralSelect&&context is null)ScoreDiagnostic("NO_CONTEXT");
                 var payoff=risk is >0m&&(IsEurRank||familyProfile is null)?CompetitiveCandidatePayoff(market,at,s.Family,s.Side,units,risk.Value,roundTripCost+debit!.Value,
                     policy is EurContextRank or EurGeneralSelect?context:null,CaptureEurDiagnostics||familyProfile?.LifecycleEstimator is not null?ScoreDiagnostic:null):null;

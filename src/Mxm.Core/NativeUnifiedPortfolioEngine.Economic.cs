@@ -417,7 +417,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     familyProfile is {CaptureOpportunityPathEvidence:true,CaptureVolatilityContext:true}
                     ?DescribeRelativeVolatility(observed,frame.At):null,
                 ClosedBarActivity=familyProfile?.CaptureClosedBarActivity==true
-                    ?DescribeClosedBarActivity(observed,frame.At,plan.Side):null};
+                    ?DescribeClosedBarActivity(observed,frame.At,plan.Side):null,
+                RegimeTransition=familyProfile?.CaptureRegimeTransitionContext==true?NativeRegimeTransition.Describe(observed,frame,plan.Side):null};
             var payoff=CompetitiveCandidatePayoff(observed,frame.At,plan.Family,plan.Side,units,risk,cost+debit,
                 policy==EurGeneralSelect?context:null,managementOverride:prior.SelectedEconomicManagement,predictionStage:"FILL");
             if(payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m})return null;
