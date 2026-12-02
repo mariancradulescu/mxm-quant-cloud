@@ -53,7 +53,7 @@ def locate():
     return None
 
 def main():
-    if MODE=='docker':
+    if MODE in ('docker','docker-reference'):
         if call('pull',['docker','pull',IMAGE],timeout=600):return False
         if call('image',['docker','image','inspect','--format','{{json .RepoDigests}}',IMAGE]):return False
         refs=json.loads((OUT/'image.txt').read_text())
@@ -102,6 +102,8 @@ def main():
         metadata=invoke(label+'-metadata',['metadata',mapped(target)])
         (OUT/(label+'-algo.sha256')).write_text(h+'\n')
         return metadata==0
+    if MODE=='docker-reference':
+        return reference_probe(invoke,mapped,build)
     # Ask the currently distributed official tool for its own template.
     scaffold=invoke('scaffold',['create','cbot','MxmOfficialNet8Probe','csharp'])
     projects=project_files('MxmOfficialNet8Probe')
@@ -135,6 +137,69 @@ def main():
          ExplicitNet8MinimalBuildAndMetadata=minimal_ok,ExplicitNet8ProductBuildAndMetadata=product_ok,
          ActualArtifactFrameworkCertified=False,ProductAttempted=minimal_ok or (scaffold_ok and template_tfm=='net8.0'))
     return product_ok
+def reference_probe(invoke,mapped,build):
+    # Compile a .NET 8-specific API, not merely a csproj spelling. This proves
+    # reference surface only if it builds; runtime is still not exercised.
+    m=WORK/'MxmNet8ApiProbe';m.mkdir()
+    project=m/'MxmNet8ApiProbe.csproj'
+    project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21"/></ItemGroup></Project>')
+    (m/'MxmNet8ApiProbe.cs').write_text('using cAlgo.API; namespace cAlgo.Robots { [Robot(AccessRights = AccessRights.None)] public class MxmNet8ApiProbe : Robot { protected override void OnStart() { Print(System.TimeProvider.System.GetUtcNow()); } } }')
+    api_ok=build('net8-specific-api',project)
+
+    def product_copy(name):
+        p=WORK/name;p.mkdir()
+        shutil.copytree(ROOT/'src/Mxm.Core',p/'src/Mxm.Core',ignore=shutil.ignore_patterns('obj','bin'))
+        shutil.copytree(ROOT/'src/Mxm.Cloud',p/'src/Mxm.Cloud',ignore=shutil.ignore_patterns('obj','bin'))
+        shutil.copyfile(ROOT/'Directory.Build.props',p/'Directory.Build.props')
+        for q in (p/'src/Mxm.Core/Mxm.Core.csproj',p/'src/Mxm.Cloud/Mxm.Cloud.csproj'):
+            original=q.read_text()
+            if '<TargetFramework>net6.0</TargetFramework>' not in original:raise ValueError('unexpected production framework')
+            q.write_text(original.replace('<TargetFramework>net6.0</TargetFramework>','<TargetFramework>net8.0</TargetFramework>'))
+        return p
+
+    # Normal compile-time assembly reference, as documented for Cloud.
+    p=product_copy('reference-product')
+    core=p/'src/Mxm.Core/Mxm.Core.csproj';cloud=p/'src/Mxm.Cloud/Mxm.Cloud.csproj'
+    rc=call('core-sdk-net8-build',['dotnet','build',core,'-c','Release'],timeout=300)
+    reference_ok=False
+    if rc==0:
+        dll=core.parent/'bin/Release/net8.0/Mxm.Core.dll'
+        if dll.is_file():
+            lib=cloud.parent/'lib';lib.mkdir();shutil.copyfile(dll,lib/dll.name)
+            (OUT/'core-net8-dll.sha256').write_text(digest(dll)+'\n')
+            xml=cloud.read_text()
+            old='<ProjectReference Include="../Mxm.Core/Mxm.Core.csproj"/>'
+            if old not in xml:raise ValueError('missing Core reference')
+            cloud.write_text(xml.replace(old,'<Reference Include="Mxm.Core"><HintPath>lib/Mxm.Core.dll</HintPath></Reference>'))
+            reference_ok=build('compile-time-reference-product',cloud)
+    # Separate official compiler input with the exact same authoritative Core
+    # source compiled into one assembly. No modifications to vendor tooling,
+    # no alternative economic engine, no production project migration.
+    q=product_copy('source-linked-product')
+    core=q/'src/Mxm.Core';cloud=q/'src/Mxm.Cloud'
+    shared=cloud/'SharedCore';shared.mkdir()
+    manifest=[]
+    for src in sorted(core.rglob('*.cs')):
+        rel=src.relative_to(core)
+        if rel.parts[0] in ('bin','obj'):continue
+        if rel.as_posix()=='GlobalUsings.cs':
+            if digest(src)!=digest(cloud/'GlobalUsings.cs'):raise ValueError('global imports differ')
+            manifest.append(dict(Path=rel.as_posix(),Sha256=digest(src),IdenticalCloudCopy=True));continue
+        dst=shared/rel;dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
+        if digest(dst)!=digest(src):raise ValueError('source parity')
+        manifest.append(dict(Path=rel.as_posix(),Sha256=digest(src),IdenticalCloudCopy=False))
+    (OUT/'source-link-manifest.json').write_text(json.dumps(manifest,indent=2))
+    project=cloud/'Mxm.Cloud.csproj';xml=project.read_text()
+    old='<ProjectReference Include="../Mxm.Core/Mxm.Core.csproj"/>'
+    if old not in xml:raise ValueError('missing Core reference')
+    project.write_text(xml.replace(old,''))
+    linked_ok=build('source-linked-product',project)
+    save(Net8SpecificApiBuildAndMetadata=api_ok,CoreSdkNet8Build=rc==0,
+        CompileTimeReferenceProductBuildAndMetadata=reference_ok,SourceLinkedProductBuildAndMetadata=linked_ok,
+        SourceLinkedCoreFiles=len(manifest),ActualArtifactFrameworkCertified=False,
+        ProductRuntimeParityCertified=False,SourceLinkIsTemporaryCompilerInput=True)
+    return api_ok and (reference_ok or linked_ok)
+
 try:
     success=main()
 finally:
