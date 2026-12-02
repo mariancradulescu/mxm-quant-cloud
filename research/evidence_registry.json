@@ -3581,5 +3581,62 @@
     "qualification": false,
     "ordersSubmitted": 0,
     "cloudActivated": false
+  },
+  "familyConditionedBarrier1": {
+    "status": "COMPLETED_DEVELOPMENT_WAIT_V33_CONDITIONAL_POSITIVE_LOW_ACTIVITY",
+    "run": 46827930675,
+    "aggregateArtifact": 15579700881,
+    "aggregateSha256": "e1942533b6fd067cb57614a2131769b2b4279d8d48cab4f01bac9506addbabe5",
+    "scenarioArtifacts": [
+      15579003162,
+      15577624239,
+      15578303165
+    ],
+    "scenarioArchiveSha256": [
+      "ed07cb2a4d685b64b96b9d6292da119092aea3bc2e7734c096e7818a7830f6ba",
+      "8a70d2c6e04f3f4fd157dc77572b8d0f90eab491fb01235ac4fd36356f2a1dac",
+      "72c0be6dfec134a1f0622adbf954e529d50f70a360de0fdc3c479bd3677e4d9a"
+    ],
+    "evaluations": 24,
+    "positive": 8,
+    "negative": 12,
+    "noTrades": 4,
+    "hard21Full": 0,
+    "selector": "WAIT",
+    "independent": false,
+    "qualification": false,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
+  },
+  "explicitHorizonRobustRepair1": {
+    "status": "COMPLETED_DEVELOPMENT_WAIT_PAV1_DUAL_FILL_PARITY",
+    "run": 46829881758,
+    "aggregateArtifact": 15580565178,
+    "aggregateSha256": "6b41aaed1be3ff6419d99709705fdcfccfcc79c3317d40e5811aa510bc63c7a1",
+    "scenarioArtifacts": [
+      15580715086,
+      15579153100,
+      15580660141
+    ],
+    "scenarioArchiveSha256": [
+      "febcfddf73f51cc990ef0787ae70dacbb7dbe90ae562e7ca90bf5824e4cb5d94",
+      "a9ee4b4c77572af03f0bc75390a223592d3d608653c73bd40244ea9c0b89cdfd",
+      "c9beb8ca5b3d9b13cc49777efd066100369f8ca11eec1cb86ed635a933fefe90"
+    ],
+    "evaluations": 24,
+    "positiveClosedNet": 12,
+    "negativeClosedNet": 12,
+    "positivePav1WithHard21": 12,
+    "selector": "WAIT",
+    "normalizedDualFill61UnknownEquity": [
+      117,
+      49,
+      34
+    ],
+    "originalProtectedCheckpointPublished": false,
+    "independent": false,
+    "qualification": false,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
   }
 }
