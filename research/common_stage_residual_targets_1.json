@@ -1,0 +1,26 @@
+{
+  "Study": "OWNER_COMMON_STAGE_RESIDUAL_TARGETS_1",
+  "ParentRun": 46849831519,
+  "PriorArtifacts": [
+    [
+      15589173817,
+      "e53dabac154362afdd7f430a6b0ece868c58f0dc64dff0777193b88bce42c035"
+    ],
+    [
+      15588742906,
+      "7d17139590008a2277dc72d9a44856d2fccc6450e272111eac2e0f0c1a8864fe"
+    ],
+    [
+      15589318635,
+      "3297e5aa1ea9cbf29d19d53e6237016eef2072b70e4eb557df40ddf1df021f51"
+    ]
+  ],
+  "UnknownBefore": 1559,
+  "Recovered": 606,
+  "Remaining": 953,
+  "ResidualDistinctSymbolClocks": 328,
+  "ResidualSymbols": 18,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
