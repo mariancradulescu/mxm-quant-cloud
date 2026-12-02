@@ -9,6 +9,7 @@ from decimal import Decimal as D
 from .owner_durable_trajectory_calibration import PINS as CONTROL, SOURCE
 from .merge_eur_scenarios import exact_json
 from .decode import need
+from .guard import CaptureContractError
 from .verified_research_cache import sha
 
 PINS={
@@ -95,7 +96,7 @@ def selftest():
         assert strict(repair(r))['Money']==D('1.234567890123456789')
         for bad in (r.replace(b'11:3',b'12:3'),r.replace(b'0:2',b'0:2,0:4')):
             try:repair(bad)
-            except ValueError:pass
+            except (ValueError,CaptureContractError):pass
             else:raise AssertionError('INVALID_JSON_ACCEPTED')
 def evaluate(root,prior):
     root.mkdir(parents=True,exist_ok=False)
