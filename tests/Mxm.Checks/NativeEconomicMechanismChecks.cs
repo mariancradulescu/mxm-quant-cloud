@@ -126,6 +126,14 @@ internal static class NativeEconomicMechanismChecks
             var normalizedManagement=componentRoot with {UseNormalizedManagement=true,EconomicManagementTimeframe="M15"};
             normalizedManagement.Verify();
             check(normalizedManagement.GeometryIdentity!=componentRoot.GeometryIdentity,"Management timeframe has distinct research identity and leaves entry profile unchanged");
+            var captureH1=componentRoot with {CaptureBoundaryInformation="H1"};
+            var captureBoth=componentRoot with {CaptureBoundaryInformation="H1_M15"};
+            captureH1.Verify();captureBoth.Verify();
+            check(captureH1.GeometryIdentity!=captureBoth.GeometryIdentity&&captureBoth.EconomicManagement=="CAPTURE_VALUE",
+                "Capture information ablation keeps management and immutable information axes distinct");
+            bool captureRejected=false;
+            try{(captureBoth with {UseMultiscaleBoundaryManagement=true}).Verify();}catch(ArgumentException){captureRejected=true;}
+            check(captureRejected,"Capture information cannot silently replace the management rule");
             bool componentRejected=false;
             try{(composite with {ComponentProfiles=new[]{componentRange with {ReservePreventiveDrawdownHeadroom=false}}}).Verify();}
             catch(ArgumentException){componentRejected=true;}
