@@ -355,19 +355,20 @@ public static class NativeEconomicMechanisms
     // state bar (never the future label). Current price scale is known before
     // admission. Retain every matching observation, including adverse moves.
     internal static (decimal Move,long Day)[] NormalizedTransitionSamples(Ucp1MarketFrame m,long at,
-        string? timeframe=null,int lookback=0,int stateDepth=1)
+        string? timeframe=null,int lookback=0,int stateDepth=1,Action<string>? supportDiagnostic=null)
     {
         var tf=timeframe is null?NativeBarTimeframe.M15:Enum.Parse<NativeBarTimeframe>(timeframe);
         var w=lookback>0?(m.ClosedBars?.DecisionAt==at?m.EconomicTransitionWindows?.SingleOrDefault(x=>x.Timeframe==tf&&x.Ready&&
             x.Bars.Length>=lookback&&x.Bars.All(b=>b.CloseAt<at)):null):Window(m,tf,at);
-        if(w is null)return Array.Empty<(decimal,long)>();
+        if(w is null){supportDiagnostic?.Invoke("CLOSED_WINDOW_UNAVAILABLE");return Array.Empty<(decimal,long)>();}
         var b=lookback>0?w.Bars.TakeLast(lookback).ToArray():w.Bars;
         if(stateDepth is not (1 or 2)||b.Length<stateDepth+2||b[^2].CloseAt!=b[^1].OpenAt||
-            stateDepth==2&&b[^3].CloseAt!=b[^2].OpenAt)return Array.Empty<(decimal,long)>();
+            stateDepth==2&&b[^3].CloseAt!=b[^2].OpenAt)
+        {supportDiagnostic?.Invoke("CURRENT_STATE_DISCONTINUOUS_OR_INSUFFICIENT");return Array.Empty<(decimal,long)>();}
         int state=Math.Sign(b[^1].Close-b[^2].Close);
         int previousState=stateDepth==2?Math.Sign(b[^2].Close-b[^3].Close):0;
         decimal current=TrueRange(b[^1],b[^2].Close);
-        if(current<=0m)return Array.Empty<(decimal,long)>();
+        if(current<=0m){supportDiagnostic?.Invoke("CURRENT_RANGE_NONPOSITIVE");return Array.Empty<(decimal,long)>();}
         var values=new List<(decimal,long)>();
         for(int i=stateDepth+1;i<b.Length;i++)
         {
@@ -438,12 +439,18 @@ public static class NativeEconomicMechanisms
 
     internal static NativeEurPayoff? TransitionPayoff(Ucp1MarketFrame m,long at,int side,
         decimal units,decimal cost,string? timeframe=null,int lookback=0,bool normalized=false,
-        int stateDepth=1,int minimumSamples=2,int minimumDays=1)
+        int stateDepth=1,int minimumSamples=2,int minimumDays=1,Action<string>? supportDiagnostic=null)
     {
         if(normalized)
         {
-            var rows=NormalizedTransitionSamples(m,at,timeframe,lookback,stateDepth);
-            if(minimumSamples<2||minimumDays<1||rows.Length<minimumSamples||rows.Select(x=>x.Day).Distinct().Count()<minimumDays||units<=0m||cost<0m||side is not (-1 or 1)||m.Quote.EurCredit<=0m||m.Quote.EurDebit<m.Quote.EurCredit)return null;
+            var rows=NormalizedTransitionSamples(m,at,timeframe,lookback,stateDepth,supportDiagnostic);
+            int distinctDays=rows.Select(x=>x.Day).Distinct().Count();
+            if(minimumSamples<2||minimumDays<1||units<=0m||cost<0m||side is not (-1 or 1)||m.Quote.EurCredit<=0m||m.Quote.EurDebit<m.Quote.EurCredit)
+            {supportDiagnostic?.Invoke("INVALID_MONETARY_INPUT");return null;}
+            if(rows.Length<minimumSamples){supportDiagnostic?.Invoke("INSUFFICIENT_MATCHED_SAMPLES");return null;}
+            if(distinctDays<minimumDays){supportDiagnostic?.Invoke("INSUFFICIENT_MATURED_DAYS");return null;}
+            supportDiagnostic?.Invoke("SAMPLE_COUNT_"+(rows.Length<6?"3_TO_5":rows.Length<12?"6_TO_11":"12_PLUS"));
+            supportDiagnostic?.Invoke("DAY_COUNT_"+(distinctDays==2?"2":distinctDays==3?"3":"4_PLUS"));
             var euro=rows.Select(x=>{decimal v=side*x.Move*units;return (Move:v*(v>=0m?m.Quote.EurCredit:m.Quote.EurDebit),x.Day);}).ToArray();
             var s=NormalizedStatistics(euro);
             decimal probability=euro.GroupBy(x=>x.Day).Average(g=>(decimal)g.Count(x=>x.Move>cost)/g.Count());
