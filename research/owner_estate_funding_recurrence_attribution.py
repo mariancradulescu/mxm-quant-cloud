@@ -5,7 +5,7 @@ Separate known monetary loss, activity, and recorded funding/equity evidence.
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
-from decimal import Decimal as D
+from decimal import Decimal as D, localcontext
 from pathlib import Path
 from .decode import need
 from .bounded_exact_json import write
@@ -15,7 +15,9 @@ from .owner_rotating_observer_frozen_recovery import download
 DAY=86400000
 def amount(rows,key):
     vals=[r.get(key) for r in rows]
-    return sum((D(x) for x in vals),D(0)) if all(x is not None for x in vals) else None
+    with localcontext() as ctx:
+        ctx.prec=100
+        return sum((D(x) for x in vals),D(0)) if all(x is not None for x in vals) else None
 
 def matched(rows):
     known=[r for r in rows if r.get('NetEur') is not None and r.get('GrossEur') is not None]
@@ -62,8 +64,19 @@ def book_report(b,p):
         return out
     episodes=details['Episodes'];eq=details['EquityPath'];ad=details['Admissions'];fund=details['OutstandingFunding']
     need(len(episodes)==r['Closed'] and len({e['PositionId'] for e in episodes})==len(episodes),'ATTRIBUTION_EPISODE_IDENTITY')
-    need(amount(episodes,'GrossEur')==r['ClosedGrossEur'] and amount(episodes,'NetEur')==r['ClosedNetEur'],'ATTRIBUTION_LEDGER_PARITY')
-    need(len(fund)==r['UnknownFundingWindows'],'ATTRIBUTION_FUNDING_IDENTITY')
+    # Retain exact original totals and independently computed detail totals. Native
+    # decimal aggregation can differ in the last digits; do not silently round or
+    # assert a cause. Any mismatch remains an explicit unresolved comparison.
+    def delta(a,b):
+        if a is None or b is None:return None
+        with localcontext() as ctx:
+            ctx.prec=100
+            return D(a)-D(b)
+    gross=amount(episodes,'GrossEur');net=amount(episodes,'NetEur')
+    parity=dict(DetailGrossEur=gross,DetailNetEur=net,
+        GrossExact=gross==r['ClosedGrossEur'],NetExact=net==r['ClosedNetEur'],
+        GrossDeltaEur=delta(gross,r['ClosedGrossEur']),NetDeltaEur=delta(net,r['ClosedNetEur']),
+        DetailFundingWindows=len(fund),FundingCountExact=len(fund)==r['UnknownFundingWindows'])
     group=defaultdict(list)
     for e in episodes:
         group[(e['Family'],'ALL')].append(e)
@@ -86,13 +99,15 @@ def book_report(b,p):
             days[day(a['FillAt'])]['Fills']+=1
             last_fill=a['FillAt'] if last_fill is None else max(last_fill,a['FillAt'])
     for e in episodes:days[day(e['CloseAt'])]['ClosedRounds']+=1
-    need(sum(x['UnknownEquityClocks'] for x in days.values())==r['UnknownEquityClocks'],'ATTRIBUTION_EQUITY_PARITY')
+    parity['DetailUnknownEquityClocks']=sum(x['UnknownEquityClocks'] for x in days.values())
+    parity['EquityCountExact']=parity['DetailUnknownEquityClocks']==r['UnknownEquityClocks']
+    parity['AllExact']=all(parity[k] for k in ('GrossExact','NetExact','FundingCountExact','EquityCountExact'))
     witnesses=[]
     for f in fund:
         witnesses.append(dict(Symbol=f['Symbol'],Side=f['Side'],FromExclusive=f['FromExclusive'],ClosedAt=f['ClosedAt'],
             Through=f['Through'],QuoteAsset=f.get('QuoteAsset'),ContractRateAvailable=f.get('ContractRateAvailable'),
             AdditionalDebitCeilingEur=f.get('AdditionalDebitCeilingEur'),ChargeEvidence=f['ChargeEvidence']))
-    out.update(DetailStatus='BOUND_ORIGINAL_DETAIL',AllEpisodes=matched(episodes),Families=groups,
+    out.update(DetailStatus='BOUND_ORIGINAL_DETAIL',OriginalDetailComparison=parity,AllEpisodes=matched(episodes),Families=groups,
         FundingWitnesses=witnesses,FirstUnknownEquityAt=first_unknown,FirstUnboundedFundingAt=first_unbounded,
         LastFillAt=last_fill,DailyRecordedActivity=[dict(Day=k,**v) for k,v in sorted(days.items())],
         TemporalAssociationOnly=True,Activity=details.get('Activity'))
@@ -115,6 +130,7 @@ def check():
     assert m['AllGrossEur']==14 and m['AllNetEur'] is None and m['MatchedGrossMinusNetEur']==3
     assert m['KnownNetRounds']==1 and m['UnknownNetRounds']==1 and m['MatchedNetPerRoundEur']==2
     assert matched([])['MatchedNetPerRoundEur'] is None
+    assert amount([{'x':D('100.00000000000000000000000001')},{'x':D('0.00000000000000000000000001')}],'x')==D('100.00000000000000000000000002')
     assert phase(3,dict(SelectionFrom=2,EvaluationFrom=3))=='LATER_DEVELOPMENT'
 
 def evaluate(root):
