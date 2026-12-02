@@ -21,7 +21,7 @@ def exact_json(value):
         return str(value)
     if isinstance(value, dict):
         return "{" + ",".join(json.dumps(k) + ":" + exact_json(v) for k, v in value.items()) + "}"
-    if isinstance(value, list):
+    if isinstance(value, (list, tuple)):
         return "[" + ",".join(exact_json(v) for v in value) + "]"
     return json.dumps(value, allow_nan=False)
 

@@ -27,6 +27,7 @@ jobs:
           dotnet-version: '8.0.x'
       - run: python -m pip install -r research/requirements.txt
       - run: python -m research.owner_earlier_family_geometry check
+      - run: python -m unittest research.test_exact_tuple_proof
       - run: python -m unittest research.test_owner_predictive_support_preflight
       - run: dotnet build src/Mxm.Replay -c Release
       - run: dotnet run --project tests/Mxm.Checks -c Release
