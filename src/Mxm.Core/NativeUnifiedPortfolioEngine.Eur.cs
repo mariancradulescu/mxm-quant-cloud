@@ -79,6 +79,9 @@ public sealed record NativeEurOpportunity(long At,string Symbol,string Family,in
     public NativeEurDecisionContext? Context { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativePairedTransitionEvidence? PairedTransition { get; init; }
+    // Separate same-horizon proxy; never substitute for the family admission/fill gate.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeEurPayoff? RelationalPayoff { get; init; }
 }
 public sealed record NativePairedTransitionEvidence(decimal? ControlGrossLowerEur,decimal? ControlNetLowerEur,
     decimal? AlternativeGrossLowerEur,decimal? AlternativeNetLowerEur,bool ControlPass,bool AlternativePass);
@@ -714,7 +717,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(eurDevelopmentProfile?.ComponentProfiles is not null||eurDevelopmentProfile?.FamilyBarrierHistoryBars>0)Count("COMPONENT_ADMISSION_"+o.Family+"/"+state);
             if(activity is not null)activity[state]=activity.GetValueOrDefault(state)+1;
             bool admittedState=state is "LONG_PENDING" or "SHORT_PENDING";
-            if(!researchFork&&(eurDevelopmentProfile is null||admittedState||o.PairedTransition is {ControlPass:true} or {AlternativePass:true}))
+            if(!researchFork&&(eurDevelopmentProfile is null||admittedState||o.RelationalPayoff is not null||o.PairedTransition is {ControlPass:true} or {AlternativePass:true}))
                 eurOpportunities.Add(o with {Decision=state,Context=admittedState||eurDevelopmentProfile is null?o.Context:null,
                     HeldMarginEur=capital.HeldMarginEur,PendingMarginEur=pending.Sum(x=>x.MarginEur)});
         }
@@ -864,7 +867,29 @@ public sealed partial class NativeUnifiedPortfolioEngine
             Trace(receipt,s.Side>0?"LONG_PENDING":"SHORT_PENDING");
             if(CaptureEurDiagnostics)RecordEurRiskObservation(at,"ADMISSION",frame,id);
         }
-        if(policy is EurGeneralSelect or EurGeneralPooled||eurDevelopmentProfile?.OptimizeTransitionNetVolume==true||
+        // Compare only candidates already passing their original economic/geometry gates.
+        // Missing common-horizon support leaves the original probe ordering intact.
+        bool relational=false;
+        if(eurDevelopmentProfile?.UseRelationalCommonAdmission==true&&
+            choices.Select(x=>x.Signal.Family).Distinct().Count()>1)
+        {
+            var evaluated=new List<EurCandidate>();
+            foreach(var c in choices)
+            {
+                var carry=NativePortfolioFunding.OfferDebit(c.Market,c.Signal.Side,c.Receipt.Units,at,FundingScenarioId,at+3_600_000L);
+                var value=carry is decimal debit?NativeEconomicMechanisms.AsymmetricPathPayoff(c.Market,at,c.Signal.Side,
+                    c.Receipt.Units,c.Receipt.KnownRoundTripCostEur+debit,c.Geometry.Stop,c.Geometry.Target):null;
+                if(value is not {LatestEligibleObservationAt:long known}||known>=at)
+                {Count("RELATIONAL_COMMON_H1_UNSUPPORTED_"+c.Signal.Family);continue;}
+                evaluated.Add(c with {Receipt=c.Receipt with {RelationalPayoff=value}});
+            }
+            relational=evaluated.Count==choices.Count;
+            Count(relational?"RELATIONAL_COMMON_H1_FULL_SUPPORT":"RELATIONAL_COMMON_H1_ORIGINAL_FALLBACK");
+            if(relational)choices=evaluated;
+        }
+        if(relational)
+            AllocateGeneralEur(frame,book,capital,held,pending,choices,Admit,Trace,relationalCommon:true);
+        else if(policy is EurGeneralSelect or EurGeneralPooled||eurDevelopmentProfile?.OptimizeTransitionNetVolume==true||
             eurDevelopmentProfile?.AllocatePav1AtMinimumVolume==true)
             AllocateGeneralEur(frame,book,capital,held,pending,choices,Admit,Trace);
         else

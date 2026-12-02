@@ -200,7 +200,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
 
     void AllocateGeneralEur(Ucp1Frame frame, LedgerSummary book, NativeFundingCapital capital,
         NativePendingCapitalGate.Commitment[] held, List<NativePendingCapitalGate.Commitment> pending,
-        List<EurCandidate> choices, Action<EurCandidate> admit, Action<NativeEurOpportunity,string> trace)
+        List<EurCandidate> choices, Action<EurCandidate> admit, Action<NativeEurOpportunity,string> trace,
+        bool relationalCommon=false)
     {
         var markets = frame.Markets.ToDictionary(x => x.Symbol, StringComparer.Ordinal);
         var relation = new Dictionary<(string,int,string,int),decimal>();
@@ -292,6 +293,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         }
         decimal Net(EurCandidate candidate)
         {
+            if(relationalCommon)return candidate.Receipt.RelationalPayoff!.NetLowerEur;
             var payoff=candidate.Receipt.Payoff!;
             if(eurDevelopmentProfile?.LifecycleEstimator=="MATCHED_CONTEXT_PEER"&&payoff.RelativeNetLowerR is decimal relative)
                 return Math.Max(0m,payoff.NetLowerEur+Math.Min(0m,relative*candidate.Geometry.InitialRiskEur));
@@ -303,7 +305,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var risk=candidate.Geometry.InitialRiskEur+CorrelatedRisk(candidate,held.Concat(pending));
             return Net(candidate)/risk;
         }
-        if(eurDevelopmentProfile?.UseJointMonetaryAllocation==true||eurDevelopmentProfile?.OptimizeTransitionNetVolume==true||
+        if(relationalCommon||eurDevelopmentProfile?.UseJointMonetaryAllocation==true||eurDevelopmentProfile?.OptimizeTransitionNetVolume==true||
             eurDevelopmentProfile?.CompeteEconomicFamilies==true)
         {
             // Preview whole financeable sets under the same held+pending
@@ -342,14 +344,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
             for(int i=choices.Count-1;i>=0;i--)
                 if(Rejection(choices[i]) is { } reason)
                 {trace(choices[i].Receipt,reason);choices.RemoveAt(i);}
-            if(eurDevelopmentProfile.UseResourceFrontierAllocation)
+            if(relationalCommon||eurDevelopmentProfile!.UseResourceFrontierAllocation)
             {
                 // Funded path expected shortfall diversifies the search. It is
                 // not substituted for the actual reserved risk or deducted
                 // from NET a second time. No credit for closing a held trade.
                 var frontier=NativeResourceFrontier.Search(choices,x=>x.Market.Symbol,Net,
                     x=>x.Receipt.Units*x.Market.Quote.MarginPerUnit,
-                    x=>Math.Max(x.Geometry.InitialRiskEur,Math.Max(0m,-(x.Receipt.Payoff!.ExpectedShortfallEur??0m)))+
+                    x=>Math.Max(x.Geometry.InitialRiskEur,Math.Max(0m,-((relationalCommon?x.Receipt.RelationalPayoff:x.Receipt.Payoff)?.ExpectedShortfallEur??0m)))+
                         CorrelatedRisk(x,held.Concat(pending)),Feasible,8);
                 foreach(var item in frontier.Items)
                 {
