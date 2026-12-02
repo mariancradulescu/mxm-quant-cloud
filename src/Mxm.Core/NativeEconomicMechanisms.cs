@@ -520,7 +520,8 @@ public static class NativeEconomicMechanisms
                 break;
             case Range:
                 decimal high=gb[..^1].Max(x=>x.High),low=gb[..^1].Min(x=>x.Low);
-                side=gb[^1].Close>high?1:gb[^1].Close<low?-1:0;
+                side=signalSource=="RANGE_RETEST"?NativePredictiveSignalSources.RangeRetest(gb,at):
+                    gb[^1].Close>high?1:gb[^1].Close<low?-1:0;
                 if(z is null||h is null||side*(z.Bars[^1].Close-z.Bars[0].Open)<=0m||
                     side*(h.Bars[^1].Close-h.Bars[0].Open)<=0m)side=0;
                 break;
@@ -528,6 +529,14 @@ public static class NativeEconomicMechanisms
                 if(h is null||z is null)break;
                 var anchor=geometryTimeframe is null?h:geometry;
                 var typical=anchor.Bars.Select(x=>(x.High+x.Low+x.Close)/3m).ToArray();
+                if(signalSource=="EQUILIBRIUM_REJECTION")
+                {
+                    var rejection=NativePredictiveSignalSources.EquilibriumRejection(anchor.Bars,at);
+                    side=rejection.Side;
+                    if(side!=Math.Sign(z.Bars[^1].Close-z.Bars[^2].Close)||side*(rejection.Center-b[^1].Close)<=0m)side=0;
+                    else destination=rejection.Center;
+                    break;
+                }
                 bool robustEquilibrium=signalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION" or "ROBUST_EQUILIBRIUM_REPAIR_AMPLITUDE";
                 decimal center=robustEquilibrium?MedianRepairCenter(typical):typical.Average();
                 decimal dispersion=signalSource=="ROBUST_EQUILIBRIUM_DISPERSION"
@@ -565,6 +574,20 @@ public static class NativeEconomicMechanisms
                 var peers=frame.Markets.Where(p=>p.Symbol!=m.Symbol&&p.OfficialAssetClass==m.OfficialAssetClass)
                     .Select(p=>Window(p,relative.Timeframe,at)).OfType<NativeBarWindow>()
                     .Where(p=>p.ExpectedCloseAt==relative.ExpectedCloseAt).ToArray();
+                if(signalSource=="INTERMARKET_REPAIR_TURN")
+                {
+                    if(relative.Bars.Length<5||peers.Length<2||relative.Bars.Zip(relative.Bars.Skip(1),(a,b)=>a.CloseAt==b.OpenAt).Any(x=>!x))break;
+                    var aligned=peers.Where(p=>p.Bars.Length==relative.Bars.Length&&p.Bars.Zip(relative.Bars,
+                        (a,b)=>a.OpenAt==b.OpenAt&&a.CloseAt==b.CloseAt&&a.Open>0m).All(x=>x)).ToArray();
+                    if(aligned.Length<2||relative.Bars[0].Open<=0m)break;
+                    decimal MoveAt(NativeBarWindow p,int i)=>(p.Bars[i].Close-p.Bars[0].Open)/p.Bars[0].Open;
+                    decimal oldPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Bars.Length-2)));
+                    decimal newPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Bars.Length-1)));
+                    decimal old=MoveAt(relative,relative.Bars.Length-2)-oldPeer,now=MoveAt(relative,relative.Bars.Length-1)-newPeer;
+                    side=NativePredictiveSignalSources.RelativeRepair(old,now,Atr(relative.Bars)/relative.Bars[^1].Close);
+                    if(side!=0)destination=relative.Bars[0].Open*(1m+newPeer);
+                    break;
+                }
                 bool robustIntermarket=signalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION" or "ROBUST_INTERMARKET_REPAIR_AMPLITUDE";
                 if(peers.Length<(robustIntermarket?3:2))break;
                 decimal Move(NativeBarWindow p)=>(p.Bars[^1].Close-p.Bars[0].Open)/p.Bars[0].Open;
