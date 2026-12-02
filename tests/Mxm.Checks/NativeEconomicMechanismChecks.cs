@@ -294,6 +294,16 @@ internal static class NativeEconomicMechanismChecks
         check(NativeCenteredLifecycle.Estimate(recovering,"F",1,context,at,1m,.1m,8,3,0m,true,costMatched:true,halfLifeDays:7)!
             .NetMeanEur>NativeCenteredLifecycle.Estimate(recovering,"F",1,context,at,1m,.1m,8,3,0m,true,costMatched:true)!.NetMeanEur,
             "A recovering causal cohort can improve; no permanent family exclusion");
+        var driftDays=Enumerable.Range(1,35).Select(i=>(Day:(long)i,Gross:i<18?2m:-2m,Net:i<18?1.9m:-2.1m)).ToArray();
+        check(NativeCenteredLifecycle.RefreshWeight(driftDays,3)>0m&&
+            NativeCenteredLifecycle.RefreshWeight(driftDays.Select(d=>(d.Day,-d.Gross,-d.Net)).ToArray(),3)>0m&&
+            NativeCenteredLifecycle.RefreshWeight(driftDays.Take(5).ToArray(),3)==0m&&
+            NativeCenteredLifecycle.RefreshWeight(driftDays.Select(d=>(d.Day,1m,.9m)).ToArray(),3)==0m,
+            "Causal recent-information weight recognizes both deterioration and recovery, retains cold-start baseline");
+        var refresh=NativeCenteredLifecycle.Estimate(shifted,"F",1,context,at,1m,.1m,8,3,1.645m,true,causalRefresh:true);
+        check(refresh==NativeCenteredLifecycle.Estimate(shifted.Append(shifted[0] with {AvailableAt=at,NetEur=1000m}),
+            "F",1,context,at,1m,.1m,8,3,1.645m,true,causalRefresh:true),
+            "Causal refresh excludes labels not available before decision");
         var highCostRows=rows.Select(r=>r with {Context=context with {CostRiskFraction=.6m}}).ToArray();
         check(NativeCenteredLifecycle.Estimate(highCostRows,"F",1,context,at,1m,.1m,20,3,0m,true,costMatched:true) is null,
             "Cost-context estimate does not transfer a mismatched execution-cost regime");
