@@ -9,6 +9,20 @@ internal static class NativeEconomicMechanismChecks
         check(NativeEconomicMechanisms.MedianRepairCenter(new[]{1m,2m,3m,100m})==2.5m,
             "Robust repair center has deterministic even-sample definition");
         NativeComplementarySourceChecks.Run(check);
+        {
+            var fast=new NativeEconomicMechanisms.BoundaryEstimate(-2m,1m,9,3,0m,0m,0m,3_600_000L,1,10);
+            var slow=fast with {Mean=3m,Sem=2m,Count=6,Through=11};
+            var envelope=NativeEconomicMechanisms.ConsensusBoundary(fast,slow,12);
+            check(envelope is {Mean:1m,Sem:4m,Count:6},"Same-hour boundary envelope retains contextual upside and fast downside");
+            check(NativeEconomicMechanisms.ConsensusBoundary(fast,slow,11) is null&&
+                NativeEconomicMechanisms.ConsensusBoundary(fast,null,12) is null&&
+                NativeEconomicMechanisms.ConsensusBoundary(fast,slow with {HorizonMs=900_000L},12) is null,
+                "Multiscale comparison rejects future, absent and mismatched horizon support");
+            check(NativeEconomicMechanisms.CappedRepairDestination(1,100m,105m,103m)==103m&&
+                NativeEconomicMechanisms.CappedRepairDestination(-1,100m,95m,97m)==97m&&
+                NativeEconomicMechanisms.CappedRepairDestination(1,100m,105m,99m) is null,
+                "Repair amplitude preserves direction and never extends the natural target");
+        }
         NativeConditionalTrajectoryChecks.Run(check);
         NativeResourceFrontierChecks.Run(check);
         check(NativePredictiveSignalSources.LagDirection(new[]{0m,1m,2m,3m,4m},new[]{1m,1m,1m,-1m,1m})==1,"cross asset lag uses completed successor labels");
