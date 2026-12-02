@@ -234,6 +234,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int CompetitiveTransitionHistoryBars { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseCausalLifecycleRefresh { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CompetitiveReverseNaturalTarget { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public decimal CompetitiveV33TargetRanges { get; init; }
@@ -407,7 +409,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(UseWitnessedPortfolioDrawdownGuard&&(!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection||!ObserveIntentExecutionOnTicks||
             !UseMarketTimeFxValuation||!ReserveMarginForStopRisk||ModeledStopLatencyMs is null))
             throw new ArgumentException("EUR_WITNESSED_PORTFOLIO_GUARD_PROFILE");
-        if(CaptureLifecycleRecencyEvidence&&LifecycleEstimator!="CENTERED_COST_CONTEXT")
+        if(UseCausalLifecycleRefresh&&(!CompeteEconomicFamilies||LifecycleRecencyHalfLifeDays!=0||
+            LifecycleEstimator is not ("CENTERED_TRANSFER" or "CENTERED_COST_CONTEXT")))
+            throw new ArgumentException("CAUSAL_LIFECYCLE_REFRESH_PROFILE");
+        if(CaptureLifecycleRecencyEvidence&&LifecycleEstimator!="CENTERED_COST_CONTEXT"&&!UseCausalLifecycleRefresh)
             throw new ArgumentException("EUR_RECENCY_EVIDENCE_PROFILE");
         if(LifecycleRecencyHalfLifeDays!=0&&(LifecycleRecencyHalfLifeDays is <7 or >90||
             LifecycleEstimator!="CENTERED_COST_CONTEXT"||Pav1CompetitiveForecast is ("DIRECT" or "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))

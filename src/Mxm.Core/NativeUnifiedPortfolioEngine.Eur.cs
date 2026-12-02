@@ -546,10 +546,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     normalized=NativeCenteredLifecycle.Estimate(scoredHistory,family,side,target,scoredAt,
                         1m,0m,scored.MinimumEpisodes,scored.MinimumDays,scored.DayPenalty,
                         estimator!="CENTERED_LOCAL",costMatched:matched,halfLifeDays:scored.LifecycleRecencyHalfLifeDays,
-                        captureRecencyEvidence:scored.CaptureLifecycleRecencyEvidence);
+                        captureRecencyEvidence:scored.CaptureLifecycleRecencyEvidence||scored.UseCausalLifecycleRefresh,
+                        causalRefresh:scored.UseCausalLifecycleRefresh);
                     if(cache)eurCenteredPayoffs[key]=normalized;
                 }
-                if(scored.CaptureLifecycleRecencyEvidence&&normalized is {LatestEligibleObservationAt:long newest,EffectiveObservationDays:decimal effective})
+                if(scored.UseCausalLifecycleRefresh)
+                    diagnostic?.Invoke(normalized is null?"CAUSAL_REFRESH_UNSUPPORTED":normalized.Cohort!.EndsWith("/CAUSAL_REFRESH_ACTIVE",StringComparison.Ordinal)?"CAUSAL_REFRESH_ACTIVE":"CAUSAL_REFRESH_BASELINE");
+                if((scored.CaptureLifecycleRecencyEvidence||scored.UseCausalLifecycleRefresh)&&normalized is {LatestEligibleObservationAt:long newest,EffectiveObservationDays:decimal effective})
                 {
                     long age=(scoredAt-newest)/86_400_000L;
                     string ageBand=age<2?"LT2":age<7?"2_6":age<14?"7_13":age<28?"14_27":"GE28";
