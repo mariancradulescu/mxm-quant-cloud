@@ -246,7 +246,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(UseMechanismOpportunityObservationClock&&(!UseResourceFrontierAllocation||!LearnFromOpportunityEpisodes||
             !ObserveFamilyDirectionsOnClosedBars||!CompeteEconomicFamilies||UseFundedAdmissionCalibration||
             UseRotatingOpportunityObservationClock||RecoveredRidgeHorizons!=0||!IncludeRecoveredEconomicFamilies||
-            EconomicGeometryTimeframe is not null))
+            EconomicGeometryTimeframe!="M15"))
             throw new ArgumentException("MECHANISM_OBSERVER_PROFILE_BINDING");
         if(UseRotatingOpportunityObservationClock&&(!UseResourceFrontierAllocation||!LearnFromOpportunityEpisodes||
             !ObserveFamilyDirectionsOnClosedBars||!CompeteEconomicFamilies||UseFundedAdmissionCalibration))
