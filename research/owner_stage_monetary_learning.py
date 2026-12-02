@@ -93,7 +93,7 @@ def prepare(root,prior,s):
                 fill['KnownRoundTripCostEur'],fill['FundingCeilingEur'],fill['Payoff'])))
     return dict(Study=STUDY,Scenario=s,SelectionFrom=p['SelectionFrom'],EvaluationFrom=p['EvaluationFrom'],End=p['End'],Labels=lr,Episodes=episodes),matches
 def evaluate(root,prior):
-    root.mkdir(exist_ok=False)
+    root.mkdir(parents=True,exist_ok=False)
     for n,pin in PINS.items():download(root/n,pin)
     results=[]
     for s in range(3):

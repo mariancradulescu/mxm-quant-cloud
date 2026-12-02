@@ -82,7 +82,7 @@ def transport(earlier,current,s):
         ProfileDifferences={k:[oldp.get(k),newp.get(k)] for k in sorted(oldp.keys()|newp.keys()) if oldp.get(k)!=newp.get(k)},
         Results={k:score(v) for k,v in sorted(rows.items())},DifferentPolicyDomains=True,NewFundedPortfolio=False)
 def evaluate(root,prior):
-    root.mkdir();path=root/'earlier-lifecycle-economic.zip';run,aid,digest=EARLIER;repo=os.environ['GITHUB_REPOSITORY']
+    root.mkdir(parents=True,exist_ok=False);path=root/'earlier-lifecycle-economic.zip';run,aid,digest=EARLIER;repo=os.environ['GITHUB_REPOSITORY']
     need(repo=='mariancradulescu/mxm-quant-cloud','TRANSPORT_REPOSITORY')
     meta=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{aid}']))
     need(meta['workflow_run']['id']==run and not meta['expired'] and meta['digest']=='sha256:'+digest,'TRANSPORT_META')
