@@ -8,7 +8,8 @@ not establish profitable selection. The new native opt-in records forecasts when
 the engine actually makes the decision, before an outcome exists, and can learn
 from that exact book's reconciled original forecast errors at admission and fill.
 
-`CaptureOriginalDecisionMemory` preserves an immutable JSON receipt chain inside
+`CaptureOriginalDecisionMemory` requires a registered `OriginalDecisionEpochId`
+and preserves an immutable JSON receipt chain inside
 the existing Core checkpoint. Each receipt records the book/profile/cost domain,
 original opportunity and episode identities, stage, clock, decision, units, risk
 basis, known costs, funding ceiling, geometric reward (distinct from expected
@@ -16,6 +17,9 @@ reward), actual payoff/context and a hash of the supplied market/relational fram
 Unknown fields stay unknown. The source estate retains the underlying raw bars;
 the receipt does not duplicate that history or certify source completeness.
 The original payoff JSON includes its model/cohort/support/evidence fields.
+Each actual receipt also binds the financial ledger prefix known at its stage.
+A later replay is a separately identified evaluation; it cannot relabel its
+forecasts as those of an old historical execution.
 
 * Admission records the actual final choice or WAIT, including rejected volume
   alternatives and the common equity/Held/Pending state. WAIT has no funded

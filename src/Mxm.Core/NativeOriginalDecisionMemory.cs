@@ -41,6 +41,8 @@ public sealed record NativeOriginalDecision(string BookDomain,string Opportunity
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalDecisionCapital? Capital { get; init; }
     public string RiskBasis { get; init; }="STAGE_RESERVED";
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? LedgerEventChainSha256 { get; init; }
 }
 public sealed record NativeOriginalDecisionCapital(decimal? EquityEur,decimal? HeldMarginEur,decimal? PendingMarginEur);
 public sealed record NativeOriginalDecisionReceipt(long Sequence,string PreviousHash,string PayloadJson,string Hash);
@@ -81,6 +83,8 @@ public sealed class NativeOriginalDecisionMemory
             throw new ArgumentException("ORIGINAL_DECISION_IDENTITY_OR_CAUSALITY");
         if(d.ContributingPredictions?.Any(p=>p.LatestEligibleObservationAt>=d.At||p.PositiveNetProbability is <0m or >1m)==true)
             throw new ArgumentException("ORIGINAL_DECISION_COMPONENT_CAUSALITY");
+        if(d.LedgerEventChainSha256 is { } ledger&&(ledger.Length!=64||ledger.Any(c=>!Uri.IsHexDigit(c))))
+            throw new ArgumentException("ORIGINAL_DECISION_LEDGER_PREFIX");
     }
     public NativeOriginalDecisionReceipt Append(NativeOriginalDecision decision)
     {

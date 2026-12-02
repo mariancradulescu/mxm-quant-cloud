@@ -8,7 +8,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
     readonly NativeOriginalForecastFeedback originalFeedback=new();
     readonly HashSet<string> originalOutcomeIds=new(StringComparer.Ordinal);
     bool CaptureOriginalMemory=>OwnerEur&&!researchFork&&eurDevelopmentProfile?.CaptureOriginalDecisionMemory==true;
-    string OriginalBookDomain=>policy+"/"+(FundingScenarioId??"AUTHENTIC_TERMS")+"/"+Sha(JsonSerializer.Serialize(eurDevelopmentProfile));
+    string OriginalBookDomain=>policy+"/"+(FundingScenarioId??"AUTHENTIC_TERMS")+"/"+
+        eurDevelopmentProfile?.OriginalDecisionEpochId+"/"+Sha(JsonSerializer.Serialize(eurDevelopmentProfile));
     public NativeOriginalDecisionReceipt[] OriginalDecisions=>originalDecisionMemory.Snapshot();
     void RestoreOriginalDecisions(NativeOriginalDecisionReceipt[]? rows,long through)
     {
@@ -24,7 +25,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         =>Sha(JsonSerializer.Serialize(new{frame.At,frame.Markets,frame.ContextualH1Sources,frame.IntermarketBreadth}));
     void RememberOriginal(NativeOriginalDecision d)
     {
-        if(CaptureOriginalMemory)originalDecisionMemory.Append(d);
+        if(CaptureOriginalMemory)originalDecisionMemory.Append(d with {LedgerEventChainSha256=model.Ledger.Summary().EventChainHash});
     }
     static long? OriginalClosedAt(Ucp1MarketFrame m,long at)
         =>m.M5.Concat(m.M15).Where(b=>b.CloseAt<at).Select(b=>(long?)b.CloseAt).Max();
