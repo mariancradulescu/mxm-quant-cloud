@@ -81,6 +81,7 @@ internal static partial class IntegratedEconomicReplay
         }
         public long MinimumFundingHorizonMs {get;init;}
         public bool CaptureHoldingValuationGaps {get;init;}
+        public bool CaptureFamilyBarrierWindows {get;init;}
         public bool RecoverFreshHoldingMarks {get;init;}
         public bool RecoverFreshRegistryHoldingMarks {get;init;}
         public bool CaptureBetweenDecisionValuationGaps {get;init;}
@@ -419,8 +420,9 @@ internal static partial class IntegratedEconomicReplay
             {
                 int lo=0,hi=bars.Length;
                 while(lo<hi){int mid=lo+(hi-lo)/2;if(bars[mid].CloseAt<at)lo=mid+1;else hi=mid;}
-                var rows=bars[Math.Max(0,lo-72)..lo];
-                return new(tf,72,rows.LastOrDefault()?.CloseAt??0,at,"AUTHENTIC_EXTENDED_TRANSITION_CONTEXT",
+                int requested=CaptureFamilyBarrierWindows&&tf==NativeBarTimeframe.M15?288:72;
+                var rows=bars[Math.Max(0,lo-requested)..lo];
+                return new(tf,requested,rows.LastOrDefault()?.CloseAt??0,at,"AUTHENTIC_EXTENDED_TRANSITION_CONTEXT",
                     rows.Length>=24?NativeBarStatus.Ready:NativeBarStatus.InsufficientHistory,rows);
             }
             var result=new[]{Window(NativeBarTimeframe.H1,market.H1),Window(NativeBarTimeframe.M15,market.M15),Window(NativeBarTimeframe.M5,market.M5)};

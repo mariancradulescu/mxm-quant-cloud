@@ -80,6 +80,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public string? EconomicManagement { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseActivityMonetaryGate { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public int FamilyBarrierHorizonBars { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? PredictiveSignalSource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -204,6 +206,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (UsePav1AsymmetricPathEntry?"/PAV1_ASYMMETRIC_PATH_ENTRY":"") +
         (PredictiveSignalSource is not null?"/SIGNAL_SOURCE:"+PredictiveSignalSource:"") +
         (UseActivityMonetaryGate?"/V33_ACTIVITY_MONETARY_GATE":"") +
+        (FamilyBarrierHorizonBars>0?$"/FAMILY_BARRIER_ENTRY_V1:{FamilyBarrierHorizonBars}":"") +
         (EconomicMechanism is not null?$"/MECHANISM:{EconomicMechanism}/MANAGEMENT:{EconomicManagement}/MINIMUM:{MinimumContractVolumeOnly}":"") +
         (EconomicGeometryTimeframe is not null?FormattableString.Invariant($"/GEOMETRY:{EconomicGeometryTimeframe}/{EconomicStopRanges:G29}"):"") +
         (EconomicOpportunityVolumeIndex is int volume?FormattableString.Invariant($"/OBSERVED_VOLUME_INDEX:{volume}"):"") +
@@ -269,6 +272,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if((CapturePairedTransitionEvidence||UsePav1AsymmetricPathEntry||EconomicManagement==NativeEconomicMechanisms.AsymmetricPathHold)&&
             (!UseStandaloneEconomicProtection||!UseRangeNormalizedPav1||EconomicMechanism!=NativeEconomicMechanisms.Transition))
             throw new ArgumentException("PAV1_ASYMMETRIC_PROFILE");
+        if(FamilyBarrierHorizonBars!=0&&(FamilyBarrierHorizonBars is not (1 or 2)||!UseStandaloneEconomicProtection||
+            !MinimumContractVolumeOnly||UseActivityMonetaryGate||EconomicGeometryTimeframe is not ("H1" or "M15")||
+            EconomicMechanism is not (NativeEconomicMechanisms.Follow or NativeEconomicMechanisms.Reverse or NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)))
+            throw new ArgumentException("FAMILY_BARRIER_ENTRY_PROFILE");
         if(UseActivityMonetaryGate&&(!UseStandaloneEconomicProtection||EconomicMechanism!=NativeEconomicMechanisms.Activity||EconomicGeometryTimeframe is null))
             throw new ArgumentException("ACTIVITY_MONETARY_GATE_PROFILE");
         if(EconomicManagement==NativeEconomicMechanisms.MarginalHoldClose&&!UseStandaloneEconomicProtection)
