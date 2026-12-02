@@ -1,0 +1,56 @@
+{
+  "Study": "MONETARY_MECHANISM_OBSERVER_1",
+  "Exposure": "PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ParentProtocolSha256": "0e30fe30c79676be1fc3d98da45815a4650d633c06785b87cf1184838954e520",
+  "RegistrySha256": "41528a208fa402ce05a3277de4ccc485ed0ffb786ec456e591022ab2692111dc",
+  "ControlRun": 46669596943,
+  "ControlId": "RESOURCE_FRONTIER_DISTRIBUTION",
+  "Models": [
+    "MECHANISM_OBSERVER_DISTRIBUTION"
+  ],
+  "ControlArtifacts": [
+    {
+      "Id": 15502490842,
+      "Sha256": "1cd310c2c29bc2ae98ce3a4411a00399614d1748441f22ceac67552d00cbb280"
+    },
+    {
+      "Id": 15500903534,
+      "Sha256": "7eb27cb6c4b73228da47669c37c034d4b607266605cbe669086d455ffb15ec3b"
+    },
+    {
+      "Id": 15501922155,
+      "Sha256": "360a3acb7431c202666f2d0dff17906b050454ce1dbd4e4ffc6e0be6d19d7280"
+    }
+  ],
+  "Stresses": [
+    0,
+    0.5,
+    1
+  ],
+  "CapitalEur": 300,
+  "ActiveEvaluations": 3,
+  "CashControls": 3,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "EconomicPromotion": false,
+  "ObservationClock": "ONE_NATIVE_PHASE_PER_FAMILY_SYMBOL_HOUR",
+  "Phases": 12,
+  "RotatingRun": 46750801776,
+  "RotatingArtifacts": [
+    {
+      "Id": 15543098011,
+      "Sha256": "02f14575127d1bb1ed051efc867c72490c93b5846a8ae8650b963d0431f3e8e7"
+    },
+    {
+      "Id": 15544943760,
+      "Sha256": "20eb432728ededc3acdb87fba9ee8b93d3a4e7fa6612080bde9d7a2cf28db7f6"
+    },
+    {
+      "Id": 15545460344,
+      "Sha256": "48a00145c398df74bd61e4b3a89f0924b38fba63813523904cc185044ccb2a44"
+    }
+  ]
+}

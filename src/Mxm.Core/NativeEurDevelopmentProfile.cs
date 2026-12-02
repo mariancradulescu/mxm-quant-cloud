@@ -66,6 +66,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseRotatingOpportunityObservationClock { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseMechanismOpportunityObservationClock { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseFundedAdmissionCalibration { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseForecastBandCalibration { get; init; }
@@ -195,6 +197,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (ModelFundingAtPriorClosedSessionQuote?"/CLOSED_SESSION_FUNDING":"") +
         (ObserveFamilyDirectionsOnClosedBars?"/CLOSED_BAR_FAMILY_DIRECTION_OBSERVATION":"") +
         (UseRotatingOpportunityObservationClock?"/ROTATING_HOURLY_BUDGET_M5_PHASE_V1":"") +
+        (UseMechanismOpportunityObservationClock?"/MECHANISM_NATIVE_PHASE_V1":"") +
         (CaptureVolatilityContext?"/CLOSED_BAR_RELATIVE_VOLATILITY_V2":"") +
         (CaptureClosedBarActivity?"/CLOSED_BAR_ACTIVITY_V1":"") +
         (CaptureOpportunityPathEvidence?"/OBSERVED_LIFECYCLE_PATH_V1":"") +
@@ -240,6 +243,11 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
 
     internal void Verify()
     {
+        if(UseMechanismOpportunityObservationClock&&(!UseResourceFrontierAllocation||!LearnFromOpportunityEpisodes||
+            !ObserveFamilyDirectionsOnClosedBars||!CompeteEconomicFamilies||UseFundedAdmissionCalibration||
+            UseRotatingOpportunityObservationClock||RecoveredRidgeHorizons!=0||!IncludeRecoveredEconomicFamilies||
+            EconomicGeometryTimeframe!="M15"))
+            throw new ArgumentException("MECHANISM_OBSERVER_PROFILE_BINDING");
         if(UseRotatingOpportunityObservationClock&&(!UseResourceFrontierAllocation||!LearnFromOpportunityEpisodes||
             !ObserveFamilyDirectionsOnClosedBars||!CompeteEconomicFamilies||UseFundedAdmissionCalibration))
             throw new ArgumentException("ROTATING_OBSERVER_PROFILE_BINDING");
