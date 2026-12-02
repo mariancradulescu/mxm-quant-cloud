@@ -399,8 +399,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
             decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
                 plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
             var barrier=NativeEconomicMechanisms.FamilyBarrierPayoff(observed,frame.At,plan.Family,plan.Side,units,cost+debit,
-                prior.Stop,prior.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars);
-            if(eurDevelopmentProfile?.ComponentProfiles is not null)
+                prior.Stop,prior.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars,familyBarrier.FamilyBarrierHistoryBars);
+            if(eurDevelopmentProfile?.ComponentProfiles is not null||familyBarrier.FamilyBarrierHistoryBars>0)
                 Count("COMPONENT_BARRIER_FILL_"+plan.Family+"/"+(barrier is null?"UNSUPPORTED":
                     barrier.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":barrier.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
             if(barrier is not {GrossLowerEur:>0m,NetLowerEur:>0m})

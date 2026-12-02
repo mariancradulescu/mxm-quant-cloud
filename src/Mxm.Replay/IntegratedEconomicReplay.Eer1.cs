@@ -82,6 +82,7 @@ internal static partial class IntegratedEconomicReplay
         public long MinimumFundingHorizonMs {get;init;}
         public bool CaptureHoldingValuationGaps {get;init;}
         public bool CaptureFamilyBarrierWindows {get;init;}
+        public bool CaptureExtendedFamilyBarrierHistory {get;init;}
         public bool RecoverFreshHoldingMarks {get;init;}
         public bool RecoverFreshRegistryHoldingMarks {get;init;}
         public bool CaptureBetweenDecisionValuationGaps {get;init;}
@@ -116,6 +117,7 @@ internal static partial class IntegratedEconomicReplay
         readonly Dictionary<(string Symbol,long At,decimal Stress),Ucp1MarketFrame?> protectionMarks=new();
         readonly Dictionary<(string Symbol,long At,string Scenario,decimal Stress),Ucp1MarketFrame?> intentMarks=new();
         readonly Dictionary<(string Symbol,long At),NativeBarWindow[]> transitionWindows=new();
+        readonly Dictionary<(string Symbol,long At),NativeBarWindow> familyBarrierHistory=new();
 
         public void BeginHistoricalClock()
         {
@@ -123,7 +125,7 @@ internal static partial class IntegratedEconomicReplay
             clockConversions.Clear();
             protectionMarks.Clear();
             intentMarks.Clear();
-            transitionWindows.Clear();
+            transitionWindows.Clear();familyBarrierHistory.Clear();
         }
 
         public EerEvidence(EerInput input)
@@ -412,6 +414,18 @@ internal static partial class IntegratedEconomicReplay
             return quotes.ToArray();
         }
 
+        NativeBarWindow? ExtendedBarrierHistory(SourceMarket market,long at)
+        {
+            if(!CaptureExtendedFamilyBarrierHistory)return null;
+            if(familyBarrierHistory.TryGetValue((market.Name,at),out var cached))return cached;
+            var bars=market.H1;int lo=0,hi=bars.Length;
+            while(lo<hi){int mid=lo+(hi-lo)/2;if(bars[mid].CloseAt<at)lo=mid+1;else hi=mid;}
+            var rows=bars[Math.Max(0,lo-288)..lo];
+            var result=new NativeBarWindow(NativeBarTimeframe.H1,288,rows.LastOrDefault()?.CloseAt??0,at,
+                "AUTHENTIC_DEDICATED_BARRIER_HISTORY",rows.Length>=144?NativeBarStatus.Ready:NativeBarStatus.InsufficientHistory,rows);
+            familyBarrierHistory.Add((market.Name,at),result);return result;
+        }
+
         NativeBarWindow[]? TransitionWindows(SourceMarket market,long at)
         {
             if(!Input.ExtendedEconomicContext)return null;
@@ -587,7 +601,7 @@ internal static partial class IntegratedEconomicReplay
             stream.Mark(at,"MONETARY_FRAME");
             return new(m.Name,quote,c,context.For(NativeBarTimeframe.M5).Bars,context.For(NativeBarTimeframe.M15).Bars,
                 slip,"AUTHENTIC_QUOTES_EXPLICIT_RETROSPECTIVE_TERMS_SCENARIO")
-                {ClosedBars=context,RecoveryForecast=Recovery(m,at,context),RecoveryRidge=Ridge(m,at),EconomicTransitionWindows=TransitionWindows(m,at),OfficialAssetClass=m.OfficialAssetClass,EurDatedMarginScenario=true,
+                {ClosedBars=context,RecoveryForecast=Recovery(m,at,context),RecoveryRidge=Ridge(m,at),EconomicTransitionWindows=TransitionWindows(m,at),ExtendedFamilyBarrierHistory=ExtendedBarrierHistory(m,at),OfficialAssetClass=m.OfficialAssetClass,EurDatedMarginScenario=true,
                  EurMargins=margins,FundingOffers=offers,EurTickSize=general?m.TickSize:null};
         }
         public void Advance(NativeUnifiedPortfolioEngine book,Ucp1Frame frame,
@@ -676,7 +690,7 @@ internal static partial class IntegratedEconomicReplay
             return seen with
             {
                 M5=context.For(NativeBarTimeframe.M5).Bars,M15=context.For(NativeBarTimeframe.M15).Bars,
-                ClosedBars=context,EconomicTransitionWindows=TransitionWindows(market,at),OfficialAssetClass=market.OfficialAssetClass,EurDatedMarginScenario=true,
+                ClosedBars=context,EconomicTransitionWindows=TransitionWindows(market,at),ExtendedFamilyBarrierHistory=ExtendedBarrierHistory(market,at),OfficialAssetClass=market.OfficialAssetClass,EurDatedMarginScenario=true,
                 EurMargins=margins,FundingOffers=ManagementFunding(margins,terms,market.Name,at,
                     MinimumFundingHorizonMs>0?stream.AtOrAfter(at+MinimumFundingHorizonMs,at)??through:through,scenario,stress,q.Bid,fx),
                 EurTickSize=market.TickSize
