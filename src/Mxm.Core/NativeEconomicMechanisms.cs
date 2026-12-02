@@ -212,6 +212,83 @@ public static class NativeEconomicMechanisms
             values.Min(x=>x.At),values.Max(x=>x.At));
     }
 
+    // Local signal-conditioned price path evidence, not historical funded trades.
+    // RANGE and V33 corroborate their original multi-timeframe trigger with
+    // a local breakout/activity state. Every label path is already closed.
+    internal static NativeEurPayoff? FamilyBarrierPayoff(Ucp1MarketFrame m,long at,string family,int side,
+        decimal units,decimal cost,decimal stop,decimal target,string timeframe,int horizonBars)
+    {
+        if(side is not (1 or -1)||units<=0m||cost<0m||horizonBars is not (1 or 2)||
+            timeframe is not ("H1" or "M15")||family is not (Follow or Reverse or Range or Activity)||
+            m.ClosedBars?.DecisionAt!=at)return null;
+        var tf=Enum.Parse<NativeBarTimeframe>(timeframe);
+        var w=m.EconomicTransitionWindows?.Where(x=>x.Timeframe==tf&&x.Ready&&
+            x.Bars.All(b=>b.CloseAt<at)).OrderByDescending(x=>x.Bars.Length).FirstOrDefault();
+        w??=Window(m,tf,at);
+        if(w is null||w.Bars.Length<12||w.Bars.Any(b=>b.CloseAt>=at))return null;
+        var bars=w.Bars;
+        if(!bars.Select(b=>b.CloseAt).SequenceEqual(bars.Select(b=>b.CloseAt).OrderBy(x=>x).Distinct()))return null;
+        decimal now=(m.Quote.Bid+m.Quote.Ask)/2m;
+        if(now<=0m||stop<=0m||target<=0m||side*(now-stop)<=0m||side*(target-now)<=0m||
+            m.Quote.EurCredit<=0m||m.Quote.EurDebit<m.Quote.EurCredit)return null;
+        int back=family is Range or Activity?6:1;
+        decimal? State(int i)
+        {
+            if(i<back)return null;
+            for(int j=i-back+1;j<=i;j++)if(bars[j-1].CloseAt!=bars[j].OpenAt)return null;
+            var b=bars[i];int direction=Math.Sign(b.Close-bars[i-1].Close);
+            if(family==Reverse)direction=-direction;
+            else if(family==Range)
+            {
+                var history=bars.Skip(i-back).Take(back);
+                direction=b.Close>history.Max(x=>x.High)?1:b.Close<history.Min(x=>x.Low)?-1:0;
+            }
+            else if(family==Activity)
+            {
+                decimal volume=bars.Skip(i-back).Take(back).Average(x=>(decimal)x.TickVolume);
+                if(volume<=0m||b.TickVolume<=volume)return null;
+            }
+            decimal range=TrueRange(b,bars[i-1].Close);
+            return direction==side&&range>0m?range:null;
+        }
+        if(State(bars.Length-1) is not decimal current)return null;
+        var samples=new List<(decimal Move,long Day)>();
+        long latest=0;
+        for(int i=back;i+horizonBars<bars.Length;i++)
+        {
+            if(State(i) is not decimal oldRange)continue;
+            bool adjacent=true;
+            for(int j=i+1;j<=i+horizonBars;j++)
+                if(bars[j-1].CloseAt!=bars[j].OpenAt)adjacent=false;
+            if(!adjacent)continue;
+            decimal scale=current/oldRange;
+            decimal Project(decimal value)=>now+(value-bars[i].Close)*scale;
+            decimal value=0m;
+            for(int j=i+1;j<=i+horizonBars;j++)
+            {
+                var b=bars[j];
+                var path=BoundaryPathValueEur(side,now,stop,target,Project(b.Open),Project(b.High),
+                    Project(b.Low),Project(b.Close),m.Quote.EurCredit,m.Quote.EurDebit);
+                if(path is not decimal gross)return null; // do not discard an invalid adverse path
+                value=gross;
+                bool stopped=side>0?Project(b.Low)<=stop:Project(b.High)>=stop;
+                bool reached=side>0?Project(b.High)>=target:Project(b.Low)<=target;
+                if(stopped||reached)break;
+            }
+            latest=bars[i+horizonBars].CloseAt;
+            samples.Add((value*units,latest/86_400_000L));
+            i+=horizonBars-1;
+        }
+        if(samples.Count<6||samples.Select(x=>x.Day).Distinct().Count()<2)return null;
+        var stats=NormalizedStatistics(samples.ToArray());
+        decimal lower=stats.Mean-1.645m*stats.Sem;
+        var net=samples.Select(x=>x.Move-cost).ToArray();
+        return new(samples.Count,stats.Days,stats.Mean,lower,stats.Mean-cost,lower-cost,
+            samples.GroupBy(x=>x.Day).Average(g=>g.Average(x=>x.Move>cost?1m:0m)),net.Min(),net.Max())
+            {Cohort="CAUSAL_FAMILY_BARRIER_PRICE_PROXY_"+family+"_"+timeframe+"_"+horizonBars,
+             LatestEligibleObservationAt=latest};
+    }
+
     internal static NativeEurPayoff? AsymmetricPathPayoff(Ucp1MarketFrame m,long at,int side,decimal units,decimal cost,decimal stop,decimal target)
     {
         if(units<=0m||cost<0m)return null;

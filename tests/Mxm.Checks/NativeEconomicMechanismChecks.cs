@@ -57,6 +57,34 @@ internal static class NativeEconomicMechanismChecks
         market=market with {ClosedBars=new(at,windows),EurTickSize=.01m,
             M5=windows.Single(w=>w.Timeframe==NativeBarTimeframe.M5).Bars,
             M15=windows.Single(w=>w.Timeframe==NativeBarTimeframe.M15).Bars};
+        // Deterministic three-day monotonic price path, never broker evidence.
+        {
+            const long hour=3_600_000L;
+            long last=at/hour*hour;
+            var bars=Enumerable.Range(0,72).Select(i=>
+            {
+                decimal p=90m+i*.1m;
+                return new NativeClosedMarketBar(last-(72-i)*hour,last-(71-i)*hour,
+                    p-.1m,p+.01m,p-.11m,p,100+i);
+            }).ToArray();
+            var familyExtended=new NativeBarWindow(NativeBarTimeframe.H1,72,last,at,"SYNTHETIC",
+                NativeBarStatus.Ready,bars);
+            var view=market with {EconomicTransitionWindows=new[]{familyExtended}};
+            decimal mid=(view.Quote.Bid+view.Quote.Ask)/2m;
+            var forecast=NativeEconomicMechanisms.FamilyBarrierPayoff(view,at,NativeEconomicMechanisms.Follow,1,
+                1m,0m,mid-2m,mid+2m,"H1",1);
+            check(forecast is {GrossLowerEur:>0m,NetLowerEur:>0m}&&forecast.LatestEligibleObservationAt<at,
+                "Family-specific path gate uses closed mature follow state");
+            check(NativeEconomicMechanisms.FamilyBarrierPayoff(view,at,NativeEconomicMechanisms.Reverse,-1,
+                1m,0m,mid+2m,mid-2m,"H1",1) is {NetLowerEur:<0m},
+                "Same monotonic support rejects reverse, without changing its sign");
+            check(NativeEconomicMechanisms.FamilyBarrierPayoff(view,at,NativeEconomicMechanisms.Follow,1,
+                1m,10m,mid-2m,mid+2m,"H1",1) is {NetLowerEur:<0m},"Current costs can remove family path edge");
+            var unavailable=view with {EconomicTransitionWindows=new[]{familyExtended with {Bars=bars.Append(bars[^1] with {CloseAt=at}).ToArray()}},
+                ClosedBars=new(at,Array.Empty<NativeBarWindow>())};
+            check(NativeEconomicMechanisms.FamilyBarrierPayoff(unavailable,at,NativeEconomicMechanisms.Follow,1,
+                1m,0m,mid-2m,mid+2m,"H1",1) is null,"Unclosed label never trains a family path estimate");
+        }
         // Conditional monetary comparison for partial-close alternatives.
         decimal? Reduction(decimal held=2m,decimal close=1m,decimal min=1m,decimal step=1m,
             decimal uncertainty=.05m,decimal? remainderDebit=.1m,decimal remainderFee=.1m,decimal closeFee=.1m)

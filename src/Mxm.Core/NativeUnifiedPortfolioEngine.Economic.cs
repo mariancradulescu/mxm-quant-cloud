@@ -379,6 +379,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(NativeEconomicMechanisms.ActivityPayoff(observed,frame.At,plan.Side,units,activityCost+debit,eurDevelopmentProfile.EconomicGeometryTimeframe)
                 is not {GrossLowerEur:>0m,NetLowerEur:>0m}){Count("V33_ACTIVITY_FILL_NO_MONETARY_EDGE");return null;}
         }
+        if(eurDevelopmentProfile is {FamilyBarrierHorizonBars:>0} familyBarrier)
+        {
+            decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
+                plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
+            if(NativeEconomicMechanisms.FamilyBarrierPayoff(observed,frame.At,plan.Family,plan.Side,units,cost+debit,
+                prior.Stop,prior.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars)
+                is not {GrossLowerEur:>0m,NetLowerEur:>0m})
+            {Count("EUR_FILL_FAMILY_BARRIER_NET_EDGE");return null;}
+        }
         NativeFundedFillForecast? fundedFill=null;
         if(policy is EurGeneralSelect or EurGeneralPooled)
         {
