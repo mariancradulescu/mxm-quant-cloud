@@ -235,6 +235,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public int CompetitiveTransitionHistoryBars { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseCausalLifecycleRefresh { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? CompetitiveOpportunitySource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CompetitiveReverseNaturalTarget { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -300,6 +302,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (UseArchivedTransitionOutcomes?"/ARCHIVED_CONTROL_MATURED_OUTCOMES":"") +
         (Pav1TransitionBars>0?$"/PAV1_TRANSITION_BARS:{Pav1TransitionBars}":"") +
         (CompetitiveTransitionHistoryBars>0?$"/COMPETITIVE_TRANSITION_HISTORY:{CompetitiveTransitionHistoryBars}":"") +
+        (CompetitiveOpportunitySource is not null?"/COMPETITIVE_OPPORTUNITY_SOURCE:"+CompetitiveOpportunitySource:"") +
         (CompetitiveReverseNaturalTarget?"/COMPETITIVE_REVERSE_NATURAL_TARGET_V1":"") +
         (CompetitiveV33TargetRanges>0m?FormattableString.Invariant($"/COMPETITIVE_V33_TARGET:{CompetitiveV33TargetRanges:G29}"):"") +
         (RequireMaturedCashForLargerVolume?"/MATURED_CASH_MARGINAL_VOLUME":"") +
@@ -409,6 +412,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(UseWitnessedPortfolioDrawdownGuard&&(!CompeteEconomicFamilies&&!UseStandaloneEconomicProtection||!ObserveIntentExecutionOnTicks||
             !UseMarketTimeFxValuation||!ReserveMarginForStopRisk||ModeledStopLatencyMs is null))
             throw new ArgumentException("EUR_WITNESSED_PORTFOLIO_GUARD_PROFILE");
+        if(CompetitiveOpportunitySource is not null&&(!CompeteEconomicFamilies||EconomicGeometryTimeframe!="H1"||
+            CompetitiveOpportunitySource is not ("RANGE_RETEST" or "REPAIR_TURN" or "BOTH")))
+            throw new ArgumentException("COMPETITIVE_OPPORTUNITY_SOURCE_PROFILE");
         if(UseCausalLifecycleRefresh&&(!CompeteEconomicFamilies||LifecycleRecencyHalfLifeDays!=0||
             LifecycleEstimator is not ("CENTERED_TRANSFER" or "CENTERED_COST_CONTEXT")))
             throw new ArgumentException("CAUSAL_LIFECYCLE_REFRESH_PROFILE");
