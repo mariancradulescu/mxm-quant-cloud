@@ -12,20 +12,19 @@ internal static class NativeOpportunityObservationClock
         foreach(char ch in symbol)hash=unchecked((hash^(uint)ch)*16777619u);
         return (int)((hash%12+hour/Hour+hour/Day)%12);
     }
-    // Structural hypotheses from the original mechanism definitions, not
+    // Structural hypotheses from the original M15-geometry profile, not
     // observed P/L: H1 relational and run state refresh, M15 serial/structure
     // refresh, M5 fast/multiscale and geometry-dependent offers.
     // TWC has an exact four-hour trigger in NativeRecoveryHistory.At.
     internal static int FamilyPhase(string symbol,string family,long hour)
     {
         if(family=="RECOVERED_TWC_CALENDAR")return hour%(4*Hour)==0?0:-1;
-        if(family is NativeEconomicMechanisms.Intermarket or "RECOVERED_RCP_DISPERSION" or "RECOVERED_SQP_RUN")return 0;
+        if(family is "RECOVERED_RCP_DISPERSION" or "RECOVERED_SQP_RUN")return 0;
         int phase=Phase(symbol,hour);
         if(family is "RECOVERED_HRC4" or "RECOVERED_HRC8" or "RECOVERED_HRC21" or
-            "RECOVERED_RCP_COMPRESSION" or "RECOVERED_RCP_TAIL")return 3*(phase%4);
-        if(family is NativeEconomicMechanisms.Follow or NativeEconomicMechanisms.Reverse or
-            NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Equilibrium or
-            NativeEconomicMechanisms.Activity or NativeEconomicMechanisms.Transition or "RECOVERED_VIA_ABSORPTION")return phase;
+            "RECOVERED_RCP_COMPRESSION" or "RECOVERED_RCP_TAIL" or NativeEconomicMechanisms.Follow or NativeEconomicMechanisms.Reverse or
+            NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Intermarket or NativeEconomicMechanisms.Transition)return 3*(phase%4);
+        if(family is NativeEconomicMechanisms.Equilibrium or NativeEconomicMechanisms.Activity or "RECOVERED_VIA_ABSORPTION")return phase;
         throw new ArgumentException("UNREGISTERED_FAMILY_OBSERVATION_CLOCK");
     }
     internal static bool IsFamilyScheduled(string symbol,string family,long at)
