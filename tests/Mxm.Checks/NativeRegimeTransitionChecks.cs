@@ -70,7 +70,8 @@ internal static class NativeRegimeTransitionChecks
             "strict path rejects partial overlap with the decision or unclosed reference");
         check(NativeForwardPathTarget.Describe(new[]{futureBar,futureBar with {OpenAt=4000,CloseAt=5000}},1000) is null,
             "strict path refuses gaps instead of imputing a continuous trajectory");
-        var category=NativeForwardPathTarget.Category(futurePath!.Value.Path,futurePath.Value.Expansion);
+        var observedPath=futurePath??throw new InvalidOperationException("STRICT_PATH_SYNTHETIC_TARGET");
+        var category=NativeForwardPathTarget.Category(observedPath.Path,observedPath.Expansion);
         var point=NativeForwardPathTarget.Point(category,1001);
         check(NativeForwardRegimeForecast.Brier(point,category)==0m&&
             NativeForwardRegimeForecast.Brier(point,category with {Fast=-1})==2m,
