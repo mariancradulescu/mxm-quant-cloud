@@ -17,7 +17,7 @@ internal static partial class IntegratedEconomicReplay
         EerEvidence source,EerProtectionTape protection,Dictionary<string,EerStream> markets)
     {
         readonly NativeEurDevelopmentProfile episodeProfile=profile with
-            {CaptureStudyDiagnostics=false,LearnFromOpportunityEpisodes=false,ObserveFamilyDirectionsOnClosedBars=false,UseRotatingOpportunityObservationClock=false};
+            {CaptureStudyDiagnostics=false,LearnFromOpportunityEpisodes=false,ObserveFamilyDirectionsOnClosedBars=false,UseRotatingOpportunityObservationClock=false,UseMechanismOpportunityObservationClock=false};
         readonly Dictionary<ObserverEpisodeKey,int> active=new();
         readonly List<ObserverEpisode?> episodes=new();
         readonly Stack<int> freeSlots=new();
@@ -183,7 +183,8 @@ internal static partial class IntegratedEconomicReplay
             // symbol at a time. Co-moving markets still share calendar days.
             bool broad=profile.ObserveFamilyDirectionsOnClosedBars;
             bool rotating=profile.UseRotatingOpportunityObservationClock;
-            if(!rotating&&(!broad||profile.CompeteEconomicFamilies)&&frame.At%3_600_000L!=EurOffset)return;
+            bool nativeClock=profile.UseMechanismOpportunityObservationClock;
+            if(!rotating&&!nativeClock&&(!broad||profile.CompeteEconomicFamilies)&&frame.At%3_600_000L!=EurOffset)return;
             using var signalProfile=NativeEconomicProfiler.Measure("observer.discover_and_admit");
             var describe=descriptor??=ResearchEpisode();
             foreach(var market in frame.Markets)
@@ -193,7 +194,15 @@ internal static partial class IntegratedEconomicReplay
                     if(!NativeOpportunityObservationClock.IsScheduled(market.Symbol,frame.At))continue;
                     Count("ROTATING_OBSERVED_PHASE_"+(frame.At%3_600_000L/300_000L));
                 }
+                if(nativeClock&&!NativeOpportunityObservationClock.AnyFamilyScheduled(market.Symbol,frame.At))continue;
                 var offers=describe.DescribeEurGeneral(market,frame.At,frame);
+                if(nativeClock)
+                {
+                    Count("MECHANISM_DISCOVERY_CALLS");
+                    Count("MECHANISM_PRE_SCHEDULE_OFFERS",offers.Length);
+                    offers=offers.Where(o=>NativeOpportunityObservationClock.IsFamilyScheduled(market.Symbol,o.Family,frame.At)).ToArray();
+                    foreach(var offer in offers)Count("MECHANISM_SCHEDULED_"+offer.Family+"_PHASE_"+(frame.At%3_600_000L/300_000L));
+                }
                 Count("SIGNALS",offers.Length);
                 if(offers.Length==0)continue;
                 if(!broad&&active.ContainsKey(new(market.Symbol,"",0)))
@@ -240,7 +249,7 @@ internal static partial class IntegratedEconomicReplay
 
         public object Report()=>new {Counts=results,RightCensoredEpisodes=active.Count,
             SimultaneousSymbolsMaximum=maxConcurrent,SimultaneousEpisodesMaximum=maxConcurrentEpisodes,
-            Observation=profile.UseRotatingOpportunityObservationClock?"ROTATING_HOURLY_BUDGET_M5_PHASE_V1":profile.ObserveFamilyDirectionsOnClosedBars
+            Observation=profile.UseMechanismOpportunityObservationClock?"MECHANISM_NATIVE_PHASE_V1":profile.UseRotatingOpportunityObservationClock?"ROTATING_HOURLY_BUDGET_M5_PHASE_V1":profile.ObserveFamilyDirectionsOnClosedBars
                 ?"CLOSED_M5_GRID_ONE_MINIMUM_VOLUME_EPISODE_PER_SYMBOL_FAMILY_DIRECTION"
                 :"ISOLATED_ONE_CONTRACTUAL_MINIMUM_VOLUME_EPISODE",
             CountedAsSharedBookRoundTrips=false,IndependentSamples=false,Labels=Export().Outcomes.Select(l=>new
