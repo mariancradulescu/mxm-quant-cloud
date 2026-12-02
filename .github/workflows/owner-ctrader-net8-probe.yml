@@ -12,7 +12,10 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Build a temporary net8 copy with the previously evidenced official image
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build a temporary net8 copy with MSBuild and verify in the official CLI
         shell: bash
         run: |
           set -euo pipefail
@@ -39,15 +42,12 @@ jobs:
           help_rc=$?
           set -e
           printf 'OPTIMIZE_HELP_EXIT=%s\n' "$help_rc" > "$out/help-status.txt"
-          cname="mxm-net8-$GITHUB_RUN_ID"
-          trap 'docker rm -f "$cname" >/dev/null 2>&1 || true' EXIT
-          docker run --name "$cname" \
-            --mount "type=bind,source=$work,target=/root/cAlgo/Sources/Robots/MxmQuant" \
-            --workdir /root/cAlgo/Sources/Robots/MxmQuant "$image" \
-            build /root/cAlgo/Sources/Robots/MxmQuant/src/Mxm.Cloud/Mxm.Cloud.csproj 2>&1 | tee "$out/build.txt"
-          docker cp "$cname:/root/cAlgo" "$copy/cAlgo"
-          docker cp "$cname:/root/Documents" "$copy/Documents" || true
-          find "$copy" "$work" -type f -name '*.algo' -print > "$out/algo-paths.txt"
+          # The CLI source compiler did not resolve the existing Core project reference.
+          # Use SDK MSBuild with the intact project graph, then test the resulting
+          # actual algo in the official image (no authentication).
+          dotnet build "$work/src/Mxm.Cloud/Mxm.Cloud.csproj" -c Release 2>&1 | tee "$out/build.txt"
+          printf '%s\n' 'BUILD_METHOD=SDK_MSBUILD_CTRADER_AUTOMATE' > "$out/build-method.txt"
+          find "$work/src/Mxm.Cloud" -type f -name '*.algo' -print > "$out/algo-paths.txt"
           python - "$out" <<'PY'
           import hashlib, pathlib, shutil, sys
           out=pathlib.Path(sys.argv[1]);paths=[pathlib.Path(x) for x in (out/'algo-paths.txt').read_text().splitlines()]
