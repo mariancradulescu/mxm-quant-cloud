@@ -439,8 +439,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
     }
 
     NativeModelCloseInstruction? ManageGeneralEur(Ucp1Plan plan, LedgerPosition position,
-        Ucp1MarketFrame market, Ucp1Frame frame, NativeFundingCapital? capital, decimal price, decimal displacement)
+        Ucp1MarketFrame market, Ucp1Frame frame, NativeFundingCapital? capital, decimal price, decimal displacement,
+        out NativeOriginalPrediction? prediction)
     {
+        prediction=null;
         var familyProfile=eurDevelopmentProfile?.ComponentFor(plan.Family);
         var geometry = plan.Integrated!;
         var q = market.Quote;
@@ -482,6 +484,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is not null&&
                 NativeEconomicMechanisms.AsymmetricPathPayoff(market,frame.At,side,position.Units,0m,geometry.Stop,geometry.Target) is { } commonPath)
             {
+                if(CaptureOriginalMemory)prediction=NativeOriginalPrediction.From(commonPath,"REMAINING_VS_LIQUIDATE_NOW");
                 // A winner is not closed solely for having a positive P/L.
                 if(2m*commonPath.GrossMeanEur-commonPath.GrossLowerEur<0m)
                 {Count("COMPETITIVE_ASYMMETRIC_FULL_CLOSE");return new("INTEGRATED_COMPETITIVE_ASYMMETRIC_CLOSE",position.Units);}
@@ -493,6 +496,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is null)return null;
                 var path=NativeEconomicMechanisms.AsymmetricPathPayoff(market,frame.At,side,position.Units,0m,geometry.Stop,geometry.Target);
                 if(path is null){Count("ASYMMETRIC_HOLD_UNSUPPORTED");return null;}
+                if(CaptureOriginalMemory)prediction=NativeOriginalPrediction.From(path,"REMAINING_VS_LIQUIDATE_NOW");
                 // Compare prospective movement against liquidation now. Entry
                 // fees are sunk; a carry ceiling is not a guaranteed debit.
                 if(2m*path.GrossMeanEur-path.GrossLowerEur<0m)
@@ -507,6 +511,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var estimates=new[]{"M15","H1"}.Select(tf=>NativeEconomicMechanisms.BoundaryDistributionEur(
                     market,frame.At,side,price,geometry.Stop,geometry.Target,tf,minimumSamples:3,minimumDays:2)).OfType<NativeEconomicMechanisms.BoundaryEstimate>().ToArray();
                 if(estimates.Length==0){Count("MARGINAL_HOLD_NO_PATH_SUPPORT");return null;}
+                if(CaptureOriginalMemory)prediction=new("MARGINAL_MULTIHORIZON","REMAINING_VS_LIQUIDATE_NOW",
+                    null,null,null,null,null,estimates.Max(v=>v.Through),null,System.Text.Json.JsonSerializer.Serialize(estimates));
                 if(estimates.Any(v=>NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,
                     frame.At+v.HorizonMs) is null)){Count("MARGINAL_HOLD_UNKNOWN_FUNDING");return null;}
                 if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id))return null;
@@ -534,8 +540,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
             // Preserve the original decimal operation order for all frozen
             // management policies. Only the new boundary mode is in EUR/unit.
             decimal change=side*transition.Mean*position.Units;
-            decimal value=(boundary?transition.Mean*position.Units:change*(change>=0m?q.EurCredit:q.EurDebit))-debit.Value;
+            decimal grossValue=boundary?transition.Mean*position.Units:change*(change>=0m?q.EurCredit:q.EurDebit);
+            decimal value=grossValue-debit.Value;
             decimal uncertainty=boundary?transition.Sem*position.Units:transition.Sem*position.Units*q.EurDebit;
+            if(CaptureOriginalMemory)prediction=new("MANAGEMENT/"+management,"REMAINING_VS_LIQUIDATE_NOW",
+                grossValue,value,null,null,null,projected?.Through,projected?.HorizonMs,null){UncertaintyEur=uncertainty};
             decimal uncertaintyEur=boundary?transition.Sem:transition.Sem*q.EurDebit;
             if(management is NativeEconomicMechanisms.MonetaryReduce or NativeEconomicMechanisms.BoundaryReduce)
             {

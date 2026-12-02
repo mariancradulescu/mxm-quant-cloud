@@ -358,6 +358,34 @@ internal static class NativeEurPortfolioChecks
             "General EUR chooses two jointly financed alternatives over the largest standalone forecast");
         var restored=NativeUnifiedPortfolioEngine.Restore(contextual.Checkpoint());
         var later=Shape(Origin+2*Step);
+        var memoryProfile=new NativeEurDevelopmentProfile(){OriginalDecisionEpochId="SYNTHETIC_NATIVE_MEMORY_PARITY_20261203"};
+        var memoryControl=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralSelect,eurDevelopmentProfile:memoryProfile);
+        var recorded=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralSelect,
+            eurDevelopmentProfile:memoryProfile with {CaptureOriginalDecisionMemory=true});
+        var memoryProbe=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,eurDevelopmentProfile:memoryProfile);
+        memoryProbe.Advance(fit);
+        var memoryCalibration=memoryProbe.ExportEurCalibration() with {Outcomes=observations};
+        memoryControl.LoadEurCalibration(memoryCalibration);recorded.LoadEurCalibration(memoryCalibration);
+        check(memoryControl.Advance(frame)==recorded.Advance(frame)&&
+            recorded.OriginalDecisions.Any(r=>NativeOriginalDecisionMemory.Read(r) is {Stage:"ADMISSION",EpisodeId:null}),
+            "actual common-book memory conserves WAIT alternatives without changing the capital allocation");
+        var memoryCopy=NativeUnifiedPortfolioEngine.Restore(recorded.Checkpoint());
+        var memoryCloud=new NativeUnifiedCloudParityAdapter(NativeUnifiedPortfolioEngine.EurGeneralSelect);
+        memoryCloud.Restore(recorded.Checkpoint());
+        var recordedFill=recorded.Advance(later);
+        check(recorded.OriginalDecisions.All(r=>NativeOriginalDecisionMemory.Read(r).LedgerEventChainSha256 is {Length:64}),
+            "each actual stage forecast binds the known financial ledger prefix and registered evaluation epoch");
+        check(memoryControl.Advance(later)==recordedFill&&memoryCopy.Advance(later)==recordedFill&&
+            memoryCloud.Observe(later)==recordedFill&&memoryCloud.Checkpoint()==recorded.Checkpoint()&&
+            memoryCopy.Checkpoint()==recorded.Checkpoint()&&recorded.OriginalDecisions.Any(r=>
+                NativeOriginalDecisionMemory.Read(r) is {Stage:"FILL",Prediction:not null}),
+            "Core restart preserves actual admission and revalidated fill forecasts with identical common-ledger events");
+        var manage=Shape(Origin+3*Step);
+        memoryControl.Advance(manage);recorded.Advance(manage);memoryCopy.Advance(manage);
+        check(recorded.ModelSummary.EventChainHash==memoryControl.ModelSummary.EventChainHash&&
+            memoryCopy.Checkpoint()==recorded.Checkpoint()&&recorded.OriginalDecisions.Any(r=>
+                NativeOriginalDecisionMemory.Read(r).Stage=="MANAGEMENT"),
+            "actual HOLD REDUCE CLOSE intent memory survives restart without inventing remaining-reward labels");
         check(contextual.Advance(later)==restored.Advance(later)&&adapter.Observe(later).Held==2,
             "General EUR revalidates fills and resumes the same reserved portfolio from a checkpoint");
         var checkedFuture=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralSelect);

@@ -308,6 +308,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
     {
         var familyProfile=eurDevelopmentProfile?.ComponentFor(plan.Family);
         if(eurDevelopmentProfile?.ComponentProfiles is not null&&familyProfile is null)throw new InvalidOperationException("COMMON_COMPONENT_FILL_MISSING");
+        List<NativeOriginalPrediction>? originals=CaptureOriginalMemory?new():null;
+        NativeEurDecisionContext? originalContext=null;
+        void Preserve(NativeEurPayoff? p,string method)
+        {
+            if(originals is not null&&NativeOriginalPrediction.From(p) is { } prediction)
+                originals.Add(prediction with {Method=method+"/"+prediction.Method});
+        }
         var q=observed.Quote;
         if(OwnerEur && EurMargin(observed,plan.Side,units,q.At) is null)return null;
         var carriedDebit=fundingReserves is null?0m:
@@ -363,12 +370,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var transitionPayoff=familyProfile.UsePav1AsymmetricPathEntry?
                 NativeEconomicMechanisms.AsymmetricPathPayoff(observed,frame.At,plan.Side,units,transitionCost+debit,prior.Stop,prior.Target):
                 TransitionMonetaryPayoff(observed,frame.At,plan.Family,plan.Side,units,risk,transitionCost+debit,horizon,atFill:true);
+            Preserve(transitionPayoff,"TRANSITION/"+(horizon??"ORIGINAL"));
             if(familyProfile.RequirePav1DualHorizonAtFill)
             {
                 // Both estimates see exactly the same post-financial-gate
                 // fill state, units, costs and strictly closed information.
                 var fast=NativeEconomicMechanisms.TransitionPayoff(observed,frame.At,plan.Side,units,transitionCost+debit,"M15",
                     familyProfile.Pav1TransitionBars,familyProfile.UseRangeNormalizedPav1);
+                Preserve(fast,"DUAL_M15");
                 string Classify(NativeEurPayoff? p)=>p is null?"UNSUPPORTED":
                     p.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":p.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS";
                 string slowState=Classify(transitionPayoff),fastState=Classify(fast);
@@ -391,8 +400,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             decimal activityCost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
                 plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
-            if(NativeEconomicMechanisms.ActivityPayoff(observed,frame.At,plan.Side,units,activityCost+debit,familyProfile.EconomicGeometryTimeframe)
-                is not {GrossLowerEur:>0m,NetLowerEur:>0m}){Count("V33_ACTIVITY_FILL_NO_MONETARY_EDGE");return null;}
+            var activityPayoff=NativeEconomicMechanisms.ActivityPayoff(observed,frame.At,plan.Side,units,activityCost+debit,familyProfile.EconomicGeometryTimeframe);
+            Preserve(activityPayoff,"ACTIVITY");
+            if(activityPayoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}){Count("V33_ACTIVITY_FILL_NO_MONETARY_EDGE");return null;}
         }
         if(familyProfile is {FamilyBarrierHorizonBars:>0} familyBarrier)
         {
@@ -400,6 +410,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
             var barrier=NativeEconomicMechanisms.FamilyBarrierPayoff(observed,frame.At,plan.Family,plan.Side,units,cost+debit,
                 prior.Stop,prior.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars,familyBarrier.FamilyBarrierHistoryBars);
+            Preserve(barrier,"FAMILY_BARRIER");
             if(eurDevelopmentProfile?.ComponentProfiles is not null||familyBarrier.FamilyBarrierHistoryBars>0)
                 Count("COMPONENT_BARRIER_FILL_"+plan.Family+"/"+(barrier is null?"UNSUPPORTED":
                     barrier.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":barrier.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
@@ -419,17 +430,24 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 ClosedBarActivity=familyProfile?.CaptureClosedBarActivity==true
                     ?DescribeClosedBarActivity(observed,frame.At,plan.Side):null,
                 RegimeTransition=familyProfile?.CaptureRegimeTransitionContext==true?NativeRegimeTransition.Describe(observed,frame,plan.Side):null};
+            originalContext=context;
             var payoff=CompetitiveCandidatePayoff(observed,frame.At,plan.Family,plan.Side,units,risk,cost+debit,
                 policy==EurGeneralSelect?context:null,managementOverride:prior.SelectedEconomicManagement,predictionStage:"FILL");
+            Preserve(payoff,"COMPETITIVE");
             if(payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m})return null;
             if(familyProfile?.RequirePathTailCapacity==true&&!NativeDistributionTailCapacity.Allows(
                 guard.ProjectedPostFillLiquidationEquityEur,current.ObservedPeakEur,
                 Math.Max(0m,guard.AggregateReservedRiskEur-risk),risk,guard.TotalReservedMarginEur,payoff.ExpectedShortfallEur))
             {Count("EUR_FILL_PATH_TAIL_CAPACITY");return null;}
-            if(familyProfile?.UseFundedAdmissionCalibration==true&&policy==EurGeneralSelect&&!researchFork)
+            if((CaptureOriginalMemory||familyProfile?.UseFundedAdmissionCalibration==true)&&policy==EurGeneralSelect&&!researchFork)
                 fundedFill=new(frame.At,plan.Units,units,risk,cost,debit,payoff);
         }
-        return prior with {InitialRiskEur=risk,InitialRewardEur=reward,FundedFillForecast=fundedFill};
+        return prior with {InitialRiskEur=risk,InitialRewardEur=reward,FundedFillForecast=fundedFill,
+            OriginalFillPredictions=originals?.ToArray(),OriginalFillContext=CaptureOriginalMemory?originalContext:null,
+            OriginalFillExecutionCostEur=CaptureOriginalMemory?Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,
+                units,bracket.Entry,plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide)):null,
+            OriginalFillFundingCeilingEur=CaptureOriginalMemory?debit:null,
+            OriginalFillCapital=CaptureOriginalMemory?new(equity,held.Sum(x=>x.MarginEur),pending.Sum(x=>x.MarginEur)):null};
     }
 
     Ucp1Plan Cpe1AccrueOrMarkFunding(Ucp1Plan plan,LedgerPosition held,
@@ -481,6 +499,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
     (Ucp1Plan,NativeModelCloseInstruction?) Cpe1Manage(
         Ucp1Plan plan,LedgerPosition position,Ucp1MarketFrame market,Ucp1Frame frame)
     {
+        var result=Cpe1ManageDecision(plan,position,market,frame,out var prediction);
+        RememberOriginalManagement(result.Item1,position,market,frame,result.Item2,prediction);
+        return result;
+    }
+    (Ucp1Plan,NativeModelCloseInstruction?) Cpe1ManageDecision(
+        Ucp1Plan plan,LedgerPosition position,Ucp1MarketFrame market,Ucp1Frame frame,out NativeOriginalPrediction? prediction)
+    {
+        prediction=null;
         var geometry=plan.Integrated!;
         var q=market.Quote;
         int side=position.Side;
@@ -513,7 +539,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         plan=plan with {LastEconomicM15=witness};
         decimal displacement=side*(bars[^1].Close-bars[0].Close);
         if(IsEurGeneral)
-            return (plan,ManageGeneralEur(plan,position,market,frame,capital,sidePrice,displacement));
+            return (plan,ManageGeneralEur(plan,position,market,frame,capital,sidePrice,displacement,out prediction));
         if(displacement<0m && side*(bars[^1].Close-plan.Equilibrium)<=0m)
             return (plan,new("INTEGRATED_CPE1_M15_THESIS_INVALIDATION",position.Units));
         if(fundingReserves is not null)

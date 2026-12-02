@@ -33,6 +33,8 @@ public sealed class NativeUnifiedCloudParityAdapter
     public LedgerSummary ModelBook=>engine.ModelSummary;
     public Ucp1ReconciledEpisode[] ReconciledModelEpisodes=>engine.ReconciledModelEpisodes;
     public NativeFundedActionReceipt[] FundedActions=>engine.FundedActionReceipts;
+    public NativeOriginalDecisionReceipt[] OriginalDecisions=>engine.OriginalDecisions;
+    public NativeOriginalDecisionError[] OriginalForecastErrors()=>engine.OriginalForecastErrors();
     public string Checkpoint()=>engine.Checkpoint();
     public void Restore(string checkpoint)
     {
