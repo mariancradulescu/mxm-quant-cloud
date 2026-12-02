@@ -711,7 +711,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         void Trace(NativeEurOpportunity o,string state)
         {
             Count("EUR_"+state);
-            if(eurDevelopmentProfile?.ComponentProfiles is not null)Count("COMPONENT_ADMISSION_"+o.Family+"/"+state);
+            if(eurDevelopmentProfile?.ComponentProfiles is not null||eurDevelopmentProfile?.FamilyBarrierHistoryBars>0)Count("COMPONENT_ADMISSION_"+o.Family+"/"+state);
             if(activity is not null)activity[state]=activity.GetValueOrDefault(state)+1;
             bool admittedState=state is "LONG_PENDING" or "SHORT_PENDING";
             if(!researchFork&&(eurDevelopmentProfile is null||admittedState||o.PairedTransition is {ControlPass:true} or {AlternativePass:true}))
@@ -785,8 +785,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(familyProfile is {FamilyBarrierHorizonBars:>0} familyBarrier&&risk is >0m&&debit.HasValue)
                 {
                     payoff=NativeEconomicMechanisms.FamilyBarrierPayoff(market,at,s.Family,s.Side,units,roundTripCost+debit.Value,
-                        levels.Stop,levels.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars);
-                    if(eurDevelopmentProfile?.ComponentProfiles is not null)
+                        levels.Stop,levels.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars,familyBarrier.FamilyBarrierHistoryBars);
+                    if(eurDevelopmentProfile?.ComponentProfiles is not null||familyBarrier.FamilyBarrierHistoryBars>0)
                         Count("COMPONENT_BARRIER_ADMISSION_"+s.Family+"/"+(payoff is null?"UNSUPPORTED":
                             payoff.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":payoff.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
                 }

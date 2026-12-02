@@ -50,6 +50,7 @@ internal static partial class IntegratedEconomicReplay
         EerInput input;
         using(var stream=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(stream,Json)!;
         int fullCount=input.Markets.Length,originalCount=p.OriginalInstruments.Length;
+        bool stageInfoStudy=standaloneEstateStudy&&p.Study=="MONETARY_STAGE_SPECIFIC_INFORMATION_1";
         bool componentStudy=standaloneEstateStudy&&p.Study=="MONETARY_COMMON_FAMILY_COMPONENTS_1";
         bool dualRepairStudy=standaloneEstateStudy&&p.Study=="MONETARY_EXPLICIT_HORIZON_ROBUST_REPAIR_1";
         bool familyBarrierStudy=standaloneEstateStudy&&p.Study=="MONETARY_FAMILY_CONDITIONED_BARRIER_1";
@@ -69,14 +70,14 @@ internal static partial class IntegratedEconomicReplay
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         bool Grid(long[]? rows)=>rows is null||rows.SequenceEqual(rows.OrderBy(x=>x).Distinct())&&
             rows.All(t=>t>=input.Start&&t<input.End+7*HistoricalDay&&t%EurStep==EurOffset);
-        if(p.Study!=(componentStudy?"MONETARY_COMMON_FAMILY_COMPONENTS_1":dualRepairStudy?"MONETARY_EXPLICIT_HORIZON_ROBUST_REPAIR_1":familyBarrierStudy?"MONETARY_FAMILY_CONDITIONED_BARRIER_1":trajectoryGeometryStudy?"MONETARY_TRAJECTORY_GEOMETRY_1":rangeSourceStudy?"MONETARY_RANGE_SOURCE_GEOMETRY_1":complementaryStudy?"MONETARY_COMPLEMENTARY_SOURCES_1":signalSourceStudy?"MONETARY_PREDICTIVE_SIGNAL_SOURCES_1":sourceFactorialStudy?"MONETARY_PAV1_SOURCE_FACTORIAL_1":asymmetryStudy?"MONETARY_PAV1_ASYMMETRIC_PATH_1":marginalManagementStudy?"MONETARY_FAMILY_MARGINAL_HOLD_CLOSE_1":familyManagementStudy?"MONETARY_LEGACY_FAMILY_MANAGEMENT_1":archiveFeedbackStudy?"MONETARY_PAV1_ARCHIVE_FEEDBACK_1":fundedCalibrationStudy?"MONETARY_PAV1_FUNDED_CALIBRATION_1":marginalRiskStudy?"MONETARY_PAV1_RISK_MARGINAL_1":normalizedEstateStudy?"MONETARY_PAV1_NORMALIZED_TRANSITION_1":focusedEstateStudy?"MONETARY_STANDALONE_PAV1_FACTORIAL_1":standaloneEstateStudy?"MONETARY_STANDALONE_ESTATE_CONTROLS_1":monetaryReduceStudy?"MONETARY_REDUCE_COMMON_BOOK_1":"PAV1_MARKET_TIME_FX_1")||
+        if(p.Study!=(stageInfoStudy?"MONETARY_STAGE_SPECIFIC_INFORMATION_1":componentStudy?"MONETARY_COMMON_FAMILY_COMPONENTS_1":dualRepairStudy?"MONETARY_EXPLICIT_HORIZON_ROBUST_REPAIR_1":familyBarrierStudy?"MONETARY_FAMILY_CONDITIONED_BARRIER_1":trajectoryGeometryStudy?"MONETARY_TRAJECTORY_GEOMETRY_1":rangeSourceStudy?"MONETARY_RANGE_SOURCE_GEOMETRY_1":complementaryStudy?"MONETARY_COMPLEMENTARY_SOURCES_1":signalSourceStudy?"MONETARY_PREDICTIVE_SIGNAL_SOURCES_1":sourceFactorialStudy?"MONETARY_PAV1_SOURCE_FACTORIAL_1":asymmetryStudy?"MONETARY_PAV1_ASYMMETRIC_PATH_1":marginalManagementStudy?"MONETARY_FAMILY_MARGINAL_HOLD_CLOSE_1":familyManagementStudy?"MONETARY_LEGACY_FAMILY_MANAGEMENT_1":archiveFeedbackStudy?"MONETARY_PAV1_ARCHIVE_FEEDBACK_1":fundedCalibrationStudy?"MONETARY_PAV1_FUNDED_CALIBRATION_1":marginalRiskStudy?"MONETARY_PAV1_RISK_MARGINAL_1":normalizedEstateStudy?"MONETARY_PAV1_NORMALIZED_TRANSITION_1":focusedEstateStudy?"MONETARY_STANDALONE_PAV1_FACTORIAL_1":standaloneEstateStudy?"MONETARY_STANDALONE_ESTATE_CONTROLS_1":monetaryReduceStudy?"MONETARY_REDUCE_COMMON_BOOK_1":"PAV1_MARKET_TIME_FX_1")||
             p.Exposure!="PROJECT_EXPOSED_CONDITIONAL_DEVELOPMENT"||
             p.SourceProtocolSha256!=input.ProtocolSha256||p.EvidenceManifestSha256!=input.EvidenceManifestSha256||
             p.Start!=input.Start||p.End!=input.End||!(p.Start<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End)||
             (standaloneEstateStudy?(fullCount!=61||originalCount!=25||valuationRegistryPath is null):(fullCount!=25||originalCount!=21))||p.OriginalInstruments.Distinct().Count()!=originalCount||
             p.OriginalInstruments.Any(n=>!input.Markets.Any(m=>m.Market.Name==n))||!input.ExtendedEconomicContext||
             !p.Stresses.SequenceEqual(new[]{0m,.5m,1m})||!p.Stresses.Contains(stress)||
-            p.Variants.Length!=(componentStudy?4:dualRepairStudy?8:familyBarrierStudy?8:trajectoryGeometryStudy?6:rangeSourceStudy?3:complementaryStudy?5:signalSourceStudy?3:sourceFactorialStudy?1:asymmetryStudy?2:marginalManagementStudy?7:familyManagementStudy?6:archiveFeedbackStudy?4:(marginalRiskStudy||fundedCalibrationStudy)?2:normalizedEstateStudy?6:focusedEstateStudy?8:standaloneEstateStudy?13:monetaryReduceStudy?14:13)||
+            p.Variants.Length!=(stageInfoStudy?6:componentStudy?4:dualRepairStudy?8:familyBarrierStudy?8:trajectoryGeometryStudy?6:rangeSourceStudy?3:complementaryStudy?5:signalSourceStudy?3:sourceFactorialStudy?1:asymmetryStudy?2:marginalManagementStudy?7:familyManagementStudy?6:archiveFeedbackStudy?4:(marginalRiskStudy||fundedCalibrationStudy)?2:normalizedEstateStudy?6:focusedEstateStudy?8:standaloneEstateStudy?13:monetaryReduceStudy?14:13)||
             p.Variants.Select(v=>v.Id).Distinct().Count()!=p.Variants.Length||
             input.Markets.Any(m=>!Grid(m.ScheduledClocks)||!Grid(m.AmbiguousCalendarClocks))||
             p.Variants.Any(v=>(v.UniverseCount!=originalCount&&v.UniverseCount!=fullCount)||
@@ -94,17 +95,33 @@ internal static partial class IntegratedEconomicReplay
                 !g.Any(v=>v.Profile.EconomicManagement=="TRANSITION_VALUE"))))
             throw new ArgumentException("MONETARY_REDUCE_PAIRED_FAMILY_BINDING");
         if(standaloneEstateStudy&&
-            (p.Variants.Count(v=>v.UniverseCount==originalCount)!=(componentStudy?0:dualRepairStudy?2:familyBarrierStudy||trajectoryGeometryStudy||rangeSourceStudy||complementaryStudy||signalSourceStudy?0:sourceFactorialStudy?1:asymmetryStudy?2:familyManagementStudy||marginalManagementStudy?0:archiveFeedbackStudy?2:(marginalRiskStudy||fundedCalibrationStudy)?1:normalizedEstateStudy?3:focusedEstateStudy?4:2)||
+            (p.Variants.Count(v=>v.UniverseCount==originalCount)!=(stageInfoStudy?2:componentStudy?0:dualRepairStudy?2:familyBarrierStudy||trajectoryGeometryStudy||rangeSourceStudy||complementaryStudy||signalSourceStudy?0:sourceFactorialStudy?1:asymmetryStudy?2:familyManagementStudy||marginalManagementStudy?0:archiveFeedbackStudy?2:(marginalRiskStudy||fundedCalibrationStudy)?1:normalizedEstateStudy?3:focusedEstateStudy?4:2)||
              p.Variants.Any(v=>!v.Profile.UseStandaloneEconomicProtection||!v.Profile.UseMarketTimeFxValuation||!v.Profile.ReserveObservedBarGaps||
                 !v.Profile.ReserveMarginForStopRisk||!v.Profile.UseWitnessedPortfolioDrawdownGuard||
                 !v.Profile.ReservePreventiveDrawdownHeadroom||!v.Profile.PersistWitnessedPortfolioCloseUntilExecutable||
                 v.Profile.CompeteEconomicFamilies)||
-             p.Variants.Select(v=>v.Profile.EconomicMechanism).Distinct().Count()!=(componentStudy?1:dualRepairStudy?3:familyBarrierStudy?4:trajectoryGeometryStudy?2:rangeSourceStudy?1:complementaryStudy||signalSourceStudy?3:familyManagementStudy||marginalManagementStudy?6:(sourceFactorialStudy||asymmetryStudy||focusedEstateStudy||normalizedEstateStudy||marginalRiskStudy||fundedCalibrationStudy||archiveFeedbackStudy)?1:7)||
+             p.Variants.Select(v=>v.Profile.EconomicMechanism).Distinct().Count()!=(stageInfoStudy?2:componentStudy?1:dualRepairStudy?3:familyBarrierStudy?4:trajectoryGeometryStudy?2:rangeSourceStudy?1:complementaryStudy||signalSourceStudy?3:familyManagementStudy||marginalManagementStudy?6:(sourceFactorialStudy||asymmetryStudy||focusedEstateStudy||normalizedEstateStudy||marginalRiskStudy||fundedCalibrationStudy||archiveFeedbackStudy)?1:7)||
              (focusedEstateStudy||normalizedEstateStudy||marginalRiskStudy||fundedCalibrationStudy||archiveFeedbackStudy)&&p.Variants.Any(v=>v.Profile.EconomicMechanism!=NativeEconomicMechanisms.Transition)||
              (normalizedEstateStudy||marginalRiskStudy||fundedCalibrationStudy||archiveFeedbackStudy)&&p.Variants.Any(v=>!v.Profile.UseRangeNormalizedPav1)||
               marginalRiskStudy&&p.Variants.Any(v=>!v.Profile.AllocatePav1AtMinimumVolume)||
               fundedCalibrationStudy&&p.Variants.Any(v=>!v.Profile.CalibrateTransitionFromFundedOutcomes)))
             throw new InvalidDataException("STANDALONE_ESTATE_PROTECTION_OR_FAMILY_BINDING");
+        if(p.Variants.Any(v=>(v.Profile.UseNormalizedManagement||v.Profile.FamilyBarrierHistoryBars>0)!=stageInfoStudy))
+            throw new InvalidDataException("STAGE_INFORMATION_STUDY_BINDING");
+        if(stageInfoStudy)
+        {
+            var pav=p.Variants.Where(v=>v.Profile.UseNormalizedManagement).ToArray();
+            var v33=p.Variants.Where(v=>v.Profile.FamilyBarrierHistoryBars>0).ToArray();
+            if(pav.Length!=4||!pav.Select(v=>(v.UniverseCount,v.Profile.EconomicManagementTimeframe)).ToHashSet().SetEquals(
+                    new (int,string?)[]{(originalCount,"H1"),(originalCount,"M15"),(fullCount,"H1"),(fullCount,"M15")})||
+                pav.Any(v=>!v.Profile.RequirePav1DualHorizonAtFill||!v.Profile.UseRangeNormalizedPav1||v.Profile.FamilyBarrierHistoryBars!=0)||
+                pav.Select(v=>v.Profile with {EconomicManagementTimeframe=null}).Distinct().Count()!=1||
+                v33.Length!=2||v33.Any(v=>v.UniverseCount!=fullCount||v.Profile.FamilyBarrierHorizonBars!=2||
+                    v.Profile.EconomicMechanism!=NativeEconomicMechanisms.Activity||v.Profile.UseNormalizedManagement)||
+                !v33.Select(v=>v.Profile.FamilyBarrierHistoryBars).ToHashSet().SetEquals(new[]{144,288})||
+                v33.Select(v=>v.Profile with {FamilyBarrierHistoryBars=0}).Distinct().Count()!=1)
+                throw new InvalidDataException("STAGE_INFORMATION_AXES");
+        }
         if(p.Variants.Any(v=>(v.Profile.ComponentProfiles is not null)!=componentStudy))
             throw new InvalidDataException("COMMON_COMPONENT_STUDY_BINDING");
         if(componentStudy)
@@ -121,7 +138,7 @@ internal static partial class IntegratedEconomicReplay
         }
         bool Robust(string? s)=>s is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION" or
             "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION";
-        if(p.Variants.Any(v=>(v.Profile.RequirePav1DualHorizonAtFill||Robust(v.Profile.PredictiveSignalSource))!=(dualRepairStudy||componentStudy)))
+        if(!stageInfoStudy&&p.Variants.Any(v=>(v.Profile.RequirePav1DualHorizonAtFill||Robust(v.Profile.PredictiveSignalSource))!=(dualRepairStudy||componentStudy)))
             throw new InvalidDataException("DUAL_REPAIR_STUDY_BINDING");
         if(dualRepairStudy)
         {
@@ -140,7 +157,7 @@ internal static partial class IntegratedEconomicReplay
                 repair.GroupBy(v=>v.Profile.EconomicMechanism).Any(g=>g.Select(v=>v.Profile with {PredictiveSignalSource=null}).Distinct().Count()!=1))
                 throw new InvalidDataException("DUAL_REPAIR_PROFILE_AXES");
         }
-        if(p.Variants.Any(v=>(v.Profile.FamilyBarrierHorizonBars>0)!=familyBarrierStudy))
+        if(!stageInfoStudy&&p.Variants.Any(v=>(v.Profile.FamilyBarrierHorizonBars>0)!=familyBarrierStudy))
             throw new InvalidDataException("FAMILY_BARRIER_STUDY_BINDING");
         if(familyBarrierStudy)
         {
@@ -200,7 +217,8 @@ internal static partial class IntegratedEconomicReplay
         using var tape=new EerProtectionTape(protectionDirectory);
         var conditionalSource=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,
             MinimumFundingHorizonMs=standaloneEstateStudy?3_600_000L:0L,
-            CaptureFamilyBarrierWindows=familyBarrierStudy||componentStudy,
+            CaptureFamilyBarrierWindows=familyBarrierStudy||componentStudy||stageInfoStudy,
+            CaptureExtendedFamilyBarrierHistory=stageInfoStudy,
             CaptureHoldingValuationGaps=standaloneEstateStudy,RecoverFreshHoldingMarks=standaloneEstateStudy,
             CaptureBetweenDecisionValuationGaps=standaloneEstateStudy,RecoverFreshRegistryHoldingMarks=standaloneEstateStudy,
             HeldRegistry=standaloneEstateStudy?LoadValuationRegistry(valuationRegistryPath):null};
@@ -223,7 +241,7 @@ internal static partial class IntegratedEconomicReplay
             cases.Add(new(v,new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralCash,
                 fundingScenarioId:scenario,eurDevelopmentProfile:profile),sources[conditional?1:0],streamsByCount[fullCount],scenario));
         }
-        var sourceContextClocks=componentStudy||familyBarrierStudy||trajectoryGeometryStudy||complementaryStudy||rangeSourceStudy?input.Markets.SelectMany(m=>m.Market.H1.Select(b=>b.CloseAt))
+        var sourceContextClocks=stageInfoStudy||componentStudy||familyBarrierStudy||trajectoryGeometryStudy||complementaryStudy||rangeSourceStudy?input.Markets.SelectMany(m=>m.Market.H1.Select(b=>b.CloseAt))
             .Distinct().OrderBy(x=>x).ToArray():Array.Empty<long>();
         void Observe(long from,long through)
         {
@@ -231,10 +249,10 @@ internal static partial class IntegratedEconomicReplay
             long contextState=-1;NativeSourceSeries[]? context=null;
             for(long at=from+EurOffset;at<through;at+=EurStep)
             {
-                int contextIndex=componentStudy||familyBarrierStudy||trajectoryGeometryStudy||complementaryStudy||rangeSourceStudy?Array.BinarySearch(sourceContextClocks,at):0;
+                int contextIndex=stageInfoStudy||componentStudy||familyBarrierStudy||trajectoryGeometryStudy||complementaryStudy||rangeSourceStudy?Array.BinarySearch(sourceContextClocks,at):0;
                 contextIndex=contextIndex<0?~contextIndex:contextIndex;
                 long latestSourceClose=contextIndex>0?sourceContextClocks[contextIndex-1]:-1;
-                if((componentStudy||familyBarrierStudy||trajectoryGeometryStudy||complementaryStudy||rangeSourceStudy)&&(context is null||contextState!=latestSourceClose))
+                if((stageInfoStudy||componentStudy||familyBarrierStudy||trajectoryGeometryStudy||complementaryStudy||rangeSourceStudy)&&(context is null||contextState!=latestSourceClose))
                 {
                     var sourceSeries=input.Markets.Select(m=>new NativeSourceSeries(m.Market.Name,m.Market.OfficialAssetClass,m.Market.H1));
                     context=trajectoryGeometryStudy?NativeTrajectoryGeometry.ClosedSeries(sourceSeries,at):
@@ -271,7 +289,7 @@ internal static partial class IntegratedEconomicReplay
         Checkpoint("SELECTION_BEFORE_LATER");
         Observe(p.EvaluationFrom,p.End);
         Checkpoint("TERMINAL");
-        if(componentStudy||dualRepairStudy||familyBarrierStudy||trajectoryGeometryStudy||rangeSourceStudy||complementaryStudy||signalSourceStudy||sourceFactorialStudy||asymmetryStudy||marginalManagementStudy||familyManagementStudy||focusedEstateStudy||normalizedEstateStudy||marginalRiskStudy||fundedCalibrationStudy||archiveFeedbackStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
+        if(stageInfoStudy||componentStudy||dualRepairStudy||familyBarrierStudy||trajectoryGeometryStudy||rangeSourceStudy||complementaryStudy||signalSourceStudy||sourceFactorialStudy||asymmetryStudy||marginalManagementStudy||familyManagementStudy||focusedEstateStudy||normalizedEstateStudy||marginalRiskStudy||fundedCalibrationStudy||archiveFeedbackStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),
             JsonSerializer.SerializeToUtf8Bytes(conditionalSource.HoldingValuationGapReport(),Json));
         if(sourceFactorialStudy)
         {

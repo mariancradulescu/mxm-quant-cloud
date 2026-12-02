@@ -222,7 +222,7 @@ public static class NativeEconomicMechanisms
     // RANGE and V33 corroborate their original multi-timeframe trigger with
     // a local breakout/activity state. Every label path is already closed.
     internal static NativeEurPayoff? FamilyBarrierPayoff(Ucp1MarketFrame m,long at,string family,int side,
-        decimal units,decimal cost,decimal stop,decimal target,string timeframe,int horizonBars)
+        decimal units,decimal cost,decimal stop,decimal target,string timeframe,int horizonBars,int historyBars=0)
     {
         if(side is not (1 or -1)||units<=0m||cost<0m||horizonBars is not (1 or 2)||
             timeframe is not ("H1" or "M15")||family is not (Follow or Reverse or Range or Activity)||
@@ -231,8 +231,17 @@ public static class NativeEconomicMechanisms
         var w=m.EconomicTransitionWindows?.Where(x=>x.Timeframe==tf&&x.Ready&&
             x.Bars.All(b=>b.CloseAt<at)).OrderByDescending(x=>x.Bars.Length).FirstOrDefault();
         w??=Window(m,tf,at);
+        if(historyBars!=0)
+        {
+            // Dedicated history does not change geometry, gap-risk reserve,
+            // transition windows or the original 72-bar estimator.
+            if(historyBars is not (144 or 288)||family!=Activity||tf!=NativeBarTimeframe.H1||
+                m.ExtendedFamilyBarrierHistory is not {Ready:true} extended||extended.Timeframe!=tf||
+                extended.WitnessAt!=at||extended.Bars.Length<historyBars||extended.Bars.Any(b=>b.CloseAt>=at))return null;
+            w=extended;
+        }
         if(w is null||w.Bars.Length<12||w.Bars.Any(b=>b.CloseAt>=at))return null;
-        var bars=w.Bars;
+        var bars=historyBars==0?w.Bars:w.Bars.TakeLast(historyBars).ToArray();
         if(!bars.Select(b=>b.CloseAt).SequenceEqual(bars.Select(b=>b.CloseAt).OrderBy(x=>x).Distinct()))return null;
         decimal now=(m.Quote.Bid+m.Quote.Ask)/2m;
         if(now<=0m||stop<=0m||target<=0m||side*(now-stop)<=0m||side*(target-now)<=0m||
@@ -291,7 +300,7 @@ public static class NativeEconomicMechanisms
         var net=samples.Select(x=>x.Move-cost).ToArray();
         return new(samples.Count,stats.Days,stats.Mean,lower,stats.Mean-cost,lower-cost,
             samples.GroupBy(x=>x.Day).Average(g=>g.Average(x=>x.Move>cost?1m:0m)),net.Min(),net.Max())
-            {Cohort="CAUSAL_FAMILY_BARRIER_PRICE_PROXY_"+family+"_"+timeframe+"_"+horizonBars,
+            {Cohort="CAUSAL_FAMILY_BARRIER_PRICE_PROXY_"+family+"_"+timeframe+"_"+horizonBars+(historyBars>0?"_HISTORY_"+historyBars:""),
              LatestEligibleObservationAt=latest};
     }
 

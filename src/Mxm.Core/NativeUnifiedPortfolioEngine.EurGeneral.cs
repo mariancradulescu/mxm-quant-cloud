@@ -461,7 +461,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
             (decimal Mean,decimal Sem,int Count)? estimate=distribution?
                 NativeDistributionLifecycle.Continuation(market,frame.At,side):boundary?
                 projected is null?null:(projected.Mean,projected.Sem,projected.Count):
+                familyProfile.UseNormalizedManagement?NativeEconomicMechanisms.NormalizedContinuation(market,frame.At,tf,familyProfile.Pav1TransitionBars):
                 NativeEconomicMechanisms.Continuation(market,frame.At,tf,familyProfile.Pav1TransitionBars);
+            if(familyProfile.UseNormalizedManagement)
+                Count("PAV1_STAGE_MANAGEMENT_"+tf+"_"+(estimate is null?"UNSUPPORTED":"SUPPORTED"));
             decimal? debit=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,
                 distribution?frame.At+3_600_000L:projected is null?0:frame.At+projected.HorizonMs);
             if(boundary&&debit is null)Count("BOUNDARY_MANAGEMENT_UNFUNDED_FORECAST_HORIZON");
