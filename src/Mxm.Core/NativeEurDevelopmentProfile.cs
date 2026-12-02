@@ -233,6 +233,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public string? Pav1CompetitiveForecast { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public int CompetitiveTransitionHistoryBars { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CompetitiveReverseNaturalTarget { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public decimal CompetitiveV33TargetRanges { get; init; }
 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ReserveMarginForStopRisk { get; init; }
@@ -294,6 +298,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (UseArchivedTransitionOutcomes?"/ARCHIVED_CONTROL_MATURED_OUTCOMES":"") +
         (Pav1TransitionBars>0?$"/PAV1_TRANSITION_BARS:{Pav1TransitionBars}":"") +
         (CompetitiveTransitionHistoryBars>0?$"/COMPETITIVE_TRANSITION_HISTORY:{CompetitiveTransitionHistoryBars}":"") +
+        (CompetitiveReverseNaturalTarget?"/COMPETITIVE_REVERSE_NATURAL_TARGET_V1":"") +
+        (CompetitiveV33TargetRanges>0m?FormattableString.Invariant($"/COMPETITIVE_V33_TARGET:{CompetitiveV33TargetRanges:G29}"):"") +
         (RequireMaturedCashForLargerVolume?"/MATURED_CASH_MARGINAL_VOLUME":"") +
         (ReserveObservedBarGaps?"/OBSERVED_GAP_RESERVE":"") +
         (ReserveMarginForStopRisk?"/STOP_ADJUSTED_MARGIN_HEADROOM":"") +
@@ -406,6 +412,11 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(LifecycleRecencyHalfLifeDays!=0&&(LifecycleRecencyHalfLifeDays is <7 or >90||
             LifecycleEstimator!="CENTERED_COST_CONTEXT"||Pav1CompetitiveForecast is ("DIRECT" or "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
             throw new ArgumentException("EUR_LIFECYCLE_RECENCY_PROFILE");
+        if((CompetitiveReverseNaturalTarget||CompetitiveV33TargetRanges!=0m)&&(!CompeteEconomicFamilies||
+            EconomicGeometryTimeframe!="H1"||DistributionTargetRanges!=2.5m||AnchorEconomicGeometryToClosedStructure||
+            EconomicManagement!="TRANSITION_VALUE"||LifecycleEstimator!="CENTERED_TRANSFER"||
+            CompetitiveV33TargetRanges is not (0m or 2m)))
+            throw new ArgumentException("COMPETITIVE_FAMILY_GEOMETRY_PROFILE");
         if(CompetitiveTransitionHistoryBars!=0&&(CompetitiveTransitionHistoryBars is not (24 or 72)||
             !CompeteEconomicFamilies||EconomicGeometryTimeframe!="H1"||
             Pav1CompetitiveForecast is not ("NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
