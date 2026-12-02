@@ -1,0 +1,36 @@
+name: OWNER genetic monetary context on frozen observer labels
+on:
+  pull_request:
+    paths: ['research/owner_genetic_monetary_context.py','.github/workflows/owner-genetic-monetary-context.yml']
+  push:
+    branches: [main]
+    paths: ['research/owner_genetic_monetary_context.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  genetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python research/owner_genetic_monetary_context.py --selftest
+      - run: |
+          mkdir -p "$RUNNER_TEMP/genetic" genetic-context-public
+          for aid in 15502490842 15500903534 15501922155; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$aid/zip" > "$RUNNER_TEMP/genetic/github-actions-artifact-$aid.zip"
+          done
+          python research/owner_genetic_monetary_context.py --archives "$RUNNER_TEMP/genetic" --output genetic-context-public/result.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: genetic-context-public
+          path: genetic-context-public/
+          retention-days: 90
+          if-no-files-found: error
