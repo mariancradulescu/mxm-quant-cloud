@@ -1,0 +1,142 @@
+"""Official compiler discovery, not execution of an algo.
+
+Preserve prior 5.10.6 and NuGet CT0004 evidence in git history. No authentication,
+account commands, broker connection, run, backtest, optimization, or deployment.
+Each runner is disposable. The diagnostic algo is not a release artifact.
+"""
+import hashlib
+import json
+import os
+import pathlib
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+ROOT=pathlib.Path.cwd()
+OUT=ROOT/'net8-probe-public'
+OUT.mkdir(exist_ok=False)
+WORK=pathlib.Path(tempfile.mkdtemp(prefix='mxm-compiler-',dir=os.environ.get('RUNNER_TEMP')))
+HOME=pathlib.Path.home()
+MODE=sys.argv[1]
+IMAGE='ghcr.io/spotware/ctrader-console:latest'
+records=[]
+def call(label,args,cwd=None,timeout=240):
+    try:
+        p=subprocess.run([str(x) for x in args],cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=timeout)
+        data,rc=p.stdout,p.returncode
+    except subprocess.TimeoutExpired as e:
+        data,rc=(e.stdout or b'')+b'\nTIMEOUT\n',124
+    except OSError as e:
+        data,rc=str(e).encode(),127
+    (OUT/(label+'.txt')).write_bytes(data)
+    records.append(dict(Stage=label,ExitCode=rc))
+    print(label,rc,flush=True)
+    return rc
+def digest(p):
+    with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def save(**extra):
+    (OUT/'receipt.json').write_text(json.dumps(dict(Mode=MODE,OS=platform.platform(),Stages=records,
+      RequestedFramework='net8.0',Authenticated=False,BacktestExecuted=False,OptimizationExecuted=False,
+      Orders=0,CloudActivated=False,ReleaseQualified=False,**extra),indent=2))
+def locate():
+    p=shutil.which('ctrader-cli') or shutil.which('ctrader-cli.exe')
+    if p:return p
+    if os.name=='nt':
+        for root in (HOME/'AppData/Local/Microsoft/WinGet/Links',HOME/'AppData/Local/Microsoft/WinGet/Packages',
+                     HOME/'AppData/Local/Spotware/cTrader'):
+            if root.exists():
+                for x in root.rglob('ctrader-cli.exe'):
+                    return str(x)
+    return None
+
+def main():
+    if MODE=='docker':
+        if call('pull',['docker','pull',IMAGE],timeout=600):return False
+        if call('image',['docker','image','inspect','--format','{{json .RepoDigests}}',IMAGE]):return False
+        refs=json.loads((OUT/'image.txt').read_text())
+        pinned=[s for s in refs if s.startswith('ghcr.io/spotware/ctrader-console@sha256:')]
+        if len(pinned)!=1:return False
+        cli_image=pinned[0]
+        (WORK/'cAlgo').mkdir();(WORK/'Documents').mkdir()
+        def invoke(label,args,cwd=WORK):
+            rel=pathlib.Path(cwd).relative_to(WORK).as_posix()
+            return call(label,['docker','run','--rm','--mount',f'type=bind,source={WORK},target=/work',
+              '--mount',f'type=bind,source={WORK/"cAlgo"},target=/root/cAlgo',
+              '--mount',f'type=bind,source={WORK/"Documents"},target=/root/Documents',
+              '--workdir','/work/'+rel,cli_image,*args],timeout=240)
+        def mapped(p):return '/work/'+p.relative_to(WORK).as_posix()
+        roots=[WORK]
+    elif MODE=='local':
+        if os.name=='nt':
+            rc=call('install',['winget','install','--id','Spotware.cTrader.CLI','--exact','--source','winget',
+               '--accept-package-agreements','--accept-source-agreements','--disable-interactivity','--silent'],timeout=600)
+        else:
+            if call('tap',['brew','tap','spotware/tap','https://github.com/spotware/homebrew-tap'],timeout=300):return False
+            rc=call('install',['brew','install','spotware/tap/ctrader-cli'],timeout=600)
+        executable=locate()
+        if rc or not executable:return False
+        (OUT/'executable-sha256.txt').write_text(digest(pathlib.Path(executable))+'\n')
+        def invoke(label,args,cwd=WORK):return call(label,[executable,*args],cwd,timeout=240)
+        def mapped(p):return str(p)
+        roots=[WORK,HOME/'cAlgo',HOME/'Documents/cAlgo',HOME/'Documents/Algo']
+    else:raise ValueError(MODE)
+    if invoke('version',['--version']):return False
+    invoke('help',['--help']);invoke('optimize-help',['optimize','--help'])
+    def project_files(name):
+        return sorted(set(p for root in roots if root.exists() for p in root.rglob(name+'.csproj')))
+    def algos():
+        return {p:digest(p) for root in roots if root.exists() for p in root.rglob('*.algo')}
+    def build(label,project):
+        before=algos()
+        rc=invoke(label+'-build',['build',mapped(project) if project.is_relative_to(WORK) else str(project)])
+        found={p:h for p,h in algos().items() if before.get(p)!=h}
+        (OUT/(label+'-generated.json')).write_text(json.dumps([dict(File=p.name,Sha256=h) for p,h in found.items()],indent=2))
+        if rc or not found:return False
+        by={h:p for p,h in found.items()}
+        if len(by)!=1:return False
+        h,p=next(iter(by.items()))
+        target=WORK/(label+'.algo');shutil.copyfile(p,target)
+        metadata=invoke(label+'-metadata',['metadata',mapped(target)])
+        (OUT/(label+'-algo.sha256')).write_text(h+'\n')
+        return metadata==0
+    # Ask the currently distributed official tool for its own template.
+    scaffold=invoke('scaffold',['create','cbot','MxmOfficialNet8Probe','csharp'])
+    projects=project_files('MxmOfficialNet8Probe')
+    template_tfm=None;scaffold_ok=False
+    if scaffold==0 and len(projects)==1:
+        project=projects[0]
+        tree=ET.parse(project)
+        template_tfm=tree.findtext('.//TargetFramework')
+        shutil.copyfile(project,OUT/'official-template.csproj')
+        scaffold_ok=build('official-template',project)
+    # Independent minimal reproduction with an explicitly requested net8 target.
+    # This never edits the vendor SDK nor disables its packaging checks.
+    minimal=WORK/'MxmNet8Minimal';minimal.mkdir()
+    project=minimal/'MxmNet8Minimal.csproj'
+    project.write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AlgoBuild>true</AlgoBuild><AlgoPublish>false</AlgoPublish></PropertyGroup><ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21"/></ItemGroup></Project>')
+    (minimal/'MxmNet8Minimal.cs').write_text('using cAlgo.API; namespace cAlgo.Robots { [Robot(AccessRights = AccessRights.None)] public class MxmNet8Minimal : Robot { protected override void OnStart() { Print("COMPILER_PROBE_ONLY"); } } }')
+    minimal_ok=build('minimal-net8',project)
+    # Only attempt the full graph when minimal net8 packaging is supported.
+    product_ok=False
+    if minimal_ok or (scaffold_ok and template_tfm=='net8.0'):
+        source=WORK/'product';source.mkdir()
+        shutil.copytree(ROOT/'src/Mxm.Core',source/'src/Mxm.Core')
+        shutil.copytree(ROOT/'src/Mxm.Cloud',source/'src/Mxm.Cloud')
+        shutil.copyfile(ROOT/'Directory.Build.props',source/'Directory.Build.props')
+        for p in (source/'src/Mxm.Core/Mxm.Core.csproj',source/'src/Mxm.Cloud/Mxm.Cloud.csproj'):
+            original=p.read_text()
+            if '<TargetFramework>net6.0</TargetFramework>' not in original:raise ValueError('unexpected production framework')
+            p.write_text(original.replace('<TargetFramework>net6.0</TargetFramework>','<TargetFramework>net8.0</TargetFramework>'))
+        product_ok=build('product-net8',source/'src/Mxm.Cloud/Mxm.Cloud.csproj')
+    save(OfficialTemplateFramework=template_tfm,OfficialTemplateBuildAndMetadata=scaffold_ok,
+         ExplicitNet8MinimalBuildAndMetadata=minimal_ok,ExplicitNet8ProductBuildAndMetadata=product_ok,
+         ActualArtifactFrameworkCertified=False,ProductAttempted=minimal_ok or (scaffold_ok and template_tfm=='net8.0'))
+    return product_ok
+try:
+    success=main()
+finally:
+    if not (OUT/'receipt.json').exists():save(ProbeCompleted=False)
+sys.exit(0 if success else 1)
