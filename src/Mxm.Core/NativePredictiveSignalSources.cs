@@ -4,6 +4,37 @@ namespace Mxm.Core;
 // Use only aligned and witnessed completed bars. No selection by realized P/L.
 internal static class NativePredictiveSignalSources
 {
+    // A different opportunity clock from the initial range breakout.
+    // The breakout is already closed; a subsequent test must hold the level.
+    internal static int RangeRetest(NativeClosedMarketBar[] bars,long at)
+    {
+        if(bars.Length<6||bars.Any(b=>b.CloseAt>=at||b.High<b.Low)||
+            bars.Zip(bars.Skip(1),(a,b)=>a.CloseAt==b.OpenAt).Any(x=>!x))return 0;
+        var prior=bars[..^2];decimal high=prior.Max(x=>x.High),low=prior.Min(x=>x.Low);
+        var breakout=bars[^2];var retest=bars[^1];
+        if(breakout.Close>high&&retest.Low<=high&&retest.Close>high&&retest.Close>retest.Open)return 1;
+        if(breakout.Close<low&&retest.High>=low&&retest.Close<low&&retest.Close<retest.Open)return -1;
+        return 0;
+    }
+    // Repair hypothesis only after a completed excursion and rejection of
+    // the previous range. The center is computed without the rejection bar.
+    internal static (int Side,decimal Center) EquilibriumRejection(NativeClosedMarketBar[] bars,long at)
+    {
+        if(bars.Length<5||bars.Any(b=>b.CloseAt>=at||b.High<b.Low)||
+            bars.Zip(bars.Skip(1),(a,b)=>a.CloseAt==b.OpenAt).Any(x=>!x))return (0,0m);
+        var prior=bars[..^1];var last=bars[^1];
+        decimal low=prior.Min(x=>x.Low),high=prior.Max(x=>x.High);
+        decimal center=NativeEconomicMechanisms.MedianRepairCenter(prior.Select(b=>(b.High+b.Low+b.Close)/3m));
+        bool up=last.Low<low&&last.Close>low&&last.Close<center&&last.Close>last.Open;
+        bool down=last.High>high&&last.Close<high&&last.Close>center&&last.Close<last.Open;
+        return (up==down?0:up?1:-1,center);
+    }
+    // Divergence alone is not a forecast of repair. Observe narrowing on
+    // the last completed aligned interval, without crossing equilibrium.
+    internal static int RelativeRepair(decimal previous,decimal current,decimal minimumDislocation)
+        =>minimumDislocation>0m&&Math.Abs(previous)>minimumDislocation&&
+          Math.Sign(previous)==Math.Sign(current)&&Math.Abs(current)<Math.Abs(previous)?-Math.Sign(previous):0;
+
     internal static int Expansion(NativeClosedMarketBar[] fast,NativeClosedMarketBar[] medium,NativeClosedMarketBar[] slow,bool activity)
     {
         if(fast.Length<5||medium.Length<7||slow.Length<3)return 0;
