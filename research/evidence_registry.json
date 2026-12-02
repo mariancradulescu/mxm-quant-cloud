@@ -3555,5 +3555,31 @@
     "reuseOriginalRun": 46407528642,
     "ordersSubmitted": 0,
     "cloudActivated": false
+  },
+  "hk50ArchivedRawMaterialization1": {
+    "status": "CONDITIONALLY_RECONCILED_FROZEN_LEDGER_NOT_TERMINAL_NET",
+    "run": 46822981845,
+    "artifact": 15576851414,
+    "archiveSha256": "86234b8de029426112bdea16a2788cd026cd96fbccd613c9bab6cfd66755e61a",
+    "originalGapRun": 46818118655,
+    "originalRawRun": 46407528642,
+    "originalPartitions": [
+      9,
+      10
+    ],
+    "chargeAt": 1795644000000,
+    "reconciledWindows": 1,
+    "requestsReused": 416,
+    "distinctTicks": 1273,
+    "newBrokerRequests": 0,
+    "conditionalFundingEur": "-0.16",
+    "incrementalEur": "-0.08",
+    "conditionalCashEur": "250.17871396175294608346132606",
+    "terminalNetCertified": false,
+    "originalPoliciesReplayed": 0,
+    "independent": false,
+    "qualification": false,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
   }
 }

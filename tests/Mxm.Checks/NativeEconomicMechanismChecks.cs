@@ -4,6 +4,10 @@ internal static class NativeEconomicMechanismChecks
 {
     internal static void Run(Action<bool,string> check)
     {
+        check(NativeEconomicMechanisms.MedianRepairCenter(new[]{1m,2m,3m,100m,101m})==3m,
+            "Robust repair center is insensitive to an extreme tail");
+        check(NativeEconomicMechanisms.MedianRepairCenter(new[]{1m,2m,3m,100m})==2.5m,
+            "Robust repair center has deterministic even-sample definition");
         NativeComplementarySourceChecks.Run(check);
         NativeConditionalTrajectoryChecks.Run(check);
         NativeResourceFrontierChecks.Run(check);

@@ -80,6 +80,12 @@ public static class NativeEconomicMechanisms
             w.Bars.Length>=3&&w.Bars.All(b=>b.CloseAt<at)):null;
     static decimal TrueRange(NativeClosedMarketBar b,decimal prior)
         =>Math.Max(b.High-b.Low,Math.Max(Math.Abs(b.High-prior),Math.Abs(b.Low-prior)));
+    internal static decimal MedianRepairCenter(IEnumerable<decimal> values)
+    {
+        var rows=values.OrderBy(x=>x).ToArray();
+        if(rows.Length==0)throw new ArgumentException("REPAIR_CENTER_EMPTY");
+        int i=rows.Length/2;return rows.Length%2==1?rows[i]:(rows[i-1]+rows[i])/2m;
+    }
     static decimal Atr(NativeClosedMarketBar[] b)
         =>b.Skip(1).Select((x,i)=>TrueRange(x,b[i].Close)).Average();
     static decimal Tick(decimal v,decimal tick,bool up)=>(up?Math.Ceiling(v/tick):Math.Floor(v/tick))*tick;
@@ -475,13 +481,18 @@ public static class NativeEconomicMechanisms
             case Equilibrium:
                 if(h is null||z is null)break;
                 var anchor=geometryTimeframe is null?h:geometry;
-                decimal center=anchor.Bars.Average(x=>(x.High+x.Low+x.Close)/3m);
+                var typical=anchor.Bars.Select(x=>(x.High+x.Low+x.Close)/3m).ToArray();
+                bool robustEquilibrium=signalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION";
+                decimal center=robustEquilibrium?MedianRepairCenter(typical):typical.Average();
+                decimal dispersion=signalSource=="ROBUST_EQUILIBRIUM_DISPERSION"
+                    ?MedianRepairCenter(typical.Select(v=>Math.Abs(v-center))):0m;
                 // Natural equilibrium destination on the registered anchor horizon.
                 // In the new mode the observed M15 turn and executable target
                 // economics replace the common M5 amplitude threshold.
                 side=Math.Sign(center-b[^1].Close);
                 int turn=geometryTimeframe is null?shortDirection:Math.Sign(z.Bars[^1].Close-z.Bars[^2].Close);
-                if(side!=turn||geometryTimeframe is null&&Math.Abs(center-b[^1].Close)<atr)side=0;
+                if(side!=turn||geometryTimeframe is null&&Math.Abs(center-b[^1].Close)<atr||
+                    signalSource=="ROBUST_EQUILIBRIUM_DISPERSION"&&Math.Abs(center-b[^1].Close)<=dispersion)side=0;
                 else destination=center;
                 break;
             case Activity:
@@ -508,10 +519,14 @@ public static class NativeEconomicMechanisms
                 var peers=frame.Markets.Where(p=>p.Symbol!=m.Symbol&&p.OfficialAssetClass==m.OfficialAssetClass)
                     .Select(p=>Window(p,relative.Timeframe,at)).OfType<NativeBarWindow>()
                     .Where(p=>p.ExpectedCloseAt==relative.ExpectedCloseAt).ToArray();
-                if(peers.Length<2)break;
+                bool robustIntermarket=signalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION";
+                if(peers.Length<(robustIntermarket?3:2))break;
                 decimal Move(NativeBarWindow p)=>(p.Bars[^1].Close-p.Bars[0].Open)/p.Bars[0].Open;
-                decimal peerMove=peers.Average(Move),difference=Move(relative)-peerMove;
-                if(Math.Abs(difference)>Atr(relative.Bars)/relative.Bars[^1].Close)
+                var moves=peers.Select(Move).ToArray();
+                decimal peerMove=robustIntermarket?MedianRepairCenter(moves):moves.Average(),difference=Move(relative)-peerMove;
+                decimal peerDispersion=signalSource=="ROBUST_INTERMARKET_DISPERSION"
+                    ?MedianRepairCenter(moves.Select(v=>Math.Abs(v-peerMove))):0m;
+                if(Math.Abs(difference)>Math.Max(Atr(relative.Bars)/relative.Bars[^1].Close,peerDispersion))
                 {
                     side=-Math.Sign(difference);
                     if(geometryTimeframe is not null)
