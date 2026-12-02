@@ -1,73 +1,47 @@
 name: OWNER official cTrader net8 compatibility probe
 on:
   pull_request:
-    paths: ['.github/workflows/owner-ctrader-net8-probe.yml']
+    paths:
+      - '.github/workflows/owner-ctrader-net8-probe.yml'
+      - 'research/ctrader_net8_probe.py'
 permissions:
   contents: read
 jobs:
-  net8-build-metadata:
+  current-official-docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
-        with:
-          dotnet-version: '8.0.x'
-      - name: Build a temporary net8 copy with MSBuild and verify in the official CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p net8-probe-public
-          out="$GITHUB_WORKSPACE/net8-probe-public"
-          work="$RUNNER_TEMP/net8-source"
-          copy="$RUNNER_TEMP/net8-output"
-          mkdir -p "$work" "$copy"
-          git rev-parse HEAD > "$out/source-commit.txt"
-          git archive HEAD | tar -xf - -C "$work"
-          for project in src/Mxm.Core/Mxm.Core.csproj src/Mxm.Cloud/Mxm.Cloud.csproj; do
-            grep -F '<TargetFramework>net6.0</TargetFramework>' "$work/$project"
-            sed -i 's|<TargetFramework>net6.0</TargetFramework>|<TargetFramework>net8.0</TargetFramework>|' "$work/$project"
-            grep -F '<TargetFramework>net8.0</TargetFramework>' "$work/$project"
-            cp "$work/$project" "$out/$(basename "$project")"
-          done
-          image=ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
-          printf '%s\n' "$image" > "$out/image.txt"
-          docker pull "$image"
-          docker run --rm "$image" --version | tee "$out/version.txt"
-          docker run --rm "$image" --help > "$out/cli-help.txt" 2>&1
-          set +e
-          timeout 45s docker run --rm "$image" optimize --help > "$out/optimize-help.txt" 2>&1
-          help_rc=$?
-          set -e
-          printf 'OPTIMIZE_HELP_EXIT=%s\n' "$help_rc" > "$out/help-status.txt"
-          # The CLI source compiler did not resolve the existing Core project reference.
-          # Use SDK MSBuild with the intact project graph, then test the resulting
-          # actual algo in the official image (no authentication).
-          dotnet build "$work/src/Mxm.Cloud/Mxm.Cloud.csproj" -c Release 2>&1 | tee "$out/build.txt"
-          printf '%s\n' 'BUILD_METHOD=SDK_MSBUILD_CTRADER_AUTOMATE' > "$out/build-method.txt"
-          find "$work/src/Mxm.Cloud" -type f -name '*.algo' -print > "$out/algo-paths.txt"
-          python - "$out" <<'PY'
-          import hashlib, pathlib, shutil, sys
-          out=pathlib.Path(sys.argv[1]);paths=[pathlib.Path(x) for x in (out/'algo-paths.txt').read_text().splitlines()]
-          by={}
-          for p in paths:
-              with p.open('rb') as f: digest=hashlib.file_digest(f,'sha256').hexdigest()
-              by.setdefault(digest,p)
-          if len(by)!=1: raise SystemExit(f'Expected one unique algo, found {len(by)}')
-          digest,p=next(iter(by.items()))
-          shutil.copyfile(p,out/'Mxm.Cloud.net8.probe.algo')
-          (out/'algo-sha256.txt').write_text(digest+'\n')
-          PY
-          docker run --rm -v "$out:/algo:ro" "$image" metadata /algo/Mxm.Cloud.net8.probe.algo | tee "$out/metadata.txt"
-          test -s "$out/metadata.txt"
-          printf '%s\n' 'NET8_BUILD_AND_METADATA_EXECUTED=true' 'AUTHENTICATED_BACKTEST=false' 'OPTIMIZATION_EXECUTED=false' 'ORDERS=0' 'CLOUD_ACTIVATED=false' > "$out/result.txt"
-          git diff --exit-code -- src/Mxm.Core src/Mxm.Cloud
+      - run: python3 research/ctrader_net8_probe.py docker
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: owner-ctrader-net8-probe
+          name: ctrader-current-docker-probe
           path: net8-probe-public/
-          if-no-files-found: warn
+          if-no-files-found: error
+          retention-days: 90
+  current-official-local:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install official local package and run unauthenticated compiler probe
+        run: python research/ctrader_net8_probe.py local
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ctrader-current-local-${{ matrix.os }}
+          path: net8-probe-public/
+          if-no-files-found: error
           retention-days: 90
