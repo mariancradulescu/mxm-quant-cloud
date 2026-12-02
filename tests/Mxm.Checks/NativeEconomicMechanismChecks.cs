@@ -83,6 +83,13 @@ internal static class NativeEconomicMechanismChecks
                 composite.ComponentFor(NativeEconomicMechanisms.Activity) is null,
                 "Shared book dispatches the registered component and no unregistered family");
             check(composite.GeometryIdentity!=componentRoot.GeometryIdentity,"Common composition retains a distinct immutable identity");
+            var relational=composite with {UseRelationalCommonAdmission=true};
+            relational.Verify();
+            check(relational.GeometryIdentity!=composite.GeometryIdentity&&relational.ComponentFor(NativeEconomicMechanisms.Range)==componentRange,
+                "Relational admission is opt-in and preserves the exact component recipe");
+            bool relationalRejected=false;
+            try{(componentRoot with {UseRelationalCommonAdmission=true}).Verify();}catch(ArgumentException){relationalRejected=true;}
+            check(relationalRejected,"Relational admission requires an actual shared book");
             var normalizedManagement=componentRoot with {UseNormalizedManagement=true,EconomicManagementTimeframe="M15"};
             normalizedManagement.Verify();
             check(normalizedManagement.GeometryIdentity!=componentRoot.GeometryIdentity,"Management timeframe has distinct research identity and leaves entry profile unchanged");
