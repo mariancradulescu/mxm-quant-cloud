@@ -142,7 +142,6 @@ internal static partial class IntegratedEconomicReplay
                     Marks=receipts.Select(r=>new{r.Symbol,r.Status,r.RequiredAsset,r.OfficialRouteSymbols,r.BidAt,r.AskAt,r.EvidenceSha256,
                         Components=r.Quote is null?source.ValuationComponents(r.Symbol,p.At):null})});
             }
-            if(both&&before is null&&equity is not null)markBases.Add(new{p.At,Marks=receipts.Select(r=>new{r.Symbol,r.Status,r.BidAt,r.AskAt,r.EvidenceSha256})});
             else
             {
                 peak=Math.Max(peak,equity.Value);dd=Math.Max(dd,1m-equity.Value/peak);
@@ -154,7 +153,10 @@ internal static partial class IntegratedEconomicReplay
                 }
             }
             if(before is null&&equity is not null)
-            {recovered++;changes.Add(new{p.At,EquityEur=equity,current.UsedMarginEur,p.Held,p.Pending});}
+            {
+                recovered++;changes.Add(new{p.At,EquityEur=equity,current.UsedMarginEur,p.Held,p.Pending});
+                if(both)markBases.Add(new{p.At,Marks=receipts.Select(r=>new{r.Symbol,r.Status,r.BidAt,r.AskAt,r.EvidenceSha256})});
+            }
         }
         while(eventIndex<core.Events.Length)ledger.Apply(core.Events[eventIndex++]);
         var expected=book.GetProperty("Result");var final=ledger.Summary();
