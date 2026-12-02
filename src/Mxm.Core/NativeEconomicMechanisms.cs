@@ -227,7 +227,7 @@ public static class NativeEconomicMechanisms
         w??=Window(m,tf,at);
         if(w is null||w.Bars.Length<12||w.Bars.Any(b=>b.CloseAt>=at))return null;
         var bars=w.Bars;
-        if(!bars.Select(b=>b.CloseAt).SequenceEqual(bars.Select(b=>b.CloseAt).Order().Distinct()))return null;
+        if(!bars.Select(b=>b.CloseAt).SequenceEqual(bars.Select(b=>b.CloseAt).OrderBy(x=>x).Distinct()))return null;
         decimal now=(m.Quote.Bid+m.Quote.Ask)/2m;
         if(now<=0m||stop<=0m||target<=0m||side*(now-stop)<=0m||side*(target-now)<=0m||
             m.Quote.EurCredit<=0m||m.Quote.EurDebit<m.Quote.EurCredit)return null;
