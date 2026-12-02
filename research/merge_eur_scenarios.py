@@ -21,7 +21,15 @@ def exact_json(value):
         return str(value)
     if isinstance(value, dict):
         return "{" + ",".join(json.dumps(k) + ":" + exact_json(v) for k, v in value.items()) + "}"
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, tuple):
+        # Preserve every byte of the former json.dumps fallback when it
+        # could serialize the tuple. Only previously invalid Decimal-bearing
+        # tuples need exact recursive handling.
+        try:
+            return json.dumps(value, allow_nan=False)
+        except TypeError:
+            return "[" + ",".join(exact_json(v) for v in value) + "]"
+    if isinstance(value, list):
         return "[" + ",".join(exact_json(v) for v in value) + "]"
     return json.dumps(value, allow_nan=False)
 
