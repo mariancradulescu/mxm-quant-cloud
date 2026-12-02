@@ -10,6 +10,49 @@ internal static partial class IntegratedEconomicReplay
         public bool AllowBothCoveredHeldMarks {get;init;}
         // Frozen valuation only. Market-time age, not execution freshness.
         public bool AllowConditionalMarketTimeHeldMarks {get;init;}
+        // Original event restatement only: an explicit latest-observed FX
+        // convention within the EXISTING two-hour wall-age bound. This never
+        // supplies a tradable quote or an official open/closed classification.
+        public bool AllowFrozenWallTimeFx {get;init;}
+        SourceQuote? FrozenWallTimeFxPair(string name,long at,out bool conflict)
+        {
+            conflict=false;
+            if(!AllowFrozenWallTimeFx||!AllowBothCoveredHeldMarks||!AllowConditionalMarketTimeHeldMarks)return null;
+            NativeHistoricalFundingPrefix? Side(bool bid,out bool bad)
+            {
+                bool tc=false,rc=false;bad=false;
+                var tick=ValuationTape?.InspectPrefix(name,bid,at,7_200_000L,out tc);
+                var registered=HeldRegistry?.InspectAt(name,bid,at,out rc);
+                if(registered?.PriceAtCharge(at,7_200_000L) is null)registered=null;
+                if(tc||rc||tick is not null&&registered is not null&&(tick.At!=registered.At||tick.Price!=registered.Price))
+                {bad=true;return null;}
+                var prefix=tick??registered;
+                if(prefix is null||prefix.SearchThrough!=at||prefix.PriceAtCharge(at,7_200_000L) is null)return null;
+                var grid=At(name,at);
+                if(grid is not null)
+                {
+                    long stamp=bid?grid.BidAt:grid.AskAt;decimal price=bid?grid.Bid:grid.Ask;
+                    if(stamp<=at&&(stamp>prefix.At||stamp==prefix.At&&price!=prefix.Price)){bad=true;return null;}
+                }
+                return prefix;
+            }
+            var b=Side(true,out bool bc);var a=Side(false,out bool ac);conflict=bc||ac;
+            if(conflict||b is null||a is null)return null;
+            if(a.Price<b.Price){conflict=true;return null;}
+            return new(at,b.At,a.At,b.Price,a.Price,null!);
+        }
+        NativeOriginalFxRate? FrozenWallTimeHeldFx(string asset,long at)
+        {
+            if(!AllowFrozenWallTimeFx)return null;
+            (decimal,decimal)? Pair(EerHop hop)
+            {
+                var fresh=ComposedHeldPair(hop.Symbol,at,out bool conflict);
+                if(conflict)return null;
+                var q=fresh??FrozenWallTimeFxPair(hop.Symbol,at,out conflict);
+                return !conflict&&q is not null?(q.Bid,q.Ask):null;
+            }
+            return VerifiedAlternativeRoute(asset,at,Input.Routes.Values.SelectMany(x=>x).ToArray(),Pair);
+        }
         SourceQuote? ConditionalMarketTimePair(string name,long at,out bool conflict)
         {
             conflict=false;

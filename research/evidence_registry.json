@@ -3638,5 +3638,49 @@
     "qualification": false,
     "ordersSubmitted": 0,
     "cloudActivated": false
+  },
+  "earlierRegimeComplementarity1": {
+    "status": "REGISTERED_EXPOSED_DEVELOPMENT",
+    "protocol": "research/owner_regime_complementarity.py",
+    "codeCommit": "927daa63239c01260df20dbf4bba4560d26a0962",
+    "sourceSha256": "a3bc3a335d35484a2ee77d0d11e703a181cf2576c5e3c30f46426a0aec9e3119",
+    "start": 1785110400000,
+    "selectionFrom": 1785715200000,
+    "evaluationFrom": 1789344000000,
+    "end": 1792972800000,
+    "axes": [
+      "regime_transition_information",
+      "marginal_signed_common_exposure_allocation",
+      "mechanism_specific_reverse_and_v33_geometry"
+    ],
+    "newConfigurationsPerCost": 7,
+    "costScenarios": 3,
+    "newFundedEvaluations": 21,
+    "controlRun": 46886330211,
+    "controlBook": "BOTH",
+    "selection": "PRE_LATER_CHRONOLOGICAL_ONLY_PENALTY_3_2",
+    "allEarlierTrialsRetained": true,
+    "independent": false,
+    "qualification": false,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
+  },
+  "commonStageFrozenFx1": {
+    "status": "REGISTERED_FROZEN_VALUATION_ONLY_CONDITIONAL_CONVENTION",
+    "priorRun": 46886662173,
+    "priorArtifact": 15610621284,
+    "recovered": 1520,
+    "remaining": 39,
+    "maximumWallAgeMs": 7200000,
+    "completePrefixThroughValuationRequired": true,
+    "sourceOrCalendarImputed": false,
+    "originalPoliciesReplayed": 0,
+    "priorKnownValuesMustRemainExact": true,
+    "executableLiquidityCertified": false,
+    "continuousDrawdownCertified": false,
+    "independent": false,
+    "qualification": false,
+    "ordersSubmitted": 0,
+    "cloudActivated": false
   }
 }

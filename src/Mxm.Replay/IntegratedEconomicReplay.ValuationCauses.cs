@@ -85,13 +85,14 @@ internal static partial class IntegratedEconomicReplay
                 Sides=new[]{Side(name,true),Side(name,false)}}).ToArray()};
         }
     }
-    public static int RunValuationCauseRecovery(string sourcePath,string tapePath,string registryPath,string demandsPath,string output)
+    public static int RunValuationCauseRecovery(string sourcePath,string tapePath,string registryPath,string demandsPath,string output,bool frozenWallTimeFx=false)
     {
         if(Environment.GetEnvironmentVariable("MXM_ECONOMIC_ALTERNATE_HELD_FX")=="1")throw new InvalidDataException("VALUATION_BASELINE_MUST_BE_ORIGINAL");
         EerInput input;using(var file=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(file,Json)!;
         var registry=LoadValuationRegistry(registryPath);using var tape=new EerProtectionTape(tapePath);
         var baseline=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,HeldRegistry=registry};
-        var recovery=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,HeldRegistry=registry,RecoverAlternateOfficialFx=true};
+        var recovery=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,HeldRegistry=registry,RecoverAlternateOfficialFx=true,
+            AllowBothCoveredHeldMarks=frozenWallTimeFx,AllowConditionalMarketTimeHeldMarks=frozenWallTimeFx,AllowFrozenWallTimeFx=frozenWallTimeFx};
         var demands=JsonSerializer.Deserialize<HeldDemand[]>(File.ReadAllBytes(demandsPath),Json)!;
         var statuses=new Dictionary<string,int>();var rows=new List<object>();int before=0,after=0;
         foreach(var demand in demands)

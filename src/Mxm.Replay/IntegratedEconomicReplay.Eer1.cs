@@ -213,7 +213,7 @@ internal static partial class IntegratedEconomicReplay
             return new(at,b.Value.At,a.Value.At,b.Value.Price,a.Value.Price,null!);
         }
         NativeOriginalFxRate? HeldConversion(string asset,long at)
-            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false)??BothCoveredHeldFx(asset,at)??ConditionalMarketTimeHeldFx(asset,at);
+            =>PrimaryHeldConversion(asset,at)??CoveredSideHeldFx(asset,at)??AlternativeOfficialFx(asset,at,false)??BothCoveredHeldFx(asset,at)??ConditionalMarketTimeHeldFx(asset,at)??FrozenWallTimeHeldFx(asset,at);
         NativeOriginalFxRate? PrimaryHeldConversion(string asset,long at)
         {
             var original=ConversionAt(asset,at,false,ValuationTape);
