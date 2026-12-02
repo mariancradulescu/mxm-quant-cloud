@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 using Mxm.Core;
+if(args is ["--mature-reward-feedback",var rewardInput,var rewardOutput]){Environment.Exit(MatureRewardFeedbackStudy.Run(rewardInput,rewardOutput));return;}
 if(args is ["--strict-forward-path",var pathSource,var pathOutput]){Environment.Exit(ForwardRegimeEstate.RunStrictPath(pathSource,pathOutput));return;}
 if(args is ["--forward-regime-estate",var forwardSource,var forwardOutput]){Environment.Exit(ForwardRegimeEstate.Run(forwardSource,forwardOutput));return;}
 if(args is ["--etf-native-context-self-test"]){Environment.Exit(EtfNativeContext.SelfTest());return;}
