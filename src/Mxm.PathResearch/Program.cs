@@ -10,6 +10,8 @@ if(args is ["--breadth-ridge-monetary-signals",var rmSource,var rmResult,var rmO
 if(args is ["--breadth57-ridge",var ridgeSource,var ridgeOutput]){Environment.Exit(BreadthRidgeAnnual.Run(ridgeSource,ridgeOutput));return;}
 if(args is ["--bcf1-curve-self-test"]){Environment.Exit(BondCurveRecovery.SelfTest());return;}
 if(args is ["--bcf1-curve-price",var bondSource,var bondOutput]){Environment.Exit(BondCurveRecovery.Run(bondSource,bondOutput));return;}
+if(args is ["--estate-context-blend-self-test"]){Environment.Exit(RecoveredTransitionEstate.PersistenceBlendSelfTest());return;}
+if(args is ["--estate-context-blend",var blendSource,var blendOutput]){Environment.Exit(RecoveredTransitionEstate.RunPersistence(blendSource,blendOutput,true));return;}
 if(args is ["--estate-persistence",var persistenceSource,var persistenceOutput]){Environment.Exit(RecoveredTransitionEstate.RunPersistence(persistenceSource,persistenceOutput));return;}
 if(args is ["--estate-recovery",var estateSource,var estateOutput]){Environment.Exit(RecoveredTransitionEstate.Run(estateSource,estateOutput));return;}
 if(args.Length!=2)throw new ArgumentException("ANNUAL_PATH_ARGUMENTS");
