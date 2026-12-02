@@ -70,7 +70,7 @@ def run(work,out):
             for (n,t),v in sorted(rows.items())],
         PriorDemandSha256=s['DemandSha256'],CrossDomainMonetaryReuseCertified=False,
         RawSymbolClockOverlapOnly=True,Orders=0,CloudActivated=False))
-    result=dict(Study=STUDY,Parent=PARENT,Proof=proof,Books=books,SoftRawUnknownPoints=25396,
+    result=dict(Study=STUDY,Parent=list(PARENT),Proof=proof,Books=books,SoftRawUnknownPoints=25396,
         PriorRawUnknownPoints=104990,CombinedRawUnknownPoints=130386,
         SoftDistinctUnknownClocks=len(clocks),CombinedDistinctUnknownClocks=len(clocks|old_clocks),
         SoftHeldMarkReferences=sum(b['HeldMarkReferences'] for b in books),
