@@ -1,0 +1,36 @@
+name: OWNER mature reward feedback
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativeMatureRewardFeedback.cs'
+      - 'src/Mxm.PathResearch/**'
+      - 'tests/Mxm.Checks/NativeRegimeTransitionChecks.cs'
+      - 'research/owner_mature_reward_feedback.py'
+      - '.github/workflows/owner-mature-reward-feedback.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  mature-reward-feedback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet run --project tests/Mxm.Checks/Mxm.Checks.csproj -c Release
+      - run: dotnet build src/Mxm.PathResearch/Mxm.PathResearch.csproj -c Release
+      - name: Evaluate archived monetary outcomes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m research.owner_mature_reward_feedback --work mature-reward-feedback-work --out mature-reward-feedback-public
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mature-reward-feedback-public
+          path: mature-reward-feedback-public/
+          if-no-files-found: error
+          retention-days: 90
