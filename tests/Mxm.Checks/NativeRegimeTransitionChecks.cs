@@ -59,6 +59,23 @@ internal static class NativeRegimeTransitionChecks
         try{NativeForwardRegimeForecast.Predict(new[]{labels[0] with {AvailableAt=dayMs}},query,matches);}
         catch(ArgumentException){immatureRejected=true;}
         check(duplicateRejected&&immatureRejected,"forward labels reject duplicated origins and pre-target availability");
+        var priorPath=NativeForwardPathTarget.Describe(new[]{new NativeClosedMarketBar(0,1000,100m,103m,99m,102m,10)},1000)!;
+        var futureBar=new NativeClosedMarketBar(2000,3000,100m,110m,97m,105m,10);
+        var futurePath=NativeForwardPathTarget.Subsequent(new[]{futureBar},priorPath,1001,1000);
+        check(futurePath is not null&&futurePath.Value.Path.CloseMoveBps==500m&&
+            futurePath.Value.Path.UpBps==1000m&&futurePath.Value.Path.DownBps==300m&&futurePath.Value.Expansion==1,
+            "strict path target measures realized return and excursions from future entry proxy");
+        check(NativeForwardPathTarget.Subsequent(new[]{futureBar with {OpenAt=1000,CloseAt=2000}},priorPath,1001,1000) is null&&
+            NativeForwardPathTarget.Subsequent(new[]{futureBar},priorPath,1000,1000) is null,
+            "strict path rejects partial overlap with the decision or unclosed reference");
+        check(NativeForwardPathTarget.Describe(new[]{futureBar,futureBar with {OpenAt=4000,CloseAt=5000}},1000) is null,
+            "strict path refuses gaps instead of imputing a continuous trajectory");
+        var observedPath=futurePath??throw new InvalidOperationException("STRICT_PATH_SYNTHETIC_TARGET");
+        var category=NativeForwardPathTarget.Category(observedPath.Path,observedPath.Expansion);
+        var point=NativeForwardPathTarget.Point(category,1001);
+        check(NativeForwardRegimeForecast.Brier(point,category)==0m&&
+            NativeForwardRegimeForecast.Brier(point,category with {Fast=-1})==2m,
+            "persistence point mass provides a proper matched probability comparator");
         var items=new[]{(Symbol:"A",Net:3m),(Symbol:"B",Net:2m),(Symbol:"C",Net:1.9m)};
         decimal Utility(IReadOnlyList<(string Symbol,decimal Net)> x)=>
             x.Sum(a=>a.Net/(1m+x.Count(b=>b.Symbol!=a.Symbol&&new[]{a.Symbol,b.Symbol}.All(s=>s is "A" or "B"))));

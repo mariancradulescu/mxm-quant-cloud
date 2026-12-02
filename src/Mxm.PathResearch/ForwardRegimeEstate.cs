@@ -6,7 +6,7 @@ using F=Mxm.Core.NativeForwardRegimeForecast;
 
 // Price-information development, not funded execution. This reader verifies
 // each immutable H1/M15 series before constructing any market-state label.
-internal static class ForwardRegimeEstate
+internal static partial class ForwardRegimeEstate
 {
     const long M15=900_000L,H1=3_600_000L,Day=86_400_000L;
     const int HorizonBars=4,HistoryObservations=72;

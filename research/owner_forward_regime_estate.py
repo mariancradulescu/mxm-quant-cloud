@@ -27,10 +27,9 @@ def check():
     return p
 
 
-def evaluate(work):
+def restore_view(work):
     p=check()
     work.mkdir(mode=0o700,parents=True)
-    OUT.mkdir()
     base,_=previous.parent.restore(p,work,'Base')
     original=read(base/'reconciled-estate/manifest.json')
     need(sha(base/'reconciled-estate/manifest.json')==p['Base']['ManifestSha256'] and
@@ -65,6 +64,12 @@ def evaluate(work):
     write(view/'manifest.json',full)
     digest=sha(view/'manifest.json')
     paired={x['Symbol'] for x in full if x['Timeframe']=='H1'}&{x['Symbol'] for x in full if x['Timeframe']=='M15'}
+    return p,proof,derivation,view,digest,paired
+
+
+def evaluate(work):
+    p,proof,derivation,view,digest,paired=restore_view(work)
+    OUT.mkdir()
     write(OUT/'source-receipt.json',dict(Study=STUDY,EngineRevision=os.environ['GITHUB_SHA'],
         ManifestSha256=digest,OriginalManifestSha256=proof['OverlayManifestSha256'],
         Base=p['Base'],Overlay=previous.OVERLAY,PublicArchive=previous.PUBLIC,
