@@ -1,0 +1,440 @@
+{
+  "Study": "OWNER_STAGE_SEPARATED_MONETARY_LEARNING_1",
+  "Scenario": 1,
+  "InputSha256": "bed56bca3a2cc38dd55a2e9dc1585b8e22d6308ae6bff3ea58ad502ca2f2b7f5",
+  "UniqueFundedEpisodes": 51,
+  "ObserverLabels": 10107,
+  "ResizedEpisodes": 13,
+  "StageReports": [
+    {
+      "Stage": "Admission",
+      "Period": "ALL",
+      "Volume": "ALL",
+      "Metrics": {
+        "Count": 38,
+        "Supported": 17,
+        "ActualNetSum": -18.674090902282325668028137695,
+        "RawNetSum": 21.342966115947199082502692576,
+        "LocalStageNetSum": 20.079917910252368300401783277,
+        "OriginalPolicyAdjustedSum": 22.351944553386509519070607489,
+        "RawMae": 1.584140721568169839903684323,
+        "LocalStageMae": 1.5755229825333600741716383094,
+        "OriginalPolicyMae": 1.6031423144003735684116741724,
+        "RawMse": 3.5594218195676088037156465197,
+        "LocalStageMse": 3.6089202157314582454275500074,
+        "OriginalPolicyMse": 3.7177292942657508214654646082,
+        "RawBrier": 0.2659693432207404743749232608,
+        "LocalStageBrier": 0.2831228248150102291455211547,
+        "GrossForecastErrorSum": 39.563210662362113412931743237,
+        "ImpliedDragErrorSum": -0.4538463558674113375990870324,
+        "KnownCostAndFundingCeilingSum": 4.3156370531746271016001509130,
+        "ActualDragSum": 5.7788172831662537272458677799
+      }
+    },
+    {
+      "Stage": "Admission",
+      "Period": "ALL",
+      "Volume": "SAME",
+      "Metrics": {
+        "Count": 38,
+        "Supported": 17,
+        "ActualNetSum": -18.674090902282325668028137695,
+        "RawNetSum": 21.342966115947199082502692576,
+        "LocalStageNetSum": 20.079917910252368300401783277,
+        "OriginalPolicyAdjustedSum": 22.351944553386509519070607489,
+        "RawMae": 1.584140721568169839903684323,
+        "LocalStageMae": 1.5755229825333600741716383094,
+        "OriginalPolicyMae": 1.6031423144003735684116741724,
+        "RawMse": 3.5594218195676088037156465197,
+        "LocalStageMse": 3.6089202157314582454275500074,
+        "OriginalPolicyMse": 3.7177292942657508214654646082,
+        "RawBrier": 0.2659693432207404743749232608,
+        "LocalStageBrier": 0.2831228248150102291455211547,
+        "GrossForecastErrorSum": 39.563210662362113412931743237,
+        "ImpliedDragErrorSum": -0.4538463558674113375990870324,
+        "KnownCostAndFundingCeilingSum": 4.3156370531746271016001509130,
+        "ActualDragSum": 5.7788172831662537272458677799
+      }
+    },
+    {
+      "Stage": "Admission",
+      "Period": "LATER",
+      "Volume": "ALL",
+      "Metrics": {
+        "Count": 15,
+        "Supported": 6,
+        "ActualNetSum": -5.6344462020371012004624432851,
+        "RawNetSum": 8.216919315719843632450634222,
+        "LocalStageNetSum": 8.426300945524812812026301988,
+        "OriginalPolicyAdjustedSum": 8.317761539258391212472395230,
+        "RawMae": 1.3621362777294031915156194538,
+        "LocalStageMae": 1.3790731909496406446476618689,
+        "OriginalPolicyMae": 1.3718372305318792046774014182,
+        "RawMse": 2.7742374348289103047551915515,
+        "LocalStageMse": 2.8623694016157598881930865069,
+        "OriginalPolicyMse": 2.768651629102003741783982032,
+        "RawBrier": 0.2819454913069335612765349901,
+        "LocalStageBrier": 0.2851972841071668194860389463,
+        "GrossForecastErrorSum": 14.174875609309819435657443228,
+        "ImpliedDragErrorSum": 0.3235100915528746027443657206,
+        "KnownCostAndFundingCeilingSum": 1.5433949846767686704532111035,
+        "ActualDragSum": 1.5754972927873965777356271050
+      }
+    },
+    {
+      "Stage": "Admission",
+      "Period": "SELECTION",
+      "Volume": "ALL",
+      "Metrics": {
+        "Count": 23,
+        "Supported": 11,
+        "ActualNetSum": -13.039644700245224467565694409,
+        "RawNetSum": 13.126046800227355450052058353,
+        "LocalStageNetSum": 11.653616964727555488375481289,
+        "OriginalPolicyAdjustedSum": 14.034183014128118306598212261,
+        "RawMae": 1.7289262284195393932002483682,
+        "LocalStageMae": 1.7036424118270901369046664229,
+        "OriginalPolicyMae": 1.753993456053739457803591186,
+        "RawMse": 4.0714985922232817378202910635,
+        "LocalStageMse": 4.0958011814590876088413305509,
+        "OriginalPolicyMse": 4.3366929889377597864751271578,
+        "RawBrier": 0.2555501162080058524825677851,
+        "LocalStageBrier": 0.2817699165809950615321399862,
+        "GrossForecastErrorSum": 25.388335053052293977274300008,
+        "ImpliedDragErrorSum": -0.7773564474202859403434527530,
+        "KnownCostAndFundingCeilingSum": 2.7722420684978584311469398095,
+        "ActualDragSum": 4.2033199903788571495102406749
+      }
+    },
+    {
+      "Stage": "Fill",
+      "Period": "ALL",
+      "Volume": "ALL",
+      "Metrics": {
+        "Count": 51,
+        "Supported": 29,
+        "ActualNetSum": -21.777630051210162244719211384,
+        "RawNetSum": 23.884194214973298715548289854,
+        "LocalStageNetSum": 20.388694516677268708104273983,
+        "OriginalPolicyAdjustedSum": 25.044878640873929263394749944,
+        "RawMae": 1.3852541101499592327237849335,
+        "LocalStageMae": 1.3212188716298389747474925001,
+        "OriginalPolicyMae": 1.4020444207912363502384046873,
+        "RawMse": 2.8164133572980570491550641861,
+        "LocalStageMse": 2.5969909134106194591315491692,
+        "OriginalPolicyMse": 2.9445537423086125835032615908,
+        "RawBrier": 0.2667456323448013860067759285,
+        "LocalStageBrier": 0.2680526105046218388540289078,
+        "GrossForecastErrorSum": 45.262918115907810979640647717,
+        "ImpliedDragErrorSum": -0.3989061502756499806268535143,
+        "KnownCostAndFundingCeilingSum": 5.4325345818893869202979044272,
+        "ActualDragSum": 6.8667056524143121916437802970
+      }
+    },
+    {
+      "Stage": "Fill",
+      "Period": "ALL",
+      "Volume": "RESIZED",
+      "Metrics": {
+        "Count": 13,
+        "Supported": 5,
+        "ActualNetSum": -3.1035391489278365766910736887,
+        "RawNetSum": 3.3940735633823017457867018289,
+        "LocalStageNetSum": 3.0447550609887025568932544137,
+        "OriginalPolicyAdjustedSum": 3.5423048735861819640045025754,
+        "RawMae": 0.8390767971187370232670204402,
+        "LocalStageMae": 0.8922886565983487480571785483,
+        "OriginalPolicyMae": 0.8504792055959585785145435746,
+        "RawMse": 0.8254184183372683861931568392,
+        "LocalStageMse": 0.9123119276390760186469510865,
+        "OriginalPolicyMse": 0.8663072113095669524699266558,
+        "RawBrier": 0.2733570399158539147069114319,
+        "LocalStageBrier": 0.3093615618087640420750593585,
+        "GrossForecastErrorSum": 6.5800871607637218338569136327,
+        "ImpliedDragErrorSum": 0.0824744484535835113791381151,
+        "KnownCostAndFundingCeilingSum": 1.1476421296986225486322777281,
+        "ActualDragSum": 1.0878883692480584643979125171
+      }
+    },
+    {
+      "Stage": "Fill",
+      "Period": "ALL",
+      "Volume": "SAME",
+      "Metrics": {
+        "Count": 38,
+        "Supported": 24,
+        "ActualNetSum": -18.674090902282325668028137695,
+        "RawNetSum": 20.490120651590996969761588024,
+        "LocalStageNetSum": 17.343939455688566151211019571,
+        "OriginalPolicyAdjustedSum": 21.502573767287747299390247368,
+        "RawMae": 1.572104243555377357011625418,
+        "LocalStageMae": 1.4679581557195593154573367467,
+        "OriginalPolicyMae": 1.5907377838843576931965676994,
+        "RawMse": 3.4975432048372742233262430155,
+        "LocalStageMse": 3.1733284611745685308762800924,
+        "OriginalPolicyMse": 3.6555328187030229309620340687,
+        "RawBrier": 0.2644838350178623630304137826,
+        "LocalStageBrier": 0.2539206008479416114363079642,
+        "GrossForecastErrorSum": 38.682830955144089145783734084,
+        "ImpliedDragErrorSum": -0.4813805987292334920059916294,
+        "KnownCostAndFundingCeilingSum": 4.2848924521907643716656266991,
+        "ActualDragSum": 5.7788172831662537272458677799
+      }
+    },
+    {
+      "Stage": "Fill",
+      "Period": "LATER",
+      "Volume": "ALL",
+      "Metrics": {
+        "Count": 21,
+        "Supported": 11,
+        "ActualNetSum": -7.4368273941585058423259478632,
+        "RawNetSum": 9.410182978853313047298875137,
+        "LocalStageNetSum": 8.005674862719268242696544839,
+        "OriginalPolicyAdjustedSum": 9.447146020089552339786683528,
+        "RawMae": 1.1427506031018185463899066775,
+        "LocalStageMae": 1.1030733968329250104865995785,
+        "OriginalPolicyMae": 1.1457818799656208544376194206,
+        "RawMse": 2.095980053364662371481056562,
+        "LocalStageMse": 1.832949471562141004309193069,
+        "OriginalPolicyMse": 2.0869033433487654010701667427,
+        "RawBrier": 0.2941894797315280001194347843,
+        "LocalStageBrier": 0.2789435488897743214586218790,
+        "GrossForecastErrorSum": 17.234742481443068232837302453,
+        "ImpliedDragErrorSum": 0.3877321084312493432124794537,
+        "KnownCostAndFundingCeilingSum": 1.8679704159691399719924181677,
+        "ActualDragSum": 1.8790485254772852782603687262
+      }
+    },
+    {
+      "Stage": "Fill",
+      "Period": "SELECTION",
+      "Volume": "ALL",
+      "Metrics": {
+        "Count": 30,
+        "Supported": 18,
+        "ActualNetSum": -14.340802657051656402393263519,
+        "RawNetSum": 14.474011236119985668249414717,
+        "LocalStageNetSum": 12.383019653958000465407729146,
+        "OriginalPolicyAdjustedSum": 15.597732620784376923608066414,
+        "RawMae": 1.5550065650836577131574997125,
+        "LocalStageMae": 1.4739207039876787497301175451,
+        "OriginalPolicyMae": 1.5814281993691671972989543739,
+        "RawMse": 3.3207166700514333235268695233,
+        "LocalStageMse": 3.13181992270455437750719844,
+        "OriginalPolicyMse": 3.5449090215805056112064279843,
+        "RawBrier": 0.2475349391740927561279147295,
+        "LocalStageBrier": 0.2604289536350151010308138281,
+        "GrossForecastErrorSum": 28.028175634464742746803345265,
+        "ImpliedDragErrorSum": -0.7866382587068993238393329680,
+        "KnownCostAndFundingCeilingSum": 3.5645641659202469483054862595,
+        "ActualDragSum": 4.9876571269370269133834115708
+      }
+    }
+  ],
+  "Support": [
+    {
+      "Stage": "Admission",
+      "Days": 0,
+      "Count": 21
+    },
+    {
+      "Stage": "Admission",
+      "Days": 1,
+      "Count": 13
+    },
+    {
+      "Stage": "Admission",
+      "Days": 2,
+      "Count": 3
+    },
+    {
+      "Stage": "Admission",
+      "Days": 3,
+      "Count": 1
+    },
+    {
+      "Stage": "Fill",
+      "Days": 0,
+      "Count": 22
+    },
+    {
+      "Stage": "Fill",
+      "Days": 1,
+      "Count": 23
+    },
+    {
+      "Stage": "Fill",
+      "Days": 2,
+      "Count": 5
+    },
+    {
+      "Stage": "Fill",
+      "Days": 3,
+      "Count": 1
+    }
+  ],
+  "ObserverReports": [
+    {
+      "Population": "FUNDED_FILL_TRANSFER_DIAGNOSTIC",
+      "Period": "ALL",
+      "Metrics": {
+        "Count": 51,
+        "Unknown": 0,
+        "ActualMeanR": -0.1646312981175900918300178068,
+        "FamilyMeanR": -0.1642466123565645008781476456,
+        "LocalMeanR": 0.0750402570491311280156623681,
+        "FamilyMaeR": 0.4115576520135418659549657565,
+        "LocalMaeR": 0.4970171772516225883582103973,
+        "FamilyMseR": 0.2738928634612761806698479633,
+        "LocalMseR": 0.3138114628474966665583872252,
+        "FamilyBrier": 0.2175101207988288775618916176,
+        "LocalBrier": 0.2385572532536221320770428183
+      }
+    },
+    {
+      "Population": "FUNDED_FILL_TRANSFER_DIAGNOSTIC",
+      "Period": "LATER",
+      "Metrics": {
+        "Count": 21,
+        "Unknown": 0,
+        "ActualMeanR": -0.1814776963411843322040154262,
+        "FamilyMeanR": -0.1139097646410226790974866092,
+        "LocalMeanR": 0.0671477453282426108886546799,
+        "FamilyMaeR": 0.3929747396081059741022113034,
+        "LocalMaeR": 0.4548463185092752459487841722,
+        "FamilyMseR": 0.2096885563459687271300744485,
+        "LocalMseR": 0.2661633810054242464100818975,
+        "FamilyBrier": 0.2123634763536696276925500177,
+        "LocalBrier": 0.258018866130627450861905427
+      }
+    },
+    {
+      "Population": "FUNDED_FILL_TRANSFER_DIAGNOSTIC",
+      "Period": "SELECTION",
+      "Metrics": {
+        "Count": 30,
+        "Unknown": 0,
+        "ActualMeanR": -0.1528388193610741235682194732,
+        "FamilyMeanR": -0.1994824057574437761246103712,
+        "LocalMeanR": 0.0805650152537530900045677498,
+        "FamilyMaeR": 0.4245656906973469902518938737,
+        "LocalMaeR": 0.5265367783712657280448087549,
+        "FamilyMseR": 0.3188358784419913981476894236,
+        "LocalMseR": 0.3471651201369473606622009545,
+        "FamilyBrier": 0.2211127719104403524704307374,
+        "LocalBrier": 0.2249341242397184089276389922
+      }
+    },
+    {
+      "Population": "OBSERVER_ADMISSION_KEY",
+      "Period": "ALL",
+      "Metrics": {
+        "Count": 32,
+        "Unknown": 0,
+        "ActualMeanR": -0.0963838459179007914671694636,
+        "FamilyMeanR": -0.1723039132975778304094884598,
+        "LocalMeanR": 0.0322106519599661311440914784,
+        "FamilyMaeR": 0.3814024733267534085893269666,
+        "LocalMaeR": 0.4608416055622540459149387332,
+        "FamilyMseR": 0.2406729170160536257747547775,
+        "LocalMseR": 0.2969438324716076075422057934,
+        "FamilyBrier": 0.1927130966527161462418185914,
+        "LocalBrier": 0.2186693452288448898182401775
+      }
+    },
+    {
+      "Population": "OBSERVER_ADMISSION_KEY",
+      "Period": "LATER",
+      "Metrics": {
+        "Count": 17,
+        "Unknown": 0,
+        "ActualMeanR": -0.0042409583778612371578582813,
+        "FamilyMeanR": -0.160314683866468467923016537,
+        "LocalMeanR": 0.0239994441336580404260152104,
+        "FamilyMaeR": 0.4660186063084149975197331302,
+        "LocalMaeR": 0.4923204852502422934100053702,
+        "FamilyMseR": 0.30304895267292066170013895,
+        "LocalMseR": 0.3309169795967734766758523035,
+        "FamilyBrier": 0.229885378827369572027403261,
+        "LocalBrier": 0.2584965598783174639997754491
+      }
+    },
+    {
+      "Population": "OBSERVER_ADMISSION_KEY",
+      "Period": "SELECTION",
+      "Metrics": {
+        "Count": 15,
+        "Unknown": 0,
+        "ActualMeanR": -0.2008124517966122863510554702,
+        "FamilyMeanR": -0.185891706652835107894156639,
+        "LocalMeanR": 0.0415166874964486339579112488,
+        "FamilyMaeR": 0.2855041892808702744681999812,
+        "LocalMaeR": 0.4251655419158673654205298779,
+        "FamilyMseR": 0.1699800766049376517259860485,
+        "LocalMseR": 0.258440932396419622524073082,
+        "FamilyBrier": 0.1505845101881089303514892993,
+        "LocalBrier": 0.173531835292775972412500203
+      }
+    },
+    {
+      "Population": "OBSERVER_NO_ADMISSION_KEY",
+      "Period": "ALL",
+      "Metrics": {
+        "Count": 9452,
+        "Unknown": 0,
+        "ActualMeanR": -0.1686862776565380958324938209,
+        "FamilyMeanR": -0.1762083057427515243019326046,
+        "LocalMeanR": -0.1529028661256226279153375444,
+        "FamilyMaeR": 0.5092500835864271512164792502,
+        "LocalMaeR": 0.5093541527122193139428950101,
+        "FamilyMseR": 0.4152116866611285420606897863,
+        "LocalMseR": 0.409030313348807127341094901,
+        "FamilyBrier": 0.2171649149861765759846173361,
+        "LocalBrier": 0.2209562292775950110988980527
+      }
+    },
+    {
+      "Population": "OBSERVER_NO_ADMISSION_KEY",
+      "Period": "LATER",
+      "Metrics": {
+        "Count": 3822,
+        "Unknown": 0,
+        "ActualMeanR": -0.1871029165119604993755926918,
+        "FamilyMeanR": -0.1910033217599466465590627391,
+        "LocalMeanR": -0.1594151035708332979396281206,
+        "FamilyMaeR": 0.5202948280867926892911462253,
+        "LocalMaeR": 0.5213834522902948143456670925,
+        "FamilyMseR": 0.4132534621497631434429375252,
+        "LocalMseR": 0.4057824670803804439078273432,
+        "FamilyBrier": 0.2118499019673979117739058851,
+        "LocalBrier": 0.21383115769469421679717356
+      }
+    },
+    {
+      "Population": "OBSERVER_NO_ADMISSION_KEY",
+      "Period": "SELECTION",
+      "Metrics": {
+        "Count": 5630,
+        "Unknown": 0,
+        "ActualMeanR": -0.1561838986680080023437329175,
+        "FamilyMeanR": -0.1661645133417355816257778305,
+        "LocalMeanR": -0.1484819475615737503251353093,
+        "FamilyMaeR": 0.5017522126307615941078865008,
+        "LocalMaeR": 0.5011879035137460346286152765,
+        "FamilyMseR": 0.4165410532832313046747304867,
+        "LocalMseR": 0.4112351567658456325066275133,
+        "FamilyBrier": 0.2207730819058518965198463179,
+        "LocalBrier": 0.2257931784054541293619870419
+      }
+    }
+  ],
+  "ObserverTransferRiskUnitsOnly": true,
+  "StageHistoriesPooled": false,
+  "ConditionalObserverLabelsAreActualFills": false,
+  "OriginalPoliciesReplayed": 0,
+  "NewFundedPortfolio": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
