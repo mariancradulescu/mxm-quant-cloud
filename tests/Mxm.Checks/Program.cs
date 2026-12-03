@@ -1,4 +1,14 @@
 using Mxm.Core;
+if(args is ["--original-memory-benchmark",var memoryPath])
+{
+    System.IO.File.WriteAllText(memoryPath,System.Text.Json.JsonSerializer.Serialize(NativeOriginalMemoryScaleChecks.Benchmark()));
+    return;
+}
+if(args is ["--original-feedback-stability",var stabilityPath])
+{
+    System.IO.File.WriteAllText(stabilityPath,System.Text.Json.JsonSerializer.Serialize(NativeOriginalFeedbackStabilityChecks.Evidence()));
+    return;
+}
 if (args is ["--cpe1-technical-parity"])
 {
     Cpe1RecoveryParityChecks.WriteTrace();
@@ -11,6 +21,8 @@ if (args is ["--resource-frontier-benchmark"])
 }
 var passed = 0;
 NativeOriginalDecisionMemoryChecks.Run(Check);
+NativeOriginalFeedbackStabilityChecks.Run(Check);
+NativeOriginalMemoryScaleChecks.Run(Check);
 NativeRegimeTransitionChecks.Run(Check);
 NativeSoftRegimeChecks.Run(Check);
 NativeReusableValuationChecks.Run(Check);

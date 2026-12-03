@@ -11,8 +11,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
     string OriginalBookDomain=>policy+"/"+(FundingScenarioId??"AUTHENTIC_TERMS")+"/"+
         eurDevelopmentProfile?.OriginalDecisionEpochId+"/"+Sha(JsonSerializer.Serialize(eurDevelopmentProfile));
     public NativeOriginalDecisionReceipt[] OriginalDecisions=>originalDecisionMemory.Snapshot();
-    void RestoreOriginalDecisions(NativeOriginalDecisionReceipt[]? rows,long through)
+    public IEnumerable<NativeOriginalDecisionReceipt> ReadOriginalDecisions()=>originalDecisionMemory.ReadAll();
+    public object OriginalMemoryFootprint()=>originalDecisionMemory.Footprint();
+    void RestoreOriginalDecisions(NativeOriginalDecisionReceipt[]? rows,string? archive,long through)
     {
+        if(archive is not null)
+        {
+            if(rows is not null||!CaptureOriginalMemory||eurDevelopmentProfile?.CompactOriginalDecisionMemory!=true)
+                throw new ArgumentException("ORIGINAL_ARCHIVE_CHECKPOINT_BINDING");
+            originalDecisionMemory=NativeOriginalDecisionMemory.RestoreArchive(archive,through,OriginalBookDomain,plans.Keys);
+            return;
+        }
         if(rows is null)return;
         if(!CaptureOriginalMemory||rows.Any(r=>NativeOriginalDecisionMemory.Read(r).BookDomain!=OriginalBookDomain))
             throw new ArgumentException("ORIGINAL_DECISION_CHECKPOINT_DOMAIN");
@@ -21,11 +30,22 @@ public sealed partial class NativeUnifiedPortfolioEngine
     // Hash the actual supplied market and relational information, excluding
     // broker identity/credentials. Context and full original payoff are copied
     // into the receipt; raw source bars remain in the authenticated source estate.
-    static string OriginalInformation(Ucp1MarketFrame market,Ucp1Frame frame)
-        =>Sha(JsonSerializer.Serialize(new{frame.At,frame.Markets,frame.ContextualH1Sources,frame.IntermarketBreadth}));
+    Ucp1Frame? originalInformationFrame;
+    string? originalInformationHash;
+    string OriginalInformation(Ucp1MarketFrame market,Ucp1Frame frame)
+    {
+        if(!ReferenceEquals(frame,originalInformationFrame))
+        {
+            originalInformationHash=Sha(JsonSerializer.Serialize(new{frame.At,frame.Markets,frame.ContextualH1Sources,frame.IntermarketBreadth}));
+            originalInformationFrame=frame;
+        }
+        return originalInformationHash!;
+    }
     void RememberOriginal(NativeOriginalDecision d)
     {
-        if(CaptureOriginalMemory)originalDecisionMemory.Append(d with {LedgerEventChainSha256=model.Ledger.Summary().EventChainHash});
+        if(!CaptureOriginalMemory)return;
+        if(eurDevelopmentProfile?.CompactOriginalDecisionMemory==true&&!originalDecisionMemory.IsCompacted)originalDecisionMemory.EnableCompaction();
+        originalDecisionMemory.Append(d with {LedgerEventChainSha256=model.Ledger.Summary().EventChainHash});
     }
     static long? OriginalClosedAt(Ucp1MarketFrame m,long at)
         =>m.M5.Concat(m.M15).Where(b=>b.CloseAt<at).Select(b=>(long?)b.CloseAt).Max();
@@ -64,6 +84,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             plan.Side,"FILL","WAIT/"+reason,plan.Units,plan.RiskEur,null,null,plan.Integrated?.InitialRewardEur,
             Sha(JsonSerializer.Serialize(new{frame.At,frame.Markets,frame.ContextualH1Sources,frame.IntermarketBreadth})),
             null,null,null){RiskBasis="ADMISSION_RESERVE_UNFILLED"});
+        if(originalDecisionMemory.IsCompacted)originalDecisionMemory.ReleaseEpisode(OriginalBookDomain,plan.Id);
     }
     void RememberOriginalManagement(Ucp1Plan plan,LedgerPosition held,Ucp1MarketFrame market,Ucp1Frame frame,
         NativeModelCloseInstruction? instruction,NativeOriginalPrediction? prediction)
@@ -80,7 +101,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var complete=ReconciledModelEpisodes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
         var closed=trips.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
         var scores=new List<NativeOriginalDecisionError>();
-        foreach(var receipt in OriginalDecisions)
+        foreach(var receipt in originalDecisionMemory.ReadAll())
         {
             var d=NativeOriginalDecisionMemory.Read(receipt);
             if(d.EpisodeId is null||!closed.TryGetValue(d.EpisodeId,out var t)||
@@ -94,15 +115,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
     }
     void RememberOriginalOutcome(Ucp1Episode trip,Ucp1ReconciledEpisode reconciled)
     {
-        if(!CaptureOriginalMemory||eurDevelopmentProfile?.OriginalDecisionFeedback is null||
+        if(!CaptureOriginalMemory||
            trip.CrossedUnknownHistory||trip.EconomicEntry is null||!reconciled.Evidence.ConditionalNetKnown||
            !originalOutcomeIds.Add(trip.PositionId))return;
         var e=reconciled.Evidence;
         var outcome=new NativeOriginalFundedOutcome(OriginalBookDomain,trip.PositionId,trip.Symbol,trip.Family,trip.Side,
             trip.OpenAt,trip.CloseAt,reconciled.AvailableAt,trip.Units,trip.EconomicEntry.ReservedRiskEur,
             e.ClosedGrossEur!.Value,e.ClosedNetEur,true,JsonSerializer.Serialize(e));
-        foreach(var receipt in originalDecisionMemory.ForEpisode(OriginalBookDomain,trip.PositionId))
-            if(NativeOriginalDecisionMemory.Read(receipt).Stage is "ADMISSION" or "FILL")
-                originalFeedback.Observe(receipt,outcome);
+        if(eurDevelopmentProfile?.OriginalDecisionFeedback is not null)
+            foreach(var receipt in originalDecisionMemory.ForEpisode(OriginalBookDomain,trip.PositionId))
+                if(NativeOriginalDecisionMemory.Read(receipt).Stage is "ADMISSION" or "FILL")
+                    originalFeedback.Observe(receipt,outcome);
+        if(originalDecisionMemory.IsCompacted)originalDecisionMemory.ReleaseEpisode(OriginalBookDomain,trip.PositionId);
     }
 }

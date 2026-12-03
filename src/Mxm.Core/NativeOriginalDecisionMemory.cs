@@ -51,19 +51,68 @@ public sealed record NativeOriginalFundedOutcome(string BookDomain,string Episod
     decimal GrossEur,decimal? NetEur,bool Complete,string EvidenceJson);
 public sealed record NativeOriginalDecisionError(long DecisionSequence,string ReceiptHash,string BookDomain,
     string EpisodeId,string Symbol,string Family,int Side,string Stage,long At,long AvailableAt,string Status,
-    decimal? GrossErrorEur,decimal? NetErrorEur,decimal? ProbabilityError,decimal? Brier,decimal RiskEur);
+    decimal? GrossErrorEur,decimal? NetErrorEur,decimal? ProbabilityError,decimal? Brier,decimal RiskEur)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalErrorDecomposition? Decomposition { get; init; }
+}
+public sealed record NativeOriginalErrorDecomposition(decimal? RawGrossEur,decimal? RawNetEur,decimal? RawProbability,
+    decimal? AppliedGrossShiftEur,decimal? AppliedNetShiftEur,decimal? AppliedProbabilityShift,
+    decimal? RawGrossErrorEur,decimal? RawNetErrorEur,decimal? RawProbabilityError,decimal? RawBrier);
 
 public sealed class NativeOriginalDecisionMemory
 {
-    readonly List<NativeOriginalDecisionReceipt> rows=new();
+    readonly NativeLosslessResearchTrace<NativeOriginalDecisionReceipt> rows=new();
     readonly Dictionary<(string Book,string Episode),List<NativeOriginalDecisionReceipt>> episodes=new();
     string tail="";
+    long lastAt=-1;
+    public bool IsCompacted { get; private set; }
+    sealed record Archive(string Version,NativeLosslessResearchTrace<NativeOriginalDecisionReceipt>.Snapshot Trace,
+        long LastAt,string TailHash);
+    public void EnableCompaction()
+    {
+        rows.EnableCompaction();IsCompacted=true;
+        foreach(var key in episodes.Keys.ToArray())
+        {
+            episodes[key].RemoveAll(r=>Read(r).Stage=="MANAGEMENT");
+            if(episodes[key].Count==0)episodes.Remove(key);
+        }
+    }
+    public void ReleaseEpisode(string book,string episode)=>episodes.Remove((book,episode));
+    public object Footprint()=>new {Rows=rows.Count,ResidentTail=rows.ResidentTailCount,Chunks=rows.CompressedChunkCount,
+        rows.CompressedBytes,ActiveEpisodes=episodes.Count,ActiveReceipts=episodes.Values.Sum(x=>x.Count),IsCompacted,LastAt=lastAt,TailHash=tail};
+    public IEnumerable<NativeOriginalDecisionReceipt> ReadAll()=>rows;
+    public string? CompressedArchive()=>!IsCompacted?null:JsonSerializer.Serialize(new Archive("ORIGINAL_MEMORY_ARCHIVE_V2",
+        rows.SaveCompressed()!,lastAt,tail));
+    public static NativeOriginalDecisionMemory RestoreArchive(string json,long through,string book,IEnumerable<string> activeIds)
+    {
+        var archive=JsonSerializer.Deserialize<Archive>(json)??throw new ArgumentException("ORIGINAL_ARCHIVE_REQUIRED");
+        if(archive.Version!="ORIGINAL_MEMORY_ARCHIVE_V2")throw new ArgumentException("ORIGINAL_ARCHIVE_VERSION");
+        var memory=new NativeOriginalDecisionMemory();memory.rows.RestoreCompressed(archive.Trace);memory.IsCompacted=true;
+        var active=activeIds.ToHashSet(StringComparer.Ordinal);long count=0;
+        foreach(var r in memory.rows)
+        {
+            var d=Read(r);
+            if(r.Sequence!=++count||r.PreviousHash!=memory.tail||d.At<memory.lastAt||d.At>through||d.BookDomain!=book)
+                throw new ArgumentException("ORIGINAL_ARCHIVE_CHAIN_OR_DOMAIN");
+            memory.tail=r.Hash;memory.lastAt=d.At;
+            // Historical admission/fill receipts are held only while the Core
+            // reconstructs its learner from reconciled financial episodes.
+            // Closed management/WAIT payloads stay solely in the lossless archive.
+            if(d.EpisodeId is { } id&&(active.Contains(id)||d.Stage is "ADMISSION" or "FILL"))memory.Index(r,d);
+            if(d.EpisodeId is { } unfilled&&d.Stage=="FILL"&&d.Decision.StartsWith("WAIT/",StringComparison.Ordinal))
+                memory.ReleaseEpisode(book,unfilled);
+        }
+        if(count!=archive.Trace.Count||memory.tail!=archive.TailHash||memory.lastAt!=archive.LastAt)
+            throw new ArgumentException("ORIGINAL_ARCHIVE_TAIL");
+        return memory;
+    }
     public NativeOriginalDecisionReceipt[] Snapshot()=>rows.ToArray();
     public NativeOriginalDecisionReceipt[] ForEpisode(string book,string episode)
         =>episodes.TryGetValue((book,episode),out var found)?found.ToArray():Array.Empty<NativeOriginalDecisionReceipt>();
     void Index(NativeOriginalDecisionReceipt r,NativeOriginalDecision d)
     {
-        if(d.EpisodeId is null)return;
+        if(d.EpisodeId is null||IsCompacted&&d.Stage=="MANAGEMENT")return;
         var key=(d.BookDomain,d.EpisodeId);
         if(!episodes.TryGetValue(key,out var found))episodes.Add(key,found=new());
         found.Add(r);
@@ -89,10 +138,10 @@ public sealed class NativeOriginalDecisionMemory
     public NativeOriginalDecisionReceipt Append(NativeOriginalDecision decision)
     {
         Validate(decision);
-        if(rows.Count>0&&Read(rows[^1]).At>decision.At)throw new ArgumentException("ORIGINAL_DECISION_CLOCK_ORDER");
+        if(lastAt>decision.At)throw new ArgumentException("ORIGINAL_DECISION_CLOCK_ORDER");
         string payload=JsonSerializer.Serialize(decision);
         var r=new NativeOriginalDecisionReceipt(rows.Count+1L,tail,payload,Hash(rows.Count+1L,tail,payload));
-        rows.Add(r);Index(r,decision);tail=r.Hash;return r;
+        rows.Add(r);Index(r,decision);tail=r.Hash;lastAt=decision.At;return r;
     }
     public static NativeOriginalDecision Read(NativeOriginalDecisionReceipt receipt)
     {
@@ -110,7 +159,7 @@ public sealed class NativeOriginalDecisionMemory
             var d=Read(r);
             if(r.Sequence!=memory.rows.Count+1L||r.PreviousHash!=memory.tail||d.At<last||d.At>through)
                 throw new ArgumentException("ORIGINAL_DECISION_CHECKPOINT_CHAIN");
-            memory.rows.Add(r);memory.Index(r,d);memory.tail=r.Hash;last=d.At;
+            memory.rows.Add(r);memory.Index(r,d);memory.tail=r.Hash;memory.lastAt=d.At;last=d.At;
         }
         return memory;
     }
@@ -134,8 +183,15 @@ public sealed class NativeOriginalDecisionMemory
         var p=d.Prediction;bool scored=status=="RECONCILED";
         decimal positive=o.NetEur>0m?1m:0m;
         decimal? error=scored&&p?.PositiveNetProbability is decimal probability?positive-probability:null;
+        // The raw values were captured by the ORIGINAL decision in its payoff
+        // evidence, not refitted from today's estimator or reconstructed labels.
+        var feedback=scored&&p?.OriginalPayoffJson is { } json?JsonSerializer.Deserialize<NativeEurPayoff>(json)?.OriginalFeedback:null;
+        decimal? rg=feedback?.RawGrossEur??p?.GrossEur,rn=feedback?.RawNetEur??p?.NetEur,rp=feedback?.RawProbability??p?.PositiveNetProbability;
+        decimal? pe=scored?positive-rp:null;
         return new(receipt.Sequence,receipt.Hash,d.BookDomain,o.EpisodeId,d.Symbol,d.Family,d.Side,d.Stage,d.At,o.AvailableAt,
             status,scored&&p?.GrossEur is decimal gross?o.GrossEur-gross:null,
-            scored&&p?.NetEur is decimal net?o.NetEur-net:null,error,error*error,d.RiskEur);
+            scored&&p?.NetEur is decimal net?o.NetEur-net:null,error,error*error,d.RiskEur)
+            {Decomposition=scored?new(rg,rn,rp,p?.GrossEur-rg,p?.NetEur-rn,p?.PositiveNetProbability-rp,
+                o.GrossEur-rg,o.NetEur-rn,pe,pe*pe):null};
     }
 }
