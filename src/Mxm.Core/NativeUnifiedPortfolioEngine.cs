@@ -318,7 +318,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
     private NativeUnifiedPortfolioEngine(Ucp1Checkpoint s,EurPairedCalibrationState[]? pairedCalibration=null,
         ResearchPlanSlots? planSlots=null,
         NativeLosslessResearchTrace<LedgerEvent>.Snapshot? compactFacts=null,
-        NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? compactCurve=null)
+        NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot? compactCurve=null,
+        NativeOriginalDecisionMemory.Archive? originalMemory=null)
     {
         researchFork=s.ResearchFork;
         if((compactFacts is null)!=(compactCurve is null)||compactFacts is not null&&
@@ -366,7 +367,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         cpe1UnreconciledFunding=s.Cpe1UnreconciledFunding;
         if(s.EurCalibration is { } calibration)RestoreEurCalibration(calibration,pairedCalibration);
         previousClock=s.LastAt;seq=s.Sequence;
-        RestoreOriginalDecisions(s.OriginalDecisions,s.OriginalDecisionArchive,s.LastAt);
+        RestoreOriginalDecisions(s.OriginalDecisions,s.OriginalDecisionArchive,s.LastAt,originalMemory);
         if(Cpe1)
             foreach(var trip in trips)RememberCpe1Episode(trip,previousClock);
         if(originalDecisionMemory.IsCompacted)
@@ -433,7 +434,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
     // Opt-out enables exact monetary/event-chain parity tests against full-trace forks.
     internal string ActionForkCheckpoint(bool suppressResearchTrace=true)
         =>Checkpoint(includeTrace: false, asResearchFork: suppressResearchTrace);
-    string Checkpoint(bool includeTrace, bool asResearchFork=false)=>JsonSerializer.Serialize(new Ucp1Checkpoint(
+    string Checkpoint(bool includeTrace, bool asResearchFork=false)=>JsonSerializer.Serialize(CaptureCoreState(includeTrace,asResearchFork));
+    internal Ucp1Checkpoint CaptureCoreState(bool includeTrace,bool asResearchFork=false,bool includeOriginalArchive=true)=>new Ucp1Checkpoint(
         Version,policy,model.Checkpoint(),broker.Checkpoint(),broker.AccountBinding,
         PlanValues.ToDictionary(p=>p.Id,StringComparer.Ordinal),new(lastSignalBar,StringComparer.Ordinal),
         previousClock,seq,proposed,admitted,openFills,expiredOpens,
@@ -449,7 +451,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             AccruedFunding=fundingReserves?.Checkpoint(), EurCalibration=eurCalibration,
             EurDevelopmentProfile=eurDevelopmentProfile,
             OriginalDecisions=!asResearchFork&&!originalDecisionMemory.IsCompacted&&originalDecisionMemory.Snapshot() is {Length:>0} memory?memory:null,
-            OriginalDecisionArchive=asResearchFork?null:originalDecisionMemory.CompressedArchive() });
+            OriginalDecisionArchive=asResearchFork||!includeOriginalArchive?null:originalDecisionMemory.CompressedArchive() };
     static string Sha(string s)=>Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes(s))).ToLowerInvariant();
     LedgerEvent Event(string kind,long at,string id="",string sym="",int side=0,

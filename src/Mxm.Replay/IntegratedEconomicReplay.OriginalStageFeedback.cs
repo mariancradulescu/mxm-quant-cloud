@@ -7,22 +7,30 @@ internal static partial class IntegratedEconomicReplay
     static readonly string[] OriginalStageIds={"CONTROL","MEMORY","ADMISSION_GN","FILL_GN","BOTH_GN",
         "GROSS_ONLY","NET_ONLY","BOTH_GNP","CONTEXT_GN","TEMPORAL_GN"};
     sealed record OriginalLegacyBoundary(string Version,string Study,string OriginalRunId,decimal Stress,
-        string SourceSha256,string ProtocolSha256,long Through,Dictionary<string,string> Files);
-    sealed record OriginalCoreEnvelope(string CoreCheckpoint);
-    static string OriginalCoreStateHash(Ucp1Checkpoint state)
+        string SourceSha256,string ProtocolSha256,long Through,Dictionary<string,string> Files,
+        Dictionary<string,string>? SelectionFiles=null);
+    sealed record OriginalCoreEnvelope(string? CoreCheckpoint,Ucp1Checkpoint? CoreState=null,
+        NativeOriginalDecisionMemory.Archive? OriginalMemory=null);
+    static string OriginalCoreStateHash(Ucp1Checkpoint state,NativeOriginalDecisionMemory.Archive? memory)
     {
         using var hash=System.Security.Cryptography.SHA256.Create();
         using(var sink=new System.Security.Cryptography.CryptoStream(Stream.Null,hash,
             System.Security.Cryptography.CryptoStreamMode.Write,true))
-            JsonSerializer.Serialize(sink,state,NativeHistoricalCheckpointJson.Options);
+        {
+            using var writer=new Utf8JsonWriter(sink);
+            NativeHistoricalCheckpointJson.WriteProperties(writer,new {Core=state with {OriginalDecisionArchive=null},OriginalMemory=memory});
+        }
         return Convert.ToHexString(hash.Hash!).ToLowerInvariant();
     }
-    static string VerifyOriginalCorePrefix(string payload,NativeUnifiedPortfolioEngine restored)
+    static string VerifyOriginalCorePrefix(string path,NativeUnifiedPortfolioEngine restored)
     {
-        var envelope=JsonSerializer.Deserialize<OriginalCoreEnvelope>(payload,NativeHistoricalCheckpointJson.Options)!;
-        var before=JsonSerializer.Deserialize<Ucp1Checkpoint>(envelope.CoreCheckpoint)!;
-        var after=JsonSerializer.Deserialize<Ucp1Checkpoint>(restored.ActionForkCheckpoint(suppressResearchTrace:false))!;
-        string expected=OriginalCoreStateHash(before),actual=OriginalCoreStateHash(after);
+        using var file=File.OpenRead(path);
+        var envelope=JsonSerializer.Deserialize<OriginalCoreEnvelope>(file,NativeHistoricalCheckpointJson.Options)!;
+        var before=envelope.CoreState??JsonSerializer.Deserialize<Ucp1Checkpoint>(envelope.CoreCheckpoint!)!;
+        var memory=envelope.OriginalMemory??(before.OriginalDecisionArchive is { } archive?
+            JsonSerializer.Deserialize<NativeOriginalDecisionMemory.Archive>(archive):null);
+        var after=restored.CaptureCoreState(includeTrace:false,includeOriginalArchive:false);
+        string expected=OriginalCoreStateHash(before,memory),actual=OriginalCoreStateHash(after,restored.OriginalResearchArchive);
         if(expected!=actual)throw new InvalidDataException("ORIGINAL_BOUNDARY_CORE_ROUNDTRIP_MISMATCH");
         return expected;
     }

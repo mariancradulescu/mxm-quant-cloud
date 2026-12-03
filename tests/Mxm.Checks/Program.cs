@@ -1,4 +1,9 @@
 using Mxm.Core;
+if(args is ["--streaming-checkpoint-benchmark",var streamingPath])
+{
+    System.IO.File.WriteAllText(streamingPath,System.Text.Json.JsonSerializer.Serialize(NativeStreamingCheckpointChecks.Benchmark()));
+    return;
+}
 if(args is ["--complete-state-loss-components",var stateLossPath])
 {
     System.IO.File.WriteAllText(stateLossPath,System.Text.Json.JsonSerializer.Serialize(NativeCompleteStateLossChecks.Evidence()));
@@ -35,6 +40,7 @@ NativeOriginalFeedbackStabilityChecks.Run(Check);
 NativeOriginalMemoryScaleChecks.Run(Check);
 NativeOriginalManagementLearningChecks.Run(Check);
 NativeOriginalArchiveWireChecks.Run(Check);
+NativeStreamingCheckpointChecks.Run(Check);
 NativeCompleteStateLossChecks.Run(Check);
 NativeRelationalForwardRewardChecks.Run(Check);
 NativeRegimeTransitionChecks.Run(Check);

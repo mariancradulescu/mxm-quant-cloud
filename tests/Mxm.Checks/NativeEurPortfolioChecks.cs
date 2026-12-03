@@ -537,9 +537,13 @@ internal static class NativeEurPortfolioChecks
         var heldState=book.HistoricalEurCheckpoint();
         using(var stream=new System.IO.MemoryStream())
         {
-            book.WriteHistoricalEurCheckpoint(stream);
+            book.WriteHistoricalEurCheckpoint(stream,structured:true);
             var streamed=System.Text.Encoding.UTF8.GetString(stream.ToArray());
-            check(streamed==heldState,"Streamed historical checkpoint preserves exact JSON bytes");
+            using var document=System.Text.Json.JsonDocument.Parse(streamed);
+            check(document.RootElement.GetProperty("Version").GetString()=="EUR_RESEARCH_STATE_V2"&&
+                document.RootElement.GetProperty("CoreState").ValueKind==System.Text.Json.JsonValueKind.Object&&
+                document.RootElement.GetProperty("CoreCheckpoint").ValueKind==System.Text.Json.JsonValueKind.Null,
+                "V2 historical checkpoint writes Core as an object without an escaped full Core string");
             check(NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(streamed).HistoricalEurCheckpoint()==heldState,
                 "Streamed historical checkpoint preserves restored monetary state");
         }

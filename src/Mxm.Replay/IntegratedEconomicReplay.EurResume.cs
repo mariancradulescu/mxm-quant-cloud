@@ -42,4 +42,12 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("EUR_HISTORICAL_CHECKPOINT_BOOK_BINDING");
         return book;
     }
+    static NativeUnifiedPortfolioEngine RestoreHistoricalBookFile(string path,string policy,string scenario,long expectedClock,long? initialCalibrationBefore=null)
+    {
+        using var file=File.OpenRead(path);
+        var book=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(file,initialCalibrationBefore);
+        if(book.PolicyName!=policy||book.FundingScenarioId!=scenario||book.LastObservationAt!=expectedClock)
+            throw new InvalidDataException("EUR_HISTORICAL_CHECKPOINT_BOOK_BINDING");
+        return book;
+    }
 }

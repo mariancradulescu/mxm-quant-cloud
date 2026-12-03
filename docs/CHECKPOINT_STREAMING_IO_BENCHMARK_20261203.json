@@ -1,0 +1,32 @@
+{
+  "Study": "CHECKPOINT_STREAMING_IO_SCALE_1",
+  "Synthetic": true,
+  "ValidPortfolioArchive": false,
+  "Rows": [
+    {
+      "LogicalCompressedBytes": 16777216,
+      "Bytes": 22371182,
+      "MaximumWrite": 87397,
+      "ThreadAllocatedBytes": 299864,
+      "Milliseconds": 42.7659
+    },
+    {
+      "LogicalCompressedBytes": 67108864,
+      "Bytes": 89484399,
+      "MaximumWrite": 87397,
+      "ThreadAllocatedBytes": 98144,
+      "Milliseconds": 45.5988
+    },
+    {
+      "LogicalCompressedBytes": 201326592,
+      "Bytes": 268452975,
+      "MaximumWrite": 87397,
+      "ThreadAllocatedBytes": 98144,
+      "Milliseconds": 131.8085
+    }
+  ],
+  "FullPortfolioRecoveryCertified": false,
+  "SingleCloudCbotMemoryMeasured": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

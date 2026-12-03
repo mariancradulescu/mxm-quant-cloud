@@ -14,8 +14,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
     public IEnumerable<NativeOriginalDecisionReceipt> ReadOriginalDecisions()=>originalDecisionMemory.ReadAll();
     public object OriginalMemoryFootprint()=>originalDecisionMemory.Footprint();
     internal NativeEurDevelopmentProfile? OriginalResearchProfile=>eurDevelopmentProfile;
-    void RestoreOriginalDecisions(NativeOriginalDecisionReceipt[]? rows,string? archive,long through)
+    internal NativeOriginalDecisionMemory.Archive? OriginalResearchArchive=>originalDecisionMemory.CaptureArchive();
+    void RestoreOriginalDecisions(NativeOriginalDecisionReceipt[]? rows,string? archive,long through,
+        NativeOriginalDecisionMemory.Archive? structured=null)
     {
+        if(structured is not null)
+        {
+            if(rows is not null||archive is not null||!CaptureOriginalMemory||eurDevelopmentProfile?.CompactOriginalDecisionMemory!=true)
+                throw new ArgumentException("ORIGINAL_STRUCTURED_ARCHIVE_CHECKPOINT_BINDING");
+            originalDecisionMemory=NativeOriginalDecisionMemory.RestoreArchive(structured,through,OriginalBookDomain,plans.Keys);
+            return;
+        }
         if(archive is not null)
         {
             if(rows is not null||!CaptureOriginalMemory||eurDevelopmentProfile?.CompactOriginalDecisionMemory!=true)

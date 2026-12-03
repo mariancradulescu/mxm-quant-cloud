@@ -69,7 +69,7 @@ public sealed class NativeOriginalDecisionMemory
     string tail="";
     long lastAt=-1;
     public bool IsCompacted { get; private set; }
-    sealed record Archive(string Version,NativeLosslessResearchTrace<NativeOriginalDecisionReceipt>.Snapshot Trace,
+    internal sealed record Archive(string Version,NativeLosslessResearchTrace<NativeOriginalDecisionReceipt>.Snapshot Trace,
         long LastAt,string TailHash);
     public void EnableCompaction()
     {
@@ -84,11 +84,15 @@ public sealed class NativeOriginalDecisionMemory
     public object Footprint()=>new {Rows=rows.Count,ResidentTail=rows.ResidentTailCount,Chunks=rows.CompressedChunkCount,
         rows.CompressedBytes,ActiveEpisodes=episodes.Count,ActiveReceipts=episodes.Values.Sum(x=>x.Count),IsCompacted,LastAt=lastAt,TailHash=tail};
     public IEnumerable<NativeOriginalDecisionReceipt> ReadAll()=>rows;
-    public string? CompressedArchive()=>!IsCompacted?null:JsonSerializer.Serialize(new Archive("ORIGINAL_MEMORY_ARCHIVE_V2",
-        rows.SaveCompressed()!,lastAt,tail));
+    internal Archive? CaptureArchive()=>!IsCompacted?null:new("ORIGINAL_MEMORY_ARCHIVE_V2",rows.SaveCompressed()!,lastAt,tail);
+    public string? CompressedArchive()=>!IsCompacted?null:JsonSerializer.Serialize(CaptureArchive());
     public static NativeOriginalDecisionMemory RestoreArchive(string json,long through,string book,IEnumerable<string> activeIds)
     {
         var archive=JsonSerializer.Deserialize<Archive>(json)??throw new ArgumentException("ORIGINAL_ARCHIVE_REQUIRED");
+        return RestoreArchive(archive,through,book,activeIds);
+    }
+    internal static NativeOriginalDecisionMemory RestoreArchive(Archive archive,long through,string book,IEnumerable<string> activeIds)
+    {
         if(archive.Version!="ORIGINAL_MEMORY_ARCHIVE_V2")throw new ArgumentException("ORIGINAL_ARCHIVE_VERSION");
         var memory=new NativeOriginalDecisionMemory();memory.rows.RestoreCompressed(archive.Trace);memory.IsCompacted=true;
         var active=activeIds.ToHashSet(StringComparer.Ordinal);long count=0;
