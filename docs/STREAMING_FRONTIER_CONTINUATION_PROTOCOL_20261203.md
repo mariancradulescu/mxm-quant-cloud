@@ -1,0 +1,11 @@
+# Reuse of newly published original-study frontiers
+
+The active original continuation run is 47061131614. Do not duplicate or cancel its S0/S1/S2 jobs. New encrypted single-frontier archives are already uploaded through the official SDK. The initial successful S0 frontier at 1788739200000 (7 September 2026 UTC) is artifact 15699205381, digest 7f3df6cd3888a3fe548f1899f59e5ab3a6c462012e47931619860c03240a8765. This establishes that publication and native prefix verification were reached; it does not certify final NET or Cloud recovery.
+
+A later runner loss may require an explicit continuation of only the interrupted cost scenario from its newest authenticated artifact. Future workflow launches use an explicit ops/original-streaming-frontier-intent.json, not every implementation/documentation change. This prevents code-only corrections from duplicating still-active economic evaluations; it imposes no permanent restriction on authorized correction, rerun or optimization.
+
+The intent contains Study, exact original SourceSha256 and ProtocolSha256, distinct selected Costs, optional Pins keyed by those costs as [artifact ID, run ID, whole ZIP SHA-256], Orders=0 and CloudActivated=false. The registered scenarios remain the original study's S0/S1/S2 axes, not a universe or experiment cap. DIRECTOR creates a concrete intent autonomously when a new continuation is needed.
+
+Restore latest complete all-book/all-observer state with verified manifest/part/plain/full-file hashes. A compact newly published frontier after selection may omit the older selection date: find the exact immutable original selection-date frontier in the same authenticated parent run, or restore it from the pinned original source archive. Authenticate that second ZIP and manifest independently. Never infer original selection from later financial state and never replay the conserved prefix. Tests reject cross-run decryption, authentic wrong-source manifests, modified ciphertext, bad offsets, whole-file digest changes and unsafe destination paths.
+
+Research archive reuse is distinct from full autonomous Cloud reconstruction. No broker collection, order, Cloud activation, persistent production dependency or ChatGPT schedule is added.
