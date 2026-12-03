@@ -1,0 +1,32 @@
+[
+  {
+    "ActualBytes": 1900000000,
+    "ActualSha256": "9b22e8da661071ffe1616a2ffbbd8515547764628d954ef6db9861cbd71f2253",
+    "Attempt": 1,
+    "Error": "",
+    "ExitCode": 0,
+    "ExpectedBytes": 1900000000,
+    "ExpectedSha256": "9b22e8da661071ffe1616a2ffbbd8515547764628d954ef6db9861cbd71f2253",
+    "Part": 0
+  },
+  {
+    "ActualBytes": 1900000000,
+    "ActualSha256": "39f5d3f129757cf537fe47dcaac0dcce8c5aba554072a49f51b36e207f098129",
+    "Attempt": 1,
+    "Error": "",
+    "ExitCode": 0,
+    "ExpectedBytes": 1900000000,
+    "ExpectedSha256": "39f5d3f129757cf537fe47dcaac0dcce8c5aba554072a49f51b36e207f098129",
+    "Part": 1
+  },
+  {
+    "ActualBytes": 341971740,
+    "ActualSha256": "47b33a2e173ae715ddef48d39ed4cec99fd2e3d00691db611dc141ca3d7a2a30",
+    "Attempt": 1,
+    "Error": "",
+    "ExitCode": 0,
+    "ExpectedBytes": 341971740,
+    "ExpectedSha256": "47b33a2e173ae715ddef48d39ed4cec99fd2e3d00691db611dc141ca3d7a2a30",
+    "Part": 2
+  }
+]
