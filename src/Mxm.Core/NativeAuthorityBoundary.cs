@@ -67,7 +67,9 @@ public static class NativeAuthorityBoundary
             blockers.Add("SYSTEM_HARD21_ALL_ELIGIBLE_WEEKS_NOT_PROVEN");
         if (!score.ContinuousDrawdownCertified || !book.GlobalDrawdownCertified ||
             score.MaximumSampledFloatingDrawdown is not decimal drawdown ||
-            drawdown > OwnerRiskAuthority.MaximumSystemDrawdown)
+            // Current OWNER qualification is strictly below 30%, including
+            // floating equity and costs. Original study outputs are immutable.
+            drawdown >= OwnerRiskAuthority.MaximumSystemDrawdown)
             blockers.Add("CONTINUOUS_FLOATING_DRAWDOWN_30_PERCENT_NOT_CERTIFIED");
         if (!book.BrokerStateReconciled)
             blockers.Add("BROKER_CASH_EXECUTION_AND_RESTART_NOT_CERTIFIED");

@@ -1,0 +1,236 @@
+{
+  "Recovery": {
+    "Version": "ORIGINAL_LEGACY_BOUNDARY_RECOVERY_1",
+    "Study": "MONETARY_ORIGINAL_STAGE_FEEDBACK_1",
+    "OriginalRunId": "47039569231",
+    "Stress": 1.0,
+    "SourceSha256": "585904273232d4dcee250cf00a29cdfac4799908e79873f88ff50451c4f8ba8a",
+    "ProtocolSha256": "9465e1c58030d4ed75990cbecbe4f56bbab0b326fbc0ee242c03115b38d6ad25",
+    "Through": 1790553600000,
+    "Files": {
+      "ADMISSION_GN.json": "f9833af9868a6ee19697f0b8168a34fafe5c7684d25a8178f5a16c3ec0c8741e",
+      "BOTH_GN.json": "26a0452bc4045033b7a980264c240a87cf366812f077e989a9cdaec5e0e37431",
+      "BOTH_GNP.json": "78e83d14f9229c492b4a03af02d6ef3cd9b63cf2fbe2bc1ad1c909c1a0b0c8f2",
+      "CASH_MARKET_TIME.json": "81e959c91b6545c229d0910bcf4d6576a37d28678720dda77e1e8ff1c80d928d",
+      "CONTEXT_GN-observer.json": "ed6bb0cd893aa2fe2d1540df98414e9c6292834f2f504a6a8aaf4471df631c22",
+      "CONTEXT_GN.json": "41c8d27e08cd51fdf9e3506be9aa7e38ab9cc037ff0157ba4facd4d8a9fbacc3",
+      "CONTROL-observer.json": "09ec0a2ca041905dcca30d5e1b3377b214988d7b6f7c291a8412e2697c25f01d",
+      "CONTROL.json": "3a7ac54a48daffd4ddf963840673cdad745ea1dc2f8befd6d9a1df6cd5de1f2e",
+      "FILL_GN.json": "c71c17757cc3b8272f50efc5fefcab6949ed5ea455c697eb0c2a6479e68ecbb2",
+      "GROSS_ONLY.json": "abe825d71cf6ffb3979f0923cc87bb379a07abf7f2f3cea903a56aef32f842d2",
+      "MEMORY.json": "0bb2f1f611df476cca30c5d482013c109bdefcc347730c6977feb69f45f77a82",
+      "NET_ONLY.json": "c79d26564bb03fc6a339bc7d579b7252dc592a4e8dec86a8b24d76d6e32659b1",
+      "TEMPORAL_GN.json": "a38645b3f07d5ed714c88384c355d98d62f7544e3cc0e0b26ba85b984401cbfc"
+    },
+    "SelectionFiles": {
+      "ADMISSION_GN.json": "ee140f013ebf407a453188f28cda130e19eee4983641886e44d5cfa73e712361",
+      "BOTH_GN.json": "2ec3f18918b946263bf11304e550e8b1981671231cef83f0bd6b48a85403a82d",
+      "BOTH_GNP.json": "fb6d5e32e253a953058ba6f2e6b46bdf1780cec92a7ed52ec01787b46393c709",
+      "CASH_MARKET_TIME.json": "d4312a099e8fa4de702cfcbe14edf86f992a32377f219a09eb63bee4556712e6",
+      "CONTEXT_GN.json": "6e98fbe4f3f45865f5d38056ccb67ef3eedc12b501fd9fa422708e38cb7597fa",
+      "CONTROL.json": "85d2b249f0c3c239affbe5f1628cded9eaa3b718a5e07b778bb2e9b8e0d580de",
+      "FILL_GN.json": "a3f02aa08726036729cf6a7e68b8bcf248498a44576863da67eafb4657aa0c70",
+      "GROSS_ONLY.json": "e9cffc749d6b1ef70941b97618df15467142d18f85e08df12c4e94a55848f91b",
+      "MEMORY.json": "8d470e20b0a19b50a45584f4ee53d8330d2513420c8430cae87d898fef305d12",
+      "NET_ONLY.json": "d5535ca1b677444133f92d4fd76921a7959af6a3f4ebf50d164c7d8a3ac92045",
+      "TEMPORAL_GN.json": "fe90f0aee900b7f2e58d02bd63baa8ba342f10cb1e3c32ac2502897935d81ee7"
+    }
+  },
+  "RuntimeRevision": "e1c1c920dd7c043ff3adde456f20db62d191351f",
+  "Preserved": [
+    {
+      "Id": "CONTROL",
+      "CanonicalCorePrefixSha256": "c987a371183fea550e6350e8db3f434e786ca618258cb4cc1e0080cc23a6be21",
+      "Ledger": "0ce3d2bd9bf8d0289b2d2b36695a0d15d5b175c08d48320e0d5da78b34306352",
+      "ClosedEpisodes": 349,
+      "OriginalMemory": {
+        "Rows": 0,
+        "ResidentTail": 0,
+        "Chunks": 0,
+        "CompressedBytes": 0,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": false,
+        "LastAt": -1,
+        "TailHash": ""
+      }
+    },
+    {
+      "Id": "MEMORY",
+      "CanonicalCorePrefixSha256": "aa59ad16c2e235a7b10c800ec3c62eeffcdce430823109ae4aab4a83b4b79917",
+      "Ledger": "0ce3d2bd9bf8d0289b2d2b36695a0d15d5b175c08d48320e0d5da78b34306352",
+      "ClosedEpisodes": 349,
+      "OriginalMemory": {
+        "Rows": 472946,
+        "ResidentTail": 114,
+        "Chunks": 1847,
+        "CompressedBytes": 200122269,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": true,
+        "LastAt": 1790369415000,
+        "TailHash": "6f857d79508d9739c71523f4a0ed7ec05235e55c779be67ba33adc8f677b5d66"
+      }
+    },
+    {
+      "Id": "ADMISSION_GN",
+      "CanonicalCorePrefixSha256": "c3da5b4a1f683d7e667975c6dc4bc8bf19ee5848593c685084b237474c975f13",
+      "Ledger": "d7d4dd7c3d567cae0ac4a0788cf54da78e461a60fc25ea3060d203fb33c420e8",
+      "ClosedEpisodes": 380,
+      "OriginalMemory": {
+        "Rows": 474400,
+        "ResidentTail": 32,
+        "Chunks": 1853,
+        "CompressedBytes": 212321363,
+        "ActiveEpisodes": 1,
+        "ActiveReceipts": 2,
+        "IsCompacted": true,
+        "LastAt": 1790553315000,
+        "TailHash": "20432036899c3d0259c902ed5932d18cb414251599aa047acba689ec76d46295"
+      }
+    },
+    {
+      "Id": "FILL_GN",
+      "CanonicalCorePrefixSha256": "979afe8888c38836a0eae23952ce71a6302ffc436e894d745c64740bf710ea0f",
+      "Ledger": "9e0a449001ebbac95a87302f41646421b2e5640710d16aedd093b1ae87e8106f",
+      "ClosedEpisodes": 297,
+      "OriginalMemory": {
+        "Rows": 475900,
+        "ResidentTail": 252,
+        "Chunks": 1858,
+        "CompressedBytes": 201421524,
+        "ActiveEpisodes": 1,
+        "ActiveReceipts": 2,
+        "IsCompacted": true,
+        "LastAt": 1790553315000,
+        "TailHash": "0939196d8ac250fcb691c89459f47f194c44066ee22bf8f9a9209bb7fbab3216"
+      }
+    },
+    {
+      "Id": "BOTH_GN",
+      "CanonicalCorePrefixSha256": "ed433f5ddb0f44a546ce8ab624db53ca8873d6cc85615435550cdd220dd6aecf",
+      "Ledger": "b89b94604af7c068b06b0c670168afa54250a18eb76f95d3bb31a69ddd4f41ea",
+      "ClosedEpisodes": 294,
+      "OriginalMemory": {
+        "Rows": 474867,
+        "ResidentTail": 243,
+        "Chunks": 1854,
+        "CompressedBytes": 206672673,
+        "ActiveEpisodes": 1,
+        "ActiveReceipts": 2,
+        "IsCompacted": true,
+        "LastAt": 1790553315000,
+        "TailHash": "3cc0e77797db9c5c01beadb7a715a0236b26ef4e81873130d879148721a7ca67"
+      }
+    },
+    {
+      "Id": "GROSS_ONLY",
+      "CanonicalCorePrefixSha256": "6737ca2dc6a18764ed448b677f5e493a78cc99b013001614d3f0a3460aaa709c",
+      "Ledger": "b4fd519388979fa5c3edf16888dd63609cfffb30126d81855c29f83dea69f313",
+      "ClosedEpisodes": 295,
+      "OriginalMemory": {
+        "Rows": 474991,
+        "ResidentTail": 111,
+        "Chunks": 1855,
+        "CompressedBytes": 207716566,
+        "ActiveEpisodes": 1,
+        "ActiveReceipts": 2,
+        "IsCompacted": true,
+        "LastAt": 1790553315000,
+        "TailHash": "b532631a2d80873ba86b68de6f052adeeb585a9b85185f6f8178a320b4197829"
+      }
+    },
+    {
+      "Id": "NET_ONLY",
+      "CanonicalCorePrefixSha256": "934b71ec8ba10cc47ba6a874a511453ff50a78484fbaecf1b3f362693eb57987",
+      "Ledger": "b89b94604af7c068b06b0c670168afa54250a18eb76f95d3bb31a69ddd4f41ea",
+      "ClosedEpisodes": 294,
+      "OriginalMemory": {
+        "Rows": 474867,
+        "ResidentTail": 243,
+        "Chunks": 1854,
+        "CompressedBytes": 206640448,
+        "ActiveEpisodes": 1,
+        "ActiveReceipts": 2,
+        "IsCompacted": true,
+        "LastAt": 1790553315000,
+        "TailHash": "7250e9f2f3f72a5cecb2298d76b7b337bac12915b702f079b29b5caaec083a46"
+      }
+    },
+    {
+      "Id": "BOTH_GNP",
+      "CanonicalCorePrefixSha256": "54bd4e25d23c4a526308b4850631c6a19bb8a395d57a85565d7412871bfa52b8",
+      "Ledger": "b89b94604af7c068b06b0c670168afa54250a18eb76f95d3bb31a69ddd4f41ea",
+      "ClosedEpisodes": 294,
+      "OriginalMemory": {
+        "Rows": 474867,
+        "ResidentTail": 243,
+        "Chunks": 1854,
+        "CompressedBytes": 208025731,
+        "ActiveEpisodes": 1,
+        "ActiveReceipts": 2,
+        "IsCompacted": true,
+        "LastAt": 1790553315000,
+        "TailHash": "c3e520325dcd6014b1ad1aca0de2a40cf3ed2ca958d7365bc035d6e17a2a01e5"
+      }
+    },
+    {
+      "Id": "CONTEXT_GN",
+      "CanonicalCorePrefixSha256": "6273e4f1f26f30310f5eca5e4d5cbf6eea2dc6719b30cb7620351b630198aab6",
+      "Ledger": "71a7101386d213ca2858ffe4f9159e278b6e32095605bc5067977e4d839b4a9e",
+      "ClosedEpisodes": 347,
+      "OriginalMemory": {
+        "Rows": 472886,
+        "ResidentTail": 54,
+        "Chunks": 1847,
+        "CompressedBytes": 205936447,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": true,
+        "LastAt": 1790369415000,
+        "TailHash": "491ac4060adca69b6e8e2f5bc9677c63dbe48e9f496ac47939b9e188207912f0"
+      }
+    },
+    {
+      "Id": "TEMPORAL_GN",
+      "CanonicalCorePrefixSha256": "1234231506d21e4eec1b6282d00882d30f317c514e02d0c4e47611440575162b",
+      "Ledger": "f26053cdad0920d853ea57ea079d48202a0ae5be8aeba9296bab1dee3503ca6f",
+      "ClosedEpisodes": 390,
+      "OriginalMemory": {
+        "Rows": 476364,
+        "ResidentTail": 204,
+        "Chunks": 1860,
+        "CompressedBytes": 204729872,
+        "ActiveEpisodes": 1,
+        "ActiveReceipts": 2,
+        "IsCompacted": true,
+        "LastAt": 1790553315000,
+        "TailHash": "1bf67d6e02b5d5d909d63c3b12014e47c5506f16b667cb31b33fe2fff19bb862"
+      }
+    },
+    {
+      "Id": "CASH_MARKET_TIME",
+      "CanonicalCorePrefixSha256": "c71515df2ea02bd544cc717f5a5d850940477b6fba33f2c29674dc21ea1ea23a",
+      "Ledger": "95188227fee62a70655c6cb6f394c6b5230920185404788344fe10443a0cbbda",
+      "ClosedEpisodes": 0,
+      "OriginalMemory": {
+        "Rows": 0,
+        "ResidentTail": 0,
+        "Chunks": 0,
+        "CompressedBytes": 0,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": false,
+        "LastAt": -1,
+        "TailHash": ""
+      }
+    }
+  ],
+  "FinancialAndOriginalReceiptPrefixPreserved": true,
+  "PoliciesAdvancedBeforeBoundary": 0,
+  "SourceFramesPrimedWithoutPolicies": true,
+  "EarlierFitDetailsRemainInParentCheckpoints": true,
+  "SourceHeldGapDiagnosticCountersIncludeContinuationOnly": true,
+  "Orders": 0,
+  "CloudActivated": false
+}

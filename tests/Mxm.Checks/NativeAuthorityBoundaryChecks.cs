@@ -44,5 +44,20 @@ internal static class NativeAuthorityBoundaryChecks
               OwnerRiskAuthority.MinimumSystemRoundTripsPerEligibleWeek == 21 &&
               OwnerRiskAuthority.MaximumSystemDrawdown == .30m,
             "OWNER EUR300, systemic HARD21 and DD30 remain unchanged");
+        const string ddBlock="CONTINUOUS_FLOATING_DRAWDOWN_30_PERCENT_NOT_CERTIFIED";
+        var declaredContinuousBook=book with {GlobalDrawdownCertified=true};
+        var declaredContinuousScore=score with {ContinuousDrawdownCertified=true};
+        check(!NativeAuthorityBoundary.Examine(path,declaredContinuousScore with {
+                MaximumSampledFloatingDrawdown=.299999m},declaredContinuousBook).BlockingReasons.Contains(ddBlock),
+            "prospective strict OWNER drawdown gate permits evidence below 30 percent for further audit only");
+        check(NativeAuthorityBoundary.Examine(path,declaredContinuousScore with {
+                MaximumSampledFloatingDrawdown=.30m},declaredContinuousBook).BlockingReasons.Contains(ddBlock),
+            "exactly 30 percent floating and cost-inclusive drawdown fails current strict OWNER qualification");
+        check(NativeAuthorityBoundary.Examine(path,declaredContinuousScore with {
+                MaximumSampledFloatingDrawdown=.300001m},declaredContinuousBook).BlockingReasons.Contains(ddBlock),
+            "drawdown above 30 percent remains ineligible");
+        check(NativeAuthorityBoundary.Examine(path,declaredContinuousScore with {
+                MaximumSampledFloatingDrawdown=.10m},book).BlockingReasons.Contains(ddBlock),
+            "a small sampled drawdown cannot substitute for continuous global evidence");
     }
 }

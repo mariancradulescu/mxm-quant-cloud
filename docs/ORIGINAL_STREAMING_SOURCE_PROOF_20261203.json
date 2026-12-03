@@ -1,0 +1,31 @@
+[
+  {
+    "Artifact": 15697606927,
+    "ArchiveSha256": "b7c14184aab27c2b67403a2bab5c32b6b5b2d9fa4b037dc754bd1215dfe85e6f",
+    "NativeDllSha256": "af609d5a20e1cc6647a31ce8a3ab3ae633b7b056af01c8398f12f10de85cfe39",
+    "CoreFiles": 166,
+    "Identical": 161
+  },
+  {
+    "Artifact": 15697572267,
+    "ArchiveSha256": "3f6c41fb73266d51ae75e5cf1600218ad27b2a1ae81acd2803aa89b3cc1ff39c",
+    "NativeDllSha256": "af609d5a20e1cc6647a31ce8a3ab3ae633b7b056af01c8398f12f10de85cfe39",
+    "CoreFiles": 166,
+    "Identical": 161
+  },
+  {
+    "Artifact": 15697449818,
+    "ArchiveSha256": "b85fe16cc7a5b40ff481afe25909c34528d76394cafb83daa11475e613c20d80",
+    "NativeDllSha256": "af609d5a20e1cc6647a31ce8a3ab3ae633b7b056af01c8398f12f10de85cfe39",
+    "CoreFiles": 166,
+    "Identical": 161
+  },
+  {
+    "Artifact": 15697328659,
+    "ArchiveSha256": "bfcfa679b5556f9a70ee8feee4dc5d949c553caa0a2edbbc14a5709f0b5a2150",
+    "NativeDllSha256": "af609d5a20e1cc6647a31ce8a3ab3ae633b7b056af01c8398f12f10de85cfe39",
+    "CoreFiles": 166,
+    "Identical": 161
+  }
+]
+

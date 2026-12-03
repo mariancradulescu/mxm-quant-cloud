@@ -1,0 +1,826 @@
+{
+  "Study": "MONETARY_ORIGINAL_STAGE_FEEDBACK_1",
+  "Books": [
+    {
+      "Id": "CONTROL",
+      "Rows": 0,
+      "FeedbackActive": 0,
+      "Counts": {},
+      "Footprint": {
+        "Rows": 0,
+        "ResidentTail": 0,
+        "Chunks": 0,
+        "CompressedBytes": 0,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": false,
+        "LastAt": -1,
+        "TailHash": ""
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        }
+      ]
+    },
+    {
+      "Id": "MEMORY",
+      "Rows": 704654,
+      "FeedbackActive": 0,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 662862,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 5756,
+        "ADMISSION/LONG_PENDING": 422,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 135,
+        "FILL/FILLED": 349,
+        "MANAGEMENT/HOLD": 10196,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 12972,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 183,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 334,
+        "ADMISSION/SHORT_PENDING": 62,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1998,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 29,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 4,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 42,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 126,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 27,
+        "ADMISSION/WAIT_PREVENTIVE_DD_RESERVE_HEADROOM": 5911
+      },
+      "Footprint": {
+        "Rows": 704654,
+        "ResidentTail": 142,
+        "Chunks": 2752,
+        "CompressedBytes": 299424583,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "c9c6b3c9cc0c6dc840ce9019a5cc20e646161b67157ff6ba43e5ce24b50982d5"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 192,
+          "EffectiveGrossMae": 1.3401453206928987030336977311,
+          "EffectiveNetMae": 1.3106197711283639509764840361,
+          "RawNetMae": 1.3106197711283639509764840361,
+          "EffectiveBrier": 0.2385556052489455221298605417,
+          "RawBrier": 0.2385556052489455221298605417
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 285,
+          "EffectiveGrossMae": 1.190662824705825872932867784,
+          "EffectiveNetMae": 1.1698329034132588203814202393,
+          "RawNetMae": 1.1698329034132588203814202393,
+          "EffectiveBrier": 0.2504072588482470132222326665,
+          "RawBrier": 0.2504072588482470132222326665
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        }
+      ]
+    },
+    {
+      "Id": "ADMISSION_GN",
+      "Rows": 708557,
+      "FeedbackActive": 47565,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 672366,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 2528,
+        "ADMISSION/LONG_PENDING": 348,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 79,
+        "FILL/FILLED": 432,
+        "MANAGEMENT/HOLD": 14011,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 13392,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 221,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 442,
+        "ADMISSION/SHORT_PENDING": 163,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1115,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 43,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 3,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 51,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 54,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 26,
+        "ADMISSION/WAIT_PREVENTIVE_DD_RESERVE_HEADROOM": 37
+      },
+      "Footprint": {
+        "Rows": 708557,
+        "ResidentTail": 205,
+        "Chunks": 2767,
+        "CompressedBytes": 315045158,
+        "ActiveEpisodes": 11,
+        "ActiveReceipts": 22,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "28f1aa3ec1dfcafcb77cd804381f89d93fc9068c1357e518d086528d0c224f2d"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 184,
+          "EffectiveGrossMae": 1.5381837118276907179493325772,
+          "EffectiveNetMae": 1.5108464100038216340173286924,
+          "RawNetMae": 1.5108464100038216340173286924,
+          "EffectiveBrier": 0.2538874991285467625025255161,
+          "RawBrier": 0.2538874991285467625025255161
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 328,
+          "EffectiveGrossMae": 1.2384844095815494138442444861,
+          "EffectiveNetMae": 1.220548673584466416674372173,
+          "RawNetMae": 1.220548673584466416674372173,
+          "EffectiveBrier": 0.2535766239853421948256481906,
+          "RawBrier": 0.2535766239853421948256481906
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 65,
+          "EffectiveGrossMae": 1.3866664883697463711745816948,
+          "EffectiveNetMae": 1.3408346496791254300629629262,
+          "RawNetMae": 1.3408346496791254300629629262,
+          "EffectiveBrier": 0.2428454094525831030536132954,
+          "RawBrier": 0.2428454094525831030536132954
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 107,
+          "EffectiveGrossMae": 1.1309786394757328273384480364,
+          "EffectiveNetMae": 1.0964714068712181842420759683,
+          "RawNetMae": 1.0964714068712181842420759683,
+          "EffectiveBrier": 0.2302951031374891645265946636,
+          "RawBrier": 0.2302951031374891645265946636
+        }
+      ]
+    },
+    {
+      "Id": "FILL_GN",
+      "Rows": 709677,
+      "FeedbackActive": 4,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 662862,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 5441,
+        "ADMISSION/LONG_PENDING": 2886,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 3097,
+        "FILL/FILLED": 338,
+        "MANAGEMENT/HOLD": 12273,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 13542,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 158,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 3552,
+        "ADMISSION/SHORT_PENDING": 549,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1425,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 37,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 3,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 54,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 177,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 37
+      },
+      "Footprint": {
+        "Rows": 709677,
+        "ResidentTail": 45,
+        "Chunks": 2772,
+        "CompressedBytes": 301715312,
+        "ActiveEpisodes": 7,
+        "ActiveReceipts": 14,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "5b8e070df9327298dfa80bd0d42cb85f35eb9cc1c9fe86665550cf02a9100128"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 136,
+          "EffectiveGrossMae": 1.6813131949657971167471978926,
+          "EffectiveNetMae": 1.6418191698487317415927586576,
+          "RawNetMae": 1.6418191698487317415927586576,
+          "EffectiveBrier": 0.2537985593085200677198100171,
+          "RawBrier": 0.2537985593085200677198100171
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 240,
+          "EffectiveGrossMae": 1.3754521720466424214161064405,
+          "EffectiveNetMae": 1.3488656930566945025102654781,
+          "RawNetMae": 1.348226392429988356109261629,
+          "EffectiveBrier": 0.2619360547688830108260152641,
+          "RawBrier": 0.2619360547688830108260152641
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 29,
+          "EffectiveGrossMae": 1.7558089741440963497315008244,
+          "EffectiveNetMae": 1.6542627429362826565200490347,
+          "RawNetMae": 1.6542627429362826565200490347,
+          "EffectiveBrier": 0.2385018386458825456403019418,
+          "RawBrier": 0.2385018386458825456403019418
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 49,
+          "EffectiveGrossMae": 1.4714150832885431927963169156,
+          "EffectiveNetMae": 1.3965475457638677228270120426,
+          "RawNetMae": 1.3965475457638677228270120426,
+          "EffectiveBrier": 0.2351423535843843793589118299,
+          "RawBrier": 0.2351423535843843793589118299
+        }
+      ]
+    },
+    {
+      "Id": "BOTH_GN",
+      "Rows": 708643,
+      "FeedbackActive": 20386,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 666630,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 4197,
+        "ADMISSION/LONG_PENDING": 1950,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 2139,
+        "FILL/FILLED": 334,
+        "MANAGEMENT/HOLD": 12206,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 13098,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 156,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 2755,
+        "ADMISSION/SHORT_PENDING": 523,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1216,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 36,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 5,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 52,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 66,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 34
+      },
+      "Footprint": {
+        "Rows": 708643,
+        "ResidentTail": 35,
+        "Chunks": 2768,
+        "CompressedBytes": 306968526,
+        "ActiveEpisodes": 7,
+        "ActiveReceipts": 14,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "cfad224b05834eb3fdae309622c47f918b694859873591990c89da19de010694"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 134,
+          "EffectiveGrossMae": 1.6676347005527869897841615054,
+          "EffectiveNetMae": 1.6304545255613274284110683215,
+          "RawNetMae": 1.6304545255613274284110683215,
+          "EffectiveBrier": 0.254915044031927282366515651,
+          "RawBrier": 0.254915044031927282366515651
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 238,
+          "EffectiveGrossMae": 1.3683301988648464596157322807,
+          "EffectiveNetMae": 1.3428479314256256401406632939,
+          "RawNetMae": 1.3427481946915736773102733608,
+          "EffectiveBrier": 0.2612213035763920878164740393,
+          "RawBrier": 0.2612213035763920878164740393
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 29,
+          "EffectiveGrossMae": 1.7558089741440963497315008244,
+          "EffectiveNetMae": 1.6542627429362826565200490347,
+          "RawNetMae": 1.6542627429362826565200490347,
+          "EffectiveBrier": 0.2385018386458825456403019418,
+          "RawBrier": 0.2385018386458825456403019418
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 49,
+          "EffectiveGrossMae": 1.4881897169133766912040837863,
+          "EffectiveNetMae": 1.4128361778182820659263230472,
+          "RawNetMae": 1.4128361778182820659263230472,
+          "EffectiveBrier": 0.2282853183258102502743857699,
+          "RawBrier": 0.2282853183258102502743857699
+        }
+      ]
+    },
+    {
+      "Id": "GROSS_ONLY",
+      "Rows": 708768,
+      "FeedbackActive": 20532,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 666615,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 4195,
+        "ADMISSION/LONG_PENDING": 1927,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 2114,
+        "FILL/FILLED": 336,
+        "MANAGEMENT/HOLD": 12352,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 13179,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 156,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 2725,
+        "ADMISSION/SHORT_PENDING": 523,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1205,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 37,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 5,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 53,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 66,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 34
+      },
+      "Footprint": {
+        "Rows": 708768,
+        "ResidentTail": 160,
+        "Chunks": 2768,
+        "CompressedBytes": 308316893,
+        "ActiveEpisodes": 7,
+        "ActiveReceipts": 14,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "5a7524c30a5104a93e74aae8f5e5f58ba307466f01e1493cfbe443a7c8cc0ec6"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 135,
+          "EffectiveGrossMae": 1.6745422389093698680844788571,
+          "EffectiveNetMae": 1.6376375887440664236517271513,
+          "RawNetMae": 1.6376445041074872076978964516,
+          "EffectiveBrier": 0.2543526665416184631370639243,
+          "RawBrier": 0.2543526665416184631370639243
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 239,
+          "EffectiveGrossMae": 1.3726271380370683871034908749,
+          "EffectiveNetMae": 1.3465854663310756312148389455,
+          "RawNetMae": 1.3465854663310756312148389455,
+          "EffectiveBrier": 0.2622830923083334138571260705,
+          "RawBrier": 0.2622830923083334138571260705
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 29,
+          "EffectiveGrossMae": 1.7558089741440963497315008244,
+          "EffectiveNetMae": 1.6542627429362826565200490347,
+          "RawNetMae": 1.6542627429362826565200490347,
+          "EffectiveBrier": 0.2385018386458825456403019418,
+          "RawBrier": 0.2385018386458825456403019418
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 49,
+          "EffectiveGrossMae": 1.4793695587064502797459526127,
+          "EffectiveNetMae": 1.4059546057077602353667788992,
+          "RawNetMae": 1.4059546057077602353667788992,
+          "EffectiveBrier": 0.2351423535843843793589118299,
+          "RawBrier": 0.2351423535843843793589118299
+        }
+      ]
+    },
+    {
+      "Id": "NET_ONLY",
+      "Rows": 708643,
+      "FeedbackActive": 20386,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 666630,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 4197,
+        "ADMISSION/LONG_PENDING": 1950,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 2139,
+        "FILL/FILLED": 334,
+        "MANAGEMENT/HOLD": 12206,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 13098,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 156,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 2755,
+        "ADMISSION/SHORT_PENDING": 523,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1216,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 36,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 5,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 52,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 66,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 34
+      },
+      "Footprint": {
+        "Rows": 708643,
+        "ResidentTail": 35,
+        "Chunks": 2768,
+        "CompressedBytes": 307537653,
+        "ActiveEpisodes": 7,
+        "ActiveReceipts": 14,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "ad4f45127c8a084c47049d50275a6737cb372b1db04f3acd17f9f2a8fa0b5025"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 134,
+          "EffectiveGrossMae": 1.6676347005527869897841615054,
+          "EffectiveNetMae": 1.6304545255613274284110683215,
+          "RawNetMae": 1.6304545255613274284110683215,
+          "EffectiveBrier": 0.254915044031927282366515651,
+          "RawBrier": 0.254915044031927282366515651
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 238,
+          "EffectiveGrossMae": 1.3683321922196637343326832973,
+          "EffectiveNetMae": 1.3428479314256256401406632939,
+          "RawNetMae": 1.3427481946915736773102733608,
+          "EffectiveBrier": 0.2612213035763920878164740393,
+          "RawBrier": 0.2612213035763920878164740393
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 29,
+          "EffectiveGrossMae": 1.7558089741440963497315008244,
+          "EffectiveNetMae": 1.6542627429362826565200490347,
+          "RawNetMae": 1.6542627429362826565200490347,
+          "EffectiveBrier": 0.2385018386458825456403019418,
+          "RawBrier": 0.2385018386458825456403019418
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 49,
+          "EffectiveGrossMae": 1.4881897169133766912040837863,
+          "EffectiveNetMae": 1.4128361778182820659263230472,
+          "RawNetMae": 1.4128361778182820659263230472,
+          "EffectiveBrier": 0.2282853183258102502743857699,
+          "RawBrier": 0.2282853183258102502743857699
+        }
+      ]
+    },
+    {
+      "Id": "BOTH_GNP",
+      "Rows": 708643,
+      "FeedbackActive": 20386,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 666630,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 4197,
+        "ADMISSION/LONG_PENDING": 1950,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 2139,
+        "FILL/FILLED": 334,
+        "MANAGEMENT/HOLD": 12206,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 13098,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 156,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 2755,
+        "ADMISSION/SHORT_PENDING": 523,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1216,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 36,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 5,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 52,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 66,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 34
+      },
+      "Footprint": {
+        "Rows": 708643,
+        "ResidentTail": 35,
+        "Chunks": 2768,
+        "CompressedBytes": 308914648,
+        "ActiveEpisodes": 7,
+        "ActiveReceipts": 14,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "ecf7de8bd49f7a27327f72e422f8474e2a9bf62338768af310171865026b815e"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 134,
+          "EffectiveGrossMae": 1.6676347005527869897841615054,
+          "EffectiveNetMae": 1.6304545255613274284110683215,
+          "RawNetMae": 1.6304545255613274284110683215,
+          "EffectiveBrier": 0.254915044031927282366515651,
+          "RawBrier": 0.254915044031927282366515651
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 238,
+          "EffectiveGrossMae": 1.3683301988648464596157322807,
+          "EffectiveNetMae": 1.3428479314256256401406632939,
+          "RawNetMae": 1.3427481946915736773102733608,
+          "EffectiveBrier": 0.261258988138492185361518794,
+          "RawBrier": 0.2612213035763920878164740393
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 29,
+          "EffectiveGrossMae": 1.7558089741440963497315008244,
+          "EffectiveNetMae": 1.6542627429362826565200490347,
+          "RawNetMae": 1.6542627429362826565200490347,
+          "EffectiveBrier": 0.2385018386458825456403019418,
+          "RawBrier": 0.2385018386458825456403019418
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 49,
+          "EffectiveGrossMae": 1.4881897169133766912040837863,
+          "EffectiveNetMae": 1.4128361778182820659263230472,
+          "RawNetMae": 1.4128361778182820659263230472,
+          "EffectiveBrier": 0.2282853183258102502743857699,
+          "RawBrier": 0.2282853183258102502743857699
+        }
+      ]
+    },
+    {
+      "Id": "CONTEXT_GN",
+      "Rows": 704594,
+      "FeedbackActive": 0,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 662862,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 5772,
+        "ADMISSION/LONG_PENDING": 415,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 130,
+        "FILL/FILLED": 347,
+        "MANAGEMENT/HOLD": 10143,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 12921,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 183,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 333,
+        "ADMISSION/SHORT_PENDING": 62,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 2014,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 29,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 4,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 42,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 126,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 27,
+        "ADMISSION/WAIT_PREVENTIVE_DD_RESERVE_HEADROOM": 5938
+      },
+      "Footprint": {
+        "Rows": 704594,
+        "ResidentTail": 82,
+        "Chunks": 2752,
+        "CompressedBytes": 308176888,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "a87095a36dd2eb58d6094193d68ec7a6073dd4aac01e9687b998e8200d604e64"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 189,
+          "EffectiveGrossMae": 1.3590648464442613629597934544,
+          "EffectiveNetMae": 1.3291497856233720341082890488,
+          "RawNetMae": 1.3291497856233720341082890488,
+          "EffectiveBrier": 0.2389887495042647064403000777,
+          "RawBrier": 0.2389887495042647064403000777
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 283,
+          "EffectiveGrossMae": 1.1999202674303411030783305544,
+          "EffectiveNetMae": 1.1789182139249317370625963949,
+          "RawNetMae": 1.1789182139249317370625963949,
+          "EffectiveBrier": 0.2506229169421742235695402521,
+          "RawBrier": 0.2506229169421742235695402521
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        }
+      ]
+    },
+    {
+      "Id": "TEMPORAL_GN",
+      "Rows": 708371,
+      "FeedbackActive": 7677,
+      "Counts": {
+        "ADMISSION/WAIT_RECONCILED_PAYOFF_EVIDENCE": 665199,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_CAP": 4361,
+        "ADMISSION/LONG_PENDING": 1128,
+        "FILL/WAIT/FILL_REVALIDATION_REJECTED": 1039,
+        "FILL/FILLED": 399,
+        "MANAGEMENT/HOLD": 12915,
+        "ADMISSION/WAIT_SYMBOL_HELD_OR_PENDING": 14664,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_NEGATIVE_CONTINUATION": 211,
+        "ADMISSION/WAIT_JOINT_MONETARY_ALTERNATIVE": 1144,
+        "ADMISSION/SHORT_PENDING": 310,
+        "ADMISSION/WAIT_PRICE_GEOMETRY": 3246,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_MARGIN_CAP": 1482,
+        "MANAGEMENT/CLOSE/INTEGRATED_MECHANISM_TARGET": 36,
+        "ADMISSION/WAIT_POST_FILL_SINGLE_POSITION_RISK_EXCEEDS_1_5PCT": 4,
+        "MANAGEMENT/REDUCE/INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE": 51,
+        "ADMISSION/WAIT_MISSING_CURRENT_LIQUIDATION_MARK": 132,
+        "ADMISSION/WAIT_PENDING_PLUS_HELD_STOP_ADJUSTED_MARGIN_CAP": 74,
+        "ADMISSION/WAIT_PREVENTIVE_DD_RESERVE_HEADROOM": 1976
+      },
+      "Footprint": {
+        "Rows": 708371,
+        "ResidentTail": 19,
+        "Chunks": 2767,
+        "CompressedBytes": 304745669,
+        "ActiveEpisodes": 2,
+        "ActiveReceipts": 4,
+        "IsCompacted": true,
+        "LastAt": 1792788615000,
+        "TailHash": "bf0b60ee6b6ea6b3a9864e5cd96adc7fcf07593f7138d61f1e1d0f86a02c3a61"
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 193,
+          "EffectiveGrossMae": 1.3635827678720355063272697382,
+          "EffectiveNetMae": 1.3323096401847451246322582877,
+          "RawNetMae": 1.3323096401847451246322582877,
+          "EffectiveBrier": 0.23376305866282303802451266,
+          "RawBrier": 0.23376305866282303802451266
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 306,
+          "EffectiveGrossMae": 1.1872530356708214101903349126,
+          "EffectiveNetMae": 1.1660537463482014071302082138,
+          "RawNetMae": 1.1660537463482014071302082138,
+          "EffectiveBrier": 0.242611552089361552484533716,
+          "RawBrier": 0.242611552089361552484533716
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 21,
+          "EffectiveGrossMae": 1.0100913208854589154854576523,
+          "EffectiveNetMae": 0.9269546234192531252740998659,
+          "RawNetMae": 0.9269546234192531252740998659,
+          "EffectiveBrier": 0.2072089062438804061259530596,
+          "RawBrier": 0.2072089062438804061259530596
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 24,
+          "EffectiveGrossMae": 0.9881331179308507901295259665,
+          "EffectiveNetMae": 0.914377894256858457077581625,
+          "RawNetMae": 0.914377894256858457077581625,
+          "EffectiveBrier": 0.2015714648383953553602089271,
+          "RawBrier": 0.2015714648383953553602089271
+        }
+      ]
+    },
+    {
+      "Id": "CASH_MARKET_TIME",
+      "Rows": 0,
+      "FeedbackActive": 0,
+      "Counts": {},
+      "Footprint": {
+        "Rows": 0,
+        "ResidentTail": 0,
+        "Chunks": 0,
+        "CompressedBytes": 0,
+        "ActiveEpisodes": 0,
+        "ActiveReceipts": 0,
+        "IsCompacted": false,
+        "LastAt": -1,
+        "TailHash": ""
+      },
+      "Scores": [
+        {
+          "Phase": "ALL",
+          "Stage": "ADMISSION",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "ALL",
+          "Stage": "FILL",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "ADMISSION",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        },
+        {
+          "Phase": "LATER_EXPOSED",
+          "Stage": "FILL",
+          "Scored": 0,
+          "EffectiveGrossMae": null,
+          "EffectiveNetMae": null,
+          "RawNetMae": null,
+          "EffectiveBrier": null,
+          "RawBrier": null
+        }
+      ]
+    }
+  ],
+  "OriginalPredictionsFromThisExecution": true,
+  "ObserverIsNotFundedCounterfactual": true,
+  "ManagementRemainingRewardScored": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmationCertified": false
+}
