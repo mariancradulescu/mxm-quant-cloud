@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Mxm.Core/Mxm.Core.csproj" />
+    <Compile Include="../Mxm.Cloud/NativeCloudResearchParityAdapter.cs" Link="NativeCloudResearchParityAdapter.cs" />
+    <Compile Include="../Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs" Link="NativeUnifiedCloudParityAdapter.cs" />
+  </ItemGroup>
+</Project>

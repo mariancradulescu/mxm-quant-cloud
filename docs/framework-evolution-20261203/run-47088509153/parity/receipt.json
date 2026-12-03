@@ -1,0 +1,209 @@
+{
+  "Study": "NATIVE_FRAMEWORK_6_10_PARITY_1",
+  "Synthetic": true,
+  "SourceBrokerRequests": 0,
+  "OriginalEconomicPoliciesReplayed": 0,
+  "SourceModification": "PROJECT_TARGETS_AND_TEST_ONLY_RUNTIME_INSTRUMENTATION",
+  "ProductionCSharpSourceModified": false,
+  "LiveOrDemoOrders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "FinalSingleCbotFootprintMeasured": false,
+  "FullAuthenticPortfolioMigrationCertified": false,
+  "ActualRun": "47088509153",
+  "ActualRevision": "6f8b4d9c7effad5adcbfebf2638df28439b18993",
+  "NativeSourceFiles": 258,
+  "NativeSourceManifestSha256": "11e45acef618fbfe0d4ddca597cb888598da5fc5e896fbf432f354b6417868eb",
+  "Runs": {
+    "net6.0": [
+      {
+        "Repetition": 0,
+        "ChecksPassed": 3991,
+        "Runtime": {
+          "Runtime": ".NET 6.0.36",
+          "Version": "6.0.36",
+          "CoreFramework": ".NETCoreApp,Version=v6.0",
+          "TestFramework": ".NETCoreApp,Version=v6.0"
+        },
+        "MaximumResidentKiB": 430072,
+        "WallSeconds": 7.902903879000007,
+        "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+      },
+      {
+        "Repetition": 1,
+        "ChecksPassed": 3991,
+        "Runtime": {
+          "Runtime": ".NET 6.0.36",
+          "Version": "6.0.36",
+          "CoreFramework": ".NETCoreApp,Version=v6.0",
+          "TestFramework": ".NETCoreApp,Version=v6.0"
+        },
+        "MaximumResidentKiB": 430124,
+        "WallSeconds": 7.343061700000007,
+        "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+      },
+      {
+        "Repetition": 2,
+        "ChecksPassed": 3991,
+        "Runtime": {
+          "Runtime": ".NET 6.0.36",
+          "Version": "6.0.36",
+          "CoreFramework": ".NETCoreApp,Version=v6.0",
+          "TestFramework": ".NETCoreApp,Version=v6.0"
+        },
+        "MaximumResidentKiB": 429932,
+        "WallSeconds": 6.991153085999997,
+        "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+      }
+    ],
+    "net10.0": [
+      {
+        "Repetition": 0,
+        "ChecksPassed": 3991,
+        "Runtime": {
+          "Runtime": ".NET 10.0.15",
+          "Version": "10.0.15",
+          "CoreFramework": ".NETCoreApp,Version=v10.0",
+          "TestFramework": ".NETCoreApp,Version=v10.0"
+        },
+        "MaximumResidentKiB": 520568,
+        "WallSeconds": 13.130569457999997,
+        "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+      },
+      {
+        "Repetition": 1,
+        "ChecksPassed": 3991,
+        "Runtime": {
+          "Runtime": ".NET 10.0.15",
+          "Version": "10.0.15",
+          "CoreFramework": ".NETCoreApp,Version=v10.0",
+          "TestFramework": ".NETCoreApp,Version=v10.0"
+        },
+        "MaximumResidentKiB": 521208,
+        "WallSeconds": 10.524615907000012,
+        "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+      },
+      {
+        "Repetition": 2,
+        "ChecksPassed": 3991,
+        "Runtime": {
+          "Runtime": ".NET 10.0.15",
+          "Version": "10.0.15",
+          "CoreFramework": ".NETCoreApp,Version=v10.0",
+          "TestFramework": ".NETCoreApp,Version=v10.0"
+        },
+        "MaximumResidentKiB": 521012,
+        "WallSeconds": 10.39579692800001,
+        "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+      }
+    ]
+  },
+  "OutputShape": {
+    "net6.0": {
+      "CheckJsonObjects": 4,
+      "LifecycleJsonObjects": 6,
+      "DetailedScenarios": [
+        "HeldPendingAndProtectiveClose",
+        "KnownNonzeroSwap",
+        "UnknownSwap",
+        "ObservationGap",
+        "CausalFamilyHistory"
+      ]
+    },
+    "net10.0": {
+      "CheckJsonObjects": 4,
+      "LifecycleJsonObjects": 6,
+      "DetailedScenarios": [
+        "HeldPendingAndProtectiveClose",
+        "KnownNonzeroSwap",
+        "UnknownSwap",
+        "ObservationGap",
+        "CausalFamilyHistory"
+      ]
+    }
+  },
+  "RawEvidenceSha256": {
+    "net6.0-lifecycle.stdout.txt": "f070d202b2272fe3f68d3063151d007f16e0472e3d0db21a54494960351ebd26",
+    "net10.0-build.stdout.txt": "b95282c44d3deb84201cd8815325180364011e67d39658460011fb07bec94f49",
+    "net6.0-checks-1.stdout.txt": "90f152f52afeaeabe7f7bf886f2684ab31c740148452f40cf26f70b968efd2ce",
+    "net10.0-lifecycle.stdout.txt": "95ea0b675b487368a9f33930a90a55413944bd31b852fd5f48dca8aafb631898",
+    "net10.0-checks-1.stdout.txt": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+    "net10.0-checks-0.stdout.txt": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+    "net6.0-build.stdout.txt": "55cccba71dc41a7b04122e2e3a10f98344a759d0cfe663ed3fff2dceb7aa8f1f",
+    "net6.0-checks-0.stdout.txt": "90f152f52afeaeabe7f7bf886f2684ab31c740148452f40cf26f70b968efd2ce",
+    "net10.0-checks-2.stdout.txt": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+    "net6.0-checks-2.stdout.txt": "90f152f52afeaeabe7f7bf886f2684ab31c740148452f40cf26f70b968efd2ce"
+  },
+  "WithinRuntimeRepeatedOutputsExact": {
+    "net6.0": true,
+    "net10.0": true
+  },
+  "FullCheckJsonOutputsExactAcrossRuntimes": true,
+  "LifecycleAndRestartTracesExactAcrossRuntimes": true,
+  "CheckOutputDifferences": [],
+  "LifecycleDifferences": [],
+  "Performance": {
+    "net6.0": {
+      "MedianWallSeconds": 7.343061700000007,
+      "PeakResidentKiB": 430124
+    },
+    "net10.0": {
+      "MedianWallSeconds": 10.524615907000012,
+      "PeakResidentKiB": 521208
+    }
+  },
+  "PerformanceScope": "FULL_SYNTHETIC_CHECK_PROCESS_NOT_SINGLE_FINAL_CBOT_OR_AUTHENTIC_RESEARCH_BOOK",
+  "FrameworkMigrationSyntheticParityDemonstrated": true,
+  "Stages": [
+    {
+      "Stage": "net6.0-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 23.177769712999996
+    },
+    {
+      "Stage": "net6.0-checks-0",
+      "ExitCode": 0,
+      "ElapsedSeconds": 7.961037516999994
+    },
+    {
+      "Stage": "net6.0-checks-1",
+      "ExitCode": 0,
+      "ElapsedSeconds": 7.401980985999998
+    },
+    {
+      "Stage": "net6.0-checks-2",
+      "ExitCode": 0,
+      "ElapsedSeconds": 7.040540065000002
+    },
+    {
+      "Stage": "net6.0-lifecycle",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.45774449800001094
+    },
+    {
+      "Stage": "net10.0-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 17.955354027
+    },
+    {
+      "Stage": "net10.0-checks-0",
+      "ExitCode": 0,
+      "ElapsedSeconds": 13.185470987000002
+    },
+    {
+      "Stage": "net10.0-checks-1",
+      "ExitCode": 0,
+      "ElapsedSeconds": 10.573571076999997
+    },
+    {
+      "Stage": "net10.0-checks-2",
+      "ExitCode": 0,
+      "ElapsedSeconds": 10.44489585400001
+    },
+    {
+      "Stage": "net10.0-lifecycle",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.45094863799999985
+    }
+  ]
+}
