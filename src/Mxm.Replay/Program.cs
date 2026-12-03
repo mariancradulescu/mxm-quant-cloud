@@ -1,6 +1,9 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 
+if(args is ["--owner-prequential-monetary-sources",var pqInput,var pqOutput])
+    return IntegratedEconomicReplay.RunPrequentialSources(pqInput,pqOutput);
+
 if(args is ["--owner-frozen-fx-walltime-diagnostic",var fwSource,var fwTape,var fwRegistry,var fwDemands,var fwOutput])
     return IntegratedEconomicReplay.RunValuationCauseRecovery(fwSource,fwTape,fwRegistry,fwDemands,fwOutput,true);
 if(args is ["--owner-valuation-cause-recovery",var vcSource,var vcTape,var vcRegistry,var vcDemands,var vcOutput])

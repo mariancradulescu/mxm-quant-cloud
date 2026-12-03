@@ -1,0 +1,78 @@
+name: OWNER native prequential monetary sources and durable authentic evidence
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativePrequentialOpportunitySources.cs'
+      - 'src/Mxm.Replay/IntegratedEconomicReplay.PrequentialSources.cs'
+      - 'tests/Mxm.Checks/NativePrequentialOpportunityChecks.cs'
+      - 'research/owner_prequential_monetary_sources.py'
+      - 'research/prequential_monetary_sources_1.json'
+      - '.github/workflows/owner-prequential-monetary-sources.yml'
+  push:
+    branches: [main]
+    paths: ['ops/prequential-monetary-sources-20261203.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet run --project tests/Mxm.Checks -c Release -p:MxmTargetFramework=net10.0
+      - run: dotnet build src/Mxm.Replay -c Release -p:MxmTargetFramework=net10.0
+      - run: python -m py_compile research/owner_prequential_monetary_sources.py
+  evaluate:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    permissions:
+      contents: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        objective: ['MAGNITUDE_REGRET', 'ECONOMIC_REGRET']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: true
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet build src/Mxm.Replay -c Release -p:MxmTargetFramework=net10.0
+      - name: Restore three exact original public archives without custody or broker access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/observer-archives"
+          for aid in 15502490842 15500903534 15501922155; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$aid/zip" > "$RUNNER_TEMP/observer-archives/github-actions-artifact-$aid.zip"
+          done
+      - run: python -m research.owner_prequential_monetary_sources --archives "$RUNNER_TEMP/observer-archives" --out "evidence/prequential-${{ matrix.objective }}" --objective '${{ matrix.objective }}'
+      - name: Preserve complete original archives inputs native forecasts and negative results
+        env:
+          MXM_OBJECTIVE: ${{ matrix.objective }}
+        run: |
+          set -euo pipefail
+          MXM_EVIDENCE_BRANCH="evidence/prequential-sources-${GITHUB_RUN_ID}-${MXM_OBJECTIVE}"
+          if git ls-remote --exit-code --heads origin "refs/heads/$MXM_EVIDENCE_BRANCH" >/dev/null; then exit 1; fi
+          git switch -c "$MXM_EVIDENCE_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f "evidence/prequential-$MXM_OBJECTIVE"
+          git commit -m "Preserve exact authentic source and native prequential $MXM_OBJECTIVE evidence"
+          git push origin "HEAD:refs/heads/$MXM_EVIDENCE_BRANCH"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-prequential-${{ matrix.objective }}
+          path: evidence/prequential-${{ matrix.objective }}/
+          retention-days: 90
+          if-no-files-found: warn
