@@ -81,6 +81,8 @@ internal static partial class IntegratedEconomicReplay
                 output.WriteLine(JsonSerializer.Serialize(new{Book=c.Id,Receipt=receipt},Json));
             }
             var errors=c.Book.OriginalForecastErrors();
+            File.WriteAllBytes(Path.Combine(directory,c.Id+"-management-remaining-labels.json"),
+                JsonSerializer.SerializeToUtf8Bytes(c.Book.OriginalManagementLabels(),Json));
             File.WriteAllBytes(Path.Combine(directory,c.Id+"-original-errors.json"),JsonSerializer.SerializeToUtf8Bytes(errors,Json));
             summaries.Add(new{c.Id,Rows=rows,FeedbackActive=active,Counts=counts,Footprint=c.Book.OriginalMemoryFootprint(),
                 Scores=new[]{("ALL",0L),("LATER_EXPOSED",later)}.SelectMany(phase=>new[]{"ADMISSION","FILL"}.Select(stage=>

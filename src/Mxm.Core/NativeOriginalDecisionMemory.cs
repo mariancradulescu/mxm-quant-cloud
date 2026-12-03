@@ -43,6 +43,8 @@ public sealed record NativeOriginalDecision(string BookDomain,string Opportunity
     public string RiskBasis { get; init; }="STAGE_RESERVED";
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? LedgerEventChainSha256 { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOriginalManagementBasis? ManagementBasis { get; init; }
 }
 public sealed record NativeOriginalDecisionCapital(decimal? EquityEur,decimal? HeldMarginEur,decimal? PendingMarginEur);
 public sealed record NativeOriginalDecisionReceipt(long Sequence,string PreviousHash,string PayloadJson,string Hash);
