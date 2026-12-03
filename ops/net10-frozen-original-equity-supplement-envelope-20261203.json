@@ -1,0 +1,26 @@
+{
+  "Study": "OWNER_NET10_FROZEN_ORIGINAL_EQUITY_SUPPLEMENT_1",
+  "OriginalResidualValues": 24,
+  "OriginalBooks": 12,
+  "OriginalEquityArchive": 15618117975,
+  "OriginalEquityRun": 46904009831,
+  "OriginalEquityArchiveSha256": "c541b6e3680a87052c1207698f1111217a5143df3ba45e7012f7f713d1c728cf",
+  "SupplementRegistrySha256": "7a5ef95ab3a000be9310d578fa2d6dd7e952698a416712696d79ada09cea7f8c",
+  "BaselineBeforeSupplementRequired": true,
+  "OriginalKnownEquityAndCashMustRemainExact": true,
+  "SourceBrokerRequests": 0,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "MethodRevision": "EXACT_STREAM_ENVELOPE_AND_PARTITIONED_FROZEN_READBACK_2",
+  "PriorAttempt": 47097530368,
+  "PriorAttemptArtifactSha256": "9f8032374775936361c36cfc570d8ea9fcae7eb4a56425185ce1c4a5459f9a21",
+  "ReasonForDifferentAttempt": "Correct envelope with byte-preserving streaming append; no economic code or policy replay",
+  "Partitions": [
+    "S0-0",
+    "S0-1",
+    "S1-0",
+    "S1-1"
+  ],
+  "PreserveEveryVerifiedBaselineBeforeSupplement": true
+}
