@@ -9,8 +9,14 @@ import os
 import re
 import urllib.error
 import urllib.request
+import urllib.parse
 from pathlib import Path
 
+CLI_NAMES = ("R3_CTRADER_CLI_CTID", "R3_CTRADER_CLI_PASSWORD", "R3_CTRADER_CLI_ACCOUNT",
+    "CTRADER_CLI_CTID", "CTRADER_CLI_PASSWORD", "CTRADER_CLI_ACCOUNT",
+    "CTRADER_ID", "CTRADER_PASSWORD", "CTRADER_ACCOUNT_ID", "CTID", "PWD_FILE",
+    "R3_CTRADER_SANDBOX_CLIENT_ID", "R3_CTRADER_SANDBOX_CLIENT_SECRET",
+    "R3_CTRADER_SANDBOX_ACCESS_TOKEN", "R3_CTRADER_SANDBOX_REFRESH_TOKEN")
 KNOWN_ENVIRONMENTS = ("mxm-r3-custody-v1", "mxm-r3-pepperstone-v1")
 OAUTH = ("R3_CTRADER_CLIENT_ID", "R3_CTRADER_CLIENT_SECRET",
          "R3_CTRADER_ACCESS_TOKEN", "R3_CTRADER_REFRESH_TOKEN")
@@ -32,7 +38,8 @@ def presence(secret_context, variable_context, scope):
         PasswordNamedCandidates=[k for k in secrets if
             re.search(r"(?:PASSWORD|PASSWD|PWD)(?:_|$)", k, re.I)],
         AuthenticationTested=False, CredentialValidityTested=False,
-        ScopeIsMergedRepositoryOrganizationAndSelectedEnvironment=True,
+        OnlyExplicitCredentialReferencesTested=True,
+        UnreferencedSecretAbsenceNotEstablished=True,
         OtherEnvironmentsProvenAbsent=False, SecretMetadataApiRead=False,
         ValuesLengthsHashesOrIdentitiesEmitted=False, RefreshTokenConsumed=False,
         Orders=0, BrokerRequests=0, CloudActivated=False)
@@ -66,9 +73,35 @@ def environments(repository, token):
         status = 0
     complete = status == 200
     names = sorted(set(KNOWN_ENVIRONMENTS) | {r["Name"] for r in rows})
+    metadata = []
+    for scope, endpoint in [("repository", "actions/secrets")] + [
+            (name, "environments/" + urllib.parse.quote(name, safe="") + "/secrets")
+            for name in names]:
+        secret_names = []
+        code = 200
+        try:
+            secret_page = 1
+            while True:
+                request = urllib.request.Request(
+                    f"https://api.github.com/repos/{repository}/{endpoint}?per_page=100&page={secret_page}",
+                    headers={"Authorization": "Bearer " + token,
+                             "Accept": "application/vnd.github+json"})
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    body = json.load(response)
+                batch = body["secrets"]
+                secret_names.extend(row["name"] for row in batch)
+                if len(batch) < 100:
+                    break
+                secret_page += 1
+        except urllib.error.HTTPError as error:
+            code = error.code
+        except (OSError, ValueError, KeyError, TypeError):
+            code = 0
+        metadata.append(dict(Scope=scope, ApiHttpStatus=code,
+            Complete=code == 200, Names=sorted(secret_names), ValuesReturnedByEndpoint=False))
     return dict(Schema="MXM_AUTHORIZED_ENVIRONMENT_DISCOVERY_V1",
         ApiHttpStatus=status, MetadataListingComplete=complete,
-        Environments=rows, SelectedEnvironments=names,
+        Environments=rows, SelectedEnvironments=names, SecretMetadata=metadata,
         FallbackIsExistingWorkflowReferences=not complete,
         CredentialValuesRead=False, PermissionExpansion=False,
         Orders=0, BrokerRequests=0, CloudActivated=False)
@@ -86,9 +119,10 @@ def main():
                 for i, n in enumerate(result["SelectedEnvironments"])]}
             output.write("matrix=" + json.dumps(matrix, separators=(",", ":")) + "\n")
     else:
-        # Remove the sensitive contexts from our own environment immediately.
-        secrets = json.loads(os.environ.pop("MXM_SECRET_CONTEXT", "{}"))
-        variables = json.loads(os.environ.pop("MXM_VARIABLE_CONTEXT", "{}"))
+        # Explicit named references only. Never serialize the secrets context.
+        secrets = {k: os.environ.pop(k, "") for k in (*OAUTH, *CLI_NAMES)}
+        variables = {k: os.environ.pop("MXM_VAR_" + k, "")
+            for k in ("CTID", "CTRADER_CLI_CTID", "CTRADER_CLI_ACCOUNT")}
         result = presence(secrets, variables, os.environ["MXM_SCOPE"])
         secrets.clear()
         variables.clear()
