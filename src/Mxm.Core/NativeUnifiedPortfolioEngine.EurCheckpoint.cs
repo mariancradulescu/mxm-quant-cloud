@@ -72,18 +72,23 @@ public sealed partial class NativeUnifiedPortfolioEngine
     internal string HistoricalEurCheckpoint()=>JsonSerializer.Serialize(CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
 
     // V1 remains readable. V2 removes the archive -> Core -> wrapper text copies.
-    internal void WriteHistoricalEurCheckpoint(System.IO.Stream destination)
+    internal void WriteHistoricalEurCheckpoint(System.IO.Stream destination,bool structured=false)
     {
+        if(!structured)
+        {
+            JsonSerializer.Serialize(destination,CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
+            return;
+        }
         using var writer=new Utf8JsonWriter(destination);
         NativeHistoricalCheckpointJson.WriteProperties(writer,CaptureHistoricalEurState(structured:true));
     }
 
-    internal void WriteHistoricalEurCheckpoint(string path)
+    internal void WriteHistoricalEurCheckpoint(string path,bool structured=false)
     {
         string temporary=path+".tmp";
         using(var stream=new System.IO.FileStream(temporary,System.IO.FileMode.Create,System.IO.FileAccess.Write,System.IO.FileShare.None))
         {
-            WriteHistoricalEurCheckpoint(stream);stream.Flush(true);
+            WriteHistoricalEurCheckpoint(stream,structured);stream.Flush(true);
         }
         System.IO.File.Move(temporary,path,true);
     }

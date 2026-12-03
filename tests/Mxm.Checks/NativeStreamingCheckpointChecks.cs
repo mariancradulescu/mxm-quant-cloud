@@ -13,7 +13,9 @@ internal static class NativeStreamingCheckpointChecks
             book.EnableCompactCommonBookTrace();
             for(int i=1;i<=515;i++)book.Advance(new(1762128000000L+i*300000L,Array.Empty<Ucp1MarketFrame>()));
             string original=book.HistoricalEurCheckpoint();
-            using var bytes=new MemoryStream();book.WriteHistoricalEurCheckpoint(bytes);bytes.Position=0;
+            using var legacy=new MemoryStream();book.WriteHistoricalEurCheckpoint(legacy);
+            check(System.Text.Encoding.UTF8.GetString(legacy.ToArray())==original,"unrelated historical commands retain the exact V1 disk schema and bytes");
+            using var bytes=new MemoryStream();book.WriteHistoricalEurCheckpoint(bytes,structured:true);bytes.Position=0;
             var restored=NativeUnifiedPortfolioEngine.RestoreHistoricalEurCheckpoint(bytes);
             check(restored.HistoricalEurCheckpoint()==original,"V1 and streamed V2 restore identical financial accounting traces and causal histories");
             var next=new Ucp1Frame(1762128000000L+516*300000L,Array.Empty<Ucp1MarketFrame>());

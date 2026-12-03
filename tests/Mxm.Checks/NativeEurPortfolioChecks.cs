@@ -537,7 +537,7 @@ internal static class NativeEurPortfolioChecks
         var heldState=book.HistoricalEurCheckpoint();
         using(var stream=new System.IO.MemoryStream())
         {
-            book.WriteHistoricalEurCheckpoint(stream);
+            book.WriteHistoricalEurCheckpoint(stream,structured:true);
             var streamed=System.Text.Encoding.UTF8.GetString(stream.ToArray());
             using var document=System.Text.Json.JsonDocument.Parse(streamed);
             check(document.RootElement.GetProperty("Version").GetString()=="EUR_RESEARCH_STATE_V2"&&
