@@ -8,7 +8,7 @@ on:
       - '.github/workflows/owner-cli-secure-preparation.yml'
   push:
     branches: [main]
-    paths: ['ops/cli-secure-preparation-20261203.json']
+    paths: ['ops/cli-secure-preparation-20261203.json','ops/cli-dummy-container-20261203.json']
 permissions:
   contents: read
 concurrency:
@@ -83,3 +83,80 @@ jobs:
           name: cli-official-image-no-auth-proof
           path: cli-public/
           retention-days: 90
+  actual-dummy-container:
+    needs: dummy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Pull exact official image and check a fake private file with no network
+        run: |
+          docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+          python -m research.cli_secure_research dummy-container --output cli-public/real-container-dummy-readback.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-real-container-dummy-security
+          path: cli-public/
+          retention-days: 90
+          if-no-files-found: warn
+
+  preserve-original-research-zip:
+    needs: dummy
+    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: true
+      - name: Conserve exact original public research ZIP without keys or broker access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PYCHECK'
+          import json,subprocess,hashlib,zipfile
+          from pathlib import Path
+          root=Path('evidence/common-book-reward-original-zip');root.mkdir(parents=True)
+          meta=json.loads(subprocess.check_output(['gh','api','repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15737811584']))
+          expected='07e4ab8b7246ea19e301bb6f7110906fe4560dcddfb0ec4b446d15d7b0eb3256'
+          assert meta['workflow_run']['id']==47132737149 and meta['workflow_run']['head_sha']=='ad74ee7da7e53f14f396dc1313c7498f481a755f' and meta['digest']=='sha256:'+expected and not meta['expired']
+          target=root/'artifact-15737811584-original.zip'
+          with target.open('wb') as stream:subprocess.run(['gh','api','repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15737811584/zip'],stdout=stream,check=True)
+          assert target.stat().st_size==30577763 and hashlib.sha256(target.read_bytes()).hexdigest()==expected
+          with zipfile.ZipFile(target) as archive:assert archive.testzip() is None
+          (root/'source.json').write_text(json.dumps({'OriginalRun':47132737149,'OriginalRevision':'ad74ee7da7e53f14f396dc1313c7498f481a755f','Artifact':15737811584,'Bytes':30577763,'Sha256':expected,'ResearchOnly':True,'CloudActivated':False,'CTraderSecretsOrCustodyKeysRead':False}))
+          PYCHECK
+          MXM_ARCHIVE_BRANCH='evidence/common-book-reward-original-zip-15737811584'
+          if git ls-remote --exit-code --heads origin "refs/heads/$MXM_ARCHIVE_BRANCH" >/dev/null; then exit 1; fi
+          git switch -c "$MXM_ARCHIVE_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f evidence/common-book-reward-original-zip
+          git commit -m 'Preserve exact original common-book reward and SDK evidence ZIP before Actions expiration'
+          git push origin "HEAD:refs/heads/$MXM_ARCHIVE_BRANCH"
+          python - <<'PYREADBACK'
+          import os,json,subprocess,urllib.request,hashlib
+          from pathlib import Path
+          revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          uri=f'https://raw.githubusercontent.com/mariancradulescu/mxm-quant-cloud/{revision}/evidence/common-book-reward-original-zip/artifact-15737811584-original.zip'
+          digest=hashlib.sha256();count=0
+          with urllib.request.urlopen(uri,timeout=60) as stream:
+              while chunk:=stream.read(1024*1024):digest.update(chunk);count+=len(chunk)
+          assert count==30577763 and digest.hexdigest()=='07e4ab8b7246ea19e301bb6f7110906fe4560dcddfb0ec4b446d15d7b0eb3256'
+          out=Path('cli-archive-public');out.mkdir()
+          (out/'original-research-zip-readback.json').write_text(json.dumps({'Run':os.environ['GITHUB_RUN_ID'],'SourceArtifact':15737811584,'Bytes':count,'Sha256':digest.hexdigest(),'EvidenceCommit':revision,'CompleteRemoteOriginalZipReadback':True,'ResearchOnly':True,'CloudActivated':False,'CTraderSecretsOrCustodyKeysRead':False},indent=2)+'\n')
+          PYREADBACK
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-original-research-zip-durable-readback
+          path: cli-archive-public/
+          retention-days: 90
+          if-no-files-found: warn
