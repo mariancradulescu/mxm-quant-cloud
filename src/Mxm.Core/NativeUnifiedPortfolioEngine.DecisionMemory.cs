@@ -94,7 +94,27 @@ public sealed partial class NativeUnifiedPortfolioEngine
         RememberOriginal(new(OriginalBookDomain,plan.Id,plan.Id,frame.At,plan.Symbol,plan.Family,plan.Side,
             "MANAGEMENT",action+(instruction is null?"":"/"+instruction.Reason),held.Units,plan.RiskEur,null,null,
             null,OriginalInformation(market,frame),OriginalClosedAt(market,frame.At),prediction,null)
-            {RiskBasis="HELD_PLAN_RESERVED"});
+            {RiskBasis="HELD_PLAN_RESERVED",ManagementBasis=new(held,market.Quote,facts.Count,
+                instruction?.Units??0m,!plan.FinancingUnknown&&(fundingReserves is null||!fundingReserves.IsOutstanding(held.Id)),
+                !plan.CrossedUnknownHistory)});
+    }
+    public NativeOriginalManagementLabel[] OriginalManagementLabels()
+    {
+        var closed=trips.ToDictionary(t=>t.PositionId,StringComparer.Ordinal);
+        var settled=ReconciledModelEpisodes.ToDictionary(t=>t.PositionId,StringComparer.Ordinal);
+        var events=facts.Select((fact,index)=>(Index:index,Fact:fact)).GroupBy(x=>x.Fact.PositionId)
+            .ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
+        var labels=new List<NativeOriginalManagementLabel>();
+        foreach(var receipt in originalDecisionMemory.ReadAll())
+        {
+            var d=NativeOriginalDecisionMemory.Read(receipt);
+            if(d.Stage!="MANAGEMENT"||d.ManagementBasis is null||d.EpisodeId is null||
+                !closed.TryGetValue(d.EpisodeId,out var trip)||!settled.TryGetValue(d.EpisodeId,out var reconciliation))continue;
+            labels.Add(NativeOriginalManagementLearning.ReconcileIndexed(receipt,OriginalBookDomain,trip.CloseAt,
+                reconciliation.AvailableAt,reconciliation.Evidence.ConditionalNetKnown&&!trip.CrossedUnknownHistory,facts.Count,
+                events.GetValueOrDefault(d.EpisodeId)??Array.Empty<(int,LedgerEvent)>()));
+        }
+        return labels.ToArray();
     }
     public NativeOriginalDecisionError[] OriginalForecastErrors()
     {

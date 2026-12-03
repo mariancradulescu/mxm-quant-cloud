@@ -90,3 +90,30 @@ absent from broker history are never invented. Real Cloud autonomous recovery an
 remaining-management-reward learning require separate evidence and implementation.
 
 No orders, Cloud activation, personal OWNER computer or economic promotion.
+
+## Remaining-management reconciliation and calibration scale
+
+Subsequent development preserves the actual held position, executable quote,
+requested close volume and exact ledger-event prefix in each new management
+receipt. The realised subsequent policy is compared with liquidation at that
+decision: future converted exit proceeds minus future exit fees plus financing
+posted after an already reconciled decision prefix, minus executable liquidation
+cash now. Paid entry fees/conversion and pre-decision funding are excluded.
+Unknown funding, missing partial exits, unavailable conversion or path gaps do
+not yield a monetary label. This target is explicitly distinct from an unexecuted
+full-volume HOLD or a fixed-horizon price-path forecast. Existing management
+forecasts are not silently assigned this new target. Requested margin release
+does not certify actual execution or the opportunity value of freed capital.
+
+Core emits these labels from its own original receipts and financed event chain;
+the replay evidence writer conserves them separately. This establishes target
+reconciliation, not an economically validated management feedback policy. Prior
+receipts without the decision basis remain unchanged and are not backfilled.
+
+The V2 learner adds an exact identity-cohort index while retaining every label,
+all available temporal support and the legacy scan implementation. A synthetic
+100,000-label/96-cohort benchmark measured 64 queries at 296.78 ms for the full
+scan and 22.89 ms for indexed V2; both checksums were 128. These are local timings,
+not Cloud resource limits or a comparison of economic effectiveness. The scale
+artifact now includes actual native recalibration timings alongside full-history
+serialization and integrity restoration.

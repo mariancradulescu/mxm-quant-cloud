@@ -23,6 +23,7 @@ var passed = 0;
 NativeOriginalDecisionMemoryChecks.Run(Check);
 NativeOriginalFeedbackStabilityChecks.Run(Check);
 NativeOriginalMemoryScaleChecks.Run(Check);
+NativeOriginalManagementLearningChecks.Run(Check);
 NativeRegimeTransitionChecks.Run(Check);
 NativeSoftRegimeChecks.Run(Check);
 NativeReusableValuationChecks.Run(Check);

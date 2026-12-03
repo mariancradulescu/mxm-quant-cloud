@@ -1,0 +1,49 @@
+using Mxm.Core;
+
+internal static class NativeOriginalManagementLearningChecks
+{
+    internal static void Run(Action<bool,string> check)
+    {
+        var q=new LedgerQuote("X",10,110m,111m,1m,1m,.5m,1m,4m);
+        var position=new LedgerPosition("ep","X",1,2m,100m,1,5m,4m,0m,q,-2m);
+        var d=new NativeOriginalDecision("BOOK/S1/ORIGINAL","op","ep",10,"X","F",1,"MANAGEMENT","REDUCE/X",
+            2m,3m,null,null,null,new string('a',64),9,
+            new("NATIVE","REMAINING_VS_LIQUIDATE_NOW",null,2m,null,null,null,9,null,null),null)
+            {ManagementBasis=new(position,q,1,1m,true,true)};
+        NativeOriginalDecisionReceipt Receipt(NativeOriginalDecision row)=>new NativeOriginalDecisionMemory().Append(row);
+        LedgerEvent Fact(string id,string kind,long at,decimal units=0m,decimal price=0m,decimal fee=0m,decimal funding=0m)
+            =>new(id,at,kind,"ep","X",1,units,price,fee,4m,0m,at,at-1,1,"VERIFIED_SYNTHETIC_NATIVE_FACT",
+                new string('b',64),new[]{q with {At=at,Bid=price>0m?price:q.Bid,Ask=price>0m?price+1m:q.Ask}},funding);
+        var facts=new[]{Fact("past","FINANCING",10,funding:-2m),Fact("reduce","CLOSE_FILL",20,1m,115m,1m),
+            Fact("close","CLOSE_FILL",30,1m,112m,1m),Fact("future-carry","CLOSED_FUNDING_SETTLEMENT",31,funding:-3m)};
+        NativeOriginalManagementLabel Score(NativeOriginalDecision row,LedgerEvent[]? fs=null,bool complete=true)
+            =>NativeOriginalManagementLearning.Reconcile(Receipt(row),d.BookDomain,30,40,complete,fs??facts);
+        var label=Score(d);
+        check(label is {Status:"RECONCILED_POLICY_REMAINING_CASH",LiquidateNowCashEur:19m,FuturePriceCashEur:27m,
+            FutureExitFeesEur:2m,FutureSignedFundingEur:-3m,RemainingNetVsLiquidateEur:3m,FutureExitFills:2,
+            RequestedMarginReleaseEur:4m,PredictionTargetMatched:false,PredictionErrorEur:null},
+            "management label reconciles actual reduced-volume future cash against witnessed liquidation now rather than whole-episode PnL");
+        check(Score(d with {ManagementBasis=d.ManagementBasis! with {Position=position with {EntryFeeRemaining=999m,
+            EntryConversionRemaining=111m,FinancingRemaining=-777m}}}).RemainingNetVsLiquidateEur==3m,
+            "sunk entry costs conversion and past funding are not charged again as remaining management reward");
+        check(label.CapitalOpportunityCostEur is null&&!label.FullVolumeHoldCounterfactualCertified,
+            "realized subsequent policy neither certifies an unfinanced full-volume HOLD alternative nor invents capital opportunity value");
+        check(Score(d with {Prediction=d.Prediction! with {Target=NativeOriginalManagementLearning.Target}}) is
+            {PredictionTargetMatched:true,PredictionErrorEur:1m},
+            "only an original forecast of the same realized-policy remaining target receives its monetary error");
+        check(Score(d with {ManagementBasis=d.ManagementBasis! with {AccruedFundingKnown=false}}).RemainingNetVsLiquidateEur is null&&
+            Score(d,complete:false).RemainingNetVsLiquidateEur is null,
+            "unknown decision funding or an incomplete future cash path remains unknown instead of becoming management learning");
+        check(Score(d,facts.Where(f=>f.EventId!="reduce").ToArray()).Status=="REMAINING_VOLUME_OR_CLOSE_PATH_NOT_RECONCILED",
+            "missing partial exits prevent remaining-unit reconciliation");
+        var future=facts.ToArray();future[1]=future[1] with {Quotes=new[]{q with {At=19}}};
+        check(Score(d,future).Status=="FUTURE_EXIT_CONVERSION_NOT_WITNESSED",
+            "management conversion uses authentic exit clocks rather than the decision conversion or a later substitute");
+        bool rejected=false;
+        try{NativeOriginalManagementLearning.Reconcile(Receipt(d),"BOOK/S2/OTHER",30,40,true,facts);}catch(ArgumentException){rejected=true;}
+        check(rejected,"remaining-management labels cannot migrate across alternative capital books or cost scenarios");
+        rejected=false;future=facts.ToArray();future[3]=future[3] with {AvailableAt=41};
+        try{Score(d,future);}catch(ArgumentException){rejected=true;}
+        check(rejected,"a management label cannot mature before its financing evidence becomes available");
+    }
+}

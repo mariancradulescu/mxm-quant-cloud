@@ -47,7 +47,37 @@ internal static class NativeOriginalMemoryScaleChecks
                 ArchiveUtf8Bytes=System.Text.Encoding.UTF8.GetByteCount(archive),
                 ManagedBytes=GC.GetTotalMemory(true)-start,Footprint=copy.Footprint(),CompleteResearchArchive=true});
         }
-        return new{Study="ORIGINAL_MEMORY_LOSSLESS_SCALE_1",Synthetic=true,Results=results,
+        return new{Study="ORIGINAL_MEMORY_LOSSLESS_SCALE_1",Synthetic=true,Results=results,Calibration=CalibrationBenchmark(),
             CloudPersistentStorageCertified=false,Orders=0,CloudActivated=false};
+    }
+    static object[] CalibrationBenchmark()
+    {
+        const long day=86_400_000L;var output=new List<object>();
+        foreach(int count in new[]{1000,10000,100000})
+        {
+            var learner=new NativeOriginalForecastFeedback();var watch=Stopwatch.StartNew();
+            for(int i=0;i<count;i++)
+            {
+                long at=(1L+i/1000)*day+i%1000+1;
+                string symbol="X"+(i%32),family="F"+(i%3),episode="ep"+i;
+                var raw=new NativeEurPayoff(10,5,2m,1m,1.8m,.8m,.6m,-1m,3m);
+                var receipt=new NativeOriginalDecisionMemory().Append(new("SCALE/S0",episode,episode,at,symbol,family,1,
+                    "FILL","FILLED",1m,1m,.1m,0m,null,new string('a',64),at-1,NativeOriginalPrediction.From(raw),null));
+                learner.Observe(receipt,new("SCALE/S0",episode,symbol,family,1,at,at+1,at+2,1m,1m,3m,2m,true,"SYNTHETIC"));
+            }
+            double ingest=watch.Elapsed.TotalMilliseconds;
+            var query=new NativeEurPayoff(10,5,2m,1m,1.8m,.8m,.6m,-1m,3m);
+            object Measure(string basis)
+            {
+                watch.Restart();decimal checksum=0m;
+                for(int n=0;n<64;n++)checksum+=learner.Adjust(query,"SCALE/S0","X"+(n%32),"F"+(n%3),1,"FILL",
+                    (2L+count/1000)*day,1m,.1m,null,new(LookbackDays:0,MinimumDays:1,PriorDays:0m,ErrorBasis:basis)).NetMeanEur;
+                return new {Basis=basis,Queries=64,ElapsedMs=watch.Elapsed.TotalMilliseconds,Checksum=checksum};
+            }
+            var legacy=Measure("EFFECTIVE_RESIDUAL_V1");var rawBasis=Measure("RAW_BASELINE_V2");
+            output.Add(new{MatureStageLabels=count,IngestMs=ingest,Cohorts=96,LegacyScan=legacy,IndexedRawBasis=rawBasis,
+                FixedSyntheticBiasR=1m,FullHistoryQueryable=true});
+        }
+        return output.ToArray();
     }
 }

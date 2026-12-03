@@ -26,6 +26,7 @@ public sealed class NativeOriginalForecastFeedback
     const long Day=86_400_000L;
     sealed record Row(NativeRegimeTransitionState? Regime,NativeOriginalDecisionError Error);
     readonly List<Row> rows=new();
+    readonly Dictionary<(string Book,string Symbol,string Family,int Side,string Stage),List<Row>> cohorts=new();
     readonly HashSet<(string Book,string Episode,string Stage)> seen=new();
     public bool Observe(NativeOriginalDecisionReceipt receipt,NativeOriginalFundedOutcome outcome)
     {
@@ -33,7 +34,10 @@ public sealed class NativeOriginalForecastFeedback
         var e=NativeOriginalDecisionMemory.Score(receipt,outcome);
         if(e.Status!="RECONCILED"||e.RiskEur<=0m||e.GrossErrorEur is null||e.NetErrorEur is null||e.ProbabilityError is null)return false;
         if(!seen.Add((e.BookDomain,e.EpisodeId,e.Stage)))throw new ArgumentException("ORIGINAL_FEEDBACK_DUPLICATE_EPISODE_STAGE");
-        rows.Add(new(d.Context?.RegimeTransition,e));return true;
+        var row=new Row(d.Context?.RegimeTransition,e);rows.Add(row);
+        var key=(e.BookDomain,e.Symbol,e.Family,e.Side,e.Stage);
+        if(!cohorts.TryGetValue(key,out var cohort))cohorts.Add(key,cohort=new());
+        cohort.Add(row);return true;
     }
     public NativeEurPayoff Adjust(NativeEurPayoff raw,string book,string symbol,string family,int side,string stage,
         long at,decimal risk,decimal cost,NativeEurDecisionContext? context,NativeOriginalFeedbackOptions options)
@@ -43,7 +47,9 @@ public sealed class NativeOriginalForecastFeedback
             throw new ArgumentException("ORIGINAL_FEEDBACK_QUERY");
         if(options.Stages!="BOTH"&&options.Stages!=stage)return raw;
         if(NativeOriginalPrediction.TargetOf(raw)!="WHOLE_EPISODE")return raw;
-        var pool=rows.Where(r=>r.Error.BookDomain==book&&r.Error.Symbol==symbol&&r.Error.Family==family&&
+        var query=options.ErrorBasis=="RAW_BASELINE_V2"?
+            cohorts.GetValueOrDefault((book,symbol,family,side,stage))??Enumerable.Empty<Row>():rows;
+        var pool=query.Where(r=>r.Error.BookDomain==book&&r.Error.Symbol==symbol&&r.Error.Family==family&&
             r.Error.Side==side&&r.Error.Stage==stage&&r.Error.AvailableAt<at&&
             (options.LookbackDays==0||r.Error.AvailableAt>=at-(long)options.LookbackDays*Day)&&
             (options.Context=="LOCAL"||context?.RegimeTransition is not null&&
