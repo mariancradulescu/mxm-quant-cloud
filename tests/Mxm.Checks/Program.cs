@@ -43,6 +43,7 @@ NativeOriginalArchiveWireChecks.Run(Check);
 NativeStreamingCheckpointChecks.Run(Check);
 NativeCompleteStateLossChecks.Run(Check);
 NativeRelationalForwardRewardChecks.Run(Check);
+NativeCausalInformationValueChecks.Run(Check);
 NativeRegimeTransitionChecks.Run(Check);
 NativeSoftRegimeChecks.Run(Check);
 NativeReusableValuationChecks.Run(Check);
