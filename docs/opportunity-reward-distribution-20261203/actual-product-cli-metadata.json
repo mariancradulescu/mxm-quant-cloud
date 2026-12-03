@@ -1,0 +1,132 @@
+{
+  "Name": "product-net10-TECHNICAL-UNQUALIFIED",
+  "Type": "cBot",
+  "AccessRights": "None",
+  "BuildTime": "2026-12-03T14:59:53.2150916Z",
+  "Parameters": [
+    {
+      "PropertyName": "ObserveClosedMarketBars",
+      "FriendlyName": "Closed market context observation",
+      "Type": "Boolean",
+      "DefaultValue": false
+    },
+    {
+      "PropertyName": "ObserveStructuralPortfolio",
+      "FriendlyName": "Structural portfolio observation (NO ORDERS)",
+      "Type": "Boolean",
+      "DefaultValue": false
+    },
+    {
+      "PropertyName": "FundedActionSnapshot",
+      "FriendlyName": "Funded action model snapshot (NO ORDERS)",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EnableCommonBookFitness",
+      "FriendlyName": "Common-book custom fitness (research only)",
+      "Type": "Boolean",
+      "DefaultValue": false
+    },
+    {
+      "PropertyName": "CommonBookFitnessFromUtc",
+      "FriendlyName": "Common-book fitness from UTC",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "CommonBookFitnessToUtc",
+      "FriendlyName": "Common-book fitness to UTC exclusive",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "ReadOnlyResearchUniverse",
+      "FriendlyName": "Read-only research universe",
+      "Type": "String",
+      "DefaultValue": "EURUSD,GBPUSD,AUDUSD,USDJPY,USDCAD,US500,NAS100,XAUUSD"
+    },
+    {
+      "PropertyName": "EnableExploratoryReplay",
+      "FriendlyName": "Exploratory EUR300 model replay (NO orders)",
+      "Type": "Boolean",
+      "DefaultValue": true
+    },
+    {
+      "PropertyName": "ActiveM5ResearchWatchlist",
+      "FriendlyName": "Active M5 research watchlist (max 16)",
+      "Type": "String",
+      "DefaultValue": "EURUSD,GBPUSD,AUDUSD,USDJPY,USDCAD,US500,NAS100,XAUUSD"
+    },
+    {
+      "PropertyName": "CalibrationCutoffUtc",
+      "FriendlyName": "Calibration cutoff UTC (blank uses legacy)",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "FridayInventoryResearch",
+      "FriendlyName": "Friday inventory development profile (no orders)",
+      "Type": "Boolean",
+      "DefaultValue": false
+    },
+    {
+      "PropertyName": "IntegratedDevelopmentModel",
+      "FriendlyName": "Integrated development model envelope (no orders)",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EnableUnifiedReadOnlyPolicy",
+      "FriendlyName": "UCP1 unified economic observation (NO ORDERS)",
+      "Type": "Boolean",
+      "DefaultValue": false
+    },
+    {
+      "PropertyName": "EnableFullSessionObservation",
+      "FriendlyName": "Full-session integrated policy observation (NO ORDERS)",
+      "Type": "Boolean",
+      "DefaultValue": false
+    },
+    {
+      "PropertyName": "CompletePolicySnapshot",
+      "FriendlyName": "Complete policy snapshot (NO ORDERS)",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "Scp1FrozenModelEnvelope",
+      "FriendlyName": "SCP1 precommitted score snapshot (NO ORDERS)",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EurResearchPolicy",
+      "FriendlyName": "EUR research policy (NO ORDERS)",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EurResearchStartUtc",
+      "FriendlyName": "EUR research first clock UTC",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EurCalibrationJson",
+      "FriendlyName": "EUR calibration checkpoint JSON",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EurCalibrationSha256",
+      "FriendlyName": "EUR calibration SHA-256",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EurFundingIntervalsJson",
+      "FriendlyName": "Official EUR funding intervals JSON",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EurFundingIntervalsSha256",
+      "FriendlyName": "Official EUR funding intervals SHA-256",
+      "Type": "String"
+    },
+    {
+      "PropertyName": "EurResearchRecovery",
+      "FriendlyName": "EUR research recovery checkpoint",
+      "Type": "String"
+    }
+  ]
+}
