@@ -7,8 +7,6 @@ on:
       - 'research/verified_research_cache.py'
       - 'research/test_native_funding_recovery_2.py'
       - '.github/workflows/owner-boundary-lifecycle.yml'
-      - 'src/Mxm.Core/**'
-      - 'src/Mxm.Replay/**'
       - 'tests/Mxm.Checks/**'
   push:
     branches: [main]

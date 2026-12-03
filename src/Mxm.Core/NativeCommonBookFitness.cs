@@ -1,7 +1,10 @@
 namespace Mxm.Core;
 
 public sealed record NativeCommonBookFitnessRequest(long From,long To,string[] ExpectedSymbols,
-    long DecisionStepMs=300_000);
+    long DecisionStepMs=300_000,long DecisionOffsetMs=0);
+public sealed record NativeSampledPathCoverage(long ExpectedClocks,long PresentExpectedClocks,
+    long MissingClocks,int OffGridOrOutsideClocks,int DuplicateClocks,bool StrictlyOrdered,
+    long FirstExpectedClock,long DecisionStepMs,long DecisionOffsetMs);
 public sealed record NativeCommonBookFitnessInput(decimal InitialCapitalEur,LedgerSummary Book,
     Ucp1CurvePoint[] Curve,Ucp1Episode[] Trips,string[] ObservedSymbols,
     bool HeldPendingAndFillRevalidation,bool HistoricalFinancingKnown,int SourceUnknownClocks);
@@ -10,7 +13,8 @@ public sealed record NativeCommonBookFitnessReceipt(double Score,bool SearchElig
     decimal ConditionalClosedNetEur,decimal? MaximumSampledDrawdown,
     int UnknownEquityClocks,Dictionary<string,int> CompleteIsoWeeks,string[] ObservedSymbols,
     string MonetaryDomain="MXM_SHARED_MODEL_BOOK",bool NativePlatformStatisticsUsed=false,
-    bool ContinuousDrawdownCertified=false,bool IndependentConfirmation=false,bool Promoted=false);
+    bool ContinuousDrawdownCertified=false,bool IndependentConfirmation=false,bool Promoted=false,
+    NativeSampledPathCoverage? PathCoverage=null);
 
 // Single common-book custom objective; mandatory gates are not penalty weights.
 // A development score is not a continuous-risk or independent certificate.
@@ -22,7 +26,10 @@ public static class NativeCommonBookFitness
         NativeCommonBookFitnessRequest request)
     {
         var reject=new List<string>();
-        bool range=request.From>0&&request.To>request.From&&request.DecisionStepMs>0;
+        const long lastDate=253402300799999L;
+        bool range=request.From>0&&request.To>request.From&&request.To<=lastDate&&
+            request.DecisionStepMs>0&&request.DecisionStepMs<=lastDate&&
+            request.DecisionOffsetMs>=0&&request.DecisionOffsetMs<request.DecisionStepMs;
         if(!range)return Reject("INVALID_RESEARCH_INTERVAL");
         var expected=request.ExpectedSymbols.Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
         var observed=input.ObservedSymbols.Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
@@ -30,9 +37,24 @@ public static class NativeCommonBookFitness
             reject.Add("COMMON_PORTFOLIO_UNIVERSE_NOT_DEMONSTRATED");
         if(input.InitialCapitalEur!=OwnerRiskAuthority.InitialCapitalEur)reject.Add("INITIAL_CAPITAL_NOT_EUR300");
         var curve=input.Curve;
-        if(curve.Length==0||curve[0].At<request.From||curve[0].At-request.From>request.DecisionStepMs||
-            curve[^1].At<request.To-request.DecisionStepMs||curve[^1].At>=request.To||
-            curve.Zip(curve.Skip(1)).Any(x=>x.First.At>=x.Second.At))reject.Add("INCOMPLETE_OR_INVALID_RESEARCH_PATH");
+        // A declared calendar decision grid, including WAIT clocks. Ordered
+        // endpoints alone cannot prove its interior. This remains sampled
+        // valuation; authentic quote gaps never imply executable liquidity.
+        long firstClock=request.From+(request.DecisionOffsetMs-request.From%request.DecisionStepMs+
+            request.DecisionStepMs)%request.DecisionStepMs;
+        long expectedClocks=firstClock<request.To?1+(request.To-1-firstClock)/request.DecisionStepMs:0;
+        var present=new HashSet<long>();int offGrid=0,duplicates=0;bool ordered=true;
+        for(int i=0;i<curve.Length;i++)
+        {
+            long at=curve[i].At;
+            if(i>0&&at<=curve[i-1].At)ordered=false;
+            if(at<firstClock||at>=request.To||(at-firstClock)%request.DecisionStepMs!=0)offGrid++;
+            else if(!present.Add(at))duplicates++;
+        }
+        var coverage=new NativeSampledPathCoverage(expectedClocks,present.Count,expectedClocks-present.Count,
+            offGrid,duplicates,ordered,firstClock,request.DecisionStepMs,request.DecisionOffsetMs);
+        if(expectedClocks==0||coverage.MissingClocks!=0||offGrid!=0||duplicates!=0||!ordered)
+            reject.Add("INCOMPLETE_OR_INVALID_RESEARCH_PATH");
         int unknown=curve.Count(x=>x.EquityEur is null);
         if(unknown>0||input.Book.LiquidationEquityEur is null||input.Book.HistoryEvidenceIncomplete||input.SourceUnknownClocks>0)
             reject.Add("MONETARY_OR_SOURCE_PATH_UNKNOWN");
@@ -77,7 +99,8 @@ public static class NativeCommonBookFitness
         decimal? net=input.Book.LiquidationEquityEur-input.InitialCapitalEur;
         var reasons=reject.Distinct(StringComparer.Ordinal).ToArray();
         return new(reasons.Length==0&&net.HasValue?(double)net.Value:double.MinValue,reasons.Length==0,
-            reasons,net,trips.Sum(x=>x.GrossEur),input.Book.ClosedNetEur,dd,unknown,weeks,observed);
+            reasons,net,trips.Sum(x=>x.GrossEur),input.Book.ClosedNetEur,dd,unknown,weeks,observed,
+            PathCoverage:coverage);
     }
 }
 

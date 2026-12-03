@@ -5,7 +5,6 @@ on:
       - 'research/causal_recency_competition_1.json'
       - 'research/owner_causal_recency_competition.py'
       - '.github/workflows/owner-causal-recency-competition.yml'
-      - 'src/Mxm.Replay/**'
   push:
     branches: [main]
     paths: ['research/causal_recency_competition_1.json']

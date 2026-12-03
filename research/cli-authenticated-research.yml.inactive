@@ -24,7 +24,7 @@ jobs:
         with:
           dotnet-version: '10.0.404'
       - run: dotnet run --project tests/Mxm.Checks -c Release -p:MxmTargetFramework=net10.0
-      - run: python -m pip install -r research/requirements.txt
+      - run: 'python -m pip install --require-hashes --only-binary=:all: -r research/requirements-cli-locked.txt'
       - run: python -m unittest research.test_cli_secure_research -v
       - run: dotnet build src/Mxm.Cloud -c Release -p:MxmTargetFramework=net10.0 -p:AlgoPublish=false
       - name: Verify the exact official SDK package before credential delivery
@@ -45,7 +45,7 @@ jobs:
           shutil.copyfile(algos[0],inputs/'Mxm.Cloud.algo')
           shutil.copyfile('research/cli-product-optimization-v1.json',inputs/'optimization.json')
           shutil.copyfile('research/cli-product-backtest-v1.cbotset',inputs/'backtest.cbotset')
-          (root/'binding.json').write_text(json.dumps({'SourceRevision':os.environ['GITHUB_SHA'],'InputsSha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs.iterdir()}}))
+          (root/'binding.json').write_text(json.dumps({'SourceRevision':os.environ['GITHUB_SHA'],'PlanSha256':hashlib.sha256(Path('research/cli-historical-plan-v1.json').read_bytes()).hexdigest(),'InputsSha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs.iterdir()}}))
           PYBIND
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -61,7 +61,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - run: python -m pip install -r research/requirements.txt
+      - run: 'python -m pip install --require-hashes --only-binary=:all: -r research/requirements-cli-locked.txt'
       - run: python -m research.custody_new
         env:
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
@@ -84,7 +84,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - run: python -m pip install -r research/requirements.txt
+      - run: 'python -m pip install --require-hashes --only-binary=:all: -r research/requirements-cli-locked.txt'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: cli-audited-build
@@ -94,7 +94,13 @@ jobs:
           name: cli-existing-public-recipient
           path: new-recipient-output/
       - name: Pull fixed official image before credential step
-        run: docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+        run: |
+          docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+          docker image inspect ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad --format '{{json .RepoDigests}}' > image-digests.json
+          python - <<'PYIMAGE'
+          import json
+          assert 'ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad' in json.load(open('image-digests.json'))
+          PYIMAGE
       - name: Historical-only execution and sealed results
         run: python -m research.cli_secure_research execute --inputs cli-build/input --binding cli-build/binding.json --recipient new-recipient-output --temporary "$RUNNER_TEMP" --output cli-protected
         env:

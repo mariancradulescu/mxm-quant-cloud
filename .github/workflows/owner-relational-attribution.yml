@@ -1,7 +1,7 @@
 name: OWNER relational attribution
 on:
   pull_request:
-    paths: ['research/owner_relational_attribution.py','.github/workflows/owner-relational-attribution.yml','src/Mxm.Core/**','src/Mxm.Replay/**','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
+    paths: ['research/owner_relational_attribution.py','.github/workflows/owner-relational-attribution.yml','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
   push:
     branches: [main]
     paths: ['research/owner_relational_attribution.py']

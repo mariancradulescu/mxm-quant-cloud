@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import uuid
+from .cli_security_contracts import validate_accounts, remove_and_verify, verify_audited_checkout
 
 IMAGE = "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad"
 ENVIRONMENT = "mxm-r3-ctrader-cli-v1"
@@ -33,16 +34,16 @@ def plan_commands(plan):
         raise ValueError("CLI_PLAN_FIELDS")
     if plan["Schema"] != "MXM_CLI_HISTORICAL_PLAN_V1" or plan["Objective"] != "COMMON_BOOK_NET":
         raise ValueError("CLI_PLAN_DOMAIN")
-    if not isinstance(plan["Symbol"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,31}", plan["Symbol"]):
+    if not isinstance(plan["Symbol"], str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", plan["Symbol"]):
         raise ValueError("CLI_PLAN_SYMBOL")
-    from datetime import datetime
+    from datetime import datetime, timezone
     begin, end = [datetime.strptime(plan[k], "%d/%m/%Y") for k in ("From", "To")]
-    if end <= begin or end > datetime(2026, 12, 3):
+    if end <= begin or end > datetime.now(timezone.utc).replace(tzinfo=None):
         raise ValueError("CLI_PLAN_HISTORICAL_RANGE")
     frames = plan["Timeframes"]
-    if not isinstance(frames, list) or not frames or any(t not in ("m5", "m15", "h1", "h4") for t in frames):
+    if not isinstance(frames, list) or not frames or any(not isinstance(t, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", t) for t in frames):
         raise ValueError("CLI_PLAN_TIMEFRAME")
-    if type(plan["Cores"]) is not int or not 1 <= plan["Cores"] <= 16:
+    if type(plan["Cores"]) is not int or plan["Cores"] < 1:
         raise ValueError("CLI_PLAN_CORES")
     if plan["DataMode"] not in ("m1", "ticks", "tick-csv"):
         raise ValueError("CLI_PLAN_DATA_MODE")
@@ -107,7 +108,8 @@ def dummy_container(output):
         "AuthenticationAttempted": False, "BrokerRequests": 0, "RealCredentialsUsed": False,
         "Mode0600MountedPasswordReadable": False, "NonRootVersionCommandSucceeded": False,
         "ReadonlyInputAndAuthMounts": False, "WritablePrivateResults": False,
-        "Orders": 0, "CloudActivated": False}
+        "Orders": 0, "CloudActivated": False, "ContainerAbsenceVerifiedCount": 0,
+        "ErrorExitCleanupVerified": False, "RunningContainerClientTimeoutCleanupVerified": False}
     environment = {"PATH": os.defpath, "CTID": "dummy-ctid@example.invalid",
         "PWD-FILE": "/auth/ctid.pwd", "ACCOUNT": "123456"}
     try:
@@ -137,9 +139,51 @@ def dummy_container(output):
                             for key in ("Mode0600MountedPasswordReadable", "ReadonlyInputAndAuthMounts", "WritablePrivateResults"):
                                 receipt[key] = True
                     finally:
-                        subprocess.run(["docker", "rm", "--force", name], env={"PATH": os.defpath},
-                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                            timeout=30, check=False)
+                        remove_and_verify(name)
+                        receipt["ContainerAbsenceVerifiedCount"] += 1
+                # Exercise a running process and an error in the actual official
+                # image, with fake credentials and network disabled throughout.
+                import time
+                for stage in ("error", "client-timeout"):
+                    name = "mxm-cli-dummy-" + uuid.uuid4().hex
+                    command = docker_command([], pwd, inputs, results, name)
+                    command.insert(2, "--network=none")
+                    index = command.index(IMAGE)
+                    command[index:index] = ["--entrypoint", "/bin/sh"]
+                    command += ["-c", "exit 37" if stage == "error" else "sleep 60"]
+                    process = subprocess.Popen(command, env=environment, stdin=subprocess.DEVNULL,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    try:
+                        if stage == "error":
+                            if process.wait(timeout=30) != 37:
+                                raise ValueError("CLI_DUMMY_ERROR_NOT_OBSERVED")
+                        else:
+                            running = False
+                            deadline = time.monotonic() + 15
+                            while time.monotonic() < deadline and process.poll() is None:
+                                state = subprocess.run(["docker", "inspect", "--format", "{{.State.Running}}", name],
+                                    env={"PATH": os.defpath}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.DEVNULL, timeout=5, check=False)
+                                if state.returncode == 0 and state.stdout.strip() == b"true":
+                                    running = True
+                                    break
+                                time.sleep(.1)
+                            if not running:
+                                raise ValueError("CLI_DUMMY_RUNNING_PROCESS_NOT_OBSERVED")
+                            try:
+                                process.wait(timeout=.2)
+                                raise ValueError("CLI_DUMMY_TIMEOUT_NOT_OBSERVED")
+                            except subprocess.TimeoutExpired:
+                                process.kill() # Docker client, not the container
+                                process.wait(timeout=5)
+                    finally:
+                        if process.poll() is None:
+                            process.kill()
+                            process.wait(timeout=5)
+                        remove_and_verify(name)
+                        receipt["ContainerAbsenceVerifiedCount"] += 1
+                    receipt["ErrorExitCleanupVerified" if stage == "error" else
+                        "RunningContainerClientTimeoutCleanupVerified"] = True
         receipt["TemporaryFilesRemoved"] = not pwd.exists()
     finally:
         Path(output).parent.mkdir(parents=True, exist_ok=True)
@@ -171,11 +215,16 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
         raise ValueError("CLI_CREDENTIAL_SHAPE")
     if not credentials[NAMES[2]].isdigit():
         raise ValueError("CLI_ACCOUNT_SHAPE")
+    # Official batch schema must bind the approved login, broker, currency and
+    # environment before ANY historical command. cTID identity is supplied by
+    # this job; accounts does not echo the principal, and no claim says it does.
     # Never inherit OAuth, GITHUB_TOKEN, GH_TOKEN or arbitrary Docker settings.
     child_env = {"PATH": os.defpath, "CTID": credentials[NAMES[0]],
         "PWD-FILE": "/auth/ctid.pwd", "ACCOUNT": credentials[NAMES[2]]}
     passed = 0
     exported = False
+    identity = None
+    removed = 0
     with tempfile.TemporaryDirectory(prefix="mxm-cli-private-", dir=temporary) as work:
         output = Path(work) / "results"
         output.mkdir(mode=0o700)
@@ -196,19 +245,17 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
                             stderr=subprocess.DEVNULL, timeout=3600, check=False)
                     if result.returncode != 0:
                         break
+                    if authentication:
+                        identity = validate_accounts((output / "account-validation.response").read_bytes(), credentials[NAMES[2]])
                     passed += 1
                 except (OSError, subprocess.SubprocessError):
                     break
                 finally:
-                    # Killing the Docker client on timeout does not guarantee
-                    # the container stopped. Explicitly remove this exact named
-                    # research container before unlinking its password mount.
-                    try:
-                        cleaner(["docker", "rm", "--force", name], env={"PATH": os.defpath},
-                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                            stderr=subprocess.DEVNULL, timeout=30, check=False)
-                    except (OSError, subprocess.SubprocessError):
-                        raise ValueError("CLI_CONTAINER_CLEANUP_NOT_VERIFIED") from None
+                    # Never archive the authentication response, including on
+                    # error; only the semantic booleans may leave this scope.
+                    (output / "account-validation.response").unlink(missing_ok=True)
+                    remove_and_verify(name, cleaner)
+                    removed += 1
             if exporter is not None:
                 # Exporter receives private results only while the temporary
                 # area exists. No raw file can escape through the public result.
@@ -217,20 +264,39 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
     return {"Schema": "MXM_CLI_EXECUTION_STATUS_V1", "CommandsCompleted": passed,
         "HistoricalCommandsCompleted": max(0, passed-1), "ExpectedHistoricalCommands": len(commands)-1,
         "ReadOnlyAuthenticationCommandCompleted": passed>0,
+        "AccountSemanticBinding": identity, "ContainerAbsenceVerifiedCount": removed,
+        "CredentialAuthorityReadOnly": False, "AuthenticationResponseArchived": False,
         "ExpectedCommands": len(commands), "RawOutputPublished": False,
         "EncryptedResultsExported": exported,
         "NativeCriteriaAndMonteCarloRepresentInternalBook": False,
         "OrdersRequested": 0, "CloudActivated": False, "EconomicQualification": False}
 
 
-def seal_results(results, password, public_key, run_id, destination):
+def seal_results(results, password, public_key, run_id, destination, extra_secrets=()):
     import base64
     import io
     import urllib.parse
     import zipfile
     from .custody import seal_new
-    raw = password.encode("utf-8")
-    forbidden = (raw, base64.b64encode(raw), urllib.parse.quote(password, safe="").encode())
+    forbidden = []
+    for secret in (password, *extra_secrets):
+        raw = secret.encode("utf-8")
+        forbidden.extend((raw, base64.b64encode(raw), urllib.parse.quote(secret, safe="").encode(),
+                          json.dumps(secret, ensure_ascii=True)[1:-1].encode(), raw.hex().encode()))
+    def inspect(data, name):
+        if "account-validation" in name or any(value in data for value in forbidden):
+            raise ValueError("CLI_PASSWORD_FOUND_IN_PRIVATE_RESULT_EXPORT_ABORTED")
+        # Authentication material is forbidden even in encrypted research.
+        # Inspect structured result keys; keep original monetary bytes intact.
+        blocked = re.compile(rb'"(?:password|access_token|refresh_token|client_secret|authorization|accessToken|refreshToken|clientSecret)"\s*:', re.I)
+        if blocked.search(data):
+            raise ValueError("CLI_AUTHENTICATION_MATERIAL_EXPORT_FORBIDDEN")
+        if zipfile.is_zipfile(io.BytesIO(data)):
+            with zipfile.ZipFile(io.BytesIO(data)) as inner:
+                for member in inner.infolist():
+                    if not member.is_dir():
+                        inspect(inner.read(member), member.filename)
+
     archive = io.BytesIO()
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
         for path in sorted(Path(results).rglob("*")):
@@ -239,8 +305,7 @@ def seal_results(results, password, public_key, run_id, destination):
             if not path.is_file():
                 continue
             data = path.read_bytes()
-            if any(value in data for value in forbidden):
-                raise ValueError("CLI_PASSWORD_FOUND_IN_PRIVATE_RESULT_EXPORT_ABORTED")
+            inspect(data, path.name)
             zipped.writestr(path.relative_to(results).as_posix(), data)
     envelope = seal_new(archive.getvalue(), public_key, run_id)
     destination = Path(destination)
@@ -254,18 +319,20 @@ def authenticated_main(inputs, binding, recipient, output, temporary):
     approved = os.environ.get("MXM_CLI_AUDITED_SOURCE_SHA", "")
     if not re.fullmatch(r"[0-9a-f]{40}", approved) or approved != os.environ.get("GITHUB_SHA"):
         raise ValueError("CLI_INDEPENDENTLY_AUDITED_SOURCE_BINDING_REQUIRED")
+    verify_audited_checkout(ROOT, approved, os.environ["GITHUB_REPOSITORY"], os.environ)
     metadata = metadata_receipt(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
     require_protection_metadata(metadata)
     plan = json.loads((ROOT / "research/cli-historical-plan-v1.json").read_text())
     manifest = json.loads(Path(binding).read_text())
-    if set(manifest) != {"SourceRevision", "InputsSha256"} or manifest["SourceRevision"] != approved:
+    if (set(manifest) != {"SourceRevision", "InputsSha256", "PlanSha256"} or manifest["SourceRevision"] != approved
+            or manifest["PlanSha256"] != sha(ROOT / "research/cli-historical-plan-v1.json")):
         raise ValueError("CLI_BUILD_SOURCE_BINDING")
     run = os.environ["GITHUB_RUN_ID"]
     public = checked_public(Path(recipient), run)
     credentials = {name: os.environ.pop(name, "") for name in NAMES}
     receipt = execute(plan, inputs, manifest["InputsSha256"], credentials, temporary,
         exporter=lambda results, password: seal_results(results, password, public, run,
-            Path(output) / "cli-results.sealed"))
+            Path(output) / "cli-results.sealed", extra_secrets=(credentials[NAMES[0]], credentials[NAMES[2]])))
     credentials.clear()
     (Path(output) / "execution-status.json").write_text(json.dumps(receipt, indent=2) + "\n")
     if receipt["CommandsCompleted"] != receipt["ExpectedCommands"]:

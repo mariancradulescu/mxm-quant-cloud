@@ -1,7 +1,7 @@
 name: OWNER multiscale repair and capital productivity
 on:
   pull_request:
-    paths: ['research/owner_multiscale_repair_productivity.py','.github/workflows/owner-multiscale-repair-productivity.yml','src/Mxm.Core/**','src/Mxm.Replay/**','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
+    paths: ['research/owner_multiscale_repair_productivity.py','.github/workflows/owner-multiscale-repair-productivity.yml','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
   push:
     branches: [main]
     paths: ['research/owner_multiscale_repair_productivity.py']

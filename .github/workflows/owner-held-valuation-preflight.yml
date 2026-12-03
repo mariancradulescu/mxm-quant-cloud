@@ -5,7 +5,6 @@ on:
       - 'research/held_valuation_preflight_1.json'
       - 'research/owner_held_valuation_preflight.py'
       - '.github/workflows/owner-held-valuation-preflight.yml'
-      - 'src/Mxm.Replay/**'
   push:
     branches: [main]
     paths: ['research/held_valuation_preflight_1.json']

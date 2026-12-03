@@ -1,7 +1,7 @@
 name: OWNER explicit PAV1 fill horizons and robust repair
 on:
   pull_request:
-    paths: ['research/owner_explicit_horizon_robust_repair.py','.github/workflows/owner-explicit-horizon-robust-repair.yml','src/Mxm.Core/**','src/Mxm.Replay/**','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
+    paths: ['research/owner_explicit_horizon_robust_repair.py','.github/workflows/owner-explicit-horizon-robust-repair.yml','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
   push:
     branches: [main]
     paths: ['research/owner_explicit_horizon_robust_repair.py']

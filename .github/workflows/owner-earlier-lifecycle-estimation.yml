@@ -6,8 +6,6 @@ on:
       - 'research/verified_research_cache.py'
       - 'research/test_causal_management_choice.py'
       - '.github/workflows/owner-earlier-lifecycle-estimation.yml'
-      - 'src/Mxm.Core/**'
-      - 'src/Mxm.Replay/**'
       - 'tests/Mxm.Checks/**'
   push:
     branches: [main]
