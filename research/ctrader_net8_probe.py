@@ -199,6 +199,15 @@ def main():
         if 'Missing --ctid' in messages:
             build_label+='-documented-batch'
             rc=invoke(build_label,build_args)
+        # The official reference also documents positional project paths.
+        # Test that parser route without supplying or bypassing authentication.
+        messages='\n'.join((OUT/(build_label+suffix)).read_text(errors='replace') for suffix in ('.txt','.stderr.txt'))
+        if 'Missing --ctid' in messages:
+            for suffix,quick in (('-positional',[]),('-positional-quick',['-q'])):
+                build_label=label+'-build'+suffix
+                rc=invoke(build_label,['build',mapped(project),*quick])
+                messages='\n'.join((OUT/(build_label+ext)).read_text(errors='replace') for ext in ('.txt','.stderr.txt'))
+                if 'Missing --ctid' not in messages:break
         found={p:h for p,h in algos().items() if before.get(p)!=h}
         (OUT/(label+'-generated.json')).write_text(json.dumps([dict(File=p.name,Sha256=h) for p,h in found.items()],indent=2))
         payloads=json_objects((OUT/(build_label+'.txt')).read_text(errors='replace'))
@@ -218,6 +227,11 @@ def main():
     scaffold_messages='\n'.join((OUT/('scaffold'+suffix)).read_text(errors='replace') for suffix in ('.txt','.stderr.txt'))
     if 'Missing --ctid' in scaffold_messages:
         scaffold=invoke('scaffold-documented-batch',['create','--kind=cbot','--name=MxmOfficialNet8Probe','--language=csharp'])
+    messages='\n'.join((OUT/(name+suffix)).read_text(errors='replace')
+        for name in ('scaffold','scaffold-documented-batch') for suffix in ('.txt','.stderr.txt')
+        if (OUT/(name+suffix)).exists())
+    if 'Missing --ctid' in messages:
+        scaffold=invoke('scaffold-documented-positional',['create','cbot','MxmOfficialNet8Probe','csharp'])
     projects=project_files('MxmOfficialNet8Probe')
     template_tfm=None;scaffold_ok=False
     if scaffold==0 and len(projects)==1:
