@@ -12,7 +12,7 @@ from . import owner_pav1_archived_mark_preflight as pav
 from . import owner_range_hk50_targeted_recovery as target
 from . import owner_regime_frozen_demand_union as prior
 from .owner_earlier_lifecycle_digest_recovery import verified_download
-from .merge_eur_scenarios import read
+from .merge_eur_scenarios import read,exact_json
 from .bounded_exact_json import write
 from .verified_research_cache import sha
 from .decode import need
@@ -22,6 +22,20 @@ SUPPLEMENT=Path('docs/framework-evolution-20261203/eurusd-prefix-47092859074/ver
 SUPPLEMENT_SHA='7a5ef95ab3a000be9310d578fa2d6dd7e952698a416712696d79ada09cea7f8c'
 OUT=Path('net10-original-equity-supplement-public')
 STUDY='OWNER_NET10_FROZEN_ORIGINAL_EQUITY_SUPPLEMENT_1'
+PARTITIONS={'S0-0':(0,0,4),'S0-1':(0,1,2),'S1-0':(1,0,4),'S1-1':(1,1,2)}
+
+def append_registry(original,destination,rows):
+    # Keep the native streaming reader's exact envelope and every old byte.
+    # Provenance belongs in the receipt, never after the registry's Rows array.
+    with original.open('rb') as inp,destination.open('wb') as out:
+        need(inp.read(9)==b'{"Rows":[','FROZEN_NET10_REGISTRY_HEADER')
+        inp.seek(0);remaining=original.stat().st_size-3
+        while remaining:
+            chunk=inp.read(min(1024*1024,remaining));need(bool(chunk),'FROZEN_NET10_REGISTRY_STREAM')
+            out.write(chunk);remaining-=len(chunk)
+        need(inp.read()==b']}\n','FROZEN_NET10_REGISTRY_TAIL')
+        for row in rows:out.write(b',');out.write(exact_json(row).encode())
+        out.write(b']}\n')
 
 def check():
     need(sha(SUPPLEMENT)==SUPPLEMENT_SHA,'FROZEN_NET10_AUTHENTIC_FX_REGISTRY')
@@ -31,7 +45,7 @@ def check():
         {r['Side'] for r in registry['Rows']}=={'BID','ASK'},'FROZEN_NET10_ORIGINAL_CLOCKS_ONLY')
     return registry
 
-def evaluate(work):
+def evaluate(work,partition=None):
     supplement=check();OUT.mkdir();work.mkdir(mode=0o700,parents=True)
     need(REPLAY.is_file(),'ACTUAL_NET10_REPLAY_REQUIRED');pav.REPLAY=str(REPLAY)
     verified_download(*prior.OLD,work/'previous');old=read(work/'previous/summary.json')
@@ -41,6 +55,7 @@ def evaluate(work):
     # Read each public report once and release its full Python object graph.
     for stress in [0,1]:
         for index,(study,run,_,pins) in enumerate(archive.SOURCES):
+            if partition is not None and (stress,index)!=PARTITIONS[partition][:2]:continue
             aid,digest,protected,protected_sha=pins[stress]
             folder=work/f'report-S{stress}-{index}'
             report,raw=base.download_report(folder,aid,run,digest,study,stress)
@@ -53,15 +68,15 @@ def evaluate(work):
             prepared.append(dict(Stress=stress,Index=index,Study=study,Run=run,Report=report,Protected=protected,
                 ProtectedSha=protected_sha,ProtocolSha=raw['ProtocolSha256'],Wanted=wanted))
             del raw,books;gc.collect()
-    need(sum(len(p['Wanted']) for p in prepared)==12,'FROZEN_NET10_TWELVE_BOOKS')
+    expected=12 if partition is None else PARTITIONS[partition][2]
+    need(sum(len(p['Wanted']) for p in prepared)==expected,'FROZEN_NET10_EXACT_SELECTED_BOOKS')
     archive.restore_original_roster()
     rows=[dict(Symbol=s,At=t,Studies=sorted(names)) for (s,t),names in sorted(demands.items())]
     dp=work/'demands.json';write(dp,rows)
     assessment=pav.assessment(root,registry,dp,work/'source-before.json',rows)
     material=work/'materialized-original-quotes';material.mkdir()
     records=pav.materialize(material,root,assessment['Groups'])
-    merged=read(registry);merged['Rows']+=supplement['Rows'];merged['SupplementSha256']=SUPPLEMENT_SHA
-    supplemental=work/'supplemented-registry.json';write(supplemental,merged)
+    supplemental=work/'supplemented-registry.json';append_registry(registry,supplemental,supplement['Rows'])
     env=dict(target.env(),DOTNET_ROLL_FORWARD='LatestPatch',MXM_ECONOMIC_BOTH_COVERED_HELD_MARKS='1',
         MXM_ECONOMIC_FROZEN_MARKET_TIME_PREFIX='1',MXM_ECONOMIC_FROZEN_WALL_TIME_FX='1')
     env.pop('DOTNET_TieredPGO',None) # The separate cold-process experiment is not applied here.
@@ -77,13 +92,24 @@ def evaluate(work):
             cp=work/(label+'.checkpoint.json');relative='checkpoints/TERMINAL/'+name+'.json'
             frozen.decrypt_file(files[relative],cipher,cp,key,str(run))
             baseline_path=OUT/(label+'.net10-baseline.json');updated_path=OUT/(label+'.net10-supplement.json')
-            for reg,out in [(registry,baseline_path),(supplemental,updated_path)]:
+            def reprice(reg,out):
                 subprocess.run(['dotnet',str(REPLAY),'--owner-frozen-held-equity',str(root/'source.json'),str(root/'verified-protection'),
                     str(reg),str(cp),str(item['Report']),name,str(out)],env=env,check=True)
-            baseline,updated=read(baseline_path),read(updated_path)
+            reprice(registry,baseline_path);baseline=read(baseline_path)
             fields=['OriginalReportSha256','CheckpointSha256','EventChainHash','CashEur','UnknownBefore','UnknownAfter','RecoveredEquityPoints','Changes',
                 'SampledDrawdownWithRecoveredMarks','MaximumMeasuredHeldPendingMarginFraction']
             need(all(baseline[k]==previous[k] for k in fields),'FROZEN_NET10_AUTHENTIC_PRIOR_MONEY_VALUE_PARITY')
+            # A source supplement failure must not discard an already verified
+            # authentic framework baseline. This checkpoint contains public proof only.
+            completed_baseline=OUT/(label+'.baseline-completed');completed_baseline.mkdir()
+            for path in [baseline_path,Path(str(baseline_path)+'.residual.json')]:
+                if path.is_file():shutil.copyfile(path,completed_baseline/path.name)
+            write(completed_baseline/'book-receipt.json',dict(Study=STUDY,ActualRun=os.environ['GITHUB_RUN_ID'],
+                ActualRevision=os.environ['GITHUB_SHA'],BaselinePriorValuesExact=True,
+                Files={p.name:sha(p) for p in completed_baseline.iterdir()},OriginalPoliciesReplayed=0,SourceBrokerRequests=0))
+            subprocess.run(['node','research/actions/net10-frozen-equity/upload.cjs',str(completed_baseline),
+                f'net10-frozen-baseline-S{stress}-{index}-{name}',str(OUT/(label+'.baseline-publication.json'))],check=True)
+            reprice(supplemental,updated_path);updated=read(updated_path)
             need(baseline['CheckpointSha256']==files[relative]['Sha256']==sha(cp) and baseline['OriginalReportSha256']==sha(item['Report']) and
                 all(updated[k]==baseline[k] for k in ['OriginalReportSha256','CheckpointSha256','EventChainHash','CashEur','UnknownBefore']) and
                 all(v['Orders']==v['OriginalPoliciesReplayed']==v['NewAdmissions']==0 and not v['CloudActivated'] for v in [baseline,updated]),'FROZEN_NET10_IMMUTABLE_EVENTS_AND_CASH')
@@ -106,16 +132,33 @@ def evaluate(work):
                 f'net10-frozen-equity-S{stress}-{index}-{name}',str(OUT/(label+'.publication.json'))],check=True)
             cp.unlink();gc.collect()
         del raw,original;shutil.rmtree(cipher);gc.collect()
-    need(len(results)==12 and sum(r['PreviousRemaining'] for r in results)==24,'FROZEN_NET10_EXACT_ORIGINAL24_SCOPE')
+    need(len(results)==expected and sum(r['PreviousRemaining'] for r in results)==2*expected,'FROZEN_NET10_EXACT_ORIGINAL24_SCOPE')
     write(OUT/'summary.json',dict(Study=STUDY,ActualRun=os.environ['GITHUB_RUN_ID'],ActualRevision=os.environ['GITHUB_SHA'],
         NativeFramework='net10.0',PreviousArchive=prior.OLD,SupplementSha256=SUPPLEMENT_SHA,
         BaseRegistrySha256=sha(registry),SupplementedRegistrySha256=sha(supplemental),OriginalQuoteMaterialization=records,
-        Books=12,PreviousRemaining=24,AdditionalRecovered=sum(r['AdditionalRecovered'] for r in results),Remaining=sum(r['Remaining'] for r in results),
+        Partition=partition,Books=expected,PreviousRemaining=2*expected,AdditionalRecovered=sum(r['AdditionalRecovered'] for r in results),Remaining=sum(r['Remaining'] for r in results),
         Results=results,BaselineNet10AuthenticFrozenValuesExact=True,OriginalFinancialEventsAndCashExact=True,
         PolicyReevaluationOrFullCloudReconstructionCertified=False,SourceBrokerRequests=0,OriginalPoliciesReplayed=0,Orders=0,CloudActivated=False,
         ExecutableLiquidityCertified=False,ContinuousDrawdownCertified=False,IndependentConfirmation=False))
 
+def combine(folder):
+    parts=[read(p) for p in sorted(folder.glob('*/net10-original-equity-supplement-public/summary.json'))]
+    need(len(parts)==4 and {p['Partition'] for p in parts}==set(PARTITIONS),'FROZEN_NET10_ALL_PARTITIONS')
+    same=['Study','ActualRun','ActualRevision','NativeFramework','PreviousArchive','SupplementSha256','BaseRegistrySha256',
+        'SupplementedRegistrySha256','BaselineNet10AuthenticFrozenValuesExact','OriginalFinancialEventsAndCashExact',
+        'PolicyReevaluationOrFullCloudReconstructionCertified','SourceBrokerRequests','OriginalPoliciesReplayed','Orders','CloudActivated',
+        'ExecutableLiquidityCertified','ContinuousDrawdownCertified','IndependentConfirmation']
+    need(all(p[k]==parts[0][k] for p in parts for k in same),'FROZEN_NET10_PARTITION_AUTHORITY_PARITY')
+    results=[r for p in parts for r in p['Results']]
+    need(len(results)==len({(r['Scenario'],r['SourceStudy'],r['Id']) for r in results})==12 and
+        sum(p['PreviousRemaining'] for p in parts)==24 and all(r['BaselineNet10PriorValuesExact'] for r in results),
+        'FROZEN_NET10_COMPLETE_UNCONTAMINATED_TWELVE_BOOKS')
+    OUT.mkdir();write(OUT/'summary.json',dict({k:parts[0][k] for k in same},Books=12,PreviousRemaining=24,
+        AdditionalRecovered=sum(p['AdditionalRecovered'] for p in parts),Remaining=sum(p['Remaining'] for p in parts),
+        Results=results,PartitionReceipts=[dict(Partition=p['Partition'],Books=p['Books'],PreviousRemaining=p['PreviousRemaining']) for p in parts]))
+
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('stage',choices=['check','evaluate']);p.add_argument('--work',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=['check','evaluate','combine']);p.add_argument('--work',type=Path);p.add_argument('--partition',choices=PARTITIONS);a=p.parse_args()
     if a.stage=='check':check();print('EXACT_FROZEN_EQUITY_NET10_SUPPLEMENT_SCOPE')
-    else:evaluate(a.work)
+    elif a.stage=='combine':combine(a.work)
+    else:evaluate(a.work,a.partition)

@@ -1,0 +1,15 @@
+{
+  "Run": 47097530368,
+  "Revision": "05e8b9938b3d932e34a7fcc3c20733b8266ae2a7",
+  "Artifact": 15714138249,
+  "OriginalArchiveSha256": "9f8032374775936361c36cfc570d8ea9fcae7eb4a56425185ce1c4a5459f9a21",
+  "OriginalArchiveBytes": 38045,
+  "ObservedFailure": "STREAM_REGISTRY_ENVELOPE on supplemented registry; original baseline file exists",
+  "Cause": "SupplementSha256 field was placed after Rows, violating exact registered streaming envelope",
+  "EconomicSourceChanged": false,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "AllBooksOrAdditionalEquityCertified": false
+}
