@@ -1,0 +1,12 @@
+{
+  "Run": 47204645307,
+  "Revision": "0fe41388f84198b88b287085caf306293057c2a4",
+  "Artifact": 15772809319,
+  "OriginalZipSha256": "9ed06e651360f270f6787275181971e7710d78165db72f206afc93bbc8ddcc50",
+  "OriginalZipBytes": 1073,
+  "OriginalInternalReceiptSha256": "7e5ce1d488f1b09a8e03f7a0511c00f33c963a00f6c9fff73ffc31b0f7e8127a",
+  "ActualConfigurationContractVerified": true,
+  "EnvironmentAttachedToJob": false,
+  "CtraderCredentialsRead": false,
+  "RealAuthentication": false
+}
