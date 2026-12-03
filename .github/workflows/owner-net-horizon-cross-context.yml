@@ -5,7 +5,6 @@ on:
       - 'research/net_horizon_cross_context_1.json'
       - 'research/owner_net_horizon_cross_context.py'
       - '.github/workflows/owner-net-horizon-cross-context.yml'
-      - 'src/Mxm.Replay/**'
   push:
     branches: [main]
     paths: ['research/net_horizon_cross_context_1.json']

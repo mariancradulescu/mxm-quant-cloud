@@ -1,7 +1,7 @@
 name: OWNER relational common admission
 on:
   pull_request:
-    paths: ['research/owner_relational_common_admission.py','.github/workflows/owner-relational-common-admission.yml','src/Mxm.Core/**','src/Mxm.Replay/**','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
+    paths: ['research/owner_relational_common_admission.py','.github/workflows/owner-relational-common-admission.yml','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
   push:
     branches: [main]
     paths: ['research/owner_relational_common_admission.py']

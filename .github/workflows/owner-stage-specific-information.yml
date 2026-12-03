@@ -1,7 +1,7 @@
 name: OWNER decision-stage information and V33 support
 on:
   pull_request:
-    paths: ['research/owner_stage_specific_information.py','.github/workflows/owner-stage-specific-information.yml','src/Mxm.Core/**','src/Mxm.Replay/**','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
+    paths: ['research/owner_stage_specific_information.py','.github/workflows/owner-stage-specific-information.yml','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
   push:
     branches: [main]
     paths: ['research/owner_stage_specific_information.py']

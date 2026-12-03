@@ -1,0 +1,40 @@
+{
+  "Study": "ECONOMIC_DECISION_SURFACE_1",
+  "OriginalZipSha256": "07e4ab8b7246ea19e301bb6f7110906fe4560dcddfb0ec4b446d15d7b0eb3256",
+  "OriginalZipBytes": 30577763,
+  "OriginalZipReverified": true,
+  "OutputSha256": {
+    "S0-decision-errors.json": "ee4abcc4a82eff11d7e5f6bc077ab94616ce42c6ac158139088095159d3a2830",
+    "S1-decision-errors.json": "54c2f8abfd6b58b06fd5199ae0a0ef37467676ed921133b979f14f6f5e86950d",
+    "S2-decision-errors.json": "0755fc00516b6dd30d045d1f1b6205bf024d93a7f0170a98c8deea83c66026df",
+    "original-stage-surface.json": "692286fa08251df9dc5fc1f8fe08dba9e6c1b98cfe5c68ae132e4fbd14cc433c"
+  },
+  "ComponentTimings": [
+    {
+      "Scenario": 0,
+      "Seconds": 0.5815334699998402
+    },
+    {
+      "Scenario": 1,
+      "Seconds": 0.5296690039999703
+    },
+    {
+      "Scenario": 2,
+      "Seconds": 0.407362097000032
+    }
+  ],
+  "WholeCloudCbotPerformanceMeasured": false,
+  "OriginalStageSourceHashes": {
+    "S0": "17c90a512a17beeaf1b86656f2adeb80a72b9979fd46413efce384bb6131020f",
+    "S1": "9bfec39da2677ed5ceeca5ef73b827789f11f932222a7aec2f339d3adf878872",
+    "S2": "e86a23ca6cea4d072e5a010be063bf9bd7ab73bc8f9236b10485201f748f4e50"
+  },
+  "RefitOrPolicyRerun": false,
+  "DecimalParsedInCommonCSharp": true,
+  "BrokerRequests": 0,
+  "CliAuthentication": false,
+  "IndependentConfirmation": false,
+  "Promoted": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

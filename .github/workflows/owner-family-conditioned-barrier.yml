@@ -1,7 +1,7 @@
 name: OWNER mechanism-conditioned monetary barrier forecasts
 on:
   pull_request:
-    paths: ['research/owner_family_conditioned_barrier.py','.github/workflows/owner-family-conditioned-barrier.yml','src/Mxm.Core/**','src/Mxm.Replay/**','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
+    paths: ['research/owner_family_conditioned_barrier.py','.github/workflows/owner-family-conditioned-barrier.yml','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
   push:
     branches: [main]
     paths: ['research/owner_family_conditioned_barrier.py']

@@ -36,6 +36,7 @@ public partial class MxmCloud
         var adapter=_eurPolicy??_unifiedPolicy;
         if(adapter is null)return NativeCommonBookFitness.Reject("SUPPORTED_COMMON_BOOK_NOT_RUNNING");
         var universe=ReadOnlyResearchUniverse.Split(',',StringSplitOptions.RemoveEmptyEntries|StringSplitOptions.TrimEntries);
-        return adapter.CommonBookFitness(new(from.ToUnixTimeMilliseconds(),to.ToUnixTimeMilliseconds(),universe));
+        return adapter.CommonBookFitness(new(from.ToUnixTimeMilliseconds(),to.ToUnixTimeMilliseconds(),universe,
+            DecisionOffsetMs:_eurPolicy is not null?EurNativeOffset:0));
     }
 }

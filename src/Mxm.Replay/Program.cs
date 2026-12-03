@@ -1,5 +1,10 @@
 using System.Text.Json;
 using System.Security.Cryptography;
+if(args is ["--owner-economic-decision-audit",var edInput,var edBoundaries,var edOutput])
+    return IntegratedEconomicReplay.RunEconomicDecisionAudit(edInput,edBoundaries,edOutput);
+if(args is ["--owner-original-stage-surface",var esInput,var esOutput])
+    return IntegratedEconomicReplay.RunOriginalStageSurface(esInput,esOutput);
+
 if(args is ["--owner-opportunity-reward-distribution",var rdInput,var rdOutput])
     return IntegratedEconomicReplay.RunRewardDistribution(rdInput,rdOutput);
 

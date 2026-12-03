@@ -1,0 +1,481 @@
+{
+  "Schema": "MXM_COMMON_SOURCE_ASSURANCE_CONSOLIDATION_V1",
+  "ResearchJobsChanged": false,
+  "RequiredVerifyChanged": false,
+  "Workflows": [
+    {
+      "Workflow": ".github/workflows/owner-held-valuation-preflight.yml",
+      "OriginalTechnicalJobSha256": "e5180037a0a9ce1aa2edb5c278d98c8ba3f245ac93f9f778abb21df535b6dcea",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_held_valuation_preflight",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-controlled-recency.yml",
+      "OriginalTechnicalJobSha256": "0b3bea2055816c6e05877bb0593538f22a49ce9283995d945f354955386fc0b9",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_controlled_recency",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-causal-management-choice.yml",
+      "OriginalTechnicalJobSha256": "2e735f4bfe3a46dedca1d41897e9f95e097b174bebe9fb7392e0c94e5dd0edc8",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_causal_management_choice",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_causal_management_choice",
+          "research.test_pav1_market_time",
+          "research.test_funding_latest_prefix"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-closed-path-information.yml",
+      "OriginalTechnicalJobSha256": "3621e019ed8c71d63a091b15011211fb658454a2ce10287b34a30f6968752c61",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_closed_path_information",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-relational-attribution.yml",
+      "OriginalTechnicalJobSha256": "4cbee6f1a3d22bd2f85ef7551456485d073ddf5e59823d5310963ad0eddc2f9c",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_relational_attribution",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-causal-recency-competition.yml",
+      "OriginalTechnicalJobSha256": "a61dec5d88dad6dcedf87e7bd4ee7a7182307e46ab2d2694d774e1b4dd11fbc1",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_causal_recency_competition",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-explicit-horizon-robust-repair.yml",
+      "OriginalTechnicalJobSha256": "8535ccfa6f9b9448c6680fdf9d68cd70c1d3323666864aab511c815ab4b6978d",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_explicit_horizon_robust_repair",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-lifecycle-estimation.yml",
+      "OriginalTechnicalJobSha256": "8e5460fa2de7bf55e2c3cde873a06f2bf30b8d8df220eb347fef7a1fe1a0f450",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_lifecycle_estimation",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_causal_management_choice",
+          "research.test_pav1_market_time",
+          "research.test_funding_latest_prefix"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-cost-context-geometry.yml",
+      "OriginalTechnicalJobSha256": "70d8dd3834565454e38e38dd10d1443265963f8efe5dd3da9de139882918f6d5",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_cost_context_geometry",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_causal_management_choice",
+          "research.test_pav1_market_time",
+          "research.test_funding_latest_prefix"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-earlier-lifecycle-estimation.yml",
+      "OriginalTechnicalJobSha256": "4d2582c24595e0a870c95fb61f08fb1963dcb426049122d73d98c08fd419c81a",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_earlier_lifecycle_estimation",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_causal_management_choice",
+          "research.test_pav1_market_time",
+          "research.test_funding_latest_prefix"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-boundary-lifecycle.yml",
+      "OriginalTechnicalJobSha256": "59d6856d98b866355649779eaa9b88494e6984eecac5a1243bb8b127fb155cf4",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_boundary_lifecycle",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_causal_management_choice",
+          "research.test_pav1_market_time",
+          "research.test_funding_latest_prefix",
+          "research.test_native_funding_recovery_2"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-earlier-lifecycle-digest-recovery.yml",
+      "OriginalTechnicalJobSha256": "3b5d0319704c863a64accea15e7fcc7d11bfedf3b04b878fb6e557608d0c2a82",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_earlier_lifecycle_digest_recovery",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_causal_management_choice",
+          "research.test_pav1_market_time",
+          "research.test_funding_latest_prefix"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-multiscale-repair-productivity.yml",
+      "OriginalTechnicalJobSha256": "63b1ea251dee9d0fddacd394d42d49df56ef6fe2ddff40e805798c84f616fdfb",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_multiscale_repair_productivity",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_owner_capital_productivity"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-earlier-lifecycle-recovery.yml",
+      "OriginalTechnicalJobSha256": "d6e07be4ee8bf89b4ea36ba2f098ce641cd3f82f98a848010fb3f758f7dfccdd",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_earlier_lifecycle_recovery",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_causal_management_choice",
+          "research.test_pav1_market_time",
+          "research.test_funding_latest_prefix"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-capture-information-ablation.yml",
+      "OriginalTechnicalJobSha256": "8075b09585abe3600c0524c51f4fe6ea8a57f633c7bae173cf72c3c17a59654c",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_capture_information_ablation",
+          "check"
+        ],
+        [
+          "python",
+          "-m",
+          "unittest",
+          "research.test_owner_capital_productivity"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-family-conditioned-barrier.yml",
+      "OriginalTechnicalJobSha256": "fc39ec62be801c06feeb7b3ee743aa596dd19c73453111f1587fe3f3492d9740",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_family_conditioned_barrier",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-net-horizon-cross-context.yml",
+      "OriginalTechnicalJobSha256": "d1bdf1832e5dbfc990acb01b70b1e4c7602f3dee524bbd989163daeaa236252c",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_net_horizon_cross_context",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-common-family-components.yml",
+      "OriginalTechnicalJobSha256": "b5477eb7c2bc85c2fb0812b16fa8566f75238407a210aa49181a56aae58c70f3",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_common_family_components",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-stage-specific-information.yml",
+      "OriginalTechnicalJobSha256": "ee92f74eb333ec9776e2b00478cd14a51b0c22de1f705c995193c6180fdb7f6b",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_stage_specific_information",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    },
+    {
+      "Workflow": ".github/workflows/owner-relational-common-admission.yml",
+      "OriginalTechnicalJobSha256": "5bf8beec5e5f0231b56d25ad8fab238426237408cac6c2d67589f843716beb12",
+      "RetainedProtocolChecks": [
+        [
+          "python",
+          "-m",
+          "research.owner_relational_common_admission",
+          "check"
+        ]
+      ],
+      "JobsAndPushTriggerUnchanged": true
+    }
+  ],
+  "ProtocolChecks": [
+    [
+      "python",
+      "-m",
+      "research.owner_boundary_lifecycle",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_capture_information_ablation",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_causal_management_choice",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_causal_recency_competition",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_closed_path_information",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_common_family_components",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_controlled_recency",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_cost_context_geometry",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_earlier_lifecycle_digest_recovery",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_earlier_lifecycle_estimation",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_earlier_lifecycle_recovery",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_explicit_horizon_robust_repair",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_family_conditioned_barrier",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_held_valuation_preflight",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_lifecycle_estimation",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_multiscale_repair_productivity",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_net_horizon_cross_context",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_relational_attribution",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_relational_common_admission",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "research.owner_stage_specific_information",
+      "check"
+    ],
+    [
+      "python",
+      "-m",
+      "unittest",
+      "research.test_causal_management_choice",
+      "research.test_pav1_market_time",
+      "research.test_funding_latest_prefix"
+    ],
+    [
+      "python",
+      "-m",
+      "unittest",
+      "research.test_causal_management_choice",
+      "research.test_pav1_market_time",
+      "research.test_funding_latest_prefix",
+      "research.test_native_funding_recovery_2"
+    ],
+    [
+      "python",
+      "-m",
+      "unittest",
+      "research.test_owner_capital_productivity"
+    ]
+  ]
+}

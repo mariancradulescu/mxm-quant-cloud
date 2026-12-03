@@ -29,6 +29,59 @@ class SecureCliChecks(unittest.TestCase):
         self.assertIn("--criteria=NetProfit:max,MaxEquityDrawdownPercentages:min", commands[4])
         self.assertIn("--mc-method=block", commands[5])
 
+    def test_accounts_semantic_identity_is_not_exit_code_or_openapi_id(self):
+        from .cli_security_contracts import validate_accounts
+        row = {"Number": 123456, "Id": 991, "Broker": "Pepperstone", "DepositCurrency": "EUR", "Live": True}
+        self.assertTrue(validate_accounts(json.dumps([row]), "123456")["ApprovedTradingNumberMatched"])
+        variants = [[{**row, "Number": 991, "Id": 123456}], [row, row], [], {"accounts": [row]},
+                    [{**row, "Broker": "Other"}], [{**row, "Live": False}],
+                    [{**row, "Live": "true"}], [{**row, "DepositCurrency": "USD"}]]
+        for variant in variants:
+            with self.subTest(variant=variant), self.assertRaises(ValueError):
+                validate_accounts(json.dumps(variant), "123456")
+        with self.assertRaises(ValueError):
+            validate_accounts('[{"Number":123456,"Number":991}]', "123456")
+
+    def test_cleanup_proves_absence_even_if_rm_fails_and_refuses_unavailable_daemon(self):
+        from .cli_security_contracts import remove_and_verify
+        def absent(command, **kw):
+            return SimpleNamespace(returncode=1 if command[1] == "rm" else 0, stdout=b"")
+        self.assertTrue(remove_and_verify("mxm-cli-fake", absent))
+        for status, output in ((1, b""), (0, b"mxm-cli-fake\n")):
+            def failure(command, **kw):
+                return SimpleNamespace(returncode=status, stdout=output)
+            with self.assertRaisesRegex(ValueError, "ABSENCE_NOT_VERIFIED"):
+                remove_and_verify("mxm-cli-fake", failure)
+
+    def test_resource_and_timeframe_space_not_artificially_capped(self):
+        commands = cli.plan_commands({**self.plan, "Cores": 32, "Timeframes": ["m2", "h2", "d1"]})
+        self.assertIn("--cores=32", commands[2])
+        self.assertIn("--timeframe=m2,h2,d1", commands[2])
+
+    def test_audited_checkout_rejects_modified_and_untracked_executable_sources(self):
+        from .cli_security_contracts import verify_audited_checkout
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            (root / "research").mkdir()
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / "research/fixture.py").write_text("# synthetic audited source\n")
+            (root / ".github/workflows/owner-cli-historical-research.yml").write_text("# synthetic workflow\n")
+            def git(*args):
+                return subprocess.check_output(["git", "-C", work, *args], stderr=subprocess.DEVNULL).decode().strip()
+            git("init");git("add", ".")
+            git("-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.invalid", "commit", "-m", "dummy")
+            approved = git("rev-parse", "HEAD")
+            environment = {"GITHUB_WORKFLOW_REF": "owner/repo/.github/workflows/owner-cli-historical-research.yml@refs/heads/main",
+                "GITHUB_WORKFLOW_SHA": approved, "GITHUB_REF": "refs/heads/main", "GITHUB_RUN_ATTEMPT": "1"}
+            self.assertTrue(verify_audited_checkout(root, approved, "owner/repo", environment))
+            (root / "research/fixture.py").write_text("# modified after checkout\n")
+            with self.assertRaises(ValueError):
+                verify_audited_checkout(root, approved, "owner/repo", environment)
+            git("checkout", "--", "research/fixture.py")
+            (root / "research/unreviewed.py").write_text("# untracked import\n")
+            with self.assertRaisesRegex(ValueError, "UNAUDITED"):
+                verify_audited_checkout(root, approved, "owner/repo", environment)
+
     def test_password_private_and_removed_after_failure(self):
         with tempfile.TemporaryDirectory() as work:
             with self.assertRaises(RuntimeError):
@@ -49,7 +102,7 @@ class SecureCliChecks(unittest.TestCase):
                 cli.plan_commands({**self.plan, "Symbol": symbol})
 
     def test_future_and_reversed_ranges_rejected(self):
-        for change in ({"To": "04/12/2026"}, {"To": "01/10/2026"}):
+        for change in ({"To": "01/01/2999"}, {"To": "01/10/2026"}):
             with self.assertRaises(ValueError):
                 cli.plan_commands({**self.plan, **change})
 
@@ -88,19 +141,34 @@ class SecureCliChecks(unittest.TestCase):
                     # both streams. Production's DEVNULL routing must absorb it.
                     script = "import os,sys;from pathlib import Path;p=Path(sys.argv[1]).read_text();assert 'GH_TOKEN' not in os.environ;print(p);print(p,file=sys.stderr)"
                     return subprocess.run([sys.executable, "-c", script, auth], **kw)
+                if authentication:
+                    kw["stdout"].write(json.dumps([{"Number": 123456, "Id": 999, "Broker": "Pepperstone",
+                        "DepositCurrency": "EUR", "Live": True}]).encode())
                 return SimpleNamespace(returncode=0)
             def cleanup(command, **kw):
+                if command[:3] == ["docker", "container", "ls"]:
+                    return SimpleNamespace(returncode=0, stdout=b"")
                 self.assertEqual(command[:3], ["docker", "rm", "--force"])
                 self.assertTrue(command[3].startswith("mxm-cli-"))
                 self.assertEqual(set(kw["env"]), {"PATH"})
                 cleanups.append(command[3])
                 return SimpleNamespace(returncode=0)
+            if real:
+                with self.assertRaisesRegex(ValueError, "BATCH_SCHEMA"):
+                    cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake, cleaner=cleanup)
+                self.assertEqual(len(cleanups), 1)
+                self.assertEqual([p.name for p in Path(work).iterdir()], ["input"])
+                return
             result = cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake, cleaner=cleanup)
             self.assertEqual([p.name for p in Path(work).iterdir()], ["input"])
             self.assertEqual(result["HistoricalCommandsCompleted"], 0 if fail else 5)
             self.assertEqual(result["CommandsCompleted"], 0 if fail else 6)
             self.assertEqual(len(calls), 1 if fail else 6)
             self.assertEqual(len(cleanups), len(calls))
+            self.assertEqual(result["ContainerAbsenceVerifiedCount"], len(calls))
+            if not fail:
+                self.assertTrue(result["AccountSemanticBinding"]["ApprovedTradingNumberMatched"])
+                self.assertFalse(result["AccountSemanticBinding"]["PrincipalEchoVerified"])
             for secret in self.credentials.values():
                 self.assertNotIn(secret, json.dumps(result))
 
@@ -140,6 +208,13 @@ class SecureCliChecks(unittest.TestCase):
             with zipfile.ZipFile(io.BytesIO(plain)) as archive:
                 self.assertEqual(archive.read("result.json"), (results / "result.json").read_bytes())
             self.assertNotIn(b'"net":3', sealed.read_bytes())
+            (results / "account-validation.response").write_text("no credentials, still forbidden")
+            with self.assertRaises(ValueError):
+                cli.seal_results(results, "DUMMY-PRIVATE-PASSWORD", public, "1", sealed)
+            (results / "account-validation.response").unlink()
+            (results / "result.json").write_text('{"access_token":"unknown-to-scanner"}')
+            with self.assertRaisesRegex(ValueError, "AUTHENTICATION_MATERIAL"):
+                cli.seal_results(results, "DUMMY-PRIVATE-PASSWORD", public, "1", sealed)
             (results / "result.json").write_text('DUMMY-PRIVATE-PASSWORD')
             with self.assertRaises(ValueError):
                 cli.seal_results(results, "DUMMY-PRIVATE-PASSWORD", public, "1", Path(work) / "forbidden.sealed")

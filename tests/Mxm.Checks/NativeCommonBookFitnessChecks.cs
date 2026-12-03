@@ -7,8 +7,9 @@ internal static class NativeCommonBookFitnessChecks
         const long day=86_400_000;
         long from=DateTimeOffset.Parse("2026-11-02T00:00:00Z").ToUnixTimeMilliseconds(),to=from+14*day;
         var book=new LedgerSummary(342m,342m,0m,342m,342m,0m,0,0,42,42m,false,new string('a',64));
-        var path=new[]{new Ucp1CurvePoint(from,300m,300m,0m,0,0,0){PlannedAggregateRiskEur=0m},
-            new Ucp1CurvePoint(to-300_000,342m,342m,0m,0,0,42){PlannedAggregateRiskEur=0m}};
+        var path=Enumerable.Range(0,(int)((to-from)/300_000)).Select(i=>
+            new Ucp1CurvePoint(from+i*300_000L,i==0?300m:342m,i==0?300m:342m,0m,0,0,i==0?0:42)
+                {PlannedAggregateRiskEur=0m}).ToArray();
         var trips=Enumerable.Range(0,42).Select(i=>new Ucp1Episode("p"+i,i%2==0?"EURUSD":"XAUUSD","F",1,
             from+i/21*7*day+1,from+i/21*7*day+1000+i,1m,1m,2m,1m,1m,2m,-1m,"MODEL",false)).ToArray();
         var input=new NativeCommonBookFitnessInput(300m,book,path,trips,new[]{"XAUUSD","EURUSD"},true,true,0);
@@ -21,6 +22,24 @@ internal static class NativeCommonBookFitnessChecks
             "an eligible conditional search score cannot certify continuous risk or independent confirmation");
         check(ok.CompleteIsoWeeks.Count==2&&ok.CompleteIsoWeeks.Values.All(x=>x==21),
             "HARD21 evaluates every complete ISO week of the explicit interval");
+        check(ok.PathCoverage is {ExpectedClocks:4032,MissingClocks:0,OffGridOrOutsideClocks:0},
+            "all declared five-minute decision clocks are evidenced, including the interior");
+        var endpoints=Eval(input with {Curve=new[]{path[0],path[^1]}});
+        check(!endpoints.SearchEligible&&endpoints.PathCoverage?.MissingClocks==4030,
+            "correct ordered endpoints cannot hide thousands of missing interior equity clocks");
+        var hole=Eval(input with {Curve=path.Where((_,i)=>i!=2016).ToArray()});
+        check(!hole.SearchEligible&&hole.PathCoverage?.MissingClocks==1,
+            "an interior missing equity clock is counted and rejects the objective");
+        var offGrid=Eval(input with {Curve=path.Select((p,i)=>i==2016?p with {At=p.At+1}:p).ToArray()});
+        check(!offGrid.SearchEligible&&offGrid.PathCoverage is {MissingClocks:1,OffGridOrOutsideClocks:1},
+            "a nearby off-grid point cannot fill a registered clock");
+        var duplicate=Eval(input with {Curve=path.Concat(new[]{path[0]}).ToArray()});
+        check(!duplicate.SearchEligible&&duplicate.PathCoverage is {DuplicateClocks:1,StrictlyOrdered:false},
+            "duplicates and unordered marks cannot inflate path coverage");
+        var shifted=NativeCommonBookFitness.Evaluate(input with {Curve=path.Select(p=>p with {At=p.At+15000}).ToArray()},
+            request with {DecisionOffsetMs=15000});
+        check(shifted.SearchEligible&&shifted.PathCoverage?.MissingClocks==0,
+            "the EUR adapter's actual fifteen-second clock offset is explicitly registered");
         var missingWeek=Eval(input with {Trips=trips.Take(21).ToArray()});
         check(!missingWeek.SearchEligible&&missingWeek.CompleteIsoWeeks.Values.Contains(0),
             "a zero-trade full week cannot disappear from the HARD21 denominator");

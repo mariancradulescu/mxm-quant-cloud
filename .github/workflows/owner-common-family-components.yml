@@ -1,7 +1,7 @@
 name: OWNER common family-specific funded components
 on:
   pull_request:
-    paths: ['research/owner_common_family_components.py','.github/workflows/owner-common-family-components.yml','src/Mxm.Core/**','src/Mxm.Replay/**','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
+    paths: ['research/owner_common_family_components.py','.github/workflows/owner-common-family-components.yml','tests/Mxm.Checks/NativeEconomicMechanismChecks.cs']
   push:
     branches: [main]
     paths: ['research/owner_common_family_components.py']
