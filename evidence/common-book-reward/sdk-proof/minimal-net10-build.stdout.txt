@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  Restored /home/runner/work/_temp/current-sdk/MxmNet10Minimal/MxmNet10Minimal.csproj (in 690 ms).
+  MxmNet10Minimal -> /home/runner/work/_temp/current-sdk/MxmNet10Minimal/bin/Release/net10.0/MxmNet10Minimal.dll
+  MxmNet10Minimal -> /home/runner/work/_temp/current-sdk/MxmNet10Minimal/bin/Release/net10.0/current-sdk.algo
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.10
