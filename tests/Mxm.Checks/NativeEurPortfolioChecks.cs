@@ -361,7 +361,7 @@ internal static class NativeEurPortfolioChecks
         var memoryProfile=new NativeEurDevelopmentProfile(){OriginalDecisionEpochId="SYNTHETIC_NATIVE_MEMORY_PARITY_20261203"};
         var memoryControl=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralSelect,eurDevelopmentProfile:memoryProfile);
         var recorded=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralSelect,
-            eurDevelopmentProfile:memoryProfile with {CaptureOriginalDecisionMemory=true});
+            eurDevelopmentProfile:memoryProfile with {CaptureOriginalDecisionMemory=true,CompactOriginalDecisionMemory=true});
         var memoryProbe=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,eurDevelopmentProfile:memoryProfile);
         memoryProbe.Advance(fit);
         var memoryCalibration=memoryProbe.ExportEurCalibration() with {Outcomes=observations};

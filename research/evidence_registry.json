@@ -3737,5 +3737,26 @@
     "fundedPortfolioEvaluated": false,
     "ordersSubmitted": 0,
     "cloudActivated": false
+  },
+  "originalStageFeedback1": {
+    "study": "MONETARY_ORIGINAL_STAGE_FEEDBACK_1",
+    "status": "REGISTERED_PENDING_EXECUTION",
+    "protocol": "docs/ORIGINAL_STAGE_FEEDBACK_EXPERIMENT_20261203.md",
+    "sourceOriginalSha256": "a3bc3a335d35484a2ee77d0d11e703a181cf2576c5e3c30f46426a0aec9e3119",
+    "sourceAlreadyExposed": true,
+    "independentConfirmation": false,
+    "fundedVariantsPerCost": 10,
+    "costScenarios": [
+      0,
+      0.5,
+      1
+    ],
+    "capitalPerAlternativeBookEur": 300,
+    "capitalAcrossAlternativesSummed": false,
+    "sourceBrokerRequests": 0,
+    "orders": 0,
+    "cloudActivated": false,
+    "legacyFeedbackPreserved": "EFFECTIVE_RESIDUAL_V1",
+    "newFeedback": "RAW_BASELINE_V2"
   }
 }

@@ -125,6 +125,8 @@ public sealed record Ucp1Checkpoint(string Version,string Policy,string Session,
     public NativeEurDevelopmentProfile? EurDevelopmentProfile { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalDecisionReceipt[]? OriginalDecisions { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? OriginalDecisionArchive { get; init; }
 }
 public sealed record Scp1ChoiceReceipt(long At,string Symbol,string Family,int Side,
     decimal? ConditionalExpectedNetEur,decimal? AdverseLowerNetEur,
@@ -363,9 +365,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
         cpe1UnreconciledFunding=s.Cpe1UnreconciledFunding;
         if(s.EurCalibration is { } calibration)RestoreEurCalibration(calibration,pairedCalibration);
         previousClock=s.LastAt;seq=s.Sequence;
-        RestoreOriginalDecisions(s.OriginalDecisions,s.LastAt);
+        RestoreOriginalDecisions(s.OriginalDecisions,s.OriginalDecisionArchive,s.LastAt);
         if(Cpe1)
             foreach(var trip in trips)RememberCpe1Episode(trip,previousClock);
+        if(originalDecisionMemory.IsCompacted)
+            foreach(var trip in trips.Where(x=>x.CrossedUnknownHistory))
+                originalDecisionMemory.ReleaseEpisode(OriginalBookDomain,trip.PositionId);
         proposed=s.Proposed;admitted=s.Admitted;openFills=s.OpenFills;
         expiredOpens=s.ExpiredOpens;expiredCloses=s.ExpiredCloses;
         closeRequests=s.CloseRequests;rejections=s.Rejections;
@@ -442,7 +447,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
             Cpe1UnreconciledFunding=cpe1UnreconciledFunding,
             AccruedFunding=fundingReserves?.Checkpoint(), EurCalibration=eurCalibration,
             EurDevelopmentProfile=eurDevelopmentProfile,
-            OriginalDecisions=originalDecisionMemory.Snapshot() is {Length:>0} memory?memory:null });
+            OriginalDecisions=!asResearchFork&&!originalDecisionMemory.IsCompacted&&originalDecisionMemory.Snapshot() is {Length:>0} memory?memory:null,
+            OriginalDecisionArchive=asResearchFork?null:originalDecisionMemory.CompressedArchive() });
     static string Sha(string s)=>Convert.ToHexString(SHA256.HashData(
         Encoding.UTF8.GetBytes(s))).ToLowerInvariant();
     LedgerEvent Event(string kind,long at,string id="",string sym="",int side=0,
