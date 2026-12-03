@@ -81,11 +81,15 @@ def evaluate(work,out,dotnet,repetitions):
             all_runs[tfm]=runs
         baselines={tfm:parsed_lines(out/(tfm+'-checks-0.stdout.txt')) for tfm in variants}
         traces={tfm:parsed_lines(out/(tfm+'-lifecycle.stdout.txt')) for tfm in variants}
+        shape={tfm:dict(CheckJsonObjects=len(baselines[tfm]),LifecycleJsonObjects=len(traces[tfm]),
+            DetailedScenarios=[v['Scenario'] for label,v in traces[tfm] if label=='MXM_FRAMEWORK_LIFECYCLE_DETAIL']) for tfm in variants}
+        if any(not s['CheckJsonObjects'] or len(s['DetailedScenarios'])!=5 for s in shape.values()):raise ValueError('NONEMPTY_ECONOMIC_TRACE_REQUIRED')
         stable={tfm:all(parsed_lines(out/(tfm+'-checks-'+str(i)+'.stdout.txt'))==baselines[tfm] for i in range(repetitions)) for tfm in variants}
         exact=baselines['net6.0']==baselines['net10.0'];lifecycle=traces['net6.0']==traces['net10.0']
         write(out/'native-source-manifest.json',sources(ROOT))
         receipt.update(NativeSourceFiles=len(sources(ROOT)),NativeSourceManifestSha256=sha(out/'native-source-manifest.json'),
-            Runs=all_runs,WithinRuntimeRepeatedOutputsExact=stable,FullCheckJsonOutputsExactAcrossRuntimes=exact,
+            Runs=all_runs,OutputShape=shape,RawEvidenceSha256={p.name:sha(p) for p in out.glob('*.stdout.txt')},
+            WithinRuntimeRepeatedOutputsExact=stable,FullCheckJsonOutputsExactAcrossRuntimes=exact,
             LifecycleAndRestartTracesExactAcrossRuntimes=lifecycle,
             CheckOutputDifferences=differences(baselines['net6.0'],baselines['net10.0']),
             LifecycleDifferences=differences(traces['net6.0'],traces['net10.0']),
