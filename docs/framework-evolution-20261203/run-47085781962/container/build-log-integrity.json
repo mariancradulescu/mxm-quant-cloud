@@ -1,0 +1,23 @@
+[
+  {
+    "OriginalFile": "container-library-build.stdout.txt",
+    "OriginalBytes": 9964,
+    "OriginalSha256": "307dc467fe3727639535d6bf5440766afc52d3fb1e9c8035f2182b39d4993d8d",
+    "GzipFile": "container-library-build.stdout.txt.gz",
+    "GzipSha256": "a05ededaf6f6f01a33ab5480264e67eca56f21dd0ec0e0437099cea95f9cc846"
+  },
+  {
+    "OriginalFile": "container-minimal-build.stdout.txt",
+    "OriginalBytes": 9492,
+    "OriginalSha256": "a9d6b91b3561b9d18d18c0d6641f1023edfa773d4674c199d56fe169f46bd785",
+    "GzipFile": "container-minimal-build.stdout.txt.gz",
+    "GzipSha256": "d0e252ad518347af483f14ffeea4dce7b087ad5cb45c6a566abd42f3a197d451"
+  },
+  {
+    "OriginalFile": "container-complete-product-build.stdout.txt",
+    "OriginalBytes": 460126,
+    "OriginalSha256": "ffed5dc796391e811599f26d47ca484c089ad78ae503c608da7df2c96dd321e1",
+    "GzipFile": "container-complete-product-build.stdout.txt.gz",
+    "GzipSha256": "daa9e60dfd875722bb953d8e7026b37656be9903c2309094418d91feb3b78f76"
+  }
+]

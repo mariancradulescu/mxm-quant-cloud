@@ -1,0 +1,120 @@
+{
+  "Study": "OFFICIAL_NET10_SDK_PRODUCT_1",
+  "RequestedFramework": "net10.0",
+  "OS": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "ActualRevision": null,
+  "ActualRun": null,
+  "VendorFilesPatched": false,
+  "Authenticated": false,
+  "AlgoInstanceStarted": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "EconomicQualification": false,
+  "CloudRuntimeCompatibilityCertified": false,
+  "BacktestExecuted": false,
+  "OptimizationExecuted": false,
+  "Artifacts": [
+    {
+      "Case": "minimal-net10",
+      "File": "minimal-net10-TECHNICAL-UNQUALIFIED.algo",
+      "Bytes": 3458,
+      "Sha256": "ba0f445b01c194f1efa207813478bdcadbf368e298557e307a65dcd0b7f46302",
+      "MetadataSha256": "6ac2cdaf159133dcb2d8df2888fb32aec54bf8abb15a8303276a3020d05e317d",
+      "RobotType": "cAlgo.Robots.MxmNet10Minimal",
+      "Assemblies": [
+        "minimal-net10-assemblies/MxmNet10Minimal.dll"
+      ]
+    },
+    {
+      "Case": "library-net10",
+      "File": "library-net10-TECHNICAL-UNQUALIFIED.algo",
+      "Bytes": 5108,
+      "Sha256": "eb16d4c8d77d4b6aaffa941361660a28d3c83dfc6030a59f37cd8205802a0323",
+      "MetadataSha256": "33067afdf89bf48e814f31716f55c24c9e0aba397f47642ab4386bbb12c20b8a",
+      "RobotType": "cAlgo.Robots.MxmNet10Library",
+      "Assemblies": [
+        "library-net10-assemblies/MxmNet10Library.dll",
+        "library-net10-assemblies/Library.dll"
+      ]
+    },
+    {
+      "Case": "product-net10",
+      "File": "product-net10-TECHNICAL-UNQUALIFIED.algo",
+      "Bytes": 1365238,
+      "Sha256": "bde0d729900b470d3ee670bbe88e46b5da217335cad37939e817e0af780b2a2b",
+      "MetadataSha256": "7ea19f26d78abbe28149b290bd1973c2a4700dea2df192411a4f3250a3d0a0bd",
+      "RobotType": "cAlgo.Robots.MxmCloud",
+      "Assemblies": [
+        "product-net10-assemblies/Mxm.Cloud.dll",
+        "product-net10-assemblies/Mxm.Core.dll"
+      ]
+    }
+  ],
+  "OriginalNativeSourceFiles": 258,
+  "NativeSourceExact": true,
+  "SourceManifestSha256": "11e45acef618fbfe0d4ddca597cb888598da5fc5e896fbf432f354b6417868eb",
+  "OfficialPackageVersion": "1.0.21",
+  "OfficialPackageSha256": "571bb550d5b81e9efaf6ae8381bfddba2209ed308c209a4fff770ae88dd96b37",
+  "SdkMinimalAndLibraryAndProductAlgoBuilt": true,
+  "ActualAssemblyFrameworksVerified": true,
+  "ReplayNet10Built": true,
+  "GetFitnessOverrideCompiled": true,
+  "GetFitnessInvokedByOfficialOptimizer": false,
+  "Stages": [
+    {
+      "Stage": "dotnet-info",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.37469624899995324
+    },
+    {
+      "Stage": "dotnet-sdks",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.0026621779998095008
+    },
+    {
+      "Stage": "dotnet-runtimes",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.002764488000138954
+    },
+    {
+      "Stage": "dotnet-version",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.10044755200033251
+    },
+    {
+      "Stage": "minimal-net10-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 3.5416790919998675
+    },
+    {
+      "Stage": "library-net10-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 4.428014646000065
+    },
+    {
+      "Stage": "product-net10-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 12.660009891999835
+    },
+    {
+      "Stage": "replay-net10-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 9.469944877999751
+    },
+    {
+      "Stage": "inspector-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 1.2887636460000067
+    },
+    {
+      "Stage": "actual-framework-inspection",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.09667590000026394
+    },
+    {
+      "Stage": "evaluated-sdk-properties",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.5045213059997877
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  Restored /workspace/scratch/1c2597fec558/net8-sdk-route/Control-net10.0/Control.csproj (in 186 ms).
+  Control -> /workspace/scratch/1c2597fec558/net8-sdk-route/Control-net10.0/bin/Release/net10.0/Control.dll
+  Control -> /workspace/scratch/1c2597fec558/net8-sdk-route/Control-net10.0/bin/Release/net10.0/net8-sdk-route.algo
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.55
