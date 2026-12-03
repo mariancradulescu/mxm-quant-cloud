@@ -1,0 +1,152 @@
+{
+  "Study": "NATIVE_NET10_TIERED_PGO_CONTROL_1",
+  "Synthetic": true,
+  "SettingAuthority": "https://learn.microsoft.com/en-us/dotnet/core/runtime-config/compilation",
+  "CheckAssemblySha256": "6b9c96b4a4de994ade30071e2df6288d075f67762dac336c6721ccc00a6e2ac0",
+  "CoreAssemblySha256": "2c223f098fd2ad059b87cb481b8c4aba52ad3e1a08f6351f1a354df51c54b0b2",
+  "ConfigurationChangedOnlyForTheseChildProcesses": true,
+  "ProductionDefaultsChanged": false,
+  "FinalCbotFootprintMeasured": false,
+  "OriginalEconomicPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "Runs": [
+    {
+      "Index": 0,
+      "Variant": "DEFAULT",
+      "Runtime": {
+        "Runtime": ".NET 10.0.15",
+        "Version": "10.0.15",
+        "CoreFramework": ".NETCoreApp,Version=v10.0",
+        "TestFramework": ".NETCoreApp,Version=v10.0"
+      },
+      "ChecksPassed": 3991,
+      "StdoutSha256": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+      "MaximumResidentKiB": 413468,
+      "WallSeconds": 10.290940801000033,
+      "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+    },
+    {
+      "Index": 1,
+      "Variant": "PGO_OFF",
+      "Runtime": {
+        "Runtime": ".NET 10.0.15",
+        "Version": "10.0.15",
+        "CoreFramework": ".NETCoreApp,Version=v10.0",
+        "TestFramework": ".NETCoreApp,Version=v10.0"
+      },
+      "ChecksPassed": 3991,
+      "StdoutSha256": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+      "MaximumResidentKiB": 401804,
+      "WallSeconds": 8.117014491999726,
+      "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+    },
+    {
+      "Index": 2,
+      "Variant": "PGO_OFF",
+      "Runtime": {
+        "Runtime": ".NET 10.0.15",
+        "Version": "10.0.15",
+        "CoreFramework": ".NETCoreApp,Version=v10.0",
+        "TestFramework": ".NETCoreApp,Version=v10.0"
+      },
+      "ChecksPassed": 3991,
+      "StdoutSha256": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+      "MaximumResidentKiB": 403728,
+      "WallSeconds": 7.846984198999962,
+      "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+    },
+    {
+      "Index": 3,
+      "Variant": "DEFAULT",
+      "Runtime": {
+        "Runtime": ".NET 10.0.15",
+        "Version": "10.0.15",
+        "CoreFramework": ".NETCoreApp,Version=v10.0",
+        "TestFramework": ".NETCoreApp,Version=v10.0"
+      },
+      "ChecksPassed": 3991,
+      "StdoutSha256": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+      "MaximumResidentKiB": 406632,
+      "WallSeconds": 10.536343834000036,
+      "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+    },
+    {
+      "Index": 4,
+      "Variant": "DEFAULT",
+      "Runtime": {
+        "Runtime": ".NET 10.0.15",
+        "Version": "10.0.15",
+        "CoreFramework": ".NETCoreApp,Version=v10.0",
+        "TestFramework": ".NETCoreApp,Version=v10.0"
+      },
+      "ChecksPassed": 3991,
+      "StdoutSha256": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+      "MaximumResidentKiB": 402720,
+      "WallSeconds": 10.075257297999997,
+      "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+    },
+    {
+      "Index": 5,
+      "Variant": "PGO_OFF",
+      "Runtime": {
+        "Runtime": ".NET 10.0.15",
+        "Version": "10.0.15",
+        "CoreFramework": ".NETCoreApp,Version=v10.0",
+        "TestFramework": ".NETCoreApp,Version=v10.0"
+      },
+      "ChecksPassed": 3991,
+      "StdoutSha256": "67a2cfc864dd304fe72dad95492e943d5e4c489ee33e19c9b09d524dd0d27beb",
+      "MaximumResidentKiB": 405004,
+      "WallSeconds": 7.469493049999983,
+      "Measurement": "LINUX_RUSAGE_CHILDREN_FRESH_SUPERVISOR"
+    }
+  ],
+  "AllSixCompleteStdoutBytesExact": true,
+  "Resources": {
+    "DEFAULT": {
+      "MedianWallSeconds": 10.290940801000033,
+      "PeakResidentKiB": 413468
+    },
+    "PGO_OFF": {
+      "MedianWallSeconds": 7.846984198999962,
+      "PeakResidentKiB": 405004
+    }
+  },
+  "Scope": "SAME_COLD_SYNTHETIC_CHECK_PROCESS_ONE_HOST_EXPLORATORY_NOT_FINAL_CBOT_OR_LONG_PORTFOLIO",
+  "SettingIsExperimentalNotOwnerOrPlatformConstraint": true,
+  "Stages": [
+    {
+      "Stage": "0-DEFAULT",
+      "ExitCode": 0,
+      "ElapsedSeconds": 10.36655335100022
+    },
+    {
+      "Stage": "1-PGO_OFF",
+      "ExitCode": 0,
+      "ElapsedSeconds": 8.171046135000324
+    },
+    {
+      "Stage": "2-PGO_OFF",
+      "ExitCode": 0,
+      "ElapsedSeconds": 7.9017805910007155
+    },
+    {
+      "Stage": "3-DEFAULT",
+      "ExitCode": 0,
+      "ElapsedSeconds": 10.588757315999828
+    },
+    {
+      "Stage": "4-DEFAULT",
+      "ExitCode": 0,
+      "ElapsedSeconds": 10.120524437000313
+    },
+    {
+      "Stage": "5-PGO_OFF",
+      "ExitCode": 0,
+      "ElapsedSeconds": 7.5253354850001415
+    }
+  ]
+}

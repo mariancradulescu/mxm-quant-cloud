@@ -30,6 +30,12 @@ static object InspectBytes(byte[] bytes,string file)
         Name=reader.GetString(assembly.Name),Version=assembly.Version.ToString(),TargetFramework=target,
         References=reader.AssemblyReferences.Select(h=>reader.GetAssemblyReference(h)).Select(a=>new{Name=reader.GetString(a.Name),Version=a.Version.ToString()}).ToArray()};
 }
+if(args.Length>=3 && args[0]=="--pe")
+{
+    File.WriteAllText(args[1],JsonSerializer.Serialize(new{Assemblies=args.Skip(2).Select(Inspect).ToArray(),
+        ProductCodeExecuted=false},new JsonSerializerOptions{WriteIndented=true}));
+    return;
+}
 if(args.Length>=4 && args[0]=="--bundle")
 {
     string provider=Path.GetFullPath(args[2]);
