@@ -1,0 +1,76 @@
+name: OWNER common-book custom fitness and joint opportunity reward development
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativeCommonBookFitness.cs'
+      - 'src/Mxm.Core/NativeOpportunityRewardDistribution.cs'
+      - 'src/Mxm.Core/NativePrequentialOpportunitySources.cs'
+      - 'src/Mxm.Cloud/MxmCloud.CommonBookFitness.cs'
+      - 'src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs'
+      - 'src/Mxm.Replay/IntegratedEconomicReplay.RewardDistribution.cs'
+      - 'research/owner_reward_distribution.py'
+      - 'research/cli_secure_research.py'
+      - '.github/workflows/owner-common-book-fitness-reward.yml'
+  push:
+    branches: [main]
+    paths: ['ops/common-book-fitness-reward-20261203.json']
+permissions:
+  contents: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m unittest research.test_cli_secure_research research.test_cli_authorized_inventory -v
+      - run: dotnet run --project tests/Mxm.Checks -c Release -p:MxmTargetFramework=net10.0
+      - run: dotnet build src/Mxm.Replay -c Release -p:MxmTargetFramework=net10.0
+      - run: dotnet build src/Mxm.Cloud -c Release -p:MxmTargetFramework=net10.0 -p:AlgoPublish=false
+  evaluate:
+    needs: technical
+    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: true
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet build src/Mxm.Replay -c Release -p:MxmTargetFramework=net10.0
+      - run: python -m research.owner_reward_distribution --archives "$RUNNER_TEMP/authentic-observers" --out evidence/common-book-reward
+      - name: Compile exact whole product and official SDK probes without credentials
+        run: python -m research.ctrader_net10_validation sdk --work "$RUNNER_TEMP/current-sdk" --out evidence/common-book-reward/sdk-proof --dotnet dotnet
+      - name: Official pinned image metadata of the current single product without authentication
+        run: |
+          set -euo pipefail
+          MXM_CLI_IMAGE='ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad'
+          docker pull "$MXM_CLI_IMAGE"
+          docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=512 --tmpfs=/tmp:rw,noexec,nosuid,size=1g --tmpfs=/root:rw,nosuid,size=2g --mount "type=bind,src=$PWD/evidence/common-book-reward/sdk-proof,dst=/input,readonly" "$MXM_CLI_IMAGE" metadata /input/product-net10-TECHNICAL-UNQUALIFIED.algo > evidence/common-book-reward/current-product-cli-metadata.json
+      - name: Preserve complete native sources inputs forecasts and actual SDK evidence
+        run: |
+          set -euo pipefail
+          MXM_EVIDENCE_BRANCH="evidence/common-book-reward-${GITHUB_RUN_ID}"
+          if git ls-remote --exit-code --heads origin "refs/heads/$MXM_EVIDENCE_BRANCH" >/dev/null; then exit 1; fi
+          git switch -c "$MXM_EVIDENCE_BRANCH"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f evidence/common-book-reward
+          git commit -m 'Preserve authentic reward forecasts exact feedback parity and current product SDK proof'
+          git push origin "HEAD:refs/heads/$MXM_EVIDENCE_BRANCH"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: common-book-reward-original-evidence
+          path: evidence/common-book-reward/
+          retention-days: 90
+          if-no-files-found: warn

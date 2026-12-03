@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Mxm.Core;
 
 namespace Mxm.Cloud;
@@ -9,6 +12,7 @@ public sealed class NativeUnifiedCloudParityAdapter
 {
     private NativeUnifiedPortfolioEngine engine;
     private readonly NativeQuoteResidenceStream? residence;
+    private readonly HashSet<string> fitnessObservedSymbols=new(StringComparer.Ordinal);
     public NativeUnifiedCloudParityAdapter(string policy="JOINT",
         
         string brokerAccountBinding="",Scp1ScoreModel? scoreModel=null,NativeCompleteModels? models=null,
@@ -20,7 +24,15 @@ public sealed class NativeUnifiedCloudParityAdapter
             reserveAccruedFunding:reserveAccruedFunding);
         if(NativeCompletePolicy.IsPolicy(policy)) residence=new NativeQuoteResidenceStream();
     }
-    public Ucp1FrameResult Observe(Ucp1Frame frame)=>engine.Advance(residence?.Observe(frame)??frame);
+    public Ucp1FrameResult Observe(Ucp1Frame frame)
+    {
+        var result=engine.Advance(residence?.Observe(frame)??frame);
+        foreach(var m in frame.Markets.Where(m=>m.M5.Any(b=>b.CloseAt<frame.At)&&m.M15.Any(b=>b.CloseAt<frame.At)))
+            fitnessObservedSymbols.Add(m.Symbol);
+        return result;
+    }
+    public NativeCommonBookFitnessReceipt CommonBookFitness(NativeCommonBookFitnessRequest request)
+        =>engine.CommonBookFitness(request,fitnessObservedSymbols.ToArray());
     public void UseFundedActionModel(NativeFundedActionModel snapshot, long at)=>engine.UseFundedActionModel(snapshot,at);
     public void CalibrateEurRankFrom(NativeUnifiedCloudParityAdapter first)=>engine.CalibrateEurRankFrom(first.engine);
     public void LoadEurCalibration(NativeEurCalibration calibration)=>engine.LoadEurCalibration(calibration);
@@ -41,5 +53,6 @@ public sealed class NativeUnifiedCloudParityAdapter
         var restored=NativeUnifiedPortfolioEngine.Restore(checkpoint);
         if(restored.FundingScenarioId is not null)throw new ArgumentException("FUNDING_SCENARIO_REPLAY_ONLY");
         engine=restored;
+        fitnessObservedSymbols.Clear(); // resumed state alone is not research-path evidence
     }
 }

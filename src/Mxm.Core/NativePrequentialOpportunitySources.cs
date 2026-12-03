@@ -31,11 +31,31 @@ public sealed class NativePrequentialOpportunitySources
             Worst=Math.Min(Worst,n);Best=Math.Max(Best,n);Latest=Math.Max(Latest,row.AvailableAt);
         }
     }
-    sealed record Loss(string Family,int Side,string Symbol,long Day,long AvailableAt,decimal[] Differences);
+    sealed class FeedbackCell
+    {
+        public int Count;
+        public decimal[] Sum=new decimal[4];
+        public void Add(decimal[] values){Count++;for(int i=0;i<4;i++)Sum[i]+=values[i];}
+    }
+    sealed class FeedbackPool
+    {
+        public int Count;
+        public long Latest;
+        public readonly Dictionary<long,Dictionary<string,FeedbackCell>> Days=new();
+        decimal[][]? cached;
+        public void Add(long day,string symbol,long available,decimal[] values)
+        {
+            if(!Days.TryGetValue(day,out var symbols))Days.Add(day,symbols=new(StringComparer.Ordinal));
+            if(!symbols.TryGetValue(symbol,out var cell))symbols.Add(symbol,cell=new());
+            cell.Add(values);Count++;Latest=Math.Max(Latest,available);cached=null;
+        }
+        public decimal[][] Daily()=>cached??=Days.Values.Select(symbols=>Enumerable.Range(0,4)
+            .Select(i=>symbols.Values.Average(cell=>cell.Sum[i]/cell.Count)).ToArray()).ToArray();
+    }
     sealed record Issued(NativeOpportunitySourceQuery Query,NativeEurPayoff[] Forecasts);
     readonly NativeOpportunitySourceOptions options;
     readonly Dictionary<(string Family,int Side),Dictionary<(long Day,string Symbol),Totals>> history=new();
-    readonly List<Loss> losses=new();
+    readonly Dictionary<(string Family,int Side),FeedbackPool> feedback=new();
     readonly Dictionary<string,Issued> pending=new(StringComparer.Ordinal);
     readonly HashSet<string> observed=new(StringComparer.Ordinal);
     long latest=-1;
@@ -73,8 +93,10 @@ public sealed class NativePrequentialOpportunitySources
                     (Math.Abs(p.GrossMeanEur-g)+Math.Abs(p.NetMeanEur-n))/2m+regret;
             }
             decimal baseline=LossOf(issued.Forecasts[0]);
-            losses.Add(new(row.Family,row.Side,row.Symbol,row.DecisionAt/Day,row.AvailableAt,
-                issued.Forecasts.Select(p=>LossOf(p)-baseline).ToArray()));
+            if(!feedback.TryGetValue((row.Family,row.Side),out var pool))
+                feedback.Add((row.Family,row.Side),pool=new());
+            pool.Add(row.DecisionAt/Day,row.Symbol,row.AvailableAt,
+                issued.Forecasts.Select(p=>LossOf(p)-baseline).ToArray());
             pending.Remove(row.Id);
         }
         observed.Add(row.Id);
@@ -112,13 +134,14 @@ public sealed class NativePrequentialOpportunitySources
         if(q.At<=latest)throw new ArgumentException("OPPORTUNITY_SOURCE_EQUAL_OR_FUTURE_MATURITY");
         var baseline=Estimate(q,0);if(baseline is null)return null;
         var estimates=Enumerable.Range(0,4).Select(i=>Estimate(q,i)??baseline).ToArray();
-        var pool=losses.Where(x=>x.Family==q.Family&&x.Side==q.Side&&x.AvailableAt<q.At).ToArray();
+        feedback.TryGetValue((q.Family,q.Side),out var pool);
         // First equalize each symbol inside a decision day, then equalize days.
         // Hundreds of overlapping labels cannot become hundreds of daily votes.
-        var days=pool.GroupBy(x=>x.Day).Select(day=>Enumerable.Range(0,4).Select(i=>
-            day.GroupBy(x=>x.Symbol,StringComparer.Ordinal).Average(symbol=>symbol.Average(x=>x.Differences[i]))).ToArray()).ToArray();
+        // All observed maturities are strictly earlier (checked above). Exact
+        // day/symbol sums replace rescanning individual errors. No truncation.
+        var days=pool?.Daily()??Array.Empty<decimal[]>();
         int winner=0;decimal best=0m;decimal? difference=null;
-        if(pool.Length>=options.MinimumEpisodes&&days.Length>=options.MinimumDays)
+        if((pool?.Count??0)>=options.MinimumEpisodes&&days.Length>=options.MinimumDays)
             for(int i=1;i<4;i++)
             {
                 decimal mass=days.Length+options.PriorDays,mean=days.Sum(x=>x[i])/mass;
@@ -134,10 +157,15 @@ public sealed class NativePrequentialOpportunitySources
             if(observed.Contains(q.Id)||!pending.TryAdd(q.Id,new(q,estimates)))
                 throw new ArgumentException("OPPORTUNITY_SOURCE_DUPLICATE_ORIGIN");
         }
-        long? through=pool.Length==0?null:pool.Max(x=>x.AvailableAt);
-        var baseEstimate=new NativeOpportunitySourceEstimate(Sources[0],baseline,pool.Length,days.Length,0m,through);
-        return new(q,baseEstimate,new(Sources[winner],estimates[winner],pool.Length,days.Length,difference,through));
+        long? through=pool is null?null:pool.Latest;
+        var baseEstimate=new NativeOpportunitySourceEstimate(Sources[0],baseline,pool?.Count??0,days.Length,0m,through);
+        return new(q,baseEstimate,new(Sources[winner],estimates[winner],pool?.Count??0,days.Length,difference,through));
     }
+    public object Footprint()=>new {ObservedOutcomes=observed.Count,PendingPredictions=pending.Count,
+        FeedbackLabels=feedback.Values.Sum(x=>x.Count),
+        FeedbackCohortCells=feedback.Values.Sum(x=>x.Days.Values.Sum(y=>y.Count)),
+        MonetaryHistoryCells=history.Values.Sum(x=>x.Count),IndividualErrorRowsRetained=0,
+        IndividualErrorRowsScannedPerPrediction=0,HistoryTruncated=false};
     public static NativePrequentialOpportunitySources Rebuild(string domain,
         IEnumerable<NativeOpportunitySourceOutcome> source,long through,NativeOpportunitySourceOptions? options=null)
     {

@@ -1,0 +1,22 @@
+{
+  "Schema": "MXM_CLI_PREPARATION_METADATA_V1",
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "Environment": "mxm-r3-ctrader-cli-v1",
+  "SecretNames": [
+    "R3_CTRADER_CLI_CTID",
+    "R3_CTRADER_CLI_PASSWORD",
+    "R3_CTRADER_CLI_ACCOUNT"
+  ],
+  "RealAuthenticationEnabled": false,
+  "EnvironmentReadback": {
+    "id": 29442408806,
+    "name": "mxm-r3-ctrader-cli-v1",
+    "protection_rules": [],
+    "deployment_branch_policy": null,
+    "can_admins_bypass": true
+  },
+  "MainReadback": {
+    "sha": "aec07dfa36b13d8356b3141169d8c708be8dfa9f",
+    "protected": false
+  }
+}

@@ -50,7 +50,7 @@ def plan_commands(plan):
         "--data-mode=" + plan["DataMode"], "--commission-auto", "--precise-conversion"]
     if plan["DataMode"] == "tick-csv":
         common += ["--data-file=/input/authentic-ticks.csv"]
-    return [["backtest", "/input/Mxm.Cloud.algo", *common, "--period=" + frames[0],
+    return [["backtest", "/input/Mxm.Cloud.algo", "/input/backtest.cbotset", *common, "--period=" + frames[0],
             "--report-json=/results/backtest.json"],
         *[["optimize", "/input/Mxm.Cloud.algo", *common,
             "--params=/input/optimization.json", "--timeframe=" + ",".join(frames),
@@ -85,7 +85,7 @@ def docker_command(command, auth, inputs, outputs):
         "-e", "CTID", "-e", "PWD-FILE", "-e", "ACCOUNT", IMAGE, *command]
 
 
-def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subprocess.run):
+def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subprocess.run, exporter=None):
     """Only called from a future independently audited, immutable workflow.
 
     No exception, child output or raw result can be returned publicly. A future
@@ -95,7 +95,7 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
     if Path(temporary).resolve().is_relative_to(ROOT):
         raise ValueError("CLI_AUTH_DIRECTORY_MUST_BE_OUTSIDE_CHECKOUT")
     inputs = Path(inputs).resolve(strict=True)
-    required = {"Mxm.Cloud.algo", "optimization.json"}
+    required = {"Mxm.Cloud.algo", "optimization.json", "backtest.cbotset"}
     if plan["DataMode"] == "tick-csv":
         required.add("authentic-ticks.csv")
     if set(expected_hashes) != required or {p.name for p in inputs.iterdir()} != required:
@@ -113,6 +113,7 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
     child_env = {"PATH": os.defpath, "CTID": credentials[NAMES[0]],
         "PWD-FILE": "/auth/ctid.pwd", "ACCOUNT": credentials[NAMES[2]]}
     passed = 0
+    exported = False
     with tempfile.TemporaryDirectory(prefix="mxm-cli-private-", dir=temporary) as work:
         output = Path(work) / "results"
         output.mkdir(mode=0o700)
@@ -129,9 +130,91 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
                     passed += 1
                 except (OSError, subprocess.SubprocessError):
                     break
+            if exporter is not None:
+                # Exporter receives private results only while the temporary
+                # area exists. No raw file can escape through the public result.
+                exporter(output, credentials[NAMES[1]])
+                exported = True
     return {"Schema": "MXM_CLI_EXECUTION_STATUS_V1", "HistoricalCommandsCompleted": passed,
         "ExpectedCommands": len(commands), "RawOutputPublished": False,
+        "EncryptedResultsExported": exported,
         "OrdersRequested": 0, "CloudActivated": False, "EconomicQualification": False}
+
+
+def seal_results(results, password, public_key, run_id, destination):
+    import base64
+    import io
+    import urllib.parse
+    import zipfile
+    from .custody import seal_new
+    raw = password.encode("utf-8")
+    forbidden = (raw, base64.b64encode(raw), urllib.parse.quote(password, safe="").encode())
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
+        for path in sorted(Path(results).rglob("*")):
+            if path.is_symlink():
+                raise ValueError("CLI_RESULT_SYMLINK")
+            if not path.is_file():
+                continue
+            data = path.read_bytes()
+            if any(value in data for value in forbidden):
+                raise ValueError("CLI_PASSWORD_FOUND_IN_PRIVATE_RESULT_EXPORT_ABORTED")
+            zipped.writestr(path.relative_to(results).as_posix(), data)
+    envelope = seal_new(archive.getvalue(), public_key, run_id)
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(envelope)
+
+
+def authenticated_main(inputs, binding, recipient, output, temporary):
+    """Not invoked by any active workflow. Protected activation requires audit."""
+    from .custody_new import checked_public
+    approved = os.environ.get("MXM_CLI_AUDITED_SOURCE_SHA", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", approved) or approved != os.environ.get("GITHUB_SHA"):
+        raise ValueError("CLI_INDEPENDENTLY_AUDITED_SOURCE_BINDING_REQUIRED")
+    metadata = metadata_receipt(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
+    require_protection_metadata(metadata)
+    plan = json.loads((ROOT / "research/cli-historical-plan-v1.json").read_text())
+    manifest = json.loads(Path(binding).read_text())
+    if set(manifest) != {"SourceRevision", "InputsSha256"} or manifest["SourceRevision"] != approved:
+        raise ValueError("CLI_BUILD_SOURCE_BINDING")
+    run = os.environ["GITHUB_RUN_ID"]
+    public = checked_public(Path(recipient), run)
+    credentials = {name: os.environ.pop(name, "") for name in NAMES}
+    receipt = execute(plan, inputs, manifest["InputsSha256"], credentials, temporary,
+        exporter=lambda results, password: seal_results(results, password, public, run,
+            Path(output) / "cli-results.sealed"))
+    credentials.clear()
+    (Path(output) / "execution-status.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    return receipt
+
+
+def conserve_results(directory, output):
+    import zipfile
+    from . import owner_terminal_ciphertext_custody as custody
+    run = os.environ["GITHUB_RUN_ID"]
+    source = Path(directory) / "cli-results.sealed"
+    envelope = json.loads(source.read_text())
+    if set(envelope) != {"version", "namespace", "workflowRunId", "recipient", "wrapped", "nonce", "ciphertext"} or (
+            envelope["version"] != 2 or envelope["namespace"] != "MXM_NEW_PEPPERSTONE_READ_ONLY_SOURCE" or
+            envelope["workflowRunId"] != run):
+        raise ValueError("CLI_CUSTODY_RUN_BOUND_ENVELOPE_REQUIRED")
+    release = custody.validate_release(custody.api("releases/467685775"))
+    with tempfile.TemporaryDirectory(prefix="mxm-cli-ciphertext-") as work:
+        archive = Path(work) / f"cli-{run}-historical-results-encrypted.zip"
+        with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_STORED) as zipped:
+            zipped.writestr(zipfile.ZipInfo("cli-results.sealed", date_time=(1980, 1, 1, 0, 0, 0)), source.read_bytes())
+        asset = custody.upload(archive, release["id"])
+        digest = hashlib.sha256()
+        count = custody.remote_readback(asset, digest)
+        if count != archive.stat().st_size or digest.hexdigest() != sha(archive):
+            raise ValueError("CLI_CUSTODY_REMOTE_READBACK_MISMATCH")
+    custody.validate_release(custody.api("releases/467685775"))
+    receipt = {"Schema": "MXM_CLI_ENCRYPTED_RESULT_CUSTODY_V1", "Run": run, "Asset": asset,
+        "OriginalCiphertextZipReadback": True, "PrivateKeyRead": False, "Decrypted": False,
+        "SemanticRestorationPerformed": False, "ExistingReleaseRemainsDraft": True}
+    Path(output).parent.mkdir(parents=True, exist_ok=True)
+    Path(output).write_text(json.dumps(receipt, indent=2) + "\n")
 
 
 def metadata_receipt(repository, token):
@@ -141,6 +224,7 @@ def metadata_receipt(repository, token):
     result = {"Schema": "MXM_CLI_PREPARATION_METADATA_V1", "Repository": repository,
         "Environment": ENVIRONMENT, "SecretNames": list(NAMES), "RealAuthenticationEnabled": False}
     for name, suffix in (("EnvironmentReadback", "environments/" + ENVIRONMENT),
+                         ("BranchPolicies", "environments/" + ENVIRONMENT + "/deployment-branch-policies"),
                          ("MainReadback", "branches/main")):
         request = urllib.request.Request(f"https://api.github.com/repos/{repository}/{suffix}",
             headers={"Authorization": "Bearer " + token, "Accept": "application/vnd.github+json"})
@@ -150,6 +234,9 @@ def metadata_receipt(repository, token):
             if name == "EnvironmentReadback":
                 result[name] = {k: body.get(k) for k in
                     ("id", "name", "protection_rules", "deployment_branch_policy", "can_admins_bypass")}
+            elif name == "BranchPolicies":
+                result[name] = {"total_count": body["total_count"], "rules": [
+                    {k: row[k] for k in ("name", "type")} for row in body["branch_policies"]]}
             else:
                 result[name] = {"sha": body["commit"]["sha"], "protected": body["protected"]}
         except urllib.error.HTTPError as error:
@@ -157,11 +244,41 @@ def metadata_receipt(repository, token):
     return result
 
 
+def require_protection_metadata(metadata):
+    environment = metadata.get("EnvironmentReadback", {})
+    reviewers = [r for r in environment.get("protection_rules", []) if r.get("type") == "required_reviewers"]
+    if not (environment.get("id") == 29442408806 and environment.get("name") == ENVIRONMENT and
+            environment.get("can_admins_bypass") is False and
+            environment.get("deployment_branch_policy") == {"protected_branches": False, "custom_branch_policies": True} and
+            len(reviewers) == 1 and reviewers[0].get("prevent_self_review") is False and
+            [(r.get("type"), r.get("reviewer", {}).get("id")) for r in reviewers[0].get("reviewers", [])] == [("User", 322088485)] and
+            metadata.get("BranchPolicies") == {"total_count": 1, "rules": [{"name": "main", "type": "branch"}]} and
+            metadata.get("MainReadback", {}).get("protected") is True):
+        raise ValueError("CLI_ACTUAL_ENVIRONMENT_PROTECTIONS_NOT_VERIFIED")
+    # Exact required-status/PR/admin rules still receive independent admin audit;
+    # the non-admin Actions token does not falsely certify those hidden details.
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("plan", "metadata"))
+    parser.add_argument("stage", choices=("plan", "metadata", "execute", "conserve"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--inputs", type=Path)
+    parser.add_argument("--binding", type=Path)
+    parser.add_argument("--recipient", type=Path)
+    parser.add_argument("--temporary", type=Path)
     args = parser.parse_args()
+    if args.stage in ("execute", "conserve"):
+        try:
+            if args.stage == "execute":
+                authenticated_main(args.inputs, args.binding, args.recipient, args.output, args.temporary)
+            else:
+                conserve_results(args.inputs, args.output)
+        except Exception:
+            print("CLI_PROTECTED_OPERATION_FAILED_DETAILS_WITHHELD")
+            raise SystemExit(1)
+        print("CLI_PROTECTED_OPERATION_COMPLETE")
+        return
     if args.stage == "metadata":
         result = metadata_receipt(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
     else:

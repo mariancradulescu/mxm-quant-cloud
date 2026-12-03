@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Security.Cryptography;
+if(args is ["--owner-opportunity-reward-distribution",var rdInput,var rdOutput])
+    return IntegratedEconomicReplay.RunRewardDistribution(rdInput,rdOutput);
 
 if(args is ["--owner-prequential-monetary-sources",var pqInput,var pqOutput])
     return IntegratedEconomicReplay.RunPrequentialSources(pqInput,pqOutput);

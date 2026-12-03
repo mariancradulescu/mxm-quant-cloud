@@ -62,7 +62,7 @@ class SecureCliChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory() as work:
             source = Path(work) / "input"
             source.mkdir()
-            for name in ("Mxm.Cloud.algo", "optimization.json"):
+            for name in ("Mxm.Cloud.algo", "optimization.json", "backtest.cbotset"):
                 (source / name).write_text("dummy only")
             hashes = {p.name: cli.sha(p) for p in source.iterdir()}
             calls = []
@@ -97,6 +97,57 @@ class SecureCliChecks(unittest.TestCase):
         text = (cli.ROOT / ".github/workflows/owner-cli-secure-preparation.yml").read_text()
         self.assertNotIn("secrets.", text)
         self.assertNotIn("toJSON(secrets)", text)
+
+    def test_dummy_encrypted_export_roundtrip_and_password_rejection(self):
+        import zipfile
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from .custody import unseal_new
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        private = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+        public = key.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+        with tempfile.TemporaryDirectory() as work:
+            results = Path(work) / "results"
+            results.mkdir()
+            (results / "result.json").write_text('{"synthetic":true,"net":3}')
+            sealed = Path(work) / "result.sealed"
+            cli.seal_results(results, "DUMMY-PRIVATE-PASSWORD", public, "1", sealed)
+            plain = unseal_new(sealed.read_bytes(), private, "1")
+            with zipfile.ZipFile(io.BytesIO(plain)) as archive:
+                self.assertEqual(archive.read("result.json"), (results / "result.json").read_bytes())
+            self.assertNotIn(b'"net":3', sealed.read_bytes())
+            (results / "result.json").write_text('DUMMY-PRIVATE-PASSWORD')
+            with self.assertRaises(ValueError):
+                cli.seal_results(results, "DUMMY-PRIVATE-PASSWORD", public, "1", Path(work) / "forbidden.sealed")
+            self.assertFalse((Path(work) / "forbidden.sealed").exists())
+
+    def test_authentication_requires_independent_source_binding_before_credentials(self):
+        from unittest.mock import patch
+        with patch.dict("os.environ", {"MXM_CLI_AUDITED_SOURCE_SHA": "", "GITHUB_SHA": "a" * 40}):
+            with self.assertRaisesRegex(ValueError, "AUDITED_SOURCE"):
+                cli.authenticated_main(None, None, None, None, None)
+
+    def test_dummy_protection_readback_accepts_only_exact_owner_main_configuration(self):
+        metadata = {"EnvironmentReadback": {"id": 29442408806, "name": cli.ENVIRONMENT,
+            "can_admins_bypass": False,
+            "deployment_branch_policy": {"protected_branches": False, "custom_branch_policies": True},
+            "protection_rules": [{"type": "required_reviewers", "prevent_self_review": False,
+                "reviewers": [{"type": "User", "reviewer": {"id": 322088485}}]}]},
+            "BranchPolicies": {"total_count": 1, "rules": [{"name": "main", "type": "branch"}]},
+            "MainReadback": {"protected": True}}
+        cli.require_protection_metadata(metadata)
+        for field in ("BranchPolicies", "MainReadback", "EnvironmentReadback"):
+            bad = {**metadata, field: {}}
+            with self.assertRaises(ValueError):
+                cli.require_protection_metadata(bad)
+        metadata["EnvironmentReadback"]["can_admins_bypass"] = True
+        with self.assertRaises(ValueError):
+            cli.require_protection_metadata(metadata)
+
+    def test_actual_empty_environment_receipt_blocks_real_execution(self):
+        metadata = json.loads((cli.ROOT / "docs/secure-cli-preparation-20261203/environment-readback.json").read_text())
+        with self.assertRaises(ValueError):
+            cli.require_protection_metadata(metadata)
 
 
 if __name__ == "__main__":
