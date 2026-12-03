@@ -15,7 +15,7 @@ import shutil
 import subprocess
 import tempfile
 import uuid
-from .cli_security_contracts import validate_accounts, remove_and_verify, verify_audited_checkout
+from .cli_security_contracts import validate_accounts, remove_and_verify, verify_audited_checkout, conserve_common_book_fitness
 
 IMAGE = "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad"
 ENVIRONMENT = "mxm-r3-ctrader-cli-v1"
@@ -225,6 +225,7 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
     exported = False
     identity = None
     removed = 0
+    fitness_invocations = {}
     with tempfile.TemporaryDirectory(prefix="mxm-cli-private-", dir=temporary) as work:
         output = Path(work) / "results"
         output.mkdir(mode=0o700)
@@ -238,11 +239,17 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
                     authentication = command[0] == "accounts"
                     if authentication:
                         environment.pop("ACCOUNT") # listing needs cTID/password, not account selection
-                    destination = (output / "account-validation.response").open("wb") if authentication else contextlib.nullcontext(subprocess.DEVNULL)
+                    destination = (output / "account-validation.response").open("wb") if authentication else tempfile.TemporaryFile(mode="w+b")
                     with destination as stdout:
                         result = runner(docker_command(command, pwd, inputs, output, name),
                             env=environment, stdin=subprocess.DEVNULL, stdout=stdout,
                             stderr=subprocess.DEVNULL, timeout=3600, check=False)
+                        if result.returncode == 0 and "--fitness" in command:
+                            method = next(x.split("=", 1)[1] for x in command if x.startswith("--method="))
+                            count = conserve_common_book_fitness(stdout, output / (method + "-common-book-fitness.jsonl"))
+                            if not count:
+                                raise ValueError("CLI_OFFICIAL_CUSTOM_FITNESS_INVOCATION_NOT_DEMONSTRATED")
+                            fitness_invocations[method] = count
                     if result.returncode != 0:
                         break
                     if authentication:
@@ -266,6 +273,7 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
         "ReadOnlyAuthenticationCommandCompleted": passed>0,
         "AccountSemanticBinding": identity, "ContainerAbsenceVerifiedCount": removed,
         "CredentialAuthorityReadOnly": False, "AuthenticationResponseArchived": False,
+        "CustomFitnessInvocationReceipts": fitness_invocations,
         "ExpectedCommands": len(commands), "RawOutputPublished": False,
         "EncryptedResultsExported": exported,
         "NativeCriteriaAndMonteCarloRepresentInternalBook": False,

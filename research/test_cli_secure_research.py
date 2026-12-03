@@ -114,7 +114,7 @@ class SecureCliChecks(unittest.TestCase):
         self.assertIn("--cap-drop=ALL", command)
         self.assertIn(cli.IMAGE, command)
 
-    def exercise(self, fail=False, real=False):
+    def exercise(self, fail=False, real=False, omit_fitness=False):
         with tempfile.TemporaryDirectory() as work:
             source = Path(work) / "input"
             source.mkdir()
@@ -126,10 +126,7 @@ class SecureCliChecks(unittest.TestCase):
             def fake(command, **kw):
                 calls.append(command)
                 authentication = command[command.index(cli.IMAGE)+1] == "accounts"
-                if not authentication:
-                    self.assertEqual(kw["stdout"], subprocess.DEVNULL)
-                else:
-                    self.assertTrue(hasattr(kw["stdout"], "fileno"))
+                self.assertTrue(hasattr(kw["stdout"], "fileno"))
                 self.assertEqual(kw["stderr"], subprocess.DEVNULL)
                 self.assertEqual(set(kw["env"]), {"PATH", "CTID", "PWD-FILE"} if authentication else {"PATH", "CTID", "PWD-FILE", "ACCOUNT"})
                 auth = next(x for x in command if "dst=/auth/ctid.pwd" in x).split("src=", 1)[1].split(",dst=")[0]
@@ -144,6 +141,15 @@ class SecureCliChecks(unittest.TestCase):
                 if authentication:
                     kw["stdout"].write(json.dumps([{"Number": 123456, "Id": 999, "Broker": "Pepperstone",
                         "DepositCurrency": "EUR", "Live": True}]).encode())
+                elif "--fitness" in command and not omit_fitness:
+                    receipt = {"Score": -1.7976931348623157e308, "SearchEligible": False,
+                        "Rejections": ["SYNTHETIC_GAP"], "ConditionalLiquidationNetEur": None,
+                        "ConditionalClosedGrossEur": 0, "ConditionalClosedNetEur": 0,
+                        "MaximumSampledDrawdown": None, "UnknownEquityClocks": 1,
+                        "CompleteIsoWeeks": {}, "ObservedSymbols": [], "MonetaryDomain": "MXM_SHARED_MODEL_BOOK",
+                        "NativePlatformStatisticsUsed": False, "ContinuousDrawdownCertified": False,
+                        "IndependentConfirmation": False, "Promoted": False, "PathCoverage": None}
+                    kw["stdout"].write(b"private unrelated output discarded\nMXM_COMMON_BOOK_FITNESS_V1 " + json.dumps(receipt).encode() + b"\n")
                 return SimpleNamespace(returncode=0)
             def cleanup(command, **kw):
                 if command[:3] == ["docker", "container", "ls"]:
@@ -153,6 +159,12 @@ class SecureCliChecks(unittest.TestCase):
                 self.assertEqual(set(kw["env"]), {"PATH"})
                 cleanups.append(command[3])
                 return SimpleNamespace(returncode=0)
+            if omit_fitness:
+                with self.assertRaisesRegex(ValueError, "INVOCATION_NOT_DEMONSTRATED"):
+                    cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake, cleaner=cleanup)
+                self.assertEqual(len(cleanups), 3)
+                self.assertEqual([p.name for p in Path(work).iterdir()], ["input"])
+                return
             if real:
                 with self.assertRaisesRegex(ValueError, "BATCH_SCHEMA"):
                     cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake, cleaner=cleanup)
@@ -169,8 +181,12 @@ class SecureCliChecks(unittest.TestCase):
             if not fail:
                 self.assertTrue(result["AccountSemanticBinding"]["ApprovedTradingNumberMatched"])
                 self.assertFalse(result["AccountSemanticBinding"]["PrincipalEchoVerified"])
+                self.assertEqual(result["CustomFitnessInvocationReceipts"], {"grid": 1, "genetic": 1})
             for secret in self.credentials.values():
                 self.assertNotIn(secret, json.dumps(result))
+
+    def test_exit_zero_does_not_demonstrate_official_custom_fitness_invocation(self):
+        self.exercise(omit_fitness=True)
 
     def test_dummy_end_to_end_and_child_environment(self):
         self.exercise()

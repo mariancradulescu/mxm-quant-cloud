@@ -9,6 +9,7 @@ import os
 import subprocess
 import hashlib
 from pathlib import Path
+from decimal import Decimal
 
 
 def verify_audited_checkout(root, approved, repository, environment):
@@ -96,3 +97,40 @@ absence. An unavailable daemon or nonempty query is always a hard failure.
     except (OSError, subprocess.SubprocessError):
         raise ValueError("CLI_CONTAINER_ABSENCE_NOT_VERIFIED") from None
     return True
+
+
+def conserve_common_book_fitness(stream, destination):
+    """Keep exact receipt JSON bytes, never arbitrary CLI/cBot stdout.
+
+    Official invocation is demonstrated only by actual runtime receipts. Build
+    success, zero native trades or an optimize exit code cannot substitute.
+    """
+    prefix = b"MXM_COMMON_BOOK_FITNESS_V1 "
+    fields = {"Score", "SearchEligible", "Rejections", "ConditionalLiquidationNetEur",
+              "ConditionalClosedGrossEur", "ConditionalClosedNetEur", "MaximumSampledDrawdown",
+              "UnknownEquityClocks", "CompleteIsoWeeks", "ObservedSymbols", "MonetaryDomain",
+              "NativePlatformStatisticsUsed", "ContinuousDrawdownCertified", "IndependentConfirmation",
+              "Promoted", "PathCoverage"}
+    count = 0
+    stream.seek(0)
+    with Path(destination).open("wb") as target:
+        for line in stream:
+            if prefix not in line:
+                continue
+            data = line.split(prefix, 1)[1].strip()
+            try:
+                row = json.loads(data, parse_float=Decimal,
+                                 parse_constant=lambda _: (_ for _ in ()).throw(ValueError()))
+                valid = (isinstance(row, dict) and set(row) == fields
+                         and row["MonetaryDomain"] == "MXM_SHARED_MODEL_BOOK"
+                         and row["NativePlatformStatisticsUsed"] is False
+                         and row["ContinuousDrawdownCertified"] is False
+                         and row["IndependentConfirmation"] is False and row["Promoted"] is False
+                         and type(row["SearchEligible"]) is bool and isinstance(row["Rejections"], list))
+            except (ValueError, TypeError, UnicodeError):
+                valid = False
+            if not valid:
+                raise ValueError("CLI_COMMON_BOOK_RECEIPT_SCHEMA_NOT_VERIFIED") from None
+            target.write(data + b"\n")
+            count += 1
+    return count
