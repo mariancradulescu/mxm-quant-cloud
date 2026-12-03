@@ -81,7 +81,9 @@ def evaluate(work,cost):
     need(sha(work/'grid-source.json')==receipt['SourceSha256'] and sha(work/'grid-plan.json')==receipt['ProtocolSha256'],
         'ORIGINAL_STAGE_SOURCE_BINDING')
     dest=work/'native-result';dest.mkdir()
-    subprocess.run(['dotnet',REPLAY,'--owner-earlier-lifecycle-estimation',str(work/'grid-plan.json'),
+    resource_log=os.environ.get('MXM_ORIGINAL_RESOURCE_LOG')
+    prefix=['/usr/bin/time','-v','-o',resource_log] if resource_log else []
+    subprocess.run([*prefix,'dotnet',REPLAY,'--owner-earlier-lifecycle-estimation',str(work/'grid-plan.json'),
         str(work/'grid-source.json'),str(dest),str(work/'verified-protection'),str(D(cost)/2)],check=True)
     d=read(dest/'result.json')
     need(d['Study']==STUDY and d['Stress']==D(cost)/2 and d['SourceSha256']==receipt['SourceSha256'] and

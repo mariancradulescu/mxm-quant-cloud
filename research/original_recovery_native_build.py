@@ -12,7 +12,9 @@ ALLOWED={ROOT+'NativeHistoricalCheckpointJson.cs',ROOT+'NativeUnifiedPortfolioEn
     'src/Mxm.Replay/IntegratedEconomicReplay.OriginalStageFeedback.cs'}
 def git(*args):return subprocess.check_output(['git',*args])
 def main():
-    revision=os.environ['GITHUB_SHA'];work=Path(os.environ['RUNNER_TEMP'])/'mxm-original-native'
+    actual_revision=os.environ['GITHUB_SHA']
+    revision=os.environ.get('MXM_ORIGINAL_IO_PATCH_REVISION',actual_revision)
+    work=Path(os.environ['RUNNER_TEMP'])/'mxm-original-native'
     changed=set(git('diff','--name-only',BASE,revision,'--','src/').decode().splitlines())
     if changed!=ALLOWED:raise ValueError('undeclared source changes in original economic recovery build')
     patch=git('diff','--binary',BASE,revision,'--','src/')
@@ -44,7 +46,7 @@ def main():
     subprocess.run(['dotnet','build',str(work/'src/Mxm.Replay'),'--configuration','Release','--nologo'],check=True,cwd=work)
     dll=work/'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'
     (out/'source-manifest.json').write_text(json.dumps(dict(OriginalEconomicRevision=ORIGIN,AdapterPatchBase=BASE,
-        AdapterPatchRevision=revision,PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,
+        AdapterPatchRevision=revision,ActualRecoveryRevision=actual_revision,PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,
         DeclaredAdapterFiles=sorted(ALLOWED-set(expected)),NativeDllSha256=hashlib.sha256(dll.read_bytes()).hexdigest(),
         ExcludesLaterManagementAndIndexChanges=True,Orders=0,CloudActivated=False),indent=2)+'\n')
     with open(os.environ['GITHUB_ENV'],'a') as output:output.write('MXM_ORIGINAL_REPLAY_DLL='+str(dll)+'\n')
