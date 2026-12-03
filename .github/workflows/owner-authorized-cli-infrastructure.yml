@@ -1,0 +1,112 @@
+name: OWNER existing authorized machine-side CLI infrastructure
+on:
+  pull_request:
+    paths:
+      - 'research/cli_authorized_inventory.py'
+      - 'research/test_cli_authorized_inventory.py'
+      - '.github/workflows/owner-authorized-cli-infrastructure.yml'
+  push:
+    branches: [main]
+    paths: ['ops/authorized-cli-infrastructure-20261203.json']
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m unittest research.test_cli_authorized_inventory -v
+  discover:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.scope.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: scope
+        run: python -m research.cli_authorized_inventory discover --output infrastructure-public/environment-discovery.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python -m research.cli_authorized_inventory presence --output infrastructure-public/repository-presence.json
+        env:
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
+          R3_CTRADER_REFRESH_TOKEN: ${{ secrets.R3_CTRADER_REFRESH_TOKEN }}
+          R3_CTRADER_CLI_CTID: ${{ secrets.R3_CTRADER_CLI_CTID }}
+          R3_CTRADER_CLI_PASSWORD: ${{ secrets.R3_CTRADER_CLI_PASSWORD }}
+          R3_CTRADER_CLI_ACCOUNT: ${{ secrets.R3_CTRADER_CLI_ACCOUNT }}
+          CTRADER_CLI_CTID: ${{ secrets.CTRADER_CLI_CTID }}
+          CTRADER_CLI_PASSWORD: ${{ secrets.CTRADER_CLI_PASSWORD }}
+          CTRADER_CLI_ACCOUNT: ${{ secrets.CTRADER_CLI_ACCOUNT }}
+          CTRADER_ID: ${{ secrets.CTRADER_ID }}
+          CTRADER_PASSWORD: ${{ secrets.CTRADER_PASSWORD }}
+          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+          CTID: ${{ secrets.CTID }}
+          PWD_FILE: ${{ secrets.PWD_FILE }}
+          R3_CTRADER_SANDBOX_CLIENT_ID: ${{ secrets.R3_CTRADER_SANDBOX_CLIENT_ID }}
+          R3_CTRADER_SANDBOX_CLIENT_SECRET: ${{ secrets.R3_CTRADER_SANDBOX_CLIENT_SECRET }}
+          R3_CTRADER_SANDBOX_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_SANDBOX_ACCESS_TOKEN }}
+          R3_CTRADER_SANDBOX_REFRESH_TOKEN: ${{ secrets.R3_CTRADER_SANDBOX_REFRESH_TOKEN }}
+          MXM_VAR_CTID: ${{ vars.CTID }}
+          MXM_VAR_CTRADER_CLI_CTID: ${{ vars.CTRADER_CLI_CTID }}
+          MXM_VAR_CTRADER_CLI_ACCOUNT: ${{ vars.CTRADER_CLI_ACCOUNT }}
+          MXM_SCOPE: repository-and-accessible-organization
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: authorized-cli-repository-infrastructure
+          path: infrastructure-public/
+          retention-days: 90
+          if-no-files-found: error
+  protected-presence:
+    needs: discover
+    if: github.event_name == 'push' && needs.discover.result == 'success'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    environment: ${{ matrix.environment }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m research.cli_authorized_inventory presence --output infrastructure-public/protected-presence.json
+        env:
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
+          R3_CTRADER_REFRESH_TOKEN: ${{ secrets.R3_CTRADER_REFRESH_TOKEN }}
+          R3_CTRADER_CLI_CTID: ${{ secrets.R3_CTRADER_CLI_CTID }}
+          R3_CTRADER_CLI_PASSWORD: ${{ secrets.R3_CTRADER_CLI_PASSWORD }}
+          R3_CTRADER_CLI_ACCOUNT: ${{ secrets.R3_CTRADER_CLI_ACCOUNT }}
+          CTRADER_CLI_CTID: ${{ secrets.CTRADER_CLI_CTID }}
+          CTRADER_CLI_PASSWORD: ${{ secrets.CTRADER_CLI_PASSWORD }}
+          CTRADER_CLI_ACCOUNT: ${{ secrets.CTRADER_CLI_ACCOUNT }}
+          CTRADER_ID: ${{ secrets.CTRADER_ID }}
+          CTRADER_PASSWORD: ${{ secrets.CTRADER_PASSWORD }}
+          CTRADER_ACCOUNT_ID: ${{ secrets.CTRADER_ACCOUNT_ID }}
+          CTID: ${{ secrets.CTID }}
+          PWD_FILE: ${{ secrets.PWD_FILE }}
+          R3_CTRADER_SANDBOX_CLIENT_ID: ${{ secrets.R3_CTRADER_SANDBOX_CLIENT_ID }}
+          R3_CTRADER_SANDBOX_CLIENT_SECRET: ${{ secrets.R3_CTRADER_SANDBOX_CLIENT_SECRET }}
+          R3_CTRADER_SANDBOX_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_SANDBOX_ACCESS_TOKEN }}
+          R3_CTRADER_SANDBOX_REFRESH_TOKEN: ${{ secrets.R3_CTRADER_SANDBOX_REFRESH_TOKEN }}
+          MXM_VAR_CTID: ${{ vars.CTID }}
+          MXM_VAR_CTRADER_CLI_CTID: ${{ vars.CTRADER_CLI_CTID }}
+          MXM_VAR_CTRADER_CLI_ACCOUNT: ${{ vars.CTRADER_CLI_ACCOUNT }}
+          MXM_SCOPE: ${{ matrix.environment }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: authorized-cli-protected-infrastructure-${{ matrix.index }}
+          path: infrastructure-public/
+          retention-days: 90
+          if-no-files-found: error
