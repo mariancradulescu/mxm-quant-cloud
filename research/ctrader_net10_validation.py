@@ -148,6 +148,7 @@ def container(work,out,sdk_artifacts):
                 Net10Mentioned='net10.0' in text or 'v10.0' in text))
         receipt.update(CreateExitCode=create_rc,MinimalBuildExitCode=minimal_rc,LibraryBuildExitCode=library_rc,
             CompleteProductBuildExitCode=product_rc,GeneratedAlgos=[dict(Path=str(p.relative_to(work)),Sha256=sha(p)) for p in new],SdkAlgoMetadata=metadata)
+        for path in new:shutil.copyfile(path,out/(path.stem+'-CLI-TECHNICAL-UNQUALIFIED.algo'))
         # Inspect the actual runtime payload through the unmodified public reader.
         algo_paths=['/work/'+str(p.relative_to(work)) for p in sorted((work/'sdk-input').glob('*-TECHNICAL-UNQUALIFIED.algo'))]
         e.call('container-embedded-runtime-inspection',[*base,'--entrypoint','dotnet',pinned,
@@ -164,6 +165,13 @@ def container(work,out,sdk_artifacts):
                 inventory[name]['TargetFramework']!='.NETCoreApp,Version=v10.0' for name in required):raise ValueError('EMBEDDED_NATIVE_ASSEMBLY_IDENTITY')
             verified.append(dict(File=bundle['File'],ExactRuntimeAssemblies=required))
         receipt['EmbeddedNet10NativeAssembliesExact']=verified
+        cli_paths=['/work/'+str(p.relative_to(work)) for p in new]
+        e.call('container-cli-runtime-inspection',[*base,'--entrypoint','dotnet',pinned,
+            '/work/sdk-input/native-framework-inspector/NativeFrameworkInspector.dll','--bundle','/work/cli-embedded-frameworks.json','/app',*cli_paths])
+        shutil.copyfile(work/'cli-embedded-frameworks.json',out/'cli-embedded-frameworks.json')
+        cli_embedded=json.loads((out/'cli-embedded-frameworks.json').read_text())
+        if len(cli_embedded['Bundles'])!=3 or any(b['Framework']!='net10.0' for b in cli_embedded['Bundles']):raise ValueError('CLI_GENERATED_BUNDLE_FRAMEWORK_NOT_NET10')
+        receipt['CliGeneratedBundleFrameworksVerified']=True
         # No credentials are passed or invented. These invocations establish
         # the actual access prerequisite, never a successful optimization.
         write(work/'probe-params.json',dict(parameters=[dict(Name='ProbeScale',Optimize=True,Min='1',Max='2',Step='1')]))
@@ -177,7 +185,8 @@ def container(work,out,sdk_artifacts):
             text,code=e.call('unauthenticated-'+label,[*base,'--network','none',pinned,*args],required=False,timeout=60)
             errors=[line for line in text.splitlines() if line.startswith('Error:')]
             prerequisites.append(dict(Operation=label,ExitCode=code,ObservedErrors=errors,
-                AuthenticationPrerequisiteObserved=any('Missing --ctid' in line or 'Missing --pwd-file' in line or 'Missing --account' in line for line in errors)))
+                AuthenticationPrerequisiteObserved=any(any(option in line for option in ['--ctid','--pwd-file','--account']) and
+                    ('Missing ' in line or 'Should be specified parameter:' in line) for line in errors)))
         receipt['OperationPrerequisites']=prerequisites
         if not metadata or any(row['MetadataExitCode']!=0 for row in metadata):raise ValueError('CURRENT_OFFICIAL_CONTAINER_METADATA_FAILED')
         if create_rc or minimal_rc or library_rc or product_rc or len(new)!=3:raise ValueError('OFFICIAL_CONTAINER_CREATE_LIBRARY_PRODUCT_BUILD_NOT_DEMONSTRATED')

@@ -26,7 +26,6 @@ static object InspectBytes(byte[] bytes,string file)
         if(value.ReadUInt16()!=1)throw new InvalidDataException("FRAMEWORK_ATTRIBUTE_PROLOG");
         target=value.ReadSerializedString();
     }
-    if(target is null)throw new InvalidDataException("ACTUAL_ASSEMBLY_FRAMEWORK_MISSING");
     return new {File=file,Sha256=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
         Name=reader.GetString(assembly.Name),Version=assembly.Version.ToString(),TargetFramework=target,
         References=reader.AssemblyReferences.Select(h=>reader.GetAssemblyReference(h)).Select(a=>new{Name=reader.GetString(a.Name),Version=a.Version.ToString()}).ToArray()};

@@ -1,0 +1,16 @@
+{
+  "Name": "library-net10-TECHNICAL-UNQUALIFIED",
+  "Type": "cBot",
+  "AccessRights": "None",
+  "BuildTime": "2026-12-03T10:26:34.0512996Z",
+  "Parameters": [
+    {
+      "PropertyName": "ProbeScale",
+      "FriendlyName": "ProbeScale",
+      "Type": "Integer",
+      "DefaultValue": 1,
+      "MinValue": 1,
+      "MaxValue": 2
+    }
+  ]
+}

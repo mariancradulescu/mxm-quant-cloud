@@ -1,0 +1,4 @@
+/usr/share/dotnet/packs/Microsoft.NETCore.App.Ref/10.0.9
+/usr/share/dotnet/packs/Microsoft.NETCore.App.Ref/6.0.0
+/usr/share/dotnet/packs/Microsoft.NETCore.App.Host.linux-x64/10.0.9
+/usr/share/dotnet/packs/Microsoft.AspNetCore.App.Ref/10.0.9
