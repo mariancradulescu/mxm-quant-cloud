@@ -4,10 +4,11 @@ on:
     paths:
       - 'research/owner_terminal_ciphertext_custody.py'
       - 'ops/original-terminal-ciphertext-custody-20261203.json'
+      - 'ops/original-terminal-ciphertext-custody-readback-20261203.json'
       - '.github/workflows/owner-terminal-ciphertext-custody.yml'
   push:
     branches: [main]
-    paths: ['ops/original-terminal-ciphertext-custody-20261203.json']
+    paths: ['ops/original-terminal-ciphertext-custody-20261203.json', 'ops/original-terminal-ciphertext-custody-readback-20261203.json']
 permissions:
   contents: read
 concurrency:
@@ -28,7 +29,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$EVENT_NAME" = push ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/original-terminal-ciphertext-custody-20261203.json; then
+          if [ "$EVENT_NAME" = push ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq '^ops/original-terminal-ciphertext-custody(-readback)?-20261203.json$'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -76,7 +77,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CUSTODY_RELEASE_ID: ${{ needs.destination.outputs.release_id }}
           CUSTODY_COST: ${{ matrix.cost }}
-        run: python -m research.owner_terminal_ciphertext_custody preserve --cost "$CUSTODY_COST" --release-id "$CUSTODY_RELEASE_ID" --work "$RUNNER_TEMP/terminal-ciphertext-custody"
+        run: python -m research.owner_terminal_ciphertext_custody readback --cost "$CUSTODY_COST" --release-id "$CUSTODY_RELEASE_ID" --work "$RUNNER_TEMP/terminal-ciphertext-custody"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

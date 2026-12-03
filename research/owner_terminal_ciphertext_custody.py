@@ -3,7 +3,7 @@
 No decryption, custody/broker key, economic replay, .algo or published release.
 Only this existing repository and the three pinned terminal artifacts are used.
 """
-import argparse,hashlib,json,os,subprocess,tempfile
+import argparse,hashlib,json,os,re,subprocess,tempfile,time
 from pathlib import Path
 
 REPO='mariancradulescu/mxm-quant-cloud'
@@ -119,6 +119,65 @@ def preserve(cost,release_id,work):
         ManifestAsset=manifest_asset,ManifestSha256=sha(receipt),Complete=True))
     original.unlink();print('DURABLE_CIPHERTEXT_CUSTODY_COMPLETE',cost,expected,flush=True)
 
+def readback_existing(cost,release_id,work):
+    """Use already uploaded exact parts; never repeat the original4GB transfer.
+
+    Official release-download CLI, explicit file size/SHA/exit diagnostics and
+    commit a part to the whole-archive digest only after verifying that part.
+    """
+    check();OUT.mkdir();work.mkdir(parents=True)
+    validate_release(api(f'releases/{release_id}'))
+    aid,size,expected=PINS[cost];inventory=assets(release_id);parts=[]
+    for number,start in enumerate(range(0,size,PART_BYTES)):
+        name=f'S{cost}-original-terminal.zip.part{number:03d}'
+        matches=[a for a in inventory if a['name']==name]
+        need(len(matches)==1,'CUSTODY_EXISTING_ORDERED_PART_REQUIRED '+name)
+        a=matches[0];need(a['state']=='uploaded' and a['size']==min(PART_BYTES,size-start) and
+            isinstance(a.get('digest'),str) and re.fullmatch(r'sha256:[0-9a-f]{64}',a['digest']),
+            'CUSTODY_EXISTING_PART_IDENTITY '+name)
+        parts.append(dict(Name=name,AssetId=a['id'],Bytes=a['size'],Sha256=a['digest'][7:],Part=number))
+    whole=hashlib.sha256();count=0;diagnostics=[]
+    for part in parts:
+        verified=None
+        for attempt in range(1,4): # Operational retry choice, never an OWNER/product limit.
+            dest=work/f'part-{part["Part"]}-attempt-{attempt}';dest.mkdir()
+            p=subprocess.run(['gh','release','download',TAG,'--repo',REPO,'--pattern',part['Name'],'--dir',str(dest)],
+                stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
+            file=dest/part['Name'];actual_bytes=file.stat().st_size if file.exists() else 0
+            actual_sha=sha(file) if file.exists() else None
+            record=dict(Part=part['Part'],Attempt=attempt,ExitCode=p.returncode,ExpectedBytes=part['Bytes'],
+                ActualBytes=actual_bytes,ExpectedSha256=part['Sha256'],ActualSha256=actual_sha,
+                Error=re.sub(r'https?://\S+','[download URL]',p.stderr.decode(errors='replace')[-2000:]))
+            diagnostics.append(record);write(OUT/f'S{cost}-download-diagnostics.json',diagnostics)
+            print('CUSTODY_RELEASE_DOWNLOAD_OBSERVATION',json.dumps(record),flush=True)
+            if p.returncode==0 and actual_bytes==part['Bytes'] and actual_sha==part['Sha256']:
+                verified=file;break
+            if p.returncode==0 and actual_bytes==part['Bytes']:
+                raise RuntimeError('CUSTODY_FULL_SIZE_CONTENT_HASH_MISMATCH')
+            if file.exists():file.unlink()
+            time.sleep(attempt)
+        need(verified is not None,'CUSTODY_REMOTE_DOWNLOAD_NOT_VERIFIED')
+        with verified.open('rb') as stream:
+            for chunk in iter(lambda:stream.read(1024*1024),b''):whole.update(chunk);count+=len(chunk)
+        verified.unlink()
+        write(OUT/f'S{cost}-verified-part-progress.json',dict(VerifiedParts=parts[:part['Part']+1],
+            VerifiedConcatenatedBytes=count,PrefixSha256=whole.hexdigest(),WholeArchiveVerified=False,
+            OriginalPoliciesReplayed=0,Orders=0,CloudActivated=False))
+    need(count==size and whole.hexdigest()==expected,'CUSTODY_REMOTE_CONCATENATED_ORIGINAL_ZIP_EXACT')
+    validate_release(api(f'releases/{release_id}'))
+    manifest=dict(Study='MXM_CIPHERTEXT_CUSTODY_ONLY_1',Cost=cost,Repository=REPO,CustodyTag=TAG,
+        ReleaseId=release_id,Draft=True,Published=False,OriginalRun=47061131614,OriginalArtifact=aid,
+        OriginalArchiveBytes=size,OriginalArchiveSha256=expected,Parts=parts,
+        CompleteRemoteReadbackVerified=True,OrderedRemoteConcatenationSha256=whole.hexdigest(),
+        SourceDecrypted=False,SemanticRecoveryPerformed=False,OriginalPoliciesReplayed=0,Orders=0,
+        CloudActivated=False,ProductPromoted=False,ProductionDependencyIntroduced=False)
+    receipt=OUT/f'S{cost}-terminal-custody.json';write(receipt,manifest)
+    manifest_asset=upload(receipt,release_id);remote_readback(manifest_asset,hashlib.sha256())
+    write(OUT/f'S{cost}-publication.json',dict(ActualRun=os.environ['GITHUB_RUN_ID'],ActualRevision=os.environ['GITHUB_SHA'],
+        ManifestAsset=manifest_asset,ManifestSha256=sha(receipt),Complete=True,
+        OriginalSourceArchiveRedownloaded=False,ExistingPartsReuploaded=False))
+    print('DURABLE_CIPHERTEXT_CUSTODY_READBACK_COMPLETE',cost,expected,flush=True)
+
 def complete(folder):
     files=sorted(folder.glob('*/S*-terminal-custody.json'));rows=[json.loads(p.read_text()) for p in files]
     need(len(rows)==3 and {r['Cost'] for r in rows}=={0,1,2},'CUSTODY_ALL_THREE_SCENARIOS')
@@ -136,8 +195,9 @@ def complete(folder):
         OriginalPoliciesReplayed=0,Orders=0,CloudActivated=False,ProductPromoted=False,ProductionDependencyIntroduced=False))
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('stage',choices=['check','initialize','preserve','complete']);p.add_argument('--cost',type=int,choices=range(3));p.add_argument('--release-id',type=int);p.add_argument('--work',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=['check','initialize','preserve','readback','complete']);p.add_argument('--cost',type=int,choices=range(3));p.add_argument('--release-id',type=int);p.add_argument('--work',type=Path);a=p.parse_args()
     if a.stage=='check':check();print('EXACT_THREE_ENCRYPTED_TERMINAL_ZIPS_ONLY')
     elif a.stage=='initialize':initialize()
     elif a.stage=='preserve':preserve(a.cost,a.release_id,a.work)
+    elif a.stage=='readback':readback_existing(a.cost,a.release_id,a.work)
     else:complete(a.work)
