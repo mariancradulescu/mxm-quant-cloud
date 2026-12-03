@@ -1,0 +1,11 @@
+{
+  "Run": 47090653662,
+  "Revision": "130298ac0622f14da07ff2f01a4d10c12fe7982c",
+  "Artifact": 15710818124,
+  "Bytes": 1263,
+  "WholeArchiveSha256": "af4a491695eedd2e3248abc801e5004f6d7c3c6b8805dc83bb60f6df3aace8db",
+  "WholeArchiveDownloadedAndVerified": true,
+  "AllFourWorkflowJobsSuccess": true,
+  "NativeEquityRecovered": 0,
+  "SourceUnavailableInferred": false
+}
