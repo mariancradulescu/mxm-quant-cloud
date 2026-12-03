@@ -19,7 +19,7 @@ The next distinct question is whether correction of ORIGINAL prequential local f
 
 The new residual study reuses the already published original-origin observation archive and verifies its parent ZIP, receipt and file hashes. It does not refit the old forecasts, rerun old policies, collect broker data or access a protected account. A fresh model can reconstruct from those authentic observations. Local vs relational-increment effects, MAE and signed price reward are reported separately. Complete future paths remain a scoring condition and no future label is used at its original decision. Price evidence and synthetic recovery do not certify NET, full portfolio restart or actual Cloud access.
 
-The original funded S0/S1/S2 continuations remain distinct active economic executions on one EUR300 book per alternative, with no activation, no capital reset and no risk relaxation. Preserve 24 unresolved equity values and protected independent-confirmation requirements.
+The original funded S0/S1/S2 continuations completed on one EUR300 book per alternative, with no activation, no capital reset and no risk relaxation. Their authenticated monetary evidence and unqualified economic outcome are preserved in ORIGINAL_STAGE_RECOVERY_ECONOMIC_REVIEW_20261203.md. Preserve 24 unresolved equity values and protected independent-confirmation requirements.
 
 ## Completed original-residual experiment
 
