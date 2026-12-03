@@ -1,0 +1,33 @@
+{
+  "Run": 47139602252,
+  "Revision": "c2612b4d55c8b4da02adac8f20cac701acd1e5c3",
+  "Artifacts": [
+    {
+      "Artifact": 15745465390,
+      "Name": "cli-secure-dummy-preparation",
+      "Sha256": "823db1e9c05919fdc6a4a58d9cc21a7317bc764c85b7e20134a5b2ad13de8051",
+      "Bytes": 819
+    },
+    {
+      "Artifact": 15744831044,
+      "Name": "cli-secure-environment-metadata",
+      "Sha256": "55400c5aae0325b9f4257c3e66c64a74eb743050a0fd969157abb21e76e7ad6c",
+      "Bytes": 535
+    },
+    {
+      "Artifact": 15744730740,
+      "Name": "cli-original-research-zip-durable-readback",
+      "Sha256": "b6682cdd8a8763b408555b8123774fac17285f03e3ed0955865a15eecb166a98",
+      "Bytes": 445
+    },
+    {
+      "Artifact": 15743840863,
+      "Name": "cli-real-container-dummy-security",
+      "Sha256": "e227e7bf0872ade8106caa3b16383105e38a471cb81bb4fc3a58b17e159f0fcf",
+      "Bytes": 518
+    }
+  ],
+  "CTraderAuthenticationAttempted": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
