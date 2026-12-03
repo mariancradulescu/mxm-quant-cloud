@@ -52,3 +52,23 @@ DLL/source identities and summaries in this repository's durable evidence
 branches. Its main-only explicit registration prevents maintenance from silently
 repeating the experiment. No secret, broker call, order, Cloud activation, external
 runtime dependency or independent-confirmation claim is involved.
+
+## Completed GitHub reproduction and Director readback
+
+[Run47116359499](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47116359499)
+at main `a6e5ed1c4e9657b7c8d55233255487095eb39a1e` completed all three jobs.
+Complete public evidence is conserved in Git commits
+[86d95b8a6292](https://github.com/mariancradulescu/mxm-quant-cloud/tree/86d95b8a62921e58bc446e1d6d7be48e6c438d07/evidence/prequential-MAGNITUDE_REGRET)
+and [905c24284a8c](https://github.com/mariancradulescu/mxm-quant-cloud/tree/905c24284a8cfbe5142a14f9492b3b163925c9d0/evidence/prequential-ECONOMIC_REGRET).
+These preserve the exact original public ZIPs, all compact decimal inputs,
+forecasts, native outputs and provenance without an Actions-retention dependency.
+
+DIRECTOR downloaded both whole new result ZIPs (12,458,240 and 11,717,693 bytes),
+verified their original archive digests and every recorded input/output/trace/
+source-ZIP digest, compared all native numerical reports and source-selection
+counts exactly with the corresponding local outputs using Decimal, and checked
+strictly earlier forecast support/feedback on 28,128 forecast origins per rule.
+The 56,256 checks are two rules on the same underlying source estate, not
+independent observations or new financed trades. The negative economic verdict
+is unchanged. This Director readback is not the independent AUDITOR's review.
+[Exact readback receipt](authorized-cli-infrastructure-20261203/native-evaluation-readback.json).

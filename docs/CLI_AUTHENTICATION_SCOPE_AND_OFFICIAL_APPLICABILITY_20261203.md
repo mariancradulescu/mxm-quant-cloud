@@ -77,3 +77,35 @@ or stop native development. Neither OAuth Refresh Token nor Client Secret is
 used as a CLI password; no credential is requested through chat, no unsupported
 login route is invented, and no existing token pair is rotated without secure
 continuity. Zero live/demo orders, Cloud activation and external contact.
+
+## Actual bounded Open API execution
+
+[Run47116359441](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47116359441)
+at main `a6e5ed1c4e9657b7c8d55233255487095eb39a1e` completed successfully.
+Application authentication and Access Token account-list retrieval succeeded on
+both official endpoints. The existing token's returned account list contained
+one explicitly LIVE account and zero DEMO accounts in both responses. The
+original committed LIVE identity authenticated successfully and the read-only
+trader response confirmed Pepperstone. No arbitrary DEMO account was selected
+or authenticated. These are facts about this token's authorized list; they do
+not prove that OWNER has no other Sandbox application/account/resource.
+
+Six original response packets were encrypted to the pre-existing custody
+recipient. The exact public artifact ZIP is preserved, including all public
+boolean/count fields, with no account identity or token values. No market data
+request, token refresh, account creation, order or Cloud activation occurred.
+The original protected ZIP is separately pinned for byte-exact preservation and
+remote readback in the existing unpublished draft research release; no private
+key or plaintext is needed for that conservation.
+
+The original inventory receipt's PasswordNamedCandidates field listed tested
+password references even when their availability was false. Its availability
+booleans are authoritative; no non-empty password was shown by those references.
+The later implementation filters that list to non-empty candidates, preserving
+the original receipts unchanged. Complete secret metadata enumeration remains
+HTTP403, and actual CLI authentication/backtesting/optimization remain unexecuted.
+
+The new native Core/Replay/check assemblies were separately inspected as actual
+.NETCoreApp,Version=v10.0 PE metadata; compiler installation is not substituted
+for artifact-framework evidence. The assembly hashes describe that new local
+build and do not rewrite the identities of prior original executions.

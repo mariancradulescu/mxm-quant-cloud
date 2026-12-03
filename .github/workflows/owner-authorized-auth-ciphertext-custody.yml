@@ -1,0 +1,40 @@
+name: OWNER existing authentication ciphertext durable custody
+on:
+  pull_request:
+    paths: ['research/preserve_authorized_auth_ciphertext.py','research/test_preserve_authorized_auth_ciphertext.py','.github/workflows/owner-authorized-auth-ciphertext-custody.yml']
+  push:
+    branches: [main]
+    paths: ['ops/authorized-auth-ciphertext-custody-20261203.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m unittest research.test_preserve_authorized_auth_ciphertext -v
+  conserve:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m research.preserve_authorized_auth_ciphertext --work "$RUNNER_TEMP/auth-ciphertext" --out authorized-auth-custody-public
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: authorized-auth-ciphertext-custody-public
+          path: authorized-auth-custody-public/
+          retention-days: 90
+          if-no-files-found: warn
