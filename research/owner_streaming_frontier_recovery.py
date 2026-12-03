@@ -11,11 +11,67 @@ from .decode import need
 from .merge_eur_scenarios import read
 from .verified_research_cache import sha,seal_files
 from .custody_new import derive_recipient
-from .owner_earlier_lifecycle_digest_recovery import verified_download
+from .owner_earlier_lifecycle_digest_recovery import verified_download,_gh_read
 
 PINS={0:(15687874301,47039569231,'81dd2c2659e88d9d44b74a3b8ebf1e9dbd2000ce02c6d264611ee4bde3d85c6b'),
  1:(15693037976,47049186776,'48b626760c69a02c16a5671254df1cefb1d18d6fce937512757257e7eaf09ed6'),
  2:(15694186980,47050467244,'64bed4667b6ca1fd97c171281478355a5b14c6867836d775b49f386ca9f34172')}
+INTENT=Path('ops/original-streaming-frontier-intent.json')
+
+def checked_pin(pin):
+    need(len(pin)==3 and type(pin[0]) is int and pin[0]>0 and type(pin[1]) is int and pin[1]>0 and
+        isinstance(pin[2],str) and len(pin[2])==64 and all(c in '0123456789abcdef' for c in pin[2]),'STREAMING_PIN_IDENTITY')
+    return tuple(pin)
+
+def registered_intent():
+    p=read(INTENT)
+    need(p['Study']==original.STUDY and p['SourceSha256']==old.SOURCE and p['ProtocolSha256']==old.PROTOCOL and
+        p['Orders']==0 and not p['CloudActivated'] and p['Costs'] and
+        len(set(p['Costs']))==len(p['Costs']) and all(type(c) is int and c in PINS for c in p['Costs']),
+        'STREAMING_REGISTERED_CONTINUATION_INTENT')
+    for cost,pin in p['Pins'].items():
+        need(cost in [str(c) for c in p['Costs']],'STREAMING_UNSELECTED_SCENARIO_PIN');checked_pin(pin)
+    return p
+
+def selection_rows(manifest,at):
+    wanted={n+'.json' for n in original.IDS}|{'CASH_MARKET_TIME.json'}
+    return {Path(r['Path']).name:r for r in manifest['Files'] if
+        r['Path'].startswith('checkpoints/'+str(at)+'/') and Path(r['Path']).name in wanted}
+
+def authenticated_manifest(folder,run,key):
+    public=read(folder/'checkpoint-receipt.json');cipher=(folder/'manifest.sealed').read_bytes()
+    need(hashlib.sha256(cipher).hexdigest()==public['ManifestCipherSha256'],'STREAMING_MANIFEST_CIPHER_HASH')
+    manifest=json.loads(gzip.decompress(unseal_new(cipher,key,str(run))))
+    need(manifest['RunId']==str(run) and manifest['Complete'] and manifest['Study']==original.STUDY and
+        manifest['SourceSha256']==old.SOURCE and manifest['ProtocolSha256']==old.PROTOCOL and
+        manifest['ExpectedFiles']==len(manifest['Files']) and manifest['Orders']==0 and not manifest['CloudActivated'] and
+        len({r['Path'] for r in manifest['Files']})==len(manifest['Files']), 'STREAMING_AUTHENTIC_MANIFEST_BINDING')
+    return manifest
+
+def restore_rows(folder,run,key,rows,destination):
+    destination.mkdir(mode=0o700,exist_ok=True)
+    for name,row in rows.items():
+        need(Path(name).name==name,'STREAMING_SAFE_DESTINATION')
+        offset=0;h=hashlib.sha256()
+        with (destination/name).open('xb') as target:
+            for part in row['Parts']:
+                path=Path(part['File']);need(path.name==str(path),'STREAMING_SAFE_PART_PATH')
+                cipher=(folder/path).read_bytes()
+                need(hashlib.sha256(cipher).hexdigest()==part['CipherSha256'],'STREAMING_PART_CIPHER_SHA')
+                raw=gzip.decompress(unseal_new(cipher,key,str(run)))
+                need(offset==part['Offset'] and len(raw)==part['Bytes'] and hashlib.sha256(raw).hexdigest()==part['PlainSha256'],
+                    'STREAMING_PART_PLAIN_SHA')
+                target.write(raw);h.update(raw);offset+=len(raw)
+        need(offset==row['Bytes'] and h.hexdigest()==row['Sha256'],'STREAMING_WHOLE_CHECKPOINT_SHA')
+
+def selection_parent(run,cost,at):
+    endpoint=f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{run}/artifacts?per_page=100"
+    pages=json.loads(_gh_read(['gh','api','--paginate','--slurp',endpoint]))
+    matches=[a for page in pages for a in page['artifacts'] if a['name']==f'original-stream-S{cost}-frontier-{at}']
+    need(len(matches)<=1,'STREAMING_SELECTION_ARTIFACT_UNIQUE')
+    if not matches:return PINS[cost]
+    a=matches[0];need(not a['expired'] and a['workflow_run']['id']==run,'STREAMING_SELECTION_ARTIFACT_RUN')
+    return checked_pin((a['id'],run,a['digest'].removeprefix('sha256:')))
 
 def inventory(manifest,plan):
     groups={}
@@ -34,36 +90,29 @@ def inventory(manifest,plan):
 def prepare(work,cost):
     original.prepare(work,origin_run=str(old.RUN),origin_revision=old.REVISION)
     need(sha(work/'grid-source.json')==old.SOURCE and sha(work/'grid-plan.json')==old.PROTOCOL,'STREAMING_ORIGINAL_SOURCE_IDENTITY')
-    folder=work/'sealed-parent';artifact,run,digest=PINS[cost]
+    intent=registered_intent() if INTENT.exists() else None
+    if intent:need(cost in intent['Costs'],'STREAMING_SCENARIO_NOT_REGISTERED')
+    pin=checked_pin(intent['Pins'].get(str(cost),PINS[cost]) if intent else PINS[cost])
+    folder=work/'sealed-parent';artifact,run,digest=pin
     verified_download(artifact,run,digest,folder)
-    public=read(folder/'checkpoint-receipt.json');cipher=(folder/'manifest.sealed').read_bytes()
-    need(hashlib.sha256(cipher).hexdigest()==public['ManifestCipherSha256'],'STREAMING_MANIFEST_CIPHER_HASH')
     key=os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode()
-    manifest=json.loads(gzip.decompress(unseal_new(cipher,key,str(run))))
-    need(manifest['RunId']==str(run) and manifest['Complete'] and manifest['Study']==original.STUDY and
-        manifest['SourceSha256']==old.SOURCE and manifest['ProtocolSha256']==old.PROTOCOL and
-        manifest['ExpectedFiles']==len(manifest['Files']) and manifest['Orders']==0 and not manifest['CloudActivated'],
-        'STREAMING_AUTHENTIC_MANIFEST_BINDING')
+    manifest=authenticated_manifest(folder,run,key)
     plan=read(work/'grid-plan.json');through,rows,frontiers=inventory(manifest,plan);dest=work/'resume';dest.mkdir(mode=0o700)
-    selection={}
+    selection={};selection_pin=None
     if through>plan['EvaluationFrom']:
         wanted={n+'.json' for n in original.IDS}|{'CASH_MARKET_TIME.json'}
-        selection={Path(r['Path']).name:r for r in manifest['Files'] if
-            r['Path'].startswith('checkpoints/'+str(plan['EvaluationFrom'])+'/') and Path(r['Path']).name in wanted}
+        selection=selection_rows(manifest,plan['EvaluationFrom']);selection_pin=pin
+        selection_folder=folder;selection_run=run
+        if set(selection)!=wanted:
+            selection_pin=selection_parent(run,cost,plan['EvaluationFrom'])
+            need(selection_pin!=pin,'STREAMING_SELECTION_PARENT_MUST_EXTEND_AVAILABLE_EVIDENCE')
+            selection_folder=work/'sealed-selection-parent';verified_download(*selection_pin,selection_folder)
+            selection_run=selection_pin[1]
+            selection=selection_rows(authenticated_manifest(selection_folder,selection_run,key),plan['EvaluationFrom'])
         need(set(selection)==wanted,'STREAMING_ORIGINAL_SELECTION_BOUNDARY_MISSING')
-        (dest/'selection').mkdir(mode=0o700)
-    for name,row in [*rows.items(),*(('selection/'+n,r) for n,r in selection.items())]:
-        offset=0;h=hashlib.sha256()
-        with (dest/name).open('xb') as target:
-            for part in row['Parts']:
-                path=Path(part['File']);need(path.name==str(path),'STREAMING_SAFE_PART_PATH')
-                cipher=(folder/path).read_bytes()
-                need(hashlib.sha256(cipher).hexdigest()==part['CipherSha256'],'STREAMING_PART_CIPHER_SHA')
-                raw=gzip.decompress(unseal_new(cipher,key,str(run)))
-                need(offset==part['Offset'] and len(raw)==part['Bytes'] and hashlib.sha256(raw).hexdigest()==part['PlainSha256'],
-                    'STREAMING_PART_PLAIN_SHA')
-                target.write(raw);h.update(raw);offset+=len(raw)
-        need(offset==row['Bytes'] and h.hexdigest()==row['Sha256'],'STREAMING_WHOLE_CHECKPOINT_SHA')
+        restore_rows(selection_folder,selection_run,key,selection,dest/'selection')
+        if selection_folder!=folder:shutil.rmtree(selection_folder)
+    restore_rows(folder,run,key,rows,dest)
     # Only verified ciphertext copies are discarded; parent Actions artifacts
     # and all original results remain immutable in GitHub.
     shutil.rmtree(folder)
@@ -73,7 +122,7 @@ def prepare(work,cost):
     if selection:boundary['SelectionFiles']={n:r['Sha256'] for n,r in selection.items()}
     write(dest/'original-stage-recovery.json',boundary)
     write(original.OUT/'streaming-recovery-registration.json',dict(OriginalRun=old.RUN,OriginalEconomicRevision=old.REVISION,
-        ActualRun=os.environ['GITHUB_RUN_ID'],ActualRevision=os.environ['GITHUB_SHA'],Cost=cost,Archive=PINS[cost],
+        ActualRun=os.environ['GITHUB_RUN_ID'],ActualRevision=os.environ['GITHUB_SHA'],Cost=cost,Archive=pin,SelectionArchive=selection_pin,
         ArchiveBytesAuthenticated=True,ManifestAuthenticated=True,CompleteBoundaryFilesAuthenticated=True,
         NativeSemanticIdentityVerified=False,Boundary=boundary,FrontierInventory=frontiers,
         CompletedPrefixPolicyAdvances=0,IncompleteLaterFrontiersConservedInParent=True,
@@ -108,11 +157,21 @@ def check():
     rows.append(dict(Path='checkpoints/25/CONTROL.json',Bytes=2))
     through,files,frontiers=inventory(dict(Files=rows),dict(SelectionFrom=10,End=30))
     need(through==20 and set(files)==old.REQUIRED and not frontiers[-1]['Complete'],'STREAMING_PARTIAL_FRONTIER_REGRESSION')
+    for pin in PINS.values():checked_pin(pin)
+    # A single-frontier archive legitimately lacks the earlier selection date.
+    # Never substitute its later monetary state for original selection.
+    need(not selection_rows(dict(Files=rows),10) and len(selection_rows(dict(Files=rows),20))==11,
+        'STREAMING_SELECTION_DATE_IS_DISTINCT_FROM_LATEST_FRONTIER')
+
+def intent_output():
+    costs=[0,1,2] if os.environ.get('GITHUB_EVENT_NAME')=='pull_request' else registered_intent()['Costs']
+    with open(os.environ['GITHUB_OUTPUT'],'a') as output:output.write('costs='+json.dumps(costs)+'\n')
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('stage',choices=['check','prepare','evaluate','publish']);p.add_argument('--cost',type=int,choices=[0,1,2])
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=['check','prepare','evaluate','publish','intent']);p.add_argument('--cost',type=int,choices=[0,1,2])
     p.add_argument('--work',type=Path);p.add_argument('--checkpoint',type=Path);a=p.parse_args()
     if a.stage=='check':check()
     if a.stage=='prepare':prepare(a.work,a.cost)
     if a.stage=='evaluate':evaluate(a.work,a.cost)
     if a.stage=='publish':publish(a.checkpoint)
+    if a.stage=='intent':intent_output()

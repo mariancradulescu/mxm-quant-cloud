@@ -8,12 +8,13 @@ on:
       - 'src/Mxm.Replay/IntegratedEconomicReplay*.cs'
       - 'research/original_streaming_native_build.py'
       - 'research/owner_streaming_frontier_recovery.py'
+      - 'research/test_streaming_frontier_recovery.py'
       - 'research/actions/streaming-recovery/**'
       - 'tests/Mxm.Checks/NativeStreamingCheckpointChecks.cs'
       - '.github/workflows/owner-streaming-frontier-recovery.yml'
   push:
     branches: [main]
-    paths: ['research/owner_streaming_frontier_recovery.py']
+    paths: ['ops/original-streaming-frontier-intent.json']
 permissions:
   contents: read
   actions: read
@@ -21,6 +22,8 @@ jobs:
   technical:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    outputs:
+      costs: ${{ steps.intent.outputs.costs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -34,6 +37,9 @@ jobs:
           dotnet-version: '8.0.x'
       - run: python -m pip install -r research/requirements.txt
       - run: python -m research.owner_streaming_frontier_recovery check
+      - run: python -m unittest research.test_streaming_frontier_recovery -v
+      - id: intent
+        run: python -m research.owner_streaming_frontier_recovery intent
       - run: dotnet run --project tests/Mxm.Checks -c Release
       - run: dotnet run --project tests/Mxm.Checks -c Release --no-build -- --streaming-checkpoint-benchmark streaming-checkpoint-benchmark.json
       - name: Prove the original economic source accepts only the declared IO patch
@@ -52,7 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cost: [0,1,2]
+        cost: ${{ fromJSON(needs.technical.outputs.costs) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 360
