@@ -87,6 +87,9 @@ def sdk(work,out,dotnet):
         e.call('replay-net10-build',[dotnet,'build',product/'src/Mxm.Replay/Mxm.Replay.csproj','-c','Release','-p:MxmTargetFramework=net10.0','-v:minimal'])
         inspector=ROOT/'research/NativeFrameworkInspector'
         e.call('inspector-build',[dotnet,'build',inspector,'-c','Release','-v:minimal'])
+        inspector_out=out/'native-framework-inspector';inspector_out.mkdir()
+        for file in (inspector/'bin/Release/net10.0').glob('NativeFrameworkInspector.*'):
+            if file.suffix in {'.dll','.json'}:shutil.copyfile(file,inspector_out/file.name)
         package_root=Path(os.environ.get('NUGET_PACKAGES',str(Path.home()/'.nuget/packages')))/'ctrader.automate'/PACKAGE
         package=package_root/('ctrader.automate.'+PACKAGE+'.nupkg')
         if sha(package)!=PACKAGE_SHA:raise ValueError('OFFICIAL_PACKAGE_BYTES_CHANGED')
@@ -127,9 +130,15 @@ def container(work,out,sdk_artifacts):
         for label,args in [('version',['--version']),('help',['--help']),('commands',['--commands'])]:cli('container-'+label,args)
         for option in ['--info','--list-sdks','--list-runtimes']:
             e.call('container-dotnet-'+option[2:],[*base,'--entrypoint','dotnet',pinned,option])
+        e.call('container-reference-packs',[*base,'--entrypoint','/bin/sh',pinned,'-c',
+            'find /usr/share/dotnet/packs -mindepth 2 -maxdepth 2 -type d'])
         _,create_rc=cli('container-create',['create','cbot','MxmOfficialNet10Scaffold','csharp'],False)
         minimal_project=minimal(work,'MxmContainerNet10')
         _,minimal_rc=cli('container-minimal-build',['build','/work/'+str(minimal_project.relative_to(work))],False)
+        library_project=minimal(work,'MxmContainerLibraryNet10',True)
+        _,library_rc=cli('container-library-build',['build','/work/'+str(library_project.relative_to(work))],False)
+        product=product_copy(work)
+        _,product_rc=cli('container-complete-product-build',['build','/work/'+str((product/'src/Mxm.Cloud/Mxm.Cloud.csproj').relative_to(work))],False)
         generated=list(work.rglob('*.algo'))
         new=[p for p in generated if 'sdk-input' not in p.parts]
         metadata=[]
@@ -137,19 +146,41 @@ def container(work,out,sdk_artifacts):
             text,code=cli('container-'+artifact.name.split('-TECHNICAL')[0]+'-metadata',['metadata','/work/'+str(artifact.relative_to(work))],False)
             metadata.append(dict(File=artifact.name,AlgoSha256=sha(artifact),MetadataExitCode=code,
                 Net10Mentioned='net10.0' in text or 'v10.0' in text))
-        receipt.update(CreateExitCode=create_rc,MinimalBuildExitCode=minimal_rc,GeneratedAlgos=[dict(Path=str(p.relative_to(work)),Sha256=sha(p)) for p in new],SdkAlgoMetadata=metadata)
+        receipt.update(CreateExitCode=create_rc,MinimalBuildExitCode=minimal_rc,LibraryBuildExitCode=library_rc,
+            CompleteProductBuildExitCode=product_rc,GeneratedAlgos=[dict(Path=str(p.relative_to(work)),Sha256=sha(p)) for p in new],SdkAlgoMetadata=metadata)
+        # Inspect the actual runtime payload through the unmodified public reader.
+        algo_paths=['/work/'+str(p.relative_to(work)) for p in sorted((work/'sdk-input').glob('*-TECHNICAL-UNQUALIFIED.algo'))]
+        e.call('container-embedded-runtime-inspection',[*base,'--entrypoint','dotnet',pinned,
+            '/work/sdk-input/native-framework-inspector/NativeFrameworkInspector.dll','--bundle','/work/embedded-frameworks.json','/app',*algo_paths])
+        shutil.copyfile(work/'embedded-frameworks.json',out/'embedded-frameworks.json')
+        embedded=json.loads((out/'embedded-frameworks.json').read_text());actual=json.loads((work/'sdk-input/actual-frameworks.json').read_text())
+        expected={a['File']:a for a in actual['Assemblies']};builds=json.loads((work/'sdk-input/receipt.json').read_text())
+        verified=[]
+        for bundle in embedded['Bundles']:
+            source=next(r for r in builds['Artifacts'] if r['File']==bundle['File'])
+            inventory={Path(a['File']).name:a for a in bundle['Assemblies']}
+            required=[Path(p).name for p in source['Assemblies']]
+            if any(name not in inventory or inventory[name]['Sha256']!=expected[name]['Sha256'] or
+                inventory[name]['TargetFramework']!='.NETCoreApp,Version=v10.0' for name in required):raise ValueError('EMBEDDED_NATIVE_ASSEMBLY_IDENTITY')
+            verified.append(dict(File=bundle['File'],ExactRuntimeAssemblies=required))
+        receipt['EmbeddedNet10NativeAssembliesExact']=verified
         # No credentials are passed or invented. These invocations establish
         # the actual access prerequisite, never a successful optimization.
         write(work/'probe-params.json',dict(parameters=[dict(Name='ProbeScale',Optimize=True,Min='1',Max='2',Step='1')]))
         algorithm='/work/sdk-input/minimal-net10-TECHNICAL-UNQUALIFIED.algo'
-        validation=[('backtest',['backtest',algorithm,'--symbol=EURUSD','--period=h1','--start=01/10/2026','--end=02/10/2026']),
-            ('grid',['optimize',algorithm,'--params=/work/probe-params.json','--symbol=EURUSD','--timeframe=h1','--start=01/10/2026','--end=02/10/2026','--method=grid','--criteria=NetProfit:max,MaxEquityDrawdownPercentages:min']),
-            ('genetic-fitness',['optimize',algorithm,'--params=/work/probe-params.json','--symbol=EURUSD','--timeframe=h1','--start=01/10/2026','--end=02/10/2026','--method=genetic','--fitness'])]
+        validation=[('backtest',['backtest',algorithm,'--symbol=EURUSD','--period=h1','--start=01/10/2026','--end=02/10/2026','--data-mode=m1','--balance=300']),
+            ('grid',['optimize',algorithm,'--params=/work/probe-params.json','--symbol=EURUSD','--timeframe=h1','--start=01/10/2026','--end=02/10/2026','--data-mode=m1','--balance=300','--method=grid','--criteria=NetProfit:max,MaxEquityDrawdownPercentages:min']),
+            ('genetic-fitness',['optimize',algorithm,'--params=/work/probe-params.json','--symbol=EURUSD','--timeframe=h1','--start=01/10/2026','--end=02/10/2026','--data-mode=m1','--balance=300','--method=genetic','--fitness'])]
+        prerequisites=[]
         for label,args in validation:
             # Network-disabled diagnostic: cannot authenticate or touch an account.
-            e.call('unauthenticated-'+label,[*base,'--network','none',pinned,*args],required=False,timeout=60)
+            text,code=e.call('unauthenticated-'+label,[*base,'--network','none',pinned,*args],required=False,timeout=60)
+            errors=[line for line in text.splitlines() if line.startswith('Error:')]
+            prerequisites.append(dict(Operation=label,ExitCode=code,ObservedErrors=errors,
+                AuthenticationPrerequisiteObserved=any('Missing --ctid' in line or 'Missing --pwd-file' in line or 'Missing --account' in line for line in errors)))
+        receipt['OperationPrerequisites']=prerequisites
         if not metadata or any(row['MetadataExitCode']!=0 for row in metadata):raise ValueError('CURRENT_OFFICIAL_CONTAINER_METADATA_FAILED')
-        if create_rc or minimal_rc or not new:raise ValueError('OFFICIAL_CONTAINER_CREATE_BUILD_NOT_DEMONSTRATED')
+        if create_rc or minimal_rc or library_rc or product_rc or len(new)!=3:raise ValueError('OFFICIAL_CONTAINER_CREATE_LIBRARY_PRODUCT_BUILD_NOT_DEMONSTRATED')
     finally:receipt['Stages']=e.rows;write(out/'receipt.json',receipt)
 
 if __name__=='__main__':

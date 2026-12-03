@@ -7,9 +7,10 @@ using System.Text.Json;
 
 // Diagnostic only. Read actual PE metadata without executing product code.
 // No vendor writer, patch, authentication or cBot instance is used here.
-static object Inspect(string path)
+static object Inspect(string path) => InspectBytes(File.ReadAllBytes(path),Path.GetFileName(path));
+static object InspectBytes(byte[] bytes,string file)
 {
-    using var stream=File.OpenRead(path);
+    using var stream=new MemoryStream(bytes,false);
     using var pe=new PEReader(stream);
     var reader=pe.GetMetadataReader();
     var assembly=reader.GetAssemblyDefinition();string? target=null;
@@ -26,9 +27,43 @@ static object Inspect(string path)
         target=value.ReadSerializedString();
     }
     if(target is null)throw new InvalidDataException("ACTUAL_ASSEMBLY_FRAMEWORK_MISSING");
-    return new {File=Path.GetFileName(path),Sha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant(),
+    return new {File=file,Sha256=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant(),
         Name=reader.GetString(assembly.Name),Version=assembly.Version.ToString(),TargetFramework=target,
         References=reader.AssemblyReferences.Select(h=>reader.GetAssemblyReference(h)).Select(a=>new{Name=reader.GetString(a.Name),Version=a.Version.ToString()}).ToArray()};
+}
+if(args.Length>=4 && args[0]=="--bundle")
+{
+    string provider=Path.GetFullPath(args[2]);
+    AssemblyLoadContext.Default.Resolving+=(_,name)=>File.Exists(Path.Combine(provider,name.Name+".dll"))?
+        AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(provider,name.Name+".dll")):null;
+    var readerAssembly=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(provider,"Core.AlgoFormat.Reader.dll"));
+    var readerType=readerAssembly.GetType("Core.AlgoFormat.Reader.BundleReader",true)!;
+    var contentType=readerAssembly.GetType("Core.AlgoFormat.Reader.BundleContentType",true)!;
+    object runtime=Enum.Parse(contentType,"Runtime");
+    var records=new List<object>();
+    foreach(string path in args.Skip(3))
+    {
+        // Public provider reader only; no writer, private method or vendor patch.
+        using var reader=(IDisposable)Activator.CreateInstance(readerType,new object?[]{path,null})!;
+        object bundle=readerType.GetProperty("Bundle")!.GetValue(reader)!;
+        object? target=bundle.GetType().GetProperty("TargetFramework")?.GetValue(bundle);
+        var entries=(System.Collections.IEnumerable)readerType.GetMethod("EnumerateEntries")!.Invoke(reader,new[]{runtime})!;
+        var assemblies=new List<object>();
+        foreach(object entry in entries)
+        {
+            var contract=readerAssembly.GetType("Core.AlgoFormat.Reader.IBundleEntry",true)!;
+            string name=(string)contract.GetProperty("RelativePath")!.GetValue(entry)!;
+            if(!name.EndsWith(".dll",StringComparison.OrdinalIgnoreCase))continue;
+            byte[] data=(byte[])contract.GetMethod("ReadToEnd")!.Invoke(entry,null)!;
+            assemblies.Add(InspectBytes(data,name));
+        }
+        records.Add(new{File=Path.GetFileName(path),AlgoSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant(),
+            Framework=target?.GetType().GetProperty("Moniker")?.GetValue(target)?.ToString(),Assemblies=assemblies});
+    }
+    File.WriteAllText(args[1],JsonSerializer.Serialize(new{Bundles=records,
+        ProviderReaderSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(readerAssembly.Location))).ToLowerInvariant(),
+        PublicProviderReaderOnly=true,ProductCodeExecuted=false,VendorFilesPatched=false},new JsonSerializerOptions{WriteIndented=true}));
+    return;
 }
 if(args.Length<3)throw new ArgumentException("output.json official-sdk-tools-folder assembly...");
 string folder=Path.GetFullPath(args[1]);
