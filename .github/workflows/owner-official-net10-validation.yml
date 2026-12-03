@@ -39,6 +39,18 @@ jobs:
     needs: official-sdk
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '5.10.1'
+            route: embedded
+            digest: 'sha256:285484fad431e0ffa4ca96662e82ea66cead93c97cf0e3c46006e80cab4734ba'
+            artifact: official-net10-container-product
+          - version: '5.10.6'
+            route: sdk
+            digest: 'sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad'
+            artifact: official-net10-container-product-5.10.6
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -50,11 +62,11 @@ jobs:
         with:
           name: official-net10-sdk-product
           path: official-sdk-input
-      - run: python -m research.ctrader_net10_validation container --work "$RUNNER_TEMP/net10-container" --out net10-container-public --sdk-artifacts official-sdk-input
+      - run: python -m research.ctrader_net10_validation container --work "$RUNNER_TEMP/net10-container" --out net10-container-public --sdk-artifacts official-sdk-input --image "ghcr.io/spotware/ctrader-console:${{ matrix.version }}" --expected-image-digest "${{ matrix.digest }}" --build-route "${{ matrix.route }}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: official-net10-container-product
+          name: ${{ matrix.artifact }}
           path: net10-container-public/
           if-no-files-found: error
           retention-days: 90

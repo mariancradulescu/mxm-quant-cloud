@@ -126,18 +126,25 @@ def sdk(work,out,dotnet):
             GetFitnessInvokedByOfficialOptimizer=False)
     finally:receipt['Stages']=e.rows;write(out/'receipt.json',receipt)
 
-def container(work,out,sdk_artifacts):
+def container(work,out,sdk_artifacts,requested_image=IMAGE,expected_digest=None,build_route='embedded'):
+    # Version discovery may advance; restrict executable provenance to Spotware,
+    # then resolve and optionally require its independently observed digest.
+    if not requested_image.startswith('ghcr.io/spotware/ctrader-console:') or '/' in requested_image.split(':',1)[1]:
+        raise ValueError('OFFICIAL_SPOTWARE_IMAGE_REQUIRED')
     e=Evidence(out);work.mkdir(parents=True)
-    receipt=dict(Study='OFFICIAL_NET10_CONTAINER_PRODUCT_1',RequestedImage=IMAGE,ActualRevision=os.environ.get('GITHUB_SHA'),
+    receipt=dict(Study='OFFICIAL_NET10_CONTAINER_PRODUCT_1',RequestedImage=requested_image,ExpectedImageDigest=expected_digest,
+        RequiredBuildRoute=build_route,ActualRevision=os.environ.get('GITHUB_SHA'),
         ActualRun=os.environ.get('GITHUB_RUN_ID'),VendorFilesPatched=False,Authenticated=False,AlgoInstanceStarted=False,
         Orders=0,CloudActivated=False,EconomicQualification=False,CloudRuntimeCompatibilityCertified=False,
         BacktestExecuted=False,OptimizationExecuted=False,GetFitnessInvokedByOfficialOptimizer=False)
     try:
-        e.call('official-image-pull',['docker','pull',IMAGE],timeout=1200)
-        raw,_=e.call('official-image-inspect',['docker','image','inspect',IMAGE]);image=json.loads(raw)[0]
+        e.call('official-image-pull',['docker','pull',requested_image],timeout=1200)
+        raw,_=e.call('official-image-inspect',['docker','image','inspect',requested_image]);image=json.loads(raw)[0]
         refs=[r for r in image['RepoDigests'] if r.startswith('ghcr.io/spotware/ctrader-console@sha256:')]
         if len(refs)!=1 or image['Os']!='linux':raise ValueError('OFFICIAL_IMAGE_IDENTITY')
         pinned=refs[0];receipt.update(ResolvedImage=pinned,ImageId=image['Id'],Architecture=image['Architecture'])
+        if expected_digest is not None and pinned.split('@',1)[1]!=expected_digest:
+            raise ValueError('OFFICIAL_IMAGE_DIGEST_CHANGED')
         for name in ['vendor-calgo','vendor-documents']:(work/name).mkdir()
         shutil.copytree(sdk_artifacts,work/'sdk-input')
         base=['docker','run','--rm','--mount',f'type=bind,source={work.resolve()},target=/work',
@@ -183,13 +190,49 @@ def container(work,out,sdk_artifacts):
                 inventory[name]['TargetFramework']!='.NETCoreApp,Version=v10.0' for name in required):raise ValueError('EMBEDDED_NATIVE_ASSEMBLY_IDENTITY')
             verified.append(dict(File=bundle['File'],ExactRuntimeAssemblies=required))
         receipt['EmbeddedNet10NativeAssembliesExact']=verified
-        cli_paths=['/work/'+str(p.relative_to(work)) for p in new]
-        e.call('container-cli-runtime-inspection',[*base,'--entrypoint','dotnet',pinned,
-            '/work/sdk-input/native-framework-inspector/NativeFrameworkInspector.dll','--bundle','/work/cli-embedded-frameworks.json','/app',*cli_paths])
-        shutil.copyfile(work/'cli-embedded-frameworks.json',out/'cli-embedded-frameworks.json')
-        cli_embedded=json.loads((out/'cli-embedded-frameworks.json').read_text())
-        if len(cli_embedded['Bundles'])!=3 or any(b['Framework']!='net10.0' for b in cli_embedded['Bundles']):raise ValueError('CLI_GENERATED_BUNDLE_FRAMEWORK_NOT_NET10')
-        receipt['CliGeneratedBundleFrameworksVerified']=True
+        receipt['CliGeneratedBundleFrameworksVerified']=False
+        if len(new)==3:
+            cli_paths=['/work/'+str(p.relative_to(work)) for p in new]
+            e.call('container-cli-runtime-inspection',[*base,'--entrypoint','dotnet',pinned,
+                '/work/sdk-input/native-framework-inspector/NativeFrameworkInspector.dll','--bundle','/work/cli-embedded-frameworks.json','/app',*cli_paths])
+            shutil.copyfile(work/'cli-embedded-frameworks.json',out/'cli-embedded-frameworks.json')
+            cli_embedded=json.loads((out/'cli-embedded-frameworks.json').read_text())
+            if len(cli_embedded['Bundles'])!=3 or any(b['Framework']!='net10.0' or any(a['TargetFramework']!='.NETCoreApp,Version=v10.0'
+                for a in b['Assemblies']) for b in cli_embedded['Bundles']):raise ValueError('CLI_GENERATED_BUNDLE_FRAMEWORK_NOT_NET10')
+            receipt['CliGeneratedBundleFrameworksVerified']=True
+        # Officially recommended SDK compilation is a distinct valid route.
+        # An embedded failure is retained, never relabelled as SDK success.
+        if build_route=='sdk':
+            sdkwork=work/'container-sdk-products';sdkwork.mkdir()
+            projects=[minimal(sdkwork,'MxmContainerSdkNet10'),minimal(sdkwork,'MxmContainerSdkLibraryNet10',True),
+                product_copy(sdkwork)/'src/Mxm.Cloud/Mxm.Cloud.csproj']
+            container_algos=[];container_dlls=[]
+            for index,project in enumerate(projects):
+                e.call(f'container-sdk-{index}-build',[*base,'--entrypoint','dotnet',pinned,'build',
+                    '/work/'+str(project.relative_to(work)),'-c','Release','-p:MxmTargetFramework=net10.0','-p:AlgoPublish=false','-v:minimal'])
+                files=list((project.parent/'bin/Release/net10.0').glob('*.algo'))
+                if len(files)!=1 or not files[0].stat().st_size:raise ValueError('CONTAINER_SDK_ACTUAL_ALGO_REQUIRED')
+                algo=files[0];container_algos.append(algo)
+                shutil.copyfile(algo,out/(f'container-sdk-{index}-TECHNICAL-UNQUALIFIED.algo'))
+                container_dlls.append(project.parent/'bin/Release/net10.0'/(project.stem+'.dll'))
+                if index==1:container_dlls.append(project.parent/'Library/bin/Release/net10.0/Library.dll')
+                if index==2:container_dlls.append(sdkwork/'product/src/Mxm.Core/bin/Release/net10.0/Mxm.Core.dll')
+            e.call('container-sdk-actual-assemblies',[*base,'--entrypoint','dotnet',pinned,
+                '/work/sdk-input/native-framework-inspector/NativeFrameworkInspector.dll','--pe','/work/container-sdk-frameworks.json',
+                *['/work/'+str(p.relative_to(work)) for p in container_dlls]])
+            e.call('container-sdk-embedded-assemblies',[*base,'--entrypoint','dotnet',pinned,
+                '/work/sdk-input/native-framework-inspector/NativeFrameworkInspector.dll','--bundle','/work/container-sdk-embedded.json','/app',
+                *['/work/'+str(p.relative_to(work)) for p in container_algos]])
+            for name in ['container-sdk-frameworks.json','container-sdk-embedded.json']:shutil.copyfile(work/name,out/name)
+            dlls=json.loads((work/'container-sdk-frameworks.json').read_text())
+            actual={Path(a['File']).name:a for a in dlls['Assemblies']}
+            bundles=json.loads((work/'container-sdk-embedded.json').read_text())['Bundles']
+            inventory={a['File']:a for b in bundles for a in b['Assemblies']}
+            if len(bundles)!=3 or any(b['Framework']!='net10.0' for b in bundles) or any(
+                a['TargetFramework']!='.NETCoreApp,Version=v10.0' or name not in inventory or inventory[name]['Sha256']!=a['Sha256']
+                for name,a in actual.items()):raise ValueError('CONTAINER_SDK_EMBEDDED_NET10_IDENTITY')
+            receipt.update(ContainerSdkMinimalLibraryProductBuilt=True,ContainerSdkNet10EmbeddedAssembliesExact=True,
+                ContainerSdkArtifacts=[dict(File=p.name,Sha256=sha(p)) for p in container_algos])
         # No credentials are passed or invented. These invocations establish
         # the actual access prerequisite, never a successful optimization.
         write(work/'probe-params.json',dict(parameters=[dict(Name='ProbeScale',Optimize=True,Min='1',Max='2',Step='1')]))
@@ -207,10 +250,11 @@ def container(work,out,sdk_artifacts):
                     ('Missing ' in line or 'Should be specified parameter:' in line) for line in errors)))
         receipt['OperationPrerequisites']=prerequisites
         if not metadata or any(row['MetadataExitCode']!=0 for row in metadata):raise ValueError('CURRENT_OFFICIAL_CONTAINER_METADATA_FAILED')
-        if create_rc or minimal_rc or library_rc or product_rc or len(new)!=3:raise ValueError('OFFICIAL_CONTAINER_CREATE_LIBRARY_PRODUCT_BUILD_NOT_DEMONSTRATED')
+        if create_rc:raise ValueError('OFFICIAL_CONTAINER_CREATE_NOT_DEMONSTRATED')
+        if build_route=='embedded' and (minimal_rc or library_rc or product_rc or len(new)!=3):raise ValueError('OFFICIAL_CONTAINER_CREATE_LIBRARY_PRODUCT_BUILD_NOT_DEMONSTRATED')
     finally:receipt['Stages']=e.rows;write(out/'receipt.json',receipt)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('stage',choices=['sdk','container']);p.add_argument('--work',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet');p.add_argument('--sdk-artifacts',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=['sdk','container']);p.add_argument('--work',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet');p.add_argument('--sdk-artifacts',type=Path);p.add_argument('--image',default=IMAGE);p.add_argument('--expected-image-digest');p.add_argument('--build-route',choices=['embedded','sdk'],default='embedded');a=p.parse_args()
     if a.stage=='sdk':sdk(a.work.resolve(),a.out.resolve(),a.dotnet)
-    else:container(a.work.resolve(),a.out.resolve(),a.sdk_artifacts.resolve())
+    else:container(a.work.resolve(),a.out.resolve(),a.sdk_artifacts.resolve(),a.image,a.expected_image_digest,a.build_route)
