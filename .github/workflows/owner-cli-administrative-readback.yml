@@ -1,0 +1,43 @@
+name: OWNER actual CLI administrative protection readback without credentials
+on:
+  pull_request:
+    paths: ['.github/workflows/owner-cli-administrative-readback.yml','ops/cli-administrative-readback-20261203.json']
+  push:
+    branches: [main]
+    paths: ['ops/cli-administrative-readback-20261203.json']
+permissions:
+  contents: read
+  deployments: read
+jobs:
+  actual-protection-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Read actual environment and main metadata without environment credential access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PYREADBACK'
+          import json,os
+          from pathlib import Path
+          from research.cli_secure_research import metadata_receipt,require_protection_metadata
+          result=metadata_receipt(os.environ['GITHUB_REPOSITORY'],os.environ['GH_TOKEN'])
+          result['SourceRevision']=os.environ['GITHUB_SHA']
+          result['Run']=os.environ['GITHUB_RUN_ID']
+          result['EnvironmentAttachedToJob']=False
+          result['CtraderCredentialsRead']=False
+          root=Path('cli-administration-public');root.mkdir()
+          (root/'actual-environment-main-readback.json').write_text(json.dumps(result,indent=2)+'\n')
+          require_protection_metadata(result)
+          print('ACTUAL_CLI_ENVIRONMENT_MAIN_PROTECTION_METADATA_VERIFIED_NO_CREDENTIALS')
+          PYREADBACK
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-actual-administrative-protection-metadata
+          path: cli-administration-public/
+          retention-days: 90
+          if-no-files-found: error

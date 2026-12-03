@@ -1,0 +1,17 @@
+{
+  "Run": 47202003171,
+  "Revision": "8da4968365dfe9454252332b94ae1a848e6267fc",
+  "Artifact": 15772279344,
+  "OriginalZipSha256": "1fbc9ca6f83fb30b164fa4298204136cc9e6fbb637500f34a517a2ef2c781a64",
+  "OriginalZipBytes": 66581,
+  "FourExactDecimalOutputFilesMatchLocalBytes": [
+    "S0-decision-errors.json",
+    "S1-decision-errors.json",
+    "S2-decision-errors.json",
+    "original-stage-surface.json"
+  ],
+  "PoliciesRerun": false,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

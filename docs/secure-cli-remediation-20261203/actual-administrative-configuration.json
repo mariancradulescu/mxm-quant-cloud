@@ -1,0 +1,69 @@
+{
+  "Schema": "MXM_GITHUB_ACTUAL_ADMINISTRATIVE_CONFIGURATION_V1",
+  "ObservedDateOwnerTimezone": "2026-12-03 Europe/Bucharest",
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "BrowserAuthenticationSucceeded": true,
+  "NewBroadGithubCliOAuthGrant": false,
+  "Environment": {
+    "Id": 29442408806,
+    "Name": "mxm-r3-ctrader-cli-v1",
+    "Url": "https://github.com/mariancradulescu/mxm-quant-cloud/settings/environments/29442408806/edit",
+    "RequiredReviewer": "mariancradulescu",
+    "ReviewerGithubId": 322088485,
+    "PreventSelfReview": false,
+    "CanAdminsBypass": false,
+    "DeploymentBranchPolicy": {
+      "protected_branches": false,
+      "custom_branch_policies": true
+    },
+    "BranchRules": [
+      {
+        "name": "main",
+        "type": "branch"
+      }
+    ],
+    "TagRules": [],
+    "SecretsPresent": false,
+    "VariablesPresent": false,
+    "RereadAfterReload": true
+  },
+  "Main": {
+    "Protected": true,
+    "RuleId": 87332029,
+    "RuleUrl": "https://github.com/mariancradulescu/mxm-quant-cloud/settings/branch_protection_rules/87332029",
+    "BranchPattern": "main",
+    "RequirePullRequest": true,
+    "RequiredApprovingReviews": 0,
+    "RequiredStatusChecks": {
+      "strict": true,
+      "contexts": [
+        "verify"
+      ],
+      "checks": [
+        {
+          "context": "verify",
+          "app_id": 15368
+        }
+      ]
+    },
+    "EnforceAdministrators": true,
+    "RequireConversationResolution": true,
+    "AllowForcePush": false,
+    "AllowDeletion": false,
+    "SignedCommitsRequired": false,
+    "LinearHistoryRequired": false,
+    "RequiredDeployments": false,
+    "LockBranch": false,
+    "RereadFromSavedRule": true,
+    "ApiProtectedReadback": true
+  },
+  "PlanObservedInGitHubUI": "GitHub Free, public repository; branch protection enforceable",
+  "OtherEnvironmentsModified": false,
+  "ExistingSecretsModified": false,
+  "OAuthCredentialsModified": false,
+  "RealCliAuthenticationActivated": false,
+  "CliSecretsEntered": false,
+  "IndependentlyAudited": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
