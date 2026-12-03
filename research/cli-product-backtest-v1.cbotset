@@ -1,0 +1,12 @@
+{
+  "Chart": {"Symbol":"EURUSD","Period":"m5"},
+  "Parameters": {
+    "EnableExploratoryReplay":false,
+    "EnableCommonBookFitness":true,
+    "CommonBookFitnessFromUtc":"2026-10-01T00:00:00Z",
+    "CommonBookFitnessToUtc":"2026-10-15T00:00:00Z",
+    "EurResearchStartUtc":"2026-10-01T00:00:15Z",
+    "EurResearchPolicy":"EUR_FIRST",
+    "ReadOnlyResearchUniverse":"EURUSD,GBPUSD,AUDUSD,USDJPY,USDCAD,US500,NAS100,XAUUSD"
+  }
+}
