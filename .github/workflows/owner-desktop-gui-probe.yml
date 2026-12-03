@@ -8,6 +8,8 @@ permissions:
   contents: read
 jobs:
   desktop-ui:
+    # Preserved historical experiment. Later OWNER mandate forbids Desktop use.
+    if: false
     runs-on: windows-2025
     timeout-minutes: 20
     steps:

@@ -1,0 +1,11 @@
+{
+  "Study": "OWNER_EXISTING_AUTHORIZED_CLI_INFRASTRUCTURE_20261203",
+  "AuthorityMain": "a9ef3401a1e11ed61ba302428c5c7dbff4bc6983",
+  "Purpose": "Check actual existing authorized repository, organization and environment credential availability without publishing protected values or treating OAuth as a CLI password.",
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CredentialsRequestedThroughChat": false,
+  "SecretWrites": false,
+  "ExternalContact": false
+}
