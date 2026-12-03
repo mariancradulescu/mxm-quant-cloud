@@ -8,7 +8,7 @@ on:
       - '.github/workflows/owner-cli-secure-preparation.yml'
   push:
     branches: [main]
-    paths: ['ops/cli-secure-preparation-20261203.json']
+    paths: ['ops/cli-secure-preparation-20261203.json','ops/cli-dummy-container-20261203.json']
 permissions:
   contents: read
 concurrency:
@@ -83,3 +83,22 @@ jobs:
           name: cli-official-image-no-auth-proof
           path: cli-public/
           retention-days: 90
+  actual-dummy-container:
+    needs: dummy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Pull exact official image and check a fake private file with no network
+        run: |
+          docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+          python -m research.cli_secure_research dummy-container --output cli-public/real-container-dummy-readback.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-real-container-dummy-security
+          path: cli-public/
+          retention-days: 90
+          if-no-files-found: warn

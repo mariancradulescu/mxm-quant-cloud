@@ -87,15 +87,64 @@ def password_file(password, parent):
 
 
 def docker_command(command, auth, inputs, outputs, name="mxm-cli-dummy-inspection"):
-    # Root is currently the official image default. Its authority is bounded by
-    # the isolated runner/container, not claimed to be a read-only broker login.
-    return ["docker", "run", "--rm", "--name", name, "--read-only", "--cap-drop=ALL",
+    # Match the owner of the mode-0600 host file. Root with all capabilities
+    # dropped cannot be assumed to read another UID's mounted private file.
+    uid, gid = os.getuid(), os.getgid()
+    return ["docker", "run", "--rm", "--name", name, "--user", f"{uid}:{gid}", "--read-only", "--cap-drop=ALL",
         "--security-opt=no-new-privileges", "--pids-limit=512",
-        "--tmpfs=/tmp:rw,noexec,nosuid,size=1g", "--tmpfs=/root:rw,nosuid,size=2g",
+        "--tmpfs=/tmp:rw,noexec,nosuid,size=1g",
+        f"--tmpfs=/root:rw,nosuid,size=2g,uid={uid},gid={gid},mode=0700",
         "--mount", f"type=bind,src={auth},dst=/auth/ctid.pwd,readonly",
         "--mount", f"type=bind,src={inputs},dst=/input,readonly",
         "--mount", f"type=bind,src={outputs},dst=/results",
         "-e", "CTID", "-e", "PWD-FILE", "-e", "ACCOUNT", IMAGE, *command]
+
+
+def dummy_container(output):
+    """Real official container, fake file, disabled network, never CLI login."""
+    parent = os.environ.get("RUNNER_TEMP", tempfile.gettempdir())
+    receipt = {"Schema": "MXM_CLI_REAL_CONTAINER_DUMMY_SECURITY_V1", "Image": IMAGE,
+        "AuthenticationAttempted": False, "BrokerRequests": 0, "RealCredentialsUsed": False,
+        "Mode0600MountedPasswordReadable": False, "NonRootVersionCommandSucceeded": False,
+        "ReadonlyInputAndAuthMounts": False, "WritablePrivateResults": False,
+        "Orders": 0, "CloudActivated": False}
+    environment = {"PATH": os.defpath, "CTID": "dummy-ctid@example.invalid",
+        "PWD-FILE": "/auth/ctid.pwd", "ACCOUNT": "123456"}
+    try:
+        with tempfile.TemporaryDirectory(prefix="mxm-cli-real-dummy-", dir=parent) as work:
+            inputs, results = Path(work) / "input", Path(work) / "results"
+            inputs.mkdir(mode=0o700);results.mkdir(mode=0o700)
+            with password_file("MXM_DUMMY_V1", parent) as pwd:
+                # First verify actual UID/file/mount semantics with a fixed
+                # credential-free shell in the official image. No secret output.
+                script = 'test "$(id -u)" -ne 0 && test -r /auth/ctid.pwd && test "$(stat -c %a /auth/ctid.pwd)" = 600 && test "$(cat /auth/ctid.pwd)" = MXM_DUMMY_V1 && ! test -w /auth/ctid.pwd && ! test -w /input && test -w /results'
+                for stage in ("file-and-mount-check", "official-version"):
+                    name = "mxm-cli-dummy-" + uuid.uuid4().hex
+                    command = docker_command(["--version"], pwd, inputs, results, name)
+                    command.insert(2, "--network=none")
+                    if stage == "file-and-mount-check":
+                        index = command.index(IMAGE)
+                        command[index:index] = ["--entrypoint", "/bin/sh"]
+                        command[command.index(IMAGE)+1:] = ["-c", script]
+                    try:
+                        result = subprocess.run(command, env=environment, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60, check=False)
+                        if result.returncode:
+                            raise ValueError("CLI_DUMMY_CONTAINER_STAGE_FAILED")
+                        if stage == "official-version":
+                            receipt["NonRootVersionCommandSucceeded"] = True
+                        else:
+                            for key in ("Mode0600MountedPasswordReadable", "ReadonlyInputAndAuthMounts", "WritablePrivateResults"):
+                                receipt[key] = True
+                    finally:
+                        subprocess.run(["docker", "rm", "--force", name], env={"PATH": os.defpath},
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            timeout=30, check=False)
+        receipt["TemporaryFilesRemoved"] = not pwd.exists()
+    finally:
+        Path(output).parent.mkdir(parents=True, exist_ok=True)
+        Path(output).write_text(json.dumps(receipt, indent=2) + "\n")
+    return receipt
 
 
 def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subprocess.run, exporter=None, cleaner=subprocess.run):
@@ -288,13 +337,21 @@ def require_protection_metadata(metadata):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("stage", choices=("plan", "metadata", "execute", "conserve"))
+    parser.add_argument("stage", choices=("plan", "metadata", "dummy-container", "execute", "conserve"))
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--inputs", type=Path)
     parser.add_argument("--binding", type=Path)
     parser.add_argument("--recipient", type=Path)
     parser.add_argument("--temporary", type=Path)
     args = parser.parse_args()
+    if args.stage == "dummy-container":
+        try:
+            dummy_container(args.output)
+        except Exception:
+            print("CLI_REAL_CONTAINER_DUMMY_VALIDATION_FAILED_DETAILS_WITHHELD")
+            raise SystemExit(1)
+        print("CLI_REAL_CONTAINER_DUMMY_VALIDATION_COMPLETE_NO_AUTHENTICATION")
+        return
     if args.stage in ("execute", "conserve"):
         try:
             if args.stage == "execute":

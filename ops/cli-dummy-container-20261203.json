@@ -1,0 +1,1 @@
+{"Schema":"MXM_CLI_REAL_CONTAINER_DUMMY_VALIDATION_V1","ImageVersion":"5.10.6","RealCredentials":false,"Authentication":false,"Network":"none","PrivateFileMode":"0600","ContainerUser":"RUNNER_UID_GID","Orders":false,"CloudActivation":false}

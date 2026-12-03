@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import stat
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -60,7 +61,7 @@ class SecureCliChecks(unittest.TestCase):
         self.assertIn("--cap-drop=ALL", command)
         self.assertIn(cli.IMAGE, command)
 
-    def exercise(self, fail=False):
+    def exercise(self, fail=False, real=False):
         with tempfile.TemporaryDirectory() as work:
             source = Path(work) / "input"
             source.mkdir()
@@ -78,6 +79,11 @@ class SecureCliChecks(unittest.TestCase):
                 self.assertEqual(Path(auth).read_text(), self.credentials[cli.NAMES[1]])
                 if fail:
                     raise subprocess.TimeoutExpired("dummy", 1, output=self.credentials[cli.NAMES[1]])
+                if real:
+                    # A real OS process attempts to print the fake password to
+                    # both streams. Production's DEVNULL routing must absorb it.
+                    script = "import os,sys;from pathlib import Path;p=Path(sys.argv[1]).read_text();assert 'GH_TOKEN' not in os.environ;print(p);print(p,file=sys.stderr)"
+                    return subprocess.run([sys.executable, "-c", script, auth], **kw)
                 return SimpleNamespace(returncode=0)
             def cleanup(command, **kw):
                 self.assertEqual(command[:3], ["docker", "rm", "--force"])
@@ -95,6 +101,9 @@ class SecureCliChecks(unittest.TestCase):
 
     def test_dummy_end_to_end_and_child_environment(self):
         self.exercise()
+
+    def test_real_child_process_cannot_publish_fake_password_from_either_stream(self):
+        self.exercise(real=True)
 
     def test_dummy_timeout_does_not_publish_exception_or_keep_password(self):
         self.exercise(fail=True)
