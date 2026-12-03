@@ -1,0 +1,21 @@
+{
+  "Schema": "MXM_GITHUB_DEVICE_FLOW_INVESTIGATION_V1",
+  "Application": "GitHub CLI (official gh)",
+  "Command": "gh auth login --hostname github.com --git-protocol https --web",
+  "DefaultClientScopes": [
+    "repo",
+    "read:org",
+    "gist"
+  ],
+  "ScopesAreAdditionalNotReplacement": true,
+  "RepositorySpecificOAuthGrant": false,
+  "GistAndOrgScopesAreClientMinimumNotAdministrativeNecessity": true,
+  "GitCredentialHelperConfigurationDeclined": true,
+  "AuthenticationCompleted": false,
+  "UserCodeIssued": false,
+  "AutomaticApprovalReviewRejected": true,
+  "RejectionReason": "Default broad OAuth scopes exceed OWNER strictly necessary access requirement; do not bypass",
+  "SaferAlternative": "Existing authorized GitHub browser sign-in without a new OAuth grant",
+  "CredentialsRequestedInChat": false,
+  "CtraderOAuthChanged": false
+}
