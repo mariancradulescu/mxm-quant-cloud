@@ -18,16 +18,16 @@ class SecureCliChecks(unittest.TestCase):
 
     def test_only_historical_commands_and_common_book_custom_fitness(self):
         commands = cli.plan_commands(self.plan)
-        self.assertEqual([x[0] for x in commands], ["backtest", "optimize", "optimize", "optimize", "backtest"])
-        for row in commands:
+        self.assertEqual([x[0] for x in commands], ["accounts", "backtest", "optimize", "optimize", "optimize", "backtest"])
+        for row in commands[1:]:
             self.assertIn("--precise-conversion", row)
             self.assertIn("--commission-auto", row)
             self.assertNotIn("-q", row)
-        for row in commands[1:3]:
+        for row in commands[2:4]:
             self.assertIn("--fitness", row)
             self.assertFalse(any(x.startswith("--criteria") for x in row))
-        self.assertIn("--criteria=NetProfit:max,MaxEquityDrawdownPercentages:min", commands[3])
-        self.assertIn("--mc-method=block", commands[4])
+        self.assertIn("--criteria=NetProfit:max,MaxEquityDrawdownPercentages:min", commands[4])
+        self.assertIn("--mc-method=block", commands[5])
 
     def test_password_private_and_removed_after_failure(self):
         with tempfile.TemporaryDirectory() as work:
@@ -72,9 +72,13 @@ class SecureCliChecks(unittest.TestCase):
             cleanups = []
             def fake(command, **kw):
                 calls.append(command)
-                self.assertEqual(kw["stdout"], subprocess.DEVNULL)
+                authentication = command[command.index(cli.IMAGE)+1] == "accounts"
+                if not authentication:
+                    self.assertEqual(kw["stdout"], subprocess.DEVNULL)
+                else:
+                    self.assertTrue(hasattr(kw["stdout"], "fileno"))
                 self.assertEqual(kw["stderr"], subprocess.DEVNULL)
-                self.assertEqual(set(kw["env"]), {"PATH", "CTID", "PWD-FILE", "ACCOUNT"})
+                self.assertEqual(set(kw["env"]), {"PATH", "CTID", "PWD-FILE"} if authentication else {"PATH", "CTID", "PWD-FILE", "ACCOUNT"})
                 auth = next(x for x in command if "dst=/auth/ctid.pwd" in x).split("src=", 1)[1].split(",dst=")[0]
                 self.assertEqual(Path(auth).read_text(), self.credentials[cli.NAMES[1]])
                 if fail:
@@ -94,7 +98,8 @@ class SecureCliChecks(unittest.TestCase):
             result = cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake, cleaner=cleanup)
             self.assertEqual([p.name for p in Path(work).iterdir()], ["input"])
             self.assertEqual(result["HistoricalCommandsCompleted"], 0 if fail else 5)
-            self.assertEqual(len(calls), 1 if fail else 5)
+            self.assertEqual(result["CommandsCompleted"], 0 if fail else 6)
+            self.assertEqual(len(calls), 1 if fail else 6)
             self.assertEqual(len(cleanups), len(calls))
             for secret in self.credentials.values():
                 self.assertNotIn(secret, json.dumps(result))
@@ -110,7 +115,7 @@ class SecureCliChecks(unittest.TestCase):
 
     def test_tick_csv_is_explicit_not_synthesized(self):
         commands = cli.plan_commands({**self.plan, "DataMode": "tick-csv"})
-        self.assertTrue(all("--data-file=/input/authentic-ticks.csv" in x for x in commands))
+        self.assertTrue(all("--data-file=/input/authentic-ticks.csv" in x for x in commands[1:]))
 
     def test_workflow_never_references_real_secret_context(self):
         text = (cli.ROOT / ".github/workflows/owner-cli-secure-preparation.yml").read_text()

@@ -69,7 +69,7 @@ def plan_commands(plan):
         "--period=" + frames[0], "--mc-method=block", "--mc-iterations=1000", "--mc-seed=1",
         "--mc-starting-equity=300", "--mc-ruin-floor=210", "--mc-block-size=5",
         "--mc-output=/results/native-statistics-only-monte-carlo.json"])
-    return commands
+    return [["accounts", "--environment-variables"], *commands]
 
 
 @contextlib.contextmanager
@@ -185,9 +185,15 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
                 # Discard both streams: no unbounded buffering or accidental
                 # parser-error/log leakage. Raw files remain private+ephemeral.
                 try:
-                    result = runner(docker_command(command, pwd, inputs, output, name),
-                        env=child_env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL, timeout=3600, check=False)
+                    environment = dict(child_env)
+                    authentication = command[0] == "accounts"
+                    if authentication:
+                        environment.pop("ACCOUNT") # listing needs cTID/password, not account selection
+                    destination = (output / "account-validation.response").open("wb") if authentication else contextlib.nullcontext(subprocess.DEVNULL)
+                    with destination as stdout:
+                        result = runner(docker_command(command, pwd, inputs, output, name),
+                            env=environment, stdin=subprocess.DEVNULL, stdout=stdout,
+                            stderr=subprocess.DEVNULL, timeout=3600, check=False)
                     if result.returncode != 0:
                         break
                     passed += 1
@@ -208,7 +214,9 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
                 # area exists. No raw file can escape through the public result.
                 exporter(output, credentials[NAMES[1]])
                 exported = True
-    return {"Schema": "MXM_CLI_EXECUTION_STATUS_V1", "HistoricalCommandsCompleted": passed,
+    return {"Schema": "MXM_CLI_EXECUTION_STATUS_V1", "CommandsCompleted": passed,
+        "HistoricalCommandsCompleted": max(0, passed-1), "ExpectedHistoricalCommands": len(commands)-1,
+        "ReadOnlyAuthenticationCommandCompleted": passed>0,
         "ExpectedCommands": len(commands), "RawOutputPublished": False,
         "EncryptedResultsExported": exported,
         "NativeCriteriaAndMonteCarloRepresentInternalBook": False,
@@ -260,7 +268,7 @@ def authenticated_main(inputs, binding, recipient, output, temporary):
             Path(output) / "cli-results.sealed"))
     credentials.clear()
     (Path(output) / "execution-status.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    if receipt["HistoricalCommandsCompleted"] != receipt["ExpectedCommands"]:
+    if receipt["CommandsCompleted"] != receipt["ExpectedCommands"]:
         raise ValueError("CLI_HISTORICAL_CAPABILITIES_NOT_COMPLETED")
     return receipt
 
