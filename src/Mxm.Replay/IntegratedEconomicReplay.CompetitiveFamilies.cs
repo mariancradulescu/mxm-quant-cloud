@@ -499,7 +499,65 @@ internal static partial class IntegratedEconomicReplay
             Progress("CHECKPOINT_WRITTEN",totalBooks:books.Length,force:true);
         }
         long current=p.SelectionFrom;int completedPhase=0;
-        if(resumeFrom is not null)
+        string? originalLegacyRecovery=Environment.GetEnvironmentVariable("MXM_ORIGINAL_STAGE_RECOVERY_DIRECTORY");
+        if(originalLegacyRecovery is not null)
+        {
+            if(!originalFeedbackStudy||resumeFrom is not null)throw new InvalidDataException("ORIGINAL_BOUNDARY_RECOVERY_STUDY");
+            var recovery=JsonSerializer.Deserialize<OriginalLegacyBoundary>(File.ReadAllBytes(
+                Path.Combine(originalLegacyRecovery,"original-stage-recovery.json")),Json)
+                ??throw new InvalidDataException("ORIGINAL_BOUNDARY_RECOVERY_REQUIRED");
+            int phase=phaseBoundaries.IndexOf(recovery.Through);
+            var expected=books.Select(x=>x.Id+".json").Concat(distinctObservers.Select(x=>x.Id+"-observer.json"))
+                .Order(StringComparer.Ordinal).ToArray();
+            if(recovery.Version!="ORIGINAL_LEGACY_BOUNDARY_RECOVERY_1"||recovery.Study!=p.Study||
+                recovery.OriginalRunId!="47039569231"||recovery.Stress!=stress||recovery.SourceSha256!=sourceHash||
+                recovery.ProtocolSha256!=planHash||phase<1||recovery.Through>p.EvaluationFrom||
+                !expected.SequenceEqual(recovery.Files.Keys.Order(StringComparer.Ordinal)))
+                throw new InvalidDataException("ORIGINAL_BOUNDARY_RECOVERY_BINDING");
+            string CheckedOriginalPath(string name)
+            {
+                string path=Path.Combine(originalLegacyRecovery,name);
+                if(FactorialFileSha(path)!=recovery.Files[name])throw new InvalidDataException("ORIGINAL_BOUNDARY_FILE_SHA");
+                return path;
+            }
+            // Reconstruct source cursors from the authentic tape only. No book,
+            // observer or economic policy is advanced over the completed prefix.
+            for(long at=p.Start+EurOffset;at<recovery.Through;at+=EurStep)
+            {
+                source.BeginHistoricalClock();
+                foreach(var stream in streams.Values)source.Frame(stream,at,scenario,stress,general:true);
+            }
+            long from=phaseBoundaries[phase-1];
+            long clock=from+EurOffset+(recovery.Through-from-EurOffset-1)/EurStep*EurStep;
+            var preserved=new List<object>();
+            for(int i=0;i<books.Length;i++)
+            {
+                var (id,old)=books[i];
+                string payload=File.ReadAllText(CheckedOriginalPath(id+".json"));
+                var restored=RestoreHistoricalBook(payload,old.PolicyName,scenario,clock);
+                string prefix=VerifyOriginalCorePrefix(payload,restored);
+                var profile=i<cases.Length?cases[i].Profile:p.Variants[0].Profile;
+                if(JsonSerializer.Serialize(restored.OriginalResearchProfile,Json)!=JsonSerializer.Serialize(profile,Json))
+                    throw new InvalidDataException("ORIGINAL_BOUNDARY_PROFILE_IDENTITY");
+                if(compactCommonBooks)restored.EnableCompactCommonBookTrace();
+                books[i]=(id,restored);
+                if(i<cases.Length){var c=cases[i];cases[i]=(c.Id,c.Profile,c.Observer,restored);}
+                preserved.Add(new {Id=id,CanonicalCorePrefixSha256=prefix,Ledger=restored.ModelSummary.EventChainHash,
+                    ClosedEpisodes=restored.CompleteModelTrips.Length,OriginalMemory=restored.OriginalMemoryFootprint()});
+            }
+            foreach(var c in distinctObservers)c.Observer!.RestoreFile(CheckedOriginalPath(c.Id+"-observer.json"),clock);
+            current=recovery.Through;completedPhase=phase;lastClock=clock;
+            if(current==p.EvaluationFrom)selection=books.Select(c=>new {c.Id,Result=HistoricalBook(c.Book,new[]{p.SelectionFrom,current}),
+                Monetary=PavCashScore(c.Book,p.SelectionFrom,current)}).ToArray();
+            File.WriteAllBytes(Path.Combine(directory,"original-boundary-recovery.json"),JsonSerializer.SerializeToUtf8Bytes(new
+            {Recovery=recovery,RuntimeRevision=Environment.GetEnvironmentVariable("GITHUB_SHA"),Preserved=preserved,
+                FinancialAndOriginalReceiptPrefixPreserved=true,PoliciesAdvancedBeforeBoundary=0,
+                SourceFramesPrimedWithoutPolicies=true,EarlierFitDetailsRemainInParentCheckpoints=true,
+                SourceHeldGapDiagnosticCountersIncludeContinuationOnly=true,Orders=0,CloudActivated=false},Json));
+            Fit(current,false);
+            Progress("ORIGINAL_BOUNDARY_RESTORED_NO_POLICY_PREFIX_REPLAY",current,totalBooks:books.Length,force:true);
+        }
+        else if(resumeFrom is not null)
         {
             Progress("RESTORE_FACTORIAL_CHECKPOINT",force:true);
             using var restoreProfile=NativeEconomicProfiler.Measure("replay.factorial_restore");

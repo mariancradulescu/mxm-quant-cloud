@@ -19,13 +19,13 @@ OUT=Path('original-stage-public')
 IDS=('CONTROL','MEMORY','ADMISSION_GN','FILL_GN','BOTH_GN','GROSS_ONLY','NET_ONLY','BOTH_GNP','CONTEXT_GN','TEMPORAL_GN')
 NEW_KEYS={'CaptureOriginalDecisionMemory','CompactOriginalDecisionMemory','OriginalDecisionEpochId','OriginalDecisionFeedback','CaptureRegimeTransitionContext'}
 
-def variants():
+def variants(origin_run=None):
     rows=[]
     for name in IDS:
         profile=dict(source.control_profile())
         if name!='CONTROL':
             profile.update(CaptureOriginalDecisionMemory=True,CompactOriginalDecisionMemory=True,
-                OriginalDecisionEpochId=STUDY+'/'+os.environ.get('GITHUB_RUN_ID','TECHNICAL_CHECK')+'/'+name)
+                OriginalDecisionEpochId=STUDY+'/'+(origin_run or os.environ.get('GITHUB_RUN_ID','TECHNICAL_CHECK'))+'/'+name)
         if name not in ('CONTROL','MEMORY'):
             options=dict(LookbackDays=30,MinimumDays=5,PriorDays=5,AdjustGross=True,AdjustNet=True,
                 AdjustProbability=False,Context='LOCAL',ErrorBasis='RAW_BASELINE_V2',Stages='BOTH')
@@ -52,14 +52,14 @@ def check():
         'ReservePreventiveDrawdownHeadroom','PersistWitnessedPortfolioCloseUntilExecutable','UseWitnessedPortfolioDrawdownGuard')),
         'ORIGINAL_STAGE_PROTECTIONS')
 
-def prepare(work):
+def prepare(work,origin_run=None,origin_revision=None):
     check()
     # This original preparation only restores/validates existing encrypted source
     # and settled funding evidence. It does NOT run the prior economic policies.
     source.prepare(work)
     plan=read(work/'grid-plan.json');data=read(work/'grid-source.json')
     inherited=read(source.OUT/'source-receipt.json')
-    plan.update(Study=STUDY,Variants=variants())
+    plan.update(Study=STUDY,Variants=variants(origin_run))
     proof=dict(inherited['Proof'],Study=STUDY,OriginalForecastsFromThisNewExecution=True,
         ReconstructedExperimentalBaseline=False,FeedbackBasis='RAW_BASELINE_V2',LegacyV1Preserved=True,
         TrialIds=list(IDS),TrialCount=10,EachBookInitialCapitalEur=300,CapitalNeverSummedAcrossBooks=True,
@@ -68,7 +68,7 @@ def prepare(work):
         SourceBrokerRequests=0,OriginalPoliciesReplayed=0,Orders=0,CloudActivated=False,IndependentConfirmation=False)
     digest=lambda x:hashlib.sha256(exact_json(x).encode()).hexdigest()
     registration=digest(plan);evidence=digest(proof)
-    data.update(ProtocolSha256=registration,EvidenceManifestSha256=evidence,EngineRevision=os.environ['GITHUB_SHA'])
+    data.update(ProtocolSha256=registration,EvidenceManifestSha256=evidence,EngineRevision=origin_revision or os.environ['GITHUB_SHA'])
     plan.update(SourceProtocolSha256=registration,EvidenceManifestSha256=evidence)
     write(work/'grid-source.json',data);write(work/'grid-plan.json',plan)
     OUT.mkdir();write(OUT/'registered-plan.json',plan)

@@ -43,7 +43,7 @@ internal static class NativeHistoricalCheckpointJson
         writer.WriteEndObject();writer.Flush();
     }
 
-    sealed class CheckpointStringConverter : JsonConverter<string>
+    public sealed class CheckpointStringConverter : JsonConverter<string>
     {
         public override string Read(ref Utf8JsonReader reader,Type type,JsonSerializerOptions options)
         {
