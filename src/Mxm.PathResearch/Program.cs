@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Security.Cryptography;
 using Mxm.Core;
+if(args is ["--causal-information-value",var informationSource,var informationOutput]){Environment.Exit(RelationalAdaptiveValue.Run(informationSource,informationOutput));return;}
 if(args is ["--relational-forward-life",var relationalSource,var relationalOutput]){Environment.Exit(RelationalForwardLife.Run(relationalSource,relationalOutput));return;}
 if(args is ["--mature-reward-feedback",var rewardInput,var rewardOutput]){Environment.Exit(MatureRewardFeedbackStudy.Run(rewardInput,rewardOutput));return;}
 if(args is ["--strict-forward-path",var pathSource,var pathOutput]){Environment.Exit(ForwardRegimeEstate.RunStrictPath(pathSource,pathOutput));return;}
