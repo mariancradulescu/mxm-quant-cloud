@@ -126,18 +126,24 @@ def sdk(work,out,dotnet):
             GetFitnessInvokedByOfficialOptimizer=False)
     finally:receipt['Stages']=e.rows;write(out/'receipt.json',receipt)
 
-def container(work,out,sdk_artifacts):
+def container(work,out,sdk_artifacts,requested_image=IMAGE,expected_digest=None):
+    # Version discovery may advance; restrict executable provenance to Spotware,
+    # then resolve and optionally require its independently observed digest.
+    if not requested_image.startswith('ghcr.io/spotware/ctrader-console:') or '/' in requested_image.split(':',1)[1]:
+        raise ValueError('OFFICIAL_SPOTWARE_IMAGE_REQUIRED')
     e=Evidence(out);work.mkdir(parents=True)
-    receipt=dict(Study='OFFICIAL_NET10_CONTAINER_PRODUCT_1',RequestedImage=IMAGE,ActualRevision=os.environ.get('GITHUB_SHA'),
+    receipt=dict(Study='OFFICIAL_NET10_CONTAINER_PRODUCT_1',RequestedImage=requested_image,ExpectedImageDigest=expected_digest,ActualRevision=os.environ.get('GITHUB_SHA'),
         ActualRun=os.environ.get('GITHUB_RUN_ID'),VendorFilesPatched=False,Authenticated=False,AlgoInstanceStarted=False,
         Orders=0,CloudActivated=False,EconomicQualification=False,CloudRuntimeCompatibilityCertified=False,
         BacktestExecuted=False,OptimizationExecuted=False,GetFitnessInvokedByOfficialOptimizer=False)
     try:
-        e.call('official-image-pull',['docker','pull',IMAGE],timeout=1200)
-        raw,_=e.call('official-image-inspect',['docker','image','inspect',IMAGE]);image=json.loads(raw)[0]
+        e.call('official-image-pull',['docker','pull',requested_image],timeout=1200)
+        raw,_=e.call('official-image-inspect',['docker','image','inspect',requested_image]);image=json.loads(raw)[0]
         refs=[r for r in image['RepoDigests'] if r.startswith('ghcr.io/spotware/ctrader-console@sha256:')]
         if len(refs)!=1 or image['Os']!='linux':raise ValueError('OFFICIAL_IMAGE_IDENTITY')
         pinned=refs[0];receipt.update(ResolvedImage=pinned,ImageId=image['Id'],Architecture=image['Architecture'])
+        if expected_digest is not None and pinned.split('@',1)[1]!=expected_digest:
+            raise ValueError('OFFICIAL_IMAGE_DIGEST_CHANGED')
         for name in ['vendor-calgo','vendor-documents']:(work/name).mkdir()
         shutil.copytree(sdk_artifacts,work/'sdk-input')
         base=['docker','run','--rm','--mount',f'type=bind,source={work.resolve()},target=/work',
@@ -211,6 +217,6 @@ def container(work,out,sdk_artifacts):
     finally:receipt['Stages']=e.rows;write(out/'receipt.json',receipt)
 
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('stage',choices=['sdk','container']);p.add_argument('--work',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet');p.add_argument('--sdk-artifacts',type=Path);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('stage',choices=['sdk','container']);p.add_argument('--work',type=Path,required=True);p.add_argument('--out',type=Path,required=True);p.add_argument('--dotnet',default='dotnet');p.add_argument('--sdk-artifacts',type=Path);p.add_argument('--image',default=IMAGE);p.add_argument('--expected-image-digest');a=p.parse_args()
     if a.stage=='sdk':sdk(a.work.resolve(),a.out.resolve(),a.dotnet)
-    else:container(a.work.resolve(),a.out.resolve(),a.sdk_artifacts.resolve())
+    else:container(a.work.resolve(),a.out.resolve(),a.sdk_artifacts.resolve(),a.image,a.expected_image_digest)
