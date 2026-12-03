@@ -1,4 +1,9 @@
 using Mxm.Core;
+if(args is ["--complete-state-loss-components",var stateLossPath])
+{
+    System.IO.File.WriteAllText(stateLossPath,System.Text.Json.JsonSerializer.Serialize(NativeCompleteStateLossChecks.Evidence()));
+    return;
+}
 if(args is ["--original-large-archive-wire",var largePath])
 {
     System.IO.File.WriteAllText(largePath,System.Text.Json.JsonSerializer.Serialize(NativeOriginalArchiveWireChecks.LargeRegression()));
@@ -30,6 +35,7 @@ NativeOriginalFeedbackStabilityChecks.Run(Check);
 NativeOriginalMemoryScaleChecks.Run(Check);
 NativeOriginalManagementLearningChecks.Run(Check);
 NativeOriginalArchiveWireChecks.Run(Check);
+NativeCompleteStateLossChecks.Run(Check);
 NativeRegimeTransitionChecks.Run(Check);
 NativeSoftRegimeChecks.Run(Check);
 NativeReusableValuationChecks.Run(Check);
