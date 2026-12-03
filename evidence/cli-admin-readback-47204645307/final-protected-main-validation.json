@@ -1,0 +1,32 @@
+{
+  "Schema": "MXM_FINAL_PROTECTED_MAIN_VALIDATION_V1",
+  "Main": "3834deaf9c35ab48fd3590a7f642676bcf65372b",
+  "MergedPullRequests": [
+    751,
+    752,
+    753
+  ],
+  "MainProtected": true,
+  "RequiredContext": "verify",
+  "RequiredAppId": 15368,
+  "FinalOriginalNativeJob": 144607323599,
+  "NativeChecks": 4039,
+  "OriginalNativePassLine": "PASS 4039 recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification.",
+  "Runs": [
+    {
+      "Id": 47205202924,
+      "Name": "Verify native foundation",
+      "Conclusion": "success"
+    },
+    {
+      "Id": 47205202748,
+      "Name": "OWNER actual CLI administrative protection readback without credentials",
+      "Conclusion": "success"
+    }
+  ],
+  "RealCliAuthentication": false,
+  "CliSecretsEntered": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentEconomicConfirmation": false
+}
