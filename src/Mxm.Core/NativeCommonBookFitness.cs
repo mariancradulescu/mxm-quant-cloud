@@ -48,9 +48,12 @@ public static class NativeCommonBookFitness
                 decimal? margin=p.FundingCapital is {} f?f.HeldMarginEur+f.PendingOpenMarginEur:
                     p.Pending==0?p.UsedMarginEur:null;
                 if(margin is null||p.PlannedAggregateRiskEur is null)reject.Add("COMMITTED_CAPITAL_PATH_UNKNOWN");
+                // OWNER's common 70% commitment gate is separate from the
+                // active policy's experimental stop budgets/reserve formula.
+                // Those remain enforced by that SAME engine at admission/fill;
+                // do not silently make 1.5%/5%/stop-adjustment permanent here.
                 else if(margin<0m||p.PlannedAggregateRiskEur<0m||
-                    !NativePendingCapitalGate.StopAdjustedMarginFits(equity,margin.Value,p.PlannedAggregateRiskEur.Value)||
-                    p.PlannedAggregateRiskEur>equity*NativePendingCapitalGate.MaximumAggregateStopFraction)
+                    margin>equity*NativePendingCapitalGate.MaximumMarginFraction)
                     reject.Add("HELD_PENDING_CAPITAL_OR_RISK_LIMIT");
             }
             if(p.FundingCapital is {} funding)dd=Math.Max(dd,funding.MaximumSampledFundingAdjustedDrawdown);

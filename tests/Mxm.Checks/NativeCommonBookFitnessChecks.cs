@@ -39,8 +39,8 @@ internal static class NativeCommonBookFitnessChecks
         check(!incomplete.SearchEligible,"a truncated terminal path cannot optimize against a larger declared interval");
         var pending=path.Select((p,i)=>i==1?p with {Pending=1}:p).ToArray();
         check(!Eval(input with {Curve=pending}).SearchEligible,"pending margin is unknown rather than omitted when no financial reserve evidence exists");
-        var risk=path.Select((p,i)=>i==1?p with {PlannedAggregateRiskEur=20m}:p).ToArray();
-        check(!Eval(input with {Curve=risk}).SearchEligible,"aggregate committed stop risk retains the existing five-percent gate");
+        var risk=path.Select((p,i)=>i==1?p with {UsedMarginEur=250m}:p).ToArray();
+        check(!Eval(input with {Curve=risk}).SearchEligible,"common committed margin retains the OWNER seventy-percent gate");
         check(!Eval(input with {SourceUnknownClocks=1}).SearchEligible,"source gaps remain distinct from positive realized monetary statistics");
         check(!Eval(input with {Trips=trips.Concat(new[]{trips[0]}).ToArray()}).SearchEligible,
             "duplicate episode identities cannot inflate HARD21");
