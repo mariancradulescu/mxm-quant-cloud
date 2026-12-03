@@ -1,0 +1,103 @@
+import contextlib
+import io
+import json
+from pathlib import Path
+import stat
+import subprocess
+import tempfile
+from types import SimpleNamespace
+import unittest
+from . import cli_secure_research as cli
+
+
+class SecureCliChecks(unittest.TestCase):
+    def setUp(self):
+        self.plan = json.loads((cli.ROOT / "research/cli-historical-plan-v1.json").read_text())
+        self.credentials = dict(zip(cli.NAMES, ("dummy-ctid@example.invalid", "DUMMY-secret-$() `never execute`", "123456")))
+
+    def test_only_historical_commands_and_common_book_custom_fitness(self):
+        commands = cli.plan_commands(self.plan)
+        self.assertEqual([x[0] for x in commands], ["backtest", "optimize", "optimize"])
+        for row in commands:
+            self.assertIn("--precise-conversion", row)
+            self.assertIn("--commission-auto", row)
+            self.assertNotIn("-q", row)
+        for row in commands[1:]:
+            self.assertIn("--fitness", row)
+            self.assertFalse(any(x.startswith("--criteria") for x in row))
+
+    def test_password_private_and_removed_after_failure(self):
+        with tempfile.TemporaryDirectory() as work:
+            with self.assertRaises(RuntimeError):
+                with cli.password_file(self.credentials[cli.NAMES[1]], work) as path:
+                    self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+                    self.assertEqual(path.read_text(), self.credentials[cli.NAMES[1]])
+                    raise RuntimeError("dummy")
+            self.assertEqual(list(Path(work).iterdir()), [])
+
+    def test_arbitrary_commands_and_options_rejected(self):
+        for extra in ("Command", "Args", "Image", "Account", "Shell", "Environment"):
+            with self.assertRaises(ValueError):
+                cli.plan_commands({**self.plan, extra: "run"})
+
+    def test_symbol_injection_rejected(self):
+        for symbol in ("--run", "EURUSD;echo", "$(id)", "EURUSD\nrun"):
+            with self.assertRaises(ValueError):
+                cli.plan_commands({**self.plan, "Symbol": symbol})
+
+    def test_future_and_reversed_ranges_rejected(self):
+        for change in ({"To": "04/12/2026"}, {"To": "01/10/2026"}):
+            with self.assertRaises(ValueError):
+                cli.plan_commands({**self.plan, **change})
+
+    def test_command_does_not_carry_password_or_identifiers(self):
+        command = cli.docker_command(cli.plan_commands(self.plan)[0], "/auth/path", "/inputs", "/results")
+        for value in self.credentials.values():
+            self.assertNotIn(value, str(command))
+        self.assertIn("--read-only", command)
+        self.assertIn("--cap-drop=ALL", command)
+        self.assertIn(cli.IMAGE, command)
+
+    def exercise(self, fail=False):
+        with tempfile.TemporaryDirectory() as work:
+            source = Path(work) / "input"
+            source.mkdir()
+            for name in ("Mxm.Cloud.algo", "optimization.json"):
+                (source / name).write_text("dummy only")
+            hashes = {p.name: cli.sha(p) for p in source.iterdir()}
+            calls = []
+            def fake(command, **kw):
+                calls.append(command)
+                self.assertEqual(kw["stdout"], subprocess.DEVNULL)
+                self.assertEqual(kw["stderr"], subprocess.DEVNULL)
+                self.assertEqual(set(kw["env"]), {"PATH", "CTID", "PWD-FILE", "ACCOUNT"})
+                auth = next(x for x in command if "dst=/auth/ctid.pwd" in x).split("src=", 1)[1].split(",dst=")[0]
+                self.assertEqual(Path(auth).read_text(), self.credentials[cli.NAMES[1]])
+                if fail:
+                    raise subprocess.TimeoutExpired("dummy", 1, output=self.credentials[cli.NAMES[1]])
+                return SimpleNamespace(returncode=0)
+            result = cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake)
+            self.assertEqual([p.name for p in Path(work).iterdir()], ["input"])
+            self.assertEqual(result["HistoricalCommandsCompleted"], 0 if fail else 3)
+            self.assertEqual(len(calls), 1 if fail else 3)
+            for secret in self.credentials.values():
+                self.assertNotIn(secret, json.dumps(result))
+
+    def test_dummy_end_to_end_and_child_environment(self):
+        self.exercise()
+
+    def test_dummy_timeout_does_not_publish_exception_or_keep_password(self):
+        self.exercise(fail=True)
+
+    def test_tick_csv_is_explicit_not_synthesized(self):
+        commands = cli.plan_commands({**self.plan, "DataMode": "tick-csv"})
+        self.assertTrue(all("--data-file=/input/authentic-ticks.csv" in x for x in commands))
+
+    def test_workflow_never_references_real_secret_context(self):
+        text = (cli.ROOT / ".github/workflows/owner-cli-secure-preparation.yml").read_text()
+        self.assertNotIn("secrets.", text)
+        self.assertNotIn("toJSON(secrets)", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

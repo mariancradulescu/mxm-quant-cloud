@@ -1,0 +1,39 @@
+# AUDIT TEMPLATE ONLY. Outside .github/workflows; no active authentication path.
+# Replace every audit marker only in an independently reviewed future commit.
+name: OWNER audited historical CLI research
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  compile-and-check:
+    if: false # independent audit and actual protection readback still pending
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: AUDITED_SOURCE_COMMIT_REQUIRED
+          persist-credentials: false
+      # Compile exact audited sources without a credential environment.
+      # Verify SDK/package/image identity and native tests; bind artifact SHA256.
+      # No artifact can be supplied by a workflow input or unrelated run.
+  historical-only:
+    if: false # never enable before independent audit and encrypted result export
+    needs: compile-and-check
+    environment: mxm-r3-ctrader-cli-v1
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: AUDITED_SOURCE_COMMIT_REQUIRED
+          persist-credentials: false
+      # Verify built product and parameter hashes before this step.
+      # No dependency install or arbitrary shell input in credential context.
+      - name: Audited historical-only launcher (activation not prepared)
+        run: exit 1
+        env:
+          R3_CTRADER_CLI_CTID: ${{ secrets.R3_CTRADER_CLI_CTID }}
+          R3_CTRADER_CLI_PASSWORD: ${{ secrets.R3_CTRADER_CLI_PASSWORD }}
+          R3_CTRADER_CLI_ACCOUNT: ${{ secrets.R3_CTRADER_CLI_ACCOUNT }}

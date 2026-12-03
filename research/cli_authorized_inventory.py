@@ -101,7 +101,8 @@ def environments(repository, token):
             Complete=code == 200, Names=sorted(secret_names), ValuesReturnedByEndpoint=False))
     return dict(Schema="MXM_AUTHORIZED_ENVIRONMENT_DISCOVERY_V1",
         ApiHttpStatus=status, MetadataListingComplete=complete,
-        Environments=rows, SelectedEnvironments=names, SecretMetadata=metadata,
+        # Discovery is not authority to enter newly created credential scopes.
+        Environments=rows, SelectedEnvironments=list(KNOWN_ENVIRONMENTS), SecretMetadata=metadata,
         FallbackIsExistingWorkflowReferences=not complete,
         CredentialValuesRead=False, PermissionExpansion=False,
         Orders=0, BrokerRequests=0, CloudActivated=False)

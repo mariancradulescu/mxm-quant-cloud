@@ -1,0 +1,27 @@
+{
+  "Schema": "MXM_CLI_ADMIN_CONFIGURATION_REQUIREMENTS_V1",
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "Environment": "mxm-r3-ctrader-cli-v1",
+  "RequiredEnvironmentPayload": {
+    "wait_timer": 0,
+    "prevent_self_review": false,
+    "reviewers": [{"type": "User", "id": 322088485}],
+    "can_admins_bypass": false,
+    "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}
+  },
+  "RequiredBranchPolicyPayload": {"name": "main", "type": "branch"},
+  "AllowedTagPolicies": [],
+  "SecretNames": ["R3_CTRADER_CLI_CTID", "R3_CTRADER_CLI_PASSWORD", "R3_CTRADER_CLI_ACCOUNT"],
+  "RequiredMainProtection": {
+    "required_status_checks": {"strict": true, "contexts": ["verify"]},
+    "enforce_admins": true,
+    "required_pull_request_reviews": {"required_approving_review_count": 0},
+    "restrictions": null,
+    "allow_force_pushes": false,
+    "allow_deletions": false
+  },
+  "SecretsMayBeAddedNow": false,
+  "EnvironmentScopeDoesNotRestrictBrokerAuthority": true,
+  "EnvironmentHasNoNativeWorkflowAllowlist": true,
+  "IndependentAuditAndActualProtectionReadbackRequired": true
+}
