@@ -52,6 +52,16 @@ internal static class Cpe1RecoveryParityChecks
         Require(ledger.Summary() == engine.ModelSummary, scenario + "_LEDGER_RECONCILED");
         string checkpoint = engine.Checkpoint();
         Require(resumed.Checkpoint() == checkpoint, scenario + "_RESUMED_CHECKPOINT");
+        // Optional migration diagnostic. The original fixture receipt and
+        // normal output remain unchanged; no production decision is modified.
+        if (Environment.GetEnvironmentVariable("MXM_FRAMEWORK_PARITY_DETAIL") == "1")
+            Console.WriteLine("MXM_FRAMEWORK_LIFECYCLE_DETAIL " + JsonSerializer.Serialize(new
+            {
+                Scenario=scenario, Decisions=decisions, Facts=events,
+                Settlements=ledger.ClosedFragments(), Trips=engine.CompleteModelTrips,
+                Summary=engine.ModelSummary, Ledger=JsonSerializer.Deserialize<JsonElement>(ledger.Checkpoint()),
+                NativeCheckpoint=JsonSerializer.Deserialize<JsonElement>(checkpoint)
+            }));
         return new
         {
             Scenario = scenario, Frames = frames.Length, Events = events.Length,

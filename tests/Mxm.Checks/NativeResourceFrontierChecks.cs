@@ -34,10 +34,10 @@ internal static class NativeResourceFrontierChecks
                 (full?fullBytes:fastBytes).Add(bytes);
             }
             for(int round=0;round<5;round++){Measure(round%2==0);Measure(round%2!=0);}
-            double a=fullTimes.Order().ElementAt(2),b=fastTimes.Order().ElementAt(2);
+            double a=fullTimes.OrderBy(x=>x).ElementAt(2),b=fastTimes.OrderBy(x=>x).ElementAt(2);
             reports.Add(new{Symbols=symbols,Offers=rows.Length,PositiveSymbols=positive,Iterations=n,Width=8,
-                BaselineMs=a,ShortcutMs=b,Speedup=a/b,BaselineAllocatedBytes=fullBytes.Order().ElementAt(2),
-                ShortcutAllocatedBytes=fastBytes.Order().ElementAt(2),BaselineSamplesMs=fullTimes,ShortcutSamplesMs=fastTimes,
+                BaselineMs=a,ShortcutMs=b,Speedup=a/b,BaselineAllocatedBytes=fullBytes.OrderBy(x=>x).ElementAt(2),
+                ShortcutAllocatedBytes=fastBytes.OrderBy(x=>x).ElementAt(2),BaselineSamplesMs=fullTimes,ShortcutSamplesMs=fastTimes,
                 ExploredStates=baseline.ExploredStates,ExactParity=true});
         }
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new{Study="RESOURCE_FRONTIER_NATIVE_BENCHMARK_1",

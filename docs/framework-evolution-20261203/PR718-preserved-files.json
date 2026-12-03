@@ -1,0 +1,26 @@
+[
+  {
+    "OriginalPath": "research/ctrader_net8_probe.py",
+    "PreservedPath": "research/ctrader_net8_probe.py",
+    "OriginalGitBlob": "7f34e2be75cfa89f193a8dd465007a319334bbc1",
+    "Exact": true
+  },
+  {
+    "OriginalPath": "docs/CTRADER_MACHINE_SIDE_REPRO_20261203.md",
+    "PreservedPath": "docs/CTRADER_MACHINE_SIDE_REPRO_20261203.md",
+    "OriginalGitBlob": "4f7b457ee0dfd4166667e5100c91a93695d3a6c0",
+    "Exact": true
+  },
+  {
+    "OriginalPath": "docs/CTRADER_POSITIONAL_ROUTE_REPRO_20261203.md",
+    "PreservedPath": "docs/CTRADER_POSITIONAL_ROUTE_REPRO_20261203.md",
+    "OriginalGitBlob": "1ad442533aa79426ce8abd0e2d95d82fd7454aac",
+    "Exact": true
+  },
+  {
+    "OriginalPath": ".github/workflows/owner-ctrader-net8-probe.yml",
+    "PreservedPath": "docs/legacy-toolchain/PR718-probe-workflow.yml.txt",
+    "OriginalGitBlob": "8c318ef4f2de854314b25369a5fc6bcd87d04ba3",
+    "Exact": true
+  }
+]

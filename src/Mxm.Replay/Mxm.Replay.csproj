@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework Condition="'$(MxmTargetFramework)' == ''">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(MxmTargetFramework)' != ''">$(MxmTargetFramework)</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Mxm.Core/Mxm.Core.csproj" />
