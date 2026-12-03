@@ -1,0 +1,121 @@
+{
+  "Study": "OWNER_PREQUENTIAL_MONETARY_SOURCES_1",
+  "Scenario": 0,
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "OriginalArtifactSha256": "1cd310c2c29bc2ae98ce3a4411a00399614d1748441f22ceac67552d00cbb280",
+  "InputSha256": "9155057ba8c5845651e51384936d83e7c02465a0c853812a55a2108312729335",
+  "OriginalLabels": 10599,
+  "MatchedLabels": 9876,
+  "Options": {
+    "MinimumEpisodes": 8,
+    "MinimumDays": 3,
+    "PriorDays": 3,
+    "SelectionPenalty": 1,
+    "PayoffPenalty": 1,
+    "Objective": "ECONOMIC_REGRET"
+  },
+  "Reports": [
+    {
+      "Phase": "LATER",
+      "Model": "ADAPTIVE",
+      "Labels": 3993,
+      "Days": 10,
+      "Active": 229,
+      "GrossMaeR": 0.4253519910302969544169988389,
+      "NetMaeR": 0.4740631590251977365566669938,
+      "NetRegretR": 0.1546372601859856214497134618,
+      "ActiveGrossPerOpportunityR": -0.0023412200953575139145941058,
+      "ActiveNetPerOpportunityR": -0.0058200272273319260303521289
+    },
+    {
+      "Phase": "LATER",
+      "Model": "BASELINE",
+      "Labels": 3993,
+      "Days": 10,
+      "Active": 76,
+      "GrossMaeR": 0.4271662800162345758509053217,
+      "NetMaeR": 0.4832569530411639406499769667,
+      "NetRegretR": 0.1489715826732318784891616697,
+      "ActiveGrossPerOpportunityR": 0.0012560412662328936098157649,
+      "ActiveNetPerOpportunityR": -0.0001543497145781830698003369
+    },
+    {
+      "Phase": "SELECTION",
+      "Model": "ADAPTIVE",
+      "Labels": 5883,
+      "Days": 21,
+      "Active": 747,
+      "GrossMaeR": 0.4206167199299440282982749389,
+      "NetMaeR": 0.4637591264218879484331518563,
+      "NetRegretR": 0.162995224465759096464561231,
+      "ActiveGrossPerOpportunityR": -0.0045188700993935607519301862,
+      "ActiveNetPerOpportunityR": -0.0122039694416947250048899149
+    },
+    {
+      "Phase": "SELECTION",
+      "Model": "BASELINE",
+      "Labels": 5883,
+      "Days": 21,
+      "Active": 720,
+      "GrossMaeR": 0.4221222641422632606858224135,
+      "NetMaeR": 0.4685671820342673331851811004,
+      "NetRegretR": 0.1632731351088634727443368146,
+      "ActiveGrossPerOpportunityR": -0.0035627599246221067174381449,
+      "ActiveNetPerOpportunityR": -0.0124818800847991012846654985
+    }
+  ],
+  "Selected": [
+    {
+      "Phase": "LATER",
+      "Source": "FAMILY_ALL",
+      "Count": 2940
+    },
+    {
+      "Phase": "LATER",
+      "Source": "FAMILY_RECENT28",
+      "Count": 463
+    },
+    {
+      "Phase": "LATER",
+      "Source": "FAMILY_RECENT7",
+      "Count": 244
+    },
+    {
+      "Phase": "LATER",
+      "Source": "SYMBOL_ALL",
+      "Count": 346
+    },
+    {
+      "Phase": "SELECTION",
+      "Source": "FAMILY_ALL",
+      "Count": 4738
+    },
+    {
+      "Phase": "SELECTION",
+      "Source": "FAMILY_RECENT28",
+      "Count": 258
+    },
+    {
+      "Phase": "SELECTION",
+      "Source": "FAMILY_RECENT7",
+      "Count": 558
+    },
+    {
+      "Phase": "SELECTION",
+      "Source": "SYMBOL_ALL",
+      "Count": 329
+    }
+  ],
+  "Loss": "ECONOMIC_REGRET",
+  "Weighting": "EQUAL_DECISION_DAY_AND_SYMBOL_WITHIN_DAY",
+  "StrictMaturityBeforeDecision": true,
+  "ReconstructedPrequentialForecasts": true,
+  "OriginalHistoricalForecastsRewritten": false,
+  "ExposedDevelopment": true,
+  "ObserverLabelsAreActualFills": false,
+  "PortfolioEvaluated": false,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
