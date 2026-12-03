@@ -78,7 +78,7 @@ jobs:
     permissions:
       contents: read
       deployments: read
-    timeout-minutes: 65
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -112,7 +112,7 @@ jobs:
           if-no-files-found: warn
   durable-ciphertext:
     needs: historical-only
-    if: always() && needs.historical-only.result == 'success'
+    if: always() && (needs.historical-only.result == 'success' || needs.historical-only.result == 'failure')
     runs-on: ubuntu-24.04
     permissions:
       contents: write

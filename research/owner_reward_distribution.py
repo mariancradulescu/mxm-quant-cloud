@@ -4,7 +4,6 @@ No economic fitting in Python, broker access or credential environment.
 import argparse
 import hashlib
 import json
-from decimal import Decimal
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,6 +16,7 @@ from .owner_prequential_monetary_sources import evaluate as regression, PINS
 
 SOURCE_COMMIT = "86d95b8a62921e58bc446e1d6d7be48e6c438d07"
 SDK_ZIP_SHA = "bb0e58ee34d759d15080bbf2d73ec8d96117d29d1ffc156955a29860fc2321a7"
+CI_BASELINE_SHA = "5d4e1e63641b8a1d1bbdb1ef66b04baf86e44e764d242221fdc9a6ac2cb00ea0"
 
 
 def sha(path):
@@ -37,7 +37,10 @@ def restore(archives):
 def evaluate(archives, out, dotnet):
     out.mkdir(parents=True, exist_ok=True)
     restore(archives)
-    baseline = json.loads(Path("docs/prequential-monetary-sources-20261203/summary.json").read_text())
+    original_ci = Path("docs/opportunity-reward-distribution-20261203/original-ci-baseline-summary.json")
+    if sha(original_ci) != CI_BASELINE_SHA:
+        raise ValueError("ORIGINAL_COMPLETED_CI_SUMMARY_SHA")
+    baseline = json.loads(original_ci.read_text())
     # One regression after the exact indexing change, not another objective fit.
     regression(archives, out / "indexed-parity", dotnet)
     native = Path("src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll")
@@ -47,25 +50,20 @@ def evaluate(archives, out, dotnet):
         regenerated, indexed = folder / "native-input.json", folder / "native-result.json"
         prior = baseline["Scenarios"][i]
         source = folder / "original-native-input.json"
-        local_original = Path(f"docs/prequential-monetary-sources-20261203/S{i}/native-input.json")
-        if local_original.exists() and sha(local_original) == prior["InputSha256"]:
-            shutil.copyfile(local_original, source)
-        else:
-            urllib.request.urlretrieve(f"https://raw.githubusercontent.com/mariancradulescu/mxm-quant-cloud/{SOURCE_COMMIT}/evidence/prequential-MAGNITUDE_REGRET/S{i}/native-input.json", source)
-        original_object = json.loads(source.read_text(), parse_float=Decimal)
-        regenerated_object = json.loads(regenerated.read_text(), parse_float=Decimal)
-        # The accepted first rule omitted Options; its constructor defaults to
-        # MAGNITUDE_REGRET. Later driver versions spell that same default out.
-        original_object.setdefault("Options", {"Objective": "MAGNITUDE_REGRET"})
-        if sha(source) != prior["InputSha256"] or original_object != regenerated_object:
+        # Exact completed-CI compact inputs include explicit default Options;
+        # the older local summaries omitted that default. Keep both receipts,
+        # but bind this reproduction to the completed CI bytes, not its local
+        # serialization predecessor. Identical SHA permits reuse, no redownload.
+        if sha(regenerated) != prior["InputSha256"]:
             raise ValueError("ORIGINAL_COMPACT_INPUT_SHA_OR_AUTHENTIC_LABEL_BINDING")
+        shutil.copyfile(regenerated, source)
         if sha(Path(str(indexed) + ".choices.json.gz")) != prior["ForecastTraceSha256"]:
             raise ValueError("INDEXED_PREQUENTIAL_ORIGINAL_FORECAST_CHANGED")
         output = folder / "reward-distribution.json"
         begin = time.perf_counter()
         subprocess.run([dotnet, str(native), "--owner-opportunity-reward-distribution", str(source), str(output)], check=True)
         checks.append(dict(Scenario=i, InputSha256=sha(source), OriginalMonetaryLabelsDecimalExactEquality=True,
-            ExplicitDefaultObjectiveEquivalent=True,
+            OriginalCompletedCiInputBytesExact=True,
             OriginalForecastTraceExactlyConserved=True,
             DistributionResultSha256=sha(output), DistributionTraceSha256=sha(Path(str(output) + ".forecasts.json.gz")),
             DistributionProcessWallSeconds=time.perf_counter()-begin, Result=json.loads(output.read_text())))
@@ -92,7 +90,8 @@ def evaluate(archives, out, dotnet):
         raise ValueError("ORIGINAL_CORE_VS_INDEXED_CORE_FORECAST_PARITY")
     write(out / "summary.json", dict(Study="OPPORTUNITY_REWARD_DISTRIBUTION_1", Scenarios=checks,
         FixedRulesBeforeEvaluation=True, PriorNegativeConfigurationsPromoted=False,
-        OriginalSourceCommit=SOURCE_COMMIT, AuthenticLabels=30205, Performance=performance,
+        OriginalSourceCommit=SOURCE_COMMIT, OriginalCompletedCiSummarySha256=CI_BASELINE_SHA,
+        AuthenticLabels=30205, Performance=performance,
         PerformanceScope="ONE_COMPONENT_FULL_AUTHENTIC_S0_INPUT_FRESH_PROCESSES_NOT_LONG_RUNNING_CBOT",
         CoreDllSha256=sha(native.parent / "Mxm.Core.dll"), ReplayDllSha256=sha(native),
         OfficialOptimizationExecuted=False, FundedPortfolioEvaluated=False,

@@ -17,14 +17,16 @@ class SecureCliChecks(unittest.TestCase):
 
     def test_only_historical_commands_and_common_book_custom_fitness(self):
         commands = cli.plan_commands(self.plan)
-        self.assertEqual([x[0] for x in commands], ["backtest", "optimize", "optimize"])
+        self.assertEqual([x[0] for x in commands], ["backtest", "optimize", "optimize", "optimize", "backtest"])
         for row in commands:
             self.assertIn("--precise-conversion", row)
             self.assertIn("--commission-auto", row)
             self.assertNotIn("-q", row)
-        for row in commands[1:]:
+        for row in commands[1:3]:
             self.assertIn("--fitness", row)
             self.assertFalse(any(x.startswith("--criteria") for x in row))
+        self.assertIn("--criteria=NetProfit:max,MaxEquityDrawdownPercentages:min", commands[3])
+        self.assertIn("--mc-method=block", commands[4])
 
     def test_password_private_and_removed_after_failure(self):
         with tempfile.TemporaryDirectory() as work:
@@ -66,6 +68,7 @@ class SecureCliChecks(unittest.TestCase):
                 (source / name).write_text("dummy only")
             hashes = {p.name: cli.sha(p) for p in source.iterdir()}
             calls = []
+            cleanups = []
             def fake(command, **kw):
                 calls.append(command)
                 self.assertEqual(kw["stdout"], subprocess.DEVNULL)
@@ -76,10 +79,17 @@ class SecureCliChecks(unittest.TestCase):
                 if fail:
                     raise subprocess.TimeoutExpired("dummy", 1, output=self.credentials[cli.NAMES[1]])
                 return SimpleNamespace(returncode=0)
-            result = cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake)
+            def cleanup(command, **kw):
+                self.assertEqual(command[:3], ["docker", "rm", "--force"])
+                self.assertTrue(command[3].startswith("mxm-cli-"))
+                self.assertEqual(set(kw["env"]), {"PATH"})
+                cleanups.append(command[3])
+                return SimpleNamespace(returncode=0)
+            result = cli.execute(self.plan, source, hashes, self.credentials, work, runner=fake, cleaner=cleanup)
             self.assertEqual([p.name for p in Path(work).iterdir()], ["input"])
-            self.assertEqual(result["HistoricalCommandsCompleted"], 0 if fail else 3)
-            self.assertEqual(len(calls), 1 if fail else 3)
+            self.assertEqual(result["HistoricalCommandsCompleted"], 0 if fail else 5)
+            self.assertEqual(len(calls), 1 if fail else 5)
+            self.assertEqual(len(cleanups), len(calls))
             for secret in self.credentials.values():
                 self.assertNotIn(secret, json.dumps(result))
 

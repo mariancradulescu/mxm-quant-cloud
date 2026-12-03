@@ -14,6 +14,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import uuid
 
 IMAGE = "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad"
 ENVIRONMENT = "mxm-r3-ctrader-cli-v1"
@@ -50,13 +51,25 @@ def plan_commands(plan):
         "--data-mode=" + plan["DataMode"], "--commission-auto", "--precise-conversion"]
     if plan["DataMode"] == "tick-csv":
         common += ["--data-file=/input/authentic-ticks.csv"]
-    return [["backtest", "/input/Mxm.Cloud.algo", "/input/backtest.cbotset", *common, "--period=" + frames[0],
+    commands = [["backtest", "/input/Mxm.Cloud.algo", "/input/backtest.cbotset", *common, "--period=" + frames[0],
             "--report-json=/results/backtest.json"],
         *[["optimize", "/input/Mxm.Cloud.algo", *common,
             "--params=/input/optimization.json", "--timeframe=" + ",".join(frames),
             "--cores=" + str(plan["Cores"]), "--method=" + method, "--fitness",
             "--optres=/results/" + method + ".optres", "--passes-dir=/results/" + method]
             for method in ("grid", "genetic")]]
+    # Explicit native-statistics diagnostics. They NEVER substitute for the
+    # internal-book --fitness score. This cBot has no native order side effects;
+    # an empty native Monte Carlo population is not common-book robustness.
+    commands.append(["optimize", "/input/Mxm.Cloud.algo", *common,
+        "--params=/input/optimization.json", "--timeframe=" + frames[0], "--cores=" + str(plan["Cores"]),
+        "--method=grid", "--criteria=NetProfit:max,MaxEquityDrawdownPercentages:min",
+        "--optres=/results/native-statistics-only.optres", "--passes-dir=/results/native-statistics-only"])
+    commands.append(["backtest", "/input/Mxm.Cloud.algo", "/input/backtest.cbotset", *common,
+        "--period=" + frames[0], "--mc-method=block", "--mc-iterations=1000", "--mc-seed=1",
+        "--mc-starting-equity=300", "--mc-ruin-floor=210", "--mc-block-size=5",
+        "--mc-output=/results/native-statistics-only-monte-carlo.json"])
+    return commands
 
 
 @contextlib.contextmanager
@@ -73,10 +86,10 @@ def password_file(password, parent):
         shutil.rmtree(directory, ignore_errors=False)
 
 
-def docker_command(command, auth, inputs, outputs):
+def docker_command(command, auth, inputs, outputs, name="mxm-cli-dummy-inspection"):
     # Root is currently the official image default. Its authority is bounded by
     # the isolated runner/container, not claimed to be a read-only broker login.
-    return ["docker", "run", "--rm", "--read-only", "--cap-drop=ALL",
+    return ["docker", "run", "--rm", "--name", name, "--read-only", "--cap-drop=ALL",
         "--security-opt=no-new-privileges", "--pids-limit=512",
         "--tmpfs=/tmp:rw,noexec,nosuid,size=1g", "--tmpfs=/root:rw,nosuid,size=2g",
         "--mount", f"type=bind,src={auth},dst=/auth/ctid.pwd,readonly",
@@ -85,7 +98,7 @@ def docker_command(command, auth, inputs, outputs):
         "-e", "CTID", "-e", "PWD-FILE", "-e", "ACCOUNT", IMAGE, *command]
 
 
-def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subprocess.run, exporter=None):
+def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subprocess.run, exporter=None, cleaner=subprocess.run):
     """Only called from a future independently audited, immutable workflow.
 
     No exception, child output or raw result can be returned publicly. A future
@@ -119,10 +132,11 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
         output.mkdir(mode=0o700)
         with password_file(credentials[NAMES[1]], temporary) as pwd:
             for command in commands:
+                name = "mxm-cli-" + uuid.uuid4().hex
                 # Discard both streams: no unbounded buffering or accidental
                 # parser-error/log leakage. Raw files remain private+ephemeral.
                 try:
-                    result = runner(docker_command(command, pwd, inputs, output),
+                    result = runner(docker_command(command, pwd, inputs, output, name),
                         env=child_env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL, timeout=3600, check=False)
                     if result.returncode != 0:
@@ -130,6 +144,16 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
                     passed += 1
                 except (OSError, subprocess.SubprocessError):
                     break
+                finally:
+                    # Killing the Docker client on timeout does not guarantee
+                    # the container stopped. Explicitly remove this exact named
+                    # research container before unlinking its password mount.
+                    try:
+                        cleaner(["docker", "rm", "--force", name], env={"PATH": os.defpath},
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, timeout=30, check=False)
+                    except (OSError, subprocess.SubprocessError):
+                        raise ValueError("CLI_CONTAINER_CLEANUP_NOT_VERIFIED") from None
             if exporter is not None:
                 # Exporter receives private results only while the temporary
                 # area exists. No raw file can escape through the public result.
@@ -138,6 +162,7 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
     return {"Schema": "MXM_CLI_EXECUTION_STATUS_V1", "HistoricalCommandsCompleted": passed,
         "ExpectedCommands": len(commands), "RawOutputPublished": False,
         "EncryptedResultsExported": exported,
+        "NativeCriteriaAndMonteCarloRepresentInternalBook": False,
         "OrdersRequested": 0, "CloudActivated": False, "EconomicQualification": False}
 
 
@@ -186,6 +211,8 @@ def authenticated_main(inputs, binding, recipient, output, temporary):
             Path(output) / "cli-results.sealed"))
     credentials.clear()
     (Path(output) / "execution-status.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    if receipt["HistoricalCommandsCompleted"] != receipt["ExpectedCommands"]:
+        raise ValueError("CLI_HISTORICAL_CAPABILITIES_NOT_COMPLETED")
     return receipt
 
 
