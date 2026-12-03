@@ -36,6 +36,7 @@ NativeOriginalMemoryScaleChecks.Run(Check);
 NativeOriginalManagementLearningChecks.Run(Check);
 NativeOriginalArchiveWireChecks.Run(Check);
 NativeCompleteStateLossChecks.Run(Check);
+NativeRelationalForwardRewardChecks.Run(Check);
 NativeRegimeTransitionChecks.Run(Check);
 NativeSoftRegimeChecks.Run(Check);
 NativeReusableValuationChecks.Run(Check);
