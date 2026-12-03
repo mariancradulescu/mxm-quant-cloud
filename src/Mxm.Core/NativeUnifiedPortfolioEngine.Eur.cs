@@ -143,6 +143,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     NativeEurAdaptiveEstimator? adaptivePayoff;
     NativeMatchedOpportunityModel? matchedOpportunityModel;
     NativeHierarchicalOpportunityModel? hierarchicalOpportunityModel;
+    NativePrequentialOpportunitySources? prequentialOpportunitySources;
     internal object? HierarchicalOpportunityReceipt()=>hierarchicalOpportunityModel?.Receipt();
     sealed record EurRealizedForecastError(string Symbol,string Family,int Side,long AvailableAt,decimal GrossR,decimal NetR);
     readonly Dictionary<(string Symbol,string Family,int Side),List<EurRealizedForecastError>> eurRealizedErrors=new();
@@ -324,6 +325,19 @@ public sealed partial class NativeUnifiedPortfolioEngine
             ?NativeMatchedOpportunityModel.Fit(calibration,matched.MinimumEpisodes,matched.MinimumDays,matched.DayPenalty):null;
         hierarchicalOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER"} hierarchy
             ?NativeHierarchicalOpportunityModel.Fit(calibration,hierarchy.MinimumEpisodes,hierarchy.MinimumDays,hierarchy.DayPenalty,hierarchy.LifecycleEstimator=="HIERARCHICAL_COST_TRANSFER"):null;
+        prequentialOpportunitySources=null;
+        if(eurDevelopmentProfile is {LifecycleEstimator:"PREQUENTIAL_MONETARY" or "PREQUENTIAL_REGRET"} online)
+        {
+            string domain="CALIBRATION/"+calibration.LedgerEventChainSha256+"/"+calibration.FundingScenarioId;
+            var rows=calibration.Outcomes.Where(o=>o.DecisionAt is >0&&
+                    !string.IsNullOrWhiteSpace(o.Context?.Symbol??o.ArchiveSymbol))
+                .Select(o=>new NativeOpportunitySourceOutcome(domain,o.PositionId,o.Context?.Symbol??o.ArchiveSymbol!,
+                    o.Family,o.Side,o.DecisionAt!.Value,o.ClosedAt,o.AvailableAt,o.GrossEur,o.NetEur,o.RiskEur));
+            prequentialOpportunitySources=NativePrequentialOpportunitySources.Rebuild(domain,rows,
+                calibration.ObservationThrough,new(online.MinimumEpisodes,Math.Max(2,online.MinimumDays),
+                    SelectionPenalty:online.DayPenalty,PayoffPenalty:online.DayPenalty,
+                    Objective:online.LifecycleEstimator=="PREQUENTIAL_REGRET"?"ECONOMIC_REGRET":"MAGNITUDE_REGRET"));
+        }
         if(eurDevelopmentProfile is {UseAdaptivePayoff:true} adaptive)
         {
             adaptivePayoff=NativeEurAdaptiveEstimator.Fit(calibration,adaptive.UseExtendedLocalPayoff,adaptive.UsePredictiveCalibration,adaptive.UseEconomicEstimatorObjective,adaptive.UseSelectionAwarePredictiveGrid,adaptive.UseForecastBandCalibration,adaptive.CaptureClosedBarActivity);
@@ -530,6 +544,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(scored.LifecycleEstimator is { } estimator)
             {
                 if(candidateRiskEur<=0m||currentCostFloorEur<0m)return null;
+                if(estimator is "PREQUENTIAL_MONETARY" or "PREQUENTIAL_REGRET")
+                {
+                    var prediction=prequentialOpportunitySources?.Predict(new("CURRENT",target.Symbol,family,side,scoredAt));
+                    diagnostic?.Invoke(prediction is null?"PREQUENTIAL_MONETARY_NO_SUPPORT":
+                        "PREQUENTIAL_MONETARY/"+prediction.Adaptive.Source);
+                    return NativeCenteredLifecycle.Reprice(prediction?.Adaptive.Payoff,
+                        candidateRiskEur,currentCostFloorEur,diagnostic);
+                }
                 if(estimator is "HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER")
                 {
                     var hierarchyEstimate=hierarchicalOpportunityModel?.Estimate(family,side,target,scoredAt);

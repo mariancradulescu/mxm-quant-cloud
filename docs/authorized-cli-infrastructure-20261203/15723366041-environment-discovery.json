@@ -1,0 +1,60 @@
+{
+  "Schema": "MXM_AUTHORIZED_ENVIRONMENT_DISCOVERY_V1",
+  "ApiHttpStatus": 200,
+  "MetadataListingComplete": true,
+  "Environments": [
+    {
+      "Name": "mxm-r3-custody-v1",
+      "ProtectionRuleTypes": [
+        "branch_policy"
+      ],
+      "DeploymentBranchPolicy": {
+        "protected_branches": false,
+        "custom_branch_policies": true
+      }
+    },
+    {
+      "Name": "mxm-r3-pepperstone-v1",
+      "ProtectionRuleTypes": [
+        "branch_policy"
+      ],
+      "DeploymentBranchPolicy": {
+        "protected_branches": false,
+        "custom_branch_policies": true
+      }
+    }
+  ],
+  "SelectedEnvironments": [
+    "mxm-r3-custody-v1",
+    "mxm-r3-pepperstone-v1"
+  ],
+  "SecretMetadata": [
+    {
+      "Scope": "repository",
+      "ApiHttpStatus": 403,
+      "Complete": false,
+      "Names": [],
+      "ValuesReturnedByEndpoint": false
+    },
+    {
+      "Scope": "mxm-r3-custody-v1",
+      "ApiHttpStatus": 403,
+      "Complete": false,
+      "Names": [],
+      "ValuesReturnedByEndpoint": false
+    },
+    {
+      "Scope": "mxm-r3-pepperstone-v1",
+      "ApiHttpStatus": 403,
+      "Complete": false,
+      "Names": [],
+      "ValuesReturnedByEndpoint": false
+    }
+  ],
+  "FallbackIsExistingWorkflowReferences": false,
+  "CredentialValuesRead": false,
+  "PermissionExpansion": false,
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false
+}

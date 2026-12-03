@@ -465,7 +465,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             Pav1CompetitiveForecast is not ("DIRECT" or "CORROBORATED" or "NORMALIZED_DIRECT" or "NORMALIZED_PERSISTENCE")))
             throw new ArgumentException("EUR_PAV1_COMPETITIVE_FORECAST_PROFILE");
         if(LifecycleEstimator is not null&&(!CompeteEconomicFamilies||
-            SelectEconomicManagementCausally||LifecycleEstimator is not ("CENTERED_LOCAL" or "CENTERED_TRANSFER" or "CENTERED_COST_CONTEXT" or "DISTRIBUTION_LOCAL" or "DISTRIBUTION_POOLED" or "DISTRIBUTION_CONTEXT" or "MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER" or "HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER")))
+            SelectEconomicManagementCausally||LifecycleEstimator is not ("CENTERED_LOCAL" or "CENTERED_TRANSFER" or "CENTERED_COST_CONTEXT" or "DISTRIBUTION_LOCAL" or "DISTRIBUTION_POOLED" or "DISTRIBUTION_CONTEXT" or "MATCHED_CONTEXT" or "MATCHED_CONTEXT_PEER" or "HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER" or "PREQUENTIAL_MONETARY" or "PREQUENTIAL_REGRET")))
             throw new ArgumentException("EUR_LIFECYCLE_ESTIMATOR_PROFILE");
         if(SelectEconomicManagementCausally&&(!CompeteEconomicFamilies||!LearnFromOpportunityEpisodes||
             EconomicManagement!="TRANSITION_VALUE"))

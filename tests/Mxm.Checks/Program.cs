@@ -35,6 +35,7 @@ if (args is ["--resource-frontier-benchmark"])
     return;
 }
 var passed = 0;
+NativePrequentialOpportunityChecks.Run(Check);
 NativeOriginalDecisionMemoryChecks.Run(Check);
 NativeOriginalFeedbackStabilityChecks.Run(Check);
 NativeOriginalMemoryScaleChecks.Run(Check);

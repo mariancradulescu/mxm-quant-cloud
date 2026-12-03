@@ -35,7 +35,7 @@ def presence(secret_context, variable_context, scope):
     return dict(Schema="MXM_AUTHORIZED_CREDENTIAL_AVAILABILITY_V1", Scope=scope,
         SecretNamesAndAvailability=secrets, VariableNamesAndAvailability=variables,
         OAuthAvailability={k: secrets.get(k, False) for k in OAUTH},
-        PasswordNamedCandidates=[k for k in secrets if
+        PasswordNamedCandidates=[k for k in secrets if secrets[k] and
             re.search(r"(?:PASSWORD|PASSWD|PWD)(?:_|$)", k, re.I)],
         AuthenticationTested=False, CredentialValidityTested=False,
         OnlyExplicitCredentialReferencesTested=True,
