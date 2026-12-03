@@ -1,0 +1,180 @@
+{
+  "Assemblies": [
+    {
+      "File": "MxmNet10Minimal.dll",
+      "Sha256": "a4760191d440f7a68e1184d99543c0a4e29efa777277fc304cebc4b3aadfa758",
+      "Name": "MxmNet10Minimal",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "MxmNet10Library.dll",
+      "Sha256": "3ad78751a7682919b5a1aa8cbe29d8b8b1df2f9cbb3ea15d06fff7611d0f1423",
+      "Name": "MxmNet10Library",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "Library",
+          "Version": "1.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Library.dll",
+      "Sha256": "9984c3e7f6d4533dd1d35d54d6658c1e26cc392b38186ecb2680c2aa5c948a92",
+      "Name": "Library",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Cloud.dll",
+      "Sha256": "d7da5adc0bd66109c39502682de4a08bbd45092e286683e805c0c15960df1240",
+      "Name": "Mxm.Cloud",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Core.dll",
+      "Sha256": "258dc6dbc75329da246090a9689497a213e3eafb7a734526504ccf632cae0507",
+      "Name": "Mxm.Core",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections.Concurrent",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Threading",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    }
+  ],
+  "OfficialPackageFrameworkRecognition": [
+    {
+      "Moniker": "net6.0",
+      "RecognizedByThisOfficialPackage": true,
+      "ResolvedMoniker": "net6.0"
+    },
+    {
+      "Moniker": "net8.0",
+      "RecognizedByThisOfficialPackage": true,
+      "ResolvedMoniker": "net8.0"
+    },
+    {
+      "Moniker": "net10.0",
+      "RecognizedByThisOfficialPackage": true,
+      "ResolvedMoniker": "net10.0"
+    },
+    {
+      "Moniker": "net11.0",
+      "RecognizedByThisOfficialPackage": false,
+      "ResolvedMoniker": null
+    }
+  ],
+  "ProviderAssemblySha256": "3b66e415c6001fdc13262694c9266486fb291c2d6be4223193aa921c5165f926",
+  "ProductCodeExecuted": false,
+  "FrameworkRecognitionIsNotCloudCertification": true,
+  "Orders": 0,
+  "CloudActivated": false
+}

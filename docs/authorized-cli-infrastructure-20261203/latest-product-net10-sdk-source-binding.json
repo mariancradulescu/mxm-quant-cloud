@@ -1,0 +1,14 @@
+{
+  "LocalMachineSideBuild": true,
+  "GitHubSourceRevision": "a86a82c25fbf25d71a61cbddd4d71820b4a26fe8",
+  "ComparedGitNativeSourceFiles": 272,
+  "NativeSourceDifferences": [],
+  "OriginalProofZipSha256": "bb0e58ee34d759d15080bbf2d73ec8d96117d29d1ffc156955a29860fc2321a7",
+  "OriginalProofZipBytes": 2768548,
+  "ActualCiRun": false,
+  "SourceManifestSha256": "5881612a782bd963c6b36179a971f2b686553b0993d31a4a38081687ef2d3c35",
+  "FinalProductQualified": false,
+  "CloudCertified": false,
+  "BacktestExecuted": false,
+  "OptimizationExecuted": false
+}

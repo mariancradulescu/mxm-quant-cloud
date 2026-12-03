@@ -109,3 +109,28 @@ The new native Core/Replay/check assemblies were separately inspected as actual
 .NETCoreApp,Version=v10.0 PE metadata; compiler installation is not substituted
 for artifact-framework evidence. The assembly hashes describe that new local
 build and do not rewrite the identities of prior original executions.
+
+## Completed conservation and current-product SDK build
+
+[Custody run47118103130](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47118103130)
+completed. Asset827366108 (`auth-47116359441-encrypted-original.zip`) in existing
+release467685775 is exactly the original1,494-byte encrypted ZIP, SHA-256
+`dd02d341956c317948e3858a24064b6b233435fcbbbccfadf506c029835bafc1`.
+The entire uploaded ZIP was downloaded again and verified; the draft stayed
+unpublished and the nine original terminal fragments were untouched. Neither
+private-key access nor decryption/semantic restoration was performed by custody.
+[Original readback receipt](authorized-cli-infrastructure-20261203/auth-ciphertext-durable-readback.json).
+
+The updated current source was also rebuilt machine-side using the already
+functioning official cTrader.Automate1.0.21 package (exact prior pinned package
+SHA-256) with SDK10.0.404. Minimal, library and current-product builds, actual
+.algo generation, Replay and PE-framework inspection all succeeded. The current
+product technical .algo is1,375,354 bytes, SHA-256
+`21dba464334ac303ccb00976eb3b6585448f565c360eb0172da40fad36a4abbc`.
+Its260 native source files were identical to the GitHub source before this
+conservation commit. This is a local machine-side build, not an invented Actions
+run: the original receipt's ActualRun/ActualRevision remain null, with source
+binding recorded separately. The complete original proof ZIP conserves all build
+outputs, technical controls, metadata, source manifest and raw logs. The artifact
+remains technically unqualified; it is not the final product delivery, actual
+CLI authentication, optimizer invocation, funded economic result or Cloud test.
