@@ -496,6 +496,15 @@ internal static partial class IntegratedEconomicReplay
                 File.Move(temporary,Path.Combine(root,"resume.json"),true);
             }
             Console.WriteLine($"COMPETITIVE_FAMILIES_CHECKPOINT {stress} {phase}");
+            if(originalFeedbackStudy&&Environment.GetEnvironmentVariable("MXM_ORIGINAL_DURABLE_FRONTIERS")=="1")
+            {
+                var hook=new System.Diagnostics.ProcessStartInfo("python"){UseShellExecute=false};
+                foreach(string argument in new[]{"-m","research.owner_streaming_frontier_recovery","publish","--checkpoint",root})
+                    hook.ArgumentList.Add(argument);
+                using var process=System.Diagnostics.Process.Start(hook)??throw new IOException("ORIGINAL_FRONTIER_PUBLICATION_START");
+                process.WaitForExit();
+                if(process.ExitCode!=0)throw new IOException("ORIGINAL_FRONTIER_PUBLICATION_FAILED");
+            }
             Progress("CHECKPOINT_WRITTEN",totalBooks:books.Length,force:true);
         }
         long current=p.SelectionFrom;int completedPhase=0;
@@ -511,7 +520,7 @@ internal static partial class IntegratedEconomicReplay
                 .Order(StringComparer.Ordinal).ToArray();
             if(recovery.Version!="ORIGINAL_LEGACY_BOUNDARY_RECOVERY_1"||recovery.Study!=p.Study||
                 recovery.OriginalRunId!="47039569231"||recovery.Stress!=stress||recovery.SourceSha256!=sourceHash||
-                recovery.ProtocolSha256!=planHash||phase<1||recovery.Through>p.EvaluationFrom||
+                recovery.ProtocolSha256!=planHash||phase<1||recovery.Through>p.End||
                 !expected.SequenceEqual(recovery.Files.Keys.Order(StringComparer.Ordinal)))
                 throw new InvalidDataException("ORIGINAL_BOUNDARY_RECOVERY_BINDING");
             string CheckedOriginalPath(string name)
@@ -529,13 +538,34 @@ internal static partial class IntegratedEconomicReplay
             }
             long from=phaseBoundaries[phase-1];
             long clock=from+EurOffset+(recovery.Through-from-EurOffset-1)/EurStep*EurStep;
+            if(recovery.Through>p.EvaluationFrom)
+            {
+                if(recovery.SelectionFiles is null||!books.Select(x=>x.Id+".json").Order(StringComparer.Ordinal)
+                    .SequenceEqual(recovery.SelectionFiles.Keys.Order(StringComparer.Ordinal)))
+                    throw new InvalidDataException("ORIGINAL_SELECTION_BOUNDARY_REQUIRED");
+                long selectionClock=p.EvaluationFrom-EurStep+EurOffset;
+                var recoveredSelection=new List<object>();
+                foreach(var (id,book) in books)
+                {
+                    string path=Path.Combine(originalLegacyRecovery,"selection",id+".json");
+                    if(FactorialFileSha(path)!=recovery.SelectionFiles[id+".json"])
+                        throw new InvalidDataException("ORIGINAL_SELECTION_CHECKPOINT_HASH");
+                    var selected=RestoreHistoricalBookFile(path,book.PolicyName,scenario,selectionClock);
+                    VerifyOriginalCorePrefix(path,selected);
+                    recoveredSelection.Add(new{Id=id,Result=HistoricalBook(selected,new[]{p.SelectionFrom,p.EvaluationFrom}),
+                        Monetary=PavCashScore(selected,p.SelectionFrom,p.EvaluationFrom)});
+                }
+                selection=recoveredSelection.ToArray();
+                File.WriteAllBytes(Path.Combine(directory,"selection.json"),JsonSerializer.SerializeToUtf8Bytes(selection,Json));
+            }
+            else if(recovery.SelectionFiles is not null)throw new InvalidDataException("ORIGINAL_UNEXPECTED_SELECTION_BOUNDARY");
             var preserved=new List<object>();
             for(int i=0;i<books.Length;i++)
             {
                 var (id,old)=books[i];
-                string payload=File.ReadAllText(CheckedOriginalPath(id+".json"));
-                var restored=RestoreHistoricalBook(payload,old.PolicyName,scenario,clock);
-                string prefix=VerifyOriginalCorePrefix(payload,restored);
+                string path=CheckedOriginalPath(id+".json");
+                var restored=RestoreHistoricalBookFile(path,old.PolicyName,scenario,clock);
+                string prefix=VerifyOriginalCorePrefix(path,restored);
                 var profile=i<cases.Length?cases[i].Profile:p.Variants[0].Profile;
                 if(JsonSerializer.Serialize(restored.OriginalResearchProfile,Json)!=JsonSerializer.Serialize(profile,Json))
                     throw new InvalidDataException("ORIGINAL_BOUNDARY_PROFILE_IDENTITY");
@@ -554,7 +584,7 @@ internal static partial class IntegratedEconomicReplay
                 FinancialAndOriginalReceiptPrefixPreserved=true,PoliciesAdvancedBeforeBoundary=0,
                 SourceFramesPrimedWithoutPolicies=true,EarlierFitDetailsRemainInParentCheckpoints=true,
                 SourceHeldGapDiagnosticCountersIncludeContinuationOnly=true,Orders=0,CloudActivated=false},Json));
-            Fit(current,false);
+            if(current<p.End)Fit(current,false);
             Progress("ORIGINAL_BOUNDARY_RESTORED_NO_POLICY_PREFIX_REPLAY",current,totalBooks:books.Length,force:true);
         }
         else if(resumeFrom is not null)
@@ -596,7 +626,7 @@ internal static partial class IntegratedEconomicReplay
             for(int i=0;i<books.Length;i++)
             {
                 var (id,book)=books[i];
-                var restored=RestoreHistoricalBook(File.ReadAllText(CheckedPath(id+".json")),book.PolicyName,scenario,bookClock,phase==0?saved.Through:null);
+                var restored=RestoreHistoricalBookFile(CheckedPath(id+".json"),book.PolicyName,scenario,bookClock,phase==0?saved.Through:null);
                 if(compactCommonBooks)restored.EnableCompactCommonBookTrace();
                 books[i]=(id,restored);
                 if(i<cases.Length)

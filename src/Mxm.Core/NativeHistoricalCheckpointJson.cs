@@ -11,6 +11,46 @@ internal static class NativeHistoricalCheckpointJson
     internal const int ChunkCharacters = 8 * 1024 * 1024;
     internal static readonly JsonSerializerOptions Options = new() { Converters = { new CheckpointStringConverter() } };
 
+    // Research V2 stores Core and compressed traces as objects, rather than
+    // successively escaped JSON strings. Flush each property/array element so
+    // the writer buffer follows the largest element, not the complete archive.
+    internal static void WriteProperties(Utf8JsonWriter writer,object value)
+    {
+        writer.WriteStartObject();
+        foreach(var property in value.GetType().GetProperties(System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.Public))
+        {
+            var ignore=System.Reflection.CustomAttributeExtensions.GetCustomAttribute<JsonIgnoreAttribute>(property);
+            object? item=property.GetValue(value);
+            if(ignore?.Condition==JsonIgnoreCondition.Always||
+               ignore?.Condition==JsonIgnoreCondition.WhenWritingNull&&item is null||
+               ignore?.Condition==JsonIgnoreCondition.WhenWritingDefault&&
+                   (item is null||property.PropertyType.IsValueType&&Equals(item,Activator.CreateInstance(property.PropertyType))))continue;
+            string name=System.Reflection.CustomAttributeExtensions.GetCustomAttribute<JsonPropertyNameAttribute>(property)?.Name??property.Name;
+            writer.WritePropertyName(name);
+            WriteBoundedValue(writer,item,property.PropertyType);
+            writer.Flush();
+        }
+        writer.WriteEndObject();writer.Flush();
+    }
+    static void WriteBoundedValue(Utf8JsonWriter writer,object? value,Type type)
+    {
+        if(value is Ucp1Checkpoint or NativeOriginalDecisionMemory.Archive or
+            NativeLosslessResearchTrace<LedgerEvent>.Snapshot or
+            NativeLosslessResearchTrace<Ucp1CurvePoint>.Snapshot or
+            NativeLosslessResearchTrace<NativeOriginalDecisionReceipt>.Snapshot)
+            WriteProperties(writer,value);
+        else if(value is Array array&&value is not byte[])
+        {
+            writer.WriteStartArray();
+            foreach(var item in array)
+            {
+                WriteBoundedValue(writer,item,type.GetElementType()!);writer.Flush();
+            }
+            writer.WriteEndArray();
+        }
+        else JsonSerializer.Serialize(writer,value,type,Options);
+    }
+
     // Serialize each compressed JSONL record straight into the destination.
     // Avoid the additional full UTF-16 JSON string produced by Serialize(value).
     internal static void WriteJsonLine<T>(System.IO.Stream stream,T value)
@@ -70,6 +110,7 @@ internal static class NativeHistoricalCheckpointJson
                 int length=Math.Min(ChunkCharacters,value.Length-start);
                 if(start+length<value.Length&&char.IsHighSurrogate(value[start+length-1]))length--;
                 writer.WriteStringValue(value.AsSpan(start,length));
+                writer.Flush();
                 start+=length;
             }
             writer.WriteEndArray();

@@ -50,7 +50,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         public ResearchPlanSlots Checkpoint()=>new(keys.ToArray(),free.ToArray());
     }
 
-    sealed record EurResearchState(string Version,string CoreCheckpoint,string Policy,string? FundingScenarioId,
+    sealed record EurResearchState(string Version,string? CoreCheckpoint,string Policy,string? FundingScenarioId,
         long LastAt,NativeEurCalibrationOutcome[] History,NativeEurOpportunity[] Opportunities,
         Ucp1EurDecisionActivity[] DecisionActivity,Ucp1MarginObservation[] MarginMaxima,
         Ucp1MarginObservation[] MarginExceedances,Cpe1FamilyResearchState[] Cpe1Families,
@@ -63,30 +63,39 @@ public sealed partial class NativeUnifiedPortfolioEngine
         [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         NativeEurCalibrationOutcome[]? ArchivedTransitionOutcomes=null,
         [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-        NativeFundedAdmissionCalibration.Error[]? FundedAdmissionErrors=null);
+        NativeFundedAdmissionCalibration.Error[]? FundedAdmissionErrors=null,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        Ucp1Checkpoint? CoreState=null,
+        [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        NativeOriginalDecisionMemory.Archive? OriginalMemory=null);
 
     internal string HistoricalEurCheckpoint()=>JsonSerializer.Serialize(CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
 
-    // The on-disk schema is unchanged. Avoid materializing the entire outer JSON string.
+    // V1 remains readable. V2 removes the archive -> Core -> wrapper text copies.
     internal void WriteHistoricalEurCheckpoint(System.IO.Stream destination)
-        =>JsonSerializer.Serialize(destination,CaptureHistoricalEurState(),NativeHistoricalCheckpointJson.Options);
+    {
+        using var writer=new Utf8JsonWriter(destination);
+        NativeHistoricalCheckpointJson.WriteProperties(writer,CaptureHistoricalEurState(structured:true));
+    }
 
     internal void WriteHistoricalEurCheckpoint(string path)
     {
         string temporary=path+".tmp";
         using(var stream=new System.IO.FileStream(temporary,System.IO.FileMode.Create,System.IO.FileAccess.Write,System.IO.FileShare.None))
-            WriteHistoricalEurCheckpoint(stream);
+        {
+            WriteHistoricalEurCheckpoint(stream);stream.Flush(true);
+        }
         System.IO.File.Move(temporary,path,true);
     }
 
-    EurResearchState CaptureHistoricalEurState()
+    EurResearchState CaptureHistoricalEurState(bool structured=false)
     {
         if(!OwnerEur||FundingScenarioId is null||researchFork)
             throw new InvalidOperationException("EUR_HISTORICAL_CHECKPOINT_REPLAY_ONLY");
         var compactFacts=facts.SaveCompressed();var compactCurve=curve.SaveCompressed();
         if((compactFacts is null)!=(compactCurve is null))throw new InvalidOperationException("EUR_COMPACT_TRACE_PAIR");
-        return new EurResearchState(EurResearchCheckpointVersion,
-            compactFacts is null?Checkpoint():Checkpoint(includeTrace:false),
+        return new EurResearchState(structured?"EUR_RESEARCH_STATE_V2":EurResearchCheckpointVersion,
+            structured?null:compactFacts is null?Checkpoint():Checkpoint(includeTrace:false),
             PolicyName,FundingScenarioId,LastObservationAt,eurHistory.Values.SelectMany(x=>x).ToArray(),
             eurOpportunities.ToArray(),eurDecisionActivity.ToArray(),eurMarginMaxima.Values.ToArray(),
             eurMarginExceedances.ToArray(),cpe1History.Select(x=>x.Value.ResearchState(x.Key)).ToArray(),
@@ -94,18 +103,33 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 new EurPairedCalibrationState(x.Key.Family,x.Key.Side,x.Value.Residuals)).ToArray():null,
             researchPlanOrder?.Checkpoint(),eurRealizedErrors.Count==0?null:eurRealizedErrors.Values.SelectMany(x=>x).ToArray(),
             compactFacts,compactCurve,archivedTransitionOutcomes,
-            fundedAdmissionErrors.Count==0?null:fundedAdmissionErrors.ToArray());
+            fundedAdmissionErrors.Count==0?null:fundedAdmissionErrors.ToArray(),
+            structured?CaptureCoreState(compactFacts is null,includeOriginalArchive:false):null,
+            structured?originalDecisionMemory.CaptureArchive():null);
     }
 
     internal static NativeUnifiedPortfolioEngine RestoreHistoricalEurCheckpoint(string checkpoint,long? initialCalibrationBefore=null)
     {
         var s=JsonSerializer.Deserialize<EurResearchState>(checkpoint,NativeHistoricalCheckpointJson.Options)
             ??throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_REQUIRED");
-        if(s.Version!=EurResearchCheckpointVersion)
+        return RestoreHistoricalEurState(s,initialCalibrationBefore);
+    }
+    internal static NativeUnifiedPortfolioEngine RestoreHistoricalEurCheckpoint(System.IO.Stream checkpoint,long? initialCalibrationBefore=null)
+    {
+        var s=JsonSerializer.Deserialize<EurResearchState>(checkpoint,NativeHistoricalCheckpointJson.Options)
+            ??throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_REQUIRED");
+        return RestoreHistoricalEurState(s,initialCalibrationBefore);
+    }
+    static NativeUnifiedPortfolioEngine RestoreHistoricalEurState(EurResearchState s,long? initialCalibrationBefore)
+    {
+        bool structured=s.Version=="EUR_RESEARCH_STATE_V2";
+        if(!structured&&s.Version!=EurResearchCheckpointVersion||
+            structured&&(s.CoreCheckpoint is not null||s.CoreState is null)||
+            !structured&&(s.CoreCheckpoint is null||s.CoreState is not null||s.OriginalMemory is not null))
             throw new ArgumentException("EUR_HISTORICAL_CHECKPOINT_VERSION");
-        var core=JsonSerializer.Deserialize<Ucp1Checkpoint>(s.CoreCheckpoint)
+        var core=structured?s.CoreState!:JsonSerializer.Deserialize<Ucp1Checkpoint>(s.CoreCheckpoint!)
             ??throw new ArgumentException("UCP1_MISSING_CHECKPOINT");
-        var book=new NativeUnifiedPortfolioEngine(core,s.PairedCalibration,s.PlanSlots,s.CompactFacts,s.CompactCurve);
+        var book=new NativeUnifiedPortfolioEngine(core,s.PairedCalibration,s.PlanSlots,s.CompactFacts,s.CompactCurve,s.OriginalMemory);
         // Phase zero has a calibrated but unadvanced comparison book.
         // Only an authenticated replay boundary may establish its calibration horizon.
         long historyThrough=s.LastAt;
