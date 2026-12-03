@@ -1,0 +1,97 @@
+{
+  "Source": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/releases/467685775",
+  "Id": 467685775,
+  "Tag": "research-custody-original-terminal-frontiers-20261203",
+  "Name": "Encrypted research custody — original terminal frontiers; no product release",
+  "Draft": true,
+  "Prerelease": true,
+  "PublishedAt": null,
+  "TargetCommitish": "79130d64d879f6df755478485527067a24c707b2",
+  "HtmlUrl": "https://github.com/mariancradulescu/mxm-quant-cloud/releases/tag/untagged-b822b741f16c89baa18d",
+  "Assets": [
+    {
+      "Id": 827018113,
+      "Name": "S0-original-terminal.zip.part000",
+      "Bytes": 1900000000,
+      "Sha256": "9b22e8da661071ffe1616a2ffbbd8515547764628d954ef6db9861cbd71f2253",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827021959,
+      "Name": "S0-original-terminal.zip.part001",
+      "Bytes": 1900000000,
+      "Sha256": "39f5d3f129757cf537fe47dcaac0dcce8c5aba554072a49f51b36e207f098129",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827025225,
+      "Name": "S0-original-terminal.zip.part002",
+      "Bytes": 341971740,
+      "Sha256": "47b33a2e173ae715ddef48d39ed4cec99fd2e3d00691db611dc141ca3d7a2a30",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827085814,
+      "Name": "S0-terminal-custody.json",
+      "Bytes": 1478,
+      "Sha256": "d28ec87dd554f3de19fd9c4623c7996a0e17bf69813a58d74bbbb32af10be1d4",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827035729,
+      "Name": "S1-original-terminal.zip.part000",
+      "Bytes": 1900000000,
+      "Sha256": "5b998481a4b160a755731d230e31f99736eb781f1a448b4b20e00de180f01bb6",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827039463,
+      "Name": "S1-original-terminal.zip.part001",
+      "Bytes": 1900000000,
+      "Sha256": "a53aef1c50307f2f148dfab56e85c5f7ca42252614a7392bbecb381e6ed9d37e",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827042320,
+      "Name": "S1-original-terminal.zip.part002",
+      "Bytes": 224631542,
+      "Sha256": "cae9eea150501d9748cc9aba6e73121fa36470dd6894c709fe0deda5f700c92a",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827082570,
+      "Name": "S1-terminal-custody.json",
+      "Bytes": 1478,
+      "Sha256": "09230a46b42f42fee912ef99bf4c1786f9cc71bc298fbc301ed7d268e271e1f7",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827041733,
+      "Name": "S2-original-terminal.zip.part000",
+      "Bytes": 1900000000,
+      "Sha256": "02cd79a4042118b8815b4a48911e75c6f8f05bbc068129eaf88c492672a47e00",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827045943,
+      "Name": "S2-original-terminal.zip.part001",
+      "Bytes": 1900000000,
+      "Sha256": "70bafd807b19812a5abedc9cfacab07f598008a4a7084dfd0fe5d6e70137e15f",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827055433,
+      "Name": "S2-original-terminal.zip.part002",
+      "Bytes": 210650902,
+      "Sha256": "e61adfd9c091f1a69634b0010ad6bbb2724f7cd9d008000563044189408af3b3",
+      "State": "uploaded"
+    },
+    {
+      "Id": 827080908,
+      "Name": "S2-terminal-custody.json",
+      "Bytes": 1478,
+      "Sha256": "ffb6aa5ad574faaa30d33c2bafe3685d244a44eb5c631029cfe9e5ca64790f72",
+      "State": "uploaded"
+    }
+  ]
+}

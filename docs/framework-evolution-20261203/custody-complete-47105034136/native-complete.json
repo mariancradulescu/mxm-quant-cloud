@@ -1,0 +1,34 @@
+{
+  "ActualRevision": "da906570fbf8d03e367b5d3c597477d43d40a701",
+  "ActualRun": "47105034136",
+  "CloudActivated": false,
+  "Draft": true,
+  "Manifests": [
+    {
+      "File": "S0-terminal-custody.json",
+      "Sha256": "d28ec87dd554f3de19fd9c4623c7996a0e17bf69813a58d74bbbb32af10be1d4"
+    },
+    {
+      "File": "S1-terminal-custody.json",
+      "Sha256": "09230a46b42f42fee912ef99bf4c1786f9cc71bc298fbc301ed7d268e271e1f7"
+    },
+    {
+      "File": "S2-terminal-custody.json",
+      "Sha256": "ffb6aa5ad574faaa30d33c2bafe3685d244a44eb5c631029cfe9e5ca64790f72"
+    }
+  ],
+  "NoActionsRetentionDependencyForTheseCiphertextCopies": true,
+  "Orders": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalZipBytes": 12177254184,
+  "PartAssets": 9,
+  "ProductPromoted": false,
+  "ProductionDependencyIntroduced": false,
+  "Published": false,
+  "ReleaseId": 467685775,
+  "ScenarioCount": 3,
+  "SemanticRecoveryPerformed": false,
+  "Study": "MXM_CIPHERTEXT_CUSTODY_ONLY_1",
+  "Tag": "research-custody-original-terminal-frontiers-20261203",
+  "WholeArchiveRemoteReadbacksExact": true
+}

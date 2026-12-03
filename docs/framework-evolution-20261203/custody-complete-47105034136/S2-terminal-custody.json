@@ -1,0 +1,45 @@
+{
+  "CloudActivated": false,
+  "CompleteRemoteReadbackVerified": true,
+  "Cost": 2,
+  "CustodyTag": "research-custody-original-terminal-frontiers-20261203",
+  "Draft": true,
+  "OrderedRemoteConcatenationSha256": "54bc143dcaff30c3f2d01bc67a1c20a3e3021aa240eec3f687b0751d8e11541d",
+  "Orders": 0,
+  "OriginalArchiveBytes": 4010650902,
+  "OriginalArchiveSha256": "54bc143dcaff30c3f2d01bc67a1c20a3e3021aa240eec3f687b0751d8e11541d",
+  "OriginalArtifact": 15697959455,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalRun": 47061131614,
+  "Parts": [
+    {
+      "AssetId": 827041733,
+      "Bytes": 1900000000,
+      "Name": "S2-original-terminal.zip.part000",
+      "Part": 0,
+      "Sha256": "02cd79a4042118b8815b4a48911e75c6f8f05bbc068129eaf88c492672a47e00"
+    },
+    {
+      "AssetId": 827045943,
+      "Bytes": 1900000000,
+      "Name": "S2-original-terminal.zip.part001",
+      "Part": 1,
+      "Sha256": "70bafd807b19812a5abedc9cfacab07f598008a4a7084dfd0fe5d6e70137e15f"
+    },
+    {
+      "AssetId": 827055433,
+      "Bytes": 210650902,
+      "Name": "S2-original-terminal.zip.part002",
+      "Part": 2,
+      "Sha256": "e61adfd9c091f1a69634b0010ad6bbb2724f7cd9d008000563044189408af3b3"
+    }
+  ],
+  "ProductPromoted": false,
+  "ProductionDependencyIntroduced": false,
+  "Published": false,
+  "ReleaseId": 467685775,
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "SemanticRecoveryPerformed": false,
+  "SourceDecrypted": false,
+  "Study": "MXM_CIPHERTEXT_CUSTODY_ONLY_1"
+}

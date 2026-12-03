@@ -1,0 +1,20 @@
+{
+  "ActualRun": 47105034136,
+  "ActualRevision": "da906570fbf8d03e367b5d3c597477d43d40a701",
+  "ReleaseId": 467685775,
+  "OfficialReleaseMetadataReconciled": true,
+  "WholeOriginalArtifactZipsDownloadedAndRehashed": 5,
+  "ScenarioManifestsReconciled": 3,
+  "RemotePartFilesReadCompletely": 9,
+  "OriginalZipBytes": 12177254184,
+  "AllOriginalWholeZipSha256Exact": true,
+  "SourceArchivesRedownloadedByContinuation": false,
+  "PartsReuploadedByContinuation": false,
+  "DraftUnpublished": true,
+  "SemanticRecoveryRepeated": false,
+  "IndependentAuditorCertification": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ProductPromoted": false,
+  "ProductionDependencyIntroduced": false
+}
