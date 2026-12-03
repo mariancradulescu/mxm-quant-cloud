@@ -1,4 +1,9 @@
 using Mxm.Core;
+if(args is ["--original-large-archive-wire",var largePath])
+{
+    System.IO.File.WriteAllText(largePath,System.Text.Json.JsonSerializer.Serialize(NativeOriginalArchiveWireChecks.LargeRegression()));
+    return;
+}
 if(args is ["--original-memory-benchmark",var memoryPath])
 {
     System.IO.File.WriteAllText(memoryPath,System.Text.Json.JsonSerializer.Serialize(NativeOriginalMemoryScaleChecks.Benchmark()));
@@ -24,6 +29,7 @@ NativeOriginalDecisionMemoryChecks.Run(Check);
 NativeOriginalFeedbackStabilityChecks.Run(Check);
 NativeOriginalMemoryScaleChecks.Run(Check);
 NativeOriginalManagementLearningChecks.Run(Check);
+NativeOriginalArchiveWireChecks.Run(Check);
 NativeRegimeTransitionChecks.Run(Check);
 NativeSoftRegimeChecks.Run(Check);
 NativeReusableValuationChecks.Run(Check);

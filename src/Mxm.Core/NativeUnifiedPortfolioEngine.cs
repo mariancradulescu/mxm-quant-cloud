@@ -125,6 +125,7 @@ public sealed record Ucp1Checkpoint(string Version,string Policy,string Session,
     public NativeEurDevelopmentProfile? EurDevelopmentProfile { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalDecisionReceipt[]? OriginalDecisions { get; init; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(NativeHistoricalCheckpointJson.CheckpointStringConverter))]
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? OriginalDecisionArchive { get; init; }
 }

@@ -48,7 +48,10 @@ jobs:
           retention-days: 90
   evaluate:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    # This registration already launched at this exact revision. Its explicit
+    # recovery workflow continues interrupted books; future driver maintenance
+    # must not silently launch another identical original experiment.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && github.sha == '792e74eeb043dccb2f5f33bf7ebb224fac86a7ac'
     strategy:
       fail-fast: false
       matrix:

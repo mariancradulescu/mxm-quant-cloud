@@ -13,6 +13,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     public NativeOriginalDecisionReceipt[] OriginalDecisions=>originalDecisionMemory.Snapshot();
     public IEnumerable<NativeOriginalDecisionReceipt> ReadOriginalDecisions()=>originalDecisionMemory.ReadAll();
     public object OriginalMemoryFootprint()=>originalDecisionMemory.Footprint();
+    internal NativeEurDevelopmentProfile? OriginalResearchProfile=>eurDevelopmentProfile;
     void RestoreOriginalDecisions(NativeOriginalDecisionReceipt[]? rows,string? archive,long through)
     {
         if(archive is not null)

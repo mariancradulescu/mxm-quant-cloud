@@ -6,6 +6,26 @@ internal static partial class IntegratedEconomicReplay
 {
     static readonly string[] OriginalStageIds={"CONTROL","MEMORY","ADMISSION_GN","FILL_GN","BOTH_GN",
         "GROSS_ONLY","NET_ONLY","BOTH_GNP","CONTEXT_GN","TEMPORAL_GN"};
+    sealed record OriginalLegacyBoundary(string Version,string Study,string OriginalRunId,decimal Stress,
+        string SourceSha256,string ProtocolSha256,long Through,Dictionary<string,string> Files);
+    sealed record OriginalCoreEnvelope(string CoreCheckpoint);
+    static string OriginalCoreStateHash(Ucp1Checkpoint state)
+    {
+        using var hash=System.Security.Cryptography.SHA256.Create();
+        using(var sink=new System.Security.Cryptography.CryptoStream(Stream.Null,hash,
+            System.Security.Cryptography.CryptoStreamMode.Write,true))
+            JsonSerializer.Serialize(sink,state,NativeHistoricalCheckpointJson.Options);
+        return Convert.ToHexString(hash.Hash!).ToLowerInvariant();
+    }
+    static string VerifyOriginalCorePrefix(string payload,NativeUnifiedPortfolioEngine restored)
+    {
+        var envelope=JsonSerializer.Deserialize<OriginalCoreEnvelope>(payload,NativeHistoricalCheckpointJson.Options)!;
+        var before=JsonSerializer.Deserialize<Ucp1Checkpoint>(envelope.CoreCheckpoint)!;
+        var after=JsonSerializer.Deserialize<Ucp1Checkpoint>(restored.ActionForkCheckpoint(suppressResearchTrace:false))!;
+        string expected=OriginalCoreStateHash(before),actual=OriginalCoreStateHash(after);
+        if(expected!=actual)throw new InvalidDataException("ORIGINAL_BOUNDARY_CORE_ROUNDTRIP_MISMATCH");
+        return expected;
+    }
     static NativeOriginalFeedbackOptions? OriginalStageOptions(string id)=>id switch
     {
         "CONTROL" or "MEMORY"=>null,
