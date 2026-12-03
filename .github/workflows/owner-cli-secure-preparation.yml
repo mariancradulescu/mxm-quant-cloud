@@ -1,0 +1,84 @@
+name: OWNER secure CLI preparation without real authentication
+on:
+  pull_request:
+    paths:
+      - 'research/cli_secure_research.py'
+      - 'research/test_cli_secure_research.py'
+      - 'research/cli-historical-plan-v1.json'
+      - '.github/workflows/owner-cli-secure-preparation.yml'
+  push:
+    branches: [main]
+    paths: ['ops/cli-secure-preparation-20261203.json']
+permissions:
+  contents: read
+concurrency:
+  group: secure-cli-preparation
+  cancel-in-progress: false
+jobs:
+  dummy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m unittest research.test_cli_secure_research research.test_cli_authorized_inventory -v
+      - run: python -m research.cli_secure_research plan --output cli-public/dummy-plan.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-secure-dummy-preparation
+          path: cli-public/
+          retention-days: 90
+  provision-empty-environment:
+    needs: dummy
+    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-ctrader-cli-v1
+    permissions: {}
+    timeout-minutes: 2
+    steps:
+      - name: Create empty dedicated environment without reading any credential
+        run: echo 'Dedicated environment provisioned empty. Protection setup and independent audit are still required.'
+  metadata:
+    needs: provision-empty-environment
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m research.cli_secure_research metadata --output cli-public/environment-readback.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-secure-environment-metadata
+          path: cli-public/
+          retention-days: 90
+  official-image:
+    needs: dummy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify fixed official image identity and credential-free hardened help
+        run: |
+          set -euo pipefail
+          mkdir cli-public
+          MXM_CLI_IMAGE='ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad'
+          docker pull "$MXM_CLI_IMAGE"
+          docker image inspect "$MXM_CLI_IMAGE" --format '{{json .RepoDigests}}' > cli-public/image-digests.json
+          docker image inspect "$MXM_CLI_IMAGE" --format '{{json .Config.User}}' > cli-public/image-user.json
+          for task in version help; do
+            docker run --rm --network=none --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=512 --tmpfs=/tmp:rw,noexec,nosuid,size=1g --tmpfs=/root:rw,nosuid,size=2g "$MXM_CLI_IMAGE" "--$task" > "cli-public/$task.txt" 2>&1
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-official-image-no-auth-proof
+          path: cli-public/
+          retention-days: 90
