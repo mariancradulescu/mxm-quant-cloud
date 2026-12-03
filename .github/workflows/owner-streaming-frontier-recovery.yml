@@ -59,8 +59,6 @@ jobs:
     env:
       MXM_ECONOMIC_COMPACT_COMMON_BOOKS: '1'
       MXM_STREAMING_COST: '${{ matrix.cost }}'
-      MXM_STREAMING_WORK: '${{ runner.temp }}/grid-private'
-      MXM_ARTIFACT_SDK: '${{ runner.temp }}/mxm-artifact-sdk'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -73,6 +71,10 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: python -m pip install -r research/requirements.txt
+      - name: Bind research paths after runner allocation
+        run: |
+          echo "MXM_STREAMING_WORK=$RUNNER_TEMP/grid-private" >> "$GITHUB_ENV"
+          echo "MXM_ARTIFACT_SDK=$RUNNER_TEMP/mxm-artifact-sdk" >> "$GITHUB_ENV"
       - name: Install the official pinned research artifact SDK
         run: npm install --prefix "$MXM_ARTIFACT_SDK" --ignore-scripts --no-audit --no-fund @actions/artifact@2.3.2
       - run: python -m research.original_streaming_native_build
