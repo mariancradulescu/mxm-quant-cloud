@@ -1,0 +1,10 @@
+{
+  "Run": 47087385483,
+  "Head": "9cdcd00c6e7a83598825434f01326cfcf5dbdbeb",
+  "Artifact": 15708104820,
+  "Bytes": 1376466,
+  "Sha256": "df616d63b4fff593d0217757dae2e1ec7fa2da0932975b70a183a94030fe68ed",
+  "WholeArchiveDownloadedAndVerified": true,
+  "Outcome": "CLI_COMPLETE_PRODUCT_SUCCESS_BUT_ACTUAL_NET6_LABEL_REJECTED",
+  "SdkNet10ProductRemainsVerified": true
+}

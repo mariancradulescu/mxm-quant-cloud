@@ -3,7 +3,7 @@
 Existing default frameworks remain intact; the same native source graph is
 built through MxmTargetFramework. Technical .algo probes are not final products.
 """
-import argparse,hashlib,json,os,platform,shutil,subprocess,time
+import argparse,hashlib,json,os,platform,shutil,subprocess,time,xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -39,6 +39,23 @@ def minimal(work,name,reference=False):
     value='Mxm.FrameworkProbe.NativeLibrary.Value' if reference else 'System.TimeProvider.System.TimestampFrequency'
     (directory/(name+'.cs')).write_text('using cAlgo.API; namespace cAlgo.Robots { [Robot(AccessRights = AccessRights.None)] public class '+name+' : Robot { [Parameter(DefaultValue=1,MinValue=1,MaxValue=2)] public int ProbeScale {get;set;} protected override void OnStart() { Print('+value+'); Stop(); } protected override double GetFitness(GetFitnessArgs args) { return ProbeScale; } } }')
     return directory/(name+'.csproj')
+
+def materialize_cli_targets(product,out):
+    # The observed embedded compiler does not evaluate our custom MSBuild
+    # property/Directory.Build.props like the SDK. Materialize only OUR project
+    # configuration; never change a provider file or any economic C# source.
+    destination=out/'materialized-cli-projects';destination.mkdir()
+    rows=[]
+    for name in ['Mxm.Core','Mxm.Cloud','Mxm.Replay']:
+        path=product/'src'/name/(name+'.csproj');before=sha(path);tree=ET.parse(path);root=tree.getroot()
+        for group in root.findall('PropertyGroup'):
+            for target in group.findall('TargetFramework'):group.remove(target)
+        target=ET.Element('TargetFramework');target.text='net10.0';root.find('PropertyGroup').insert(0,target)
+        ET.indent(tree,space='  ');tree.write(path,encoding='unicode')
+        shutil.copyfile(path,destination/path.name)
+        rows.append(dict(Project=str(path.relative_to(product)),BeforeSha256=before,AfterSha256=sha(path)))
+    if sources(product)!=sources(ROOT):raise ValueError('CLI_FRAMEWORK_MATERIALIZATION_CHANGED_NATIVE_CODE')
+    return rows
 
 class Evidence:
     def __init__(self,out):self.out=out;out.mkdir(parents=True);self.rows=[]
@@ -138,6 +155,7 @@ def container(work,out,sdk_artifacts):
         library_project=minimal(work,'MxmContainerLibraryNet10',True)
         _,library_rc=cli('container-library-build',['build','/work/'+str(library_project.relative_to(work))],False)
         product=product_copy(work)
+        receipt['OwnProjectFrameworkMaterialization']=materialize_cli_targets(product,out)
         _,product_rc=cli('container-complete-product-build',['build','/work/'+str((product/'src/Mxm.Cloud/Mxm.Cloud.csproj').relative_to(work))],False)
         generated=list(work.rglob('*.algo'))
         new=[p for p in generated if 'sdk-input' not in p.parts]

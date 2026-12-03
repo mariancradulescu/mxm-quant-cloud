@@ -1,0 +1,27 @@
+# Measured runtime phases and remaining research custody
+
+This continues the direct net10 implementation, without changing production C# or replaying the original economic policies.
+
+## Runtime investigation
+
+`research/native_framework_phase_profile.py` instruments only temporary copies of the native tests. It records per-group time, managed allocations and collection counts under actual net6/net10 runtimes, and verifies unchanged native economic JSON outputs. The [local original receipt](framework-evolution-20261203/phase-profile/local-receipt.json) covers all 62 instrumented groups and 3991 checks under each runtime; all 258 production C# files remain byte-identical.
+
+Managed allocation totals within these phases were 1854935136 bytes on net6 and1720025560 on net10, a7.273% reduction. This is allocated managed memory, not RSS, native allocation or final cBot residency. The precision API itself has overhead; see [Microsoft GC.GetTotalAllocatedBytes](https://learn.microsoft.com/en-us/dotnet/api/system.gc.gettotalallocatedbytes?view=net-10.0). Per-phase stopwatch intervals exclude the precise counter calls but cannot remove instrumentation's effect on the process. One noninterleaved cold profile is exploratory, not a statistically established performance claim.
+
+NativeEurPortfolioChecks accounted for the largest observed added time, 2293.07ms versus3217.17ms, while its managed allocations fell from683718808 to599735664 bytes. NativeImpulseExhaustionChecks and DiscoveryAdmissionChecks also took longer while allocating less. This rejects the simplistic inference that less managed allocation guarantees lower RSS or shorter duration. It localizes the next investigation to representative native portfolio work, JIT/PGO/startup, GC behavior and native/runtime residency rather than deleting predictive memory or assuming a new framework is inherently faster. [Official JIT configuration](https://learn.microsoft.com/en-us/dotnet/core/runtime-config/compilation) and [.NET10 runtime changes](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-10/runtime) identify legitimate experimental controls; none is silently applied to production or imposed as an OWNER limit.
+
+## Exact retention exposure
+
+[Current terminal-frontier metadata](framework-evolution-20261203/terminal-frontier-retention-metadata.json) was read from the official GitHub API. The three terminal cipher ZIPs remain unexpired, total12177254184 bytes, and all currently expire at `2027-03-03T07:49:34Z` (3 March2027,09:49:34 Bucharest). Their complete native restoration and economic continuation were demonstrated in the earlier original study; this metadata inspection does not repeat that restoration or re-certify it. No full multi-GB archive is downloaded by this particular review.
+
+| Cost | Terminal artifact | Exact original ZIP SHA-256 |
+| --- | --- | --- |
+| S0 |15700557161|24a61af8cffb1d3eda72fe365b5835c7501a666dc7f08d08a1c6e145585948bd|
+| S1 |15698552641|936d63e7374b126d75ca13c9c23b9c7490c4b090c293e7af45e7452113738d38|
+| S2 |15697959455|54bc143dcaff30c3f2d01bc67a1c20a3e3021aa240eec3f687b0751d8e11541d|
+
+Actions retention is not durable research custody. Exact small monetary results, source/protocol identities, recovery boundaries and this intervention's build/parity logs are committed to Git. The terminal checkpoint ZIPs are still only in expiring artifact storage; no durable copy is claimed here. The old optional S3 workflow would require a separately configured private destination and is not activated or treated as a general platform prerequisite.
+
+An official GitHub-native alternative is lossless splitting of already encrypted original ZIP bytes into release assets, each below the platform's2GiB per-file limit, with an ordered manifest, whole-ZIP/part SHA-256, source/run/frontier identity and complete remote readback. [Official release storage rules](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases) and [asset API/download/digest](https://docs.github.com/en/rest/releases/assets) were checked. A research draft release would be custody only, not a software promotion. No private key, broker credentials, plaintext proprietary records or production dependency is needed for ciphertext custody. This route remains unexecuted; preservation and an authentic semantic restore must remain separate status fields.
+
+No numerical value is invented for the original24 equity gaps or the newer S0/S1/S2 gaps. Authenticated original EURUSD conversion evidence at the two registered clocks remains necessary. The current toolchain work neither recollects source data nor certifies continuous DD, HARD21, final Cloud reconstruction or independent NET. No new funded large-scale experiment, external contact, orders or activation is performed.
