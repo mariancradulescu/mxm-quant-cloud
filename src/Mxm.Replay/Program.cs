@@ -7,6 +7,8 @@ if(args is ["--owner-original-stage-surface",var esInput,var esOutput])
 
 if(args is ["--owner-opportunity-reward-distribution",var rdInput,var rdOutput])
     return IntegratedEconomicReplay.RunRewardDistribution(rdInput,rdOutput);
+if(args is ["--owner-opportunity-gross-distribution",var gdInput,var gdOutput])
+    return IntegratedEconomicReplay.RunGrossDistribution(gdInput,gdOutput);
 
 if(args is ["--owner-prequential-monetary-sources",var pqInput,var pqOutput])
     return IntegratedEconomicReplay.RunPrequentialSources(pqInput,pqOutput);

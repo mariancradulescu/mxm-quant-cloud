@@ -8,13 +8,17 @@ public sealed record NativeSampledPathCoverage(long ExpectedClocks,long PresentE
 public sealed record NativeCommonBookFitnessInput(decimal InitialCapitalEur,LedgerSummary Book,
     Ucp1CurvePoint[] Curve,Ucp1Episode[] Trips,string[] ObservedSymbols,
     bool HeldPendingAndFillRevalidation,bool HistoricalFinancingKnown,int SourceUnknownClocks);
+public sealed record NativeCommonBookResearchDiagnostics(int CompleteIsoWeekCount,int WeeksBelowHard21,
+    int AdditionalRoundTripsToMeetCompleteWeekCounts,decimal SampledDrawdownExcessAboveLimit,
+    bool SampledDrawdownAtOrAboveLimit,int SourceUnknownClocks,bool HistoricalFinancingKnown,
+    bool HeldPendingAndFillRevalidation,bool QualificationUnchanged=true);
 public sealed record NativeCommonBookFitnessReceipt(double Score,bool SearchEligible,string[] Rejections,
     decimal? ConditionalLiquidationNetEur,decimal ConditionalClosedGrossEur,
     decimal ConditionalClosedNetEur,decimal? MaximumSampledDrawdown,
     int UnknownEquityClocks,Dictionary<string,int> CompleteIsoWeeks,string[] ObservedSymbols,
     string MonetaryDomain="MXM_SHARED_MODEL_BOOK",bool NativePlatformStatisticsUsed=false,
     bool ContinuousDrawdownCertified=false,bool IndependentConfirmation=false,bool Promoted=false,
-    NativeSampledPathCoverage? PathCoverage=null);
+    NativeSampledPathCoverage? PathCoverage=null,NativeCommonBookResearchDiagnostics? ResearchDiagnostics=null);
 
 // Single common-book custom objective; mandatory gates are not penalty weights.
 // A development score is not a continuous-risk or independent certificate.
@@ -36,6 +40,8 @@ public static class NativeCommonBookFitness
         if(expected.Length<2||expected.Any(string.IsNullOrWhiteSpace)||!expected.SequenceEqual(observed))
             reject.Add("COMMON_PORTFOLIO_UNIVERSE_NOT_DEMONSTRATED");
         if(input.InitialCapitalEur!=OwnerRiskAuthority.InitialCapitalEur)reject.Add("INITIAL_CAPITAL_NOT_EUR300");
+        // Nonpositive initial capital cannot establish a monetary drawdown denominator.
+        if(input.InitialCapitalEur<=0m)return Reject("INITIAL_CAPITAL_NOT_POSITIVE");
         var curve=input.Curve;
         // A declared calendar decision grid, including WAIT clocks. Ordered
         // endpoints alone cannot prove its interior. This remains sampled
@@ -90,17 +96,32 @@ public static class NativeCommonBookFitness
         int offset=((int)first.DayOfWeek+6)%7;
         var monday=first.AddDays(-offset);
         if(new DateTimeOffset(monday,TimeSpan.Zero).ToUnixTimeMilliseconds()<request.From)monday=monday.AddDays(7);
-        for(var start=monday;new DateTimeOffset(start.AddDays(7),TimeSpan.Zero).ToUnixTimeMilliseconds()<=request.To;start=start.AddDays(7))
+        // Count each episode once. The complete-week denominator still
+        // includes empty weeks and the same original closure-time convention.
+        const long weekMs=604_800_000L;
+        long firstWeek=new DateTimeOffset(monday,TimeSpan.Zero).ToUnixTimeMilliseconds();
+        int completeWeeks=(int)Math.Max(0,(request.To-firstWeek)/weekMs);
+        var counts=new int[completeWeeks];
+        foreach(var trip in trips)
         {
-            long lo=new DateTimeOffset(start,TimeSpan.Zero).ToUnixTimeMilliseconds(),hi=lo+604_800_000L;
-            weeks[start.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture)]=trips.Count(x=>x.CloseAt>=lo&&x.CloseAt<hi);
+            if(trip.CloseAt<firstWeek||trip.CloseAt>=firstWeek+completeWeeks*weekMs)continue;
+            counts[(int)((trip.CloseAt-firstWeek)/weekMs)]++;
+        }
+        for(int i=0;i<completeWeeks;i++)
+        {
+            var start=DateTimeOffset.FromUnixTimeMilliseconds(firstWeek+i*weekMs);
+            weeks[start.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture)]=counts[i];
         }
         if(weeks.Count==0||weeks.Values.Any(n=>n<21))reject.Add("HARD21_NOT_MET_IN_EVERY_COMPLETE_ISO_WEEK");
         decimal? net=input.Book.LiquidationEquityEur-input.InitialCapitalEur;
         var reasons=reject.Distinct(StringComparer.Ordinal).ToArray();
         return new(reasons.Length==0&&net.HasValue?(double)net.Value:double.MinValue,reasons.Length==0,
             reasons,net,trips.Sum(x=>x.GrossEur),input.Book.ClosedNetEur,dd,unknown,weeks,observed,
-            PathCoverage:coverage);
+            PathCoverage:coverage,ResearchDiagnostics:new(
+                weeks.Count,weeks.Values.Count(n=>n<21),weeks.Values.Sum(n=>Math.Max(0,21-n)),
+                Math.Max(0m,dd-OwnerRiskAuthority.MaximumSystemDrawdown),
+                dd>=OwnerRiskAuthority.MaximumSystemDrawdown,input.SourceUnknownClocks,
+                input.HistoricalFinancingKnown,input.HeldPendingAndFillRevalidation));
     }
 }
 
