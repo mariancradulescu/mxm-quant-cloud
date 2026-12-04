@@ -1,0 +1,20 @@
+{
+  "Schema": "MXM_CLI_NATIVE_MAIN_ENVIRONMENT_DENIAL_V1",
+  "Run": 47277925045,
+  "Job": 144856146014,
+  "SourceRevision": "e6ec50bdb8107ea3e1cb6c4423d42791b78dc031",
+  "Outcome": "EXPECTED_NATIVE_REF_REJECTION",
+  "JobConclusion": "failure",
+  "RunnerId": 0,
+  "Steps": [],
+  "AnnotationsReadInAuthenticatedGitHubUi": [
+    "Branch \"main\" is not allowed to deploy to mxm-r3-ctrader-cli-v1 due to environment protection rules.",
+    "The deployment was rejected or didn't satisfy other protection rules."
+  ],
+  "GitHubConnectionAnnotationEndpointAvailable": false,
+  "NativeRejectionVerifiedBeforeRunnerStart": true,
+  "SecretExpressions": 0,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

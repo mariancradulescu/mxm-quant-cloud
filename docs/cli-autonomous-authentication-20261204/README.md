@@ -1,0 +1,15 @@
+# Autonomous authentication execution evidence — 4 December 2026
+
+This is DIRECTOR execution evidence for independent review, not a claim that the separate AUDITOR has approved the replacement configuration. No real CLI authentication is claimed by this initial checkpoint. The final result, when obtained, must be identified by its actual run/receipt.
+
+Current registered executor: `0232db7bc52d389d9b891c7a1c6d504f88d60f50`, branch `security/cli-authenticate-only-v2`, seven-file code SHA-256 `d80fdaf4b439c57d742ae2abc4a99592e987818c1728a49d53192095bc9c80a6`. Native ruleset `28724828` is active, exact-ref only, no bypass. The complete administrative baseline is also frozen inside the executor as `research/cli-autonomous-native-policy.json`.
+
+The existing environment `mxm-r3-ctrader-cli-v1` now permits only that exact branch, zero tags, no personal reviewer and no administrative bypass. The three existing secrets were observed by name only, not read or edited. Native main protection and all OAuth material remain unchanged. `CLI_AUTONOMOUS_AUTHENTICATION_AUDIT_20261204.md` in main describes the complete executable protocol and residual trust boundary.
+
+The initial v1 snapshot remains locked and conserved. Its original dummy run `47278382177` exercised the routing/container/custody path but explicitly recorded `NativeAutonomousGateVerified=false`: Actions hides the bypass list. The original ZIPs, extracted JSON and source artifact metadata are in `dummy-run-47278382177/`. This is a negative native-gate observation, not a real login or a certified automatic gate. The v2 policy pin handles the real API visibility distinction without granting administration to a runtime token. Absence of the runtime list is never presented as a freshly observed empty list.
+
+The harmless main-to-environment probe run `47277925045` was rejected by GitHub before runner allocation (`runner_id=0`, zero steps), with the exact branch-policy annotation conserved here. Harmless same-tree child updates to both frozen refs were independently refused by the GitHub write connection; the refs were reread unchanged. These are native provider enforcement observations, not just manifest intentions or local mocks.
+
+Routine requests use only existing GitHub file/PR/merge operations, a credential-free Actions router, official `workflow_dispatch` with an ephemeral Actions token, frozen execution and safe JSON readback. No personal execution approval, browser, Work-specific API, new account/App, broad OAuth grant or permanent token is part of that runtime path. Actual client write-tool availability remains distinct from repository configuration.
+
+All preserved ZIPs contain only public-safe control/result/custody JSON. Raw cTrader account responses, passwords, tokens, account Numbers, cTIDs, balances and secret fingerprints are not archived. The password retains the identity's real platform authority; native GitHub protections do not make it read-only. No cBot is loaded by the fixed `accounts` probe. Orders and Cloud activations remain zero.

@@ -1,0 +1,32 @@
+{
+  "Schema": "MXM_CLI_NATIVE_CUTOVER_OBSERVATION_V1",
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "ExecutorRevision": "44ff79223b36a50d8b051942055951a49f0a86ba",
+  "ExecutorCodeSha256": "1c1224db27b446d1133990317855257a24b2dd2c4d2cecffb57ac091c0786608",
+  "RulesetId": 28724116,
+  "RulesetActive": true,
+  "RulesetBypassActors": [],
+  "RulesetCurrentUserCanBypass": "never",
+  "FrozenUpdateAttemptCommit": "82185e3e6a4634af18a6c738ee1d859411ea4655",
+  "UpdateAttemptUsesIdenticalCodeTree": true,
+  "GitHubRejectedUpdate": true,
+  "GitHubRejection": "Branch 'refs/heads/security/cli-authenticate-only-v1' is protected: Cannot update this protected ref..",
+  "FrozenHeadRereadUnchanged": true,
+  "EnvironmentId": 29442408806,
+  "Environment": "mxm-r3-ctrader-cli-v1",
+  "OnlyDeploymentBranch": "security/cli-authenticate-only-v1",
+  "AuthorizedTags": [],
+  "RequiredReviewers": [],
+  "AdminBypassAllowed": false,
+  "SecretNamesPresent": [
+    "R3_CTRADER_CLI_CTID",
+    "R3_CTRADER_CLI_PASSWORD",
+    "R3_CTRADER_CLI_ACCOUNT"
+  ],
+  "SecretValuesReadOrChanged": false,
+  "PersonalCliExecutionApprovalUsed": false,
+  "RealAuthenticationDemonstrated": false,
+  "ObservedVia": "Authenticated GitHub UI plus repository API rule/readback and denied ref mutation. Original Actions policy readback still follows.",
+  "Orders": 0,
+  "CloudActivated": false
+}
