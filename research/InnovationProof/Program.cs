@@ -53,7 +53,7 @@ var truncated=tape.Select(s=>s with{Bars=s.Bars.TakeLast(12).ToArray()}).ToArray
 Need(NativeReconstructibleInnovation.Forecast(truncated,"S0",now,NativeReconstructibleInnovation.Peer) is null,"INSUFFICIENT_HISTORY_UNKNOWN");
 // Session breaks are native missing intervals, not missing price values to interpolate.
 var sessioned=Enumerable.Range(0,360).Select(i=>{
-    long t=start+(i/6*24L+i%6)*3_600_000L;decimal p=100m+(decimal)Math.Sin(i*.4m is var angle?(double)angle:0d);
+    long t=start+(i/6*24L+i%6)*3_600_000L;decimal p=100m+(decimal)Math.Sin(i*.4d);
     return new NativeClosedMarketBar(t,t+3_600_000L,p,p+.2m,p-.2m,p+.05m,100);
 }).ToArray();
 long resumed=sessioned[^1].CloseAt+3_600_000L;
