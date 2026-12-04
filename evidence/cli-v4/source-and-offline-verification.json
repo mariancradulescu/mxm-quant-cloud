@@ -1,0 +1,66 @@
+{
+  "Snapshot": "a803ad74d1ddc965242452c8f08961960091b56c",
+  "CodeSha256": "889211f44af2f33a627a27512eea99892b19b7c7d76a3e076037b8a112d212bd",
+  "RemoteFiles": [
+    {
+      "Path": ".github/workflows/owner-cli-autonomous-executor.yml",
+      "Blob": "cf7c84efb49a304c0f4234d28a2ad7731c33e6cc",
+      "RemoteBytesVerified": true
+    },
+    {
+      "Path": "research/__init__.py",
+      "Blob": "69707930aacb32d030ee4b66ae6025892a0ed43a",
+      "RemoteBytesVerified": true
+    },
+    {
+      "Path": "research/cli-autonomous-native-policy.json",
+      "Blob": "efd077a3c416609d29749674c6dc4cd984c03f7e",
+      "RemoteBytesVerified": true
+    },
+    {
+      "Path": "research/cli_authentication.py",
+      "Blob": "1e33c2f9357acbb964d3b2f464f880a8e2ea0268",
+      "RemoteBytesVerified": true
+    },
+    {
+      "Path": "research/cli_autonomous_authentication.py",
+      "Blob": "b66be8cddbd79e6546f46a3913f5fe316abff8bf",
+      "RemoteBytesVerified": true
+    },
+    {
+      "Path": "research/cli_secure_research.py",
+      "Blob": "c4ec4df52a3c0bb9be84faf16e908a1bad24539f",
+      "RemoteBytesVerified": true
+    },
+    {
+      "Path": "research/cli_security_contracts.py",
+      "Blob": "14f2d16586c95cd8418a4ae6d0a25c8ead10b122",
+      "RemoteBytesVerified": true
+    }
+  ],
+  "NativeUpdateDenied": true,
+  "OfflineProofSourceCommit": "1c94a7c7ccd20a23b9b3af72aae826f81d6c4d08",
+  "OfflineProof": {
+    "Schema": "MXM_CLI_CANDIDATE_OFFLINE_ROUTE_V1",
+    "Run": "47298894050",
+    "Network": "none",
+    "EnvironmentAttached": false,
+    "RealCredentialsUsed": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "CbotLoaded": false,
+    "BrokerRequests": 0,
+    "ExitCode": 1,
+    "ExplicitPasswordFileAccepted": true,
+    "UsageRejected": false,
+    "NetworkIsolationObserved": true,
+    "ContainerAbsenceVerified": true,
+    "TemporaryPasswordRemoved": true,
+    "DummyIdentityVerified": true,
+    "DummyContainerAbsenceVerified": true,
+    "DummyPasswordRemoved": true
+  },
+  "RealAuthenticationNotCertified": true,
+  "Orders": 0,
+  "CloudActivated": false
+}
