@@ -1,7 +1,7 @@
 name: OWNER global innovation funded ablation and native closure
 on:
   push:
-    branches: [main, 'development/global-innovation-reconstruction-20261204']
+    branches: [main, 'development/global-innovation-reconstruction-20261204', 'development/official-cli-host-boundary-20261204']
     paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','research/owner_common_valuation_recovery.py','ops/common-book-valuation-recovery-20261204.json','.github/workflows/owner-global-innovation.yml']
   pull_request:
     paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','.github/workflows/owner-global-innovation.yml']
@@ -10,12 +10,24 @@ permissions:
   actions: read
 jobs:
   technical:
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/common-book-valuation-recovery-20261204.json; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '10.0.404'
@@ -43,7 +55,7 @@ jobs:
           retention-days: 90
   evaluate:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -183,7 +195,8 @@ jobs:
           git commit -m 'Preserve exact official Linux CLI worker closure for independent isolation review'
           git push origin "HEAD:refs/heads/$branch"
   equity-recipient:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 8

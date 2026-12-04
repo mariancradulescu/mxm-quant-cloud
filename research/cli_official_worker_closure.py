@@ -28,28 +28,35 @@ def main():
     # Exercise the documented, unauthenticated build command in the genuine native host.
     # This is compilation-host evidence, not an authenticated algorithm runtime pass.
     host=next(p for p in package.rglob("algohost.netcore") if p.is_file())
-    project=root/"probe-project";project.mkdir()
+    # Use the vendor's exact scaffold/publish layout instead of inferring it.
+    created=subprocess.run([str(cli),"create","cbot","MxmIsolationProbe","csharp","-q"],env=env,
+        stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
+    (out/"official-scaffold.txt").write_bytes(created.stdout)
+    projects=list(pathlib.Path(env["HOME"]).rglob("MxmIsolationProbe.csproj"))
+    if created.returncode!=0 or len(projects)!=1:
+        (out/"scaffold-boundary.json").write_text(json.dumps(dict(ExitCode=created.returncode,Projects=len(projects))))
+        raise RuntimeError("OFFICIAL_SCAFFOLD_NOT_ACQUIRED")
+    csproj=projects[0];project=csproj.parent
+    (out/"official-scaffold-project.xml").write_bytes(csproj.read_bytes())
+    import xml.etree.ElementTree as ET
+    tree=ET.parse(csproj);doc=tree.getroot();groups=doc.findall("PropertyGroup")
+    properties=groups[0] if groups else ET.SubElement(doc,"PropertyGroup")
+    target=properties.find("TargetFramework")
+    if target is None:target=ET.SubElement(properties,"TargetFramework")
+    target.text="net6.0"
+    publish=properties.find("AlgoPublish")
+    if publish is None:publish=ET.SubElement(properties,"AlgoPublish")
+    publish.text="true"
+    tree.write(csproj,encoding="unicode")
+    # Keep project structure from Spotware; compile only two harmless source files.
+    for source in project.rglob("*.cs"):
+        if not any(n in ("obj","bin") for n in source.relative_to(project).parts):source.unlink()
+    (project/"MxmIsolationProbe.cs").write_text("using cAlgo.API; [Robot(AccessRights=AccessRights.None)] public class MxmIsolationProbe:Robot { }")
     canary=project/"CredentialCanary.cs"
     canary.write_text('internal static class CredentialCanary { internal const string Value="MXM_SYNTHETIC_ISOLATION_CANARY"; }')
     canary.chmod(0o600)
     assert "MXM_SYNTHETIC_ISOLATION_CANARY" in canary.read_text()
-    probe=project/"probe.py"
-    probe.write_text("""import json,os,pathlib
-secret=pathlib.Path(os.environ['MXM_SYNTHETIC_CANARY_PATH'])
-try:
-    value=secret.read_text();readable=True
-except PermissionError:readable=False
-pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict(
-    CanaryReadable=readable,Profile=pathlib.Path('/proc/self/attr/current').read_text().strip(),
-    ParentSecretEnvironmentPresent='MXM_PARENT_ONLY_CANARY' in os.environ)))
-""")
-    # The test project has no trade API call, OnStart body or account binding.
-    (project/"Probe.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><TargetFramework>net6.0</TargetFramework><AlgoPublish>false</AlgoPublish></PropertyGroup>
-<ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21"/></ItemGroup>
-<Target Name="SyntheticIsolationRead" BeforeTargets="CoreCompile"><Exec Command="python3 &quot;"""+str(probe)+"""&quot;"/></Target>
-</Project>""")
-    (project/"Probe.cs").write_text("using cAlgo.API; [Robot(AccessRights=AccessRights.None)] public class Probe:Robot { }")
+    (out/"effective-probe-project.xml").write_bytes(csproj.read_bytes())
     profile=root/"worker.apparmor"
     name="mxm-cli-compiler-"+os.environ["GITHUB_RUN_ID"]
     profile.write_text('profile '+name+' '+str(host)+' flags=(attach_disconnected) {\n'+
@@ -61,7 +68,7 @@ pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict
     loaded=False;worker={}
     # net6 is retained solely to reach the genuine compiler's file access after
     # the distinct 5.9 net10 entrypoint returned CT0004 in run 47403221997.
-    control=subprocess.run([str(cli),"build",str(project/"Probe.csproj"),"-q"],env=env,
+    control=subprocess.run([str(cli),"build",str(csproj),"-q"],env=env,
         stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
     (out/"unconfined-control-build.txt").write_bytes(control.stdout)
     worker["UnconfinedControlExitCode"]=control.returncode
@@ -71,8 +78,8 @@ pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict
         env.update(MXM_SYNTHETIC_CANARY_PATH=str(canary),MXM_SYNTHETIC_RESULT_PATH=str(out.resolve()/"worker-readback.json"))
         # Explicit environment allowlist. No GitHub/OAuth/cTrader secret is inherited.
         trace=root/"exec.trace"
-        command=[str(cli),"build",str(project/"Probe.csproj"),"-q"]
-        if shutil.which("strace"):command=["strace","-f","-e","trace=execve,openat","-s","180","-o",str(trace),*command]
+        command=[str(cli),"build",str(csproj),"-q"]
+        if shutil.which("strace"):command=["strace","-f","-e","trace=process,openat","-s","180","-o",str(trace),*command]
         done=subprocess.run(command,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
         (out/"official-build.txt").write_bytes(done.stdout)
         if trace.exists():
