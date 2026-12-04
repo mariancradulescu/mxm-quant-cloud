@@ -1,10 +1,10 @@
 name: OWNER credential-free frozen CLI request router
 on:
   pull_request:
-    paths: ['research/cli_autonomous_authentication.py','research/test_cli_autonomous_authentication.py','.github/workflows/owner-cli-autonomous-*.yml','ops/cli-autonomous-authentication/**']
+    paths: ['research/cli_autonomous_authentication.py','research/cli-autonomous-native-policy.json','research/test_cli_autonomous_authentication.py','.github/workflows/owner-cli-autonomous-*.yml','ops/cli-autonomous-authentication/**']
   push:
     branches: [main]
-    paths: ['research/cli_autonomous_authentication.py','research/test_cli_autonomous_authentication.py','.github/workflows/owner-cli-autonomous-*.yml','ops/cli-autonomous-authentication/**']
+    paths: ['research/cli_autonomous_authentication.py','research/cli-autonomous-native-policy.json','research/test_cli_autonomous_authentication.py','.github/workflows/owner-cli-autonomous-*.yml','ops/cli-autonomous-authentication/**']
 permissions:
   contents: read
 concurrency:
