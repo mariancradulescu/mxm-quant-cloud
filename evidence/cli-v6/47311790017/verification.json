@@ -1,0 +1,86 @@
+{
+  "Schema": "MXM_CLI_V6_FROZEN_DUMMY_VERIFICATION_V1",
+  "Run": 47311790017,
+  "ArtifactId": 15827554986,
+  "ZipSha256": "4027c2eea4075b553f58ba6748828a8deda03ceecf778520c319483ce75c63ef",
+  "Receipt": {
+    "Schema": "MXM_CLI_AUTHENTICATION_RESULT_V3",
+    "Outcome": "DUMMY_IDENTITY_VERIFIED",
+    "Run": "47311790017",
+    "Dummy": true,
+    "RealCredentialsUsed": false,
+    "CliExitSuccess": true,
+    "IdentityVerified": true,
+    "ContainerAbsenceVerified": true,
+    "TemporaryPasswordRemoved": true,
+    "BrokerRequests": 0,
+    "AccountListingCommands": 0,
+    "CbotLoaded": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "CredentialAuthorityReadOnly": false,
+    "RawResponsePublished": false,
+    "PrincipalEchoVerified": false,
+    "CliDiagnostic": {
+      "ExitCode": 0,
+      "Signals": []
+    },
+    "AccountCheck": {
+      "Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V1",
+      "Verified": true,
+      "Status": "VERIFIED",
+      "Shape": "SHELL",
+      "LoginMatch": "UNIQUE",
+      "BrokerMatch": true,
+      "CurrencyMatch": true,
+      "LiveMatch": true,
+      "NormalizedFields": [],
+      "MissingFields": [],
+      "KnownKeysPresent": [
+        "accounts",
+        "brokerName",
+        "depositCurrency",
+        "environment",
+        "traderLogin"
+      ],
+      "FieldTypes": {
+        "LOGIN": "INTEGER",
+        "BROKER": "STRING",
+        "CURRENCY": "STRING",
+        "ENVIRONMENT": "STRING"
+      },
+      "RawAccountDataPublished": false
+    },
+    "RequestId": "v6-frozen-dummy-20261204-1",
+    "SourceRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+    "ExecutionRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+    "CodeSha256": "07db06872ad4f7a840298e9e93e2cd41a2883b68771fae05cadb74056064a329"
+  },
+  "NativeAutonomousGateVerified": true,
+  "PinnedAdministrativePolicyMatched": true,
+  "RealRequestPreflight": {
+    "Main": "7f85cee035105106e47d5c5f987530b200ba0054",
+    "Protected": true,
+    "PR": 776,
+    "Head": "7aa2159c4d6ab7adf717868e4a688e043771cb62",
+    "Files": 1,
+    "Request": {
+      "Schema": "MXM_CLI_AUTONOMOUS_REQUEST_V1",
+      "RequestId": "v6-real-authentication-20261204-1",
+      "Operation": "AUTHENTICATE_ONLY",
+      "ExecutorRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7"
+    },
+    "Checks": [
+      {
+        "Run": 47311754137,
+        "Conclusion": "success"
+      },
+      {
+        "Run": 47311754456,
+        "Conclusion": "success"
+      }
+    ]
+  },
+  "Orders": 0,
+  "CloudActivated": false
+}
