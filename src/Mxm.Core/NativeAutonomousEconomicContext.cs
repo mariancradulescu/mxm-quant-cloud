@@ -9,7 +9,10 @@ public sealed record NativeAutonomousPositionValue(string Id,string Symbol,decim
     decimal? StopDistanceEur,decimal? TargetDistanceEur,string RemainingValueStatus);
 public sealed record NativeAutonomousEconomicReport(long At,int Markets,int ReadyWindows,string[] Families,
     NativeAutonomousCandidate[] Candidates,NativeAutonomousPositionValue[] Positions,
-    NativeInterruptionInventory Interruption,string[] Unknowns,bool OrdersEnabled=false);
+    NativeInterruptionInventory Interruption,string[] Unknowns,bool OrdersEnabled=false)
+{
+    public NativeBrokerMonetaryStatistics? NativeExecutedLearning {get;init;}
+}
 
 // Progressive reuse of the existing economic source and execution accounting.
 // No fresh EUR300 simulation is substituted for the recovered broker account.
@@ -56,6 +59,7 @@ public static class NativeAutonomousEconomicContext
             candidates.OrderBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Family,StringComparer.Ordinal)
                 .ThenBy(x=>x.Side).ToArray(),values,NativeInterruptionRisk.Assess(account),new[]{
                 "LIFETIME_FLOATING_EQUITY_PEAK","ORIGINAL_UNCONFIRMED_INTENTS","ORIGINAL_MONETARY_ADAPTIVE_STATE",
-                "EXPECTED_REMAINING_POSITION_VALUE","FUTURE_FUNDING_AND_EXECUTION","GLOBAL_DRAWDOWN_CERTIFICATION"});
+                "EXPECTED_REMAINING_POSITION_VALUE","FUTURE_FUNDING_AND_EXECUTION","GLOBAL_DRAWDOWN_CERTIFICATION"})
+            {NativeExecutedLearning=NativeBrokerMonetaryLearning.Rebuild(account)};
     }
 }
