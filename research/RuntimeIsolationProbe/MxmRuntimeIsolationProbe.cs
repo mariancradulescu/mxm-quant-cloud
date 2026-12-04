@@ -2,6 +2,8 @@ using cAlgo.API;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using File=System.IO.File;
+using Directory=System.IO.Directory;
 using System.Net;
 using System.Net.Sockets;
 using System.Security;
