@@ -1,0 +1,25 @@
+name: OWNER Windows CLI and synthetic OS isolation evidence
+on:
+  push:
+    branches: ['director/windows-cli-isolation-probe-20261204']
+    paths: ['research/windows_cli_isolation_probe.ps1','.github/workflows/owner-windows-cli-isolation.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Official signed Windows CLI no-auth help and separate OS-principal dummy file proof
+        shell: pwsh
+        run: ./research/windows_cli_isolation_probe.ps1 -Out windows-cli-public
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: windows-cli-isolation-probe
+          path: windows-cli-public/
+          retention-days: 90
+          if-no-files-found: warn
