@@ -31,6 +31,10 @@ jobs:
           dotnet build "$GITHUB_WORKSPACE/research/InnovationProof" -c Release -p:MxmTargetFramework=net10.0
           dotnet "$GITHUB_WORKSPACE/research/InnovationProof/bin/Release/net10.0/InnovationProof.dll"
           dotnet build "$GITHUB_WORKSPACE/src/Mxm.Cloud" -c Release -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -p:AlgoPublish=false
+          cd "$GITHUB_WORKSPACE"
+          python3 -m pip install -r research/requirements.txt
+          python3 -m research.owner_global_innovation check --work "$RUNNER_TEMP/global-profile-proof"
+          python3 -m research.owner_common_valuation_recovery check
           python3 -m py_compile "$GITHUB_WORKSPACE/research/owner_global_innovation.py" "$GITHUB_WORKSPACE/research/cli_official_worker_closure.py" "$GITHUB_WORKSPACE/research/owner_common_valuation_recovery.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

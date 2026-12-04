@@ -9,13 +9,11 @@ from .merge_eur_scenarios import read
 from .bounded_exact_json import write
 from .verified_research_cache import sha,seal_files
 STUDY="MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1"
-def prepare(work):
-    base.prepare(work)
-    paths=read(work/"paths.json");old=read(Path(paths["Plan"]))
+def recipes():
     control=next(v["Profile"] for v in components.variants() if v["Id"]=="PAV1_V33")
     root={k:v for k,v in control.items() if k!="ComponentProfiles"}
     root.update(RequirePav1DualHorizonAtFill=False,MatchEconomicTransitionHorizonAtFill=False,UseRangeNormalizedPav1=False,
-        FamilyBarrierHorizonBars=0,UseNormalizedManagement=False,UseMultiscaleBoundaryManagement=False)
+        FamilyBarrierHorizonBars=0,UseNormalizedManagement=False,UseMultiscaleBoundaryManagement=False,Pav1TransitionBars=0)
     peer=dict(root,EconomicMechanism="INTERMARKET_DISLOCATION",PredictiveSignalSource="RECONSTRUCTIBLE_PEER_INNOVATION")
     shock=dict(root,EconomicMechanism="EQUILIBRIUM_REVERSION",PredictiveSignalSource="RECONSTRUCTIBLE_LOCAL_SHOCK")
     cases=[dict(Id=n,Scope=scope,Profile=profile) for n,scope,profile in (
@@ -23,7 +21,15 @@ def prepare(work):
         ("PAV1_V33_US500_ONLY","US500_ONLY",control),("PEER_INNOVATION_ALL","ALL",peer),
         ("LOCAL_SHOCK_ALL","ALL",shock),("PEER_INNOVATION_WITHOUT_US500","WITHOUT_US500",peer),
         ("LOCAL_SHOCK_WITHOUT_US500","WITHOUT_US500",shock))]
-    plan=dict(Study=STUDY,SourceSha256=components.SOURCE,Cases=cases,
+    return cases
+def check(work):
+    components.check();work.mkdir(parents=True,exist_ok=True)
+    path=work/"profile-recipes.json";write(path,[c["Profile"] for c in recipes()])
+    subprocess.run(["dotnet",str(Path("research/GlobalInnovation/bin/Release/net10.0/Mxm.Replay.dll").resolve()),"--profiles",str(path)],check=True)
+def prepare(work):
+    base.prepare(work)
+    paths=read(work/"paths.json");old=read(Path(paths["Plan"]))
+    plan=dict(Study=STUDY,SourceSha256=components.SOURCE,Cases=recipes(),
         **{k:old[k] for k in ("SelectionFrom","EvaluationFrom","End")})
     write(work/"global-plan.json",plan)
 def evaluate(work,cost):
@@ -62,7 +68,8 @@ def evaluate(work,cost):
     write(out/"summary.json",dict(Study=STUDY,Cost=cost,Books=rows,SourceSha256=components.SOURCE,
         FullRamLossEconomicRecoveryCertified=False,Orders=0,CloudActivated=False,ResearchOnly=True))
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("stage",choices=["prepare","evaluate"]);p.add_argument("--work",type=Path,required=True)
+    p=argparse.ArgumentParser();p.add_argument("stage",choices=["check","prepare","evaluate"]);p.add_argument("--work",type=Path,required=True)
     p.add_argument("--cost",type=int,choices=[0,2]);a=p.parse_args()
-    if a.stage=="prepare":prepare(a.work)
+    if a.stage=="check":check(a.work)
+    elif a.stage=="prepare":prepare(a.work)
     else:evaluate(a.work,a.cost)

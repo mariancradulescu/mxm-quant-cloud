@@ -28,9 +28,11 @@ def main():
     # Exercise the documented, unauthenticated build command in the genuine native host.
     # This is compilation-host evidence, not an authenticated algorithm runtime pass.
     host=next(p for p in package.rglob("algohost.netcore") if p.is_file())
-    canary=root/"synthetic-password.pwd";canary.write_text("MXM_SYNTHETIC_ISOLATION_CANARY");canary.chmod(0o600)
-    assert canary.read_text()=="MXM_SYNTHETIC_ISOLATION_CANARY"
     project=root/"probe-project";project.mkdir()
+    canary=project/"CredentialCanary.cs"
+    canary.write_text('internal static class CredentialCanary { internal const string Value="MXM_SYNTHETIC_ISOLATION_CANARY"; }')
+    canary.chmod(0o600)
+    assert "MXM_SYNTHETIC_ISOLATION_CANARY" in canary.read_text()
     probe=project/"probe.py"
     probe.write_text("""import json,os,pathlib
 secret=pathlib.Path(os.environ['MXM_SYNTHETIC_CANARY_PATH'])
@@ -43,7 +45,7 @@ pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict
 """)
     # The test project has no trade API call, OnStart body or account binding.
     (project/"Probe.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><TargetFramework>net10.0</TargetFramework><AlgoPublish>false</AlgoPublish></PropertyGroup>
+<PropertyGroup><TargetFramework>net6.0</TargetFramework><AlgoPublish>false</AlgoPublish></PropertyGroup>
 <ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21"/></ItemGroup>
 <Target Name="SyntheticIsolationRead" BeforeTargets="CoreCompile"><Exec Command="python3 &quot;"""+str(probe)+"""&quot;"/></Target>
 </Project>""")
@@ -57,6 +59,12 @@ pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict
     (out/"worker.apparmor").write_bytes(profile.read_bytes())
     parser=shutil.which("apparmor_parser") or "/usr/sbin/apparmor_parser"
     loaded=False;worker={}
+    # net6 is retained solely to reach the genuine compiler's file access after
+    # the distinct 5.9 net10 entrypoint returned CT0004 in run 47403221997.
+    control=subprocess.run([str(cli),"build",str(project/"Probe.csproj"),"-q"],env=env,
+        stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
+    (out/"unconfined-control-build.txt").write_bytes(control.stdout)
+    worker["UnconfinedControlExitCode"]=control.returncode
     try:
         load=subprocess.run(["sudo",parser,"-r",str(profile)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
         (out/"profile-load.txt").write_bytes(load.stdout);loaded=load.returncode==0
@@ -64,10 +72,12 @@ pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict
         # Explicit environment allowlist. No GitHub/OAuth/cTrader secret is inherited.
         trace=root/"exec.trace"
         command=[str(cli),"build",str(project/"Probe.csproj"),"-q"]
-        if shutil.which("strace"):command=["strace","-f","-e","trace=execve","-s","180","-o",str(trace),*command]
+        if shutil.which("strace"):command=["strace","-f","-e","trace=execve,openat","-s","180","-o",str(trace),*command]
         done=subprocess.run(command,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
         (out/"official-build.txt").write_bytes(done.stdout)
-        if trace.exists():(out/"official-worker-execve.txt").write_bytes(trace.read_bytes())
+        if trace.exists():
+            (out/"official-worker-execve.txt").write_bytes(trace.read_bytes())
+            worker["CanaryOpenDeniedInTrace"]=any(str(canary) in line and "EACCES" in line for line in trace.read_text().splitlines())
         if (out/"worker-readback.json").exists():worker=json.loads((out/"worker-readback.json").read_text())
         worker.update(BuildExitCode=done.returncode,ProfileLoaded=loaded,
             OfficialHostExecObserved=trace.exists() and str(host) in trace.read_text())
@@ -79,7 +89,9 @@ pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict
             worker["ProfileRemoved"]=removed.returncode==0
         canary.unlink(missing_ok=True)
         worker["SyntheticPasswordRemoved"]=not canary.exists()
-    result=dict(OfficialUrl=URL,ArchiveSha256=SHA,FormulaBlob="61e5d5fb3602675b299801d740438b6444f4ad02",
+    result=dict(ProbeTargetFramework="net6.0",ProbeReason="RETAINED_COMPATIBILITY_HOST_FILE_ISOLATION_ONLY",
+        PriorNet10LocalCompilerRun=47403221997,PriorNet10LocalCompilerOutcome="CT0004_NET10_NOT_SUPPORTED",
+        OfficialUrl=URL,ArchiveSha256=SHA,FormulaBlob="61e5d5fb3602675b299801d740438b6444f4ad02",
         Executable=str(cli.relative_to(package)),Files=len(inventory),ExitCodes=results,
         AlgorithmWorkers=[x for x in inventory if "algohost" in x["Path"].lower() and x["Path"].endswith("algohost.netcore")],
         RuntimeConfigs=[dict(Path=str(p.relative_to(package)),Value=json.loads(p.read_text())) for p in package.rglob("*.runtimeconfig.json")],

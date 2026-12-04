@@ -1,3 +1,10 @@
+if(args is ["--profiles",var profiles])
+{
+    var rows=System.Text.Json.JsonSerializer.Deserialize<Mxm.Core.NativeEurDevelopmentProfile[]>(System.IO.File.ReadAllBytes(profiles))!;
+    foreach(var row in rows)row.Verify();
+    System.Console.WriteLine("VERIFIED_REGISTERED_GLOBAL_PROFILES "+rows.Length);
+    return 0;
+}
 if(args is ["--frozen",var source0,var tape0,var registry0,var checkpoint0,var report0,var id0,var output0])
     return IntegratedEconomicReplay.RunFrozenHeldEquity(source0,tape0,registry0,checkpoint0,report0,id0,output0);
 if(args is [var plan,var source,var output,var tape,var stress,var registry])
