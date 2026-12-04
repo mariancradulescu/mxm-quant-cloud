@@ -1,0 +1,2 @@
+a817056ccec2246452df02795390b977a4978a8c11267234cf67d6c392d53b8f  research/NativeAdaptiveRegional/bin/Release/net8.0/NativeAdaptiveRegional.dll
+ecdbee1f84c4b0c874b8368d3ec49e3110a4995148e0791f74b003bd11efd737  research/NativeAdaptiveRegional/bin/Release/net8.0/Mxm.Core.dll
