@@ -1,13 +1,14 @@
 name: OWNER authenticated interruption research source
 on:
   push:
-    branches: ['research/native-protection-integration']
+    branches: [main]
     paths: ['research/owner_interruption_source.py','.github/workflows/owner-interruption-source.yml']
 permissions:
   contents: read
   actions: read
 jobs:
   acquire:
+    if: github.actor == 'mariancradulescu'
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 30
