@@ -239,8 +239,14 @@ class SecureCliChecks(unittest.TestCase):
     def test_authentication_requires_independent_source_binding_before_credentials(self):
         from unittest.mock import patch
         with patch.dict("os.environ", {"MXM_CLI_AUDITED_SOURCE_SHA": "", "GITHUB_SHA": "a" * 40}):
-            with self.assertRaisesRegex(ValueError, "AUDITED_SOURCE"):
+            with self.assertRaisesRegex(ValueError, "LEGACY_REAL_EXECUTION_RETIRED"):
                 cli.authenticated_main(None, None, None, None, None)
+        with patch.dict("os.environ", {"MXM_CLI_AUDITED_SOURCE_SHA": "a" * 40,
+                "GITHUB_SHA": "a" * 40, **self.credentials}):
+            with self.assertRaisesRegex(ValueError, "LEGACY_REAL_EXECUTION_RETIRED"):
+                cli.authenticated_main(None, None, None, None, None)
+            with self.assertRaisesRegex(ValueError, "LEGACY_REAL_EXECUTION_RETIRED"):
+                cli.execute(self.plan, None, None, self.credentials, None)
 
     def test_dummy_protection_readback_accepts_only_exact_owner_main_configuration(self):
         metadata = {"EnvironmentReadback": {"id": 29442408806, "name": cli.ENVIRONMENT,
