@@ -1,0 +1,49 @@
+name: OWNER actual native metadata request adapter
+on:
+  pull_request:
+    paths: ['research/cli_native_metadata_v1.py','research/test_cli_native_metadata_v1.py','research/fixtures/native-typed-cli-net10/**','.github/workflows/owner-native-metadata-adapter.yml']
+  push:
+    branches: [main]
+    paths: ['research/cli_native_metadata_v1.py','research/fixtures/native-typed-cli-net10/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest research.test_cli_native_metadata_v1 research.test_cli_optimizer_adapter_v5 -v
+      - run: python3 -m research.cli_native_metadata_v1
+      - shell: bash
+        run: |
+          git rev-parse HEAD > evidence/native-metadata-adapter/revision.txt
+          (cd evidence/native-metadata-adapter && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: actual-native-metadata-adapter
+          path: evidence/native-metadata-adapter/
+          retention-days: 90
+  conserve:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: actual-native-metadata-adapter
+          path: evidence/native-metadata-adapter
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/native-metadata-adapter && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/native-metadata-adapter-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/native-metadata-adapter
+          git commit -m 'Preserve genuine native metadata adaptation and explicit unexecuted optimization request'
+          git push origin "HEAD:refs/heads/$branch"
