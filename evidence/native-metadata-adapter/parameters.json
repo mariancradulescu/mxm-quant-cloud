@@ -1,0 +1,45 @@
+{
+  "parameters": [
+    {
+      "Name": "Lookback",
+      "Optimize": true,
+      "Values": [
+        "3",
+        "6"
+      ]
+    },
+    {
+      "Name": "RiskFraction",
+      "Optimize": true,
+      "Values": [
+        "0.01",
+        "0.02",
+        "0.03"
+      ]
+    },
+    {
+      "Name": "Enabled",
+      "Optimize": false,
+      "Value": "false"
+    },
+    {
+      "Name": "Mode",
+      "Optimize": true,
+      "Values": [
+        "0",
+        "1",
+        "2"
+      ]
+    },
+    {
+      "Name": "MarketName",
+      "Optimize": false,
+      "Value": "EURUSD"
+    },
+    {
+      "Name": "ContextFrame",
+      "Optimize": false,
+      "Value": "m5"
+    }
+  ]
+}
