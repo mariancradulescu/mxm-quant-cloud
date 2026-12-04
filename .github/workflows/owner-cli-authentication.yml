@@ -73,7 +73,7 @@ jobs:
       name: mxm-r3-ctrader-cli-v1
       url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       deployments: read
@@ -88,7 +88,7 @@ jobs:
           path: cli-control-input/
       - run: docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
       - name: One fixed accounts command, exact identity and verified cleanup
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: python -m research.cli_authentication authenticate --admission cli-control-input --temporary "$RUNNER_TEMP" --output cli-auth-public
         env:
           GH_TOKEN: ${{ github.token }}
