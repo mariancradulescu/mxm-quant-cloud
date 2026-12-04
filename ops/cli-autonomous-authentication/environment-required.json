@@ -12,7 +12,7 @@
     }
   },
   "DeploymentBranchPolicies": [
-    {"name": "security/cli-authenticate-only-v5", "type": "branch"}
+    {"name": "security/cli-authenticate-only-v6", "type": "branch"}
   ],
   "AuthorizedTags": [],
   "PreserveAllExistingSecrets": true,

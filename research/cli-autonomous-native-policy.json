@@ -1,6 +1,6 @@
 {
-  "id": 28734236,
-  "name": "mxm-cli-authenticate-only-v5-immutable",
+  "id": 28736766,
+  "name": "mxm-cli-authenticate-only-v6-immutable",
   "target": "branch",
   "source_type": "Repository",
   "source": "mariancradulescu/mxm-quant-cloud",
@@ -9,7 +9,7 @@
     "ref_name": {
       "exclude": [],
       "include": [
-        "refs/heads/security/cli-authenticate-only-v5"
+        "refs/heads/security/cli-authenticate-only-v6"
       ]
     }
   },
@@ -24,17 +24,17 @@
       "type": "update"
     }
   ],
-  "node_id": "RRS_lACqUmVwb3NpdG9yec5V_0njzgG2cxw",
-  "created_at": "2026-12-04T10:06:00.951+01:00",
-  "updated_at": "2026-12-04T10:06:00.991+01:00",
+  "node_id": "RRS_lACqUmVwb3NpdG9yec5V_0njzgG2fP4",
+  "created_at": "2026-12-04T10:50:39.441+01:00",
+  "updated_at": "2026-12-04T10:50:39.476+01:00",
   "bypass_actors": [],
   "current_user_can_bypass": "never",
   "_links": {
     "self": {
-      "href": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/rulesets/28734236"
+      "href": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/rulesets/28736766"
     },
     "html": {
-      "href": "https://github.com/mariancradulescu/mxm-quant-cloud/rules/28734236"
+      "href": "https://github.com/mariancradulescu/mxm-quant-cloud/rules/28736766"
     }
   }
 }

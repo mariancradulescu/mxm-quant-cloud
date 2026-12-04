@@ -1,0 +1,53 @@
+{
+  "Schema": "MXM_CLI_NATIVE_UPDATE_DENIAL_V1",
+  "RulesetId": 28736766,
+  "Ref": "refs/heads/security/cli-authenticate-only-v6",
+  "ExpectedFrozenRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+  "AttemptedChildRevision": "11358764419974df4766025f09ff5ae3214fb841",
+  "GitHubRefUpdateDenied": true,
+  "GitHubError": {
+    "error": "GithubGraphQLAPIError: [{'type': 'UNPROCESSABLE', 'path': ['updateRefs'], 'locations': [{'line': 3, 'column': 5}], 'message': \"Branch 'refs/heads/security/cli-authenticate-only-v6' is protected: Cannot update this protected ref..\"}]",
+    "error_code": "UNKNOWN"
+  },
+  "VerifiedRevisionAfterDenial": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+  "RemoteTrustedFiles": [
+    {
+      "Path": "research/__init__.py",
+      "GitBlob": "69707930aacb32d030ee4b66ae6025892a0ed43a",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_authentication.py",
+      "GitBlob": "c18e50398974262bdbdf87de8a6ce8b80fe8ed79",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_secure_research.py",
+      "GitBlob": "c4ec4df52a3c0bb9be84faf16e908a1bad24539f",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_security_contracts.py",
+      "GitBlob": "9d4f8e52e036d881e3d220b20b9f0380ecf6dbb0",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_autonomous_authentication.py",
+      "GitBlob": "86800195fc9525173e5ff67033811a273beb41c2",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": ".github/workflows/owner-cli-autonomous-executor.yml",
+      "GitBlob": "2870375f42010ded5884367992ad6ae7738d52c2",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli-autonomous-native-policy.json",
+      "GitBlob": "6dc7c274f234d19665f0fc1d22a1705fe4a49ca0",
+      "ExactByteMatch": true
+    }
+  ],
+  "RealCredentialsUsed": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
