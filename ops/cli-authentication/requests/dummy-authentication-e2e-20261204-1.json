@@ -1,0 +1,7 @@
+{
+  "Schema": "MXM_CLI_AUTHENTICATION_REQUEST_V1",
+  "RequestId": "dummy-authentication-e2e-20261204-1",
+  "Operation": "DUMMY_AUTHENTICATE_ONLY",
+  "SourceRevision": "694a58590370f4f55296025154cbae40959383fd",
+  "ApprovalId": null
+}
