@@ -9,10 +9,13 @@ permissions:
   contents: read
 jobs:
   cold-ledger:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '8.0.x'
       - name: Cold reconstruction and remaining equity inventory
@@ -21,7 +24,10 @@ jobs:
           set -euo pipefail
           mkdir -p evidence
           dotnet build research/NativeColdLedgerProof -c Release -p:MxmTargetFramework=net8.0 >&2
-          dotnet run --no-build --project research/NativeColdLedgerProof -c Release -p:MxmTargetFramework=net8.0 > evidence/cold-ledger.json
+          dotnet research/NativeColdLedgerProof/bin/Release/net8.0/NativeColdLedgerProof.dll > evidence/cold-ledger.json
+          test "$(git hash-object docs/original-stage-recovery-20261203/S0/comparison.json)" = 73dacbadc12535832c87f5d0c363a59e9fbb853e
+          test "$(git hash-object docs/original-stage-recovery-20261203/S1/comparison.json)" = 222e6134d2a3819e35fc541a5a0cbf3fc894a369
+          test "$(git hash-object docs/original-stage-recovery-20261203/S2/comparison.json)" = 4aa8ddbc6f3a0fc11d354fa519f34a37384c99ae
           python3 - <<'PY'
           import json, pathlib, hashlib
           rows=[]
@@ -35,15 +41,18 @@ jobs:
           cat evidence/cold-ledger.json
           cat evidence/equity-inventory.json
           sha256sum evidence/*.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: cold-ledger-and-equity-inventory
           path: evidence/
   cloud-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '8.0.x'
       - name: Build observation-only cBot with documented framework reference
@@ -55,7 +64,7 @@ jobs:
           dotnet build src/Mxm.Cloud/Mxm.Cloud.csproj -c Release -p:MxmTargetFramework=net8.0 -p:AlgoPublish=false | tee evidence/build.txt
           find src/Mxm.Cloud -type f -name '*.algo' -exec sha256sum {} + | tee evidence/algo-hashes.txt
           test -s evidence/algo-hashes.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: cloud-net8-build-evidence
