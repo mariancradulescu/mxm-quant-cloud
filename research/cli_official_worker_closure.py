@@ -2,6 +2,33 @@
 import hashlib,json,os,pathlib,subprocess,tarfile,urllib.request,shutil
 URL="https://getctrader.spotware.com/cli/homebrew/ctrader-cli-5.9.0-linux-x64.tar.gz"
 SHA="da0f5fb0c58980be9143fafca9839de784084b6e323321d9e03e5c3e64bec562"
+def compilation_probe_failures(exit_codes, worker):
+    """Every mandatory compilation-host witness must pass; absent is failure."""
+    required_true=("ProfileLoaded","OfficialHostExecObserved","CanaryOpenDeniedInTrace",
+                   "UnconfinedControlBuildSucceeded","ConfinedBuildDenied",
+                   "ProfileRemoved","SyntheticPasswordRemoved")
+    failed=[name for name in required_true if worker.get(name) is not True]
+    for name in ("help","version"):
+        if type(exit_codes.get(name)) is not int or exit_codes[name]!=0:
+            failed.append("CLI_"+name.upper())
+    if type(worker.get("UnconfinedControlExitCode")) is not int or worker["UnconfinedControlExitCode"]!=0:
+        failed.append("UnconfinedControlExitCode")
+    if type(worker.get("BuildExitCode")) is not int:
+        failed.append("BuildExitCode")
+    if "ProbeError" in worker:
+        failed.append("ProbeError")
+    return failed
+
+def build_payload(output, project):
+    text=output.decode("utf-8",errors="replace"); decoder=json.JSONDecoder(); found=[]
+    for i,c in enumerate(text):
+        if c!="{":continue
+        try:value,_=decoder.raw_decode(text[i:])
+        except (ValueError,TypeError):continue
+        if isinstance(value,dict) and value.get("projectPath")==str(project) and type(value.get("success")) is bool:
+            found.append(value)
+    return found[0] if len(found)==1 else None
+
 def main():
     out=pathlib.Path("evidence/cli-official-closure");out.mkdir(parents=True,exist_ok=True)
     root=pathlib.Path(os.environ["RUNNER_TEMP"])/"mxm-official-cli";root.mkdir(mode=0o700)
@@ -51,7 +78,7 @@ def main():
     # Keep project structure from Spotware; compile only two harmless source files.
     for source in project.rglob("*.cs"):
         if not any(n in ("obj","bin") for n in source.relative_to(project).parts):source.unlink()
-    (project/"MxmIsolationProbe.cs").write_text("using cAlgo.API; [Robot(AccessRights=AccessRights.None)] public class MxmIsolationProbe:Robot { }")
+    (project/"MxmIsolationProbe.cs").write_text("using cAlgo.API; [Robot(AccessRights=AccessRights.None)] public class MxmIsolationProbe:Robot { protected override void OnStart() { Print(CredentialCanary.Value); } }")
     canary=project/"CredentialCanary.cs"
     canary.write_text('internal static class CredentialCanary { internal const string Value="MXM_SYNTHETIC_ISOLATION_CANARY"; }')
     canary.chmod(0o600)
@@ -72,6 +99,12 @@ def main():
         stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
     (out/"unconfined-control-build.txt").write_bytes(control.stdout)
     worker["UnconfinedControlExitCode"]=control.returncode
+    positive=build_payload(control.stdout,csproj)
+    worker["UnconfinedControlBuildSucceeded"]=positive is not None and positive["success"] is True and positive.get("errors")==[]
+    # A cached positive build cannot serve as the negative control.
+    for generated in (project/"bin",project/"obj"):
+        if generated.exists():shutil.rmtree(generated)
+    canary.write_text('internal static class CredentialCanary { internal const string Value="MXM_SYNTHETIC_ISOLATION_CANARY_REBUILT"; }')
     try:
         load=subprocess.run(["sudo",parser,"-r",str(profile)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
         (out/"profile-load.txt").write_bytes(load.stdout);loaded=load.returncode==0
@@ -82,10 +115,11 @@ def main():
         if shutil.which("strace"):command=["strace","-f","-e","trace=process,openat","-s","180","-o",str(trace),*command]
         done=subprocess.run(command,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
         (out/"official-build.txt").write_bytes(done.stdout)
+        negative=build_payload(done.stdout,csproj)
+        worker["ConfinedBuildDenied"]=negative is not None and negative["success"] is False and bool(negative.get("errors"))
         if trace.exists():
             (out/"official-worker-execve.txt").write_bytes(trace.read_bytes())
             worker["CanaryOpenDeniedInTrace"]=any(str(canary) in line and "EACCES" in line for line in trace.read_text().splitlines())
-        if (out/"worker-readback.json").exists():worker=json.loads((out/"worker-readback.json").read_text())
         worker.update(BuildExitCode=done.returncode,ProfileLoaded=loaded,
             OfficialHostExecObserved=trace.exists() and str(host) in trace.read_text())
     except (OSError,subprocess.TimeoutExpired) as e:
@@ -96,7 +130,9 @@ def main():
             worker["ProfileRemoved"]=removed.returncode==0
         canary.unlink(missing_ok=True)
         worker["SyntheticPasswordRemoved"]=not canary.exists()
-    result=dict(ProbeTargetFramework="net6.0",ProbeReason="RETAINED_COMPATIBILITY_HOST_FILE_ISOLATION_ONLY",
+    failures=compilation_probe_failures(results,worker)
+    result=dict(CompilationHostProbePassed=not failures,CompilationHostFailedCriteria=failures,
+        ProbeTargetFramework="net6.0",ProbeReason="RETAINED_COMPATIBILITY_HOST_FILE_ISOLATION_ONLY",
         PriorNet10LocalCompilerRun=47403221997,PriorNet10LocalCompilerOutcome="CT0004_NET10_NOT_SUPPORTED",
         OfficialUrl=URL,ArchiveSha256=SHA,FormulaBlob="61e5d5fb3602675b299801d740438b6444f4ad02",
         Executable=str(cli.relative_to(package)),Files=len(inventory),ExitCodes=results,
@@ -106,5 +142,5 @@ def main():
         AccountAuthorityExtended=False,NativeBacktestPasses=0,NativeOptimizationPasses=0,Orders=0,CloudActivated=False)
     (out/"result.json").write_text(json.dumps(result,indent=2))
     print(json.dumps({k:v for k,v in result.items() if k not in ("AlgorithmWorkers","RuntimeConfigs")}))
-    assert results["version"]==results["help"]==0
+    if failures:raise RuntimeError("OFFICIAL_COMPILATION_ISOLATION_INCOMPLETE:"+",".join(failures))
 if __name__=="__main__":main()

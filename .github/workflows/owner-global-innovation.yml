@@ -1,10 +1,10 @@
 name: OWNER global innovation funded ablation and native closure
 on:
   push:
-    branches: [main, 'development/global-innovation-reconstruction-20261204', 'development/official-cli-host-boundary-20261204']
-    paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','research/owner_common_valuation_recovery.py','ops/common-book-valuation-recovery-20261204.json','.github/workflows/owner-global-innovation.yml']
+    branches: [main, 'development/global-innovation-reconstruction-20261204', 'development/official-cli-host-boundary-20261204', 'development/cli-cumulative-isolation-20261204']
+    paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','research/test_cli_official_worker_closure.py','research/owner_common_valuation_recovery.py','ops/common-book-valuation-recovery-20261204.json','.github/workflows/owner-global-innovation.yml']
   pull_request:
-    paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','.github/workflows/owner-global-innovation.yml']
+    paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','research/test_cli_official_worker_closure.py','.github/workflows/owner-global-innovation.yml']
 permissions:
   contents: read
   actions: read
@@ -29,7 +29,9 @@ jobs:
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
           fi
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/main ] && git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq research/cli_official_worker_closure.py; then
+          parent="$BEFORE"
+          if [[ "$parent" =~ ^0+$ ]]; then parent="$GITHUB_SHA^"; fi
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/main ] && git diff --name-only "$parent" "$GITHUB_SHA" | grep -Eq '^research/(test_)?cli_official_worker_closure.py$|^\.github/workflows/owner-global-innovation.yml$'; then
             echo 'cli_changed=true' >> "$GITHUB_OUTPUT"
           else
             echo 'cli_changed=false' >> "$GITHUB_OUTPUT"
@@ -53,6 +55,7 @@ jobs:
           python3 -m pip install -r research/requirements.txt
           python3 -m research.owner_global_innovation check --work "$RUNNER_TEMP/global-profile-proof"
           python3 -m research.owner_common_valuation_recovery check
+          python3 -m unittest research.test_cli_official_worker_closure
           python3 -m py_compile "$GITHUB_WORKSPACE/research/owner_global_innovation.py" "$GITHUB_WORKSPACE/research/cli_official_worker_closure.py" "$GITHUB_WORKSPACE/research/owner_common_valuation_recovery.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -172,7 +175,7 @@ jobs:
           retention-days: 90
   conserve-cli:
     needs: official-cli
-    if: needs.official-cli.result == 'success'
+    if: always() && (needs.official-cli.result == 'success' || needs.official-cli.result == 'failure')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
