@@ -24,6 +24,14 @@ internal static class NativeCommonBookFitnessChecks
             "HARD21 evaluates every complete ISO week of the explicit interval");
         check(ok.PathCoverage is {ExpectedClocks:4032,MissingClocks:0,OffGridOrOutsideClocks:0},
             "all declared five-minute decision clocks are evidenced, including the interior");
+        using(var legacy=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(ok)))
+        {
+            check(!legacy.RootElement.TryGetProperty("ResearchDiagnostics",out _)&&
+                legacy.RootElement.TryGetProperty("PathCoverage",out _),
+                "the strict legacy V1 receipt schema is unchanged");
+        }
+        check(System.Text.Json.JsonSerializer.Serialize(ok.ResearchDiagnostics).Contains("QualificationUnchanged"),
+            "research diagnostics have a separate serializable receipt");
         var endpoints=Eval(input with {Curve=new[]{path[0],path[^1]}});
         check(!endpoints.SearchEligible&&endpoints.PathCoverage?.MissingClocks==4030,
             "correct ordered endpoints cannot hide thousands of missing interior equity clocks");

@@ -18,7 +18,8 @@ public sealed record NativeCommonBookFitnessReceipt(double Score,bool SearchElig
     int UnknownEquityClocks,Dictionary<string,int> CompleteIsoWeeks,string[] ObservedSymbols,
     string MonetaryDomain="MXM_SHARED_MODEL_BOOK",bool NativePlatformStatisticsUsed=false,
     bool ContinuousDrawdownCertified=false,bool IndependentConfirmation=false,bool Promoted=false,
-    NativeSampledPathCoverage? PathCoverage=null,NativeCommonBookResearchDiagnostics? ResearchDiagnostics=null);
+    NativeSampledPathCoverage? PathCoverage=null,
+    [property: System.Text.Json.Serialization.JsonIgnore] NativeCommonBookResearchDiagnostics? ResearchDiagnostics=null);
 
 // Single common-book custom objective; mandatory gates are not penalty weights.
 // A development score is not a continuous-risk or independent certificate.

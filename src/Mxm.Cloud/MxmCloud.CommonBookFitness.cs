@@ -19,6 +19,8 @@ public partial class MxmCloud
     {
         var receipt=ComputeCommonBookFitness();
         Print("MXM_COMMON_BOOK_FITNESS_V1 "+JsonSerializer.Serialize(receipt));
+        if(receipt.ResearchDiagnostics is {} diagnostics)
+            Print("MXM_COMMON_BOOK_RESEARCH_DIAGNOSTICS_V1 "+JsonSerializer.Serialize(diagnostics));
         return receipt.Score;
     }
     NativeCommonBookFitnessReceipt ComputeCommonBookFitness()
