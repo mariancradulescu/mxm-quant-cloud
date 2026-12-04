@@ -1,7 +1,0 @@
-{
-  "Schema": "MXM_CLI_AUTONOMOUS_EXECUTOR_V1",
-  "ExecutorBranch": "security/cli-authenticate-only-v2",
-  "ExecutorRevision": "0232db7bc52d389d9b891c7a1c6d504f88d60f50",
-  "CodeSha256": "d80fdaf4b439c57d742ae2abc4a99592e987818c1728a49d53192095bc9c80a6",
-  "OwnerScopeAcceptance": "OWNER 4 December 2026: real secrets entered; AUTHENTICATE_ONLY audit and residual identity risk accepted; no recurring personal execution approval. docs/OWNER_AUTONOMOUS_CLI_AUTHENTICATION_20261204.md. Replacement native architecture is presented for independent audit; no independent approval of it is fabricated."
-}
