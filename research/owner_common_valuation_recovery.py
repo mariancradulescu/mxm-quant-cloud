@@ -51,8 +51,8 @@ def capture():
     write(CAP/"receipt.json",dict(Study=p["Study"],RunId=rid,RegistrationSha256=sha(REG),sealed=seal,
         Requests=len(journal.packets),DistinctTargets=len(groups),Orders=0,CloudActivated=False))
     print("AUTHENTIC_COMMON_VALUATION_CAPTURE",len(groups),len(journal.packets),flush=True)
-def prepare(work,cost):
-    p=registered();rid=os.environ["GITHUB_RUN_ID"];receipt=read(CAP/"receipt.json")
+def prepare(work,cost,capture_run=None):
+    p=registered();rid=str(capture_run or os.environ["GITHUB_RUN_ID"]);receipt=read(CAP/"receipt.json")
     payload=eer.unpack(CAP,receipt["sealed"],os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode(),rid)
     need(payload["RegistrationSha256"]==sha(REG) and payload["Targets"]==targets() and payload["RunId"]==rid,"COMMON_CAPTURE_BINDING")
     packets=payload["Packets"];account=src.decode(packets[0]["reqType"],packets[0]["req"]).ctidTraderAccountId
