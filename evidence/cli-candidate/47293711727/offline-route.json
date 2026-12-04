@@ -1,0 +1,25 @@
+{
+  "SourceRevision": "63553acc4f0de65f68f20a71abbd5cb4c5cbe857",
+  "RunUrl": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47293711727",
+  "JobId": 144908033862,
+  "Receipt": {
+    "Schema": "MXM_CLI_CANDIDATE_OFFLINE_ROUTE_V1",
+    "Run": "47293711727",
+    "Network": "none",
+    "EnvironmentAttached": false,
+    "RealCredentialsUsed": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "CbotLoaded": false,
+    "BrokerRequests": 0,
+    "ExitCode": 1,
+    "ExplicitPasswordFileAccepted": true,
+    "UsageRejected": false,
+    "NetworkIsolationObserved": true,
+    "ContainerAbsenceVerified": true,
+    "TemporaryPasswordRemoved": true,
+    "DummyIdentityVerified": true,
+    "DummyContainerAbsenceVerified": true,
+    "DummyPasswordRemoved": true
+  }
+}
