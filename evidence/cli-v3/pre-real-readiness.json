@@ -1,0 +1,21 @@
+{
+  "Schema": "MXM_CLI_V3_PRE_REAL_READINESS_V1",
+  "ExecutorRevision": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3",
+  "CodeSha256": "ae2567b920be4422fcec74b79dd0b199e7167b0279d388bb16c8ec376646940b",
+  "AllSevenRemoteFilesVerified": true,
+  "NativeUpdateChallengeDenied": true,
+  "NativeMainDenialRun": 47296072536,
+  "NativeMainDenialVerified": true,
+  "DummyRun": 47296679407,
+  "NativeAutonomousGateVerified": true,
+  "DummyWorkflowSucceeded": true,
+  "DummyIdentityVerified": true,
+  "DummyCleanupVerified": true,
+  "DummyResultConserved": true,
+  "DummyControlArchiveSha256": "0de5fe810e5449e40157b15b26998212bfd29bd284862ceda6141b16ead83890",
+  "ApprovedRealRequestPullRequest": 767,
+  "RealRequestRevision": "4682c4b22de6bf5b8f57c4efaac3c6cd75e73046",
+  "RealAuthenticationResult": "PENDING_ACTUAL_EXECUTION",
+  "Orders": 0,
+  "CloudActivated": false
+}
