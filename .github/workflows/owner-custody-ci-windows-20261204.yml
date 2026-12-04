@@ -1,0 +1,56 @@
+name: OWNER preserve CI and synthetic Windows evidence
+on:
+  push:
+    branches: [director/custody-ci-windows-20261204]
+    paths: ['.github/workflows/owner-custody-ci-windows-20261204.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  custody:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify and preserve exact artifacts without re-execution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/ci-windows-20261204
+          python - <<'PY'
+          import hashlib, json, pathlib, subprocess, zipfile, io
+          root=pathlib.Path('evidence/ci-windows-20261204')
+          specs=[
+              (15839058041,47330740746,'3909905e102a512c4a8bb0df6e2057570a8a731c027a2e427ab440752005ae43','windows'),
+              (15839710620,47329429810,'a660677da5cf3489cf6e747e43be2f1574c29723b2e3d9373ac5baea31f73a41','ci')]
+          repo='mariancradulescu/mxm-quant-cloud'
+          for aid,rid,expected,label in specs:
+              meta=json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{aid}']))
+              assert meta['workflow_run']['id']==rid and meta['digest']=='sha256:'+expected
+              data=subprocess.check_output(['gh','api',f'repos/{repo}/actions/artifacts/{aid}/zip'])
+              assert hashlib.sha256(data).hexdigest()==expected
+              folder=root/label
+              folder.mkdir()
+              (folder/'original.zip').write_bytes(data)
+              (folder/'metadata.json').write_text(json.dumps(meta,indent=2))
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  assert z.testzip() is None
+                  for info in z.infolist():
+                      if info.is_dir(): continue
+                      name=pathlib.PurePosixPath(info.filename)
+                      assert not name.is_absolute() and '..' not in name.parts and name.suffix=='.json'
+                      dest=folder.joinpath(*name.parts)
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      dest.write_bytes(z.read(info))
+                      print(label,info.filename, dest.read_text()[:16000])
+          PY
+          (cd evidence/ci-windows-20261204 && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          gh auth setup-git
+          git add evidence/ci-windows-20261204
+          git commit -m 'Preserve exact CI pilot and synthetic Windows probe artifacts'
+          git push origin HEAD:refs/heads/evidence/ci-windows-20261204
+          git rev-parse HEAD
