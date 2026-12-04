@@ -1,0 +1,62 @@
+name: OWNER cold ledger and preventive Cloud build
+on:
+  pull_request:
+    paths:
+      - 'research/NativeColdLedgerProof/**'
+      - '.github/workflows/owner-cold-ledger-cloud-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cold-ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Cold reconstruction and remaining equity inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          dotnet build research/NativeColdLedgerProof -c Release -p:MxmTargetFramework=net8.0 >&2
+          dotnet run --no-build --project research/NativeColdLedgerProof -c Release -p:MxmTargetFramework=net8.0 > evidence/cold-ledger.json
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          rows=[]
+          for s in ("S0","S1","S2"):
+              p=pathlib.Path("docs/original-stage-recovery-20261203")/s/"comparison.json"
+              raw=p.read_bytes()
+              j=json.loads(raw)
+              rows.append({"Scenario":s,"Source":str(p),"SourceSha256":hashlib.sha256(raw).hexdigest(),"Books":{k:v["UnknownEquityClocks"] for k,v in j["Books"].items()}})
+          pathlib.Path("evidence/equity-inventory.json").write_text(json.dumps({"Rows":rows,"NewValuesRecovered":0,"CountsArePerBookNotUniqueMarketClocks":True},indent=2))
+          PY
+          cat evidence/cold-ledger.json
+          cat evidence/equity-inventory.json
+          sha256sum evidence/*.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cold-ledger-and-equity-inventory
+          path: evidence/
+  cloud-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Build observation-only cBot with documented framework reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          dotnet --info > evidence/dotnet-info.txt
+          dotnet build src/Mxm.Cloud/Mxm.Cloud.csproj -c Release -p:MxmTargetFramework=net8.0 -p:AlgoPublish=false | tee evidence/build.txt
+          find src/Mxm.Cloud -type f -name '*.algo' -exec sha256sum {} + | tee evidence/algo-hashes.txt
+          test -s evidence/algo-hashes.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloud-net8-build-evidence
+          path: evidence/
