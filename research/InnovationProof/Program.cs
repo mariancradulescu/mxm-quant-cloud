@@ -51,10 +51,22 @@ try{NativeReconstructibleInnovation.Forecast(duplicate,"S0",now,NativeReconstruc
 Need(dup,"DUPLICATE_SYMBOL_REJECTED");
 var truncated=tape.Select(s=>s with{Bars=s.Bars.TakeLast(12).ToArray()}).ToArray();
 Need(NativeReconstructibleInnovation.Forecast(truncated,"S0",now,NativeReconstructibleInnovation.Peer) is null,"INSUFFICIENT_HISTORY_UNKNOWN");
+// Session breaks are native missing intervals, not missing price values to interpolate.
+var sessioned=Enumerable.Range(0,360).Select(i=>{
+    long t=start+(i/6*24L+i%6)*3_600_000L;decimal p=100m+(decimal)Math.Sin(i*.4d);
+    return new NativeClosedMarketBar(t,t+3_600_000L,p,p+.2m,p-.2m,p+.05m,100);
+}).ToArray();
+long resumed=sessioned[^1].CloseAt+3_600_000L;
+var acquired=NativeClosedInformationalHistory.Read(resumed,sessioned.Length,i=>sessioned[i].OpenAt,i=>sessioned[i],
+    NativeReconstructibleInnovation.MaximumNativeHistoryBars);
+Need(acquired.Length>200&&acquired.Zip(acquired.Skip(1),(a,b)=>a.CloseAt!=b.OpenAt).Any(x=>x),"SESSION_GAPS_PRESERVED");
+Need(acquired.All(b=>b.CloseAt<resumed)&&!acquired.Contains(sessioned[^1]),"NO_FORMING_OR_FUTURE_BAR");
+var stock=NativeReconstructibleInnovation.Forecast(new[]{new NativeSourceSeries("STOCK",null,acquired)},"STOCK",resumed,NativeReconstructibleInnovation.Shock);
+Need(stock is {Samples:>=30},"SESSIONED_MODEL_RECONSTRUCTIBLE_WITHOUT_INTERPOLATION");
 var watch=System.Diagnostics.Stopwatch.StartNew();
 for(int i=0;i<20;i++)foreach(var s in tape)
     NativeReconstructibleInnovation.Forecast(tape,s.Symbol,now,NativeReconstructibleInnovation.Peer);
 watch.Stop();
-Console.WriteLine(JsonSerializer.Serialize(new{Checks=5,Model=rebuilt,PagedHistoryAcquisition=true,
+Console.WriteLine(JsonSerializer.Serialize(new{Checks=8,Model=rebuilt,PagedHistoryAcquisition=true,
     PriorChildProcessTerminated=true,SeparateProcessReacquisitionParity=true,ModelRebuildParity=true,FullPolicyRamLossMonetaryRecovery=false,
     ActualCloudHistoryExecuted=false,Repeated140ForecastMilliseconds=watch.Elapsed.TotalMilliseconds,Orders=0,CloudActivated=false}));

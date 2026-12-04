@@ -35,7 +35,7 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
         Timer.Start(15);Observe();
     }
     protected override void OnTimer()=>Observe();
-    protected override void OnException(Exception exception){_loadingSince.Clear();_historyDirty=true;_dirty=true;Print("Native source retry scheduled; no orders enabled.");}
+    protected override void OnException(Exception exception){_loadingSince.Clear();_historyDirty=true;_dirty=true;_modelHistoryDirty=true;_predictiveSources=null;Print("Native source and price model resynchronisation scheduled; no orders enabled.");}
     void INativeRecoverySource.Refresh()=>RefreshData();
     NativeRecoverySnapshot INativeRecoverySource.Read()
     {
