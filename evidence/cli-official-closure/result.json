@@ -1,0 +1,90 @@
+{
+  "OfficialUrl": "https://getctrader.spotware.com/cli/homebrew/ctrader-cli-5.9.0-linux-x64.tar.gz",
+  "ArchiveSha256": "da0f5fb0c58980be9143fafca9839de784084b6e323321d9e03e5c3e64bec562",
+  "FormulaBlob": "61e5d5fb3602675b299801d740438b6444f4ad02",
+  "Executable": "ctrader-cli",
+  "Files": 582,
+  "ExitCodes": {
+    "version": 0,
+    "help": 0
+  },
+  "AlgorithmWorkers": [
+    {
+      "Path": "algohost.netcore/linux-x64/algohost.netcore",
+      "Bytes": 142840,
+      "Sha256": "81fec2423c705b0868b945b09516ecb7858994c3afe71d0ea48d20b3350be9a4"
+    }
+  ],
+  "RuntimeConfigs": [
+    {
+      "Path": "ctrader-cli.runtimeconfig.json",
+      "Value": {
+        "runtimeOptions": {
+          "tfm": "net6.0",
+          "includedFrameworks": [
+            {
+              "name": "Microsoft.NETCore.App",
+              "version": "6.0.0"
+            }
+          ],
+          "configProperties": {
+            "System.Reflection.Metadata.MetadataUpdater.IsSupported": false
+          }
+        }
+      }
+    },
+    {
+      "Path": "algohost.netcore/cTrader.Automate.Host.NetCore.runtimeconfig.json",
+      "Value": {
+        "runtimeOptions": {
+          "tfm": "net6.0",
+          "rollForward": "disable",
+          "frameworks": [
+            {
+              "name": "Microsoft.NETCore.App",
+              "version": "6.0.0"
+            },
+            {
+              "name": "Microsoft.WindowsDesktop.App",
+              "version": "6.0.0"
+            },
+            {
+              "name": "Microsoft.AspNetCore.App",
+              "version": "6.0.0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "Path": "algohost.netcore/linux-x64/algohost.netcore.runtimeconfig.json",
+      "Value": {
+        "runtimeOptions": {
+          "tfm": "net6.0",
+          "framework": {
+            "name": "Microsoft.NETCore.App",
+            "version": "6.0.0"
+          },
+          "configProperties": {
+            "System.Reflection.Metadata.MetadataUpdater.IsSupported": false
+          }
+        }
+      }
+    }
+  ],
+  "OfficialCompilationWorkerProbe": {
+    "BuildExitCode": 1,
+    "ProfileLoaded": true,
+    "OfficialHostExecObserved": true,
+    "ProfileRemoved": true,
+    "SyntheticPasswordRemoved": true
+  },
+  "ActualAlgorithmWorkerExecuted": false,
+  "CredentialIsolationCertified": false,
+  "RealCredentialsUsed": false,
+  "AccountAuthorityExtended": false,
+  "NativeBacktestPasses": 0,
+  "NativeOptimizationPasses": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

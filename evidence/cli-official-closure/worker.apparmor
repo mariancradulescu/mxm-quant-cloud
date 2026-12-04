@@ -1,0 +1,14 @@
+profile mxm-cli-compiler-47403221997 /home/runner/work/_temp/mxm-official-cli/package/algohost.netcore/linux-x64/algohost.netcore flags=(attach_disconnected) {
+  file,
+  network,
+  unix,
+  signal,
+  /** ix,
+  ptrace (readby,tracedby) peer=unconfined,
+  deny /home/runner/work/_temp/mxm-official-cli/synthetic-password.pwd rwklm,
+  deny /proc/*/mem rw,
+  deny /proc/*/environ r,
+  deny /proc/*/cmdline r,
+  deny /proc/*/fd/** rw,
+  deny ptrace (read,trace),
+}

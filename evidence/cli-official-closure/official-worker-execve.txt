@@ -1,0 +1,45 @@
+3228  execve("/home/runner/work/_temp/mxm-official-cli/package/ctrader-cli", ["/home/runner/work/_temp/mxm-official-cli/package/ctrader-cli", "build", "/home/runner/work/_temp/mxm-official-cli/probe-project/Probe.csproj", "-q"], 0x7ffe29d392d0 /* 6 vars */) = 0
+3244  execve("/home/runner/work/_temp/mxm-official-cli/package/algohost.netcore/linux-x64/algohost.netcore", ["/home/runner/work/_temp/mxm-official-cli/package/algohost.netcore/linux-x64/algohost.netcore", "--title=Build", "--target-id=ad47221751104b8ba950d540b9708f58"], 0x7f27d41817a0 /* 18 vars */) = 0
+3268  +++ exited with 0 +++
+3263  +++ killed by SIGKILL +++
+3262  +++ killed by SIGKILL +++
+3259  +++ killed by SIGKILL +++
+3256  +++ killed by SIGKILL +++
+3254  +++ killed by SIGKILL +++
+3269  +++ killed by SIGKILL +++
+3255  +++ killed by SIGKILL +++
+3252  +++ killed by SIGKILL +++
+3251  +++ killed by SIGKILL +++
+3247  +++ killed by SIGKILL +++
+3249  +++ killed by SIGKILL +++
+3248  +++ killed by SIGKILL +++
+3246  +++ killed by SIGKILL +++
+3258  +++ killed by SIGKILL +++
+3257  +++ killed by SIGKILL +++
+3253  +++ killed by SIGKILL +++
+3267  +++ exited with 0 +++
+3266  +++ exited with 0 +++
+3250  +++ killed by SIGKILL +++
+3244  +++ killed by SIGKILL +++
+3264  --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_KILLED, si_pid=3244, si_uid=1001, si_status=SIGKILL, si_utime=58 /* 0.58 s */, si_stime=11 /* 0.11 s */} ---
+3261  +++ exited with 0 +++
+3264  +++ exited with 0 +++
+3265  +++ exited with 0 +++
+3243  +++ exited with 1 +++
+3242  +++ exited with 1 +++
+3241  +++ exited with 1 +++
+3240  +++ exited with 1 +++
+3239  +++ exited with 1 +++
+3260  +++ exited with 1 +++
+3245  +++ exited with 1 +++
+3238  +++ exited with 1 +++
+3237  +++ exited with 1 +++
+3236  +++ exited with 1 +++
+3234  +++ exited with 1 +++
+3233  +++ exited with 1 +++
+3232  +++ exited with 1 +++
+3231  +++ exited with 1 +++
+3229  +++ exited with 1 +++
+3235  +++ exited with 1 +++
+3230  +++ exited with 1 +++
+3228  +++ exited with 1 +++
