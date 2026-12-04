@@ -1,0 +1,5 @@
+# Numeric normalized CLI evidence boundary — 4 December 2026
+
+V4 now validates native integer ranges, finite IEEE binary32/binary64 effective values, floating overflow/underflow and .NET Decimal scale/96-bit coefficient limits before comparing effective parameter configurations. Duplicate effective domain values are rejected even when their requested decimal literals differ. Metadata bounds still apply. The actual metadata type is authoritative; unobserved enum schemas remain unsupported rather than invented. Numeric/discrete normalized pass validation is not a raw .optres/Spotware report decoder or a demonstration of native optimizer execution. Exact hashed report bytes do not themselves certify report semantics or authentic execution.
+
+Official type semantics: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/floating-point-numeric-types and https://learn.microsoft.com/en-us/dotnet/api/system.decimal . The certified AUTHENTICATE_ONLY v7 executor, account authority and secrets are untouched. No credentials, native account authentication, cBot process execution, LIVE/DEMO orders or Cloud activation in these tests.
