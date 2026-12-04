@@ -23,6 +23,19 @@ NativeSourceSeries[] Acquire()
     }
     return rows.ToArray();
 }
+if(args is ["--snapshot"])
+{
+    Console.WriteLine(JsonSerializer.Serialize(NativeReconstructibleInnovation.Forecast(Acquire(),"S0",now,NativeReconstructibleInnovation.Peer)));
+    return;
+}
+string FreshProcess()
+{
+    using var process=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("dotnet")
+    {ArgumentList={typeof(Program).Assembly.Location,"--snapshot"},RedirectStandardOutput=true,UseShellExecute=false})!;
+    string result=process.StandardOutput.ReadToEnd();process.WaitForExit();Need(process.ExitCode==0,"FRESH_PROCESS_ACQUISITION");
+    return result;
+}
+Need(FreshProcess()==FreshProcess(),"ISOLATED_PROCESS_MODEL_RECONSTRUCTION");
 var first=Acquire();
 var forecast=NativeReconstructibleInnovation.Forecast(first,"S0",now,NativeReconstructibleInnovation.Peer);
 Need(forecast is {Samples:>=30,ValidationSamples:>=10},"MATURED_ALL_OPPORTUNITY_SUPPORT");
@@ -43,5 +56,5 @@ for(int i=0;i<20;i++)foreach(var s in tape)
     NativeReconstructibleInnovation.Forecast(tape,s.Symbol,now,NativeReconstructibleInnovation.Peer);
 watch.Stop();
 Console.WriteLine(JsonSerializer.Serialize(new{Checks=5,Model=rebuilt,PagedHistoryAcquisition=true,
-    OldContextCollected=!weak.IsAlive,ModelRebuildParity=true,FullPolicyRamLossMonetaryRecovery=false,
+    PriorChildProcessTerminated=true,SeparateProcessReacquisitionParity=true,ModelRebuildParity=true,FullPolicyRamLossMonetaryRecovery=false,
     ActualCloudHistoryExecuted=false,Repeated140ForecastMilliseconds=watch.Elapsed.TotalMilliseconds,Orders=0,CloudActivated=false}));

@@ -1,5 +1,5 @@
 """Exact official local Linux edition closure; no account or credential binding."""
-import hashlib,json,os,pathlib,subprocess,tarfile,urllib.request
+import hashlib,json,os,pathlib,subprocess,tarfile,urllib.request,shutil
 URL="https://getctrader.spotware.com/cli/homebrew/ctrader-cli-5.9.0-linux-x64.tar.gz"
 SHA="da0f5fb0c58980be9143fafca9839de784084b6e323321d9e03e5c3e64bec562"
 def main():
@@ -14,7 +14,9 @@ def main():
     for p in package.rglob("*"):
         if p.is_file() and ("." not in p.name or p.name=="algohost.netcore"):p.chmod(0o755)
     cli=next(p for p in package.rglob("ctrader-cli") if p.is_file())
-    env={"PATH":os.defpath,"HOME":str(root/"home"),"DOTNET_CLI_TELEMETRY_OPTOUT":"1"};pathlib.Path(env["HOME"]).mkdir()
+    env={"PATH":os.defpath,"HOME":str(root/"home"),"DOTNET_CLI_TELEMETRY_OPTOUT":"1"};
+    env.update({k:os.environ[k] for k in ("DOTNET_ROOT","DOTNET_ROOT_X64") if k in os.environ})
+    pathlib.Path(env["HOME"]).mkdir()
     inventory=[dict(Path=str(p.relative_to(package)),Bytes=p.stat().st_size,
         Sha256=hashlib.sha256(p.read_bytes()).hexdigest()) for p in sorted(package.rglob("*")) if p.is_file()]
     (out/"executable-closure.json").write_text(json.dumps(inventory,indent=2))
@@ -23,11 +25,65 @@ def main():
         # No credentials or broker identifiers; help/version are officially unauthenticated.
         done=subprocess.run([str(cli),*args],env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
         (out/(name+".txt")).write_bytes(done.stdout);results[name]=done.returncode
+    # Exercise the documented, unauthenticated build command in the genuine native host.
+    # This is compilation-host evidence, not an authenticated algorithm runtime pass.
+    host=next(p for p in package.rglob("algohost.netcore") if p.is_file())
+    canary=root/"synthetic-password.pwd";canary.write_text("MXM_SYNTHETIC_ISOLATION_CANARY");canary.chmod(0o600)
+    assert canary.read_text()=="MXM_SYNTHETIC_ISOLATION_CANARY"
+    project=root/"probe-project";project.mkdir()
+    probe=project/"probe.py"
+    probe.write_text("""import json,os,pathlib
+secret=pathlib.Path(os.environ['MXM_SYNTHETIC_CANARY_PATH'])
+try:
+    value=secret.read_text();readable=True
+except PermissionError:readable=False
+pathlib.Path(os.environ['MXM_SYNTHETIC_RESULT_PATH']).write_text(json.dumps(dict(
+    CanaryReadable=readable,Profile=pathlib.Path('/proc/self/attr/current').read_text().strip(),
+    ParentSecretEnvironmentPresent='MXM_PARENT_ONLY_CANARY' in os.environ)))
+""")
+    # The test project has no trade API call, OnStart body or account binding.
+    (project/"Probe.csproj").write_text("""<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net10.0</TargetFramework><AlgoPublish>false</AlgoPublish></PropertyGroup>
+<ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21"/></ItemGroup>
+<Target Name="SyntheticIsolationRead" BeforeTargets="CoreCompile"><Exec Command="python3 &quot;"""+str(probe)+"""&quot;"/></Target>
+</Project>""")
+    (project/"Probe.cs").write_text("using cAlgo.API; [Robot(AccessRights=AccessRights.None)] public class Probe:Robot { }")
+    profile=root/"worker.apparmor"
+    name="mxm-cli-compiler-"+os.environ["GITHUB_RUN_ID"]
+    profile.write_text('profile '+name+' '+str(host)+' flags=(attach_disconnected) {\n'+
+        '  file,\n  network,\n  unix,\n  signal,\n  /** ix,\n'+
+        '  ptrace (readby,tracedby) peer=unconfined,\n  deny '+str(canary)+' rwklm,\n  deny /proc/*/mem rw,\n  deny /proc/*/environ r,\n'+
+        '  deny /proc/*/cmdline r,\n  deny /proc/*/fd/** rw,\n  deny ptrace (read,trace),\n}\n')
+    (out/"worker.apparmor").write_bytes(profile.read_bytes())
+    parser=shutil.which("apparmor_parser") or "/usr/sbin/apparmor_parser"
+    loaded=False;worker={}
+    try:
+        load=subprocess.run(["sudo",parser,"-r",str(profile)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
+        (out/"profile-load.txt").write_bytes(load.stdout);loaded=load.returncode==0
+        env.update(MXM_SYNTHETIC_CANARY_PATH=str(canary),MXM_SYNTHETIC_RESULT_PATH=str(out.resolve()/"worker-readback.json"))
+        # Explicit environment allowlist. No GitHub/OAuth/cTrader secret is inherited.
+        trace=root/"exec.trace"
+        command=[str(cli),"build",str(project/"Probe.csproj"),"-q"]
+        if shutil.which("strace"):command=["strace","-f","-e","trace=execve","-s","180","-o",str(trace),*command]
+        done=subprocess.run(command,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
+        (out/"official-build.txt").write_bytes(done.stdout)
+        if trace.exists():(out/"official-worker-execve.txt").write_bytes(trace.read_bytes())
+        if (out/"worker-readback.json").exists():worker=json.loads((out/"worker-readback.json").read_text())
+        worker.update(BuildExitCode=done.returncode,ProfileLoaded=loaded,
+            OfficialHostExecObserved=trace.exists() and str(host) in trace.read_text())
+    except (OSError,subprocess.TimeoutExpired) as e:
+        worker.update(ProbeError=type(e).__name__,ProfileLoaded=loaded)
+    finally:
+        if loaded:
+            removed=subprocess.run(["sudo",parser,"-R",str(profile)],stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
+            worker["ProfileRemoved"]=removed.returncode==0
+        canary.unlink(missing_ok=True)
+        worker["SyntheticPasswordRemoved"]=not canary.exists()
     result=dict(OfficialUrl=URL,ArchiveSha256=SHA,FormulaBlob="61e5d5fb3602675b299801d740438b6444f4ad02",
         Executable=str(cli.relative_to(package)),Files=len(inventory),ExitCodes=results,
         AlgorithmWorkers=[x for x in inventory if "algohost" in x["Path"].lower() and x["Path"].endswith("algohost.netcore")],
         RuntimeConfigs=[dict(Path=str(p.relative_to(package)),Value=json.loads(p.read_text())) for p in package.rglob("*.runtimeconfig.json")],
-        ActualAlgorithmWorkerExecuted=False,CredentialIsolationCertified=False,RealCredentialsUsed=False,
+        OfficialCompilationWorkerProbe=worker,ActualAlgorithmWorkerExecuted=False,CredentialIsolationCertified=False,RealCredentialsUsed=False,
         AccountAuthorityExtended=False,NativeBacktestPasses=0,NativeOptimizationPasses=0,Orders=0,CloudActivated=False)
     (out/"result.json").write_text(json.dumps(result,indent=2))
     print(json.dumps({k:v for k,v in result.items() if k not in ("AlgorithmWorkers","RuntimeConfigs")}))

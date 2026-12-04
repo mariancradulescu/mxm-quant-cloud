@@ -2,7 +2,7 @@ name: OWNER global innovation funded ablation and native closure
 on:
   push:
     branches: [main, 'development/global-innovation-reconstruction-20261204']
-    paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','.github/workflows/owner-global-innovation.yml']
+    paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','research/owner_common_valuation_recovery.py','ops/common-book-valuation-recovery-20261204.json','.github/workflows/owner-global-innovation.yml']
   pull_request:
     paths: ['src/Mxm.Core/NativeReconstructibleInnovation.cs','src/Mxm.Replay/IntegratedEconomicReplay.GlobalInnovation.cs','research/GlobalInnovation/**','research/InnovationProof/**','research/owner_global_innovation.py','research/cli_official_worker_closure.py','.github/workflows/owner-global-innovation.yml']
 permissions:
@@ -31,7 +31,7 @@ jobs:
           dotnet build "$GITHUB_WORKSPACE/research/InnovationProof" -c Release -p:MxmTargetFramework=net10.0
           dotnet "$GITHUB_WORKSPACE/research/InnovationProof/bin/Release/net10.0/InnovationProof.dll"
           dotnet build "$GITHUB_WORKSPACE/src/Mxm.Cloud" -c Release -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -p:AlgoPublish=false
-          python3 -m py_compile "$GITHUB_WORKSPACE/research/owner_global_innovation.py" "$GITHUB_WORKSPACE/research/cli_official_worker_closure.py"
+          python3 -m py_compile "$GITHUB_WORKSPACE/research/owner_global_innovation.py" "$GITHUB_WORKSPACE/research/cli_official_worker_closure.py" "$GITHUB_WORKSPACE/research/owner_common_valuation_recovery.py"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: global-replay-net10
@@ -134,6 +134,12 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: |
+            6.0.x
+            10.0.404
+      - run: sudo apt-get update -qq && sudo apt-get install -y apparmor-utils strace
       - run: python -m research.cli_official_worker_closure
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -157,7 +163,7 @@ jobs:
       - shell: bash
         run: |
           set -euo pipefail
-          (cd evidence/cli-official-closure && sha256sum *.json *.txt > SHA256SUMS)
+          (cd evidence/cli-official-closure && sha256sum *.json *.txt *.apparmor > SHA256SUMS)
           python3 - <<'PY'
           import json,pathlib
           p=pathlib.Path('evidence/cli-official-closure')
@@ -171,4 +177,140 @@ jobs:
           git switch -c "$branch"
           git add -f evidence/cli-official-closure
           git commit -m 'Preserve exact official Linux CLI worker closure for independent isolation review'
+          git push origin "HEAD:refs/heads/$branch"
+  equity-recipient:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.custody_new
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - run: python -m research.owner_common_valuation_recovery check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: common-valuation-recipient
+          path: new-recipient-output/
+          retention-days: 90
+  equity-capture:
+    needs: equity-recipient
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    concurrency:
+      group: mxm-existing-oauth-read-only
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: common-valuation-recipient
+          path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: source-history-public-receipt
+          path: original-source-history
+          run-id: 45396314675
+          github-token: ${{ github.token }}
+      - run: python -m research.owner_common_valuation_recovery capture
+        env:
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: common-valuation-protected
+          path: common-valuation-protected/
+          retention-days: 90
+  equity-settle:
+    needs: [technical,equity-capture]
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cost: [0,2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: global-replay-net10
+          path: research/GlobalInnovation/bin/Release/net10.0/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: common-valuation-protected
+          path: common-valuation-protected/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: source-history-public-receipt
+          path: original-source-history
+          run-id: 45396314675
+          github-token: ${{ github.token }}
+      - name: Verify native packets and restore frozen event facts
+        run: python -m research.owner_common_valuation_recovery prepare --work "$RUNNER_TEMP/common-equity-private" --cost ${{ matrix.cost }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - name: Restate original equity without policy replay or credentials
+        run: |
+          /usr/bin/time -v -o evidence/common-valuation-recovery/resources.txt python -m research.owner_common_valuation_recovery evaluate --work "$RUNNER_TEMP/common-equity-private" --cost ${{ matrix.cost }}
+          git rev-parse HEAD > evidence/common-valuation-recovery/revision.txt
+          (cd evidence/common-valuation-recovery && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: common-valuation-recovered-S${{ matrix.cost }}
+          path: evidence/common-valuation-recovery/
+          retention-days: 90
+  conserve-equity:
+    needs: equity-settle
+    if: always() && needs.equity-settle.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        cost: [0,2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: common-valuation-recovered-S${{ matrix.cost }}
+          path: evidence/common-valuation-recovery
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/common-valuation-recovery && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/common-valuation-S${{ matrix.cost }}-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/common-valuation-recovery
+          git commit -m 'Preserve new authentic quote recovery and frozen monetary equity restatement'
           git push origin "HEAD:refs/heads/$branch"
