@@ -1,0 +1,19 @@
+{
+  "Schema": "MXM_CLI_V5_NATIVE_MAIN_DENIAL_V1",
+  "ExecutorRevision": "b113cbf8c171c5aa4937b80e0d11e29380980b90",
+  "Environment": "mxm-r3-ctrader-cli-v1",
+  "AllowedBranch": "security/cli-authenticate-only-v5",
+  "Run": 47304860180,
+  "Job": 144945169431,
+  "HeadRevision": "5085852b3647b3a03fcfaf74f3381a4d4f5abdeb",
+  "Ref": "refs/heads/main",
+  "RunnerId": 0,
+  "Steps": [],
+  "Conclusion": "failure",
+  "ObservedGitHubMessage": "Branch \"main\" is not allowed to deploy to mxm-r3-ctrader-cli-v1 due to environment protection rules.",
+  "CredentialsRead": false,
+  "SecretExpressions": 0,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
