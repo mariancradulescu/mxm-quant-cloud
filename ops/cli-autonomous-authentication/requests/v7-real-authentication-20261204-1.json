@@ -1,0 +1,6 @@
+{
+  "Schema": "MXM_CLI_AUTONOMOUS_REQUEST_V1",
+  "RequestId": "v7-real-authentication-20261204-1",
+  "Operation": "AUTHENTICATE_ONLY",
+  "ExecutorRevision": "6cf2b26992ffbea512a3120ae4cff3f89a194a99"
+}
