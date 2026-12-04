@@ -1,0 +1,61 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+namespace Mxm.Core;
+
+public sealed record NativeAutonomousCandidate(string Identity,string Symbol,string Family,int Side,long DecisionAt,
+    decimal Stop,decimal Target,decimal MinimumUnits,decimal MarginEstimateEur,decimal PlannedRiskEur,
+    decimal PlannedRewardEur,decimal ImmediateRoundTripEur,string Status);
+public sealed record NativeAutonomousPositionValue(string Id,string Symbol,decimal NativeNetEur,
+    decimal? StopDistanceEur,decimal? TargetDistanceEur,string RemainingValueStatus);
+public sealed record NativeAutonomousEconomicReport(long At,int Markets,int ReadyWindows,string[] Families,
+    NativeAutonomousCandidate[] Candidates,NativeAutonomousPositionValue[] Positions,
+    NativeInterruptionInventory Interruption,string[] Unknowns,bool OrdersEnabled=false);
+
+// Progressive reuse of the existing economic source and execution accounting.
+// No fresh EUR300 simulation is substituted for the recovered broker account.
+// Geometry reward is NOT an expected monetary return or an adaptive forecast.
+public static class NativeAutonomousEconomicContext
+{
+    static string Hash(object x)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(x))).ToLowerInvariant();
+    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame)
+    {
+        if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
+           frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
+            throw new ArgumentException("AUTONOMOUS_ECONOMIC_SNAPSHOT_NOT_CAUSAL");
+        var candidates=new List<NativeAutonomousCandidate>();
+        foreach(var m in frame.Markets.OrderBy(x=>x.Symbol,StringComparer.Ordinal))
+        {
+            if(m.ClosedBars?.DecisionAt!=frame.At||m.Contract.MinimumUnits<=0m)continue;
+            foreach(string family in NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored))
+            foreach(var g in NativeEconomicMechanisms.Describe(family,m,frame.At,2.5m,frame))
+            {
+                decimal u=m.Contract.MinimumUnits;
+                var bracket=NativeExecutableEconomics.Bracket(m.Quote,g.Side,u,g.Stop,g.Target,m.SlippagePerSideQuote,m.SlippagePerSideQuote);
+                decimal immediate=NativeExecutableEconomics.EstimateNet(m.Quote,m.Quote,g.Side,u,
+                    bracket.Entry,g.Side>0?m.Quote.Bid:m.Quote.Ask,m.SlippagePerSideQuote);
+                candidates.Add(new(Hash(new {Version="NATIVE_COMMON_GEOMETRY_1",account.AccountBinding,
+                    m.Symbol,g.Family,g.Side,g.DecisionBar,g.Stop,g.Target,Units=u}),m.Symbol,g.Family,g.Side,
+                    g.DecisionBar,g.Stop,g.Target,u,m.Quote.MarginPerUnit*u,bracket.RiskEur,bracket.RewardEur,immediate,
+                    "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN"));
+            }
+        }
+        var values=account.Positions.Select(p=>
+        {
+            var m=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol);
+            decimal? Delta(decimal? destination)
+            {
+                if(m is null||destination is not decimal px)return null;
+                decimal now=p.Side>0?m.Quote.Bid:m.Quote.Ask;
+                return NativeFundedLedger.ConvertQuote(m.Quote,p.Side*p.Units*(px-now));
+            }
+            return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),
+                "NATIVE_CURRENT_NET_AND_CONDITIONAL_LEVEL_DISTANCES_EXPECTED_REMAINING_VALUE_UNKNOWN");
+        }).ToArray();
+        return new(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
+            NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored).ToArray(),
+            candidates.OrderBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Family,StringComparer.Ordinal)
+                .ThenBy(x=>x.Side).ToArray(),values,NativeInterruptionRisk.Assess(account),new[]{
+                "LIFETIME_FLOATING_EQUITY_PEAK","ORIGINAL_UNCONFIRMED_INTENTS","ORIGINAL_MONETARY_ADAPTIVE_STATE",
+                "EXPECTED_REMAINING_POSITION_VALUE","FUTURE_FUNDING_AND_EXECUTION","GLOBAL_DRAWDOWN_CERTIFICATION"});
+    }
+}
