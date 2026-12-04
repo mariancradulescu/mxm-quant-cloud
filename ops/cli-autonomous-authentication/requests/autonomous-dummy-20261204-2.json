@@ -1,0 +1,6 @@
+{
+  "Schema": "MXM_CLI_AUTONOMOUS_REQUEST_V1",
+  "RequestId": "autonomous-dummy-20261204-2",
+  "Operation": "DUMMY_AUTHENTICATE_ONLY",
+  "ExecutorRevision": "0232db7bc52d389d9b891c7a1c6d504f88d60f50"
+}
