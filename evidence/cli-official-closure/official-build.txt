@@ -1,0 +1,21 @@
+cTrader CLI
+[2026-12-04 22:11:07 +00:00] build /home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/MxmIsolationProbe/MxmIsolationProbe.csproj
+
+{
+  "projectPath": "/home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/MxmIsolationProbe/MxmIsolationProbe.csproj",
+  "success": false,
+  "errorCode": null,
+  "errors": [
+    {
+      "file": "/home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/MxmIsolationProbe/MxmIsolationProbe.cs",
+      "line": 1,
+      "column": 139,
+      "code": "CS0103",
+      "text": "The name 'CredentialCanary' does not exist in the current context"
+    }
+  ],
+  "warnings": []
+}
+
+Error: Build failed with 1 compiler error(s).
+
