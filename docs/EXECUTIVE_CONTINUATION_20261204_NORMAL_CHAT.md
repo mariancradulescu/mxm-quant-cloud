@@ -11,3 +11,15 @@ Status snapshot after PR781 merge, before final PR780 checks and evidence custod
 - Exposure snapshot research/confirmation_exposure_snapshot_20261201.json does not certify any independent interval. New observer study is exposed development, not new independent confirmation. Minimum authentic twelve months unchanged.
 - Efficiency: original gross experiment built once in 26.14s, reused three verified inputs. 70 PR workflows automatically triggered by broad shared-core paths; changing the receipt schema needed a correction and GitHub triggered them again. No manual cancellation or duplication requested. Existing required verification stays intact. Future efficiency: use narrowly scoped non-secret research workflow triggers and verified reusable build artifacts, preserve required main CI, distinguish measured queue/build/research latency and actual billing; do not alter protection or authorize spend. Actual plan, billing minutes and storage usage unavailable through current connector.
 - Next dependency: read custody outcome and exact numeric S0/S1/S2 observer reports; complete final PR780 verification/merge if clean. Reconcile current residual populations with authoritative receipts and pursue only still-missing source evidence. Develop and test genuine additional causal market features and shared capital funded comparisons; separate observer selection and realized EUR ledger. Continue management remaining-value, fill/revalidation, restart tests and official CLI isolation without real credentials. Do not interpret diagnostics, tests or artifact custody as a new economic advantage. No ChatGPT work continues after turn; native Actions may run independently.
+
+## Subsequent verified gross result
+
+Run47323563089 SUCCESS. Original artifact SHA256, ZIP CRC, exact manifest and input identities verified on GitHub runner. Evidence commit 344511ec634c0d106741b09b1297509e229c4485, branch evidence/gross-distribution-47322040642. All three original reports read directly from GitHub. Total original labels 30205; new predictions issued and matured 28544. Later phase equal-day/symbol observer R per all scored labels, including unselected zero:
+
+| Scenario | Gross mean sign error | Majority sign error | Mean selected gross R | Majority selected gross R | Mean selected net R | Majority selected net R |
+|---|---:|---:|---:|---:|---:|---:|
+| S0 | .4932895174 | .2726786315 | -.0374506971 | -.0011473246 | -.1132094129 | -.0056010380 |
+| S1 | .5424471896 | .2734626053 | -.0334117973 | -.0034311059 | -.1786745738 | -.0109836081 |
+| S2 | .4987301350 | .2862554964 | -.0190634132 | -.0003672367 | -.1562609933 | -.0143036476 |
+
+Both rules negative in gross and net for all three later scenarios. Majority selects far fewer opportunities (511/470/449 versus 1701/1762/1636). No funded result or independent confirmation; no economic promotion. Reduced classification error does not establish a new source of market advantage; add distinct causal information and evaluate common funded ledger rather than extrapolating from less-negative observer return.
