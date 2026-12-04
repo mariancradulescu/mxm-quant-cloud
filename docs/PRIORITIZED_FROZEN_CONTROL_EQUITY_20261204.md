@@ -19,3 +19,9 @@ retained, and original cash, positions, pending state and event-chain hashes mus
 Any newly observed values remain conditional marked equity, not authentic fills, continuous drawdown
 certification, a new policy result or independent confirmation. Negative alternatives remain preserved
 with their unresolved populations. No fresh broker request, trading or Cloud authority is present.
+
+The completed productivity study is also read from its original pinned S0/S2 ZIPs without rerunning it.
+All twenty monetary totals reconcile against exported episodes. Original versus corrected 72-bar cases
+compare the explicitly listed economic episode and admission fields; distinct protocol/event-chain
+identities remain visible. Matured predictive scores and full research resource reports are exported
+separately. Whole Cloud cBot resource consumption remains unmeasured.

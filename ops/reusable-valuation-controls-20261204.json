@@ -34,5 +34,18 @@
   "OriginalPoliciesReplayed": 0,
   "SourceBrokerRequests": 0,
   "Orders": 0,
-  "CloudActivated": false
+  "CloudActivated": false,
+  "CompletedProductivityRun": 47437508066,
+  "CompletedProductivity": [
+    {
+      "Cost": 0,
+      "Artifact": 15897890330,
+      "Sha256": "cfcccf5c2928f56238cf6ae348d87d8713c1fbff3a9773bcf4308ba8ae794c69"
+    },
+    {
+      "Cost": 2,
+      "Artifact": 15896900730,
+      "Sha256": "39930bc6ea011e50db0362ea7774f7bdc31dc98869f8f985dcfc993deae7d12b"
+    }
+  ]
 }

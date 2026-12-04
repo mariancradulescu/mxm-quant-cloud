@@ -25,6 +25,53 @@ def manifest(protected,key,run,source,protocol):
     value=json.loads(gzip.decompress(unseal_new((protected/"manifest.sealed").read_bytes(),key,str(run))))
     need(value["SourceSha256"]==source and value["ProtocolSha256"]==protocol and value["Complete"],"REUSABLE_CONTROL_MANIFEST_BINDING")
     return {f["Path"]:f for f in value["Files"]}
+def economic_rows(rows,fields):
+    return sorted([{k:r[k] for k in fields} for r in rows],key=lambda r:json.dumps(r,sort_keys=True,default=str))
+def completed_readback(work,p,original_reports):
+    checks=[];reproductions=[];predictive=[];timings=[]
+    episode_fields=("Symbol","Family","Side","OpenAt","CloseAt","Units","ExitReason","GrossEur","NetEur",
+        "ReconciledAt","ReservedRiskAtAdmissionEur","ReservedRiskAtFillEur","RiskChangeAtFillEur",
+        "LossBeyondReserveEur","GrossLossEur","ExplicitExecutionCostsEur","ReconciledFinancingEur","CrossedUnknownHistory")
+    admission_fields=("Symbol","Side","Units","DecisionAt","FillAt")
+    mapping={"PAV1_V33_CONTROL":"PAV1_V33_CONTROL","PEER_INNOVATION_ALL":"PEER_72_MEAN_SEM","LOCAL_SHOCK_ALL":"SHOCK_72_MEAN_SEM"}
+    for s in p["CompletedProductivity"]:
+        folder=work/("productivity-S"+str(s["Cost"]))
+        verified_download(s["Artifact"],p["CompletedProductivityRun"],s["Sha256"],folder)
+        root=folder/"evidence/economic-productivity";new=read(root/"result.json")
+        need(new["Study"]=="MONETARY_ECONOMIC_PRODUCTIVITY_2" and new["SourceSha256"]==p["SourceSha256"] and
+            new["Orders"]==0 and not new["CloudActivated"],"COMPLETED_PRODUCTIVITY_SCOPE")
+        books={b["Id"]:b for b in new["CommonBooks"]};result_sha=sha(root/"result.json")
+        for b in books.values():
+            r=b["Result"];episodes=b["Details"]["Episodes"]
+            gross=sum((e["GrossEur"] for e in episodes),Decimal(0))
+            net=sum((e["NetEur"] for e in episodes),Decimal(0)) if all(e["NetEur"] is not None for e in episodes) else None
+            need(len(episodes)==r["Closed"] and abs(gross-r["ClosedGrossEur"])<Decimal("0.00000001") and
+                (net is None and r["ClosedNetEur"] is None or net is not None and r["ClosedNetEur"] is not None and
+                 abs(net-r["ClosedNetEur"])<Decimal("0.00000001")),"COMPLETED_PRODUCTIVITY_EPISODE_RECONCILIATION")
+            checks.append(dict(Cost=s["Cost"],Id=b["Id"],Episodes=len(episodes),GrossEur=gross,NetEur=net,
+                OriginalResultSha256=result_sha,TerminalNetEur=r["AllTerminalNetEur"],
+                Held=r["OpenPositions"],Pending=r["PendingIntents"],Hard21=r["Hard21AllFullRegisteredWeeks"],
+                UnknownEquityClocks=r["UnknownEquityClocks"],SampledDrawdown=r["SampledDrawdown"]))
+        old=read(Path(original_reports[s["Cost"]]))
+        old_books={b["Id"]:b for b in old["CommonBooks"]}
+        for before,after in mapping.items():
+            a=old_books[before];b=books[after]
+            episodes_equal=economic_rows(a["Details"]["Episodes"],episode_fields)==economic_rows(b["Details"]["Episodes"],episode_fields)
+            admissions_equal=economic_rows(a["Details"]["Admissions"],admission_fields)==economic_rows(b["Details"]["Admissions"],admission_fields)
+            reproductions.append(dict(Cost=s["Cost"],Original=before,Corrected=after,
+                ComparedEpisodeFields=list(episode_fields),ComparedAdmissionFields=list(admission_fields),
+                EpisodeEconomicFactsIdentical=episodes_equal,AdmissionEconomicFactsIdentical=admissions_equal,
+                OriginalEventChainHash=a["Result"]["EventChainHash"],NewEventChainHash=b["Result"]["EventChainHash"],
+                FullEventChainIdentityNotInferred=True))
+        predictive.append(dict(Cost=s["Cost"],Rows=new["PredictiveComparisons"],Unmatured=new["UnmaturedPredictiveObservations"]))
+        timings.append(dict(Cost=s["Cost"],EvaluationMilliseconds=new["EvaluationMilliseconds"],ResourceReport=(root/"resources.txt").read_text()))
+    OUT.mkdir(parents=True,exist_ok=True)
+    write(OUT/"completed-monetary-validation.json",dict(Books=checks,Evaluations=len(checks),Orders=0))
+    write(OUT/"corrected-72-bar-reproduction.json",dict(Comparisons=reproductions,Scope="EXACT_LISTED_ECONOMIC_EPISODE_AND_ADMISSION_FIELDS_NOT_FULL_EVENT_CHAIN"))
+    write(OUT/"matured-predictive-comparisons.json",dict(Costs=predictive,IdenticalAcrossCostScenarios=predictive[0]["Rows"]==predictive[1]["Rows"],
+        IndependentConfirmationCertified=False))
+    write(OUT/"completed-research-efficiency.json",dict(Scenarios=timings,WholeCloudCBotConsumptionMeasured=False))
+
 def prepare(work):
     p=check();work.mkdir(parents=True,exist_ok=True);key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
     s=p["ReusableCatalog"];registry_archive=work/"registry"
@@ -40,11 +87,12 @@ def prepare(work):
     registry=work/"combined-registry.json";append_registry(Path(paths["Registry"]),registry,read(recovered)["Rows"])
     binary=work/"original-binary";s=p["OriginalBinary"]
     verified_download(s["Artifact"],p["OriginalEconomicRun"],s["Sha256"],binary)
-    cases=[]
+    cases=[];original_reports={}
     for s in p["OriginalBooks"]:
         folder=work/("original-S"+str(s["Cost"]))
         verified_download(s["Artifact"],p["OriginalEconomicRun"],s["Sha256"],folder)
         report_path=folder/"evidence/global-innovation/result.json";report=read(report_path)
+        original_reports[s["Cost"]]=str(report_path.resolve())
         need(report["Study"]=="MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1" and
             report["SourceSha256"]==p["SourceSha256"] and report["Stress"]==(0 if s["Cost"]==0 else 1),"REUSABLE_CONTROL_ORIGINAL_REPORT")
         book=next(b for b in report["CommonBooks"] if b["Id"]==p["Id"]);r=book["Result"]
@@ -56,6 +104,7 @@ def prepare(work):
         cases.append(dict(Cost=s["Cost"],Id=p["Id"],Report=str(report_path.resolve()),Checkpoint=str(cp.resolve()),
             UnknownBefore=s["UnknownBefore"],CashEur=r["CashEur"],EventChainHash=r["EventChainHash"],
             ClosedGrossEur=r["ClosedGrossEur"],ClosedNetEur=r["ClosedNetEur"]))
+    completed_readback(work,p,original_reports)
     write(work/"execution.json",dict(Root=paths["Root"],Registry=str(registry.resolve()),
         Binary=str((binary/"Mxm.Replay.dll").resolve()),Cases=cases,SourceSha256=p["SourceSha256"],
         RegistrySha256=sha(registry),RegistrationSha256=sha(REG)))
