@@ -28,6 +28,9 @@ TRUSTED = ("research/__init__.py", "research/cli_authentication.py", "research/c
            "research/cli_security_contracts.py", PROFILE, WORKFLOW)
 SHA = re.compile(r"[0-9a-f]{40}")
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
+DIAGNOSTIC_SIGNALS = frozenset(("USAGE_REJECTED", "CREDENTIALS_REJECTED", "ACCOUNT_SELECTION_REQUIRED",
+    "ACCOUNT_NOT_FOUND", "PASSWORD_FILE_MISSING", "MISSING_AUTH_OPTION", "TRANSPORT_FAILURE",
+    "SECOND_FACTOR_REQUIRED", "SIGNED_IN_OBSERVED", "LOGIN_ATTEMPT_OBSERVED", "NATIVE_EXCEPTION_OBSERVED"))
 
 
 def load_json(data):
@@ -184,7 +187,7 @@ def preflight(output):
     return result
 
 
-def docker_auth_command(password, name, dummy=False, ctid=None):
+def docker_auth_command(password, name, dummy=False, ctid=None, account=None):
     uid, gid = os.getuid(), os.getgid()
     command = ["docker", "run", "--rm", "--name", name, "--user", f"{uid}:{gid}", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=512",
@@ -198,11 +201,61 @@ def docker_auth_command(password, name, dummy=False, ctid=None):
     else:
         if not isinstance(ctid, str) or not ctid or any(c in ctid for c in "\r\n\0"):
             raise ValueError("CLI_EXPLICIT_IDENTITY_REQUIRED")
+        if not isinstance(account, str) or not account.isascii() or not account.isdigit():
+            raise ValueError("CLI_APPROVED_TRADING_LOGIN_REQUIRED")
         # Documented shell route; batch accounts fails before authentication on
         # the pinned official Docker and native Linux builds. No arbitrary verb,
-        # account selector, environment option, input mount or cBot is accepted.
-        command += [IMAGE, "accounts", "-q", "--ctid=" + ctid, "--pwd-file=/auth/ctid.pwd"]
+        # command, environment option, input mount or cBot is accepted. Shell
+        # startup selects only the approved host-side login and fixed broker.
+        command += [IMAGE, "accounts", "-q", "--ctid=" + ctid, "--pwd-file=/auth/ctid.pwd",
+            "--account=" + account, "--broker=Pepperstone"]
     return command
+
+
+def authentication_diagnostic(stdout, stderr, exit_code):
+    """Publish only fixed signal names and a numeric exit, never error text.
+
+    On the demonstrated shell build invalid credentials use exit 1 and a
+    different message than batch exit 81. Capture both streams privately.
+    """
+    raw = (stdout + b"\n" + stderr).lower()
+    signals = set()
+    patterns = {
+        "USAGE_REJECTED": (b"usage:", b"algo file is not specified"),
+        "CREDENTIALS_REJECTED": (b"invalid credentials", b"invalid ctid or password", b"invalid username or password"),
+        "ACCOUNT_SELECTION_REQUIRED": (b"specify --account", b"specify an account", b"multiple accounts", b"select an account", b"no account selected"),
+        "ACCOUNT_NOT_FOUND": (b"account cannot be found", b"account not found", b"account is not found"),
+        "PASSWORD_FILE_MISSING": (b"password file not found",),
+        "MISSING_AUTH_OPTION": (b"missing --ctid", b"missing --password or --pwd-file"),
+        "TRANSPORT_FAILURE": (b"failed to connect", b"socketexception", b"connection refused", b"ssl connection could not be established"),
+        "SECOND_FACTOR_REQUIRED": (b"two-factor", b"two factor", b"2fa required", b"verification required"),
+        "SIGNED_IN_OBSERVED": (b"logged in.", b"logged in successfully", b"connected as "),
+        "LOGIN_ATTEMPT_OBSERVED": (b"connecting as ",),
+        "NATIVE_EXCEPTION_OBSERVED": (b"unhandled exception", b"system.formatexception"),
+    }
+    for code, values in patterns.items():
+        if any(value in raw for value in values):
+            signals.add(code)
+    if exit_code == 81:
+        signals.add("CREDENTIALS_REJECTED")
+    if exit_code == 82:
+        signals.add("ACCOUNT_NOT_FOUND")
+    return {"ExitCode": exit_code, "Signals": sorted(signals)}
+
+
+def diagnostic_outcome(diagnostic):
+    signals = set(diagnostic["Signals"])
+    for code, outcome in (("USAGE_REJECTED", "CLI_USAGE_REJECTED"),
+            ("CREDENTIALS_REJECTED", "CREDENTIALS_REJECTED"),
+            ("ACCOUNT_SELECTION_REQUIRED", "CLI_ACCOUNT_SELECTION_REQUIRED"),
+            ("ACCOUNT_NOT_FOUND", "CLI_APPROVED_ACCOUNT_NOT_FOUND"),
+            ("PASSWORD_FILE_MISSING", "CLI_PASSWORD_FILE_ERROR"),
+            ("MISSING_AUTH_OPTION", "CLI_MISSING_AUTH_OPTION"),
+            ("TRANSPORT_FAILURE", "CLI_CONNECTION_FAILED"),
+            ("SECOND_FACTOR_REQUIRED", "CLI_SECOND_FACTOR_REQUIRED")):
+        if code in signals:
+            return outcome
+    return "CLI_AUTHENTICATION_FAILED"
 
 
 def execute_authentication(credentials, temporary, run, dummy=False, runner=subprocess.run, cleaner=subprocess.run):
@@ -211,35 +264,29 @@ def execute_authentication(credentials, temporary, run, dummy=False, runner=subp
     if set(credentials) != set(NAMES) or any(not isinstance(credentials[n], str) or not credentials[n]
         or any(c in credentials[n] for c in "\r\n\0") for n in NAMES) or not credentials[NAMES[2]].isdigit():
         raise ValueError("CLI_AUTHENTICATION_CREDENTIALS_MISSING_OR_INVALID")
-    receipt = {"Schema": "MXM_CLI_AUTHENTICATION_RESULT_V1", "Outcome": "NOT_STARTED", "Run": run,
+    receipt = {"Schema": "MXM_CLI_AUTHENTICATION_RESULT_V2", "Outcome": "NOT_STARTED", "Run": run,
         "Dummy": dummy, "RealCredentialsUsed": not dummy, "CliExitSuccess": False,
         "IdentityVerified": False, "ContainerAbsenceVerified": False, "TemporaryPasswordRemoved": False,
         "BrokerRequests": 0 if dummy else None, "AccountListingCommands": 0 if dummy else 1, "CbotLoaded": False, "Orders": 0, "CloudActivated": False,
-        "CredentialAuthorityReadOnly": False, "RawResponsePublished": False, "PrincipalEchoVerified": False}
+        "CredentialAuthorityReadOnly": False, "RawResponsePublished": False, "PrincipalEchoVerified": False,
+        "CliDiagnostic": {"ExitCode": None, "Signals": []}}
     name = "mxm-cli-auth-" + run + "-1"
     child_env = {"PATH": os.defpath}
     with password_file(credentials[NAMES[1]], temporary) as pwd:
         try:
-            with tempfile.TemporaryFile(mode="w+b", dir=temporary) as stream:
-                result = runner(docker_auth_command(pwd, name, dummy, credentials[NAMES[0]]), env=child_env,
-                    stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.DEVNULL, timeout=60, check=False)
+            with tempfile.TemporaryFile(mode="w+b", dir=temporary) as stream, tempfile.TemporaryFile(mode="w+b", dir=temporary) as errors:
+                result = runner(docker_auth_command(pwd, name, dummy, credentials[NAMES[0]], credentials[NAMES[2]]), env=child_env,
+                    stdin=subprocess.DEVNULL, stdout=stream, stderr=errors, timeout=60, check=False)
+                stream.seek(0); errors.seek(0)
+                stdout, stderr = stream.read(8 * 1024 * 1024), errors.read(8 * 1024 * 1024)
+                receipt["CliDiagnostic"] = authentication_diagnostic(stdout, stderr, result.returncode)
                 receipt["CliExitSuccess"] = result.returncode == 0
                 if result.returncode == 0:
-                    stream.seek(0)
-                    validate_shell_accounts(stream.read(), credentials[NAMES[2]])
+                    validate_shell_accounts(stdout, credentials[NAMES[2]])
                     receipt["IdentityVerified"] = True
                     receipt["Outcome"] = "DUMMY_IDENTITY_VERIFIED" if dummy else "AUTHENTICATED_APPROVED_IDENTITY"
                 else:
-                    stream.seek(0)
-                    raw = stream.read(8 * 1024 * 1024)
-                    if result.returncode == 81 or b"Invalid ctid or password" in raw:
-                        receipt["Outcome"] = "CREDENTIALS_REJECTED"
-                    elif b"Algo file is not specified" in raw or b"Usage:" in raw:
-                        receipt["Outcome"] = "CLI_USAGE_REJECTED"
-                    elif b"Failed to connect to the server" in raw:
-                        receipt["Outcome"] = "CLI_CONNECTION_FAILED"
-                    else:
-                        receipt["Outcome"] = "CLI_AUTHENTICATION_FAILED"
+                    receipt["Outcome"] = diagnostic_outcome(receipt["CliDiagnostic"])
         except ValueError:
             receipt["Outcome"] = "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED"
         except subprocess.TimeoutExpired:
@@ -285,11 +332,19 @@ def publish(result, token):
     # Only this closed, safe receipt crosses into a contents-write job.
     expected = {"Schema", "Outcome", "Run", "Dummy", "RealCredentialsUsed", "CliExitSuccess", "IdentityVerified",
         "ContainerAbsenceVerified", "TemporaryPasswordRemoved", "BrokerRequests", "AccountListingCommands", "CbotLoaded", "Orders", "CloudActivated",
-        "CredentialAuthorityReadOnly", "RawResponsePublished", "PrincipalEchoVerified", "RequestId", "SourceRevision", "ExecutionRevision", "CodeSha256"}
+        "CredentialAuthorityReadOnly", "RawResponsePublished", "PrincipalEchoVerified", "CliDiagnostic", "RequestId", "SourceRevision", "ExecutionRevision", "CodeSha256"}
     outcomes = {"DUMMY_IDENTITY_VERIFIED", "AUTHENTICATED_APPROVED_IDENTITY", "CREDENTIALS_REJECTED", "CLI_AUTHENTICATION_FAILED",
         "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED", "CLI_AUTHENTICATION_TIMEOUT", "CLI_PROCESS_FAILED_DETAILS_WITHHELD",
-        "CONTAINER_ABSENCE_NOT_VERIFIED", "CLI_USAGE_REJECTED", "CLI_CONNECTION_FAILED"}
-    if (set(result) != expected or result["Schema"] != "MXM_CLI_AUTHENTICATION_RESULT_V1" or result["Outcome"] not in outcomes
+        "CONTAINER_ABSENCE_NOT_VERIFIED", "CLI_USAGE_REJECTED", "CLI_CONNECTION_FAILED",
+        "CLI_ACCOUNT_SELECTION_REQUIRED", "CLI_APPROVED_ACCOUNT_NOT_FOUND", "CLI_PASSWORD_FILE_ERROR",
+        "CLI_MISSING_AUTH_OPTION", "CLI_SECOND_FACTOR_REQUIRED"}
+    diagnostic = result.get("CliDiagnostic", {})
+    if (not isinstance(diagnostic, dict) or set(diagnostic) != {"ExitCode", "Signals"}
+        or not (diagnostic["ExitCode"] is None or (type(diagnostic["ExitCode"]) is int and -255 <= diagnostic["ExitCode"] <= 65535))
+        or not isinstance(diagnostic["Signals"], list) or not all(type(v) is str and v in DIAGNOSTIC_SIGNALS for v in diagnostic["Signals"])
+        or diagnostic["Signals"] != sorted(set(diagnostic["Signals"]))):
+        raise ValueError("CLI_SAFE_DIAGNOSTIC_REQUIRED")
+    if (set(result) != expected or result["Schema"] != "MXM_CLI_AUTHENTICATION_RESULT_V2" or result["Outcome"] not in outcomes
         or not IDENTIFIER.fullmatch(result["RequestId"]) or not result["Run"].isdigit()
         or any(not SHA.fullmatch(result[k]) for k in ("SourceRevision", "ExecutionRevision"))
         or not re.fullmatch(r"[0-9a-f]{64}", result["CodeSha256"])
