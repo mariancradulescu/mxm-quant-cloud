@@ -479,17 +479,30 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 Count("CAPTURE_INFORMATION_"+captureInfo+"_"+(consensus.HasValue?"SUPPORTED":"ORIGINAL_FALLBACK"));
                 // The original CAPTURE_VALUE decision rule remains unchanged.
             }
-            if(familyProfile.PredictiveSignalSource is NativeReconstructibleInnovation.Peer or NativeReconstructibleInnovation.Shock)
+            if(management=="BRACKET")return null;
+            if(NativeReconstructibleInnovation.IsSource(familyProfile.PredictiveSignalSource))
             {
                 var forecast=frame.ContextualH1Sources is { } sources?
-                    NativeReconstructibleInnovation.Forecast(sources,market.Symbol,frame.At,familyProfile.PredictiveSignalSource):null;
+                    NativeReconstructibleInnovation.Forecast(sources,market.Symbol,frame.At,familyProfile.PredictiveSignalSource!):null;
                 if(forecast is null){Count("RECONSTRUCTIBLE_REMAINING_MODEL_UNAVAILABLE");return null;}
+                if(familyProfile.UseInnovationNetManagement)
+                {
+                    decimal? carry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,forecast.ValidUntil);
+                    var value=NativeInnovationRemainingValue.Estimate(forecast,frame.At,q.Bid,side,position.Units,q.EurCredit,q.EurDebit,carry);
+                    if(value is null){Count("INNOVATION_NET_REMAINING_DEBIT_UNKNOWN");return null;}
+                    if(CaptureOriginalMemory)prediction=new("RECONSTRUCTIBLE_CONDITIONAL_NET_REMAINING","REMAINING_VS_LIQUIDATE_NOW",
+                        value.GrossIncrementEur,value.NetAfterDebitCeilingEur,null,null,null,forecast.OriginAt,
+                        forecast.ValidUntil-forecast.OriginAt,null){UncertaintyEur=value.ResidualDispersionEur};
+                    if(value.NetAfterDebitCeilingEur<=0m)
+                    {Count("INNOVATION_NET_REMAINING_NONPOSITIVE_CLOSE");return new("INTEGRATED_INNOVATION_NET_REMAINING_CLOSE",position.Units);}
+                    Count("INNOVATION_NET_REMAINING_HOLD");return null;
+                }
                 decimal innovationRemaining=NativeFundedLedger.ConvertQuote(q,side*position.Units*forecast.MeanPriceChange);
                 decimal innovationUncertainty=position.Units*forecast.MeanUncertainty*q.EurDebit;
                 if(CaptureOriginalMemory)prediction=new("RECONSTRUCTIBLE_PRICE_REMAINING","REMAINING_VS_LIQUIDATE_NOW",
                     innovationRemaining,null,null,null,null,forecast.Through,3_600_000L,null){UncertaintyEur=innovationUncertainty};
                 // Entry costs are sunk. A future financing ceiling is not a guaranteed cost.
-                // Close only if even the conditional upper price increment is adverse.
+                // Legacy mean plus SEM heuristic; not a predictive upper bound and not remaining NET.
                 if(innovationRemaining+innovationUncertainty<0m)
                 {Count("RECONSTRUCTIBLE_REMAINING_NEGATIVE_UPPER_CLOSE");return new("INTEGRATED_RECONSTRUCTIBLE_REMAINING_CLOSE",position.Units);}
                 Count("RECONSTRUCTIBLE_REMAINING_HOLD");return null;

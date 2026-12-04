@@ -8,7 +8,7 @@ NativeClosedMarketBar[] Bars(int k)=>Enumerable.Range(0,100).Select(i=>{
     return new NativeClosedMarketBar(start+i*3_600_000L,start+(i+1)*3_600_000L,a,Math.Max(a,z)+.1m,Math.Min(a,z)-.1m,z,100+i);
 }).ToArray();
 var tape=Enumerable.Range(0,7).Select(k=>new NativeSourceSeries("S"+k,null,Bars(k))).ToArray();
-long now=start+101*3_600_000L;
+long now=start+100*3_600_000L+1000L;
 NativeSourceSeries[] Acquire()
 {
     // An acquisition boundary, rather than a preassembled event prefix.
@@ -61,12 +61,28 @@ var acquired=NativeClosedInformationalHistory.Read(resumed,sessioned.Length,i=>s
     NativeReconstructibleInnovation.MaximumNativeHistoryBars);
 Need(acquired.Length>200&&acquired.Zip(acquired.Skip(1),(a,b)=>a.CloseAt!=b.OpenAt).Any(x=>x),"SESSION_GAPS_PRESERVED");
 Need(acquired.All(b=>b.CloseAt<resumed)&&!acquired.Contains(sessioned[^1]),"NO_FORMING_OR_FUTURE_BAR");
-var stock=NativeReconstructibleInnovation.Forecast(new[]{new NativeSourceSeries("STOCK",null,acquired)},"STOCK",resumed,NativeReconstructibleInnovation.Shock);
+var stock=NativeReconstructibleInnovation.Forecast(new[]{new NativeSourceSeries("STOCK",null,acquired)},"STOCK",acquired[^1].CloseAt+1000L,NativeReconstructibleInnovation.Shock);
 Need(stock is {Samples:>=30},"SESSIONED_MODEL_RECONSTRUCTIBLE_WITHOUT_INTERPOLATION");
+var restored=rebuilt!;
+Need(NativeReconstructibleInnovation.Forecast(tape,"S0",restored.ValidUntil,NativeReconstructibleInnovation.Peer) is null,"EXACT_EXPIRY_IN_SHARED_CACHE");
+Need(NativeReconstructibleInnovation.Forecast(tape,"S0",restored.ValidUntil+1000L,NativeReconstructibleInnovation.Peer) is null,"EXPIRED_FORECAST_NOT_REDATED");
+var shortContext=tape.Select(s=>s with{Bars=s.Bars.TakeLast(72).ToArray()}).ToArray();
+var shortForecast=NativeReconstructibleInnovation.Forecast(shortContext,"S0",now,NativeReconstructibleInnovation.Peer)!;
+var longForecast=NativeReconstructibleInnovation.Forecast(tape,"S0",now,NativeReconstructibleInnovation.Peer)!;
+Need(shortForecast.Samples<72&&longForecast.Samples==72,"SOURCE_BARS_ARE_NOT_MATURED_OBSERVATION_COUNT");
+Need(longForecast.ResidualStandardDeviation>=longForecast.MeanUncertainty,"RESIDUAL_DISPERSION_SEPARATE_FROM_MEAN_SEM");
+var olderLocal=tape.Select(s=>s.Symbol=="S0"?s with{Bars=s.Bars[..^3]}:s).ToArray();
+Need(NativeReconstructibleInnovation.Forecast(olderLocal,"S0",now,NativeReconstructibleInnovation.Peer) is null,"STALE_LOCAL_WITH_FRESH_PEERS_REJECTED");
+var remaining=NativeInnovationRemainingValue.Estimate(longForecast with{AnchorPrice=100m,MeanPriceChange=1m},now,105m,1,1m,1m,1m,2m)!;
+Need(remaining.GrossIncrementEur==-4m&&remaining.NetAfterDebitCeilingEur==-6m,"REMAINING_VALUE_USES_CURRENT_LIQUIDATION_AND_DEBIT");
+Need(NativeInnovationRemainingValue.Estimate(longForecast,now,100m,1,1m,1m,1m,null) is null,"MISSING_CARRY_NOT_ZERO");
+Need(NativeInnovationRemainingValue.Estimate(longForecast,longForecast.ValidUntil,100m,1,1m,1m,1m,0m) is null,"MANAGEMENT_EXPIRY_SHARED");
+var persistent=NativeReconstructibleInnovation.Forecast(tape,"S0",now,NativeReconstructibleInnovation.Persistence);
+Need(persistent is {HorizonBars:4}&&persistent.ValidUntil-persistent.OriginAt==4*3_600_000L,"PERSISTENCE_HORIZON_IS_NOT_TIME_EXIT");
 var watch=System.Diagnostics.Stopwatch.StartNew();
 for(int i=0;i<20;i++)foreach(var s in tape)
     NativeReconstructibleInnovation.Forecast(tape,s.Symbol,now,NativeReconstructibleInnovation.Peer);
 watch.Stop();
-Console.WriteLine(JsonSerializer.Serialize(new{Checks=8,Model=rebuilt,PagedHistoryAcquisition=true,
+Console.WriteLine(JsonSerializer.Serialize(new{Checks=17,Model=rebuilt,PagedHistoryAcquisition=true,
     PriorChildProcessTerminated=true,SeparateProcessReacquisitionParity=true,ModelRebuildParity=true,FullPolicyRamLossMonetaryRecovery=false,
     ActualCloudHistoryExecuted=false,Repeated140ForecastMilliseconds=watch.Elapsed.TotalMilliseconds,Orders=0,CloudActivated=false}));

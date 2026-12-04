@@ -1,0 +1,27 @@
+{
+  "Study": "MONETARY_ECONOMIC_PRODUCTIVITY_2",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "PAV1_V33_CONTROL",
+    "PEER_72_MEAN_SEM",
+    "PEER_288_MEAN_SEM",
+    "PEER_288_BRACKET",
+    "PEER_288_NET_REMAINING",
+    "SHOCK_72_MEAN_SEM",
+    "SHOCK_288_MEAN_SEM",
+    "SHOCK_288_BRACKET",
+    "SHOCK_288_NET_REMAINING",
+    "PATH_PERSISTENCE_288_BRACKET"
+  ],
+  "Question": "Measure causal expiry correction, 72 source bars versus up to 288 source bars for 72 matured observations; isolate management versus bracket and conditional net remaining value; test distinct four-hour path persistence.",
+  "Selection": "All registered alternatives reported; no retrospective winner certification or universe exclusions.",
+  "Confirmation": "EXPOSED_DEVELOPMENT_ONLY; protected twelve-month confirmation untouched",
+  "CommonCapitalEur": 300,
+  "Orders": 0,
+  "CloudActivated": false,
+  "NativeCliPasses": 0
+}
