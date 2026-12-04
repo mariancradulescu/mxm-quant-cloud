@@ -1,0 +1,68 @@
+name: OWNER shared Replay PR assurance pilot
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativeCausalMonetaryCalibration.cs'
+      - 'src/Mxm.Replay/IntegratedEconomicReplay.ArchivedMonetaryCalibration.cs'
+      - 'src/Mxm.Replay/Program.cs'
+      - 'research/owner_causal_realized_family_calibration.py'
+      - '.github/workflows/owner-causal-realized-family-calibration.yml'
+      - 'research/monetary_matched_opportunity_1.json'
+      - 'research/owner_matched_opportunity.py'
+      - 'src/Mxm.Core/NativeMatchedOpportunityModel.cs'
+      - 'src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs'
+      - 'src/Mxm.Core/NativeEconomicMechanisms.cs'
+      - 'src/Mxm.Core/NativeEurDevelopmentProfile.cs'
+      - '.github/workflows/owner-matched-opportunity.yml'
+      - 'research/monetary_hierarchical_opportunity_1.json'
+      - 'research/owner_hierarchical_opportunity.py'
+      - 'src/Mxm.Core/NativeHierarchicalOpportunityModel.cs'
+      - '.github/workflows/owner-hierarchical-opportunity.yml'
+      - 'research/monetary_predictive_signal_sources_1.json'
+      - 'research/owner_predictive_signal_sources.py'
+      - 'src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs'
+      - '.github/workflows/owner-predictive-signal-sources.yml'
+      - 'src/**'
+      - 'tests/**'
+      - 'research/monetary_entry_quality_2.json'
+      - 'research/owner_monetary_entry_quality.py'
+      - 'research/test_monetary_entry_quality.py'
+      - 'research/owner_economic_mechanisms.py'
+      - '.github/workflows/owner-monetary-entry-quality.yml'
+      - 'research/test_owner_economic_mechanisms.py'
+      - 'research/economic_mechanisms_1.json'
+      - 'research/merge_economic_mechanisms.py'
+      - '.github/workflows/owner-economic-mechanisms.yml'
+      - '.github/workflows/owner-shared-replay-pr.yml'
+      - 'research/shared_replay_ci_pilot_v1.json'
+      - 'research/shared_replay_ci_pilot.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  shared-replay-pr:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '8.0.x'
+      - name: Validate unchanged research workflows and execute distinct selected checks once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python -m research.shared_replay_ci_pilot --base "$BASE" --head "$HEAD" --output ci-public/shared-replay.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: shared-replay-ci-pilot
+          path: ci-public/
+          retention-days: 90

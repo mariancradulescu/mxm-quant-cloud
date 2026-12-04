@@ -1,7 +1,5 @@
 name: OWNER monetary entry quality and fast-stop learning
 on:
-  pull_request:
-    paths: ['src/**', 'tests/**', 'research/monetary_entry_quality_2.json', 'research/owner_monetary_entry_quality.py', 'research/test_monetary_entry_quality.py', 'research/owner_economic_mechanisms.py', '.github/workflows/owner-monetary-entry-quality.yml']
   push:
     branches: [main]
     paths: ['research/monetary_entry_quality_2.json']

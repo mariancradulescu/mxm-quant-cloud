@@ -1,0 +1,129 @@
+{
+  "Study": "SHARED_REPLAY_CI_PILOT_V1",
+  "Base": "825f063cd52d162e87d83ece4de10ac56a43a19d",
+  "Workflows": [
+    {
+      "Path": ".github/workflows/owner-causal-realized-family-calibration.yml",
+      "OriginalBlob": "7b47cbe520ed0cd07c9fd78d4dd33e670b6b74e6",
+      "Paths": [
+        "src/Mxm.Core/NativeCausalMonetaryCalibration.cs",
+        "src/Mxm.Replay/IntegratedEconomicReplay.ArchivedMonetaryCalibration.cs",
+        "src/Mxm.Replay/Program.cs",
+        "research/owner_causal_realized_family_calibration.py",
+        ".github/workflows/owner-causal-realized-family-calibration.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "dotnet build src/Mxm.Replay -c Release",
+        "python -m research.owner_causal_realized_family_calibration check"
+      ],
+      "OriginalRun": 47324439889
+    },
+    {
+      "Path": ".github/workflows/owner-matched-opportunity.yml",
+      "OriginalBlob": "e6e38f5b2db3f97a34e6940d94324340b9021adf",
+      "Paths": [
+        "research/monetary_matched_opportunity_1.json",
+        "research/owner_matched_opportunity.py",
+        "src/Mxm.Core/NativeMatchedOpportunityModel.cs",
+        "src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs",
+        "src/Mxm.Replay/Program.cs",
+        "src/Mxm.Core/NativeEconomicMechanisms.cs",
+        "src/Mxm.Core/NativeEurDevelopmentProfile.cs",
+        ".github/workflows/owner-matched-opportunity.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "python -m research.owner_matched_opportunity check",
+        "dotnet build src/Mxm.Replay -c Release",
+        "dotnet run --project tests/Mxm.Checks -c Release",
+        "python -m unittest research.test_pav1_market_time -v"
+      ],
+      "OriginalRun": 47324439823
+    },
+    {
+      "Path": ".github/workflows/owner-hierarchical-opportunity.yml",
+      "OriginalBlob": "62692588b591a7f88527f617e745870ca25555d9",
+      "Paths": [
+        "research/monetary_hierarchical_opportunity_1.json",
+        "research/owner_hierarchical_opportunity.py",
+        "src/Mxm.Core/NativeHierarchicalOpportunityModel.cs",
+        "src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs",
+        "src/Mxm.Replay/Program.cs",
+        "src/Mxm.Core/NativeEconomicMechanisms.cs",
+        "src/Mxm.Core/NativeEurDevelopmentProfile.cs",
+        ".github/workflows/owner-hierarchical-opportunity.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "python -m research.owner_hierarchical_opportunity check",
+        "dotnet build src/Mxm.Replay -c Release",
+        "dotnet run --project tests/Mxm.Checks -c Release",
+        "python -m unittest research.test_pav1_market_time -v"
+      ],
+      "OriginalRun": 47324439667
+    },
+    {
+      "Path": ".github/workflows/owner-predictive-signal-sources.yml",
+      "OriginalBlob": "f78754f211c2814bfbd3ffccffa70f6e15f3365b",
+      "Paths": [
+        "research/monetary_predictive_signal_sources_1.json",
+        "research/owner_predictive_signal_sources.py",
+        "src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs",
+        "src/Mxm.Replay/Program.cs",
+        "src/Mxm.Core/NativeEconomicMechanisms.cs",
+        "src/Mxm.Core/NativeEurDevelopmentProfile.cs",
+        ".github/workflows/owner-predictive-signal-sources.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "python -m research.owner_predictive_signal_sources check",
+        "dotnet build src/Mxm.Replay -c Release",
+        "python -m unittest research.test_pav1_market_time -v"
+      ],
+      "OriginalRun": 47324439632
+    },
+    {
+      "Path": ".github/workflows/owner-monetary-entry-quality.yml",
+      "OriginalBlob": "14521c5e9a5510becf1036ec7ee10f36eb24ba92",
+      "Paths": [
+        "src/**",
+        "tests/**",
+        "research/monetary_entry_quality_2.json",
+        "research/owner_monetary_entry_quality.py",
+        "research/test_monetary_entry_quality.py",
+        "research/owner_economic_mechanisms.py",
+        ".github/workflows/owner-monetary-entry-quality.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "dotnet build src/Mxm.Replay -c Release",
+        "python -m unittest research.test_monetary_entry_quality research.test_monetary_opportunity_discovery research.test_owner_economic_mechanisms",
+        "python -m unittest research.test_economic_mechanism_replay",
+        "dotnet run --project tests/Mxm.Checks -c Release"
+      ],
+      "OriginalRun": 47324439846
+    },
+    {
+      "Path": ".github/workflows/owner-economic-mechanisms.yml",
+      "OriginalBlob": "8d4d8df559c9127dd6a6a401348e6b19b811a094",
+      "Paths": [
+        "src/**",
+        "tests/**",
+        "research/owner_economic_mechanisms.py",
+        "research/test_owner_economic_mechanisms.py",
+        "research/economic_mechanisms_1.json",
+        "research/merge_economic_mechanisms.py",
+        ".github/workflows/owner-economic-mechanisms.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "dotnet build src/Mxm.Replay -c Release",
+        "python -m unittest research.test_owner_economic_mechanisms research.test_owner_eur_archive_funding_2",
+        "python -m unittest research.test_economic_mechanism_replay",
+        "dotnet run --project tests/Mxm.Checks -c Release"
+      ],
+      "OriginalRun": 47324439197
+    }
+  ]
+}
