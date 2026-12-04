@@ -1,11 +1,11 @@
 {
-  "name": "mxm-cli-authenticate-only-v2-immutable",
+  "name": "mxm-cli-authenticate-only-v3-immutable",
   "target": "branch",
   "enforcement": "active",
   "bypass_actors": [],
   "conditions": {
     "ref_name": {
-      "include": ["refs/heads/security/cli-authenticate-only-v2"],
+      "include": ["refs/heads/security/cli-authenticate-only-v3"],
       "exclude": []
     }
   },

@@ -1,0 +1,14 @@
+{
+  "Schema": "MXM_CLI_V3_NATIVE_UPDATE_DENIAL_V1",
+  "Snapshot": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3",
+  "ChallengeCommit": "c42d67d795c0b17bd3c5e5d3a278d2cd5a24b1a9",
+  "Tree": "c2284a42e7499451c3e7b0855bf11743b9a46a97",
+  "AttemptedForce": false,
+  "HarmlessIdenticalTree": true,
+  "UpdateDenied": true,
+  "ObservedGitHubError": "GithubGraphQLAPIError: [{'type': 'UNPROCESSABLE', 'path': ['updateRefs'], 'locations': [{'line': 3, 'column': 5}], 'message': \"Branch 'refs/heads/security/cli-authenticate-only-v3' is protected: Cannot update this protected ref..\"}]",
+  "RefAfterChallenge": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3",
+  "RealCredentialsUsed": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
