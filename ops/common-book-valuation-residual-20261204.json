@@ -1,0 +1,30 @@
+{
+  "Study": "OWNER_COMMON_BOOK_RESIDUAL_VALUATION_RECOVERY_2",
+  "ParentCaptureRun": 47405016046,
+  "OriginalEconomicRun": 47361318773,
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0
+  ],
+  "Targets": [
+    {
+      "Symbol": "ETHUSD",
+      "Mode": "CLOSED_PREFIX",
+      "Session": 1794677116332,
+      "From": 1794677056332,
+      "Through": 1794677116332,
+      "Clocks": [
+        1794677116332
+      ]
+    }
+  ],
+  "ReuseOriginalFxRegistry": "docs/framework-evolution-20261203/eurusd-prefix-47092859074/verified-valuation-registry.json",
+  "ReuseOriginalFxSha256": "7a5ef95ab3a000be9310d578fa2d6dd7e952698a416712696d79ada09cea7f8c",
+  "PreviousUnknownPerBook": 3,
+  "PreviousRecoveredS0": 642,
+  "PreviousRecoveredS2": 172,
+  "QuoteRequestsPlanned": 2,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OriginalPoliciesReplayed": 0
+}
