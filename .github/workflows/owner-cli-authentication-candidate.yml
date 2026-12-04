@@ -1,7 +1,7 @@
 name: OWNER corrected CLI authentication candidate without credentials
 on:
   push:
-    branches: [director/cli-authentication-correction-20261204, director/cli-v4-diagnostic-correction-20261204, director/cli-v5-account-semantics-20261204, director/cli-v6-broker-identity-20261204]
+    branches: [director/cli-authentication-correction-20261204, director/cli-v4-diagnostic-correction-20261204, director/cli-v5-account-semantics-20261204, director/cli-v6-broker-identity-20261204, director/cli-v7-platform-identity-20261204]
     paths: ['research/cli_authentication.py','research/cli_security_contracts.py','research/test_cli_authentication.py','research/test_cli_shell_account_binding.py','research/cli_authentication_route_probe.py','.github/workflows/owner-cli-authentication-candidate.yml']
   pull_request:
     paths: ['research/cli_authentication.py','research/cli_security_contracts.py','research/test_cli_authentication.py','research/test_cli_shell_account_binding.py','research/cli_authentication_route_probe.py','.github/workflows/owner-cli-authentication-candidate.yml']

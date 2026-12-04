@@ -159,6 +159,34 @@ class ShellAccountBindingChecks(unittest.TestCase):
                 [row,{**row,"brokerName":"Pepperstone EU Limited"}], [row,self.row]):
             self.assertFalse(inspect_cli_account_response(self.payload(rows),"123456")["Verified"])
 
+    def test_publisher_owned_european_platform_labels_and_safe_broker_classification(self):
+        for name in ("Pepperstone - Europe", "Pepperstone Europe", "Pepperstone - Europe cTrader"):
+            evidence=inspect_cli_account_response(self.payload([{**self.row,"brokerName":name}]),"123456")
+            self.assertTrue(evidence["Verified"])
+            self.assertEqual(evidence["BrokerIdentityClass"],"PLATFORM_LABEL")
+            self.assertIn("BROKER",evidence["NormalizedFields"])
+            self.assertNotIn(name,json.dumps(evidence))
+            require_safe_account_evidence(evidence)
+        for name,expected in (("Pepperstone","BRAND"),("Pepperstone EU Limited","LEGAL_ENTITY"),
+                ("","EMPTY"),("  ","EMPTY"),(None,"INVALID_TYPE"),(42,"INVALID_TYPE"),
+                ("PRIVATE_UNREGISTERED_VALUE","UNKNOWN"),("Pepperstone - Europe Fake","UNKNOWN")):
+            evidence=inspect_cli_account_response(self.payload([{**self.row,"brokerName":name}]),"123456")
+            self.assertEqual(evidence["BrokerIdentityClass"],expected)
+            require_safe_account_evidence(evidence)
+            self.assertNotIn("PRIVATE_UNREGISTERED_VALUE",json.dumps(evidence))
+        evidence=inspect_cli_account_response(self.payload(),"123456")
+        for category in ("PRIVATE_VALUE","EMPTY"):
+            with self.assertRaises(ValueError):
+                require_safe_account_evidence({**evidence,"BrokerIdentityClass":category})
+
+    def test_different_broker_identities_in_repeated_payloads_never_verify(self):
+        for name in ("Pepperstone EU Limited", "Pepperstone - Europe"):
+            raw=self.payload()+"\n"+self.payload([{**self.row,"brokerName":name}])
+            evidence=inspect_cli_account_response(raw,"123456")
+            self.assertFalse(evidence["Verified"])
+            self.assertEqual(evidence["Status"],"CONFLICTING_PAYLOADS")
+            require_safe_account_evidence(evidence)
+
 
 if __name__ == "__main__":
     unittest.main()
