@@ -1,0 +1,3851 @@
+{
+  "Study": "REGIONAL_SESSION_TRANSMISSION_AND_RESEARCH_FRONTIER_1",
+  "SourceSha256": "ed23b6d7ce289ce1eeede6626ef8d9bce09d2cfbdb59fd6fe4b4493a75a4bd3c",
+  "SurfaceSha256": "692286fa08251df9dc5fc1f8fe08dba9e6c1b98cfe5c68ae132e4fbd14cc433c",
+  "OriginalRows": 646,
+  "Coverage": [
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "TargetRows": 98,
+      "MissingPeer": 21,
+      "ZeroImpulse": 0,
+      "PriorMissing": 2,
+      "UnknownTargetOutcomeOrCost": 0
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "TargetRows": 119,
+      "MissingPeer": 0,
+      "ZeroImpulse": 0,
+      "PriorMissing": 0,
+      "UnknownTargetOutcomeOrCost": 0
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "TargetRows": 70,
+      "MissingPeer": 18,
+      "ZeroImpulse": 0,
+      "PriorMissing": 2,
+      "UnknownTargetOutcomeOrCost": 0
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "TargetRows": 110,
+      "MissingPeer": 0,
+      "ZeroImpulse": 0,
+      "PriorMissing": 0,
+      "UnknownTargetOutcomeOrCost": 0
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "TargetRows": 70,
+      "MissingPeer": 24,
+      "ZeroImpulse": 0,
+      "PriorMissing": 0,
+      "UnknownTargetOutcomeOrCost": 0
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "TargetRows": 110,
+      "MissingPeer": 12,
+      "ZeroImpulse": 0,
+      "PriorMissing": 0,
+      "UnknownTargetOutcomeOrCost": 0
+    }
+  ],
+  "Reports": [
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "Rule": "FOLLOW",
+      "Rows": 75,
+      "Active": 75,
+      "Days": 43,
+      "EqualDayGrossBps": 2.1630771489405050797674418605,
+      "EqualDayCentralNetProxyBps": -0.7948736736961611574418604651,
+      "EqualDayAdverseNetProxyBps": -3.7528244963328273946511627907,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 7,
+          "Active": 7,
+          "GrossBps": -1.09297435894648025,
+          "CentralNetProxyBps": -4.0545413395097870,
+          "AdverseNetProxyBps": -7.01610832007309375
+        },
+        {
+          "Week": 29,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 7.0819500255601134,
+          "CentralNetProxyBps": 4.5868674175334328,
+          "AdverseNetProxyBps": 2.0917848095067522
+        },
+        {
+          "Week": 30,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 10.3818244155498006,
+          "CentralNetProxyBps": 7.8867418075231200,
+          "AdverseNetProxyBps": 5.3916591994964394
+        },
+        {
+          "Week": 33,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 11.7502088888096766875,
+          "CentralNetProxyBps": 8.6331471174008278875,
+          "AdverseNetProxyBps": 5.5160853459919790875
+        },
+        {
+          "Week": 34,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 0.1698072218186955,
+          "CentralNetProxyBps": -2.9472545495901533,
+          "AdverseNetProxyBps": -6.0643163209990021
+        },
+        {
+          "Week": 35,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -25.7159997066670472,
+          "CentralNetProxyBps": -28.8330614780758960,
+          "AdverseNetProxyBps": -31.9501232494847448
+        },
+        {
+          "Week": 36,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -4.202363885635663564,
+          "CentralNetProxyBps": -7.319425657044512364,
+          "AdverseNetProxyBps": -10.436487428453361164
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.1385693272696489,
+          "CentralNetProxyBps": 12.0215075558608001,
+          "AdverseNetProxyBps": 8.9044457844519513
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 7.2228884591022389,
+          "CentralNetProxyBps": 4.1058266876933901,
+          "AdverseNetProxyBps": 0.9887649162845413
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "Rule": "REVERSE",
+      "Rows": 75,
+      "Active": 75,
+      "Days": 43,
+      "EqualDayGrossBps": -2.1630771489405050797674418605,
+      "EqualDayCentralNetProxyBps": -5.121027971577171316976744186,
+      "EqualDayAdverseNetProxyBps": -8.078978794213837554186046512,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 7,
+          "Active": 7,
+          "GrossBps": 1.09297435894648025,
+          "CentralNetProxyBps": -1.8685926216168265,
+          "AdverseNetProxyBps": -4.83015960218013325
+        },
+        {
+          "Week": 29,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -7.0819500255601134,
+          "CentralNetProxyBps": -9.5770326335867940,
+          "AdverseNetProxyBps": -12.0721152416134746
+        },
+        {
+          "Week": 30,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -10.3818244155498006,
+          "CentralNetProxyBps": -12.8769070235764812,
+          "AdverseNetProxyBps": -15.3719896316031618
+        },
+        {
+          "Week": 33,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -11.7502088888096766875,
+          "CentralNetProxyBps": -14.8672706602185254875,
+          "AdverseNetProxyBps": -17.9843324316273742875
+        },
+        {
+          "Week": 34,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -0.1698072218186955,
+          "CentralNetProxyBps": -3.2868689932275443,
+          "AdverseNetProxyBps": -6.4039307646363931
+        },
+        {
+          "Week": 35,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 25.7159997066670472,
+          "CentralNetProxyBps": 22.5989379352581984,
+          "AdverseNetProxyBps": 19.4818761638493496
+        },
+        {
+          "Week": 36,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 4.202363885635663564,
+          "CentralNetProxyBps": 1.085302114226814764,
+          "AdverseNetProxyBps": -2.031759657182034036
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.1385693272696489,
+          "CentralNetProxyBps": -18.2556310986784977,
+          "AdverseNetProxyBps": -21.3726928700873465
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.2228884591022389,
+          "CentralNetProxyBps": -10.3399502305110877,
+          "AdverseNetProxyBps": -13.4570120019199365
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "Rule": "ALWAYS_LONG",
+      "Rows": 75,
+      "Active": 75,
+      "Days": 43,
+      "EqualDayGrossBps": 5.5969511352852986713953488372,
+      "EqualDayCentralNetProxyBps": 2.6390003126486324341860465116,
+      "EqualDayAdverseNetProxyBps": -0.318950509988033803023255814,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 7,
+          "Active": 7,
+          "GrossBps": 34.25655043874278975,
+          "CentralNetProxyBps": 31.2949834581794830,
+          "AdverseNetProxyBps": 28.33341647761617625
+        },
+        {
+          "Week": 29,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 7.0819500255601134,
+          "CentralNetProxyBps": 4.5868674175334328,
+          "AdverseNetProxyBps": 2.0917848095067522
+        },
+        {
+          "Week": 30,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 8.971141683039807,
+          "CentralNetProxyBps": 6.4760590750131264,
+          "AdverseNetProxyBps": 3.9809764669864458
+        },
+        {
+          "Week": 33,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -4.5994615055994231125,
+          "CentralNetProxyBps": -7.7165232770082719125,
+          "AdverseNetProxyBps": -10.8335850484171207125
+        },
+        {
+          "Week": 34,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 2.9629184958405155,
+          "CentralNetProxyBps": -0.1541432755683333,
+          "AdverseNetProxyBps": -3.2712050469771821
+        },
+        {
+          "Week": 35,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -33.8320849235812520,
+          "CentralNetProxyBps": -36.9491466949901008,
+          "AdverseNetProxyBps": -40.0662084663989496
+        },
+        {
+          "Week": 36,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 4.202363885635663564,
+          "CentralNetProxyBps": 1.085302114226814764,
+          "AdverseNetProxyBps": -2.031759657182034036
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 33.4924100520566111,
+          "CentralNetProxyBps": 30.3753482806477623,
+          "AdverseNetProxyBps": 27.2582865092389135
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.5294093983874167,
+          "CentralNetProxyBps": -1.5876523730214321,
+          "AdverseNetProxyBps": -4.7047141444302809
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "Rule": "ALWAYS_SHORT",
+      "Rows": 75,
+      "Active": 75,
+      "Days": 43,
+      "EqualDayGrossBps": -5.5969511352852986713953488372,
+      "EqualDayCentralNetProxyBps": -8.554901957921964908604651163,
+      "EqualDayAdverseNetProxyBps": -11.512852780558631145813953488,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 7,
+          "Active": 7,
+          "GrossBps": -34.25655043874278975,
+          "CentralNetProxyBps": -37.2181174193060965,
+          "AdverseNetProxyBps": -40.17968439986940325
+        },
+        {
+          "Week": 29,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -7.0819500255601134,
+          "CentralNetProxyBps": -9.5770326335867940,
+          "AdverseNetProxyBps": -12.0721152416134746
+        },
+        {
+          "Week": 30,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -8.971141683039807,
+          "CentralNetProxyBps": -11.4662242910664876,
+          "AdverseNetProxyBps": -13.9613068990931682
+        },
+        {
+          "Week": 33,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 4.5994615055994231125,
+          "CentralNetProxyBps": 1.4823997341905743125,
+          "AdverseNetProxyBps": -1.6346620372182744875
+        },
+        {
+          "Week": 34,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -2.9629184958405155,
+          "CentralNetProxyBps": -6.0799802672493643,
+          "AdverseNetProxyBps": -9.1970420386582131
+        },
+        {
+          "Week": 35,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 33.8320849235812520,
+          "CentralNetProxyBps": 30.7150231521724032,
+          "AdverseNetProxyBps": 27.5979613807635544
+        },
+        {
+          "Week": 36,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -4.202363885635663564,
+          "CentralNetProxyBps": -7.319425657044512364,
+          "AdverseNetProxyBps": -10.436487428453361164
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -33.4924100520566111,
+          "CentralNetProxyBps": -36.6094718234654599,
+          "AdverseNetProxyBps": -39.7265335948743087
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.5294093983874167,
+          "CentralNetProxyBps": -4.6464711697962655,
+          "AdverseNetProxyBps": -7.7635329412051143
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "Rule": "CAUSAL_OWN_PRIOR_MEAN",
+      "Rows": 75,
+      "Active": 75,
+      "Days": 43,
+      "EqualDayGrossBps": 3.9848035769862990053488372093,
+      "EqualDayCentralNetProxyBps": 1.0268527543496327681395348837,
+      "EqualDayAdverseNetProxyBps": -1.9310980682870334690697674419,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 7,
+          "Active": 7,
+          "GrossBps": 34.25655043874278975,
+          "CentralNetProxyBps": 31.2949834581794830,
+          "AdverseNetProxyBps": 28.33341647761617625
+        },
+        {
+          "Week": 29,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 7.0819500255601134,
+          "CentralNetProxyBps": 4.5868674175334328,
+          "AdverseNetProxyBps": 2.0917848095067522
+        },
+        {
+          "Week": 30,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 8.971141683039807,
+          "CentralNetProxyBps": 6.4760590750131264,
+          "AdverseNetProxyBps": 3.9809764669864458
+        },
+        {
+          "Week": 33,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -4.5994615055994231125,
+          "CentralNetProxyBps": -7.7165232770082719125,
+          "AdverseNetProxyBps": -10.8335850484171207125
+        },
+        {
+          "Week": 34,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 2.9629184958405155,
+          "CentralNetProxyBps": -0.1541432755683333,
+          "AdverseNetProxyBps": -3.2712050469771821
+        },
+        {
+          "Week": 35,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -29.8633243326998924,
+          "CentralNetProxyBps": -32.9803861041087412,
+          "AdverseNetProxyBps": -36.0974478755175900
+        },
+        {
+          "Week": 36,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 0.906880820650711436,
+          "CentralNetProxyBps": -2.210180950758137364,
+          "AdverseNetProxyBps": -5.327242722166986164
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.9546635247888065,
+          "CentralNetProxyBps": 15.8376017533799577,
+          "AdverseNetProxyBps": 12.7205399819711089
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.5294093983874167,
+          "CentralNetProxyBps": -1.5876523730214321,
+          "AdverseNetProxyBps": -4.7047141444302809
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "Rule": "FROZEN_AIP1_SIDE",
+      "Rows": 75,
+      "Active": 75,
+      "Days": 43,
+      "EqualDayGrossBps": -2.2526607804263480946511627907,
+      "EqualDayCentralNetProxyBps": -5.2106116030630143318604651163,
+      "EqualDayAdverseNetProxyBps": -8.168562425699680569069767442,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 7,
+          "Active": 7,
+          "GrossBps": 0.337777262571920,
+          "CentralNetProxyBps": -2.62378971799138675,
+          "AdverseNetProxyBps": -5.5853566985546935
+        },
+        {
+          "Week": 29,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -9.3830001539225718,
+          "CentralNetProxyBps": -11.8780827619492524,
+          "AdverseNetProxyBps": -14.3731653699759330
+        },
+        {
+          "Week": 30,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 14.0298386269446238,
+          "CentralNetProxyBps": 11.5347560189179432,
+          "AdverseNetProxyBps": 9.0396734108912626
+        },
+        {
+          "Week": 33,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -7.0964826850489206875,
+          "CentralNetProxyBps": -10.2135444564577694875,
+          "AdverseNetProxyBps": -13.3306062278666182875
+        },
+        {
+          "Week": 34,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -3.8656500568391429,
+          "CentralNetProxyBps": -6.9827118282479917,
+          "AdverseNetProxyBps": -10.0997735996568405
+        },
+        {
+          "Week": 35,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -13.7911680562904364,
+          "CentralNetProxyBps": -16.9082298276992852,
+          "AdverseNetProxyBps": -20.0252915991081340
+        },
+        {
+          "Week": 36,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 14.662643703869272836,
+          "CentralNetProxyBps": 11.545581932460424036,
+          "AdverseNetProxyBps": 8.428520161051575236
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -16.1510861600713265,
+          "CentralNetProxyBps": -19.2681479314801753,
+          "AdverseNetProxyBps": -22.3852097028890241
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 0.5325037226245879,
+          "CentralNetProxyBps": -2.5845580487842609,
+          "AdverseNetProxyBps": -5.7016198201931097
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "SELECTION",
+      "Rule": "CASH",
+      "Rows": 75,
+      "Active": 0,
+      "Days": 43,
+      "EqualDayGrossBps": 0,
+      "EqualDayCentralNetProxyBps": 0,
+      "EqualDayAdverseNetProxyBps": 0,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 7,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 29,
+          "Rows": 5,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 30,
+          "Rows": 5,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 33,
+          "Rows": 8,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 34,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 35,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 36,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "Rule": "FOLLOW",
+      "Rows": 119,
+      "Active": 119,
+      "Days": 65,
+      "EqualDayGrossBps": -1.3772945579557149061538461538,
+      "EqualDayCentralNetProxyBps": -4.3890983170998890876923076923,
+      "EqualDayAdverseNetProxyBps": -7.4009020762440632692307692308,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -4.1182014090087584,
+          "CentralNetProxyBps": -7.2352631804176072,
+          "AdverseNetProxyBps": -10.3523249518264560
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -9.32404574336143106,
+          "CentralNetProxyBps": -12.44110751477027986,
+          "AdverseNetProxyBps": -15.55816928617912866
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 8.1110298504666332,
+          "CentralNetProxyBps": 4.9939680790577844,
+          "AdverseNetProxyBps": 1.8769063076489356
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 12.13630890833705692,
+          "CentralNetProxyBps": 9.01924713692820812,
+          "AdverseNetProxyBps": 5.90218536551935932
+        },
+        {
+          "Week": 43,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -24.63058468189749694,
+          "CentralNetProxyBps": -27.12566728992417754,
+          "AdverseNetProxyBps": -29.62074989795085814
+        },
+        {
+          "Week": 44,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 14.693623146645908,
+          "CentralNetProxyBps": 12.1985405386192274,
+          "AdverseNetProxyBps": 9.7034579305925468
+        },
+        {
+          "Week": 45,
+          "Rows": 9,
+          "Active": 9,
+          "GrossBps": 5.3294896247639830,
+          "CentralNetProxyBps": 2.33682368603156784,
+          "AdverseNetProxyBps": -0.65584225270084732
+        },
+        {
+          "Week": 46,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.7922586327792082,
+          "CentralNetProxyBps": -1.3248031386296406,
+          "AdverseNetProxyBps": -4.4418649100384894
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.8850419567021501,
+          "CentralNetProxyBps": -19.0021037281109989,
+          "AdverseNetProxyBps": -22.1191654995198477
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 12.25254012318988094,
+          "CentralNetProxyBps": 9.13547835178103214,
+          "AdverseNetProxyBps": 6.01841658037218334
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.13029473356275443,
+          "CentralNetProxyBps": -18.24735650497160323,
+          "AdverseNetProxyBps": -21.36441827638045203
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -10.09192656416935145,
+          "CentralNetProxyBps": -13.20898833557820025,
+          "AdverseNetProxyBps": -16.32605010698704905
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.96001554909497834,
+          "CentralNetProxyBps": 3.84295377768612954,
+          "AdverseNetProxyBps": 0.72589200627728074
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "Rule": "REVERSE",
+      "Rows": 119,
+      "Active": 119,
+      "Days": 65,
+      "EqualDayGrossBps": 1.3772945579557149061538461538,
+      "EqualDayCentralNetProxyBps": -1.6345092011884592753846153846,
+      "EqualDayAdverseNetProxyBps": -4.6463129603326334569230769231,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 4.1182014090087584,
+          "CentralNetProxyBps": 1.0011396375999096,
+          "AdverseNetProxyBps": -2.1159221338089392
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 9.32404574336143106,
+          "CentralNetProxyBps": 6.20698397195258226,
+          "AdverseNetProxyBps": 3.08992220054373346
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -8.1110298504666332,
+          "CentralNetProxyBps": -11.2280916218754820,
+          "AdverseNetProxyBps": -14.3451533932843308
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -12.13630890833705692,
+          "CentralNetProxyBps": -15.25337067974590572,
+          "AdverseNetProxyBps": -18.37043245115475452
+        },
+        {
+          "Week": 43,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 24.63058468189749694,
+          "CentralNetProxyBps": 22.13550207387081634,
+          "AdverseNetProxyBps": 19.64041946584413574
+        },
+        {
+          "Week": 44,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -14.693623146645908,
+          "CentralNetProxyBps": -17.1887057546725886,
+          "AdverseNetProxyBps": -19.6837883626992692
+        },
+        {
+          "Week": 45,
+          "Rows": 9,
+          "Active": 9,
+          "GrossBps": -5.3294896247639830,
+          "CentralNetProxyBps": -8.32215556349639816,
+          "AdverseNetProxyBps": -11.31482150222881332
+        },
+        {
+          "Week": 46,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.7922586327792082,
+          "CentralNetProxyBps": -4.9093204041880570,
+          "AdverseNetProxyBps": -8.0263821755969058
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.8850419567021501,
+          "CentralNetProxyBps": 12.7679801852933013,
+          "AdverseNetProxyBps": 9.6509184138844525
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -12.25254012318988094,
+          "CentralNetProxyBps": -15.36960189459872974,
+          "AdverseNetProxyBps": -18.48666366600757854
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.13029473356275443,
+          "CentralNetProxyBps": 12.01323296215390563,
+          "AdverseNetProxyBps": 8.89617119074505683
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 10.09192656416935145,
+          "CentralNetProxyBps": 6.97486479276050265,
+          "AdverseNetProxyBps": 3.85780302135165385
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -6.96001554909497834,
+          "CentralNetProxyBps": -10.07707732050382714,
+          "AdverseNetProxyBps": -13.19413909191267594
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "Rule": "ALWAYS_LONG",
+      "Rows": 119,
+      "Active": 119,
+      "Days": 65,
+      "EqualDayGrossBps": -3.7258710429958637969230769231,
+      "EqualDayCentralNetProxyBps": -6.7376748021400379784615384615,
+      "EqualDayAdverseNetProxyBps": -9.74947856128421216,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -8.8288922846752050,
+          "CentralNetProxyBps": -11.9459540560840538,
+          "AdverseNetProxyBps": -15.0630158274929026
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 5.02799381957785866,
+          "CentralNetProxyBps": 1.91093204816900986,
+          "AdverseNetProxyBps": -1.20612972323983894
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -8.1017838386611138,
+          "CentralNetProxyBps": -11.2188456100699626,
+          "AdverseNetProxyBps": -14.3359073814788114
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 13.15563573520339752,
+          "CentralNetProxyBps": 10.03857396379454872,
+          "AdverseNetProxyBps": 6.92151219238569992
+        },
+        {
+          "Week": 43,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -35.55883351443989374,
+          "CentralNetProxyBps": -38.05391612246657434,
+          "AdverseNetProxyBps": -40.54899873049325494
+        },
+        {
+          "Week": 44,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -14.693623146645908,
+          "CentralNetProxyBps": -17.1887057546725886,
+          "AdverseNetProxyBps": -19.6837883626992692
+        },
+        {
+          "Week": 45,
+          "Rows": 9,
+          "Active": 9,
+          "GrossBps": -28.9334973844270764,
+          "CentralNetProxyBps": -31.92616332315949156,
+          "AdverseNetProxyBps": -34.91882926189190672
+        },
+        {
+          "Week": 46,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -2.8196956817538860,
+          "CentralNetProxyBps": -5.9367574531627348,
+          "AdverseNetProxyBps": -9.0538192245715836
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 5.3322860862853321,
+          "CentralNetProxyBps": 2.2152243148764833,
+          "AdverseNetProxyBps": -0.9018374565323655
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.65674539748540526,
+          "CentralNetProxyBps": 12.53968362607655646,
+          "AdverseNetProxyBps": 9.42262185466770766
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.33560523428157063,
+          "CentralNetProxyBps": 15.21854346287272183,
+          "AdverseNetProxyBps": 12.10148169146387303
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -10.15662069412182045,
+          "CentralNetProxyBps": -13.27368246553066925,
+          "AdverseNetProxyBps": -16.39074423693951805
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 3.14835671294510986,
+          "CentralNetProxyBps": 0.03129494153626106,
+          "AdverseNetProxyBps": -3.08576682987258774
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "Rule": "ALWAYS_SHORT",
+      "Rows": 119,
+      "Active": 119,
+      "Days": 65,
+      "EqualDayGrossBps": 3.7258710429958637969230769231,
+      "EqualDayCentralNetProxyBps": 0.7140672838516896153846153846,
+      "EqualDayAdverseNetProxyBps": -2.2977364752924845661538461538,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 8.8288922846752050,
+          "CentralNetProxyBps": 5.7118305132663562,
+          "AdverseNetProxyBps": 2.5947687418575074
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.02799381957785866,
+          "CentralNetProxyBps": -8.14505559098670746,
+          "AdverseNetProxyBps": -11.26211736239555626
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 8.1017838386611138,
+          "CentralNetProxyBps": 4.9847220672522650,
+          "AdverseNetProxyBps": 1.8676602958434162
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -13.15563573520339752,
+          "CentralNetProxyBps": -16.27269750661224632,
+          "AdverseNetProxyBps": -19.38975927802109512
+        },
+        {
+          "Week": 43,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 35.55883351443989374,
+          "CentralNetProxyBps": 33.06375090641321314,
+          "AdverseNetProxyBps": 30.56866829838653254
+        },
+        {
+          "Week": 44,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 14.693623146645908,
+          "CentralNetProxyBps": 12.1985405386192274,
+          "AdverseNetProxyBps": 9.7034579305925468
+        },
+        {
+          "Week": 45,
+          "Rows": 9,
+          "Active": 9,
+          "GrossBps": 28.9334973844270764,
+          "CentralNetProxyBps": 25.94083144569466124,
+          "AdverseNetProxyBps": 22.94816550696224608
+        },
+        {
+          "Week": 46,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 2.8196956817538860,
+          "CentralNetProxyBps": -0.2973660896549628,
+          "AdverseNetProxyBps": -3.4144278610638116
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.3322860862853321,
+          "CentralNetProxyBps": -8.4493478576941809,
+          "AdverseNetProxyBps": -11.5664096291030297
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.65674539748540526,
+          "CentralNetProxyBps": -18.77380716889425406,
+          "AdverseNetProxyBps": -21.89086894030310286
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -18.33560523428157063,
+          "CentralNetProxyBps": -21.45266700569041943,
+          "AdverseNetProxyBps": -24.56972877709926823
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 10.15662069412182045,
+          "CentralNetProxyBps": 7.03955892271297165,
+          "AdverseNetProxyBps": 3.92249715130412285
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -3.14835671294510986,
+          "CentralNetProxyBps": -6.26541848435395866,
+          "AdverseNetProxyBps": -9.38248025576280746
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "Rule": "CAUSAL_OWN_PRIOR_MEAN",
+      "Rows": 119,
+      "Active": 119,
+      "Days": 65,
+      "EqualDayGrossBps": -5.8271062366315017046153846154,
+      "EqualDayCentralNetProxyBps": -8.838909995775675886153846154,
+      "EqualDayAdverseNetProxyBps": -11.850713754919850067692307692,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -8.8288922846752050,
+          "CentralNetProxyBps": -11.9459540560840538,
+          "AdverseNetProxyBps": -15.0630158274929026
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 5.02799381957785866,
+          "CentralNetProxyBps": 1.91093204816900986,
+          "AdverseNetProxyBps": -1.20612972323983894
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -8.1017838386611138,
+          "CentralNetProxyBps": -11.2188456100699626,
+          "AdverseNetProxyBps": -14.3359073814788114
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 13.15563573520339752,
+          "CentralNetProxyBps": 10.03857396379454872,
+          "AdverseNetProxyBps": 6.92151219238569992
+        },
+        {
+          "Week": 43,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -35.55883351443989374,
+          "CentralNetProxyBps": -38.05391612246657434,
+          "AdverseNetProxyBps": -40.54899873049325494
+        },
+        {
+          "Week": 44,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -14.693623146645908,
+          "CentralNetProxyBps": -17.1887057546725886,
+          "AdverseNetProxyBps": -19.6837883626992692
+        },
+        {
+          "Week": 45,
+          "Rows": 9,
+          "Active": 9,
+          "GrossBps": -20.2627348272441668,
+          "CentralNetProxyBps": -23.25540076597658196,
+          "AdverseNetProxyBps": -26.24806670470899712
+        },
+        {
+          "Week": 46,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.5235583870998380,
+          "CentralNetProxyBps": -10.6406201585086868,
+          "AdverseNetProxyBps": -13.7576819299175356
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.3322860862853321,
+          "CentralNetProxyBps": -8.4493478576941809,
+          "AdverseNetProxyBps": -11.5664096291030297
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -4.96163979904418094,
+          "CentralNetProxyBps": -8.07870157045302974,
+          "AdverseNetProxyBps": -11.19576334186187854
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.33560523428157063,
+          "CentralNetProxyBps": 15.21854346287272183,
+          "AdverseNetProxyBps": 12.10148169146387303
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -10.15662069412182045,
+          "CentralNetProxyBps": -13.27368246553066925,
+          "AdverseNetProxyBps": -16.39074423693951805
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 3.14835671294510986,
+          "CentralNetProxyBps": 0.03129494153626106,
+          "AdverseNetProxyBps": -3.08576682987258774
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "Rule": "FROZEN_AIP1_SIDE",
+      "Rows": 119,
+      "Active": 119,
+      "Days": 65,
+      "EqualDayGrossBps": 1.5229756871956245184615384615,
+      "EqualDayCentralNetProxyBps": -1.4888280719485496630769230769,
+      "EqualDayAdverseNetProxyBps": -4.5006318310927238446153846154,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 4.2219536538702362,
+          "CentralNetProxyBps": 1.1048918824613874,
+          "AdverseNetProxyBps": -2.0121698889474614
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.48156537082800126,
+          "CentralNetProxyBps": -8.59862714223685006,
+          "AdverseNetProxyBps": -11.71568891364569886
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -4.0475530245761556,
+          "CentralNetProxyBps": -7.1646147959850044,
+          "AdverseNetProxyBps": -10.2816765673938532
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 8.51649615275662552,
+          "CentralNetProxyBps": 5.39943438134777672,
+          "AdverseNetProxyBps": 2.28237260993892792
+        },
+        {
+          "Week": 43,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": 33.21277470404315974,
+          "CentralNetProxyBps": 30.71769209601647914,
+          "AdverseNetProxyBps": 28.22260948798979854
+        },
+        {
+          "Week": 44,
+          "Rows": 5,
+          "Active": 5,
+          "GrossBps": -4.602604826710044,
+          "CentralNetProxyBps": -7.0976874347367246,
+          "AdverseNetProxyBps": -9.5927700427634052
+        },
+        {
+          "Week": 45,
+          "Rows": 9,
+          "Active": 9,
+          "GrossBps": 13.8830150376147990,
+          "CentralNetProxyBps": 10.89034909888238384,
+          "AdverseNetProxyBps": 7.89768316014996868
+        },
+        {
+          "Week": 46,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 0.4784773558486060,
+          "CentralNetProxyBps": -2.6385844155602428,
+          "AdverseNetProxyBps": -5.7556461869690916
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 7.7948408361551139,
+          "CentralNetProxyBps": 4.6777790647462651,
+          "AdverseNetProxyBps": 1.5607172933374163
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.94187326858342134,
+          "CentralNetProxyBps": -11.05893503999227014,
+          "AdverseNetProxyBps": -14.17599681140111894
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.11192904681001723,
+          "CentralNetProxyBps": -10.22899081821886603,
+          "AdverseNetProxyBps": -13.34605258962771483
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -20.14400761759660405,
+          "CentralNetProxyBps": -23.26106938900545285,
+          "AdverseNetProxyBps": -26.37813116041430165
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.02065934835882186,
+          "CentralNetProxyBps": -2.09640242305002694,
+          "AdverseNetProxyBps": -5.21346419445887574
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_EUROPE",
+      "Phase": "LATER",
+      "Rule": "CASH",
+      "Rows": 119,
+      "Active": 0,
+      "Days": 65,
+      "EqualDayGrossBps": 0,
+      "EqualDayCentralNetProxyBps": 0,
+      "EqualDayAdverseNetProxyBps": 0,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 43,
+          "Rows": 5,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 44,
+          "Rows": 5,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 45,
+          "Rows": 9,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 46,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "Rule": "FOLLOW",
+      "Rows": 50,
+      "Active": 50,
+      "Days": 25,
+      "EqualDayGrossBps": -3.274320341030412424,
+      "EqualDayCentralNetProxyBps": -5.334755749576195624,
+      "EqualDayAdverseNetProxyBps": -7.395191158121978824,
+      "Weekly": [
+        {
+          "Week": 26,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 6.336749221343140925,
+          "CentralNetProxyBps": 4.276313812797357725,
+          "AdverseNetProxyBps": 2.215878404251574525
+        },
+        {
+          "Week": 27,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.1703273120404802,
+          "CentralNetProxyBps": -7.2307627205862634,
+          "AdverseNetProxyBps": -9.2911981291320466
+        },
+        {
+          "Week": 28,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 7.92438041378828894,
+          "CentralNetProxyBps": 5.86394500524250574,
+          "AdverseNetProxyBps": 3.80350959669672254
+        },
+        {
+          "Week": 29,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": -15.8944129461408005,
+          "CentralNetProxyBps": -17.9548483546865837,
+          "AdverseNetProxyBps": -20.0152837632323669
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -2.5069437764752022,
+          "CentralNetProxyBps": -4.5673791850209854,
+          "AdverseNetProxyBps": -6.6278145935667686
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -18.5092278182710213,
+          "CentralNetProxyBps": -20.5696632268168045,
+          "AdverseNetProxyBps": -22.6300986353625877
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "Rule": "REVERSE",
+      "Rows": 50,
+      "Active": 50,
+      "Days": 25,
+      "EqualDayGrossBps": 3.274320341030412424,
+      "EqualDayCentralNetProxyBps": 1.213884932484629224,
+      "EqualDayAdverseNetProxyBps": -0.846550476061153976,
+      "Weekly": [
+        {
+          "Week": 26,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -6.336749221343140925,
+          "CentralNetProxyBps": -8.397184629888924125,
+          "AdverseNetProxyBps": -10.457620038434707325
+        },
+        {
+          "Week": 27,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 5.1703273120404802,
+          "CentralNetProxyBps": 3.1098919034946970,
+          "AdverseNetProxyBps": 1.0494564949489138
+        },
+        {
+          "Week": 28,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.92438041378828894,
+          "CentralNetProxyBps": -9.98481582233407214,
+          "AdverseNetProxyBps": -12.04525123087985534
+        },
+        {
+          "Week": 29,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": 15.8944129461408005,
+          "CentralNetProxyBps": 13.8339775375950173,
+          "AdverseNetProxyBps": 11.7735421290492341
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 2.5069437764752022,
+          "CentralNetProxyBps": 0.4465083679294190,
+          "AdverseNetProxyBps": -1.6139270406163642
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.5092278182710213,
+          "CentralNetProxyBps": 16.4487924097252381,
+          "AdverseNetProxyBps": 14.3883570011794549
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "Rule": "ALWAYS_LONG",
+      "Rows": 50,
+      "Active": 50,
+      "Days": 25,
+      "EqualDayGrossBps": 6.674458777055836836,
+      "EqualDayCentralNetProxyBps": 4.614023368510053636,
+      "EqualDayAdverseNetProxyBps": 2.553587959964270436,
+      "Weekly": [
+        {
+          "Week": 26,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 14.53257015211623105,
+          "CentralNetProxyBps": 12.47213474357044785,
+          "AdverseNetProxyBps": 10.41169933502466465
+        },
+        {
+          "Week": 27,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 22.6129427986563342,
+          "CentralNetProxyBps": 20.5525073901105510,
+          "AdverseNetProxyBps": 18.4920719815647678
+        },
+        {
+          "Week": 28,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.27767569726811466,
+          "CentralNetProxyBps": -9.33811110581389786,
+          "AdverseNetProxyBps": -11.39854651435968106
+        },
+        {
+          "Week": 29,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": -15.8944129461408005,
+          "CentralNetProxyBps": -17.9548483546865837,
+          "AdverseNetProxyBps": -20.0152837632323669
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 22.3471439570906986,
+          "CentralNetProxyBps": 20.2867085485449154,
+          "AdverseNetProxyBps": 18.2262731399991322
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -12.7572907056645587,
+          "CentralNetProxyBps": -14.8177261142103419,
+          "AdverseNetProxyBps": -16.8781615227561251
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "Rule": "ALWAYS_SHORT",
+      "Rows": 50,
+      "Active": 50,
+      "Days": 25,
+      "EqualDayGrossBps": -6.674458777055836836,
+      "EqualDayCentralNetProxyBps": -8.734894185601620036,
+      "EqualDayAdverseNetProxyBps": -10.795329594147403236,
+      "Weekly": [
+        {
+          "Week": 26,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -14.53257015211623105,
+          "CentralNetProxyBps": -16.59300556066201425,
+          "AdverseNetProxyBps": -18.65344096920779745
+        },
+        {
+          "Week": 27,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.6129427986563342,
+          "CentralNetProxyBps": -24.6733782072021174,
+          "AdverseNetProxyBps": -26.7338136157479006
+        },
+        {
+          "Week": 28,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 7.27767569726811466,
+          "CentralNetProxyBps": 5.21724028872233146,
+          "AdverseNetProxyBps": 3.15680488017654826
+        },
+        {
+          "Week": 29,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": 15.8944129461408005,
+          "CentralNetProxyBps": 13.8339775375950173,
+          "AdverseNetProxyBps": 11.7735421290492341
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.3471439570906986,
+          "CentralNetProxyBps": -24.4075793656364818,
+          "AdverseNetProxyBps": -26.4680147741822650
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 12.7572907056645587,
+          "CentralNetProxyBps": 10.6968552971187755,
+          "AdverseNetProxyBps": 8.6364198885729923
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "Rule": "CAUSAL_OWN_PRIOR_MEAN",
+      "Rows": 50,
+      "Active": 50,
+      "Days": 25,
+      "EqualDayGrossBps": -6.15286939673373974,
+      "EqualDayCentralNetProxyBps": -8.21330480527952294,
+      "EqualDayAdverseNetProxyBps": -10.27374021382530614,
+      "Weekly": [
+        {
+          "Week": 26,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -14.53257015211623105,
+          "CentralNetProxyBps": -16.59300556066201425,
+          "AdverseNetProxyBps": -18.65344096920779745
+        },
+        {
+          "Week": 27,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 0.9081206759467008,
+          "CentralNetProxyBps": -1.1523147325990824,
+          "AdverseNetProxyBps": -3.2127501411448656
+        },
+        {
+          "Week": 28,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.27767569726811466,
+          "CentralNetProxyBps": -9.33811110581389786,
+          "AdverseNetProxyBps": -11.39854651435968106
+        },
+        {
+          "Week": 29,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": -15.8944129461408005,
+          "CentralNetProxyBps": -17.9548483546865837,
+          "AdverseNetProxyBps": -20.0152837632323669
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.3471439570906986,
+          "CentralNetProxyBps": -24.4075793656364818,
+          "AdverseNetProxyBps": -26.4680147741822650
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 12.7572907056645587,
+          "CentralNetProxyBps": 10.6968552971187755,
+          "AdverseNetProxyBps": 8.6364198885729923
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "Rule": "FROZEN_AIP1_SIDE",
+      "Rows": 50,
+      "Active": 50,
+      "Days": 25,
+      "EqualDayGrossBps": -8.180656447103595676,
+      "EqualDayCentralNetProxyBps": -10.241091855649378876,
+      "EqualDayAdverseNetProxyBps": -12.301527264195162076,
+      "Weekly": [
+        {
+          "Week": 26,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -14.53257015211623105,
+          "CentralNetProxyBps": -16.59300556066201425,
+          "AdverseNetProxyBps": -18.65344096920779745
+        },
+        {
+          "Week": 27,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.5522799441806314,
+          "CentralNetProxyBps": -24.6127153527264146,
+          "AdverseNetProxyBps": -26.6731507612721978
+        },
+        {
+          "Week": 28,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -9.25448006567264334,
+          "CentralNetProxyBps": -11.31491547421842654,
+          "AdverseNetProxyBps": -13.37535088276420974
+        },
+        {
+          "Week": 29,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": 7.5535772738427595,
+          "CentralNetProxyBps": 5.4931418652969763,
+          "AdverseNetProxyBps": 3.4327064567511931
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 4.5621057903041396,
+          "CentralNetProxyBps": 2.5016703817583564,
+          "AdverseNetProxyBps": 0.4412349732125732
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -3.5432873490444103,
+          "CentralNetProxyBps": -5.6037227575901935,
+          "AdverseNetProxyBps": -7.6641581661359767
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "SELECTION",
+      "Rule": "CASH",
+      "Rows": 50,
+      "Active": 0,
+      "Days": 25,
+      "EqualDayGrossBps": 0,
+      "EqualDayCentralNetProxyBps": 0,
+      "EqualDayAdverseNetProxyBps": 0,
+      "Weekly": [
+        {
+          "Week": 26,
+          "Rows": 8,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 27,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 28,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 29,
+          "Rows": 2,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "Rule": "FOLLOW",
+      "Rows": 110,
+      "Active": 110,
+      "Days": 55,
+      "EqualDayGrossBps": 12.749368693652931400363636364,
+      "EqualDayCentralNetProxyBps": 10.688933285107148200363636364,
+      "EqualDayAdverseNetProxyBps": 8.628497876561365000363636364,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 38.1051243056627077,
+          "CentralNetProxyBps": 36.0446888971169245,
+          "AdverseNetProxyBps": 33.9842534885711413
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 14.0355298233211255,
+          "CentralNetProxyBps": 11.9750944147753423,
+          "AdverseNetProxyBps": 9.9146590062295591
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 5.771427849719179584,
+          "CentralNetProxyBps": 3.710992441173396384,
+          "AdverseNetProxyBps": 1.650557032627613184
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -12.50660187836560856,
+          "CentralNetProxyBps": -14.56703728691139176,
+          "AdverseNetProxyBps": -16.62747269545717496
+        },
+        {
+          "Week": 43,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 35.834893675277147,
+          "CentralNetProxyBps": 33.7744582667313638,
+          "AdverseNetProxyBps": 31.7140228581855806
+        },
+        {
+          "Week": 44,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": 8.447033954788186,
+          "CentralNetProxyBps": 6.3865985462424028,
+          "AdverseNetProxyBps": 4.3261631376966196
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 5.46359330662202325,
+          "CentralNetProxyBps": 3.40315789807624005,
+          "AdverseNetProxyBps": 1.34272248953045685
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -6.0522166081585793,
+          "CentralNetProxyBps": -8.1126520167043625,
+          "AdverseNetProxyBps": -10.1730874252501457
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 7.12098641432334896,
+          "CentralNetProxyBps": 5.06055100577756576,
+          "AdverseNetProxyBps": 3.00011559723178256
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.4436524022859511,
+          "CentralNetProxyBps": 4.3832169937401679,
+          "AdverseNetProxyBps": 2.3227815851943847
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 14.4293674866169378,
+          "CentralNetProxyBps": 12.3689320780711546,
+          "AdverseNetProxyBps": 10.3084966695253714
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 31.00061072324477982,
+          "CentralNetProxyBps": 28.94017531469899662,
+          "AdverseNetProxyBps": 26.87973990615321342
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "Rule": "REVERSE",
+      "Rows": 110,
+      "Active": 110,
+      "Days": 55,
+      "EqualDayGrossBps": -12.749368693652931400363636364,
+      "EqualDayCentralNetProxyBps": -14.809804102198714600363636364,
+      "EqualDayAdverseNetProxyBps": -16.870239510744497800363636364,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -38.1051243056627077,
+          "CentralNetProxyBps": -40.1655597142084909,
+          "AdverseNetProxyBps": -42.2259951227542741
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -14.0355298233211255,
+          "CentralNetProxyBps": -16.0959652318669087,
+          "AdverseNetProxyBps": -18.1564006404126919
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.771427849719179584,
+          "CentralNetProxyBps": -7.831863258264962784,
+          "AdverseNetProxyBps": -9.892298666810745984
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 12.50660187836560856,
+          "CentralNetProxyBps": 10.44616646981982536,
+          "AdverseNetProxyBps": 8.38573106127404216
+        },
+        {
+          "Week": 43,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -35.834893675277147,
+          "CentralNetProxyBps": -37.8953290838229302,
+          "AdverseNetProxyBps": -39.9557644923687134
+        },
+        {
+          "Week": 44,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": -8.447033954788186,
+          "CentralNetProxyBps": -10.5074693633339692,
+          "AdverseNetProxyBps": -12.5679047718797524
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -5.46359330662202325,
+          "CentralNetProxyBps": -7.52402871516780645,
+          "AdverseNetProxyBps": -9.58446412371358965
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.0522166081585793,
+          "CentralNetProxyBps": 3.9917811996127961,
+          "AdverseNetProxyBps": 1.9313457910670129
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.12098641432334896,
+          "CentralNetProxyBps": -9.18142182286913216,
+          "AdverseNetProxyBps": -11.24185723141491536
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -6.4436524022859511,
+          "CentralNetProxyBps": -8.5040878108317343,
+          "AdverseNetProxyBps": -10.5645232193775175
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -14.4293674866169378,
+          "CentralNetProxyBps": -16.4898028951627210,
+          "AdverseNetProxyBps": -18.5502383037085042
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -31.00061072324477982,
+          "CentralNetProxyBps": -33.06104613179056302,
+          "AdverseNetProxyBps": -35.12148154033634622
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "Rule": "ALWAYS_LONG",
+      "Rows": 110,
+      "Active": 110,
+      "Days": 55,
+      "EqualDayGrossBps": 3.9492529834024590069090909091,
+      "EqualDayCentralNetProxyBps": 1.8888175748566758069090909091,
+      "EqualDayAdverseNetProxyBps": -0.1716178336891073930909090909,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 7.7547346886370773,
+          "CentralNetProxyBps": 5.6942992800912941,
+          "AdverseNetProxyBps": 3.6338638715455109
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -18.1091582089637511,
+          "CentralNetProxyBps": -20.1695936175095343,
+          "AdverseNetProxyBps": -22.2300290260553175
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 10.701508144645321216,
+          "CentralNetProxyBps": 8.641072736099538016,
+          "AdverseNetProxyBps": 6.580637327553754816
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.09255544417219424,
+          "CentralNetProxyBps": -0.96787996437358896,
+          "AdverseNetProxyBps": -3.02831537291937216
+        },
+        {
+          "Week": 43,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.057685869350527,
+          "CentralNetProxyBps": 15.9972504608047438,
+          "AdverseNetProxyBps": 13.9368150522589606
+        },
+        {
+          "Week": 44,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": -8.447033954788186,
+          "CentralNetProxyBps": -10.5074693633339692,
+          "AdverseNetProxyBps": -12.5679047718797524
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -13.7656568536832790,
+          "CentralNetProxyBps": -15.8260922622290622,
+          "AdverseNetProxyBps": -17.8865276707748454
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -19.5622058792354073,
+          "CentralNetProxyBps": -21.6226412877811905,
+          "AdverseNetProxyBps": -23.6830766963269737
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.04973441402701604,
+          "CentralNetProxyBps": 12.98929900548123284,
+          "AdverseNetProxyBps": 10.92886359693544964
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -6.0390975676083449,
+          "CentralNetProxyBps": -8.0995329761541281,
+          "AdverseNetProxyBps": -10.1599683846999113
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 24.2525291438049356,
+          "CentralNetProxyBps": 22.1920937352591524,
+          "AdverseNetProxyBps": 20.1316583267133692
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 22.94542904250174138,
+          "CentralNetProxyBps": 20.88499363395595818,
+          "AdverseNetProxyBps": 18.82455822541017498
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "Rule": "ALWAYS_SHORT",
+      "Rows": 110,
+      "Active": 110,
+      "Days": 55,
+      "EqualDayGrossBps": -3.9492529834024590069090909091,
+      "EqualDayCentralNetProxyBps": -6.0096883919482422069090909091,
+      "EqualDayAdverseNetProxyBps": -8.070123800494025406909090909,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.7547346886370773,
+          "CentralNetProxyBps": -9.8151700971828605,
+          "AdverseNetProxyBps": -11.8756055057286437
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.1091582089637511,
+          "CentralNetProxyBps": 16.0487228004179679,
+          "AdverseNetProxyBps": 13.9882873918721847
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -10.701508144645321216,
+          "CentralNetProxyBps": -12.761943553191104416,
+          "AdverseNetProxyBps": -14.822378961736887616
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.09255544417219424,
+          "CentralNetProxyBps": -3.15299085271797744,
+          "AdverseNetProxyBps": -5.21342626126376064
+        },
+        {
+          "Week": 43,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -18.057685869350527,
+          "CentralNetProxyBps": -20.1181212778963102,
+          "AdverseNetProxyBps": -22.1785566864420934
+        },
+        {
+          "Week": 44,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": 8.447033954788186,
+          "CentralNetProxyBps": 6.3865985462424028,
+          "AdverseNetProxyBps": 4.3261631376966196
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 13.7656568536832790,
+          "CentralNetProxyBps": 11.7052214451374958,
+          "AdverseNetProxyBps": 9.6447860365917126
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 19.5622058792354073,
+          "CentralNetProxyBps": 17.5017704706896241,
+          "AdverseNetProxyBps": 15.4413350621438409
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.04973441402701604,
+          "CentralNetProxyBps": -17.11016982257279924,
+          "AdverseNetProxyBps": -19.17060523111858244
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.0390975676083449,
+          "CentralNetProxyBps": 3.9786621590625617,
+          "AdverseNetProxyBps": 1.9182267505167785
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -24.2525291438049356,
+          "CentralNetProxyBps": -26.3129645523507188,
+          "AdverseNetProxyBps": -28.3733999608965020
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.94542904250174138,
+          "CentralNetProxyBps": -25.00586445104752458,
+          "AdverseNetProxyBps": -27.06629985959330778
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "Rule": "CAUSAL_OWN_PRIOR_MEAN",
+      "Rows": 110,
+      "Active": 110,
+      "Days": 55,
+      "EqualDayGrossBps": -3.9349568957558169378181818182,
+      "EqualDayCentralNetProxyBps": -5.9953923043016001378181818182,
+      "EqualDayAdverseNetProxyBps": -8.055827712847383337818181818,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -23.4619440924304093,
+          "CentralNetProxyBps": -25.5223795009761925,
+          "AdverseNetProxyBps": -27.5828149095219757
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.1091582089637511,
+          "CentralNetProxyBps": 16.0487228004179679,
+          "AdverseNetProxyBps": 13.9882873918721847
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -10.701508144645321216,
+          "CentralNetProxyBps": -12.761943553191104416,
+          "AdverseNetProxyBps": -14.822378961736887616
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.09255544417219424,
+          "CentralNetProxyBps": -3.15299085271797744,
+          "AdverseNetProxyBps": -5.21342626126376064
+        },
+        {
+          "Week": 43,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -24.055385027862975,
+          "CentralNetProxyBps": -26.1158204364087582,
+          "AdverseNetProxyBps": -28.1762558449545414
+        },
+        {
+          "Week": 44,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": 8.447033954788186,
+          "CentralNetProxyBps": 6.3865985462424028,
+          "AdverseNetProxyBps": 4.3261631376966196
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 13.7656568536832790,
+          "CentralNetProxyBps": 11.7052214451374958,
+          "AdverseNetProxyBps": 9.6447860365917126
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 19.5622058792354073,
+          "CentralNetProxyBps": 17.5017704706896241,
+          "AdverseNetProxyBps": 15.4413350621438409
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.04973441402701604,
+          "CentralNetProxyBps": -17.11016982257279924,
+          "AdverseNetProxyBps": -19.17060523111858244
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.0390975676083449,
+          "CentralNetProxyBps": 3.9786621590625617,
+          "AdverseNetProxyBps": 1.9182267505167785
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -24.2525291438049356,
+          "CentralNetProxyBps": -26.3129645523507188,
+          "AdverseNetProxyBps": -28.3733999608965020
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.08326351608289862,
+          "CentralNetProxyBps": -3.14369892462868182,
+          "AdverseNetProxyBps": -5.20413433317446502
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "Rule": "FROZEN_AIP1_SIDE",
+      "Rows": 110,
+      "Active": 110,
+      "Days": 55,
+      "EqualDayGrossBps": -6.320404232015953404,
+      "EqualDayCentralNetProxyBps": -8.380839640561736604,
+      "EqualDayAdverseNetProxyBps": -10.441275049107519804,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.7547346886370773,
+          "CentralNetProxyBps": -9.8151700971828605,
+          "AdverseNetProxyBps": -11.8756055057286437
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.5722983335300139,
+          "CentralNetProxyBps": 4.5118629249842307,
+          "AdverseNetProxyBps": 2.4514275164384475
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 11.004499665528965376,
+          "CentralNetProxyBps": 8.944064256983182176,
+          "AdverseNetProxyBps": 6.883628848437398976
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 11.92973375896999656,
+          "CentralNetProxyBps": 9.86929835042421336,
+          "AdverseNetProxyBps": 7.80886294187843016
+        },
+        {
+          "Week": 43,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.6444926493869316,
+          "CentralNetProxyBps": -0.4159427591588516,
+          "AdverseNetProxyBps": -2.4763781677046348
+        },
+        {
+          "Week": 44,
+          "Rows": 2,
+          "Active": 2,
+          "GrossBps": -8.447033954788186,
+          "CentralNetProxyBps": -10.5074693633339692,
+          "AdverseNetProxyBps": -12.5679047718797524
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -5.96822254602766375,
+          "CentralNetProxyBps": -8.02865795457344695,
+          "AdverseNetProxyBps": -10.08909336311923015
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.1328949445755805,
+          "CentralNetProxyBps": -0.9275404639702027,
+          "AdverseNetProxyBps": -2.9879758725159859
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.12172640017261016,
+          "CentralNetProxyBps": -7.18216180871839336,
+          "AdverseNetProxyBps": -9.24259721726417656
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.3146454241748229,
+          "CentralNetProxyBps": -17.3750808327206061,
+          "AdverseNetProxyBps": -19.4355162412663893
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -44.1260819494164736,
+          "CentralNetProxyBps": -46.1865173579622568,
+          "AdverseNetProxyBps": -48.2469527665080400
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -23.02719261398622322,
+          "CentralNetProxyBps": -25.08762802253200642,
+          "AdverseNetProxyBps": -27.14806343107778962
+        }
+      ]
+    },
+    {
+      "Route": "ASIA_US",
+      "Phase": "LATER",
+      "Rule": "CASH",
+      "Rows": 110,
+      "Active": 0,
+      "Days": 55,
+      "EqualDayGrossBps": 0,
+      "EqualDayCentralNetProxyBps": 0,
+      "EqualDayAdverseNetProxyBps": 0,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 43,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 44,
+          "Rows": 2,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "Rule": "FOLLOW",
+      "Rows": 46,
+      "Active": 46,
+      "Days": 23,
+      "EqualDayGrossBps": -5.4850986157351428963043478261,
+      "EqualDayCentralNetProxyBps": -7.5455340242809260963043478261,
+      "EqualDayAdverseNetProxyBps": -9.605969432826709296304347826,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 3.988334420030466075,
+          "CentralNetProxyBps": 1.927899011484682875,
+          "AdverseNetProxyBps": -0.132536397061100325
+        },
+        {
+          "Week": 31,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -49.476422624946943875,
+          "CentralNetProxyBps": -51.536858033492727075,
+          "AdverseNetProxyBps": -53.597293442038510275
+        },
+        {
+          "Week": 32,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -26.932777862748835983,
+          "CentralNetProxyBps": -28.993213271294619183,
+          "AdverseNetProxyBps": -31.053648679840402383
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 22.3471439570906986,
+          "CentralNetProxyBps": 20.2867085485449154,
+          "AdverseNetProxyBps": 18.2262731399991322
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.7446508372096623,
+          "CentralNetProxyBps": 13.6842154286638791,
+          "AdverseNetProxyBps": 11.6237800201180959
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "Rule": "REVERSE",
+      "Rows": 46,
+      "Active": 46,
+      "Days": 23,
+      "EqualDayGrossBps": 5.4850986157351428963043478261,
+      "EqualDayCentralNetProxyBps": 3.4246632071893596963043478261,
+      "EqualDayAdverseNetProxyBps": 1.3642277986435764963043478261,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -3.988334420030466075,
+          "CentralNetProxyBps": -6.048769828576249275,
+          "AdverseNetProxyBps": -8.109205237122032475
+        },
+        {
+          "Week": 31,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 49.476422624946943875,
+          "CentralNetProxyBps": 47.415987216401160675,
+          "AdverseNetProxyBps": 45.355551807855377475
+        },
+        {
+          "Week": 32,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 26.932777862748835983,
+          "CentralNetProxyBps": 24.872342454203052783,
+          "AdverseNetProxyBps": 22.811907045657269583
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.3471439570906986,
+          "CentralNetProxyBps": -24.4075793656364818,
+          "AdverseNetProxyBps": -26.4680147741822650
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.7446508372096623,
+          "CentralNetProxyBps": -17.8050862457554455,
+          "AdverseNetProxyBps": -19.8655216543012287
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "Rule": "ALWAYS_LONG",
+      "Rows": 46,
+      "Active": 46,
+      "Days": 23,
+      "EqualDayGrossBps": -7.725258487690498799347826087,
+      "EqualDayCentralNetProxyBps": -9.785693896236281999347826087,
+      "EqualDayAdverseNetProxyBps": -11.846129304782065199347826087,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 8.301927119511860425,
+          "CentralNetProxyBps": 6.241491710966077225,
+          "AdverseNetProxyBps": 4.181056302420294025
+        },
+        {
+          "Week": 31,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -76.995845261015322375,
+          "CentralNetProxyBps": -79.056280669561105575,
+          "AdverseNetProxyBps": -81.116716078106888775
+        },
+        {
+          "Week": 32,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 9.829092218400335183,
+          "CentralNetProxyBps": 7.768656809854551983,
+          "AdverseNetProxyBps": 5.708221401308768783
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 22.3471439570906986,
+          "CentralNetProxyBps": 20.2867085485449154,
+          "AdverseNetProxyBps": 18.2262731399991322
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -12.7572907056645587,
+          "CentralNetProxyBps": -14.8177261142103419,
+          "AdverseNetProxyBps": -16.8781615227561251
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "Rule": "ALWAYS_SHORT",
+      "Rows": 46,
+      "Active": 46,
+      "Days": 23,
+      "EqualDayGrossBps": 7.725258487690498799347826087,
+      "EqualDayCentralNetProxyBps": 5.664823079144715599347826087,
+      "EqualDayAdverseNetProxyBps": 3.604387670598932399347826087,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -8.301927119511860425,
+          "CentralNetProxyBps": -10.362362528057643625,
+          "AdverseNetProxyBps": -12.422797936603426825
+        },
+        {
+          "Week": 31,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 76.995845261015322375,
+          "CentralNetProxyBps": 74.935409852469539175,
+          "AdverseNetProxyBps": 72.874974443923755975
+        },
+        {
+          "Week": 32,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -9.829092218400335183,
+          "CentralNetProxyBps": -11.889527626946118383,
+          "AdverseNetProxyBps": -13.949963035491901583
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.3471439570906986,
+          "CentralNetProxyBps": -24.4075793656364818,
+          "AdverseNetProxyBps": -26.4680147741822650
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 12.7572907056645587,
+          "CentralNetProxyBps": 10.6968552971187755,
+          "AdverseNetProxyBps": 8.6364198885729923
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "Rule": "CAUSAL_OWN_PRIOR_MEAN",
+      "Rows": 46,
+      "Active": 46,
+      "Days": 23,
+      "EqualDayGrossBps": -12.469927909547387139782608696,
+      "EqualDayCentralNetProxyBps": -14.530363318093170339782608696,
+      "EqualDayAdverseNetProxyBps": -16.590798726638953539782608696,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 8.301927119511860425,
+          "CentralNetProxyBps": 6.241491710966077225,
+          "AdverseNetProxyBps": 4.181056302420294025
+        },
+        {
+          "Week": 31,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -55.730330762126242625,
+          "CentralNetProxyBps": -57.790766170672025825,
+          "AdverseNetProxyBps": -59.851201579217809025
+        },
+        {
+          "Week": 32,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -9.829092218400335183,
+          "CentralNetProxyBps": -11.889527626946118383,
+          "AdverseNetProxyBps": -13.949963035491901583
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.3471439570906986,
+          "CentralNetProxyBps": -24.4075793656364818,
+          "AdverseNetProxyBps": -26.4680147741822650
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 12.7572907056645587,
+          "CentralNetProxyBps": 10.6968552971187755,
+          "AdverseNetProxyBps": 8.6364198885729923
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "Rule": "FROZEN_AIP1_SIDE",
+      "Rows": 46,
+      "Active": 46,
+      "Days": 23,
+      "EqualDayGrossBps": 15.062728676232382147173913043,
+      "EqualDayCentralNetProxyBps": 13.002293267686598947173913043,
+      "EqualDayAdverseNetProxyBps": 10.941857859140815747173913043,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -8.301927119511860425,
+          "CentralNetProxyBps": -10.362362528057643625,
+          "AdverseNetProxyBps": -12.422797936603426825
+        },
+        {
+          "Week": 31,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 92.387763542248197375,
+          "CentralNetProxyBps": 90.327328133702414175,
+          "AdverseNetProxyBps": 88.266892725156630975
+        },
+        {
+          "Week": 32,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.001064331220159017,
+          "CentralNetProxyBps": -1.059371077325624183,
+          "AdverseNetProxyBps": -3.119806485871407383
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 4.5621057903041396,
+          "CentralNetProxyBps": 2.5016703817583564,
+          "AdverseNetProxyBps": 0.4412349732125732
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -3.5432873490444103,
+          "CentralNetProxyBps": -5.6037227575901935,
+          "AdverseNetProxyBps": -7.6641581661359767
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "SELECTION",
+      "Rule": "CASH",
+      "Rows": 46,
+      "Active": 0,
+      "Days": 23,
+      "EqualDayGrossBps": 0,
+      "EqualDayCentralNetProxyBps": 0,
+      "EqualDayAdverseNetProxyBps": 0,
+      "Weekly": [
+        {
+          "Week": 28,
+          "Rows": 8,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 31,
+          "Rows": 8,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 32,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 37,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 38,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "Rule": "FOLLOW",
+      "Rows": 98,
+      "Active": 98,
+      "Days": 49,
+      "EqualDayGrossBps": 5.241973864308516514693877551,
+      "EqualDayCentralNetProxyBps": 3.181538455762733314693877551,
+      "EqualDayAdverseNetProxyBps": 1.121103047216950114693877551,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 16.4046402414863553,
+          "CentralNetProxyBps": 14.3442048329405721,
+          "AdverseNetProxyBps": 12.2837694243947889
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.6564496473912053,
+          "CentralNetProxyBps": 4.5960142388454221,
+          "AdverseNetProxyBps": 2.5355788302996389
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -14.245428874909426416,
+          "CentralNetProxyBps": -16.305864283455209616,
+          "AdverseNetProxyBps": -18.366299692000992816
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.09255544417219424,
+          "CentralNetProxyBps": -0.96787996437358896,
+          "AdverseNetProxyBps": -3.02831537291937216
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 7.20132731373265925,
+          "CentralNetProxyBps": 5.14089190518687605,
+          "AdverseNetProxyBps": 3.08045649664109285
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -8.0778195655598627,
+          "CentralNetProxyBps": -10.1382549741056459,
+          "AdverseNetProxyBps": -12.1986903826514291
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.04973441402701604,
+          "CentralNetProxyBps": 12.98929900548123284,
+          "AdverseNetProxyBps": 10.92886359693544964
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -6.0390975676083449,
+          "CentralNetProxyBps": -8.0995329761541281,
+          "AdverseNetProxyBps": -10.1599683846999113
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -8.6184254583927518,
+          "CentralNetProxyBps": -10.6788608669385350,
+          "AdverseNetProxyBps": -12.7392962754843182
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 43.38767373863094938,
+          "CentralNetProxyBps": 41.32723833008516618,
+          "AdverseNetProxyBps": 39.26680292153938298
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "Rule": "REVERSE",
+      "Rows": 98,
+      "Active": 98,
+      "Days": 49,
+      "EqualDayGrossBps": -5.241973864308516514693877551,
+      "EqualDayCentralNetProxyBps": -7.302409272854299714693877551,
+      "EqualDayAdverseNetProxyBps": -9.362844681400082914693877551,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -16.4046402414863553,
+          "CentralNetProxyBps": -18.4650756500321385,
+          "AdverseNetProxyBps": -20.5255110585779217
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -6.6564496473912053,
+          "CentralNetProxyBps": -8.7168850559369885,
+          "AdverseNetProxyBps": -10.7773204644827717
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 14.245428874909426416,
+          "CentralNetProxyBps": 12.184993466363643216,
+          "AdverseNetProxyBps": 10.124558057817860016
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.09255544417219424,
+          "CentralNetProxyBps": -3.15299085271797744,
+          "AdverseNetProxyBps": -5.21342626126376064
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -7.20132731373265925,
+          "CentralNetProxyBps": -9.26176272227844245,
+          "AdverseNetProxyBps": -11.32219813082422565
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 8.0778195655598627,
+          "CentralNetProxyBps": 6.0173841570140795,
+          "AdverseNetProxyBps": 3.9569487484682963
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.04973441402701604,
+          "CentralNetProxyBps": -17.11016982257279924,
+          "AdverseNetProxyBps": -19.17060523111858244
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.0390975676083449,
+          "CentralNetProxyBps": 3.9786621590625617,
+          "AdverseNetProxyBps": 1.9182267505167785
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 8.6184254583927518,
+          "CentralNetProxyBps": 6.5579900498469686,
+          "AdverseNetProxyBps": 4.4975546413011854
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -43.38767373863094938,
+          "CentralNetProxyBps": -45.44810914717673258,
+          "AdverseNetProxyBps": -47.50854455572251578
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "Rule": "ALWAYS_LONG",
+      "Rows": 98,
+      "Active": 98,
+      "Days": 49,
+      "EqualDayGrossBps": 2.7626024223504244159183673469,
+      "EqualDayCentralNetProxyBps": 0.7021670138046412159183673469,
+      "EqualDayAdverseNetProxyBps": -1.3582683947411419840816326531,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 7.7547346886370773,
+          "CentralNetProxyBps": 5.6942992800912941,
+          "AdverseNetProxyBps": 3.6338638715455109
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -18.1091582089637511,
+          "CentralNetProxyBps": -20.1695936175095343,
+          "AdverseNetProxyBps": -22.2300290260553175
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 10.701508144645321216,
+          "CentralNetProxyBps": 8.641072736099538016,
+          "AdverseNetProxyBps": 6.580637327553754816
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.09255544417219424,
+          "CentralNetProxyBps": -0.96787996437358896,
+          "AdverseNetProxyBps": -3.02831537291937216
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -13.7656568536832790,
+          "CentralNetProxyBps": -15.8260922622290622,
+          "AdverseNetProxyBps": -17.8865276707748454
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -19.5622058792354073,
+          "CentralNetProxyBps": -21.6226412877811905,
+          "AdverseNetProxyBps": -23.6830766963269737
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 15.04973441402701604,
+          "CentralNetProxyBps": 12.98929900548123284,
+          "AdverseNetProxyBps": 10.92886359693544964
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -6.0390975676083449,
+          "CentralNetProxyBps": -8.0995329761541281,
+          "AdverseNetProxyBps": -10.1599683846999113
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 24.2525291438049356,
+          "CentralNetProxyBps": 22.1920937352591524,
+          "AdverseNetProxyBps": 20.1316583267133692
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 22.94542904250174138,
+          "CentralNetProxyBps": 20.88499363395595818,
+          "AdverseNetProxyBps": 18.82455822541017498
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "Rule": "ALWAYS_SHORT",
+      "Rows": 98,
+      "Active": 98,
+      "Days": 49,
+      "EqualDayGrossBps": -2.7626024223504244159183673469,
+      "EqualDayCentralNetProxyBps": -4.8230378308962076159183673469,
+      "EqualDayAdverseNetProxyBps": -6.8834732394419908159183673469,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.7547346886370773,
+          "CentralNetProxyBps": -9.8151700971828605,
+          "AdverseNetProxyBps": -11.8756055057286437
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.1091582089637511,
+          "CentralNetProxyBps": 16.0487228004179679,
+          "AdverseNetProxyBps": 13.9882873918721847
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -10.701508144645321216,
+          "CentralNetProxyBps": -12.761943553191104416,
+          "AdverseNetProxyBps": -14.822378961736887616
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.09255544417219424,
+          "CentralNetProxyBps": -3.15299085271797744,
+          "AdverseNetProxyBps": -5.21342626126376064
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 13.7656568536832790,
+          "CentralNetProxyBps": 11.7052214451374958,
+          "AdverseNetProxyBps": 9.6447860365917126
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 19.5622058792354073,
+          "CentralNetProxyBps": 17.5017704706896241,
+          "AdverseNetProxyBps": 15.4413350621438409
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.04973441402701604,
+          "CentralNetProxyBps": -17.11016982257279924,
+          "AdverseNetProxyBps": -19.17060523111858244
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.0390975676083449,
+          "CentralNetProxyBps": 3.9786621590625617,
+          "AdverseNetProxyBps": 1.9182267505167785
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -24.2525291438049356,
+          "CentralNetProxyBps": -26.3129645523507188,
+          "AdverseNetProxyBps": -28.3733999608965020
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -22.94542904250174138,
+          "CentralNetProxyBps": -25.00586445104752458,
+          "AdverseNetProxyBps": -27.06629985959330778
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "Rule": "CAUSAL_OWN_PRIOR_MEAN",
+      "Rows": 98,
+      "Active": 98,
+      "Days": 49,
+      "EqualDayGrossBps": -2.1345456751437396444897959184,
+      "EqualDayCentralNetProxyBps": -4.1949810836895228444897959184,
+      "EqualDayAdverseNetProxyBps": -6.2554164922353060444897959184,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -23.4619440924304093,
+          "CentralNetProxyBps": -25.5223795009761925,
+          "AdverseNetProxyBps": -27.5828149095219757
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 18.1091582089637511,
+          "CentralNetProxyBps": 16.0487228004179679,
+          "AdverseNetProxyBps": 13.9882873918721847
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -10.701508144645321216,
+          "CentralNetProxyBps": -12.761943553191104416,
+          "AdverseNetProxyBps": -14.822378961736887616
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.09255544417219424,
+          "CentralNetProxyBps": -3.15299085271797744,
+          "AdverseNetProxyBps": -5.21342626126376064
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": 13.7656568536832790,
+          "CentralNetProxyBps": 11.7052214451374958,
+          "AdverseNetProxyBps": 9.6447860365917126
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 19.5622058792354073,
+          "CentralNetProxyBps": 17.5017704706896241,
+          "AdverseNetProxyBps": 15.4413350621438409
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.04973441402701604,
+          "CentralNetProxyBps": -17.11016982257279924,
+          "AdverseNetProxyBps": -19.17060523111858244
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.0390975676083449,
+          "CentralNetProxyBps": 3.9786621590625617,
+          "AdverseNetProxyBps": 1.9182267505167785
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -24.2525291438049356,
+          "CentralNetProxyBps": -26.3129645523507188,
+          "AdverseNetProxyBps": -28.3733999608965020
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -1.08326351608289862,
+          "CentralNetProxyBps": -3.14369892462868182,
+          "AdverseNetProxyBps": -5.20413433317446502
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "Rule": "FROZEN_AIP1_SIDE",
+      "Rows": 98,
+      "Active": 98,
+      "Days": 49,
+      "EqualDayGrossBps": -7.089748205163753249387755102,
+      "EqualDayCentralNetProxyBps": -9.150183613709536449387755102,
+      "EqualDayAdverseNetProxyBps": -11.210619022255319649387755102,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -7.7547346886370773,
+          "CentralNetProxyBps": -9.8151700971828605,
+          "AdverseNetProxyBps": -11.8756055057286437
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 6.5722983335300139,
+          "CentralNetProxyBps": 4.5118629249842307,
+          "AdverseNetProxyBps": 2.4514275164384475
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 11.004499665528965376,
+          "CentralNetProxyBps": 8.944064256983182176,
+          "AdverseNetProxyBps": 6.883628848437398976
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 11.92973375896999656,
+          "CentralNetProxyBps": 9.86929835042421336,
+          "AdverseNetProxyBps": 7.80886294187843016
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 8,
+          "GrossBps": -5.96822254602766375,
+          "CentralNetProxyBps": -8.02865795457344695,
+          "AdverseNetProxyBps": -10.08909336311923015
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": 1.1328949445755805,
+          "CentralNetProxyBps": -0.9275404639702027,
+          "AdverseNetProxyBps": -2.9879758725159859
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -5.12172640017261016,
+          "CentralNetProxyBps": -7.18216180871839336,
+          "AdverseNetProxyBps": -9.24259721726417656
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -15.3146454241748229,
+          "CentralNetProxyBps": -17.3750808327206061,
+          "AdverseNetProxyBps": -19.4355162412663893
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -44.1260819494164736,
+          "CentralNetProxyBps": -46.1865173579622568,
+          "AdverseNetProxyBps": -48.2469527665080400
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 10,
+          "GrossBps": -23.02719261398622322,
+          "CentralNetProxyBps": -25.08762802253200642,
+          "AdverseNetProxyBps": -27.14806343107778962
+        }
+      ]
+    },
+    {
+      "Route": "EUROPE_US",
+      "Phase": "LATER",
+      "Rule": "CASH",
+      "Rows": 98,
+      "Active": 0,
+      "Days": 49,
+      "EqualDayGrossBps": 0,
+      "EqualDayCentralNetProxyBps": 0,
+      "EqualDayAdverseNetProxyBps": 0,
+      "Weekly": [
+        {
+          "Week": 39,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 40,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 41,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 42,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 46,
+          "Rows": 8,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 47,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 48,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 49,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 50,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        },
+        {
+          "Week": 51,
+          "Rows": 10,
+          "Active": 0,
+          "GrossBps": 0,
+          "CentralNetProxyBps": 0,
+          "AdverseNetProxyBps": 0
+        }
+      ]
+    }
+  ],
+  "ResearchCandidates": [
+    {
+      "Policy": "CONTROL",
+      "DiagnosticComparable": true,
+      "WorstGross": -0.0227618301729597132195152538,
+      "WorstNet": -81.29644674460318344085818875,
+      "WorstSampledDrawdown": 0.2782752815404743474755672774,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "MEMORY",
+      "DiagnosticComparable": true,
+      "WorstGross": -0.0227618301729597132195152538,
+      "WorstNet": -81.29644674460318344085818875,
+      "WorstSampledDrawdown": 0.2782752815404743474755672774,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "ADMISSION_GN",
+      "DiagnosticComparable": true,
+      "WorstGross": 8.618498372648555862862634410,
+      "WorstNet": -76.502318199187126069269462709,
+      "WorstSampledDrawdown": 0.2739562372847006135443396379,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "FILL_GN",
+      "DiagnosticComparable": true,
+      "WorstGross": 15.112192618456286312025010990,
+      "WorstNet": -56.690148392307453675554100572,
+      "WorstSampledDrawdown": 0.2120339390224116162699051364,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "BOTH_GN",
+      "DiagnosticComparable": true,
+      "WorstGross": 13.925797434960618875574380122,
+      "WorstNet": -57.710226056452021027650096510,
+      "WorstSampledDrawdown": 0.2154002092727255365565920204,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "GROSS_ONLY",
+      "DiagnosticComparable": true,
+      "WorstGross": 15.315393272640486485820355721,
+      "WorstNet": -56.412709958831928791865992350,
+      "WorstSampledDrawdown": 0.2111183883955036651299940147,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "NET_ONLY",
+      "DiagnosticComparable": true,
+      "WorstGross": 13.925797434960618875574380122,
+      "WorstNet": -57.710226056452021027650096510,
+      "WorstSampledDrawdown": 0.2154002092727255365565920204,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "BOTH_GNP",
+      "DiagnosticComparable": true,
+      "WorstGross": 13.925797434960618875574380122,
+      "WorstNet": -57.710226056452021027650096510,
+      "WorstSampledDrawdown": 0.2154002092727255365565920204,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "CONTEXT_GN",
+      "DiagnosticComparable": true,
+      "WorstGross": -0.3531558630067974404765277287,
+      "WorstNet": -81.39243273787493232751940329,
+      "WorstSampledDrawdown": 0.2785920366317334851213434347,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "TEMPORAL_GN",
+      "DiagnosticComparable": true,
+      "WorstGross": 3.5130080608706155285720514685,
+      "WorstNet": -81.56487085838875733154459645,
+      "WorstSampledDrawdown": 0.2791610847890544456003531863,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "EQUITY_PATH_UNKNOWN",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    },
+    {
+      "Policy": "CASH_MARKET_TIME",
+      "DiagnosticComparable": true,
+      "WorstGross": 0,
+      "WorstNet": 0,
+      "WorstSampledDrawdown": 0,
+      "Rejections": [
+        "CONTINUOUS_DRAWDOWN_UNCERTIFIED",
+        "HARD21_NOT_MET",
+        "INDEPENDENT_CONFIRMATION_ABSENT"
+      ]
+    }
+  ],
+  "DiagnosticFrontier": [
+    "GROSS_ONLY",
+    "CASH_MARKET_TIME"
+  ],
+  "ClosedPriceSourceDistinctFromPreviousGrossClassifier": true,
+  "NewBrokerDataCollected": false,
+  "CloudAvailabilityNotVerified": true,
+  "SameActivityMatchedComparisons": true,
+  "CostProxyNotHistorical": true,
+  "NativeOptimizerExecuted": false,
+  "OriginalPortfolioRerun": false,
+  "NewFundedPortfolioEvaluated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "Promotion": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

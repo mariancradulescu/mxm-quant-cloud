@@ -1,0 +1,2 @@
+cad864d4f0e02a99ecfabd55f9ad7737b1468ec8b1c24373d73deb84ae038209  research/NativeSessionTransmission/bin/Release/net10.0/NativeSessionTransmission.dll
+f3b6ca38de979de746a97d3460c4c6261d0fe9431d759c64e5c31f8a69bf3497  research/NativeSessionTransmission/bin/Release/net10.0/Mxm.Core.dll
