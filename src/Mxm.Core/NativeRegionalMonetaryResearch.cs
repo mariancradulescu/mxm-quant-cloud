@@ -28,12 +28,12 @@ public static class NativeRegionalMonetaryResearch
         decimal cash=300m,peak=300m,dd=0m,maxMargin=0m;
         int capacity=0,risk=0,missing=0,admitted=0,concurrent=0;
         var held=new List<RegionalMoneyOpportunity>();var episodes=new List<RegionalMoneyEpisode>();
-        decimal Cost(RegionalMoneyOpportunity x)=>x.NotionalEur*x.RoundTripCostBps!.Value/10000m*costMultiplier;
+        decimal Cost(RegionalMoneyOpportunity x)=>decimal.Round(x.NotionalEur*x.RoundTripCostBps!.Value/10000m*costMultiplier,12,MidpointRounding.ToEven);
         void Settle(long clock)
         {
             foreach(var x in held.Where(x=>x.Through<=clock&&x.PriceOutcomeBps.HasValue).OrderBy(x=>x.Through).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray())
             {
-                decimal gross=x.NotionalEur*x.Side*x.PriceOutcomeBps!.Value/10000m,cost=Cost(x);
+                decimal gross=decimal.Round(x.NotionalEur*x.Side*x.PriceOutcomeBps!.Value/10000m,12,MidpointRounding.ToEven),cost=Cost(x);
                 cash+=gross-cost;peak=Math.Max(peak,cash);dd=Math.Max(dd,peak>0m?(peak-cash)/peak:0m);
                 episodes.Add(new(x.Id,x.Symbol,x.At,x.Through,x.Week,x.Side,x.MinimumUnits,gross,cost,gross-cost));held.Remove(x);
             }

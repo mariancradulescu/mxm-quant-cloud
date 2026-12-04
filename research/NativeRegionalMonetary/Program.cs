@@ -24,7 +24,7 @@ foreach(var route in routes)foreach(var row in rows.Where(x=>route.Targets.Conta
     if(f is null||f.Side==0)continue;
     var c=terms[row.Symbol];Need(c.Samples>=2&&c.CurrentFundingScheduleKnown,"TERMS");
     generated.Add((route.Id,new(route.Id+"/"+row.Symbol+"/"+row.At,row.Symbol,row.At,row.Exit,row.Week,f.Side,
-        units[row.Symbol],c.MinimumNotionalEur,c.CurrentMinimumMarginEur,row.ScaleBps,row.OutcomeBps,row.CostBps)));
+        units[row.Symbol],c.MinimumNotionalEur,c.CurrentMinimumMarginEur,row.ScaleBps,row.OutcomeBps,row.FinancingScenarioCovered?row.CostBps:null)));
 }
 var outputs=new List<object>();var traces=new List<object>();
 const long boundary=1785715200000;
@@ -63,7 +63,7 @@ Need(unknown.Admitted==1&&unknown.Unresolved==1&&unknown.ProjectedCashEur==300m,
 Directory.CreateDirectory(args[1]);
 var result=new{Study="REGIONAL_MINIMUM_CONTRACT_CONDITIONAL_EUR_1",Revision=Environment.GetEnvironmentVariable("GITHUB_SHA"),
     SourceRun=source.SourceRunId,SourceSha256=Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),
-    Profiles=outputs,NativeGridGeneticExecuted=false,ConditionalProjectionExecuted=true,CurrentTermsProjectedBackwards=true,
+    Profiles=outputs,AccountingDecimalPlaces=12,NativeGridGeneticExecuted=false,ConditionalProjectionExecuted=true,CurrentTermsProjectedBackwards=true,
     CostProxyNotHistorical=true,NotionalAndMarginNotHistorical=true,RawBidAskOrExecutableFillsAvailable=false,
     LabelHorizonNotOperationalExit=true,FloatingEquityKnown=false,ContinuousDrawdownCertified=false,
     SystemHard21Certified=false,IndependentConfirmation=false,FinalProductParityCertified=false,
@@ -72,7 +72,7 @@ File.WriteAllText(Path.Combine(args[1],"monetary-result.json"),JsonSerializer.Se
 File.WriteAllText(Path.Combine(args[1],"monetary-episodes.json"),JsonSerializer.Serialize(traces)+"\n");
 Console.WriteLine("CONDITIONAL_EUR_RESULT "+JsonSerializer.Serialize(result));
 record Source(string Schema,long SourceRunId,bool RawReadbackMatched,int OrdersSubmitted,bool CloudActivated,bool CostsAreHistoricalBound,Row[] Forecasts,Cost[] CostContexts,Pilot Pilot);
-record Row(string Symbol,long At,long Exit,int Week,int Side,decimal ScaleBps,decimal? OutcomeBps,decimal? CostBps);
+record Row(string Symbol,long At,long Exit,int Week,int Side,decimal ScaleBps,decimal? OutcomeBps,decimal? CostBps,bool FinancingScenarioCovered);
 record Cost(string Symbol,decimal MinimumNotionalEur,decimal CurrentMinimumMarginEur,int Samples,bool CurrentFundingScheduleKnown);
 record Admission(string Symbol,decimal MinimumUnits);
 record Pilot(Admission[] InstrumentAdmission);
