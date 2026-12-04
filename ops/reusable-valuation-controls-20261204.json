@@ -1,0 +1,38 @@
+{
+  "Study": "OWNER_REUSABLE_VALUATION_FROZEN_CONTROLS_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "OriginalEconomicRun": 47405016046,
+  "Id": "PAV1_V33_CONTROL",
+  "Costs": [
+    0,
+    2
+  ],
+  "ReusableCatalog": {
+    "Run": 47439360715,
+    "Artifact": 15896790872,
+    "Sha256": "136e1f1b91f3b7b81d784a493718da2dc007f52a51cfe82ad75a691e19eb6678"
+  },
+  "OriginalBinary": {
+    "Artifact": 15879641697,
+    "Sha256": "9bcd07ed55e39f7f28fd2d03a8dcd219881f9b33da40f7bc8c405b0ecd7bc3e9"
+  },
+  "OriginalBooks": [
+    {
+      "Cost": 0,
+      "Artifact": 15878957873,
+      "Sha256": "6c693d7592aea73a8f6ab62389977c296492a03987cd8e37f581e61d3074c624",
+      "UnknownBefore": 136
+    },
+    {
+      "Cost": 2,
+      "Artifact": 15879732738,
+      "Sha256": "5e6f8d6962ea266f3aed68d4a7ca2db9dd89fd002569e8ca545cba2450ecc4d5",
+      "UnknownBefore": 34
+    }
+  ],
+  "Priority": "Two positive original common-book controls; independently restore each exact event chain. Negative alternatives remain preserved and unreconciled.",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
