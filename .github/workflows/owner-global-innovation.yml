@@ -12,6 +12,7 @@ jobs:
   technical:
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
+      cli_changed: ${{ steps.scope.outputs.cli_changed }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -27,6 +28,11 @@ jobs:
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          fi
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/main ] && git diff --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq research/cli_official_worker_closure.py; then
+            echo 'cli_changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'cli_changed=false' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -140,7 +146,8 @@ jobs:
           git commit -m 'Preserve funded innovation ablation with original monetary evidence'
           git push origin "HEAD:refs/heads/$branch"
   official-cli:
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    needs: technical
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main' && needs.technical.outputs.cli_changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:

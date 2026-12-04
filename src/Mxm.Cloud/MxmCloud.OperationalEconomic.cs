@@ -11,6 +11,10 @@ public sealed partial class MxmCloud
     // Exact 61-symbol monetary research roster, not the broker's thousands of contracts.
     static readonly string[] EconomicUniverse=new[]{"AAPL.US","AAPL.US-24","AAXJ.US","ACWI.US","ADM.GB","AIXAd.DE","AMD.US","AML.GB","AT1d.DE","AUDJPY","AUDUSD","AUS200","BRF.US","BTCUSD","CADJPY","CN50","Coffee","Copper","Corn","Cotton","DOTUSD","EIDO.US","ETHUSD","EURJPY","EURUSD","EURX","FXPO.GB","GBPJPY","GBPUSD","GER40","GER40-F","GOOG.US-24","Gasoline","HK50","HK50-F","III.GB","JPN225","JPN225-F","KR200-PERP","LTCUSD","NAS100","NZDUSD","NatGas","SNAP.US-24","SpotBrent","SpotCrude","Sugar","TRUMPUSD","UK100","US500","USDCAD","USDCHF","USDJPY","USDX","USDX-F","USTN2YR-F","WTOIL-PERP","XAGUSD","XAUUSD","XAUUSD-F","XPDUSD"};
     int _sweep;
+    bool _modelHistoryDirty=true;
+    long _modelHour=-1;
+    string _modelRoster="";
+    NativeSourceSeries[]? _predictiveSources;
     readonly Dictionary<string,Action<SymbolTickEventArgs>> _tickSubscribed=new(StringComparer.Ordinal);
     readonly Dictionary<string,Action> _barUnsubscribe=new(StringComparer.Ordinal);
     readonly Dictionary<string,(int Count,string Reason,long At)> _marketDiagnostics=new(StringComparer.Ordinal);
@@ -93,9 +97,9 @@ public sealed partial class MxmCloud
         if(!_markets.TryGetValue(key,out var bars))
         {
             if(!mayAcquire)return NativeClosedMarketContext.History(req,at,tick,"CTRADER_ALGO_BARS_NOT_YET_ACQUIRED",null);
-            bars=MarketData.GetBars(PlatformFrame(req.Timeframe),symbol);_markets.Add(key,bars);
-            Action<BarsHistoryLoadedEventArgs> reload=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;};
-            Action<BarClosedEventArgs> closed=_=>_dirty=true;
+            bars=MarketData.GetBars(PlatformFrame(req.Timeframe),symbol);_markets.Add(key,bars);_modelHistoryDirty=true;
+            Action<BarsHistoryLoadedEventArgs> reload=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;_modelHistoryDirty=true;};
+            Action<BarClosedEventArgs> closed=_=>{_dirty=true;if(req.Timeframe==NativeBarTimeframe.H1)_modelHistoryDirty=true;};
             bars.Reloaded+=reload;bars.BarClosed+=closed;
             _barUnsubscribe[key]=()=>{bars.Reloaded-=reload;bars.BarClosed-=closed;};
         }
@@ -107,7 +111,7 @@ public sealed partial class MxmCloud
             try{bars.LoadMoreHistoryAsync(result=>{
                 if(_loadingSince.GetValueOrDefault(key)==at)_loadingSince.Remove(key);
                 // Zero history is retried later, rather than permanently disabling a lane.
-                _dirty=true;
+                _dirty=true;_modelHistoryDirty=true;
             });}
             catch(Exception e){_loadingSince.Remove(key);_dirty=true;MarketDiagnostic(key,"LOAD_"+e.GetType().Name+":"+e.Message,at);}
         }
@@ -189,6 +193,20 @@ public sealed partial class MxmCloud
             "NATIVE_CURRENT_BID_ASK_TERMS_PLANNING_ZERO_ASSUMED_SLIPPAGE_NOT_FILLS")
             {ClosedBars=context,EurTickSize=(decimal)s.TickSize};
     }
+    NativeSourceSeries InformationalH1(string name,long at,bool acquire)
+    {
+        try
+        {
+            Window(name,new(NativeBarTimeframe.H1,NativeReconstructibleInnovation.MaximumNativeHistoryBars),at,at,acquire);
+            if(!_markets.TryGetValue(name+"|H1",out var b))return new(name,null,Array.Empty<NativeClosedMarketBar>());
+            var rows=NativeClosedInformationalHistory.Read(at,b.Count,i=>Stamp(b.OpenTimes[i]),i=>
+                new(Stamp(b.OpenTimes[i]),Stamp(b.OpenTimes[i])+3600000L,(decimal)b.OpenPrices[i],
+                    (decimal)b.HighPrices[i],(decimal)b.LowPrices[i],(decimal)b.ClosePrices[i],(long)b.TickVolumes[i]),
+                NativeReconstructibleInnovation.MaximumNativeHistoryBars);
+            return new(name,null,rows);
+        }
+        catch(Exception e){MarketDiagnostic(name,"INFORMATIONAL_H1_"+e.GetType().Name+":"+e.Message,at);return new(name,null,Array.Empty<NativeClosedMarketBar>());}
+    }
     void ObserveEconomic(NativeRecoverySnapshot account,bool changed)
     {
         long at=Stamp(Server.TimeInUtc);
@@ -200,10 +218,15 @@ public sealed partial class MxmCloud
         foreach(string name in names)
             try{if(EconomicMarket(name,at,acquire.Contains(name)) is { } m)markets.Add(m);}
             catch(Exception e){MarketDiagnostic(name,e.GetType().Name+":"+e.Message,at);}
-        var series=markets.Select(m=>new NativeSourceSeries(m.Symbol,null,
-            Window(m.Symbol,new(NativeBarTimeframe.H1,NativeReconstructibleInnovation.RequiredBars),at,at,acquire.Contains(m.Symbol)).Bars)).ToArray();
+        string roster=string.Join("|",names.OrderBy(n=>n,StringComparer.Ordinal));
+        if(_predictiveSources is null||_modelHistoryDirty||_modelHour!=at/3600000L||_modelRoster!=roster)
+        {
+            // Information-only sources do not require a feasible executable contract or current EUR margin quote.
+            _predictiveSources=names.Select(n=>InformationalH1(n,at,acquire.Contains(n))).ToArray();
+            _modelHistoryDirty=false;_modelHour=at/3600000L;_modelRoster=roster;
+        }
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=series});
+        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources});
         watch.Stop();
         if(changed)Print("Economic model CPU ms {0}, native price models {1}, diagnostic lanes {2}; conditional forecasts; no order authority.",
             watch.Elapsed.TotalMilliseconds,report.ReconstructedPriceModels.Length,_marketDiagnostics.Count);

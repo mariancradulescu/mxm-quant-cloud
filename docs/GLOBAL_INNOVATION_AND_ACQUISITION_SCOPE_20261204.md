@@ -41,3 +41,11 @@ Primary references:
 - https://github.com/spotware/CLI-references
 - https://help.ctrader.com/ctrader-cli/setup/
 - https://manpages.ubuntu.com/manpages/noble/man5/apparmor.d.5.html
+
+## Incremental native acquisition correction
+
+A strict 72-consecutive-hour window can permanently reject instruments with daily session breaks. Informational acquisition therefore preserves authentic native session gaps, excludes the last mutable/unconfirmed bar and never interpolates. Up to 288 native source bars support at most 72 already matured valid observations. Transitions crossing a break remain excluded. Native informational series are acquired independently of executable quote/margin availability. Existing monetary study context remains its originally registered 72-source-bar context; the preserved economic run is not repeated for this adapter correction.
+
+An immutable predictive context is reused in RAM until H1 closure, native reload/history completion or universe change. All state is reacquired after a new instance. This reduces repeated fitting without introducing prior-instance persistence. Eight component checks cover separate-process reconstruction, causality, duplicates, insufficient history and sessioned acquisition/model support; they do not certify full-policy monetary restart equivalence.
+
+Official scaffold run 47404826612 compiled successfully both without confinement and with a temporary worker AppArmor profile. The genuine algohost trace contains EACCES on the synthetic canary source. This demonstrates a file-denial primitive in the official compilation host, not runtime credential/IPC/session isolation. Actual backtest/optimizer passes remain zero. The original 5.9 net10 CT0004 is conserved and not repeated. Later commits do not rerun unchanged CLI probes, authenticated collection or monetary studies: execution is gated on newly added registration or the changed probe script.
