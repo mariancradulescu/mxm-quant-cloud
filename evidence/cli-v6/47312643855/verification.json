@@ -1,0 +1,76 @@
+{
+  "Schema": "MXM_CLI_V6_REAL_SEMANTIC_BOUNDARY_V1",
+  "Run": 47312643855,
+  "Receipt": {
+    "Schema": "MXM_CLI_AUTHENTICATION_RESULT_V3",
+    "Outcome": "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED",
+    "Run": "47312643855",
+    "Dummy": false,
+    "RealCredentialsUsed": true,
+    "CliExitSuccess": true,
+    "IdentityVerified": false,
+    "ContainerAbsenceVerified": true,
+    "TemporaryPasswordRemoved": true,
+    "BrokerRequests": null,
+    "AccountListingCommands": 1,
+    "CbotLoaded": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "CredentialAuthorityReadOnly": false,
+    "RawResponsePublished": false,
+    "PrincipalEchoVerified": false,
+    "CliDiagnostic": {
+      "ExitCode": 0,
+      "Signals": [
+        "LOGIN_ATTEMPT_OBSERVED",
+        "SIGNED_IN_OBSERVED"
+      ]
+    },
+    "AccountCheck": {
+      "Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V1",
+      "Verified": false,
+      "Status": "BROKER_CURRENCY_ENVIRONMENT_MISMATCH",
+      "Shape": "SHELL",
+      "LoginMatch": "UNIQUE",
+      "BrokerMatch": false,
+      "CurrencyMatch": true,
+      "LiveMatch": true,
+      "NormalizedFields": [],
+      "MissingFields": [],
+      "KnownKeysPresent": [
+        "accounts",
+        "brokerName",
+        "depositCurrency",
+        "environment",
+        "traderId",
+        "traderLogin"
+      ],
+      "FieldTypes": {
+        "LOGIN": "INTEGER",
+        "BROKER": "STRING",
+        "CURRENCY": "STRING",
+        "ENVIRONMENT": "STRING"
+      },
+      "RawAccountDataPublished": false
+    },
+    "RequestId": "v6-real-authentication-20261204-1",
+    "SourceRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+    "ExecutionRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+    "CodeSha256": "07db06872ad4f7a840298e9e93e2cd41a2883b68771fae05cadb74056064a329"
+  },
+  "ControlArtifact": 15828763806,
+  "ControlZipSha256": "1917a0331e38446c4fd636b4ec97da9582f5d73449a38a06ddc515ce34ac3869",
+  "NativeAutonomousGateVerified": true,
+  "PinnedAdministrativePolicyMatched": true,
+  "Established": [
+    "CLI_LOGIN_SUCCEEDED",
+    "APPROVED_NATIVE_LOGIN_UNIQUE",
+    "EUR_MATCHED",
+    "LIVE_MATCHED",
+    "PASSWORD_REMOVED",
+    "CONTAINER_ABSENCE_VERIFIED"
+  ],
+  "Unresolved": "Actual brokerName did not match the closed official brand/legal-name catalogue. No raw brokerName is disclosed; no undocumented alias is presumed valid.",
+  "Orders": 0,
+  "CloudActivated": false
+}
