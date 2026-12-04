@@ -1,0 +1,331 @@
+{
+  "NativeExecutedStatistics": {
+    "MatchedEpisodes": [
+      {
+        "PositionId": "DONE",
+        "Symbol": "X",
+        "Family": "M5_FOLLOW",
+        "Side": 1,
+        "OpenedAt": 10,
+        "ClosedAt": 450,
+        "OpeningUnits": 10,
+        "GrossEur": 12,
+        "CommissionsEur": -2,
+        "SwapEur": -0.5,
+        "NetEur": 9.5
+      }
+    ],
+    "Cells": [
+      {
+        "Symbol": "X",
+        "Family": "M5_FOLLOW",
+        "Side": 1,
+        "Episodes": 1,
+        "GrossEur": 12,
+        "NetEur": 9.5,
+        "MeanNetEurPerOpeningUnit": 0.95,
+        "Recent28DayMeanNetEurPerOpeningUnit": 0.95
+      }
+    ],
+    "UnattributedPositionIds": [],
+    "Scope": "RETURNED_NATIVE_FULLY_VOLUME_MATCHED_IDENTIFIED_EPISODES_ONLY",
+    "LifetimeHistoryComplete": false,
+    "OriginalAdaptiveStateRestored": false,
+    "ForecastCertified": false
+  },
+  "AdditionalPendingAndInterruptionTests": true,
+  "Study": "NATIVE_PROTECTION_AND_SHARED_ECONOMIC_COMPONENT_1",
+  "Runtime": ".NET 10.0.15",
+  "ProtectionCases": [
+    {
+      "Name": "ACCEPTED_FULL_NATIVE_READBACK",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "NATIVE_READBACK_MATCHED_NO_EXECUTION_OR_FUTURE_PRICE_GUARANTEE",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": true,
+        "Differences": [],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "ACCEPTED_REQUEST_SL_ONLY",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "BREAK_EVEN",
+          "MULTIPLE_TAKE_PROFIT"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "REJECTED_REQUEST",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "REJECTED_OR_CHANGED_REQUIRES_FRESH_RECONCILIATION",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": false,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "STOP_LOSS"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "LOST_RESPONSE_LATER_NATIVE_CONFIRMED",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "NATIVE_READBACK_MATCHED_NO_EXECUTION_OR_FUTURE_PRICE_GUARANTEE",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": null,
+        "NativeReadbackMatched": true,
+        "Differences": [],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "LOST_RESPONSE_NO_ENTITY",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "RESPONSE_UNKNOWN_RECONCILE_BEFORE_ANY_RETRY",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": null,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "ENTITY_NOT_OBSERVED_RECONCILE_DEALS_AND_ORDERS"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "PARTIAL_FILL_REPLAN",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "VOLUME_CHANGED_REPLAN_PARTIAL_FILL_OR_REDUCTION"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "PARTIAL_REDUCTION_REPLAN",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "VOLUME_CHANGED_REPLAN_PARTIAL_FILL_OR_REDUCTION"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "MODIFIED_AFTER_REQUEST",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "STOP_LOSS"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "STALE_READBACK",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "READBACK_PRECEDES_PLAN_OR_REQUEST"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "INCOMPLETE_READBACK",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "READBACK_INCOMPLETE"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "OTHER_SYMBOL",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "IDENTITY"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "OTHER_TRIGGER",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "STOP_TRIGGER"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "OTHER_TRAILING",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "ACCEPTED_REQUEST_PLAN_NOT_CONFIRMED",
+        "Calculated": true,
+        "Requested": true,
+        "RequestAccepted": true,
+        "NativeReadbackMatched": false,
+        "Differences": [
+          "TRAILING"
+        ],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    },
+    {
+      "Name": "NO_REQUEST_BUT_NATIVE_ALREADY_MATCHES",
+      "Result": {
+        "PlanId": "PLAN",
+        "Status": "NATIVE_READBACK_MATCHED_NO_EXECUTION_OR_FUTURE_PRICE_GUARANTEE",
+        "Calculated": true,
+        "Requested": false,
+        "RequestAccepted": null,
+        "NativeReadbackMatched": true,
+        "Differences": [],
+        "MayRepeatRequest": false,
+        "OrdersEnabled": false
+      }
+    }
+  ],
+  "JointInventory": {
+    "Held": 1,
+    "Pending": 1,
+    "CurrentEquityEur": 290,
+    "JointHeldPendingMarginEstimateEur": 50,
+    "Unprotected": [],
+    "PendingWithoutExpiry": [
+      "O"
+    ],
+    "Requirements": [
+      "CURRENT_ACCOUNT_EQUITY_IS_NOT_A_LIFETIME_FLOATING_PEAK",
+      "JOINT_MARGIN_ESTIMATE_IS_NOT_FUTURE_GAP_MARGIN_OR_CORRELATION_PROOF",
+      "STOP_LOSS_IS_NOT_A_GUARANTEED_EXIT_PRICE",
+      "PENDING_FILL_NOTIFICATION_IS_NOT_A_PREFILL_VETO",
+      "NO_ONSTOP_COMPLETION_OR_AUTOMATIC_POSITION_CLOSE_ASSUMED"
+    ],
+    "Decision": "PENDING_OFFLINE_FILL_EXPOSURE_REQUIRES_REVALIDATION_DESIGN",
+    "DrawdownGuaranteed": false,
+    "OrdersEnabled": false
+  },
+  "ExistingFamilies": [
+    "M5_FOLLOW",
+    "M5_REVERSE",
+    "RANGE_CONTINUATION",
+    "EQUILIBRIUM_REVERSION",
+    "V33_MULTISCALE_ACTIVITY",
+    "INTERMARKET_DISLOCATION",
+    "PAV1_LOCAL_TRANSITION"
+  ],
+  "Markets": 61,
+  "ReadyWindows": 427,
+  "Candidates": 244,
+  "Rebuilds": 20,
+  "RebuildElapsedMs": 212.9512,
+  "CandidateExample": [
+    {
+      "Identity": "5faf0853b4869aecbdde0d92597d49d8b6550f9659b0abe173e3adcec88286b0",
+      "Symbol": "M0",
+      "Family": "M5_FOLLOW",
+      "Side": 1,
+      "DecisionAt": 864000000,
+      "Stop": 109.00,
+      "Target": 119.60,
+      "MinimumUnits": 1,
+      "MarginEstimateEur": 1,
+      "PlannedRiskEur": 3.12,
+      "PlannedRewardEur": 7.48,
+      "ImmediateRoundTripEur": -0.12,
+      "Status": "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN"
+    },
+    {
+      "Identity": "dabca16304f8bec152d3efff250d15e719a51ffc0be0721aaa1f4588500ab43b",
+      "Symbol": "M0",
+      "Family": "M5_REVERSE",
+      "Side": -1,
+      "DecisionAt": 864000000,
+      "Stop": 115.10,
+      "Target": 104.50,
+      "MinimumUnits": 1,
+      "MarginEstimateEur": 1,
+      "PlannedRiskEur": 3.12,
+      "PlannedRewardEur": 7.48,
+      "ImmediateRoundTripEur": -0.12,
+      "Status": "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN"
+    }
+  ],
+  "SyntheticAcquisition": true,
+  "ActualCloudExecuted": false,
+  "FullPriorAdaptiveStateRestored": false,
+  "RealOrders": 0,
+  "CloudActivated": false
+}
