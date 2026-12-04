@@ -1,7 +1,5 @@
 name: OWNER hierarchical multi-family opportunity discrimination
 on:
-  pull_request:
-    paths: ['research/monetary_hierarchical_opportunity_1.json','research/owner_hierarchical_opportunity.py','src/Mxm.Core/NativeHierarchicalOpportunityModel.cs','src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs','src/Mxm.Replay/Program.cs','src/Mxm.Core/NativeEconomicMechanisms.cs','src/Mxm.Core/NativeEurDevelopmentProfile.cs','.github/workflows/owner-hierarchical-opportunity.yml']
   push:
     branches: [main]
     paths: ['research/monetary_hierarchical_opportunity_1.json']

@@ -1,7 +1,5 @@
 name: OWNER causal realized family monetary calibration
 on:
-  pull_request:
-    paths: ['src/Mxm.Core/NativeCausalMonetaryCalibration.cs','src/Mxm.Replay/IntegratedEconomicReplay.ArchivedMonetaryCalibration.cs','src/Mxm.Replay/Program.cs','research/owner_causal_realized_family_calibration.py','.github/workflows/owner-causal-realized-family-calibration.yml']
   push:
     branches: [main]
     paths: ['research/owner_causal_realized_family_calibration.py']

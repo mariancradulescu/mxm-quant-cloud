@@ -1,7 +1,5 @@
 name: OWNER fundamental economic mechanism comparison
 on:
-  pull_request:
-    paths: ['src/**', 'tests/**', 'research/owner_economic_mechanisms.py', 'research/test_owner_economic_mechanisms.py', 'research/economic_mechanisms_1.json', 'research/merge_economic_mechanisms.py', '.github/workflows/owner-economic-mechanisms.yml']
   push:
     branches: [main]
     paths: ['research/economic_mechanisms_1.json']

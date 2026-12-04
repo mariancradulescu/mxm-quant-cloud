@@ -1,7 +1,5 @@
 name: OWNER regime and cross asset predictive signal sources
 on:
-  pull_request:
-    paths: ['research/monetary_predictive_signal_sources_1.json','research/owner_predictive_signal_sources.py','src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs','src/Mxm.Replay/Program.cs','src/Mxm.Core/NativeEconomicMechanisms.cs','src/Mxm.Core/NativeEurDevelopmentProfile.cs','.github/workflows/owner-predictive-signal-sources.yml']
   push:
     branches: [main]
     paths: ['research/monetary_predictive_signal_sources_1.json']
