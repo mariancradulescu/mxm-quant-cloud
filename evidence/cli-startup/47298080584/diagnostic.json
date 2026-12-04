@@ -1,0 +1,17 @@
+{
+  "Schema": "MXM_CLI_SYNTHETIC_ONLINE_ERROR_BEHAVIOUR_V1",
+  "Image": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "RealCredentialsUsed": false,
+  "EnvironmentAttached": false,
+  "Network": "default",
+  "BrokerRequests": null,
+  "CbotLoaded": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Purpose": "One invalid synthetic principal; establish official CLI error shape, never test a real account",
+  "ExitCode": 1,
+  "SyntheticStdout": "cTrader CLI\n\nConnecting as [SYNTHETIC_CTID]...\nLogin failed: Invalid credentials. Please try again or reset the password.\n\n",
+  "SyntheticStderr": "Login failed in non-interactive mode.\n",
+  "ContainerAbsenceVerified": true,
+  "TemporaryPasswordRemoved": true
+}
