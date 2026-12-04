@@ -1,0 +1,11 @@
+{
+  "Study": "OWNER_REUSABLE_VALUATION_SOURCE_BINDING_COMPLETION_1",
+  "OriginalRegistration": "ops/reusable-valuation-evidence-20261204.json",
+  "FailedArchivalRun": 47438063525,
+  "RequiredOriginalAccountReceiptRun": 45396314675,
+  "Reason": "Provide the already-certified original source-history account receipt required by src.original_account for offline native packet reconciliation.",
+  "OriginalEconomicPoliciesReplayed": 0,
+  "NewBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

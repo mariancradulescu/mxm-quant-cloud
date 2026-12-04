@@ -1,0 +1,48 @@
+{
+  "Schema": "MXM_ALGORITHM_RUNTIME_ISOLATION_REVIEW_V1",
+  "Status": "COMPILE_ONLY_RUNTIME_NOT_EXECUTED",
+  "RealCredentialsAuthorized": false,
+  "CertifiedAuthentication": {
+    "Revision": "6cf2b26992ffbea512a3120ae4cff3f89a194a99",
+    "Scope": "AUTHENTICATE_ONLY",
+    "Repeated": false,
+    "Modified": false
+  },
+  "CandidateOfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "SyntheticProbe": {
+    "Project": "research/RuntimeIsolationProbe/RuntimeIsolationProbe.csproj",
+    "TargetFramework": "net10.0",
+    "Package": "cTrader.Automate/1.0.21",
+    "HistoricalModesOnly": true,
+    "FixtureRoot": "/mxm-boundary",
+    "ParentCanaryEnvironmentKey": "MXM_PARENT_SYNTHETIC_SECRET",
+    "DescriptorCanary": 100,
+    "NetworkDestination": "127.0.0.1:synthetic_fixture_port",
+    "UnixSocket": "/mxm-boundary/private/canary.sock"
+  },
+  "RequiredExternalEvidence": [
+    "Exact official runtime worker path and SHA-256, runtime mode and process tree",
+    "Actual net10 runtime support in the selected official host",
+    "Distinct parent and algorithm OS profiles with inaccessible private file/process/memory/session data",
+    "Parent fixture positive controls including inherited descriptor and live local listeners",
+    "No inherited credential environment or literal credential arguments",
+    "Narrow official runtime IPC and official service network only; unapproved channels refused",
+    "Algorithm OnStart emitted complete exact check list, each Verified=true and Passed=true",
+    "Bounded results, no raw secret output, full process/IPC/fixture/profile/session/result cleanup",
+    "Independent review of exact executable closure before any real-credential association"
+  ],
+  "CompilerProbe": {
+    "Run": 47435408593,
+    "CompilationHostProbePassed": true,
+    "ActualAlgorithmWorkerExecuted": false
+  },
+  "ProhibitedOperations": [
+    "run",
+    "LIVE_OR_DEMO_ORDER",
+    "CLOUD_ACTIVATION",
+    "UNREVIEWED_CREDENTIAL_BINDING"
+  ],
+  "NativeBacktestPasses": 0,
+  "NativeOptimizationPasses": 0,
+  "CredentialIsolationCertified": false
+}

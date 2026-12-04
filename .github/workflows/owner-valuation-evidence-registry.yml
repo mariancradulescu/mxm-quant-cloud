@@ -1,10 +1,10 @@
 name: OWNER reusable authentic valuation evidence registry
 on:
   pull_request:
-    paths: ['research/reusable_valuation_evidence.py','research/test_reusable_valuation_evidence.py','ops/reusable-valuation-evidence-20261204.json','.github/workflows/owner-valuation-evidence-registry.yml']
+    paths: ['research/reusable_valuation_evidence.py','research/test_reusable_valuation_evidence.py','ops/reusable-valuation-evidence-20261204.json','ops/reusable-valuation-evidence-source-binding-20261204.json','.github/workflows/owner-valuation-evidence-registry.yml']
   push:
     branches: [main]
-    paths: ['ops/reusable-valuation-evidence-20261204.json']
+    paths: ['ops/reusable-valuation-evidence-20261204.json','ops/reusable-valuation-evidence-source-binding-20261204.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/reusable-valuation-evidence-20261204.json; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq '^ops/reusable-valuation-evidence(-source-binding)?-20261204[.]json$'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -47,6 +47,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: source-history-public-receipt
+          path: original-source-history
+          run-id: 45396314675
+          github-token: ${{ github.token }}
       - name: Reconcile original populations and reverify reusable native packets
         run: |
           mkdir -p evidence/reusable-valuation-evidence
