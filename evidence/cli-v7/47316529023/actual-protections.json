@@ -1,0 +1,113 @@
+{
+  "Schema": "MXM_CLI_AUTONOMOUS_NATIVE_METADATA_V1",
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "Environment": "mxm-r3-ctrader-cli-v1",
+  "SecretNames": [
+    "R3_CTRADER_CLI_CTID",
+    "R3_CTRADER_CLI_PASSWORD",
+    "R3_CTRADER_CLI_ACCOUNT"
+  ],
+  "EnvironmentReadback": {
+    "id": 29442408806,
+    "name": "mxm-r3-ctrader-cli-v1",
+    "protection_rules": [
+      {
+        "id": 75151265,
+        "node_id": "GA_kwDOVf9J484Eereh",
+        "type": "branch_policy"
+      }
+    ],
+    "deployment_branch_policy": {
+      "protected_branches": false,
+      "custom_branch_policies": true
+    },
+    "can_admins_bypass": false
+  },
+  "BranchPolicies": {
+    "total_count": 1,
+    "rules": [
+      {
+        "name": "security/cli-authenticate-only-v7",
+        "type": "branch"
+      }
+    ]
+  },
+  "MainReadback": {
+    "sha": "12bb07c0c60cd66e0fe129f030e55c48035c8def",
+    "protected": true
+  },
+  "RealAuthenticationPerformedByMetadataRead": false,
+  "ExecutorRef": {
+    "ref": "refs/heads/security/cli-authenticate-only-v7",
+    "node_id": "REF_kwDOVf9J49oALHJlZnMvaGVhZHMvc2VjdXJpdHkvY2xpLWF1dGhlbnRpY2F0ZS1vbmx5LXY3",
+    "url": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/git/refs/heads/security/cli-authenticate-only-v7",
+    "object": {
+      "sha": "6cf2b26992ffbea512a3120ae4cff3f89a194a99",
+      "type": "commit",
+      "url": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/git/commits/6cf2b26992ffbea512a3120ae4cff3f89a194a99"
+    }
+  },
+  "ExecutorRuleset": {
+    "id": 28738360,
+    "name": "mxm-cli-authenticate-only-v7-immutable",
+    "target": "branch",
+    "source_type": "Repository",
+    "source": "mariancradulescu/mxm-quant-cloud",
+    "enforcement": "active",
+    "conditions": {
+      "ref_name": {
+        "exclude": [],
+        "include": [
+          "refs/heads/security/cli-authenticate-only-v7"
+        ]
+      }
+    },
+    "rules": [
+      {
+        "type": "deletion"
+      },
+      {
+        "type": "non_fast_forward"
+      },
+      {
+        "type": "update"
+      }
+    ],
+    "node_id": "RRS_lACqUmVwb3NpdG9yec5V_0njzgG2gzg",
+    "created_at": "2026-12-04T10:15:17.626Z",
+    "updated_at": "2026-12-04T10:15:17.675Z",
+    "current_user_can_bypass": "never",
+    "_links": {
+      "self": {
+        "href": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/rulesets/28738360"
+      },
+      "html": {
+        "href": "https://github.com/mariancradulescu/mxm-quant-cloud/rules/28738360"
+      }
+    }
+  },
+  "ExecutorAppliedRules": [
+    {
+      "type": "deletion",
+      "ruleset_source_type": "Repository",
+      "ruleset_source": "mariancradulescu/mxm-quant-cloud",
+      "ruleset_id": 28738360
+    },
+    {
+      "type": "non_fast_forward",
+      "ruleset_source_type": "Repository",
+      "ruleset_source": "mariancradulescu/mxm-quant-cloud",
+      "ruleset_id": 28738360
+    },
+    {
+      "type": "update",
+      "ruleset_source_type": "Repository",
+      "ruleset_source": "mariancradulescu/mxm-quant-cloud",
+      "ruleset_id": 28738360
+    }
+  ],
+  "RuntimeBypassListVisible": false,
+  "PinnedAdministrativePolicyMatched": true,
+  "AdministrativePolicyAnchorSha256": "000599323a9526a1a1c334c1252c0649f8cac88692814d2bba8fb001582beab9",
+  "ExecutorRevision": "6cf2b26992ffbea512a3120ae4cff3f89a194a99"
+}
