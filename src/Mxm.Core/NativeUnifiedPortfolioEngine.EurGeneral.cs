@@ -487,13 +487,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(forecast is null){Count("RECONSTRUCTIBLE_REMAINING_MODEL_UNAVAILABLE");return null;}
                 if(familyProfile.UseInnovationNetManagement)
                 {
-                    decimal? carry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,forecast.ValidUntil);
-                    var value=NativeInnovationRemainingValue.Estimate(forecast,frame.At,q.Bid,side,position.Units,q.EurCredit,q.EurDebit,carry);
-                    if(value is null){Count("INNOVATION_NET_REMAINING_DEBIT_UNKNOWN");return null;}
+                    decimal? innovationCarry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,forecast.ValidUntil);
+                    var innovationValue=NativeInnovationRemainingValue.Estimate(forecast,frame.At,q.Bid,side,position.Units,q.EurCredit,q.EurDebit,innovationCarry);
+                    if(innovationValue is null){Count("INNOVATION_NET_REMAINING_DEBIT_UNKNOWN");return null;}
                     if(CaptureOriginalMemory)prediction=new("RECONSTRUCTIBLE_CONDITIONAL_NET_REMAINING","REMAINING_VS_LIQUIDATE_NOW",
-                        value.GrossIncrementEur,value.NetAfterDebitCeilingEur,null,null,null,forecast.OriginAt,
-                        forecast.ValidUntil-forecast.OriginAt,null){UncertaintyEur=value.ResidualDispersionEur};
-                    if(value.NetAfterDebitCeilingEur<=0m)
+                        innovationValue.GrossIncrementEur,innovationValue.NetAfterDebitCeilingEur,null,null,null,forecast.OriginAt,
+                        forecast.ValidUntil-forecast.OriginAt,null){UncertaintyEur=innovationValue.ResidualDispersionEur};
+                    if(innovationValue.NetAfterDebitCeilingEur<=0m)
                     {Count("INNOVATION_NET_REMAINING_NONPOSITIVE_CLOSE");return new("INTEGRATED_INNOVATION_NET_REMAINING_CLOSE",position.Units);}
                     Count("INNOVATION_NET_REMAINING_HOLD");return null;
                 }
