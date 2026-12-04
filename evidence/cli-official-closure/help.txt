@@ -1,0 +1,261 @@
+ctrader-cli --help
+cTrader Command Line Interface
+================================================================================
+
+The CLI runs in two modes:
+
+  1. INTERACTIVE mode — a menu-driven shell. Started when no positional
+     sub-command is given, or when the first positional matches an
+     interactive command name (e.g. `accounts`, `order place-market`).
+     Credentials can be entered interactively or supplied via arguments.
+
+  2. BATCH mode — a single non-interactive sub-command (periods,
+     accounts, symbols, metadata, run, backtest). Credentials are
+     mandatory on the command line. Output is plain text, suitable
+     for scripting and pipelines.
+
+Two distinct option styles — DON'T MIX:
+  * LAUNCH options use `--name=value` / `-x` form and apply only when
+    you invoke the executable (process arguments).
+    Example: `ctrader-cli --ctid=... --account=... position close 8137688`.
+  * INSIDE the interactive shell (at the `>` prompt) commands use a
+    POSITIONAL template — no `--` flags. Optional keywords `yes` and
+    `all` may appear as the last positional(s).
+    Example: `> position close 8137688 yes`   (= close + skip confirm)
+    Example: `> position close all yes`        (= close all + skip confirm)
+
+Mode routing for omonyms (`accounts`, `symbols`, `metadata`, `run`,
+`backtest`):
+  * BATCH route — when args contain `--pwd-file=<path>` or `--broker=<n>`,
+    or no auth flags. `accounts` prints JSON and exits.
+  * INTERACTIVE route — when args contain any of: `--password=<v>`,
+    `-q`/`--quick`/`--quit`, `--commands`, `--yes`/`-y`, `--all`,
+    `--order`/`--position`/`--alert`/`--instance`, `--side`/`--volume`/
+    `--volume-type`/`--sl`/`--tp`/`--stop-price`/`--limit-range`,
+    `--indicator`/`--ind-params`,
+    `--symbols`/`--condition`/`--message`/`--from`/`--to`/`--count`.
+    The named command is preselected inside the shell; `-q` exits after it.
+
+INTERACTIVE MODE
+--------------------------------------------------------------------------------
+
+Launch forms:
+  ctrader-cli
+      Full interactive shell. Prompts for cTID, password, and account.
+
+  ctrader-cli --ctid=<cTID> --password=<value> [--account=<n>]
+      Interactive shell with credentials prefilled from arguments —
+      no auth prompts. Account is selected automatically when there
+      is only one, otherwise the user picks from a list.
+
+  ctrader-cli <command> [<args>] --ctid=<cTID> --password=<value> [-q]
+      Runs one command and either returns to the menu (default) or
+      exits after it finishes (-q / --quick). Useful for scripts:
+      everything still goes through the interactive shell — including
+      any missing argument prompts — but with non-blocking auth.
+
+Authentication options:
+  --ctid=<email-or-cTID>, -c    cTrader ID or email
+  --password=<value>            password inline
+  --account=<number>, -a        trading account number to pin the session to
+
+Examples:
+  ctrader-cli
+  ctrader-cli --ctid=trader@example.com
+  ctrader-cli --ctid=trader@example.com --password=secret --account=1234567
+  ctrader-cli accounts --ctid=trader@example.com --password=secret -q
+  ctrader-cli order place-market --symbol=EURUSD --side=buy --volume=1000 \
+                    --ctid=trader@example.com --password=secret --account=1234567 -q
+
+Available interactive commands:
+  Run `ctrader-cli --commands` for the full reference with all
+  argument forms (works without authentication; pipe/grep friendly).
+
+  Account / Context        accounts, account, account-stats
+  Symbols / Conditions     symbols, symbol, sessions
+  Market data              price, prices, candles
+  Orders                   orders, order, order place-market,
+                           order place-limit, order place-stop,
+                           order place-stop-limit, order modify,
+                           order cancel  (accepts trailing `all`)
+  Positions                positions, position, position close,
+                           position close-partial, position modify
+                           (`position close` accepts trailing `all`)
+  History / Reporting      deals, orders-history, exposure
+  Price alerts             alerts, alert create,
+                           alert delete  (accepts trailing `all`)
+  Indicators               indicators, indicator parameters,
+                           indicator calculate, indicator history
+  cBots / Algos            create, metadata, run, stop (accepts trailing
+                           `all`), backtest, build
+  Help                     help
+
+Each command name without arguments triggers an interactive sub-prompt
+for any missing values. Append positional arguments to skip the prompts.
+Any command that asks for confirmation also accepts a trailing positional
+`yes` (or `y`) to skip the confirm prompt.
+
+Built-in keys in the shell:
+  Enter                submit input
+  Esc                  clear current input (or cancel a sub-prompt
+                        inside a command and return to the menu)
+  Up / Down            recall previous menu inputs (history)
+  Left / Right         move cursor; Ctrl moves by word
+  Home / End           jump to start / end of input
+  Backspace            delete char to the left; Ctrl deletes prior word
+  Delete               delete char under cursor; Ctrl deletes next word
+  F1                   redisplay the menu
+  F2                   flush buffered cBot output to the screen
+  q / quit / exit      leave the shell (confirms if cBots are running)
+
+Inside the shell type `help` (or run `--help` from outside) for the full reference.
+
+Lines that are empty or start with `#` are ignored — handy for piping a
+script through stdin with comments.
+
+BATCH MODE
+--------------------------------------------------------------------------------
+
+Sub-commands (each requires --ctid and --pwd-file unless noted):
+
+  ctrader-cli periods
+      Print the list of supported chart timeframes. No auth required.
+
+  ctrader-cli accounts --ctid=<cTID> --pwd-file=<path> [--broker=<name>] [-e]
+      List all accounts linked to the cTID.
+
+  ctrader-cli symbols  --ctid=<cTID> --pwd-file=<path> --account=<n> \
+                    [--broker=<name>] [-e]
+      List symbols available on the account.
+
+  ctrader-cli metadata <cbot.algo>
+      Print parameter metadata extracted from the .algo file. No auth.
+
+  ctrader-cli create <kind> <name> [<language>] [-q]
+      Scaffold a new algorithm project (cbot | indicator | plugin) in the
+      user's cAlgo Sources tree, equivalent to "From scratch" in the
+      desktop wizard. Output is a JSON object with the project paths.
+      Language: csharp | python (default csharp). No auth.
+
+  ctrader-cli build <project-path> [-q]
+      Compile an existing project into a .algo file. Pass a path to a
+      .csproj/.sln file or a project folder (the inner .csproj is found
+      automatically). Emits a JSON object with the success flag and
+      any compiler errors/warnings. No auth.
+
+  ctrader-cli run <cbot.algo> [<params.cbotset>] --ctid=<cTID> --pwd-file=<path> \
+                    --account=<n> [--broker=<name>] --symbol=<n> --period=<p> \
+                    [--full-access] [-e] [--exit-on-stop] [--CustomParameter1=<v>]
+      Launch a cBot and stream its output to stdout. Blocks until the
+      bot exits (or the user terminates the process).
+
+  ctrader-cli backtest <cbot.algo> [<params.cbotset>] --start=<dd/MM/yyyy> \
+                    --end=<dd/MM/yyyy> --data-mode=<mode> [--data-file=<path>] \
+                    [--balance=<n>] [--commission=<n>] [--spread=<pips>] \
+                    [--report=<path>] [--report-json=<path>] \
+                    --ctid=<cTID> --pwd-file=<path> --account=<n> \
+                    --symbol=<n> --period=<p> [--CustomParameter1=<v>] [-e]
+      Run a single backtest and write the report to the given paths.
+
+Authentication in batch mode:
+  --ctid=<email-or-cTID>, -c    REQUIRED for trading sub-commands
+  --pwd-file=<path>             REQUIRED — preferred over inline password
+  --account=<number>, -a        REQUIRED for trading sub-commands
+  --broker=<name>               REQUIRED only on broker name collision
+  --environment-variables, -e   allow any option to be supplied via env
+                                 vars (e.g. CTRADER_CLI_AUTHTOKEN, etc.)
+
+Examples:
+  ctrader-cli periods
+  ctrader-cli accounts --ctid=user@example.com --pwd-file=./pwd.txt
+  ctrader-cli backtest "C:\algos\Sample.algo" \
+      --ctid=user@example.com --pwd-file=./pwd.txt --account=1234567 \
+      --symbol=EURUSD --period=h1 --start=01/01/2025 --end=01/06/2025 \
+      --data-mode=m1 --report=./report.html
+
+SPECIAL FLAGS
+--------------------------------------------------------------------------------
+
+  -h, --help        Show this screen and exit.
+  -v, --version     Show version and exit.
+  --commands        Print the full interactive command reference and exit.
+                    Works without authentication. Plain output, suitable
+                    for piping or grepping.
+  -q, --quick       In interactive mode, exit after the first command
+                    completes (useful when scripting one-shot calls).
+
+OPTIONS REFERENCE
+--------------------------------------------------------------------------------
+
+Authentication
+  --ctid=<id>, -c              cTrader ID or email
+  --password=<value>           password inline (interactive mode only)
+  --pwd-file=<path>            password from file (preferred for scripts)
+  --account=<n>, -a            trading account login number
+  --broker=<name>              broker name (disambiguator)
+
+Trading / data
+  --symbol=<name>, -s          symbol name (e.g. EURUSD)
+  --period=<value>, -p         chart timeframe (m1, m5, m15, m30, h1, h4,
+                                d1, w1, month1; run `periods` for the full list)
+  --side=<buy|sell>            order direction
+  --volume=<value>             volume (use --volume-type to switch units)
+  --volume-type=<value>        units | lots — interpretation of --volume
+  --price=<value>              limit price (for limit orders)
+  --stop-price=<value>         stop price for stop / stop-limit orders
+  --limit-range=<pips>         slippage in pips for stop-limit orders
+                                (0 = market-on-trigger)
+  --sl=<value>                 stop loss price (pending: absolute;
+                                market: converted to pips at submit)
+  --tp=<value>                 take profit price (same semantics as --sl)
+  --order=<id>                 order id (for order/order modify/cancel)
+  --position=<id>              position id (for position/close/modify)
+  --instance=<id>              cBot instance id (for stop)
+  --alert=<id>                 alert id (for alert delete)
+  --condition=<value>          alert trigger condition
+  --message=<text>             alert message text
+  --symbols=<csv>              comma-separated symbols (for prices)
+  --from=<date>                start date — yyyy-MM-dd or dd/MM/yyyy
+                                (candles, deals, orders-history, backtest)
+  --to=<date>                  end date (same commands)
+  --count=<n>                  number of items to fetch (deals, candles,
+                                orders-history, indicator history)
+  --indicator=<name>           indicator type name (for indicator calculate,
+                                history, parameters)
+  --ind-params=<k=v,...>       indicator parameter overrides
+                                (e.g. Period=20,Source=Close)
+  --robot-params=<k=v,...>     cBot parameter overrides for `run` /
+                                `backtest` from inside the interactive
+                                shell (e.g. Message=hi,Period=14).
+                                In batch mode use --CustomParameter=<v> instead.
+  --yes, -y                    skip confirmations
+  --all                        target every applicable entity
+                                (stop, order cancel, position close,
+                                 alert delete)
+
+Backtesting
+  --start=<date>               backtest start (dd/MM/yyyy [hh:mm], UTC)
+  --end=<date>                 backtest end
+  --balance=<value>            starting capital
+  --commission=<value>         commission per million
+  --spread=<pips>              spread override
+  --data-mode=<value>          ticks | m1 | m1-csv | open
+  --data-file=<path>           CSV data file
+  --report=<path>              HTML report output path
+  --report-json=<path>         JSON report output path
+
+cBot runtime (run sub-command)
+  --full-access                disable access-rights sandbox
+  --exit-on-stop               exit the process when the cBot stops itself
+  --CustomParameter1=<value>   set any cBot parameter by name
+
+Algorithm scaffolding (create / build sub-commands)
+  --kind=<value>               cbot | indicator | plugin (create only)
+  --name=<identifier>          algorithm identifier (becomes the class name
+                                and the folder name; must be a valid
+                                identifier in the target language) (create only)
+  --language=<value>           csharp | python (default csharp) (create only)
+  --project-path=<path>        .csproj/.sln file or project folder (build only)
+
+Environment
+  --environment-variables, -e  allow any option to be supplied via env var
