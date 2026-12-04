@@ -127,6 +127,38 @@ class ShellAccountBindingChecks(unittest.TestCase):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 require_safe_account_evidence(changed)
 
+    def test_official_pepperstone_legal_names_require_exact_closed_catalogue_membership(self):
+        names=("Pepperstone Group Limited", "Pepperstone Markets Limited",
+            "Pepperstone EU Limited", "Pepperstone Financial Services (DIFC) Limited",
+            "Pepperstone Financial Services LLC", "Pepperstone GmbH",
+            "Pepperstone Markets Kenya Limited", "Pepperstone Limited")
+        for name in names:
+            with self.subTest(name=name):
+                shell=inspect_cli_account_response(self.payload([{**self.row,"brokerName":" "+name.upper()+" "}]),"123456")
+                batch=inspect_cli_account_response(json.dumps([{"Number":123456,"Broker":name,
+                    "DepositCurrency":"EUR","Live":True}]),"123456")
+                for evidence in (shell,batch):
+                    self.assertTrue(evidence["Verified"])
+                    self.assertTrue(evidence["BrokerMatch"])
+                    self.assertIn("BROKER",evidence["NormalizedFields"])
+                    self.assertNotIn(name,json.dumps(evidence))
+                    require_safe_account_evidence(evidence)
+
+    def test_legal_name_binding_rejects_spoofs_wrong_tuples_and_duplicate_logins(self):
+        for name in ("Fake Pepperstone Group Limited", "Pepperstone Limited Fake",
+                "PepperstoneEU", "Pepperstone Global", "Pepperstone Ltd",
+                "Pepperstone  Group Limited", "Pepperstone Limited.example.com",
+                "Pepperstоne Limited", "Other"):
+            with self.subTest(name=name):
+                evidence=inspect_cli_account_response(self.payload([{**self.row,"brokerName":name}]),"123456")
+                self.assertFalse(evidence["Verified"])
+                self.assertFalse(evidence["BrokerMatch"])
+        row={**self.row,"brokerName":"Pepperstone Group Limited"}
+        for rows in ([{**row,"environment":"demo"}], [{**row,"depositCurrency":"USD"}],
+                [{**row,"traderLogin":654321,"traderId":123456}],
+                [row,{**row,"brokerName":"Pepperstone EU Limited"}], [row,self.row]):
+            self.assertFalse(inspect_cli_account_response(self.payload(rows),"123456")["Verified"])
+
 
 if __name__ == "__main__":
     unittest.main()

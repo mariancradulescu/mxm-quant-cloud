@@ -144,6 +144,18 @@ ACCOUNT_STATUSES = frozenset(("NOT_CHECKED", "VERIFIED", "NO_PAYLOAD", "INVALID_
     "CONFLICTING_PAYLOADS", "LOGIN_NOT_UNIQUE", "BROKER_CURRENCY_ENVIRONMENT_MISMATCH"))
 ACCOUNT_TYPES = frozenset(("ABSENT", "STRING", "INTEGER", "BOOLEAN", "NUMBER", "ARRAY", "OBJECT", "NULL", "OTHER"))
 
+# Closed public identity catalogue, verified against Pepperstone's own current
+# regulated-offices page. Exact case/outer-whitespace normalization only; no
+# substring, prefix, wildcard, guessed server alias or arbitrary company suffix.
+# https://pepperstonegroup.com/en/regulated-offices (4 December 2026)
+# Pepperstone's cTrader support also names "Pepperstone Group Limited cTrader":
+# https://pepperstone.com/en-ae/support/platforms-and-tools
+PEPPERSTONE_BROKER_NAMES = frozenset(name.casefold() for name in (
+    "Pepperstone", "Pepperstone Group Limited", "Pepperstone Markets Limited",
+    "Pepperstone EU Limited", "Pepperstone Financial Services (DIFC) Limited",
+    "Pepperstone Financial Services LLC", "Pepperstone GmbH",
+    "Pepperstone Markets Kenya Limited", "Pepperstone Limited"))
+
 
 def empty_account_evidence():
     return {"Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V1", "Verified": False, "Status": "NOT_CHECKED",
@@ -256,7 +268,8 @@ def inspect_cli_account_response(raw, approved_number):
             check["MissingFields"] = sorted(key for key, name in names.items() if name not in row)
             for key, expected, target in (("BROKER", "pepperstone", "BrokerMatch"), ("CURRENCY", "eur", "CurrencyMatch")):
                 value = row.get(names[key])
-                check[target] = type(value) is str and value.strip().casefold() == expected
+                accepted = PEPPERSTONE_BROKER_NAMES if key == "BROKER" else frozenset((expected,))
+                check[target] = type(value) is str and value.strip().casefold() in accepted
                 exact = "Pepperstone" if key == "BROKER" else "EUR"
                 if check[target] and value != exact:
                     check["NormalizedFields"].append(key)
