@@ -1,0 +1,23 @@
+{
+  "Schema": "MXM_CLI_AUTHENTICATION_RESULT_V1",
+  "Outcome": "DUMMY_IDENTITY_VERIFIED",
+  "Run": "47278382177",
+  "Dummy": true,
+  "RealCredentialsUsed": false,
+  "CliExitSuccess": true,
+  "IdentityVerified": true,
+  "ContainerAbsenceVerified": true,
+  "TemporaryPasswordRemoved": true,
+  "BrokerRequests": 0,
+  "AccountListingCommands": 0,
+  "CbotLoaded": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CredentialAuthorityReadOnly": false,
+  "RawResponsePublished": false,
+  "PrincipalEchoVerified": false,
+  "RequestId": "autonomous-dummy-20261204-1",
+  "SourceRevision": "44ff79223b36a50d8b051942055951a49f0a86ba",
+  "ExecutionRevision": "44ff79223b36a50d8b051942055951a49f0a86ba",
+  "CodeSha256": "1c1224db27b446d1133990317855257a24b2dd2c4d2cecffb57ac091c0786608"
+}
