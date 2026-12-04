@@ -1,0 +1,48 @@
+name: OWNER conserve strict Windows probe evidence
+on:
+  push:
+    branches: ['director/custody-windows-v2-20261204']
+    paths: ['.github/workflows/owner-custody-windows-v2.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  custody:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Recover original exact artifact without retrying experiment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/windows-cli-v2
+          gh api repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15842208846 > evidence/windows-cli-v2/metadata.json
+          gh api repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15842208846/zip > evidence/windows-cli-v2/original.zip
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          p=pathlib.Path('evidence/windows-cli-v2')
+          h='ea0ec4ff3d3c3e372f147f8b49a079eb287ad72ba5d4d3ae4f84c85e71c03744'
+          m=json.loads((p/'metadata.json').read_text())
+          assert m['digest']=='sha256:'+h and m['workflow_run']['id']==47338012773
+          assert hashlib.sha256((p/'original.zip').read_bytes()).hexdigest()==h
+          with zipfile.ZipFile(p/'original.zip') as z:
+              assert z.testzip() is None and z.namelist()==['receipt.json']
+              raw=z.read('receipt.json')
+          d=json.loads(raw.decode('utf-8-sig'))
+          assert d['Revision']=='0005588ec47b4c4bf8c49ea7a865f1891c310e00' and d['Run']=='47338012773'
+          assert not d['RealCredentialsRead'] and not d['BrokerAuthenticationAttempted'] and not d['CBotLoaded'] and d['Orders']==0 and not d['CloudActivated']
+          (p/'receipt.json').write_bytes(raw)
+          print(json.dumps(d,indent=2))
+          PY
+          (cd evidence/windows-cli-v2 && sha256sum original.zip metadata.json receipt.json > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          gh auth setup-git
+          git add -f evidence/windows-cli-v2
+          git commit -m 'Preserve exact Windows synthetic boundary V2 receipt and original archive'
+          git push origin HEAD:refs/heads/evidence/windows-cli-v2-47338012773
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
