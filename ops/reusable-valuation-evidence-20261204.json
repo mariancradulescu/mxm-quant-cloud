@@ -1,0 +1,33 @@
+{
+  "Study": "OWNER_REUSABLE_VALUATION_EVIDENCE_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "OriginalRun": 47405016046,
+  "OriginalBooks": [
+    {
+      "Cost": 0,
+      "Artifact": 15878957873,
+      "Sha256": "6c693d7592aea73a8f6ab62389977c296492a03987cd8e37f581e61d3074c624"
+    },
+    {
+      "Cost": 2,
+      "Artifact": 15879732738,
+      "Sha256": "5e6f8d6962ea266f3aed68d4a7ca2db9dd89fd002569e8ca545cba2450ecc4d5"
+    }
+  ],
+  "ConservedRecovery": {
+    "Run": 47409934009,
+    "Artifact": 15881174797,
+    "Sha256": "a5221125a111b8ce59f21cae86016f21369bbec404c94a8c96e45916b4929265"
+  },
+  "ResidualPackets": {
+    "Run": 47409934009,
+    "Artifact": 15881056831,
+    "Sha256": "84490e3f766b738f260288f7ec7b43014e5d72020da52ca0bff453d956fd8455"
+  },
+  "ResidualRegistration": "ops/common-book-valuation-residual-20261204.json",
+  "OriginalFxPath": "docs/framework-evolution-20261203/eurusd-prefix-47092859074/verified-valuation-registry.json",
+  "OriginalFxSha256": "7a5ef95ab3a000be9310d578fa2d6dd7e952698a416712696d79ada09cea7f8c",
+  "Purpose": "Deduplicate exact authentic observations, retain separate event chains and map shared requirements before targeted recovery; matching facts is not recovered equity.",
+  "Orders": 0,
+  "CloudActivated": false
+}
