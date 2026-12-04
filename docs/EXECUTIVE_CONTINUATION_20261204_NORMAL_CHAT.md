@@ -23,3 +23,7 @@ Run47323563089 SUCCESS. Original artifact SHA256, ZIP CRC, exact manifest and in
 | S2 | .4987301350 | .2862554964 | -.0190634132 | -.0003672367 | -.1562609933 | -.0143036476 |
 
 Both rules negative in gross and net for all three later scenarios. Majority selects far fewer opportunities (511/470/449 versus 1701/1762/1636). No funded result or independent confirmation; no economic promotion. Reduced classification error does not establish a new source of market advantage; add distinct causal information and evaluate common funded ledger rather than extrapolating from less-negative observer return.
+
+## Final integration boundary
+
+PR780 corrected head bdb22b63a85e6454dd334a46d506a44f1107ff30 completed 70/70 workflows successfully. GitHub rejected the attempted protected merge with HTTP405, required verify expected, because main advanced after PR781. No bypass or protection change. Compared exact file lists: 6 main-side files and 9 PR-side files, zero overlap. Normal two-parent merge commit 728024e3be94ab372866a770f5d1e8a7534f3e1f preserves all nine PR blob identities on current main tree, with both parents retained; branch updated using expected SHA. Fresh protected CI requested natively; snapshot {"queued:null":49,"in_progress:null":20}; verify run 47324439865. Main caae43486f4d5118524563fec4e007e563f184b3 push verify47323820087 SUCCESS. PR780 remains OPEN until current-head checks pass; no premature integration. Evidence already preserved independently of PR status.
