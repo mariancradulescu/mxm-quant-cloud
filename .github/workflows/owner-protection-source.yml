@@ -1,0 +1,48 @@
+name: OWNER protection management source acquisition
+on:
+  push:
+    branches: ['research/native-protection-integration']
+    paths: ['research/owner_protection_source_probe.py','.github/workflows/owner-protection-source.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m research.owner_protection_source_probe
+      - shell: bash
+        run: |
+          git rev-parse HEAD > evidence/protection-source/revision.txt
+          (cd evidence/protection-source && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: protection-management-source
+          path: evidence/protection-source/
+          retention-days: 90
+  conserve:
+    needs: acquire
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: protection-management-source
+          path: evidence/protection-source
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/protection-source && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/protection-source/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/protection-source-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/protection-source
+          git commit -m 'Preserve source availability for new monetary protection management research'
+          git push origin "HEAD:refs/heads/$branch"
