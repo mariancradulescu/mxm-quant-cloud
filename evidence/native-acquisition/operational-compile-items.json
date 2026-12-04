@@ -1,0 +1,40 @@
+{
+  "Items": {
+    "Compile": [
+      {
+        "Identity": "GlobalUsings.cs",
+        "FullPath": "/home/runner/work/mxm-quant-cloud/mxm-quant-cloud/src/Mxm.Cloud/GlobalUsings.cs",
+        "RootDir": "/",
+        "Filename": "GlobalUsings",
+        "Extension": ".cs",
+        "RelativeDir": "",
+        "Directory": "home/runner/work/mxm-quant-cloud/mxm-quant-cloud/src/Mxm.Cloud/",
+        "RecursiveDir": "",
+        "ModifiedTime": "",
+        "CreatedTime": "",
+        "AccessedTime": "",
+        "DefiningProjectFullPath": "/usr/share/dotnet/sdk/11.0.100/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.DefaultItems.props",
+        "DefiningProjectDirectory": "/usr/share/dotnet/sdk/11.0.100/Sdks/Microsoft.NET.Sdk/targets/",
+        "DefiningProjectName": "Microsoft.NET.Sdk.DefaultItems",
+        "DefiningProjectExtension": ".props"
+      },
+      {
+        "Identity": "MxmCloud.OperationalRecovery.cs",
+        "FullPath": "/home/runner/work/mxm-quant-cloud/mxm-quant-cloud/src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+        "RootDir": "/",
+        "Filename": "MxmCloud.OperationalRecovery",
+        "Extension": ".cs",
+        "RelativeDir": "",
+        "Directory": "home/runner/work/mxm-quant-cloud/mxm-quant-cloud/src/Mxm.Cloud/",
+        "RecursiveDir": "",
+        "ModifiedTime": "",
+        "CreatedTime": "",
+        "AccessedTime": "",
+        "DefiningProjectFullPath": "/usr/share/dotnet/sdk/11.0.100/Sdks/Microsoft.NET.Sdk/targets/Microsoft.NET.Sdk.DefaultItems.props",
+        "DefiningProjectDirectory": "/usr/share/dotnet/sdk/11.0.100/Sdks/Microsoft.NET.Sdk/targets/",
+        "DefiningProjectName": "Microsoft.NET.Sdk.DefaultItems",
+        "DefiningProjectExtension": ".props"
+      }
+    ]
+  }
+}
