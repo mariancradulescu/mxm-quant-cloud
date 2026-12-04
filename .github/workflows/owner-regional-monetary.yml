@@ -1,0 +1,58 @@
+name: OWNER conditional regional minimum-contract EUR development
+on:
+  push:
+    branches: ['director/regional-monetary-20261204']
+    paths: ['src/Mxm.Core/NativeRegionalMonetaryResearch.cs','research/NativeRegionalMonetary/**','.github/workflows/owner-regional-monetary.yml']
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object docs/AIP1_AUTHENTIC_RESULT.json)" = 6868030638f0ec48b7592a0a069cad768605a1ec
+          dotnet build research/NativeRegionalMonetary -c Release -p:MxmTargetFramework=net10.0
+          mkdir -p evidence/regional-monetary
+          /usr/bin/time -v -o evidence/regional-monetary/resources.txt dotnet research/NativeRegionalMonetary/bin/Release/net10.0/NativeRegionalMonetary.dll docs/AIP1_AUTHENTIC_RESULT.json evidence/regional-monetary
+          git rev-parse HEAD > evidence/regional-monetary/revision.txt
+          sha256sum research/NativeRegionalMonetary/bin/Release/net10.0/{NativeRegionalMonetary,Mxm.Core}.dll > evidence/regional-monetary/build-sha256.txt
+          (cd evidence/regional-monetary && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: regional-conditional-eur
+          path: evidence/regional-monetary/
+          retention-days: 90
+  conserve:
+    needs: evaluate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: regional-conditional-eur
+          path: evidence/regional-monetary
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/regional-monetary && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/regional-monetary/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/regional-monetary-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/regional-monetary
+          git commit -m 'Preserve exact conditional regional EUR outputs; no authentic fill claim'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
