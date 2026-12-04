@@ -5,13 +5,24 @@ namespace Mxm.Core;
 public sealed record NativeAutonomousCandidate(string Identity,string Symbol,string Family,int Side,long DecisionAt,
     decimal Stop,decimal Target,decimal MinimumUnits,decimal MarginEstimateEur,decimal PlannedRiskEur,
     decimal PlannedRewardEur,decimal ImmediateRoundTripEur,string Status);
+public sealed record NativeAutonomousGeometryConfiguration(decimal TargetRanges,string Provenance)
+{
+    public static NativeAutonomousGeometryConfiguration ResearchIllustration=>new(2.5m,"INHERITED_UNQUALIFIED_RESEARCH_GEOMETRY_NOT_UNIVERSAL_POLICY");
+}
 public sealed record NativeAutonomousPositionValue(string Id,string Symbol,decimal NativeNetEur,
-    decimal? StopDistanceEur,decimal? TargetDistanceEur,string RemainingValueStatus);
+    decimal? StopDistanceEur,decimal? TargetDistanceEur,string RemainingValueStatus)
+{
+    public decimal? ConditionalRemainingGrossEur {get;init;}
+    public decimal? MeanUncertaintyEur {get;init;}
+    public long? ForecastThrough {get;init;}
+}
 public sealed record NativeAutonomousEconomicReport(long At,int Markets,int ReadyWindows,string[] Families,
     NativeAutonomousCandidate[] Candidates,NativeAutonomousPositionValue[] Positions,
     NativeInterruptionInventory Interruption,string[] Unknowns,bool OrdersEnabled=false)
 {
     public NativeBrokerMonetaryStatistics? NativeExecutedLearning {get;init;}
+    public NativeInnovationForecast[] ReconstructedPriceModels {get;init;}=Array.Empty<NativeInnovationForecast>();
+    public NativeAutonomousGeometryConfiguration? GeometryConfiguration {get;init;}
 }
 
 // Progressive reuse of the existing economic source and execution accounting.
@@ -20,17 +31,23 @@ public sealed record NativeAutonomousEconomicReport(long At,int Markets,int Read
 public static class NativeAutonomousEconomicContext
 {
     static string Hash(object x)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(x))).ToLowerInvariant();
-    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame)
+    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame,NativeAutonomousGeometryConfiguration? geometry=null)
     {
         if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
            frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
             throw new ArgumentException("AUTONOMOUS_ECONOMIC_SNAPSHOT_NOT_CAUSAL");
+        geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
+        if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
+        var models=(frame.ContextualH1Sources??Array.Empty<NativeSourceSeries>()).SelectMany(m=>
+            new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock}.Select(source=>
+                NativeReconstructibleInnovation.Forecast(frame.ContextualH1Sources!,m.Symbol,frame.At,source)))
+            .OfType<NativeInnovationForecast>().ToArray();
         var candidates=new List<NativeAutonomousCandidate>();
         foreach(var m in frame.Markets.OrderBy(x=>x.Symbol,StringComparer.Ordinal))
         {
             if(m.ClosedBars?.DecisionAt!=frame.At||m.Contract.MinimumUnits<=0m)continue;
             foreach(string family in NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored))
-            foreach(var g in NativeEconomicMechanisms.Describe(family,m,frame.At,2.5m,frame))
+            foreach(var g in NativeEconomicMechanisms.Describe(family,m,frame.At,geometry.TargetRanges,frame))
             {
                 decimal u=m.Contract.MinimumUnits;
                 var bracket=NativeExecutableEconomics.Bracket(m.Quote,g.Side,u,g.Stop,g.Target,m.SlippagePerSideQuote,m.SlippagePerSideQuote);
@@ -51,8 +68,14 @@ public static class NativeAutonomousEconomicContext
                 decimal now=p.Side>0?m.Quote.Bid:m.Quote.Ask;
                 return NativeFundedLedger.ConvertQuote(m.Quote,p.Side*p.Units*(px-now));
             }
+            var forecast=models.SingleOrDefault(f=>f.Symbol==p.Symbol&&f.Source==NativeReconstructibleInnovation.Peer);
             return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),
-                "NATIVE_CURRENT_NET_AND_CONDITIONAL_LEVEL_DISTANCES_EXPECTED_REMAINING_VALUE_UNKNOWN");
+                forecast is null?"NATIVE_CURRENT_NET_EXPECTED_REMAINING_VALUE_UNKNOWN":
+                    "CONDITIONAL_PRICE_MODEL_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")
+            {ConditionalRemainingGrossEur=forecast is null||m is null?null:
+                NativeFundedLedger.ConvertQuote(m.Quote,p.Side*p.Units*forecast.MeanPriceChange),
+             MeanUncertaintyEur=forecast is null||m is null?null:p.Units*forecast.MeanUncertainty*m.Quote.EurDebit,
+             ForecastThrough=forecast?.Through};
         }).ToArray();
         return new(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
             NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored).ToArray(),
@@ -60,6 +83,6 @@ public static class NativeAutonomousEconomicContext
                 .ThenBy(x=>x.Side).ToArray(),values,NativeInterruptionRisk.Assess(account),new[]{
                 "LIFETIME_FLOATING_EQUITY_PEAK","ORIGINAL_UNCONFIRMED_INTENTS","ORIGINAL_MONETARY_ADAPTIVE_STATE",
                 "EXPECTED_REMAINING_POSITION_VALUE","FUTURE_FUNDING_AND_EXECUTION","GLOBAL_DRAWDOWN_CERTIFICATION"})
-            {NativeExecutedLearning=NativeBrokerMonetaryLearning.Rebuild(account)};
+            {NativeExecutedLearning=NativeBrokerMonetaryLearning.Rebuild(account),ReconstructedPriceModels=models,GeometryConfiguration=geometry};
     }
 }

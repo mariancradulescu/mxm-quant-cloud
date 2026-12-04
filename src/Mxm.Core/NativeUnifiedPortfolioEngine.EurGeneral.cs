@@ -479,6 +479,21 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 Count("CAPTURE_INFORMATION_"+captureInfo+"_"+(consensus.HasValue?"SUPPORTED":"ORIGINAL_FALLBACK"));
                 // The original CAPTURE_VALUE decision rule remains unchanged.
             }
+            if(familyProfile.PredictiveSignalSource is NativeReconstructibleInnovation.Peer or NativeReconstructibleInnovation.Shock)
+            {
+                var forecast=frame.ContextualH1Sources is { } sources?
+                    NativeReconstructibleInnovation.Forecast(sources,market.Symbol,frame.At,familyProfile.PredictiveSignalSource):null;
+                if(forecast is null){Count("RECONSTRUCTIBLE_REMAINING_MODEL_UNAVAILABLE");return null;}
+                decimal innovationRemaining=NativeFundedLedger.ConvertQuote(q,side*position.Units*forecast.MeanPriceChange);
+                decimal innovationUncertainty=position.Units*forecast.MeanUncertainty*q.EurDebit;
+                if(CaptureOriginalMemory)prediction=new("RECONSTRUCTIBLE_PRICE_REMAINING","REMAINING_VS_LIQUIDATE_NOW",
+                    innovationRemaining,null,null,null,null,forecast.Through,3_600_000L,null){UncertaintyEur=innovationUncertainty};
+                // Entry costs are sunk. A future financing ceiling is not a guaranteed cost.
+                // Close only if even the conditional upper price increment is adverse.
+                if(innovationRemaining+innovationUncertainty<0m)
+                {Count("RECONSTRUCTIBLE_REMAINING_NEGATIVE_UPPER_CLOSE");return new("INTEGRATED_RECONSTRUCTIBLE_REMAINING_CLOSE",position.Units);}
+                Count("RECONSTRUCTIBLE_REMAINING_HOLD");return null;
+            }
             if(management=="BRACKET")return null;
             if(familyProfile.UseCompetitiveAsymmetricManagement&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id)&&
                 NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is not null&&

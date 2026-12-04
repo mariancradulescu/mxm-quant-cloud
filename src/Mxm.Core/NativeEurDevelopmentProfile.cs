@@ -370,7 +370,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             UsePav1AsymmetricPathEntry||CalibrateTransitionFromFundedOutcomes||!MinimumContractVolumeOnly))
             throw new ArgumentException("PAV1_DUAL_HORIZON_FILL_PROFILE");
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
-            !((PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
+            !((PredictiveSignalSource==NativeReconstructibleInnovation.Peer&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
+              (PredictiveSignalSource==NativeReconstructibleInnovation.Shock&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||
+              (PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
               (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               (PredictiveSignalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION" or "ROBUST_EQUILIBRIUM_REPAIR_AMPLITUDE"&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||
               (PredictiveSignalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION" or "ROBUST_INTERMARKET_REPAIR_AMPLITUDE"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
