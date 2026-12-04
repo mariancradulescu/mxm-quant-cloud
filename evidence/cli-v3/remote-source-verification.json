@@ -1,0 +1,44 @@
+{
+  "Snapshot": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3",
+  "Files": [
+    {
+      "Path": "research/__init__.py",
+      "RemoteBytesVerified": true,
+      "Blob": "69707930aacb32d030ee4b66ae6025892a0ed43a"
+    },
+    {
+      "Path": "research/cli_authentication.py",
+      "RemoteBytesVerified": true,
+      "Blob": "607cc77b5a0bc23d24b8a3214598fe057e4286b2"
+    },
+    {
+      "Path": "research/cli_secure_research.py",
+      "RemoteBytesVerified": true,
+      "Blob": "c4ec4df52a3c0bb9be84faf16e908a1bad24539f"
+    },
+    {
+      "Path": "research/cli_security_contracts.py",
+      "RemoteBytesVerified": true,
+      "Blob": "14f2d16586c95cd8418a4ae6d0a25c8ead10b122"
+    },
+    {
+      "Path": "research/cli_autonomous_authentication.py",
+      "RemoteBytesVerified": true,
+      "Blob": "43ccef718de6a029493c9e9c690c428ad8e65c83"
+    },
+    {
+      "Path": ".github/workflows/owner-cli-autonomous-executor.yml",
+      "RemoteBytesVerified": true,
+      "Blob": "556d4c49611cf41668ab632d8a3bcc7400d85974"
+    },
+    {
+      "Path": "research/cli-autonomous-native-policy.json",
+      "RemoteBytesVerified": true,
+      "Blob": "2b26afb04e01173d84c3c8481875e6870f75bb9c"
+    }
+  ],
+  "ClosedTreeVerified": true,
+  "RealCredentialsUsed": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
