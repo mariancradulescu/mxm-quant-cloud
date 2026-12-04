@@ -1,0 +1,27 @@
+{
+  "Schema": "MXM_CLI_AUTHENTICATION_ADMISSION_V1",
+  "Authorized": true,
+  "Request": {
+    "Schema": "MXM_CLI_AUTHENTICATION_REQUEST_V1",
+    "RequestId": "dummy-authentication-e2e-20261204-1",
+    "Operation": "DUMMY_AUTHENTICATE_ONLY",
+    "SourceRevision": "694a58590370f4f55296025154cbae40959383fd",
+    "ApprovalId": null
+  },
+  "RequestSha256": "73dc35fdb2d1e41a5ee7cb4923ab727b5e217c38c6194b3c7d018d351f1ec207",
+  "ExecutionRevision": "f72649eddbbd5e20dc49b5e4ae0a3f0d5a13bf6c",
+  "SourceFingerprint": {
+    "Files": {
+      ".github/workflows/owner-cli-authentication.yml": "2de25f908a07f27cee1d977d248cf9b5a6ad4e1e86730bcfc3ce6a424e16f7e4",
+      "research/__init__.py": "0d524308d52bc92170dcffc9bd8ecef86dd00dc31113674faffc51f95662ad74",
+      "research/cli-authentication-v1.json": "da81efff150fa0e30de3ac7a4ea5945977d4e8bf3d6ac0eac28b08f1c8e1fde2",
+      "research/cli_authentication.py": "13de11665c3e63ebe7290acda1da14f6a120ed5bf577541a986ced92c01e5cb5",
+      "research/cli_secure_research.py": "309d690edd63a0f2bbb2d1d3eb9a17af27b578ec1f5ff83b2cb8c39b7ea6b757",
+      "research/cli_security_contracts.py": "6bcae371594abb44805b1ba52dc165726003cc3b844341164a9fc9e6b0e38976"
+    },
+    "Sha256": "a793f4ded2b08209909b2b25a6b144d76be6aaca34cd621c307f6eb08ea363d5"
+  },
+  "ApprovalSha256": null,
+  "BrokerRequests": 0,
+  "CredentialsRead": false
+}

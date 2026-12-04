@@ -1,0 +1,37 @@
+{
+  "Schema": "MXM_CLI_AUTHENTICATION_AUDIT_PACKAGE_V1",
+  "SourceRevision": "f72649eddbbd5e20dc49b5e4ae0a3f0d5a13bf6c",
+  "Code": {
+    "Files": {
+      ".github/workflows/owner-cli-authentication.yml": "2de25f908a07f27cee1d977d248cf9b5a6ad4e1e86730bcfc3ce6a424e16f7e4",
+      "research/__init__.py": "0d524308d52bc92170dcffc9bd8ecef86dd00dc31113674faffc51f95662ad74",
+      "research/cli-authentication-v1.json": "da81efff150fa0e30de3ac7a4ea5945977d4e8bf3d6ac0eac28b08f1c8e1fde2",
+      "research/cli_authentication.py": "13de11665c3e63ebe7290acda1da14f6a120ed5bf577541a986ced92c01e5cb5",
+      "research/cli_secure_research.py": "309d690edd63a0f2bbb2d1d3eb9a17af27b578ec1f5ff83b2cb8c39b7ea6b757",
+      "research/cli_security_contracts.py": "6bcae371594abb44805b1ba52dc165726003cc3b844341164a9fc9e6b0e38976"
+    },
+    "Sha256": "a793f4ded2b08209909b2b25a6b144d76be6aaca34cd621c307f6eb08ea363d5"
+  },
+  "Profile": {
+    "Schema": "MXM_CLI_AUTHENTICATION_PROFILE_V1",
+    "Repository": "mariancradulescu/mxm-quant-cloud",
+    "Workflow": ".github/workflows/owner-cli-authentication.yml",
+    "Environment": "mxm-r3-ctrader-cli-v1",
+    "Capability": "AUTHENTICATE_ONLY",
+    "ExpectedBroker": "Pepperstone",
+    "ExpectedCurrency": "EUR",
+    "ExpectedLive": true,
+    "TimeoutSeconds": 60,
+    "Image": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+    "OwnerGithubId": "322088485",
+    "ApprovalRegistry": "ops/cli-authentication/approved-versions.json",
+    "ResultsBranch": "evidence/cli-authentication-results",
+    "Orders": 0,
+    "CloudActivated": false
+  },
+  "ApprovalRegistry": {
+    "Schema": "MXM_CLI_APPROVED_VERSIONS_V1",
+    "Approvals": []
+  },
+  "ActualAuthenticationPerformed": false
+}

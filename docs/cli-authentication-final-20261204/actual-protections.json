@@ -1,0 +1,72 @@
+{
+  "Schema": "MXM_CLI_PREPARATION_METADATA_V1",
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "Environment": "mxm-r3-ctrader-cli-v1",
+  "SecretNames": [
+    "R3_CTRADER_CLI_CTID",
+    "R3_CTRADER_CLI_PASSWORD",
+    "R3_CTRADER_CLI_ACCOUNT"
+  ],
+  "RealAuthenticationEnabled": false,
+  "EnvironmentReadback": {
+    "id": 29442408806,
+    "name": "mxm-r3-ctrader-cli-v1",
+    "protection_rules": [
+      {
+        "id": 75151218,
+        "node_id": "GA_kwDOVf9J484Eerdy",
+        "type": "required_reviewers",
+        "prevent_self_review": false,
+        "reviewers": [
+          {
+            "type": "User",
+            "reviewer": {
+              "login": "mariancradulescu",
+              "id": 322088485,
+              "node_id": "U_kgDOEzKuJQ",
+              "avatar_url": "https://avatars.githubusercontent.com/u/322088485?v=4",
+              "gravatar_id": "",
+              "url": "https://api.github.com/users/mariancradulescu",
+              "html_url": "https://github.com/mariancradulescu",
+              "followers_url": "https://api.github.com/users/mariancradulescu/followers",
+              "following_url": "https://api.github.com/users/mariancradulescu/following{/other_user}",
+              "gists_url": "https://api.github.com/users/mariancradulescu/gists{/gist_id}",
+              "starred_url": "https://api.github.com/users/mariancradulescu/starred{/owner}{/repo}",
+              "subscriptions_url": "https://api.github.com/users/mariancradulescu/subscriptions",
+              "organizations_url": "https://api.github.com/users/mariancradulescu/orgs",
+              "repos_url": "https://api.github.com/users/mariancradulescu/repos",
+              "events_url": "https://api.github.com/users/mariancradulescu/events{/privacy}",
+              "received_events_url": "https://api.github.com/users/mariancradulescu/received_events",
+              "type": "User",
+              "user_view_type": "public",
+              "site_admin": false
+            }
+          }
+        ]
+      },
+      {
+        "id": 75151265,
+        "node_id": "GA_kwDOVf9J484Eereh",
+        "type": "branch_policy"
+      }
+    ],
+    "deployment_branch_policy": {
+      "protected_branches": false,
+      "custom_branch_policies": true
+    },
+    "can_admins_bypass": false
+  },
+  "BranchPolicies": {
+    "total_count": 1,
+    "rules": [
+      {
+        "name": "main",
+        "type": "branch"
+      }
+    ]
+  },
+  "MainReadback": {
+    "sha": "f72649eddbbd5e20dc49b5e4ae0a3f0d5a13bf6c",
+    "protected": true
+  }
+}
