@@ -1,0 +1,59 @@
+name: OWNER causal shared allocation conditional EUR development
+on:
+  push:
+    branches: ['director/causal-regional-allocation-20261204']
+    paths: ['src/Mxm.Core/NativeCausalRegionalAllocation.cs','research/NativeCausalRegionalAllocation/**','.github/workflows/owner-causal-regional-allocation.yml']
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object docs/AIP1_AUTHENTIC_RESULT.json)" = 6868030638f0ec48b7592a0a069cad768605a1ec
+          test "$(git hash-object docs/regional-conditional-eur-20261204/original-control.json)" = 992f1a035d02a4638808ffb2dfe281b2c1ed2236
+          dotnet build research/NativeCausalRegionalAllocation -c Release -p:MxmTargetFramework=net10.0
+          mkdir -p evidence/causal-regional-allocation
+          /usr/bin/time -v -o evidence/causal-regional-allocation/resources.txt dotnet research/NativeCausalRegionalAllocation/bin/Release/net10.0/NativeCausalRegionalAllocation.dll docs/AIP1_AUTHENTIC_RESULT.json docs/regional-conditional-eur-20261204/original-control.json evidence/causal-regional-allocation
+          git rev-parse HEAD > evidence/causal-regional-allocation/revision.txt
+          sha256sum research/NativeCausalRegionalAllocation/bin/Release/net10.0/{NativeCausalRegionalAllocation,Mxm.Core}.dll > evidence/causal-regional-allocation/build-sha256.txt
+          (cd evidence/causal-regional-allocation && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: causal-regional-allocation-eur
+          path: evidence/causal-regional-allocation/
+          retention-days: 90
+  conserve:
+    needs: evaluate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: causal-regional-allocation-eur
+          path: evidence/causal-regional-allocation
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/causal-regional-allocation && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/causal-regional-allocation/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/causal-regional-allocation-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/causal-regional-allocation
+          git commit -m 'Preserve exact conditional regional EUR outputs; no authentic fill claim'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
