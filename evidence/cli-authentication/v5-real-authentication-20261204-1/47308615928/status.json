@@ -1,0 +1,57 @@
+{
+  "Schema": "MXM_CLI_AUTHENTICATION_RESULT_V3",
+  "Outcome": "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED",
+  "Run": "47308615928",
+  "Dummy": false,
+  "RealCredentialsUsed": true,
+  "CliExitSuccess": true,
+  "IdentityVerified": false,
+  "ContainerAbsenceVerified": true,
+  "TemporaryPasswordRemoved": true,
+  "BrokerRequests": null,
+  "AccountListingCommands": 1,
+  "CbotLoaded": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CredentialAuthorityReadOnly": false,
+  "RawResponsePublished": false,
+  "PrincipalEchoVerified": false,
+  "CliDiagnostic": {
+    "ExitCode": 0,
+    "Signals": [
+      "LOGIN_ATTEMPT_OBSERVED",
+      "SIGNED_IN_OBSERVED"
+    ]
+  },
+  "AccountCheck": {
+    "Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V1",
+    "Verified": false,
+    "Status": "BROKER_CURRENCY_ENVIRONMENT_MISMATCH",
+    "Shape": "SHELL",
+    "LoginMatch": "UNIQUE",
+    "BrokerMatch": false,
+    "CurrencyMatch": true,
+    "LiveMatch": true,
+    "NormalizedFields": [],
+    "MissingFields": [],
+    "KnownKeysPresent": [
+      "accounts",
+      "brokerName",
+      "depositCurrency",
+      "environment",
+      "traderId",
+      "traderLogin"
+    ],
+    "FieldTypes": {
+      "LOGIN": "INTEGER",
+      "BROKER": "STRING",
+      "CURRENCY": "STRING",
+      "ENVIRONMENT": "STRING"
+    },
+    "RawAccountDataPublished": false
+  },
+  "RequestId": "v5-real-authentication-20261204-1",
+  "SourceRevision": "b113cbf8c171c5aa4937b80e0d11e29380980b90",
+  "ExecutionRevision": "b113cbf8c171c5aa4937b80e0d11e29380980b90",
+  "CodeSha256": "a58d71b3675c726b976610c9016f423e09f5cf50eeeab671a179719da2a699a8"
+}
