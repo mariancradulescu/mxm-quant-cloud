@@ -1,0 +1,62 @@
+name: OWNER adaptive regional dispersion and common-book closed-cash block sensitivity
+on:
+  push:
+    branches: ['director/adaptive-relations-block-risk-20261204']
+    paths: ['src/Mxm.Core/NativeRegionalAdaptiveFit.cs','research/NativeAdaptiveRegional/**','.github/workflows/owner-adaptive-regional-blocks.yml']
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '8.0.x'
+      - name: Run new native study with exact original sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object docs/AIP1_AUTHENTIC_RESULT.json)" = 6868030638f0ec48b7592a0a069cad768605a1ec
+          test "$(git hash-object docs/original-stage-recovery-20261203/S0/comparison.json)" = 73dacbadc12535832c87f5d0c363a59e9fbb853e
+          test "$(git hash-object docs/original-stage-recovery-20261203/S1/comparison.json)" = 222e6134d2a3819e35fc541a5a0cbf3fc894a369
+          test "$(git hash-object docs/original-stage-recovery-20261203/S2/comparison.json)" = 4aa8ddbc6f3a0fc11d354fa519f34a37384c99ae
+          dotnet build research/NativeAdaptiveRegional -c Release -p:MxmTargetFramework=net8.0
+          dotnet research/NativeAdaptiveRegional/bin/Release/net8.0/NativeAdaptiveRegional.dll docs/AIP1_AUTHENTIC_RESULT.json docs/original-stage-recovery-20261203 adaptive-public
+          git rev-parse HEAD > adaptive-public/revision.txt
+          sha256sum research/NativeAdaptiveRegional/bin/Release/net8.0/{NativeAdaptiveRegional,Mxm.Core}.dll > adaptive-public/build-sha256.txt
+          (cd adaptive-public && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: adaptive-regional-blocks
+          path: adaptive-public/
+          retention-days: 90
+          if-no-files-found: warn
+  conserve:
+    needs: evaluate
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: adaptive-regional-blocks
+          path: evidence/adaptive-regional-blocks
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/adaptive-regional-blocks && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/adaptive-regional-blocks/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/adaptive-regional-blocks-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/adaptive-regional-blocks
+          git commit -m 'Preserve exact native adaptive relation and block sensitivity outputs'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
