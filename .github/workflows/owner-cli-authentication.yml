@@ -1,0 +1,130 @@
+name: OWNER audited CLI authentication only
+on:
+  pull_request:
+    paths: ['research/cli_authentication.py','research/cli-authentication-v1.json','research/test_cli_authentication.py','.github/workflows/owner-cli-authentication.yml','ops/cli-authentication/**']
+  push:
+    branches: [main]
+    paths: ['research/cli_authentication.py','research/cli-authentication-v1.json','research/test_cli_authentication.py','.github/workflows/owner-cli-authentication.yml','ops/cli-authentication/**']
+permissions:
+  contents: read
+concurrency:
+  group: mxm-cli-authentication-${{ github.run_id }}
+  cancel-in-progress: false
+jobs:
+  admit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      deployments: read
+    outputs:
+      authorized: ${{ steps.control.outputs.authorized }}
+      source: ${{ steps.control.outputs.source }}
+      operation: ${{ steps.control.outputs.operation }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - run: python -m unittest research.test_cli_authentication -v
+      - run: python -m research.cli_authentication prepare --output cli-control-public
+      - name: Admit exactly one new request against reviewed source and actual protections
+        id: control
+        run: python -m research.cli_authentication admit --output cli-control-public
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-authentication-control
+          path: cli-control-public/
+          retention-days: 90
+          if-no-files-found: error
+  dummy-authentication:
+    needs: admit
+    if: needs.admit.outputs.authorized == 'true' && needs.admit.outputs.operation == 'DUMMY_AUTHENTICATE_ONLY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.admit.outputs.source }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-authentication-control
+          path: cli-control-input/
+      - run: docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+      - run: python -m research.cli_authentication dummy --admission cli-control-input --temporary "$RUNNER_TEMP" --output cli-auth-public
+      - run: python -m research.cli_authentication cleanup --output cli-auth-public
+        if: always()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-authentication-result
+          path: cli-auth-public/status.json
+          retention-days: 90
+          if-no-files-found: warn
+  authenticate:
+    needs: admit
+    if: needs.admit.outputs.authorized == 'true' && needs.admit.outputs.operation == 'AUTHENTICATE_ONLY'
+    environment:
+      name: mxm-r3-ctrader-cli-v1
+      url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.admit.outputs.source }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-authentication-control
+          path: cli-control-input/
+      - run: docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+      - name: One fixed accounts command, exact identity and verified cleanup
+        timeout-minutes: 3
+        run: python -m research.cli_authentication authenticate --admission cli-control-input --temporary "$RUNNER_TEMP" --output cli-auth-public
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CTRADER_CLI_CTID: ${{ secrets.R3_CTRADER_CLI_CTID }}
+          R3_CTRADER_CLI_PASSWORD: ${{ secrets.R3_CTRADER_CLI_PASSWORD }}
+          R3_CTRADER_CLI_ACCOUNT: ${{ secrets.R3_CTRADER_CLI_ACCOUNT }}
+      - run: python -m research.cli_authentication cleanup --output cli-auth-public
+        if: always()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-authentication-result
+          path: cli-auth-public/status.json
+          retention-days: 90
+          if-no-files-found: warn
+  conserve-result:
+    needs: [admit, dummy-authentication, authenticate]
+    if: always() && needs.admit.outputs.authorized == 'true' && (needs.dummy-authentication.result == 'success' || needs.dummy-authentication.result == 'failure' || needs.authenticate.result == 'success' || needs.authenticate.result == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.admit.outputs.source }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-authentication-result
+          path: cli-auth-result-input/
+      - run: python -m research.cli_authentication publish --admission cli-auth-result-input --output cli-auth-custody-public
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-authentication-durable-result
+          path: cli-auth-custody-public/
+          retention-days: 90
