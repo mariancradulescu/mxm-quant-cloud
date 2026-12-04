@@ -1,0 +1,2 @@
+b396e5d557e157c6914992f8159db082ca52a88087554dc2cfb9281ff2274862  research/NativeRegionalMonetary/bin/Release/net10.0/NativeRegionalMonetary.dll
+df54970ebbe59f0a6cbfd0ea953b2ef64aa44c6f4581ce31c43a3287282d9b7c  research/NativeRegionalMonetary/bin/Release/net10.0/Mxm.Core.dll
