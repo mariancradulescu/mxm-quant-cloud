@@ -3,7 +3,7 @@ Observation-only product unchanged. This inventory is not runtime certification.
 
 | Component | Official boundary | Evidence or open requirement |
 |---|---|---|
-| Framework and .algo | https://help.ctrader.com/ctrader-cli/setup/ | net8 technical build requested on current revision, net6 preserved; net10 compatibility must be established separately per distribution |
+| Framework and .algo | https://help.ctrader.com/ctrader-cli/setup/ | net10 SDK product build on this revision; working net6 preserved. Prior net8 cTrader.Automate 1.0.21 CT0004 retained at run 47339786059, never a general platform verdict. Existing net10 SDK/OCI .algo routes remain valid component evidence; actual Cloud runtime is unverified |
 | Cloud runtime | https://help.ctrader.com/ctrader-algo/documentation/cbots/cloud-requirements/ | Linux; all required dependencies compiled into package; no Windows-only APIs or external operational service |
 | Market history | https://help.ctrader.com/ctrader-algo/references/MarketData/MarketData/ | availability, complete causal prefix and calendar coverage required; never infer broker equity from incomplete marks |
 | Positions and pending | https://help.ctrader.com/ctrader-algo/references/Trading/ | observation-only; full broker chronology, order/deal identity, remaining volumes and account ownership still require exact native evidence |
