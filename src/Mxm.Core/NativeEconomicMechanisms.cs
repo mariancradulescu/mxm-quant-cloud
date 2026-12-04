@@ -496,7 +496,16 @@ public static class NativeEconomicMechanisms
         var h=Window(m,NativeBarTimeframe.H1,at);
         var z=Window(m,NativeBarTimeframe.M15,at);
         int shortDirection=Math.Sign(b[^1].Close-b[^2].Close);
-        if(signalSource is "ORTHOGONAL_BASE" or "ORTHOGONAL_PEERS" or "ORTHOGONAL_ALL")
+        if(signalSource is NativeReconstructibleInnovation.Peer or NativeReconstructibleInnovation.Shock)
+        {
+            if(h is null||frame?.ContextualH1Sources is not { } series)return Array.Empty<NativeIntegratedCandidate>();
+            var forecast=NativeReconstructibleInnovation.Forecast(series,m.Symbol,at,signalSource);
+            if(forecast is null||Math.Abs(forecast.MeanPriceChange)<=forecast.MeanUncertainty)
+                return Array.Empty<NativeIntegratedCandidate>();
+            side=Math.Sign(forecast.MeanPriceChange);
+            destination=h.Bars[^1].Close+forecast.MeanPriceChange;
+        }
+        else if(signalSource is "ORTHOGONAL_BASE" or "ORTHOGONAL_PEERS" or "ORTHOGONAL_ALL")
         {
             var forecast=NativeComplementarySources.Forecast(m,frame,at,signalSource=="ORTHOGONAL_BASE"?0:signalSource=="ORTHOGONAL_PEERS"?4:7);
             if(forecast is null||h is null||forecast.Lower<=0m&&forecast.Upper>=0m)
