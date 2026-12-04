@@ -1,0 +1,150 @@
+{
+  "Schema": "MXM_CLI_V7_SOURCE_AND_OFFLINE_VERIFICATION_V1",
+  "Executor": {
+    "Schema": "MXM_CLI_AUTONOMOUS_EXECUTOR_V1",
+    "ExecutorBranch": "security/cli-authenticate-only-v7",
+    "ExecutorRevision": "6cf2b26992ffbea512a3120ae4cff3f89a194a99",
+    "CodeSha256": "c2a3e51b7556f5c7bb26065c1047b55c2a479c6bc5c2d887d3fe6a9ae37b93d6",
+    "OwnerScopeAcceptance": "OWNER continuity transfer 4 December 2026 authorizes verified AUTHENTICATE_ONLY corrections and approved-account semantic verification. V6 verified login, unique native approved account, EUR/LIVE; V7 recognizes exact publisher-owned Pepperstone Europe platform labels and emits only fixed broker-class evidence. Credentials, command and accepted residual authority are unchanged. Director technical verification is recorded; no independent Auditor approval is fabricated."
+  },
+  "FrozenTree": "052ae24ffc552234e0cee91ff00458d0e3b45962",
+  "SourceFiles": {
+    ".github/workflows/owner-cli-autonomous-executor.yml": "34eca06928a1d3297afd12d346c16b43df0a7287ade7c014a97ddb45d4c7e931",
+    "research/__init__.py": "0d524308d52bc92170dcffc9bd8ecef86dd00dc31113674faffc51f95662ad74",
+    "research/cli-autonomous-native-policy.json": "000599323a9526a1a1c334c1252c0649f8cac88692814d2bba8fb001582beab9",
+    "research/cli_authentication.py": "1d4aeabab59245d0c32fc4fb7e954a18b32ee5cf4091a5afb1633b516b94da80",
+    "research/cli_autonomous_authentication.py": "d0a82b7033092aed01e0119d512598b535eb7abba22a69af04d345e26b86c8aa",
+    "research/cli_secure_research.py": "309d690edd63a0f2bbb2d1d3eb9a17af27b578ec1f5ff83b2cb8c39b7ea6b757",
+    "research/cli_security_contracts.py": "1adabc5f8374673070d58eaba42b617ce8215b5192f7d6aded74ed63c3e9e1c1"
+  },
+  "RemoteReadback": [
+    {
+      "Path": "research/__init__.py",
+      "GitBlob": "69707930aacb32d030ee4b66ae6025892a0ed43a",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_authentication.py",
+      "GitBlob": "46ccf34d11c219bc269a33a41e842ba8380aa98b",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_secure_research.py",
+      "GitBlob": "c4ec4df52a3c0bb9be84faf16e908a1bad24539f",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_security_contracts.py",
+      "GitBlob": "0206ce496c6f2e4150401051412759de160a1973",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_autonomous_authentication.py",
+      "GitBlob": "d0c3d7d69b96c86efb351e08598f2c425ef2c688",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": ".github/workflows/owner-cli-autonomous-executor.yml",
+      "GitBlob": "3c660e1907d00560695333e279a47aba00b10ce1",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli-autonomous-native-policy.json",
+      "GitBlob": "37fd00de39f86a0dd428152799744ad0b7cec656",
+      "ExactByteMatch": true
+    }
+  ],
+  "NativeUpdateChallenge": {
+    "Schema": "MXM_CLI_NATIVE_UPDATE_DENIAL_V1",
+    "RulesetId": 28738360,
+    "Ref": "refs/heads/security/cli-authenticate-only-v7",
+    "ExpectedFrozenRevision": "6cf2b26992ffbea512a3120ae4cff3f89a194a99",
+    "AttemptedChildRevision": "0ca092aefe77cb368b895690ca710cbe10fcc83b",
+    "GitHubRefUpdateDenied": true,
+    "GitHubError": {
+      "error": "GithubGraphQLAPIError: [{'type': 'UNPROCESSABLE', 'path': ['updateRefs'], 'locations': [{'line': 3, 'column': 5}], 'message': \"Branch 'refs/heads/security/cli-authenticate-only-v7' is protected: Cannot update this protected ref..\"}]",
+      "error_code": "UNKNOWN"
+    },
+    "VerifiedRevisionAfterDenial": "6cf2b26992ffbea512a3120ae4cff3f89a194a99",
+    "RemoteTrustedFiles": [
+      {
+        "Path": "research/__init__.py",
+        "GitBlob": "69707930aacb32d030ee4b66ae6025892a0ed43a",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_authentication.py",
+        "GitBlob": "46ccf34d11c219bc269a33a41e842ba8380aa98b",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_secure_research.py",
+        "GitBlob": "c4ec4df52a3c0bb9be84faf16e908a1bad24539f",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_security_contracts.py",
+        "GitBlob": "0206ce496c6f2e4150401051412759de160a1973",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_autonomous_authentication.py",
+        "GitBlob": "d0c3d7d69b96c86efb351e08598f2c425ef2c688",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": ".github/workflows/owner-cli-autonomous-executor.yml",
+        "GitBlob": "3c660e1907d00560695333e279a47aba00b10ce1",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli-autonomous-native-policy.json",
+        "GitBlob": "37fd00de39f86a0dd428152799744ad0b7cec656",
+        "ExactByteMatch": true
+      }
+    ],
+    "RealCredentialsUsed": false,
+    "Orders": 0,
+    "CloudActivated": false
+  },
+  "LocalFocusedTests": 63,
+  "TargetedCandidateTests": 43,
+  "OfflineRuntime": {
+    "Schema": "MXM_CLI_CANDIDATE_OFFLINE_ROUTE_V1",
+    "Run": "47313980087",
+    "Network": "none",
+    "EnvironmentAttached": false,
+    "RealCredentialsUsed": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "CbotLoaded": false,
+    "BrokerRequests": 0,
+    "ExitCode": 1,
+    "ExplicitPasswordFileAccepted": true,
+    "UsageRejected": false,
+    "NetworkIsolationObserved": true,
+    "ContainerAbsenceVerified": true,
+    "TemporaryPasswordRemoved": true,
+    "DummyIdentityVerified": true,
+    "DummyContainerAbsenceVerified": true,
+    "DummyPasswordRemoved": true
+  },
+  "OfficialBrokerSources": [
+    "https://pepperstone.com/en-eu/platforms/trading-platforms/ctrader/",
+    "https://play.google.com/store/apps/details?hl=en&id=com.pepperstoneuk.ct",
+    "https://pepperstonegroup.com/en/regulated-offices"
+  ],
+  "EnvironmentCutover": {
+    "EnvironmentId": 29442408806,
+    "AllowedBranches": [
+      "security/cli-authenticate-only-v7"
+    ],
+    "AllowedTags": [],
+    "ReviewerRequired": false,
+    "WaitTimer": 0,
+    "AdminBypassAllowed": false,
+    "ExistingSecretsChanged": false
+  },
+  "Orders": 0,
+  "CloudActivated": false
+}
