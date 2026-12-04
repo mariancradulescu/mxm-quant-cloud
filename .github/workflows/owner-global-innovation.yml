@@ -124,6 +124,7 @@ jobs:
           git commit -m 'Preserve funded innovation ablation with original monetary evidence'
           git push origin "HEAD:refs/heads/$branch"
   official-cli:
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -140,3 +141,34 @@ jobs:
           name: cli-official-worker-closure
           path: evidence/cli-official-closure/
           retention-days: 90
+  conserve-cli:
+    needs: official-cli
+    if: needs.official-cli.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-official-worker-closure
+          path: evidence/cli-official-closure
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/cli-official-closure && sha256sum *.json *.txt > SHA256SUMS)
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('evidence/cli-official-closure')
+          r=json.loads((p/'result.json').read_text())
+          print(json.dumps({k:r[k] for k in ('AlgorithmWorkers','RuntimeConfigs')}))
+          print((p/'help.txt').read_text())
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/cli-official-closure-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/cli-official-closure
+          git commit -m 'Preserve exact official Linux CLI worker closure for independent isolation review'
+          git push origin "HEAD:refs/heads/$branch"

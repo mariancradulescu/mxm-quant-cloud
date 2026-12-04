@@ -11,7 +11,8 @@ public sealed partial class MxmCloud
     // Exact 61-symbol monetary research roster, not the broker's thousands of contracts.
     static readonly string[] EconomicUniverse=new[]{"AAPL.US","AAPL.US-24","AAXJ.US","ACWI.US","ADM.GB","AIXAd.DE","AMD.US","AML.GB","AT1d.DE","AUDJPY","AUDUSD","AUS200","BRF.US","BTCUSD","CADJPY","CN50","Coffee","Copper","Corn","Cotton","DOTUSD","EIDO.US","ETHUSD","EURJPY","EURUSD","EURX","FXPO.GB","GBPJPY","GBPUSD","GER40","GER40-F","GOOG.US-24","Gasoline","HK50","HK50-F","III.GB","JPN225","JPN225-F","KR200-PERP","LTCUSD","NAS100","NZDUSD","NatGas","SNAP.US-24","SpotBrent","SpotCrude","Sugar","TRUMPUSD","UK100","US500","USDCAD","USDCHF","USDJPY","USDX","USDX-F","USTN2YR-F","WTOIL-PERP","XAGUSD","XAUUSD","XAUUSD-F","XPDUSD"};
     int _sweep;
-    readonly HashSet<string> _tickSubscribed=new(StringComparer.Ordinal);
+    readonly Dictionary<string,Action<SymbolTickEventArgs>> _tickSubscribed=new(StringComparer.Ordinal);
+    readonly Dictionary<string,Action> _barUnsubscribe=new(StringComparer.Ordinal);
     readonly Dictionary<string,(int Count,string Reason,long At)> _marketDiagnostics=new(StringComparer.Ordinal);
     readonly Dictionary<string,decimal> _discovery=new(StringComparer.Ordinal);
     int _discoveryCursor;long _discoveryAt;
@@ -41,7 +42,16 @@ public sealed partial class MxmCloud
             catch(Exception e){MarketDiagnostic(name,"DISCOVERY_"+e.GetType().Name+":"+e.Message,at);}
         }
         foreach(string name in _discovery.OrderBy(x=>x.Value).ThenBy(x=>x.Key,StringComparer.Ordinal).Skip(8).Select(x=>x.Key).ToArray())
+            {
             _discovery.Remove(name);
+            if(Positions.Any(p=>p.SymbolName==name)||PendingOrders.Any(p=>p.SymbolName==name))continue;
+            if(_tickSubscribed.Remove(name,out var handler))Symbols.GetSymbol(name).Tick-=handler;
+            foreach(string key in _markets.Keys.Where(k=>k.StartsWith(name+"|",StringComparison.Ordinal)).ToArray())
+            {
+                if(_barUnsubscribe.Remove(key,out var unsubscribe))unsubscribe();
+                _markets.Remove(key);_loadingSince.Remove(key);_nextLoad.Remove(key);
+            }
+        }
         return _discovery.Keys.ToArray();
     }
         static NativeProtectionTake[] ReadTakes(AbsoluteTakeProfitProtections? a,RelativeTakeProfitProtections? r=null)
@@ -84,8 +94,10 @@ public sealed partial class MxmCloud
         {
             if(!mayAcquire)return NativeClosedMarketContext.History(req,at,tick,"CTRADER_ALGO_BARS_NOT_YET_ACQUIRED",null);
             bars=MarketData.GetBars(PlatformFrame(req.Timeframe),symbol);_markets.Add(key,bars);
-            bars.Reloaded+=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;};
-            bars.BarClosed+=_=>_dirty=true;
+            Action<BarsHistoryLoadedEventArgs> reload=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;};
+            Action<BarClosedEventArgs> closed=_=>_dirty=true;
+            bars.Reloaded+=reload;bars.BarClosed+=closed;
+            _barUnsubscribe[key]=()=>{bars.Reloaded-=reload;bars.BarClosed-=closed;};
         }
         if(_loadingSince.TryGetValue(key,out long requested)&&at-requested>=120000L)_loadingSince.Remove(key);
         if(bars.Count<Math.Max(req.Count+1,req.Timeframe==NativeBarTimeframe.M5?98:0)&&
@@ -153,7 +165,8 @@ public sealed partial class MxmCloud
     Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire)
     {
         var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
-        if(_tickSubscribed.Add(name))s.Tick+=_=>_dirty=true;
+        if(!_tickSubscribed.ContainsKey(name))
+        {Action<SymbolTickEventArgs> handler=_=>_dirty=true;_tickSubscribed.Add(name,handler);s.Tick+=handler;}
         if(ticks.Count==0||!s.IsTradingEnabled){MarketDiagnostic(name,"NO_TICKS_OR_TRADING_DISABLED",at);return null;}
         var last=ticks.Last();long witness=Stamp(last.Time);
         if(witness>at||at-witness>60000L||last.Bid<=0||last.Ask<last.Bid)

@@ -484,13 +484,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var forecast=frame.ContextualH1Sources is { } sources?
                     NativeReconstructibleInnovation.Forecast(sources,market.Symbol,frame.At,familyProfile.PredictiveSignalSource):null;
                 if(forecast is null){Count("RECONSTRUCTIBLE_REMAINING_MODEL_UNAVAILABLE");return null;}
-                decimal remaining=NativeFundedLedger.ConvertQuote(q,side*position.Units*forecast.MeanPriceChange);
-                decimal uncertainty=position.Units*forecast.MeanUncertainty*q.EurDebit;
+                decimal innovationRemaining=NativeFundedLedger.ConvertQuote(q,side*position.Units*forecast.MeanPriceChange);
+                decimal innovationUncertainty=position.Units*forecast.MeanUncertainty*q.EurDebit;
                 if(CaptureOriginalMemory)prediction=new("RECONSTRUCTIBLE_PRICE_REMAINING","REMAINING_VS_LIQUIDATE_NOW",
-                    remaining,null,null,null,null,forecast.Through,3_600_000L,null){UncertaintyEur=uncertainty};
+                    innovationRemaining,null,null,null,null,forecast.Through,3_600_000L,null){UncertaintyEur=innovationUncertainty};
                 // Entry costs are sunk. A future financing ceiling is not a guaranteed cost.
                 // Close only if even the conditional upper price increment is adverse.
-                if(remaining+uncertainty<0m)
+                if(innovationRemaining+innovationUncertainty<0m)
                 {Count("RECONSTRUCTIBLE_REMAINING_NEGATIVE_UPPER_CLOSE");return new("INTEGRATED_RECONSTRUCTIBLE_REMAINING_CLOSE",position.Units);}
                 Count("RECONSTRUCTIBLE_REMAINING_HOLD");return null;
             }
