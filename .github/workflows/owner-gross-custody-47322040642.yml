@@ -1,0 +1,72 @@
+name: Preserve verified gross diagnostic 47322040642
+on:
+  push:
+    branches: ['director/gross-custody-47322040642']
+    paths: ['.github/workflows/owner-gross-custody-47322040642.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  conserve:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify and preserve exact original evidence without recomputation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          repo=mariancradulescu/mxm-quant-cloud
+          dest=evidence/gross-distribution-47322040642
+          mkdir -p "$dest"
+          gh api "repos/$repo/actions/artifacts/15833507865" > "$dest/artifact-metadata.json"
+          gh api "repos/$repo/actions/runs/47322040642" > "$dest/run-metadata.json"
+          gh api "repos/$repo/actions/artifacts/15833507865/zip" > "$dest/original.zip"
+          python3 - "$dest" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          p=pathlib.Path(sys.argv[1])
+          sha="15c25f6a58a6497b3ab1039a324f649cdaf6ef1ab255b879f210086ba96be4b9"
+          head="fb8bc545fdf78497984fb03c61ae4fc3d224541c"
+          a=json.loads((p/"artifact-metadata.json").read_text())
+          r=json.loads((p/"run-metadata.json").read_text())
+          z=p/"original.zip"
+          assert a["id"]==15833507865 and a["workflow_run"]["id"]==47322040642
+          assert a["digest"]=="sha256:"+sha and a["size_in_bytes"]==z.stat().st_size==6673873
+          assert r["id"]==47322040642 and r["head_sha"]==head and r["conclusion"]=="success"
+          assert hashlib.sha256(z.read_bytes()).hexdigest()==sha
+          names={"SHA256SUMS","source-commit.txt","build-sha256.txt"}
+          for i in range(3): names.update({f"S{i}.json",f"S{i}.time",f"S{i}.json.forecasts.json.gz"})
+          with zipfile.ZipFile(z) as f:
+              assert len(f.namelist())==len(names) and set(f.namelist())==names
+              assert f.testzip() is None
+              manifest={}
+              for line in f.read("SHA256SUMS").decode().splitlines():
+                  digest,name=line.split()
+                  assert name in names-{"SHA256SUMS"} and name not in manifest
+                  assert hashlib.sha256(f.read(name)).hexdigest()==digest
+                  manifest[name]=digest
+              assert set(manifest)==names-{"SHA256SUMS"}
+              for name in names:
+                  if not name.endswith(".gz"): (p/name).write_bytes(f.read(name))
+              inputs=["47bb551b8fa88ad0bce71fdfd4de5b19b45947db8fa90e7004bc2de2f7a11e98","bdb65973d28b339445156cc58d924972f11a56fa8cee59b7b021b7c1fead2964","c9751f1d6a79c984d4546146323854be3a0289dd61325b0aab217a9fcd1af158"]
+              for i in range(3):
+                  row=json.loads(f.read(f"S{i}.json"))
+                  assert row["Scenario"]==i and row["InputSha256"]==inputs[i]
+                  assert row["Study"]=="OPPORTUNITY_GROSS_DISTRIBUTION_1"
+                  assert row["Orders"]==0 and row["CloudActivated"] is False and row["FundedPortfolioEvaluated"] is False
+                  print(json.dumps(row,separators=(",",":")))
+          print("ORIGINAL_ARTIFACT_SHA256_CRC_AND_MANIFEST_VERIFIED",sha)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c evidence/gross-distribution-47322040642
+          git add -- "$dest"
+          git commit -m "Preserve exact gross diagnostic artifact and verified reports 47322040642"
+          gh auth setup-git
+          git push origin HEAD:refs/heads/evidence/gross-distribution-47322040642
+          test "$(git ls-remote origin refs/heads/evidence/gross-distribution-47322040642 | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
