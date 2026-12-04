@@ -6,7 +6,7 @@ using Mxm.Core;
 static void Need(bool b,string m){if(!b)throw new InvalidDataException(m);}
 if(args.Length!=2)throw new ArgumentException("source output");
 var raw=File.ReadAllBytes(args[0]);
-var opt=new JsonSerializerOptions{NumberHandling=JsonNumberHandling.AllowReadingFromString};
+var opt=new JsonSerializerOptions{NumberHandling=JsonNumberHandling.AllowReadingFromString,PropertyNameCaseInsensitive=true};
 var source=JsonSerializer.Deserialize<Source>(raw,opt)!;
 Need(source.Schema=="mxm-auction-inventory-v1"&&source.SourceRunId==41735441128&&source.RawReadbackMatched&&
     source.OrdersSubmitted==0&&!source.CloudActivated&&!source.CostsAreHistoricalBound&&source.Forecasts.Length==646,"SOURCE");
