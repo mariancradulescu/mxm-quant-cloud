@@ -19,13 +19,15 @@ class AutonomousCliSecurityChecks(unittest.TestCase):
         self.row = {"Schema": "MXM_CLI_AUTONOMOUS_REQUEST_V1", "RequestId": "synthetic-request-1",
             "Operation": "AUTHENTICATE_ONLY", "ExecutorRevision": self.source}
         self.inputs = {"request_revision": self.request_revision, "request_id": self.row["RequestId"], "router_run": "123"}
+        self.anchor = json.loads((cli.ROOT / cli.POLICY_ANCHOR).read_bytes())
+        rule_id = self.anchor["id"]
         self.metadata = {"EnvironmentReadback": {"id": 29442408806, "name": cli.ENVIRONMENT,
             "can_admins_bypass": False, "deployment_branch_policy": {"protected_branches": False, "custom_branch_policies": True},
             "protection_rules": [{"type": "branch_policy"}]},
             "BranchPolicies": {"total_count": 1, "rules": [{"name": cli.BRANCH, "type": "branch"}]},
             "MainReadback": {"protected": True}, "ExecutorRef": {"object": {"sha": self.source}},
-            "ExecutorRuleset": {**json.loads((cli.ROOT / "ops/cli-autonomous-authentication/executor-ruleset.json").read_bytes()), "id": 9},
-            "ExecutorAppliedRules": [{"type": t, "ruleset_id": 9, "ruleset_source": cli.REPO,
+            "ExecutorRuleset": copy.deepcopy(self.anchor),
+            "ExecutorAppliedRules": [{"type": t, "ruleset_id": rule_id, "ruleset_source": cli.REPO,
                 "ruleset_source_type": "Repository"} for t in ("update", "deletion", "non_fast_forward")]}
 
     def test_native_immutable_ref_gate_replaces_reviewer_instead_of_ignoring_it(self):
@@ -54,11 +56,36 @@ class AutonomousCliSecurityChecks(unittest.TestCase):
             changed["ExecutorRuleset"][key] = value
             with self.subTest(key=key), self.assertRaises(ValueError):
                 cli.require_autonomous_protection_metadata(changed, self.source)
-        for key in ("bypass_actors", "conditions"):
+        for key in ("conditions", "updated_at"):
             changed = copy.deepcopy(self.metadata)
             del changed["ExecutorRuleset"][key]
             with self.subTest(missing=key), self.assertRaises(ValueError):
                 cli.require_autonomous_protection_metadata(changed, self.source)
+
+    def test_hidden_runtime_bypass_list_needs_exact_immutable_administrative_pin(self):
+        current = copy.deepcopy(self.anchor)
+        del current["bypass_actors"]
+        cli.require_pinned_native_policy(current, self.anchor)
+        cli.require_autonomous_protection_metadata({**self.metadata, "ExecutorRuleset": current}, self.source)
+        for key, value in (("updated_at", "2026-12-05T00:00:00Z"), ("id", 1),
+                           ("current_user_can_bypass", "always"), ("current_user_can_bypass", None)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                cli.require_pinned_native_policy({**current, key: value}, self.anchor)
+        for baseline in ({k:v for k,v in self.anchor.items() if k != "bypass_actors"},
+                         {**self.anchor, "bypass_actors": [{"actor_type": "User", "actor_id": 1}]}):
+            with self.assertRaises(ValueError):
+                cli.require_pinned_native_policy(current, baseline)
+
+    def test_policy_update_marker_is_timezone_normalized_and_missing_marker_is_rejected(self):
+        current = copy.deepcopy(self.anchor)
+        for key in ("created_at", "updated_at"):
+            current[key] = cli.datetime.fromisoformat(current[key]).astimezone(cli.timezone.utc).isoformat().replace("+00:00", "Z")
+        cli.require_pinned_native_policy(current, self.anchor)
+        for key in ("created_at", "updated_at"):
+            changed = copy.deepcopy(current)
+            del changed[key]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                cli.require_pinned_native_policy(changed, self.anchor)
 
     def test_evaluate_rules_and_rules_from_another_source_do_not_certify_lock(self):
         for applied in ([], [{**r, "ruleset_source": "another/repository"} for r in self.metadata["ExecutorAppliedRules"]],
