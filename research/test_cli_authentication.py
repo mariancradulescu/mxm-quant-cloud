@@ -140,6 +140,7 @@ class CliAuthenticationChecks(unittest.TestCase):
         self.assertTrue(result["IdentityVerified"])
         self.assertTrue(result["ContainerAbsenceVerified"])
         self.assertFalse(result["CredentialAuthorityReadOnly"])
+        self.assertTrue(result["AccountCheck"]["Verified"])
 
     def test_demonstrated_shell_invalid_credentials_is_classified_without_raw_output(self):
         result = self.exercise("shell-rejected")
@@ -171,7 +172,8 @@ class CliAuthenticationChecks(unittest.TestCase):
         for bad in ({**result, "Password": "never"}, {**result, "CliExitSuccess": "secret"},
                     {**result, "Outcome": "arbitrary text"}, {**result, "Orders": 1},
                     {**result, "CliDiagnostic": {"ExitCode": "PRIVATE", "Signals": []}},
-                    {**result, "CliDiagnostic": {"ExitCode": 1, "Signals": ["PRIVATE"]}}):
+                    {**result, "CliDiagnostic": {"ExitCode": 1, "Signals": ["PRIVATE"]}},
+                    {**result, "AccountCheck": {**result["AccountCheck"], "KnownKeysPresent": ["PRIVATE"]}}):
             with self.assertRaises(ValueError):
                 cli.publish(bad, "not-used-because-validation-must-fail")
 

@@ -137,6 +137,155 @@ def validate_shell_accounts(raw, approved_number, broker="Pepperstone", currency
         "PrincipalEchoVerified": False, "ReadOnlyCredentialAuthority": False}
 
 
+ACCOUNT_KEYS = frozenset(("accounts", "traderLogin", "brokerName", "depositCurrency", "environment",
+    "Number", "Broker", "DepositCurrency", "Live", "Id", "traderId"))
+ACCOUNT_FIELDS = frozenset(("LOGIN", "BROKER", "CURRENCY", "ENVIRONMENT"))
+ACCOUNT_STATUSES = frozenset(("NOT_CHECKED", "VERIFIED", "NO_PAYLOAD", "INVALID_JSON", "INVALID_SCHEMA",
+    "CONFLICTING_PAYLOADS", "LOGIN_NOT_UNIQUE", "BROKER_CURRENCY_ENVIRONMENT_MISMATCH"))
+ACCOUNT_TYPES = frozenset(("ABSENT", "STRING", "INTEGER", "BOOLEAN", "NUMBER", "ARRAY", "OBJECT", "NULL", "OTHER"))
+
+
+def empty_account_evidence():
+    return {"Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V1", "Verified": False, "Status": "NOT_CHECKED",
+        "Shape": "NONE", "LoginMatch": "NOT_CHECKED", "BrokerMatch": False, "CurrencyMatch": False,
+        "LiveMatch": False, "NormalizedFields": [], "MissingFields": [], "KnownKeysPresent": [],
+        "FieldTypes": {key: "ABSENT" for key in sorted(ACCOUNT_FIELDS)}, "RawAccountDataPublished": False}
+
+
+def require_safe_account_evidence(value):
+    template = empty_account_evidence()
+    if (not isinstance(value, dict) or set(value) != set(template) or value["Schema"] != template["Schema"]
+        or value["Status"] not in ACCOUNT_STATUSES or value["Shape"] not in ("NONE", "SHELL", "BATCH", "MIXED")
+        or value["LoginMatch"] not in ("NOT_CHECKED", "NONE", "UNIQUE", "AMBIGUOUS")
+        or any(type(value[key]) is not bool for key in ("Verified", "BrokerMatch", "CurrencyMatch", "LiveMatch", "RawAccountDataPublished"))
+        or value["RawAccountDataPublished"] is not False
+        or not isinstance(value["FieldTypes"], dict) or set(value["FieldTypes"]) != ACCOUNT_FIELDS
+        or any(type(item) is not str or item not in ACCOUNT_TYPES for item in value["FieldTypes"].values())):
+        raise ValueError("CLI_SAFE_ACCOUNT_EVIDENCE_REQUIRED")
+    for key, allowed in (("NormalizedFields", ACCOUNT_FIELDS), ("MissingFields", ACCOUNT_FIELDS), ("KnownKeysPresent", ACCOUNT_KEYS)):
+        rows = value[key]
+        if not isinstance(rows, list) or not all(type(item) is str and item in allowed for item in rows) or rows != sorted(set(rows)):
+            raise ValueError("CLI_SAFE_ACCOUNT_EVIDENCE_REQUIRED")
+    if value["Verified"] != (value["Status"] == "VERIFIED") or (value["Verified"] and (
+            value["LoginMatch"] != "UNIQUE" or value["Shape"] == "NONE" or value["MissingFields"]
+            or not all(value[key] for key in ("BrokerMatch", "CurrencyMatch", "LiveMatch"))
+            or value["FieldTypes"]["LOGIN"] not in ("INTEGER", "STRING")
+            or any(value["FieldTypes"][key] != "STRING" for key in ("BROKER", "CURRENCY"))
+            or value["FieldTypes"]["ENVIRONMENT"] not in (("STRING",) if value["Shape"] == "SHELL" else
+                ("BOOLEAN",) if value["Shape"] == "BATCH" else ("STRING", "BOOLEAN")))):
+        raise ValueError("CLI_SAFE_ACCOUNT_EVIDENCE_REQUIRED")
+    return True
+
+
+def inspect_cli_account_response(raw, approved_number):
+    """Strict identities in the two documented schemas; no values in evidence.
+
+    Accept insignificant log/ANSI prefixes, JSON indentation, enum/name casing
+    and numeric-login formatting. Never substitute Id/traderId for a native
+    login, accept demo, select an arbitrary linked account or expose values.
+    All repeated account payloads must independently verify the approved tuple.
+    """
+    evidence = empty_account_evidence()
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError("DUPLICATE")
+            value[key] = item
+        return value
+    def number(value):
+        if type(value) is int and value >= 0:
+            return value
+        if type(value) is str and value and value.isascii() and value.isdigit():
+            return int(value)
+        return None
+    def kind(value, present):
+        if not present:
+            return "ABSENT"
+        return {str: "STRING", int: "INTEGER", bool: "BOOLEAN", float: "NUMBER", list: "ARRAY", dict: "OBJECT", type(None): "NULL"}.get(type(value), "OTHER")
+    try:
+        text = raw.decode("utf-8-sig") if isinstance(raw, bytes) else raw
+        if not isinstance(text, str) or len(text) > 8 * 1024 * 1024 or number(approved_number) is None:
+            evidence["Status"] = "INVALID_SCHEMA"
+            return evidence
+        evidence["KnownKeysPresent"] = sorted(key for key in ACCOUNT_KEYS if re.search('"' + re.escape(key) + '"\\s*:', text))
+        text = re.sub(r"\x1b\[[0-9;]*m", "", text)
+        text = re.sub(r"(?m)^\d{4}-\d{2}-\d{2}[ T][^\r\n|]+\|[^|\r\n]+\|[^|\r\n]*\|", "", text)
+        decoder = json.JSONDecoder(object_pairs_hook=unique,
+            parse_constant=lambda _: (_ for _ in ()).throw(ValueError("NONFINITE")))
+        payloads, consumed = [], 0
+        for match in re.finditer(r"(?m)^[ \t]*([\[{])", text):
+            start = match.start(1)
+            if start < consumed:
+                continue  # never extract a nested accounts object as a root result
+            try:
+                value, consumed = decoder.raw_decode(text, start)
+            except json.JSONDecodeError:
+                continue  # a timestamped command header is not a JSON result
+            if isinstance(value, dict) and "accounts" in value:
+                if value.get("error") not in (None, "", False) or ("success" in value and value["success"] is not True):
+                    evidence["Status"] = "INVALID_SCHEMA"
+                    return evidence
+                payloads.append(("SHELL", value["accounts"]))
+            elif isinstance(value, list) and (not value or any(isinstance(row, dict) and ("Number" in row or "Live" in row) for row in value)):
+                payloads.append(("BATCH", value))
+        if not payloads:
+            evidence["Status"] = "NO_PAYLOAD"
+            return evidence
+        shapes = {shape for shape, _ in payloads}
+        evidence["Shape"] = next(iter(shapes)) if len(shapes) == 1 else "MIXED"
+        checks = []
+        for shape, rows in payloads:
+            check = empty_account_evidence()
+            check["Shape"] = shape
+            if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                check["Status"] = "INVALID_SCHEMA"
+                checks.append(check)
+                continue
+            names = dict(zip(("LOGIN", "BROKER", "CURRENCY", "ENVIRONMENT"),
+                ("traderLogin", "brokerName", "depositCurrency", "environment") if shape == "SHELL" else
+                ("Number", "Broker", "DepositCurrency", "Live")))
+            matches = [row for row in rows if number(row.get(names["LOGIN"])) == number(approved_number)]
+            check["LoginMatch"] = "UNIQUE" if len(matches) == 1 else "NONE" if not matches else "AMBIGUOUS"
+            if len(matches) != 1:
+                check["Status"] = "LOGIN_NOT_UNIQUE"
+                checks.append(check)
+                continue
+            row = matches[0]
+            check["FieldTypes"] = {key: kind(row.get(name), name in row) for key, name in names.items()}
+            check["MissingFields"] = sorted(key for key, name in names.items() if name not in row)
+            for key, expected, target in (("BROKER", "pepperstone", "BrokerMatch"), ("CURRENCY", "eur", "CurrencyMatch")):
+                value = row.get(names[key])
+                check[target] = type(value) is str and value.strip().casefold() == expected
+                exact = "Pepperstone" if key == "BROKER" else "EUR"
+                if check[target] and value != exact:
+                    check["NormalizedFields"].append(key)
+            environment = row.get(names["ENVIRONMENT"])
+            check["LiveMatch"] = (type(environment) is str and environment.strip().casefold() == "live") if shape == "SHELL" else (type(environment) is bool and environment is True)
+            if shape == "SHELL" and check["LiveMatch"] and environment != "live":
+                check["NormalizedFields"].append("ENVIRONMENT")
+            login = row[names["LOGIN"]]
+            if type(login) is str and login != str(number(approved_number)):
+                check["NormalizedFields"].append("LOGIN")
+            check["NormalizedFields"].sort()
+            check["Verified"] = not check["MissingFields"] and all(check[key] for key in ("BrokerMatch", "CurrencyMatch", "LiveMatch"))
+            check["Status"] = "VERIFIED" if check["Verified"] else "BROKER_CURRENCY_ENVIRONMENT_MISMATCH"
+            checks.append(check)
+        first = checks[0]
+        evidence.update({key: first[key] for key in ("Verified", "Status", "LoginMatch", "BrokerMatch", "CurrencyMatch", "LiveMatch", "NormalizedFields", "MissingFields", "FieldTypes")})
+        if all(check["Verified"] for check in checks):
+            evidence["NormalizedFields"] = sorted({key for check in checks for key in check["NormalizedFields"]})
+        elif any(check["Verified"] for check in checks) or any(check["Status"] != first["Status"] for check in checks):
+            evidence["Verified"] = False
+            evidence["Status"] = "CONFLICTING_PAYLOADS"
+        require_safe_account_evidence(evidence)
+        return evidence
+    except (ValueError, UnicodeError, TypeError, OverflowError):
+        evidence["Verified"] = False
+        evidence["Status"] = "INVALID_JSON"
+        return evidence
+
+
 def remove_and_verify(name, runner=subprocess.run):
     """A successful daemon query proving absence, even after Docker-client timeout.
 

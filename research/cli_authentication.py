@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from .cli_secure_research import IMAGE, NAMES, password_file, metadata_receipt, require_protection_metadata
-from .cli_security_contracts import validate_shell_accounts, remove_and_verify
+from .cli_security_contracts import inspect_cli_account_response, empty_account_evidence, require_safe_account_evidence, remove_and_verify
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "mariancradulescu/mxm-quant-cloud"
@@ -264,12 +264,12 @@ def execute_authentication(credentials, temporary, run, dummy=False, runner=subp
     if set(credentials) != set(NAMES) or any(not isinstance(credentials[n], str) or not credentials[n]
         or any(c in credentials[n] for c in "\r\n\0") for n in NAMES) or not credentials[NAMES[2]].isdigit():
         raise ValueError("CLI_AUTHENTICATION_CREDENTIALS_MISSING_OR_INVALID")
-    receipt = {"Schema": "MXM_CLI_AUTHENTICATION_RESULT_V2", "Outcome": "NOT_STARTED", "Run": run,
+    receipt = {"Schema": "MXM_CLI_AUTHENTICATION_RESULT_V3", "Outcome": "NOT_STARTED", "Run": run,
         "Dummy": dummy, "RealCredentialsUsed": not dummy, "CliExitSuccess": False,
         "IdentityVerified": False, "ContainerAbsenceVerified": False, "TemporaryPasswordRemoved": False,
         "BrokerRequests": 0 if dummy else None, "AccountListingCommands": 0 if dummy else 1, "CbotLoaded": False, "Orders": 0, "CloudActivated": False,
         "CredentialAuthorityReadOnly": False, "RawResponsePublished": False, "PrincipalEchoVerified": False,
-        "CliDiagnostic": {"ExitCode": None, "Signals": []}}
+        "CliDiagnostic": {"ExitCode": None, "Signals": []}, "AccountCheck": empty_account_evidence()}
     name = "mxm-cli-auth-" + run + "-1"
     child_env = {"PATH": os.defpath}
     with password_file(credentials[NAMES[1]], temporary) as pwd:
@@ -282,7 +282,9 @@ def execute_authentication(credentials, temporary, run, dummy=False, runner=subp
                 receipt["CliDiagnostic"] = authentication_diagnostic(stdout, stderr, result.returncode)
                 receipt["CliExitSuccess"] = result.returncode == 0
                 if result.returncode == 0:
-                    validate_shell_accounts(stdout, credentials[NAMES[2]])
+                    receipt["AccountCheck"] = inspect_cli_account_response(stdout, credentials[NAMES[2]])
+                    if not receipt["AccountCheck"]["Verified"]:
+                        raise ValueError("CLI_ACCOUNT_NOT_VERIFIED")
                     receipt["IdentityVerified"] = True
                     receipt["Outcome"] = "DUMMY_IDENTITY_VERIFIED" if dummy else "AUTHENTICATED_APPROVED_IDENTITY"
                 else:
@@ -332,19 +334,22 @@ def publish(result, token):
     # Only this closed, safe receipt crosses into a contents-write job.
     expected = {"Schema", "Outcome", "Run", "Dummy", "RealCredentialsUsed", "CliExitSuccess", "IdentityVerified",
         "ContainerAbsenceVerified", "TemporaryPasswordRemoved", "BrokerRequests", "AccountListingCommands", "CbotLoaded", "Orders", "CloudActivated",
-        "CredentialAuthorityReadOnly", "RawResponsePublished", "PrincipalEchoVerified", "CliDiagnostic", "RequestId", "SourceRevision", "ExecutionRevision", "CodeSha256"}
+        "CredentialAuthorityReadOnly", "RawResponsePublished", "PrincipalEchoVerified", "CliDiagnostic", "AccountCheck", "RequestId", "SourceRevision", "ExecutionRevision", "CodeSha256"}
     outcomes = {"DUMMY_IDENTITY_VERIFIED", "AUTHENTICATED_APPROVED_IDENTITY", "CREDENTIALS_REJECTED", "CLI_AUTHENTICATION_FAILED",
         "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED", "CLI_AUTHENTICATION_TIMEOUT", "CLI_PROCESS_FAILED_DETAILS_WITHHELD",
         "CONTAINER_ABSENCE_NOT_VERIFIED", "CLI_USAGE_REJECTED", "CLI_CONNECTION_FAILED",
         "CLI_ACCOUNT_SELECTION_REQUIRED", "CLI_APPROVED_ACCOUNT_NOT_FOUND", "CLI_PASSWORD_FILE_ERROR",
         "CLI_MISSING_AUTH_OPTION", "CLI_SECOND_FACTOR_REQUIRED"}
     diagnostic = result.get("CliDiagnostic", {})
+    require_safe_account_evidence(result.get("AccountCheck"))
+    if result.get("IdentityVerified") is True and (result["AccountCheck"]["Verified"] is not True or result.get("CliExitSuccess") is not True):
+        raise ValueError("CLI_SAFE_ACCOUNT_EVIDENCE_REQUIRED")
     if (not isinstance(diagnostic, dict) or set(diagnostic) != {"ExitCode", "Signals"}
         or not (diagnostic["ExitCode"] is None or (type(diagnostic["ExitCode"]) is int and -255 <= diagnostic["ExitCode"] <= 65535))
         or not isinstance(diagnostic["Signals"], list) or not all(type(v) is str and v in DIAGNOSTIC_SIGNALS for v in diagnostic["Signals"])
         or diagnostic["Signals"] != sorted(set(diagnostic["Signals"]))):
         raise ValueError("CLI_SAFE_DIAGNOSTIC_REQUIRED")
-    if (set(result) != expected or result["Schema"] != "MXM_CLI_AUTHENTICATION_RESULT_V2" or result["Outcome"] not in outcomes
+    if (set(result) != expected or result["Schema"] != "MXM_CLI_AUTHENTICATION_RESULT_V3" or result["Outcome"] not in outcomes
         or not IDENTIFIER.fullmatch(result["RequestId"]) or not result["Run"].isdigit()
         or any(not SHA.fullmatch(result[k]) for k in ("SourceRevision", "ExecutionRevision"))
         or not re.fullmatch(r"[0-9a-f]{64}", result["CodeSha256"])
