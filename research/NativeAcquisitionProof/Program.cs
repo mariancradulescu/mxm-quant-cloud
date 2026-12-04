@@ -43,7 +43,18 @@ long now=bars[^1].CloseAt;
 var learned=NativeRestartPriceLearning.Rebuild("X",now,bars)!;
 Need(learned==NativeRestartPriceLearning.Rebuild("X",now,bars.Reverse()),"ADAPTIVE_TOTAL_LOSS");
 Need(learned==NativeRestartPriceLearning.Rebuild("X",now,bars.Append(new(now,now+300000L,1,9999,1,9999,10))),"FUTURE_EXCLUDED");
-Console.WriteLine(JsonSerializer.Serialize(new{Study="NATIVE_ACQUISITION_STATE_LOSS_COMPONENT_1",SyntheticSource=true,
+var identity=NativeRecoveryOrderIdentity.Create(s.AccountBinding,new string('a',64),"X","M5",5,1,new string('b',64),2m,"MARKET",null,9m,12m);
+var labeled=s with{Positions=s.Positions.Select(p=>p with{Label=identity}).ToArray(),
+    Orders=s.Orders.Select(o=>o with{Label=identity}).ToArray(),Deals=s.Deals.Select(d=>d with{Label=identity}).ToArray()};
+var witnessed=NativeRecoveryOrderIdentity.Resolve(NativeAutonomousRecovery.Acquire(new Fake(labeled,labeled)),identity);
+Need(witnessed.OrderIds.SequenceEqual(new[]{"O1"})&&witnessed.WitnessedOpeningFilledUnits==2m&&!witnessed.MayRepeatRequest,"WITNESSED_ORDER_IDENTITY");
+var partial=labeled with{Orders=new[]{labeled.Orders[0] with{Filled=1m}},Deals=new[]{labeled.Deals[0] with{Units=1m}}};
+var partialOrder=NativeRecoveryOrderIdentity.Resolve(NativeAutonomousRecovery.Acquire(new Fake(partial,partial)),identity);
+Need(partialOrder.WitnessedOpeningFilledUnits==1m&&!partialOrder.MayRepeatRequest,"PARTIAL_ORDER_EFFECT");
+var before=labeled with{Positions=Array.Empty<NativeRecoveryPosition>(),Orders=Array.Empty<NativeRecoveryOrder>(),Deals=Array.Empty<NativeRecoveryDeal>(),Pending=Array.Empty<NativeRecoveryPending>(),EquityEur=302m,MarginEur=0m,FreeMarginEur=302m};
+var unknownOrder=NativeRecoveryOrderIdentity.Resolve(NativeAutonomousRecovery.Acquire(new Fake(before,before)),identity);
+Need(unknownOrder.Status=="NO_BROKER_EFFECT_WITNESSED_OUTCOME_UNKNOWN_DO_NOT_REPEAT"&&!unknownOrder.MayRepeatRequest,"UNCONFIRMED_NOT_REPEATED");
+Console.WriteLine(JsonSerializer.Serialize(new{OrderCreationIdentity=witnessed,PartialOrder=partialOrder,BeforeConfirmation=unknownOrder,Study="NATIVE_ACQUISITION_STATE_LOSS_COMPONENT_1",SyntheticSource=true,
     ActualCloudSourceAccessExecuted=false,AcquisitionInterfaceExercised=true,Contexts=contexts,
     Baseline=baseline with{Snapshot=null},RebuiltPriceModel=learned,
     StrategyOrFullPortfolioParityCertified=false,Orders=0,CloudActivated=false},new JsonSerializerOptions{WriteIndented=true}));

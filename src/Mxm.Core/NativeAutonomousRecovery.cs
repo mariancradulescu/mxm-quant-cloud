@@ -115,3 +115,46 @@ public static class NativeRestartPriceLearning
             (1m+returns.Count(x=>x>0m))/(2m+returns.Length),hash);
     }
 }
+
+public sealed record NativeObservedOrderRequest(string Identity,string Status,string[] OrderIds,string[] PositionIds,
+    decimal WitnessedOpeningFilledUnits,bool MoreThanOneLabelCorrelatedOrder,bool MayRepeatRequest=false);
+
+public static class NativeRecoveryOrderIdentity
+{
+    // One legitimate order-creation identity, never a hidden checkpoint.
+    // The full causal request inputs must be available to regenerate it.
+    public static string Create(string accountBinding,string policyDefinitionSha256,string symbol,
+        string timeframe,long decisionAt,int side,string causalSourceSha256,decimal units,string orderKind,
+        decimal? targetPrice,decimal? stopLoss,decimal? takeProfit)
+    {
+        bool Digest(string s)=>s.Length==64&&s.All(Uri.IsHexDigit);
+        if(string.IsNullOrWhiteSpace(accountBinding)||string.IsNullOrWhiteSpace(symbol)||string.IsNullOrWhiteSpace(timeframe)||
+            !Digest(policyDefinitionSha256)||!Digest(causalSourceSha256)||decisionAt<=0||side is not (-1 or 1)||
+            units<=0m||string.IsNullOrWhiteSpace(orderKind)||targetPrice is <=0m||stopLoss is <=0m||takeProfit is <=0m)
+            throw new ArgumentException("RECOVERY_ORDER_REQUEST_IDENTITY_INPUT");
+        return "MXM/"+Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new{
+            Version="NATIVE_ORDER_CREATION_1",Account=accountBinding,Policy=policyDefinitionSha256.ToLowerInvariant(),
+            Symbol=symbol,Timeframe=timeframe,DecisionAt=decisionAt,Side=side,Source=causalSourceSha256.ToLowerInvariant(),
+            Units=units,OrderKind=orderKind,TargetPrice=targetPrice,StopLoss=stopLoss,TakeProfit=takeProfit})))).ToLowerInvariant();
+    }
+    public static NativeObservedOrderRequest Resolve(NativeAcquiredRecovery acquired,string identity)
+    {
+        if(identity.Length!=68||!identity.StartsWith("MXM/",StringComparison.Ordinal)||!identity[4..].All(Uri.IsHexDigit))
+            return new(identity,"INVALID_REQUEST_IDENTITY",Array.Empty<string>(),Array.Empty<string>(),0m,false);
+        var s=acquired.Snapshot;
+        if(s is null||!acquired.CurrentInventoryStable)
+            return new(identity,"RETRY_NATIVE_SOURCE",Array.Empty<string>(),Array.Empty<string>(),0m,false);
+        var orders=s.Orders.Where(o=>o.Label==identity).Select(o=>o.Id)
+            .Concat(s.Pending.Where(o=>o.Label==identity).Select(o=>o.Id))
+            .Concat(s.Deals.Where(d=>d.Label==identity).Select(d=>d.OrderId))
+            .Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+        var deals=s.Deals.Where(d=>d.Label==identity||orders.Contains(d.OrderId,StringComparer.Ordinal)).ToArray();
+        var positions=s.Positions.Where(p=>p.Label==identity).Select(p=>p.Id).Concat(deals.Select(d=>d.PositionId))
+            .Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+        // Absence never attests that a request could not have reached the server.
+        string status=orders.Length>1?"MULTIPLE_LABEL_CORRELATED_ORDERS_RECONCILE_ACTION":
+            orders.Length==1||positions.Length>0?"BROKER_EFFECT_WITNESSED_DO_NOT_REPEAT":
+            "NO_BROKER_EFFECT_WITNESSED_OUTCOME_UNKNOWN_DO_NOT_REPEAT";
+        return new(identity,status,orders,positions,deals.Where(d=>d.Price.HasValue&&d.Impact=="Opening").Sum(d=>d.Units),orders.Length>1);
+    }
+}

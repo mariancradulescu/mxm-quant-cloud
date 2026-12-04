@@ -82,6 +82,13 @@ public sealed class MxmCloud : Robot,INativeRecoverySource
                     report.Status,report.CurrentEquityIdentity);
             bool changed=_dirty;_dirty=false;
             var snapshot=report.Snapshot;
+            if(changed&&snapshot is not null)
+                foreach(var identity in snapshot.Positions.Select(p=>p.Label).Concat(snapshot.Pending.Select(p=>p.Label))
+                    .Where(s=>s.StartsWith("MXM/",StringComparison.Ordinal)).Distinct(StringComparer.Ordinal))
+                {
+                    var request=NativeRecoveryOrderIdentity.Resolve(report,identity);
+                    Print("Native order identity {0}; witnessed units {1}; repeat disabled.",request.Status,request.WitnessedOpeningFilledUnits);
+                }
             var names=(snapshot?.Positions.Select(p=>p.Symbol)??Array.Empty<string>())
                 .Concat(snapshot?.Pending.Select(p=>p.Symbol)??Array.Empty<string>()).Append(SymbolName)
                 .Distinct(StringComparer.Ordinal).ToArray();
