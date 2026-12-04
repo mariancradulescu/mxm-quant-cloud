@@ -1,0 +1,15 @@
+{
+  "Schema": "MXM_CLI_V4_NATIVE_MAIN_DENIAL_V1",
+  "Run": 47300146434,
+  "Job": 144929357467,
+  "SourceRevision": "95b953934408b86977413f659f64ca290e5869e7",
+  "ExpectedNativeDenialVerified": true,
+  "RunnerId": 0,
+  "StepCount": 0,
+  "ReasonObservedInGitHubUi": "Branch \"main\" is not allowed to deploy to mxm-r3-ctrader-cli-v1 due to environment protection rules.",
+  "RunUrl": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47300146434",
+  "SecretExpressions": 0,
+  "RealCredentialsUsed": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
