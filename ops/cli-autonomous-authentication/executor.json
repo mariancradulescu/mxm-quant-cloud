@@ -1,7 +1,0 @@
-{
-  "Schema": "MXM_CLI_AUTONOMOUS_EXECUTOR_V1",
-  "ExecutorBranch": "security/cli-authenticate-only-v4",
-  "ExecutorRevision": "a803ad74d1ddc965242452c8f08961960091b56c",
-  "CodeSha256": "889211f44af2f33a627a27512eea99892b19b7c7d76a3e076037b8a112d212bd",
-  "OwnerScopeAcceptance": "OWNER continuity transfer 4 December 2026 authorizes verified AUTHENTICATE_ONLY corrections and approved-account semantic verification; OWNER confirms existing password secret is cTrader ID password. Original residual authority acceptance unchanged. Director technical verification is recorded; no independent Auditor approval is fabricated."
-}
