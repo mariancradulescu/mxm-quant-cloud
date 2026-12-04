@@ -17,7 +17,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from .cli_secure_research import IMAGE, NAMES, password_file, metadata_receipt, require_protection_metadata
-from .cli_security_contracts import validate_accounts, remove_and_verify
+from .cli_security_contracts import validate_shell_accounts, remove_and_verify
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "mariancradulescu/mxm-quant-cloud"
@@ -184,19 +184,24 @@ def preflight(output):
     return result
 
 
-def docker_auth_command(password, name, dummy=False):
+def docker_auth_command(password, name, dummy=False, ctid=None):
     uid, gid = os.getuid(), os.getgid()
     command = ["docker", "run", "--rm", "--name", name, "--user", f"{uid}:{gid}", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--pids-limit=512",
         "--tmpfs=/tmp:rw,noexec,nosuid,size=1g", f"--tmpfs=/root:rw,nosuid,size=2g,uid={uid},gid={gid},mode=0700",
-        "--mount", f"type=bind,src={password},dst=/auth/ctid.pwd,readonly", "-e", "CTID", "-e", "PWD-FILE"]
+        "--mount", f"type=bind,src={password},dst=/auth/ctid.pwd,readonly"]
     if dummy:
         # New mount-only authentication plumbing proof; no network or CLI login.
         command += ["--network=none", "--entrypoint", "/bin/sh", IMAGE, "-c",
             'test -r /auth/ctid.pwd && test "$(stat -c %a /auth/ctid.pwd)" = 600 && '
-            'test -z "${ACCOUNT-}" && printf \'[{"Id":99,"Number":123456,"Broker":"Pepperstone","DepositCurrency":"EUR","Live":true}]\'']
+            'test -z "${ACCOUNT-}" && printf \'{"accounts":[{"traderLogin":123456,"brokerName":"Pepperstone","depositCurrency":"EUR","environment":"live"}]}\'']
     else:
-        command += [IMAGE, "accounts", "--environment-variables"]
+        if not isinstance(ctid, str) or not ctid or any(c in ctid for c in "\r\n\0"):
+            raise ValueError("CLI_EXPLICIT_IDENTITY_REQUIRED")
+        # Documented shell route; batch accounts fails before authentication on
+        # the pinned official Docker and native Linux builds. No arbitrary verb,
+        # account selector, environment option, input mount or cBot is accepted.
+        command += [IMAGE, "accounts", "-q", "--ctid=" + ctid, "--pwd-file=/auth/ctid.pwd"]
     return command
 
 
@@ -212,20 +217,29 @@ def execute_authentication(credentials, temporary, run, dummy=False, runner=subp
         "BrokerRequests": 0 if dummy else None, "AccountListingCommands": 0 if dummy else 1, "CbotLoaded": False, "Orders": 0, "CloudActivated": False,
         "CredentialAuthorityReadOnly": False, "RawResponsePublished": False, "PrincipalEchoVerified": False}
     name = "mxm-cli-auth-" + run + "-1"
-    child_env = {"PATH": os.defpath, "CTID": credentials[NAMES[0]], "PWD-FILE": "/auth/ctid.pwd"}
+    child_env = {"PATH": os.defpath}
     with password_file(credentials[NAMES[1]], temporary) as pwd:
         try:
             with tempfile.TemporaryFile(mode="w+b", dir=temporary) as stream:
-                result = runner(docker_auth_command(pwd, name, dummy), env=child_env,
+                result = runner(docker_auth_command(pwd, name, dummy, credentials[NAMES[0]]), env=child_env,
                     stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.DEVNULL, timeout=60, check=False)
                 receipt["CliExitSuccess"] = result.returncode == 0
                 if result.returncode == 0:
                     stream.seek(0)
-                    validate_accounts(stream.read(), credentials[NAMES[2]])
+                    validate_shell_accounts(stream.read(), credentials[NAMES[2]])
                     receipt["IdentityVerified"] = True
                     receipt["Outcome"] = "DUMMY_IDENTITY_VERIFIED" if dummy else "AUTHENTICATED_APPROVED_IDENTITY"
                 else:
-                    receipt["Outcome"] = "CREDENTIALS_REJECTED" if result.returncode == 81 else "CLI_AUTHENTICATION_FAILED"
+                    stream.seek(0)
+                    raw = stream.read(8 * 1024 * 1024)
+                    if result.returncode == 81 or b"Invalid ctid or password" in raw:
+                        receipt["Outcome"] = "CREDENTIALS_REJECTED"
+                    elif b"Algo file is not specified" in raw or b"Usage:" in raw:
+                        receipt["Outcome"] = "CLI_USAGE_REJECTED"
+                    elif b"Failed to connect to the server" in raw:
+                        receipt["Outcome"] = "CLI_CONNECTION_FAILED"
+                    else:
+                        receipt["Outcome"] = "CLI_AUTHENTICATION_FAILED"
         except ValueError:
             receipt["Outcome"] = "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED"
         except subprocess.TimeoutExpired:
@@ -274,7 +288,7 @@ def publish(result, token):
         "CredentialAuthorityReadOnly", "RawResponsePublished", "PrincipalEchoVerified", "RequestId", "SourceRevision", "ExecutionRevision", "CodeSha256"}
     outcomes = {"DUMMY_IDENTITY_VERIFIED", "AUTHENTICATED_APPROVED_IDENTITY", "CREDENTIALS_REJECTED", "CLI_AUTHENTICATION_FAILED",
         "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED", "CLI_AUTHENTICATION_TIMEOUT", "CLI_PROCESS_FAILED_DETAILS_WITHHELD",
-        "CONTAINER_ABSENCE_NOT_VERIFIED"}
+        "CONTAINER_ABSENCE_NOT_VERIFIED", "CLI_USAGE_REJECTED", "CLI_CONNECTION_FAILED"}
     if (set(result) != expected or result["Schema"] != "MXM_CLI_AUTHENTICATION_RESULT_V1" or result["Outcome"] not in outcomes
         or not IDENTIFIER.fullmatch(result["RequestId"]) or not result["Run"].isdigit()
         or any(not SHA.fullmatch(result[k]) for k in ("SourceRevision", "ExecutionRevision"))

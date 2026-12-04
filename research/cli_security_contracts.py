@@ -8,6 +8,7 @@ import json
 import os
 import subprocess
 import hashlib
+import re
 from pathlib import Path
 from decimal import Decimal
 
@@ -78,6 +79,62 @@ def validate_accounts(raw, approved_number, broker="Pepperstone", currency="EUR"
             "BrokerPepperstoneVerified": broker == "Pepperstone", "DepositCurrencyEurVerified": currency == "EUR",
             "ExpectedLiveEnvironmentMatched": True, "OpenApiAccountIdSubstituted": False,
             "PrincipalEchoVerified": False, "ReadOnlyCredentialAuthority": False}
+
+
+def validate_shell_accounts(raw, approved_number, broker="Pepperstone", currency="EUR", live=True):
+    """Validate the documented accounts -q payload, never its connection banner.
+
+    The batch account schema stays unchanged for historical callers. The shell
+    payload uses traderLogin/brokerName/depositCurrency/environment instead.
+    Accept identical repeated JSON results, refuse conflicting results, duplicate
+    keys, cross-broker login collisions, absent fields and implicit conversions.
+    """
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value:
+                raise ValueError("CLI_ACCOUNT_DUPLICATE_JSON_FIELD")
+            value[key] = item
+        return value
+    try:
+        text = raw.decode("utf-8") if isinstance(raw, bytes) else raw
+        if not isinstance(text, str) or len(text) > 8 * 1024 * 1024:
+            raise ValueError("CLI_ACCOUNT_SHELL_SCHEMA_NOT_VERIFIED")
+        # Official builds can echo the command, prefix JSON with a timestamped
+        # log record, and print the same result twice. Never eval log content.
+        text = re.sub(r"(?m)^\d{4}-\d{2}-\d{2} [^\r\n|]+\|[^|\r\n]+\|[^|\r\n]*\|", "", text)
+        decoder = json.JSONDecoder(object_pairs_hook=unique,
+            parse_constant=lambda _: (_ for _ in ()).throw(ValueError("CLI_ACCOUNT_NONFINITE_JSON")))
+        payloads = []
+        for match in re.finditer(r"(?m)^\{", text):
+            try:
+                value, _ = decoder.raw_decode(text, match.start())
+            except json.JSONDecodeError:
+                continue
+            if isinstance(value, dict) and "accounts" in value:
+                if set(value) != {"accounts"} or not isinstance(value["accounts"], list):
+                    raise ValueError("CLI_ACCOUNT_SHELL_SCHEMA_NOT_VERIFIED")
+                payloads.append(value["accounts"])
+        if not payloads or any(rows != payloads[0] for rows in payloads[1:]):
+            raise ValueError("CLI_ACCOUNT_SHELL_RESULTS_MISSING_OR_CONFLICTING")
+        rows = payloads[0]
+        if not all(isinstance(row, dict) for row in rows):
+            raise ValueError("CLI_ACCOUNT_SHELL_SCHEMA_NOT_VERIFIED")
+        matches = [row for row in rows if type(row.get("traderLogin")) in (int, str)
+            and str(row["traderLogin"]) == approved_number]
+        if len(matches) != 1:
+            raise ValueError("CLI_APPROVED_TRADING_LOGIN_NOT_UNIQUE")
+        row = matches[0]
+        if (row.get("brokerName") != broker or row.get("depositCurrency") != currency
+                or type(row.get("environment")) is not str
+                or row["environment"] != ("live" if live else "demo")):
+            raise ValueError("CLI_APPROVED_BROKER_CURRENCY_ENVIRONMENT_MISMATCH")
+    except (UnicodeError, TypeError):
+        raise ValueError("CLI_ACCOUNT_SHELL_SCHEMA_NOT_VERIFIED") from None
+    return {"Schema": "MXM_CLI_SHELL_ACCOUNT_BINDING_V1", "ApprovedTradingNumberMatched": True,
+        "BrokerPepperstoneVerified": broker == "Pepperstone", "DepositCurrencyEurVerified": currency == "EUR",
+        "ExpectedLiveEnvironmentMatched": True, "OpenApiAccountIdSubstituted": False,
+        "PrincipalEchoVerified": False, "ReadOnlyCredentialAuthority": False}
 
 
 def remove_and_verify(name, runner=subprocess.run):
