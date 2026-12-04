@@ -15,7 +15,7 @@ namespace cAlgo.Robots;
 public sealed class MxmCloud : Robot,INativeRecoverySource
 {
     readonly Dictionary<string,Bars> _markets=new(StringComparer.Ordinal);
-    readonly HashSet<string> _loading=new(StringComparer.Ordinal);
+    readonly Dictionary<string,long> _loadingSince=new(StringComparer.Ordinal);
     readonly Dictionary<string,long> _nextLoad=new(StringComparer.Ordinal);
     bool _dirty=true,_observing;
     string _binding="";
@@ -30,7 +30,7 @@ public sealed class MxmCloud : Robot,INativeRecoverySource
         Timer.Start(15);Observe();
     }
     protected override void OnTimer()=>Observe();
-    protected override void OnException(Exception exception){_dirty=true;Print("Native source retry scheduled; no orders enabled.");}
+    protected override void OnException(Exception exception){_loadingSince.Clear();_dirty=true;Print("Native source retry scheduled; no orders enabled.");}
     void INativeRecoverySource.Refresh()=>RefreshData();
     NativeRecoverySnapshot INativeRecoverySource.Read()
     {
@@ -97,14 +97,22 @@ public sealed class MxmCloud : Robot,INativeRecoverySource
                 if(!_markets.TryGetValue(name,out var bars))
                 {
                     bars=MarketData.GetBars(TimeFrame.Minute5,name);_markets.Add(name,bars);
-                    bars.Reloaded+=_=>_dirty=true;bars.BarClosed+=_=>_dirty=true;
+                    bars.Reloaded+=_=>{_loadingSince.Remove(name);_dirty=true;};bars.BarClosed+=_=>_dirty=true;
                 }
                 long at=Stamp(Server.TimeInUtc);
-                if(bars.Count<NativeRestartPriceLearning.WindowBars+1&&!_loading.Contains(name)&&at>=_nextLoad.GetValueOrDefault(name))
+                // An absent callback must not leave the history lane latched
+                // forever. Late callbacks may add authentic data but cannot
+                // release a newer in-flight request.
+                if(_loadingSince.TryGetValue(name,out long requested)&&at-requested>=120000L)
+                    _loadingSince.Remove(name);
+                if(bars.Count<NativeRestartPriceLearning.WindowBars+1&&!_loadingSince.ContainsKey(name)&&at>=_nextLoad.GetValueOrDefault(name))
                 {
-                    _loading.Add(name);_nextLoad[name]=at+60000L;
-                    try{bars.LoadMoreHistoryAsync(_=>{_loading.Remove(name);_dirty=true;});}
-                    catch(Exception){_loading.Remove(name);_dirty=true;}
+                    _loadingSince[name]=at;_nextLoad[name]=at+60000L;
+                    try{bars.LoadMoreHistoryAsync(_=>{
+                        if(_loadingSince.GetValueOrDefault(name)==at)_loadingSince.Remove(name);
+                        _dirty=true;
+                    });}
+                    catch(Exception){_loadingSince.Remove(name);_dirty=true;}
                 }
                 var closed=new List<NativeClosedMarketBar>();
                 // The forming bar is never a training or decision input.
