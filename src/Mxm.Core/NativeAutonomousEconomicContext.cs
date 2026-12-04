@@ -41,7 +41,7 @@ public static class NativeAutonomousEconomicContext
         var models=(frame.ContextualH1Sources??Array.Empty<NativeSourceSeries>()).SelectMany(m=>
             new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock}.Select(source=>
                 NativeReconstructibleInnovation.Forecast(frame.ContextualH1Sources!,m.Symbol,frame.At,source)))
-            .OfType<NativeInnovationForecast>().Where(f=>frame.At-f.Through<3600000L).ToArray();
+            .OfType<NativeInnovationForecast>().Where(f=>NativeReconstructibleInnovation.IsFresh(f,frame.At)).ToArray();
         var candidates=new List<NativeAutonomousCandidate>();
         foreach(var m in frame.Markets.OrderBy(x=>x.Symbol,StringComparer.Ordinal))
         {
@@ -73,7 +73,7 @@ public static class NativeAutonomousEconomicContext
                 forecast is null?"NATIVE_CURRENT_NET_EXPECTED_REMAINING_VALUE_UNKNOWN":
                     "CONDITIONAL_PRICE_MODEL_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")
             {ConditionalRemainingGrossEur=forecast is null||m is null?null:
-                NativeFundedLedger.ConvertQuote(m.Quote,p.Side*p.Units*forecast.MeanPriceChange),
+                NativeFundedLedger.ConvertQuote(m.Quote,p.Side*p.Units*(forecast.AnchorPrice+forecast.MeanPriceChange-m.Quote.Bid)),
              MeanUncertaintyEur=forecast is null||m is null?null:p.Units*forecast.MeanUncertainty*m.Quote.EurDebit,
              ForecastThrough=forecast?.Through};
         }).ToArray();

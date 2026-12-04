@@ -496,10 +496,10 @@ public static class NativeEconomicMechanisms
         var h=Window(m,NativeBarTimeframe.H1,at);
         var z=Window(m,NativeBarTimeframe.M15,at);
         int shortDirection=Math.Sign(b[^1].Close-b[^2].Close);
-        if(signalSource is NativeReconstructibleInnovation.Peer or NativeReconstructibleInnovation.Shock)
+        if(NativeReconstructibleInnovation.IsSource(signalSource))
         {
             if(h is null||frame?.ContextualH1Sources is not { } series)return Array.Empty<NativeIntegratedCandidate>();
-            var forecast=NativeReconstructibleInnovation.Forecast(series,m.Symbol,at,signalSource);
+            var forecast=NativeReconstructibleInnovation.Forecast(series,m.Symbol,at,signalSource!);
             if(forecast is null||Math.Abs(forecast.MeanPriceChange)<=forecast.MeanUncertainty)
                 return Array.Empty<NativeIntegratedCandidate>();
             side=Math.Sign(forecast.MeanPriceChange);

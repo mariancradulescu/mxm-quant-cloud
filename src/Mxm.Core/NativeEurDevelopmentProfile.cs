@@ -101,6 +101,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? PredictiveSignalSource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseInnovationNetManagement {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsePav1AsymmetricPathEntry { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CapturePairedTransitionEvidence { get; init; }
@@ -293,6 +295,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (CaptureOpportunityPathEvidence?"/OBSERVED_LIFECYCLE_PATH_V1":"") +
         (UsePav1AsymmetricPathEntry?"/PAV1_ASYMMETRIC_PATH_ENTRY":"") +
         (PredictiveSignalSource is not null?"/SIGNAL_SOURCE:"+PredictiveSignalSource:"") +
+        (UseInnovationNetManagement?"/INNOVATION_NET_REMAINING_V1":"") +
         (UseActivityMonetaryGate?"/V33_ACTIVITY_MONETARY_GATE":"") +
         (FamilyBarrierHorizonBars>0?$"/FAMILY_BARRIER_ENTRY_V1:{FamilyBarrierHorizonBars}":"") +
         (FamilyBarrierHistoryBars>0?$"/FAMILY_BARRIER_HISTORY_V1:{FamilyBarrierHistoryBars}":"") +
@@ -369,9 +372,12 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             !MatchEconomicTransitionHorizonAtFill||EconomicGeometryTimeframe!="H1"||RequirePav1FastAgreement||
             UsePav1AsymmetricPathEntry||CalibrateTransitionFromFundedOutcomes||!MinimumContractVolumeOnly))
             throw new ArgumentException("PAV1_DUAL_HORIZON_FILL_PROFILE");
+        if(UseInnovationNetManagement&&(!NativeReconstructibleInnovation.IsSource(PredictiveSignalSource)||EconomicManagement=="BRACKET"))
+            throw new ArgumentException("INNOVATION_NET_MANAGEMENT_PROFILE");
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
             !((PredictiveSignalSource==NativeReconstructibleInnovation.Peer&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               (PredictiveSignalSource==NativeReconstructibleInnovation.Shock&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||
+              (PredictiveSignalSource==NativeReconstructibleInnovation.Persistence&&EconomicMechanism==NativeEconomicMechanisms.Activity)||
               (PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||
               (PredictiveSignalSource=="CROSS_ASSET_LAG"&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               (PredictiveSignalSource is "ROBUST_EQUILIBRIUM_CENTER" or "ROBUST_EQUILIBRIUM_DISPERSION" or "ROBUST_EQUILIBRIUM_REPAIR_AMPLITUDE"&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||

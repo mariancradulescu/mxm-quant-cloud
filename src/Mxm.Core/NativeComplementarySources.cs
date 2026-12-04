@@ -146,14 +146,17 @@ internal static class NativeComplementarySources
     }
     static decimal Range(NativeClosedMarketBar bar,decimal previous)=>Math.Max(bar.High-bar.Low,
         Math.Max(Math.Abs(bar.High-previous),Math.Abs(bar.Low-previous)));
-    static NativeClosedMarketBar[] Prefix(NativeClosedMarketBar[] bars,long at)
+    static NativeClosedMarketBar[] Prefix(NativeClosedMarketBar[] bars,long at,int maximumBars=72)
     {
         int lo=0,hi=bars.Length;
         while(lo<hi){int m=lo+(hi-lo)/2;if(bars[m].CloseAt<at)lo=m+1;else hi=m;}
-        return bars[Math.Max(0,lo-72)..lo];
+        return bars[Math.Max(0,lo-maximumBars)..lo];
     }
-    internal static NativeSourceSeries[] ClosedSeries(IEnumerable<NativeSourceSeries> series,long at)
-        =>series.Select(s=>s with {Bars=Prefix(s.Bars,at)}).ToArray();
+    internal static NativeSourceSeries[] ClosedSeries(IEnumerable<NativeSourceSeries> series,long at,int maximumBars=72)
+    {
+        if(maximumBars is not (72 or 288))throw new ArgumentException("CLOSED_CONTEXT_HISTORY_SCOPE");
+        return series.Select(s=>s with {Bars=Prefix(s.Bars,at,maximumBars)}).ToArray();
+    }
     internal static (NativeSourceObservation[] Rows,decimal[] Target,decimal Range)? Observations(
         NativeSourceSeries[] series,string symbol,long at,int horizon)
     {

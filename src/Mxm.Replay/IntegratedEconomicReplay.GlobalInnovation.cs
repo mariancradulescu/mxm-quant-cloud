@@ -2,14 +2,21 @@ using System.Text.Json;
 using Mxm.Core;
 internal static partial class IntegratedEconomicReplay
 {
-    sealed record InnovationCase(string Id,string Scope,NativeEurDevelopmentProfile Profile);
+    sealed record InnovationCase(string Id,string Scope,NativeEurDevelopmentProfile Profile)
+    {public int HistoryBars {get;init;}=72;}
     sealed record InnovationPlan(string Study,string SourceSha256,long SelectionFrom,long EvaluationFrom,long End,
         InnovationCase[] Cases);
+    sealed class InnovationForecastScore
+    {
+        public int Count,EmpiricalRangeHits;
+        public decimal ModelAbsoluteError,ZeroAbsoluteError,LastChangeAbsoluteError,Brier,FavorableAbsoluteError,AdverseAbsoluteError;
+    }
     public static int RunGlobalInnovation(string protocol,string sourcePath,string directory,string tapePath,string stressText,string registryPath)
     {
         var bytes=File.ReadAllBytes(protocol);var p=JsonSerializer.Deserialize<InnovationPlan>(bytes,Json)!;
-        if(p.Study!="MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1"||p.SourceSha256!=FactorialFileSha(sourcePath)||
-            p.Cases.Length!=7||p.Cases.Select(c=>c.Id).Distinct().Count()!=7||
+        if(p.Study is not ("MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1" or "MONETARY_ECONOMIC_PRODUCTIVITY_2")||p.SourceSha256!=FactorialFileSha(sourcePath)||
+            p.Cases.Length!=(p.Study=="MONETARY_ECONOMIC_PRODUCTIVITY_2"?10:7)||p.Cases.Select(c=>c.Id).Distinct().Count()!=p.Cases.Length||
+            p.Cases.Any(c=>c.HistoryBars is not (72 or 288))||
             p.Cases.Any(c=>c.Scope is not ("ALL" or "WITHOUT_US500" or "US500_ONLY"))||
             !(p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End))
             throw new InvalidDataException("GLOBAL_INNOVATION_PREREGISTRATION");
@@ -26,19 +33,54 @@ internal static partial class IntegratedEconomicReplay
         string scenario=EerHash(GeneralSha(bytes)+"|"+stressText);
         var cases=p.Cases.Select(c=>(Case:c,Book:new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
             fundingScenarioId:scenario,eurDevelopmentProfile:c.Profile))).ToArray();
-        long contextAt=-1;NativeSourceSeries[] context=Array.Empty<NativeSourceSeries>();
+        long contextAt=-1;var contexts=new Dictionary<int,NativeSourceSeries[]>();
         var contextClocks=input.Markets.SelectMany(m=>m.Market.H1.Select(b=>b.CloseAt)).Distinct().OrderBy(x=>x).ToArray();
         var phases=new List<object>();var timer=System.Diagnostics.Stopwatch.StartNew();
+        var forecastScores=new Dictionary<(string Source,int Bars,string Phase),InnovationForecastScore>();
+        var maturity=new List<(NativeInnovationForecast Forecast,int Bars,string Phase,decimal LastChange)>();
+        var actual=input.Markets.ToDictionary(m=>m.Market.Name,m=>m.Market.H1.ToDictionary(b=>b.CloseAt));
+        void ScoreMatured(long at)
+        {
+            foreach(var pending in maturity.Where(x=>x.Forecast.ValidUntil<at).ToArray())
+            {
+                maturity.Remove(pending);var f=pending.Forecast;
+                if(!actual[f.Symbol].TryGetValue(f.ValidUntil,out var label))continue;
+                var path=Enumerable.Range(1,f.HorizonBars).Select(j=>
+                    actual[f.Symbol].TryGetValue(f.OriginAt+j*3_600_000L,out var bar)?bar:null).ToArray();
+                if(path.Any(b=>b is null)||path.Select((b,j)=>b!.OpenAt==f.OriginAt+j*3_600_000L).Any(ok=>!ok))continue;
+                decimal outcome=label.Close-f.AnchorPrice;
+                var key=(f.Source,pending.Bars,pending.Phase);
+                if(!forecastScores.TryGetValue(key,out var score))forecastScores[key]=score=new();
+                score.Count++;score.ModelAbsoluteError+=Math.Abs(outcome-f.MeanPriceChange)/f.AnchorPrice;
+                score.ZeroAbsoluteError+=Math.Abs(outcome)/f.AnchorPrice;score.LastChangeAbsoluteError+=Math.Abs(outcome-pending.LastChange*f.HorizonBars)/f.AnchorPrice;
+                score.FavorableAbsoluteError+=Math.Abs(Math.Max(0m,path.Max(b=>b!.High)-f.AnchorPrice)-f.MeanFavorablePrice)/f.AnchorPrice;
+                score.AdverseAbsoluteError+=Math.Abs(Math.Max(0m,f.AnchorPrice-path.Min(b=>b!.Low))-f.MeanAdversePrice)/f.AnchorPrice;
+                decimal hit=outcome>0m?1m:0m;score.Brier+=(f.PositiveProbability-hit)*(f.PositiveProbability-hit);
+                if(outcome>=f.EmpiricalLowerPriceChange&&outcome<=f.EmpiricalUpperPriceChange)score.EmpiricalRangeHits++;
+            }
+        }
         void Observe(long from,long through)
         {
             for(long at=from+EurOffset;at<through;at+=EurStep)
             {
                 int i=Array.BinarySearch(contextClocks,at);i=i<0?~i:i;
                 long latest=i>0?contextClocks[i-1]:-1;
+                ScoreMatured(at);
                 if(contextAt!=latest)
                 {
-                    context=NativeComplementarySources.ClosedSeries(input.Markets.Select(m=>
-                        new NativeSourceSeries(m.Market.Name,m.Market.OfficialAssetClass,m.Market.H1)),at);
+                    foreach(int count in p.Cases.Select(c=>c.HistoryBars).Distinct())
+                        contexts[count]=NativeComplementarySources.ClosedSeries(input.Markets.Select(m=>
+                            new NativeSourceSeries(m.Market.Name,m.Market.OfficialAssetClass,m.Market.H1)),at,count);
+                    if(p.Study=="MONETARY_ECONOMIC_PRODUCTIVITY_2")
+                    foreach(var entry in contexts)
+                    foreach(string sourceName in new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock,NativeReconstructibleInnovation.Persistence})
+                    foreach(var s in entry.Value)
+                        if(NativeReconstructibleInnovation.Forecast(entry.Value,s.Symbol,at,sourceName) is { } forecast)
+                        {
+                            var bars=s.Bars;decimal last=bars.Length>=2&&bars[^2].CloseAt==bars[^1].OpenAt?
+                                bars[^1].Close-bars[^2].Close:0m;
+                            maturity.Add((forecast,entry.Key,forecast.OriginAt<p.EvaluationFrom?"EARLIER":"LATER",last));
+                        }
                     contextAt=latest;
                 }
                 source.BeginHistoricalClock();
@@ -47,7 +89,7 @@ internal static partial class IntegratedEconomicReplay
                 {
                     var eligible=markets.Where(m=>c.Case.Scope=="ALL"||c.Case.Scope=="WITHOUT_US500"&&m.Symbol!="US500"||
                         c.Case.Scope=="US500_ONLY"&&m.Symbol=="US500").ToArray();
-                    var frame=new Ucp1Frame(at,eligible){ContextualH1Sources=context};
+                    var frame=new Ucp1Frame(at,eligible){ContextualH1Sources=contexts[c.Case.HistoryBars]};
                     tape.Between(c.Book,at-1,source,streams,scenario,stress);
                     source.Advance(c.Book,frame with {Protection=tape.GridCoverage(c.Book,at)},streams,scenario,stress);
                 }
@@ -61,10 +103,18 @@ internal static partial class IntegratedEconomicReplay
         foreach(var c in cases)c.Book.WriteHistoricalEurCheckpoint(Path.Combine(saved,c.Case.Id+".json"));
         var output=new{p.Study,ProtocolSha256=GeneralSha(bytes),p.SourceSha256,Stress=stress,p.SelectionFrom,p.EvaluationFrom,p.End,
             Phases=phases,EvaluationMilliseconds=timer.Elapsed.TotalMilliseconds,
-            CommonBooks=cases.Select(c=>new{c.Case.Id,c.Case.Scope,c.Case.Profile,
+            CommonBooks=cases.Select(c=>new{c.Case.Id,c.Case.Scope,c.Case.HistoryBars,c.Case.Profile,
                 Result=HistoricalBook(c.Book,new[]{p.SelectionFrom,p.EvaluationFrom,p.End}),
                 HeldOutMonetary=PavCashScore(c.Book,p.EvaluationFrom,p.End),
                 Details=EconomicStudyDetails(c.Book,source,streams)}).ToArray(),
+            PredictiveComparisons=forecastScores.OrderBy(x=>x.Key.Source).ThenBy(x=>x.Key.Bars).ThenBy(x=>x.Key.Phase)
+                .Select(x=>new{x.Key.Source,HistoryBars=x.Key.Bars,x.Key.Phase,x.Value.Count,
+                    ModelMae=x.Value.ModelAbsoluteError/x.Value.Count,ZeroMae=x.Value.ZeroAbsoluteError/x.Value.Count,
+                    LastChangeMae=x.Value.LastChangeAbsoluteError/x.Value.Count,Brier=x.Value.Brier/x.Value.Count,
+                    EmpiricalRangeCoverage=x.Value.EmpiricalRangeHits/(decimal)x.Value.Count,
+                    FavorableMae=x.Value.FavorableAbsoluteError/x.Value.Count,AdverseMae=x.Value.AdverseAbsoluteError/x.Value.Count,
+                    Status="NORMALIZED_PRICE_RETURN_ERRORS_PAIRED_ZERO_LAST_CHANGE_BENCHMARKS_CORRELATED_EXPOSED_OBSERVATIONS"}).ToArray(),
+            UnmaturedPredictiveObservations=maturity.Count,
             SharedPortfolioEvaluations=cases.Length,SourceBrokerRequests=0,Orders=0,CloudActivated=false,
             FullRamLossEconomicRecoveryCertified=false,NativeCliOptimizationPasses=0,IndependentConfirmationCertified=false,
             Caveat="EXPOSED_AUTHENTIC_PRICE_SOURCE_CONDITIONAL_EXECUTION_FINANCING_AND_FX; NO_PROMOTION; PRICE_MODEL_REBUILD_IS_NOT_FULL_POLICY_RECOVERY"};
