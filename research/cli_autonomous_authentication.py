@@ -5,6 +5,7 @@ are the secret-release boundary. Mutable main only dispatches closed requests.
 It cannot provide code, commands, account selection, artifacts or dependencies.
 """
 import argparse
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -20,15 +21,16 @@ from .cli_security_contracts import remove_and_verify
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "mariancradulescu/mxm-quant-cloud"
-BRANCH = "security/cli-authenticate-only-v1"
-RULESET = "mxm-cli-authenticate-only-v1-immutable"
+BRANCH = "security/cli-authenticate-only-v2"
+RULESET = "mxm-cli-authenticate-only-v2-immutable"
+POLICY_ANCHOR = "research/cli-autonomous-native-policy.json"
 ENVIRONMENT = "mxm-r3-ctrader-cli-v1"
 WORKFLOW = ".github/workflows/owner-cli-autonomous-executor.yml"
 ROUTER = ".github/workflows/owner-cli-autonomous-router.yml"
 CONFIG = "ops/cli-autonomous-authentication/executor.json"
 REQUESTS = "ops/cli-autonomous-authentication/requests/"
 TRUSTED = ("research/__init__.py", "research/cli_authentication.py", "research/cli_secure_research.py",
-           "research/cli_security_contracts.py", "research/cli_autonomous_authentication.py", WORKFLOW)
+           "research/cli_security_contracts.py", "research/cli_autonomous_authentication.py", WORKFLOW, POLICY_ANCHOR)
 SHA = re.compile(r"[0-9a-f]{40}")
 ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 
@@ -94,9 +96,42 @@ def validate_request(row, request_id, revision):
         raise ValueError("CLI_CLOSED_AUTONOMOUS_REQUEST_REQUIRED")
 
 
-def require_autonomous_protection_metadata(metadata, revision):
+def policy_version(rule):
+    # A timestamp here is GitHub's read-only resource update marker, not a
+    # private history/version API certificate. Normalize equivalent UTC forms.
+    keys = ("id", "name", "target", "source_type", "source", "enforcement", "conditions")
+    result = {k: rule[k] for k in keys}
+    result["rules"] = sorted(rule["rules"], key=lambda r: json.dumps(r, sort_keys=True))
+    for key in ("created_at", "updated_at"):
+        value = datetime.fromisoformat(rule[key].replace("Z", "+00:00"))
+        if value.tzinfo is None:
+            raise ValueError("CLI_NATIVE_POLICY_TIMEZONE_REQUIRED")
+        result[key] = value.astimezone(timezone.utc).isoformat(timespec="microseconds")
+    return result
+
+
+def require_pinned_native_policy(rule, anchor):
+    # GITHUB_TOKEN deliberately cannot read bypass_actors. The complete empty
+    # list was actually read through authorized administration and is frozen in
+    # this checkout. Do NOT infer an empty list from an omitted runtime field.
+    try:
+        version_matches = policy_version(rule) == policy_version(anchor)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        version_matches = False
+    if (anchor.get("bypass_actors") != [] or anchor.get("current_user_can_bypass") != "never"
+        or anchor.get("source") != REPO or anchor.get("source_type") != "Repository"
+        or rule.get("current_user_can_bypass") != "never"
+        or ("bypass_actors" in rule and rule["bypass_actors"] != [])
+        or not version_matches):
+        raise ValueError("CLI_NATIVE_POLICY_PIN_CHANGED_OR_NOT_VERIFIED")
+
+
+def require_autonomous_protection_metadata(metadata, revision, anchor=None):
+    if anchor is None:
+        anchor = load_json((ROOT / POLICY_ANCHOR).read_bytes())
     environment = metadata.get("EnvironmentReadback", {})
     rule = metadata.get("ExecutorRuleset", {})
+    require_pinned_native_policy(rule, anchor)
     rule_id = rule.get("id")
     applied = metadata.get("ExecutorAppliedRules", [])
     required = {"update", "deletion", "non_fast_forward"}
@@ -108,7 +143,6 @@ def require_autonomous_protection_metadata(metadata, revision):
         and metadata.get("MainReadback", {}).get("protected") is True
         and metadata.get("ExecutorRef", {}).get("object", {}).get("sha") == revision
         and rule.get("name") == RULESET and rule.get("target") == "branch" and rule.get("enforcement") == "active"
-        and rule.get("bypass_actors") == []
         and rule.get("conditions") == {"ref_name": {"include": ["refs/heads/" + BRANCH], "exclude": []}}
         and {r.get("type") for r in rule.get("rules", [])} == required
         and required <= {r.get("type") for r in applied if r.get("ruleset_id") == rule_id
@@ -125,6 +159,14 @@ def protection_metadata(api, revision):
     rules = [r for r in all_pages(api, "rulesets?includes_parents=false") if r.get("name") == RULESET]
     result["ExecutorRuleset"] = api.request("rulesets/" + str(rules[0]["id"])) if len(rules) == 1 else {}
     result["ExecutorAppliedRules"] = all_pages(api, "rules/branches/" + urllib.parse.quote(BRANCH, safe=""))
+    result["RuntimeBypassListVisible"] = "bypass_actors" in result["ExecutorRuleset"]
+    anchor = load_json((ROOT / POLICY_ANCHOR).read_bytes())
+    try:
+        require_pinned_native_policy(result["ExecutorRuleset"], anchor)
+        result["PinnedAdministrativePolicyMatched"] = True
+    except (ValueError, KeyError, TypeError):
+        result["PinnedAdministrativePolicyMatched"] = False
+    result["AdministrativePolicyAnchorSha256"] = sha256((ROOT / POLICY_ANCHOR).read_bytes())
     result["ExecutorRevision"] = revision
     return result
 
