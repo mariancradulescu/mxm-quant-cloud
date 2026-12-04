@@ -1,0 +1,352 @@
+[
+  {
+    "Symbol": "AUDUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795127115000,
+      1795386015000,
+      1795386615000
+    ]
+  },
+  {
+    "Symbol": "AUS200",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795643449431
+    ]
+  },
+  {
+    "Symbol": "AUS200",
+    "Reason": "MISSING_QUOTE_CONVERSION:AUD",
+    "Clocks": [
+      1795644015000
+    ]
+  },
+  {
+    "Symbol": "AUS200",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795641615000
+    ]
+  },
+  {
+    "Symbol": "ETHUSD",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794676215515,
+      1794677116332,
+      1794678015180,
+      1794678915483,
+      1794705015387
+    ]
+  },
+  {
+    "Symbol": "ETHUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793830515000,
+      1794958815000
+    ]
+  },
+  {
+    "Symbol": "ETHUSD",
+    "Reason": "REGISTRY_HELD_MISSING_QUOTE_CONVERSION",
+    "Clocks": [
+      1794782115000
+    ]
+  },
+  {
+    "Symbol": "EURJPY",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795471515000
+    ]
+  },
+  {
+    "Symbol": "EURUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794958815000,
+      1795558815000,
+      1795559715000
+    ]
+  },
+  {
+    "Symbol": "GBPUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793053515000,
+      1793053815000,
+      1793054115000,
+      1794348315000,
+      1795127115000,
+      1795385115000,
+      1795385415000,
+      1795386015000,
+      1795386615000,
+      1795387515000
+    ]
+  },
+  {
+    "Symbol": "GOOG.US-24",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793853689136,
+      1793853689337,
+      1793859001632,
+      1795073117404,
+      1795074915211,
+      1795078816722,
+      1795078818623,
+      1795169667962,
+      1795504381891,
+      1795504383640,
+      1795505418568,
+      1795505418740,
+      1795507663676,
+      1795507664086,
+      1795507819394
+    ]
+  },
+  {
+    "Symbol": "GOOG.US-24",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793758815000,
+      1793759415000,
+      1793762415000,
+      1793763615000,
+      1793764215000,
+      1793769915000,
+      1793852715000,
+      1793853015000,
+      1793853315000,
+      1793853615000,
+      1793853915000,
+      1793855715000,
+      1793856015000,
+      1793857815000,
+      1793859015000,
+      1794258315000,
+      1794896715000,
+      1794897315000,
+      1794897615000,
+      1794898215000,
+      1794898515000,
+      1794899415000,
+      1794900015000,
+      1794900315000,
+      1794900915000,
+      1794901215000,
+      1794901815000,
+      1794902115000,
+      1794924315000,
+      1795062015000,
+      1795062315000,
+      1795062615000,
+      1795062915000,
+      1795063215000,
+      1795063515000,
+      1795064115000,
+      1795072215000,
+      1795072815000,
+      1795073415000,
+      1795074315000,
+      1795074615000,
+      1795077915000,
+      1795078215000,
+      1795078515000,
+      1795078815000,
+      1795085415000,
+      1795085715000,
+      1795086015000,
+      1795086615000,
+      1795086915000,
+      1795087815000,
+      1795088415000,
+      1795088715000,
+      1795089315000,
+      1795092315000,
+      1795092915000,
+      1795093515000,
+      1795094715000,
+      1795095915000,
+      1795096515000,
+      1795501815000,
+      1795502115000,
+      1795502415000,
+      1795502715000,
+      1795503015000,
+      1795503315000,
+      1795503915000,
+      1795504515000,
+      1795504815000,
+      1795505115000,
+      1795505415000,
+      1795505715000,
+      1795506015000,
+      1795506615000,
+      1795506915000,
+      1795508415000
+    ]
+  },
+  {
+    "Symbol": "LTCUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793259615000,
+      1793619015000
+    ]
+  },
+  {
+    "Symbol": "NatGas",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794861315697,
+      1794861315817,
+      1794861316701,
+      1794863145193,
+      1794865013436,
+      1794865527232,
+      1794866137672,
+      1795173649244,
+      1795173649645
+    ]
+  },
+  {
+    "Symbol": "NatGas",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1794867315000
+    ]
+  },
+  {
+    "Symbol": "NatGas",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793371215000,
+      1793376615000,
+      1793380215000,
+      1793381415000,
+      1793387715000,
+      1793388915000,
+      1793389215000,
+      1794859815000,
+      1794860115000,
+      1794861615000,
+      1794862215000,
+      1794862515000,
+      1794863715000,
+      1794864015000,
+      1794864315000,
+      1794865215000,
+      1794865515000,
+      1794865815000,
+      1794870315000,
+      1794871215000,
+      1794871515000,
+      1794872115000
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "BETWEEN_DECISIONS/MISSING_CLOSED_ASK_WITNESS",
+    "Clocks": [
+      1793926515207
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "BETWEEN_DECISIONS/MISSING_CLOSED_BID_WITNESS",
+    "Clocks": [
+      1793926515207
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1794867315000,
+      1794872115000,
+      1795386015000,
+      1795386615000
+    ]
+  },
+  {
+    "Symbol": "SpotCrude",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793830515000,
+      1793832015000,
+      1794521115000,
+      1795386015000,
+      1795386615000
+    ]
+  },
+  {
+    "Symbol": "SpotCrude",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793312115000,
+      1793315715000,
+      1793318115000,
+      1793661315000,
+      1793665815000,
+      1794345015000,
+      1794526815000,
+      1794527415000
+    ]
+  },
+  {
+    "Symbol": "US500",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793570715000,
+      1793571015000,
+      1794263115000,
+      1794521115000,
+      1794867315000
+    ]
+  },
+  {
+    "Symbol": "US500",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794872115000
+    ]
+  },
+  {
+    "Symbol": "USDCAD",
+    "Reason": "MISSING_QUOTE_CONVERSION:CAD",
+    "Clocks": [
+      1795557615000,
+      1795644015000
+    ]
+  },
+  {
+    "Symbol": "USDCAD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795558215000,
+      1795558815000,
+      1795559715000
+    ]
+  },
+  {
+    "Symbol": "USDJPY",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795471528336
+    ]
+  },
+  {
+    "Symbol": "USDJPY",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795471515000,
+      1795471815000,
+      1795472115000,
+      1795472415000
+    ]
+  }
+]
