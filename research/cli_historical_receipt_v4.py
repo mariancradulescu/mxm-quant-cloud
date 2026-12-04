@@ -3,7 +3,7 @@ V2/V3 and certified AUTHENTICATE_ONLY v7 stay immutable.
 This does not parse a vendor .optres format or authorize native execution.
 """
 from decimal import Decimal
-import hashlib, itertools, json, math
+import hashlib, itertools, json, math, struct
 from .cli_historical_contract_v2 import compile_plan, require
 from .cli_historical_receipt_v3 import exact_json, expected_context
 
@@ -26,9 +26,27 @@ def typed_key(p,v):
     if kind in INTEGER_TYPES:
         lo,hi=INTEGER_TYPES[kind]
         require(d==d.to_integral_value() and lo<=d<=hi,"V4_INTEGER")
+    if kind in ("Double","Single"):
+        f=float(d)
+        if kind=="Single":
+            try:f=struct.unpack("!f",struct.pack("!f",f))[0]
+            except OverflowError:raise ValueError("V4_NATIVE_FLOAT_RANGE")
+        require(math.isfinite(f) and (d==0 or f!=0),"V4_NATIVE_FLOAT_RANGE")
+        d=Decimal(str(f))
+    if kind=="Decimal":
+        require(d.copy_abs()<=Decimal("79228162514264337593543950335"),"V4_NATIVE_DECIMAL_RANGE")
+        if d==0:d=Decimal(0)
+        sign,digits,exponent=d.as_tuple()
+        digits=list(digits)
+        while exponent<0 and digits and digits[-1]==0:
+            digits.pop();exponent+=1
+        require(exponent>=-28,"V4_NATIVE_DECIMAL_SCALE")
+        coefficient=int("".join(map(str,digits)) or "0")*10**max(exponent,0)
+        require(coefficient<=79228162514264337593543950335,"V4_NATIVE_DECIMAL_COEFFICIENT")
     for field,sign in (("MinValue",1),("MaxValue",-1)):
         if p.get(field) is not None:
-            require(sign*(d-number(p[field]))>=0,"V4_METADATA_BOUND")
+            bound=number(p[field])
+            require(d>=bound if sign==1 else d<=bound,"V4_METADATA_BOUND")
     return (kind,d)
 
 def metadata(raw,digest):
