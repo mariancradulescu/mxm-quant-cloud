@@ -75,7 +75,33 @@ watch.Stop();
 var stale=frame with{Markets=frame.Markets.Select(m=>m with{ClosedBars=null}).ToArray()};
 Need(NativeAutonomousEconomicContext.Rebuild(account,stale).Candidates.Length==0,"TEMPORARY_SOURCE_GAP");
 Need(NativeAutonomousEconomicContext.Rebuild(account,frame).Candidates.Length==baseline.Candidates.Length,"NON_STICKY_SOURCE_RECOVERY");
-Console.WriteLine(JsonSerializer.Serialize(new{Study="NATIVE_PROTECTION_AND_SHARED_ECONOMIC_COMPONENT_1",
+
+var pendingProtection=expected with{Kind="PENDING",Id="O",At=200,Trailing=false,BreakEven=null,Expiration=1000,
+    OrderType="StopLimit",ProtectionType="Relative",StopLimitRangePips=3m,OrderTrigger="DoubleTrade",
+    Takes=new[]{new NativeProtectionTake(2m,20m,true),new NativeProtectionTake(null,40m,true)}};
+var pendingPlan=new NativeProtectionPlan("PENDING_PLAN",190,pendingProtection);
+var pendingSent=new NativeProtectionSubmission("PENDING_PLAN",195,true,null);
+var noExpiry=NativeServerProtections.Reconcile(pendingPlan,pendingSent,pendingProtection with{Expiration=null});
+Need(!noExpiry.NativeReadbackMatched&&noExpiry.Differences.Contains("EXPIRATION"),"PENDING_EXPIRY_READBACK");
+Need(!NativeServerProtections.Reconcile(pendingPlan,pendingSent,pendingProtection with{StopLimitRangePips=5m}).NativeReadbackMatched,"STOP_LIMIT_READBACK");
+Need(!NativeServerProtections.Reconcile(pendingPlan,pendingSent,pendingProtection with{Takes=expected.Takes}).NativeReadbackMatched,"RELATIVE_NOT_ABSOLUTE");
+foreach(long minutes in new[]{0L,15L,180L})
+{
+    var schedule=new NativeResearchInterruptionSchedule(100,7*86400000L,minutes*60000L);schedule.Validate();
+    Need(schedule.Available(99)&&schedule.Available(100)==(minutes==0)&&schedule.Available(100+minutes*60000L),"SCHEDULE_BOUNDARIES");
+    var cashBook=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralCash,
+        fundingScenarioId:"SYNTHETIC_OFFLINE",eurDevelopmentProfile:new(){ModeledStopLatencyMs=1000});
+    cashBook.ConfigureResearchInterruptions(schedule);
+    var restored=NativeUnifiedPortfolioEngine.Restore(cashBook.Checkpoint());
+    cashBook.Advance(new(200,Array.Empty<Ucp1MarketFrame>()));restored.Advance(new(200,Array.Empty<Ucp1MarketFrame>()));
+    Need(cashBook.Checkpoint()==restored.Checkpoint(),"RESEARCH_SCHEDULE_CHECKPOINT_CONTINUITY");
+}
+bool rejectedOperational=false;
+try{new NativeUnifiedPortfolioEngine("CASH").ConfigureResearchInterruptions(new(100,86400000,1000));}
+catch(InvalidOperationException){rejectedOperational=true;}
+Need(rejectedOperational,"RESEARCH_SCHEDULE_CANNOT_ACTIVATE_OPERATIONAL_TRADING");
+
+Console.WriteLine(JsonSerializer.Serialize(new{AdditionalPendingAndInterruptionTests=true,Study="NATIVE_PROTECTION_AND_SHARED_ECONOMIC_COMPONENT_1",
     Runtime=RuntimeInformation.FrameworkDescription,ProtectionCases=checks,JointInventory=inventory,
     ExistingFamilies=baseline.Families,Markets=baseline.Markets,ReadyWindows=baseline.ReadyWindows,
     Candidates=baseline.Candidates.Length,Rebuilds=20,RebuildElapsedMs=watch.Elapsed.TotalMilliseconds,

@@ -289,11 +289,11 @@ internal static partial class IntegratedEconomicReplay
                 }
                 foreach(var order in orders)
                 {
-                    long from=Math.Max(book.LastObservationAt+1,order.FillNotBefore);
+                    long from=book.NextResearchEngineAvailability(Math.Max(book.LastObservationAt+1,order.FillNotBefore));
                     long until=Math.Min(Math.Min(through,at),order.ExpiresAfter);
                     foreach(var tick in Side(order.Symbol,!order.Buy).Events(from,until))
                     {
-                        if(tick.Low!=tick.High||Mark(order.Symbol,tick.At) is null)continue;
+                        if(book.NextResearchEngineAvailability(tick.At)!=tick.At||tick.Low!=tick.High||Mark(order.Symbol,tick.At) is null)continue;
                         if(order.Opening)
                         {
                             var quote=source.IntentEntryMark(this,markets[order.Symbol],tick.At,scenario,stress);
