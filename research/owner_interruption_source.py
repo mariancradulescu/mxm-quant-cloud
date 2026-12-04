@@ -1,5 +1,5 @@
 """Acquire the existing authenticated estate source; no new broker requests."""
-import argparse,json
+import argparse,json,os
 from pathlib import Path
 from . import owner_estate_staged_recovery as staged
 from .verified_research_cache import sha
@@ -9,6 +9,7 @@ def shape(x,d=0):
     if isinstance(x,list):return {"Count":len(x),"First":shape(x[0],d+1) if x else None}
     return x if isinstance(x,(int,float,bool,type(None))) else str(x)[:120]
 def acquire(work):
+    os.environ['MXM_ESTATE_MONETARY_RESUME']='1'
     root,receipt=staged.restore_source(work)
     out=Path("evidence/interruption-source");out.mkdir(parents=True,exist_ok=True)
     source=json.loads((root/"source.json").read_text())
