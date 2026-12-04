@@ -1,0 +1,46 @@
+name: OWNER gross direction diagnostic on preserved authentic observer inputs
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativeOpportunityRewardDistribution.cs'
+      - 'src/Mxm.Replay/IntegratedEconomicReplay.GrossDistribution.cs'
+      - '.github/workflows/owner-gross-distribution.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Build once and run only new diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/gross-distribution
+          dotnet build src/Mxm.Replay -c Release -p:MxmTargetFramework=net10.0
+          native=src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll
+          pin=179915440e465282818b3926055d46cf5874534c
+          hashes=(47bb551b8fa88ad0bce71fdfd4de5b19b45947db8fa90e7004bc2de2f7a11e98 bdb65973d28b339445156cc58d924972f11a56fa8cee59b7b021b7c1fead2964 c9751f1d6a79c984d4546146323854be3a0289dd61325b0aab217a9fcd1af158)
+          for i in 0 1 2; do
+            input="$RUNNER_TEMP/gross-S$i.json"
+            curl --fail --silent --show-error --retry 2 "https://raw.githubusercontent.com/mariancradulescu/mxm-quant-cloud/$pin/evidence/common-book-reward/indexed-parity/S$i/original-native-input.json" -o "$input"
+            echo "${hashes[$i]}  $input" | sha256sum --check
+            /usr/bin/time -p -o "evidence/gross-distribution/S$i.time" dotnet "$native" --owner-opportunity-gross-distribution "$input" "evidence/gross-distribution/S$i.json"
+          done
+          git rev-parse HEAD > evidence/gross-distribution/source-commit.txt
+          sha256sum "$native" "$(dirname "$native")/Mxm.Core.dll" > evidence/gross-distribution/build-sha256.txt
+          (cd evidence/gross-distribution && sha256sum S*.json S*.gz S*.time source-commit.txt build-sha256.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: gross-direction-observer-evidence
+          path: evidence/gross-distribution/
+          retention-days: 90
+          if-no-files-found: warn

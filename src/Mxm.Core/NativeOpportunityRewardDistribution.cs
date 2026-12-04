@@ -6,21 +6,28 @@ public sealed record NativeOpportunityRewardPrediction(string Id,long At,string 
     decimal? BreakEvenPositiveProbability,decimal GrossPositiveNetNonpositiveProbability,
     decimal ExceptionalNetProbability,decimal? ExceptionalNetAmplitudeR);
 
+public sealed record NativeGrossRewardDiagnostics(string Id,long At,string Domain,string Cohort,
+    int Labels,int DecisionDays,long LatestOutcomeAt,decimal GrossMeanR,
+    decimal GrossPositiveProbability,decimal? PositiveGrossAmplitudeR,decimal? NonpositiveGrossAmplitudeR,
+    decimal GrossPositiveNetPositiveProbability,decimal GrossPositiveNetNonpositiveProbability,
+    decimal GrossNonpositiveNetPositiveProbability);
+
 // Separate probability and economic amplitude heads from the SAME joint gross,
 // cost and net outcomes. Opportunity information is never funded cash.
 public sealed class NativeOpportunityRewardDistribution
 {
     sealed class Cell
     {
-        public int Count,Positive,CostDestroyed,Exceptional;
-        public decimal Gross,Net,PositiveNet,NegativeNet,ExceptionalNet;
+        public int Count,Positive,CostDestroyed,Exceptional,GrossPositive,GrossNonpositiveNetPositive;
+        public decimal Gross,Net,PositiveNet,NegativeNet,ExceptionalNet,PositiveGross,NonpositiveGross;
         public long Latest;
         public void Add(NativeOpportunitySourceOutcome r)
         {
             decimal g=r.GrossEur/r.RiskEur,n=r.NetEur/r.RiskEur;
             Count++;Gross+=g;Net+=n;Latest=Math.Max(Latest,r.AvailableAt);
             if(n>0m){Positive++;PositiveNet+=n;}else NegativeNet+=n;
-            if(g>0m&&n<=0m)CostDestroyed++;
+            if(g>0m){GrossPositive++;PositiveGross+=g;if(n<=0m)CostDestroyed++;}
+            else {NonpositiveGross+=g;if(n>0m)GrossNonpositiveNetPositive++;}
             if(n>1m){Exceptional++;ExceptionalNet+=n;}
         }
     }
@@ -55,7 +62,18 @@ public sealed class NativeOpportunityRewardDistribution
         cell.Add(r);observed.Add(r.Id);latest=r.AvailableAt;
     }
     public NativeOpportunityRewardPrediction? Predict(NativeOpportunitySourceQuery q,bool issue=false)
+        =>PredictCore(q,issue,false,out _);
+
+    // Observer-only diagnostic forecast from the identical causal support; no
+    // change to admission, funded capital, or the original prediction schema.
+    public NativeOpportunityRewardPrediction? PredictWithGross(NativeOpportunitySourceQuery q,
+        out NativeGrossRewardDiagnostics? diagnostics,bool issue=false)
+        =>PredictCore(q,issue,true,out diagnostics);
+
+    NativeOpportunityRewardPrediction? PredictCore(NativeOpportunitySourceQuery q,bool issue,bool includeGross,
+        out NativeGrossRewardDiagnostics? diagnostics)
     {
+        diagnostics=null;
         if(q.At<=0||q.At<=latest||string.IsNullOrWhiteSpace(q.Id)||string.IsNullOrWhiteSpace(q.Symbol)||
             string.IsNullOrWhiteSpace(q.Family)||q.Side is not (-1 or 1))throw new ArgumentException("REWARD_DISTRIBUTION_QUERY");
         if(!cells.TryGetValue((q.Family,q.Side),out var pool))return null;
@@ -76,6 +94,15 @@ public sealed class NativeOpportunityRewardDistribution
             NewlyIssuedPredictions++;
         }
         decimal gross=Mean(c=>c.Gross),net=Mean(c=>c.Net);
+        if(includeGross)
+        {
+            decimal gp=Mean(c=>c.GrossPositive),cd=Mean(c=>c.CostDestroyed);
+            diagnostics=new(q.Id,q.At,domain,symbol?"SYMBOL_MECHANISM_SIDE":"MECHANISM_SIDE",
+                selected.Sum(x=>x.Value.Count),days.Length,selected.Max(x=>x.Value.Latest),gross,gp,
+                gp>0m?Mean(c=>c.PositiveGross)/gp:null,
+                gp<1m?Mean(c=>c.NonpositiveGross)/(1m-gp):null,
+                Mean(c=>c.GrossPositive-c.CostDestroyed),cd,Mean(c=>c.GrossNonpositiveNetPositive));
+        }
         return new(q.Id,q.At,domain,symbol?"SYMBOL_MECHANISM_SIDE":"MECHANISM_SIDE",selected.Sum(x=>x.Value.Count),
             days.Length,selected.Max(x=>x.Value.Latest),gross,gross-net,net,probability,win,loss,breakeven,
             Mean(c=>c.CostDestroyed),exceptional,exceptional>0m?exceptionalNet/exceptional:null);

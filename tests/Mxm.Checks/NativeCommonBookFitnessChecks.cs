@@ -24,6 +24,14 @@ internal static class NativeCommonBookFitnessChecks
             "HARD21 evaluates every complete ISO week of the explicit interval");
         check(ok.PathCoverage is {ExpectedClocks:4032,MissingClocks:0,OffGridOrOutsideClocks:0},
             "all declared five-minute decision clocks are evidenced, including the interior");
+        using(var legacy=System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(ok)))
+        {
+            check(!legacy.RootElement.TryGetProperty("ResearchDiagnostics",out _)&&
+                legacy.RootElement.TryGetProperty("PathCoverage",out _),
+                "the strict legacy V1 receipt schema is unchanged");
+        }
+        check(System.Text.Json.JsonSerializer.Serialize(ok.ResearchDiagnostics).Contains("QualificationUnchanged"),
+            "research diagnostics have a separate serializable receipt");
         var endpoints=Eval(input with {Curve=new[]{path[0],path[^1]}});
         check(!endpoints.SearchEligible&&endpoints.PathCoverage?.MissingClocks==4030,
             "correct ordered endpoints cannot hide thousands of missing interior equity clocks");
@@ -41,6 +49,15 @@ internal static class NativeCommonBookFitnessChecks
         check(shifted.SearchEligible&&shifted.PathCoverage?.MissingClocks==0,
             "the EUR adapter's actual fifteen-second clock offset is explicitly registered");
         var missingWeek=Eval(input with {Trips=trips.Take(21).ToArray()});
+        check(missingWeek.Score==double.MinValue&&missingWeek.ResearchDiagnostics is
+            {CompleteIsoWeekCount:2,WeeksBelowHard21:1,AdditionalRoundTripsToMeetCompleteWeekCounts:21},
+            "rejected fitness retains diagnostic complete-week shortfall without making it eligible");
+        var riskBoundary=Eval(input with {Book=book with {MaximumSampledDrawdown=.30m}});
+        check(riskBoundary.Score==double.MinValue&&riskBoundary.ResearchDiagnostics is
+            {SampledDrawdownAtOrAboveLimit:true,SampledDrawdownExcessAboveLimit:0m},
+            "strict drawdown boundary stays rejected even when numerical excess is zero");
+        check(!Eval(input with {InitialCapitalEur=0m}).SearchEligible,
+            "invalid zero initial capital is rejected without using a fictitious drawdown denominator");
         check(!missingWeek.SearchEligible&&missingWeek.CompleteIsoWeeks.Values.Contains(0),
             "a zero-trade full week cannot disappear from the HARD21 denominator");
         check(!Eval(input with {Book=book with {MaximumSampledDrawdown=.30m}}).SearchEligible,
