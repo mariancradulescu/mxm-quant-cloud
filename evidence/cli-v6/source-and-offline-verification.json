@@ -1,0 +1,149 @@
+{
+  "Schema": "MXM_CLI_V6_SOURCE_AND_OFFLINE_VERIFICATION_V1",
+  "Executor": {
+    "Schema": "MXM_CLI_AUTONOMOUS_EXECUTOR_V1",
+    "ExecutorBranch": "security/cli-authenticate-only-v6",
+    "ExecutorRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+    "CodeSha256": "07db06872ad4f7a840298e9e93e2cd41a2883b68771fae05cadb74056064a329",
+    "OwnerScopeAcceptance": "OWNER continuity transfer 4 December 2026 authorizes verified AUTHENTICATE_ONLY corrections and approved-account semantic verification. V5 verified real login, unique native account, EUR and LIVE; V6 recognizes only officially documented Pepperstone legal names. Credentials, command and residual authority acceptance are unchanged. Director technical verification is recorded; no independent Auditor approval is fabricated."
+  },
+  "FrozenTree": "045feb8ff15aa7be2e1a78fd5165ab7c36d76b0f",
+  "SourceFiles": {
+    ".github/workflows/owner-cli-autonomous-executor.yml": "682bb9c936f8a429f0d25b1142dbdc6ef86b5278c31b4d7d4842ab2da21afc7e",
+    "research/__init__.py": "0d524308d52bc92170dcffc9bd8ecef86dd00dc31113674faffc51f95662ad74",
+    "research/cli-autonomous-native-policy.json": "7e5fb14203558495153525d1b2a77cec5e611f7ea96b12f5388a57c2a3c9e3a0",
+    "research/cli_authentication.py": "a8813b929f17406fa11de73cc348ef8a07351405952dfc11d1b99627511c8215",
+    "research/cli_autonomous_authentication.py": "f23326ecf4a4b8321144e15f0ccf84e4ec4404363591205f141a3d3d0cdc96a7",
+    "research/cli_secure_research.py": "309d690edd63a0f2bbb2d1d3eb9a17af27b578ec1f5ff83b2cb8c39b7ea6b757",
+    "research/cli_security_contracts.py": "ac750c6dabd953633c87e156e32477dd20808e579f442c958bc818b87bf1f963"
+  },
+  "RemoteReadback": [
+    {
+      "Path": "research/__init__.py",
+      "GitBlob": "69707930aacb32d030ee4b66ae6025892a0ed43a",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_authentication.py",
+      "GitBlob": "c18e50398974262bdbdf87de8a6ce8b80fe8ed79",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_secure_research.py",
+      "GitBlob": "c4ec4df52a3c0bb9be84faf16e908a1bad24539f",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_security_contracts.py",
+      "GitBlob": "9d4f8e52e036d881e3d220b20b9f0380ecf6dbb0",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli_autonomous_authentication.py",
+      "GitBlob": "86800195fc9525173e5ff67033811a273beb41c2",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": ".github/workflows/owner-cli-autonomous-executor.yml",
+      "GitBlob": "2870375f42010ded5884367992ad6ae7738d52c2",
+      "ExactByteMatch": true
+    },
+    {
+      "Path": "research/cli-autonomous-native-policy.json",
+      "GitBlob": "6dc7c274f234d19665f0fc1d22a1705fe4a49ca0",
+      "ExactByteMatch": true
+    }
+  ],
+  "NativeUpdateChallenge": {
+    "Schema": "MXM_CLI_NATIVE_UPDATE_DENIAL_V1",
+    "RulesetId": 28736766,
+    "Ref": "refs/heads/security/cli-authenticate-only-v6",
+    "ExpectedFrozenRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+    "AttemptedChildRevision": "11358764419974df4766025f09ff5ae3214fb841",
+    "GitHubRefUpdateDenied": true,
+    "GitHubError": {
+      "error": "GithubGraphQLAPIError: [{'type': 'UNPROCESSABLE', 'path': ['updateRefs'], 'locations': [{'line': 3, 'column': 5}], 'message': \"Branch 'refs/heads/security/cli-authenticate-only-v6' is protected: Cannot update this protected ref..\"}]",
+      "error_code": "UNKNOWN"
+    },
+    "VerifiedRevisionAfterDenial": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
+    "RemoteTrustedFiles": [
+      {
+        "Path": "research/__init__.py",
+        "GitBlob": "69707930aacb32d030ee4b66ae6025892a0ed43a",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_authentication.py",
+        "GitBlob": "c18e50398974262bdbdf87de8a6ce8b80fe8ed79",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_secure_research.py",
+        "GitBlob": "c4ec4df52a3c0bb9be84faf16e908a1bad24539f",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_security_contracts.py",
+        "GitBlob": "9d4f8e52e036d881e3d220b20b9f0380ecf6dbb0",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli_autonomous_authentication.py",
+        "GitBlob": "86800195fc9525173e5ff67033811a273beb41c2",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": ".github/workflows/owner-cli-autonomous-executor.yml",
+        "GitBlob": "2870375f42010ded5884367992ad6ae7738d52c2",
+        "ExactByteMatch": true
+      },
+      {
+        "Path": "research/cli-autonomous-native-policy.json",
+        "GitBlob": "6dc7c274f234d19665f0fc1d22a1705fe4a49ca0",
+        "ExactByteMatch": true
+      }
+    ],
+    "RealCredentialsUsed": false,
+    "Orders": 0,
+    "CloudActivated": false
+  },
+  "LocalFocusedTests": 61,
+  "TargetedCandidateTests": 41,
+  "OfflineRuntime": {
+    "Schema": "MXM_CLI_CANDIDATE_OFFLINE_ROUTE_V1",
+    "Run": "47309950788",
+    "Network": "none",
+    "EnvironmentAttached": false,
+    "RealCredentialsUsed": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "CbotLoaded": false,
+    "BrokerRequests": 0,
+    "ExitCode": 1,
+    "ExplicitPasswordFileAccepted": true,
+    "UsageRejected": false,
+    "NetworkIsolationObserved": true,
+    "ContainerAbsenceVerified": true,
+    "TemporaryPasswordRemoved": true,
+    "DummyIdentityVerified": true,
+    "DummyContainerAbsenceVerified": true,
+    "DummyPasswordRemoved": true
+  },
+  "OfficialBrokerSources": [
+    "https://pepperstonegroup.com/en/regulated-offices",
+    "https://pepperstone.com/en-ae/support/platforms-and-tools"
+  ],
+  "EnvironmentCutover": {
+    "EnvironmentId": 29442408806,
+    "AllowedBranches": [
+      "security/cli-authenticate-only-v6"
+    ],
+    "AllowedTags": [],
+    "ReviewerRequired": false,
+    "WaitTimer": 0,
+    "AdminBypassAllowed": false,
+    "ExistingSecretsChanged": false
+  },
+  "Orders": 0,
+  "CloudActivated": false
+}
