@@ -11,6 +11,49 @@ public sealed partial class MxmCloud
     // Exact 61-symbol monetary research roster, not the broker's thousands of contracts.
     static readonly string[] EconomicUniverse=new[]{"AAPL.US","AAPL.US-24","AAXJ.US","ACWI.US","ADM.GB","AIXAd.DE","AMD.US","AML.GB","AT1d.DE","AUDJPY","AUDUSD","AUS200","BRF.US","BTCUSD","CADJPY","CN50","Coffee","Copper","Corn","Cotton","DOTUSD","EIDO.US","ETHUSD","EURJPY","EURUSD","EURX","FXPO.GB","GBPJPY","GBPUSD","GER40","GER40-F","GOOG.US-24","Gasoline","HK50","HK50-F","III.GB","JPN225","JPN225-F","KR200-PERP","LTCUSD","NAS100","NZDUSD","NatGas","SNAP.US-24","SpotBrent","SpotCrude","Sugar","TRUMPUSD","UK100","US500","USDCAD","USDCHF","USDJPY","USDX","USDX-F","USTN2YR-F","WTOIL-PERP","XAGUSD","XAUUSD","XAUUSD-F","XPDUSD"};
     int _sweep;
+    readonly Dictionary<string,Action<SymbolTickEventArgs>> _tickSubscribed=new(StringComparer.Ordinal);
+    readonly Dictionary<string,Action> _barUnsubscribe=new(StringComparer.Ordinal);
+    readonly Dictionary<string,(int Count,string Reason,long At)> _marketDiagnostics=new(StringComparer.Ordinal);
+    readonly Dictionary<string,decimal> _discovery=new(StringComparer.Ordinal);
+    int _discoveryCursor;long _discoveryAt;
+    void MarketDiagnostic(string key,string reason,long at)
+    {
+        var old=_marketDiagnostics.GetValueOrDefault(key);
+        _marketDiagnostics[key]=(old.Count+1,reason,at);
+        if(old.Reason!=reason||at-old.At>300000L)Print("Economic lane {0}: {1}; occurrences {2}; other lanes continue.",key,reason,old.Count+1);
+    }
+    IEnumerable<string> Discover(long at)
+    {
+        if(at-_discoveryAt<60000L)return _discovery.Keys.ToArray();
+        _discoveryAt=at;
+        // Bounded discovery is a CPU/history-acquisition budget, not a financial universe ceiling.
+        var enabled=Symbols.Enabled.OrderBy(n=>n,StringComparer.Ordinal).ToArray();
+        for(int i=0;i<Math.Min(16,enabled.Length);i++)
+        {
+            string name=enabled[(_discoveryCursor++)%enabled.Length];
+            if(EconomicUniverse.Contains(name))continue;
+            try
+            {
+                var s=Symbols.GetSymbol(name);
+                if(!s.IsTradingEnabled||!s.MarketHours.IsOpened()||s.Bid<=0||s.Ask<s.Bid)continue;
+                decimal spread=(decimal)((s.Ask-s.Bid)/s.Bid);
+                _discovery[name]=spread;
+            }
+            catch(Exception e){MarketDiagnostic(name,"DISCOVERY_"+e.GetType().Name+":"+e.Message,at);}
+        }
+        foreach(string name in _discovery.OrderBy(x=>x.Value).ThenBy(x=>x.Key,StringComparer.Ordinal).Skip(8).Select(x=>x.Key).ToArray())
+            {
+            _discovery.Remove(name);
+            if(Positions.Any(p=>p.SymbolName==name)||PendingOrders.Any(p=>p.SymbolName==name))continue;
+            if(_tickSubscribed.Remove(name,out var handler))Symbols.GetSymbol(name).Tick-=handler;
+            foreach(string key in _markets.Keys.Where(k=>k.StartsWith(name+"|",StringComparison.Ordinal)).ToArray())
+            {
+                if(_barUnsubscribe.Remove(key,out var unsubscribe))unsubscribe();
+                _markets.Remove(key);_loadingSince.Remove(key);_nextLoad.Remove(key);
+            }
+        }
+        return _discovery.Keys.ToArray();
+    }
         static NativeProtectionTake[] ReadTakes(AbsoluteTakeProfitProtections? a,RelativeTakeProfitProtections? r=null)
     {
         var rows=new List<NativeProtectionTake>();
@@ -51,8 +94,10 @@ public sealed partial class MxmCloud
         {
             if(!mayAcquire)return NativeClosedMarketContext.History(req,at,tick,"CTRADER_ALGO_BARS_NOT_YET_ACQUIRED",null);
             bars=MarketData.GetBars(PlatformFrame(req.Timeframe),symbol);_markets.Add(key,bars);
-            bars.Reloaded+=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;};
-            bars.BarClosed+=_=>_dirty=true;
+            Action<BarsHistoryLoadedEventArgs> reload=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;};
+            Action<BarClosedEventArgs> closed=_=>_dirty=true;
+            bars.Reloaded+=reload;bars.BarClosed+=closed;
+            _barUnsubscribe[key]=()=>{bars.Reloaded-=reload;bars.BarClosed-=closed;};
         }
         if(_loadingSince.TryGetValue(key,out long requested)&&at-requested>=120000L)_loadingSince.Remove(key);
         if(bars.Count<Math.Max(req.Count+1,req.Timeframe==NativeBarTimeframe.M5?98:0)&&
@@ -64,7 +109,7 @@ public sealed partial class MxmCloud
                 // Zero history is retried later, rather than permanently disabling a lane.
                 _dirty=true;
             });}
-            catch(Exception){_loadingSince.Remove(key);_dirty=true;}
+            catch(Exception e){_loadingSince.Remove(key);_dirty=true;MarketDiagnostic(key,"LOAD_"+e.GetType().Name+":"+e.Message,at);}
         }
         long width=NativeClosedMarketContext.Duration(req.Timeframe);
         return NativeClosedMarketContext.Platform(req,at,tick,bars.Count,i=>Stamp(bars.OpenTimes[i]),
@@ -120,9 +165,12 @@ public sealed partial class MxmCloud
     Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire)
     {
         var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
-        if(ticks.Count==0||!s.IsTradingEnabled)return null;
+        if(!_tickSubscribed.ContainsKey(name))
+        {Action<SymbolTickEventArgs> handler=_=>_dirty=true;_tickSubscribed.Add(name,handler);s.Tick+=handler;}
+        if(ticks.Count==0||!s.IsTradingEnabled){MarketDiagnostic(name,"NO_TICKS_OR_TRADING_DISABLED",at);return null;}
         var last=ticks.Last();long witness=Stamp(last.Time);
-        if(witness>at||at-witness>60000L||last.Bid<=0||last.Ask<last.Bid)return null;
+        if(witness>at||at-witness>60000L||last.Bid<=0||last.Ask<last.Bid)
+        {MarketDiagnostic(name,"QUOTE_NOT_CURRENT_OR_INVALID",at);return null;}
         var terms=ReadNativeContract(s,at);if(terms is null)return null;
         var route=CurrentRoute(terms.QuoteAsset,at);if(route is null)return null;
         var fx=NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(terms.QuoteAsset,at,route);
@@ -146,13 +194,19 @@ public sealed partial class MxmCloud
         long at=Stamp(Server.TimeInUtc);
         var forced=account.Positions.Select(x=>x.Symbol).Concat(account.Pending.Select(x=>x.Symbol)).Append(SymbolName)
             .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
-        var names=EconomicUniverse.Concat(forced).Distinct(StringComparer.Ordinal).Where(Symbols.Exists).ToArray();
+        var names=EconomicUniverse.Concat(Discover(at)).Concat(forced).Distinct(StringComparer.Ordinal).Where(Symbols.Exists).ToArray();
         var acquire=names.Skip((_sweep++*8)%Math.Max(1,names.Length)).Take(8).Concat(forced).ToHashSet(StringComparer.Ordinal);
         var markets=new List<Ucp1MarketFrame>();
         foreach(string name in names)
             try{if(EconomicMarket(name,at,acquire.Contains(name)) is { } m)markets.Add(m);}
-            catch(Exception){/* One unavailable contract never suppresses native account recovery. */}
-        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()));
+            catch(Exception e){MarketDiagnostic(name,e.GetType().Name+":"+e.Message,at);}
+        var series=markets.Select(m=>new NativeSourceSeries(m.Symbol,null,
+            Window(m.Symbol,new(NativeBarTimeframe.H1,NativeReconstructibleInnovation.RequiredBars),at,at,acquire.Contains(m.Symbol)).Bars)).ToArray();
+        var watch=System.Diagnostics.Stopwatch.StartNew();
+        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=series});
+        watch.Stop();
+        if(changed)Print("Economic model CPU ms {0}, native price models {1}, diagnostic lanes {2}; conditional forecasts; no order authority.",
+            watch.Elapsed.TotalMilliseconds,report.ReconstructedPriceModels.Length,_marketDiagnostics.Count);
         if(changed)Print("Shared Core economic observation: universe {0}, markets {1}, ready windows {2}, geometries {3}, held {4}, pending {5}, history reads {6}, history age ms {7}; expected value/peak unproven; orders disabled.",
             names.Length,report.Markets,report.ReadyWindows,report.Candidates.Length,account.Positions.Length,account.Pending.Length,
             _historyReads,at-_historyAt);
