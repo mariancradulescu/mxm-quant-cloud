@@ -1,9 +1,0 @@
-{
-  "Schema": "MXM_CLI_NATIVE_REF_DENIAL_PROBE_V1",
-  "ExpectedRef": "refs/heads/main",
-  "ExpectedNativeEnvironmentDenial": true,
-  "SecretExpressions": 0,
-  "BrokerRequests": 0,
-  "Orders": 0,
-  "CloudActivated": false
-}
