@@ -1,0 +1,72 @@
+name: OWNER native typed parameter CLI metadata net10
+on:
+  pull_request:
+    paths: ['research/NativeTypedMetadata/**','research/native_typed_metadata_receipt.py','.github/workflows/owner-native-typed-metadata.yml']
+permissions:
+  contents: read
+jobs:
+  metadata:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/native-typed-metadata
+          sdkroot="$RUNNER_TEMP/native-typed-sdk10"
+          mkdir -p "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable","allowPrerelease":false}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          test "$(dotnet --version)" = 10.0.404
+          dotnet --info > "$GITHUB_WORKSPACE/evidence/native-typed-metadata/toolchain.txt"
+          dotnet build "$GITHUB_WORKSPACE/research/NativeTypedMetadata" -c Release -p:AlgoPublish=false
+          cd "$GITHUB_WORKSPACE"
+          cp research/NativeTypedMetadata/bin/Release/net10.0/*.algo evidence/native-typed-metadata/NATIVE_TYPED_METADATA_PROBE_NOT_PRODUCT.algo
+          cp research/NativeTypedMetadata/bin/Release/net10.0/*.algo.metadata evidence/native-typed-metadata/sdk-metadata.json
+          docker pull ghcr.io/spotware/ctrader-console:5.10.1
+          docker image inspect ghcr.io/spotware/ctrader-console:5.10.1 > evidence/native-typed-metadata/image-inspect.json
+          image="$(docker image inspect ghcr.io/spotware/ctrader-console:5.10.1 --format '{{index .RepoDigests 0}}')"
+          test -n "$image"
+          echo "$image" > evidence/native-typed-metadata/image-digest.txt
+          docker run --rm --network none "$image" --version > evidence/native-typed-metadata/cli-version.txt
+          docker run --rm --network none \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/evidence/native-typed-metadata,target=/mxm,readonly" \
+            "$image" metadata /mxm/NATIVE_TYPED_METADATA_PROBE_NOT_PRODUCT.algo > evidence/native-typed-metadata/cli-metadata.txt
+          python3 -m research.native_typed_metadata_receipt
+          git rev-parse HEAD > evidence/native-typed-metadata/revision.txt
+          (cd evidence/native-typed-metadata && sha256sum *.algo *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-typed-parameter-metadata-net10
+          path: evidence/native-typed-metadata/
+          retention-days: 90
+  conserve:
+    needs: metadata
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-typed-parameter-metadata-net10
+          path: evidence/native-typed-metadata
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/native-typed-metadata && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/native-typed-metadata/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/native-typed-metadata-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/native-typed-metadata
+          git commit -m 'Preserve genuine numerical discrete timeframe SDK and native CLI metadata on net10'
+          git push origin "HEAD:refs/heads/$branch"
