@@ -5,10 +5,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import hashlib
-import tarfile
-import tempfile
-import urllib.request
 from .cli_authentication import Api, docker_auth_command, sha256
 from .cli_secure_research import IMAGE, password_file
 from .cli_security_contracts import remove_and_verify
@@ -34,61 +30,37 @@ def conserve(report):
 
 def main():
     root=Path("cli-nonsecret-diagnostic-public");root.mkdir(exist_ok=True)
-    report={"Schema":"MXM_CLI_SYNTHETIC_SHELL_ROUTING_DIAGNOSTIC_V4","Image":IMAGE,
-        "RealCredentialsUsed":False,"EnvironmentAttached":False,"Network":"none",
-        "BrokerRequests":0,"CbotLoaded":False,"Orders":0,"CloudActivated":False,"Cases":[]}
-    entry=subprocess.run(["docker","image","inspect","--format","{{json .Config.Entrypoint}}",IMAGE],
-        stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=30,check=True)
-    report["ImageEntrypoint"]=json.loads(entry.stdout)
-    config=subprocess.run(["docker","image","inspect","--format","{{json .Config}}",IMAGE],
-        stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=30,check=True)
-    config=json.loads(config.stdout)
-    report["ImageCommand"]=config.get("Cmd")
-    report["ImageWorkingDirectory"]=config.get("WorkingDir")
-    entry=subprocess.run(["docker","run","--rm","--network=none","--read-only","--cap-drop=ALL",
-        "--security-opt=no-new-privileges","--entrypoint","/bin/cat",IMAGE,
-        "/usr/local/bin/ctrader-cli-entrypoint"],stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,timeout=30,check=True)
-    report["EntrypointScript"]=entry.stdout.decode("utf-8")
-    report["EntrypointScriptSha256"]=sha256(entry.stdout)
-    files=subprocess.run(["docker","run","--rm","--network=none","--read-only","--cap-drop=ALL",
-        "--security-opt=no-new-privileges","--entrypoint","/bin/ls",IMAGE,"-l","/app"],
-        stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=30,check=True)
-    report["ImageAppFiles"]=files.stdout.decode("utf-8")[:20000]
-    synthetic_id="mxm-synthetic-startup@example.invalid"
-    synthetic_password="MXM_SYNTHETIC_STARTUP_ONLY"
-    for mode in ("documented-shell-accounts-explicit-password-file",):
-        name="mxm-cli-startup-"+os.environ["GITHUB_RUN_ID"]+"-"+str(len(report["Cases"]))
-        row={"Mode":mode,"ContainerAbsenceVerified":False}
-        with password_file(synthetic_password,os.environ["RUNNER_TEMP"]) as pwd:
-            command=docker_auth_command(pwd,name)
-            command.insert(2,"--network=none")
-            image_index=command.index(IMAGE)
-            if command[image_index-4:image_index] != ["-e","CTID","-e","PWD-FILE"]:
-                raise ValueError("UNEXPECTED_AUTH_COMMAND_PREFIX")
-            command=command[:image_index-4]+[IMAGE,"accounts","-q","--ctid="+synthetic_id,
-                "--pwd-file=/auth/ctid.pwd"]
-            env={"PATH":os.defpath}
-            row["CliArguments"]=["accounts","-q","--ctid=[SYNTHETIC_CTID]","--pwd-file=/auth/ctid.pwd"]
-            try:
-                result=subprocess.run(command,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,timeout=60,check=False)
-                row["DockerProcessExitCode"]=result.returncode
-                row["UsageRejected"]=b"Usage:" in result.stdout or b"Algo file is not specified" in result.stdout
-                for key,data in (("SyntheticStdout",result.stdout),("SyntheticStderr",result.stderr)):
-                    text=data.decode("utf-8",errors="replace").replace(synthetic_id,"[SYNTHETIC_CTID]").replace(synthetic_password,"[SYNTHETIC_PASSWORD]")
-                    row[key]=text[:16000];row[key+"Truncated"]=len(text)>16000
-            except subprocess.TimeoutExpired as error:
-                row["TimedOut"]=True
-                row["SyntheticPartialStdout"]=(error.stdout or b"").decode("utf-8",errors="replace").replace(synthetic_id,"[SYNTHETIC_CTID]").replace(synthetic_password,"[SYNTHETIC_PASSWORD]")[:16000]
-            finally:
-                row["ContainerAbsenceVerified"]=remove_and_verify(name)
-        row["TemporaryPasswordRemoved"]=not pwd.exists()
-        report["Cases"].append(row)
-        (root/"diagnostic.json").write_text(json.dumps(report,indent=2)+"\n")
+    report={"Schema":"MXM_CLI_SYNTHETIC_ONLINE_ERROR_BEHAVIOUR_V1","Image":IMAGE,
+        "RealCredentialsUsed":False,"EnvironmentAttached":False,"Network":"default",
+        "BrokerRequests":None,"CbotLoaded":False,"Orders":0,"CloudActivated":False,
+        "Purpose":"One invalid synthetic principal; establish official CLI error shape, never test a real account"}
+    synthetic_id="mxm-cli-synthetic-error-20261204@example.invalid"
+    synthetic_password="MXM_SYNTHETIC_INVALID_PASSWORD"
+    name="mxm-cli-synthetic-error-"+os.environ["GITHUB_RUN_ID"]
+    uid,gid=os.getuid(),os.getgid()
+    with password_file(synthetic_password,os.environ["RUNNER_TEMP"]) as pwd:
+        command=["docker","run","--rm","--name",name,"--user",f"{uid}:{gid}","--read-only",
+            "--cap-drop=ALL","--security-opt=no-new-privileges","--pids-limit=512",
+            "--tmpfs=/tmp:rw,noexec,nosuid,size=1g",f"--tmpfs=/root:rw,nosuid,size=2g,uid={uid},gid={gid},mode=0700",
+            "--mount",f"type=bind,src={pwd},dst=/auth/ctid.pwd,readonly",
+            IMAGE,"accounts","-q","--ctid="+synthetic_id,"--pwd-file=/auth/ctid.pwd"]
+        try:
+            completed=subprocess.run(command,env={"PATH":os.defpath},stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60,check=False)
+            report["ExitCode"]=completed.returncode
+            for key,raw in (("SyntheticStdout",completed.stdout),("SyntheticStderr",completed.stderr)):
+                report[key]=raw.decode("utf-8",errors="replace").replace(synthetic_id,"[SYNTHETIC_CTID]").replace(synthetic_password,"[SYNTHETIC_PASSWORD]")[:16000]
+        except subprocess.TimeoutExpired as error:
+            report["TimedOut"]=True
+            for key,raw in (("SyntheticStdout",error.stdout),("SyntheticStderr",error.stderr)):
+                report[key]=(raw or b"").decode("utf-8",errors="replace").replace(synthetic_id,"[SYNTHETIC_CTID]").replace(synthetic_password,"[SYNTHETIC_PASSWORD]")[:16000]
+        finally:
+            report["ContainerAbsenceVerified"]=remove_and_verify(name)
+    report["TemporaryPasswordRemoved"]=not pwd.exists()
+    (root/"diagnostic.json").write_text(json.dumps(report,indent=2)+"\n")
     print(json.dumps(report))
     conserve(report)
-    if not all(r["ContainerAbsenceVerified"] and r["TemporaryPasswordRemoved"] for r in report["Cases"]):
+    if not report["ContainerAbsenceVerified"] or not report["TemporaryPasswordRemoved"]:
         raise SystemExit(1)
 
 if __name__=="__main__":
