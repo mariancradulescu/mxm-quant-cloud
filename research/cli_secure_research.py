@@ -197,6 +197,10 @@ def execute(plan, inputs, expected_hashes, credentials, temporary, runner=subpro
     No exception, child output or raw result can be returned publicly. A future
     export must encrypt raw outputs and validate/sanitize derived metrics first.
     """
+    # The legacy function is retained solely for injected dummy unit-test
+    # runners. It is not a trusted authorization boundary or a live executor.
+    if runner is subprocess.run:
+        raise ValueError("CLI_LEGACY_REAL_EXECUTION_RETIRED")
     commands = plan_commands(plan)
     if Path(temporary).resolve().is_relative_to(ROOT):
         raise ValueError("CLI_AUTH_DIRECTORY_MUST_BE_OUTSIDE_CHECKOUT")
@@ -322,30 +326,12 @@ def seal_results(results, password, public_key, run_id, destination, extra_secre
 
 
 def authenticated_main(inputs, binding, recipient, output, temporary):
-    """Not invoked by any active workflow. Protected activation requires audit."""
-    from .custody_new import checked_public
-    approved = os.environ.get("MXM_CLI_AUDITED_SOURCE_SHA", "")
-    if not re.fullmatch(r"[0-9a-f]{40}", approved) or approved != os.environ.get("GITHUB_SHA"):
-        raise ValueError("CLI_INDEPENDENTLY_AUDITED_SOURCE_BINDING_REQUIRED")
-    verify_audited_checkout(ROOT, approved, os.environ["GITHUB_REPOSITORY"], os.environ)
-    metadata = metadata_receipt(os.environ["GITHUB_REPOSITORY"], os.environ["GH_TOKEN"])
-    require_protection_metadata(metadata)
-    plan = json.loads((ROOT / "research/cli-historical-plan-v1.json").read_text())
-    manifest = json.loads(Path(binding).read_text())
-    if (set(manifest) != {"SourceRevision", "InputsSha256", "PlanSha256"} or manifest["SourceRevision"] != approved
-            or manifest["PlanSha256"] != sha(ROOT / "research/cli-historical-plan-v1.json")):
-        raise ValueError("CLI_BUILD_SOURCE_BINDING")
-    run = os.environ["GITHUB_RUN_ID"]
-    public = checked_public(Path(recipient), run)
-    credentials = {name: os.environ.pop(name, "") for name in NAMES}
-    receipt = execute(plan, inputs, manifest["InputsSha256"], credentials, temporary,
-        exporter=lambda results, password: seal_results(results, password, public, run,
-            Path(output) / "cli-results.sealed", extra_secrets=(credentials[NAMES[0]], credentials[NAMES[2]])))
-    credentials.clear()
-    (Path(output) / "execution-status.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    if receipt["CommandsCompleted"] != receipt["ExpectedCommands"]:
-        raise ValueError("CLI_HISTORICAL_CAPABILITIES_NOT_COMPLETED")
-    return receipt
+    """Retired entrypoint: fail before reading any environment credentials.
+
+    Previous implementation is preserved in Git history. V7 authentication
+    remains frozen on its own ref; this source never modifies that executor.
+    """
+    raise ValueError("CLI_LEGACY_REAL_EXECUTION_RETIRED_PENDING_INDEPENDENT_V2_AUDIT")
 
 
 def conserve_results(directory, output):
