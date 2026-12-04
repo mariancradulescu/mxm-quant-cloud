@@ -1,0 +1,14 @@
+cTrader CLI
+[2026-12-04 19:07:38 +00:00] create cbot MxmIsolationProbe csharp
+
+{
+  "kind": "cbot",
+  "name": "MxmIsolationProbe",
+  "language": "csharp",
+  "projectPath": "/home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/",
+  "projectFile": "/home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/MxmIsolationProbe/MxmIsolationProbe.csproj",
+  "mainFile": "/home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/MxmIsolationProbe/MxmIsolationProbe.cs",
+  "expectedAlgoFile": "/home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe.algo",
+  "status": "created"
+}
+

@@ -1,0 +1,11 @@
+cTrader CLI
+[2026-12-04 19:07:39 +00:00] build /home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/MxmIsolationProbe/MxmIsolationProbe.csproj
+
+{
+  "projectPath": "/home/runner/work/_temp/mxm-official-cli/home/cAlgo/Sources/Robots/MxmIsolationProbe/MxmIsolationProbe/MxmIsolationProbe.csproj",
+  "success": true,
+  "errorCode": null,
+  "errors": [],
+  "warnings": []
+}
+
