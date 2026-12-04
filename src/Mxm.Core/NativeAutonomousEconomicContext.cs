@@ -41,7 +41,7 @@ public static class NativeAutonomousEconomicContext
         var models=(frame.ContextualH1Sources??Array.Empty<NativeSourceSeries>()).SelectMany(m=>
             new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock}.Select(source=>
                 NativeReconstructibleInnovation.Forecast(frame.ContextualH1Sources!,m.Symbol,frame.At,source)))
-            .OfType<NativeInnovationForecast>().ToArray();
+            .OfType<NativeInnovationForecast>().Where(f=>frame.At-f.Through<3600000L).ToArray();
         var candidates=new List<NativeAutonomousCandidate>();
         foreach(var m in frame.Markets.OrderBy(x=>x.Symbol,StringComparer.Ordinal))
         {

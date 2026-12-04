@@ -12,6 +12,7 @@ public static class NativeReconstructibleInnovation
 {
     public const string Peer="RECONSTRUCTIBLE_PEER_INNOVATION", Shock="RECONSTRUCTIBLE_LOCAL_SHOCK";
     public const int RequiredBars=72;
+    public const int MaximumNativeHistoryBars=288;
     const long Hour=3_600_000L;
     sealed record Row(long Through,decimal X,decimal Y,int Peers);
     sealed class Cached
@@ -48,7 +49,7 @@ public static class NativeReconstructibleInnovation
     }
     static NativeInnovationForecast? Estimate(NativeSourceSeries[] series,string symbol,long at,string source)
     {
-        var b=series.SingleOrDefault(s=>s.Symbol==symbol)?.Bars.TakeLast(RequiredBars).ToArray();
+        var b=series.SingleOrDefault(s=>s.Symbol==symbol)?.Bars.TakeLast(MaximumNativeHistoryBars).ToArray();
         if(b is null||b.Length<40||b.Any(x=>x.Open<=0m||x.Close<=0m||x.High<x.Low||
             x.OpenAt>=x.CloseAt||x.CloseAt-x.OpenAt!=Hour)||
             b.Select(x=>x.CloseAt).Distinct().Count()!=b.Length)return null;
@@ -76,6 +77,7 @@ public static class NativeReconstructibleInnovation
         for(int i=4;i+1<b.Length;i++)
             if(b[i].CloseAt==b[i+1].OpenAt&&Feature(i) is { } f)
                 rows.Add(new(b[i+1].CloseAt,f.X,(b[i+1].Close-b[i].Close)/b[i].Close,f.Peers));
+        rows=rows.TakeLast(RequiredBars).ToList();
         if(rows.Count<30||Feature(b.Length-1) is not { } target)return null;
         int split=rows.Count*2/3;var older=rows.Take(split).ToArray();var validation=rows.Skip(split).ToArray();
         var first=Fit(older);
