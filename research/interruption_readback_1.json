@@ -1,0 +1,19 @@
+{
+  "Study": "MONETARY_EXISTING_COMMON_BOOK_INTERRUPTION_READBACK_1",
+  "SourceRun": 47361318773,
+  "SourceRevision": "272f896dcb765e4f08e59eefc555190233746d07",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Minutes": [
+    0,
+    15,
+    180
+  ],
+  "InitialCapitalPerAlternativeEur": 300,
+  "CapitalAdditive": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
