@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: mxm-cli-authentication-only
+  group: mxm-cli-authentication-${{ github.run_id }}
   cancel-in-progress: false
 jobs:
   admit:

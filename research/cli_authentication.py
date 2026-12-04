@@ -58,6 +58,12 @@ def local_fingerprint(root=ROOT):
     return fingerprint({p: (root / p).read_bytes() for p in TRUSTED})
 
 
+class ApiFailure(ValueError):
+    def __init__(self, status):
+        super().__init__("CLI_GITHUB_OPERATION_REFUSED")
+        self.status = status
+
+
 class Api:
     def __init__(self, token):
         self.token = token
@@ -73,7 +79,7 @@ class Api:
         except urllib.error.HTTPError as error:
             if absent and error.code == 404:
                 return None
-            raise ValueError("CLI_GITHUB_OPERATION_REFUSED") from None
+            raise ApiFailure(error.code) from None
 
     def file(self, path, revision):
         body = self.request("contents/" + urllib.parse.quote(path, safe="/") + "?ref=" + revision)
@@ -283,25 +289,35 @@ def publish(result, token):
         raise ValueError("CLI_SAFE_RESULT_RECEIPT_REQUIRED")
     api = Api(token)
     branch = "evidence/cli-authentication-results"
-    ref = api.request("git/ref/heads/" + branch, absent=True)
-    parent = ref["object"]["sha"] if ref else result["ExecutionRevision"]
-    commit = api.request("git/commits/" + parent)
     path = "evidence/cli-authentication/" + result["RequestId"] + "/" + result["Run"] + "/status.json"
-    if ref and api.request("contents/" + path + "?ref=" + branch, absent=True) is not None:
-        raise ValueError("CLI_RESULT_ALREADY_CONSERVED")
     text = json.dumps(result, indent=2) + "\n"
-    blob = api.request("git/blobs", "POST", {"content": text, "encoding": "utf-8"})
-    tree = api.request("git/trees", "POST", {"base_tree": commit["tree"]["sha"],
-        "tree": [{"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]}]})
-    saved = api.request("git/commits", "POST", {"message": "Conserve sanitized CLI authentication result", "tree": tree["sha"], "parents": [parent]})
-    if ref:
-        api.request("git/refs/heads/" + branch, "PATCH", {"sha": saved["sha"], "force": False})
-    else:
-        api.request("git/refs", "POST", {"ref": "refs/heads/" + branch, "sha": saved["sha"]})
-    # Read back actual bytes, not just the successful update response.
-    if api.file(path, saved["sha"]) != text.encode():
-        raise ValueError("CLI_RESULT_REMOTE_READBACK_MISMATCH")
-    return {"Commit": saved["sha"], "Path": path, "Sha256": sha256(text.encode()), "RemoteBytesVerified": True}
+    for attempt in range(3):
+        ref = api.request("git/ref/heads/" + branch, absent=True)
+        parent = ref["object"]["sha"] if ref else result["ExecutionRevision"]
+        commit = api.request("git/commits/" + parent)
+        if ref and api.request("contents/" + path + "?ref=" + branch, absent=True) is not None:
+            if api.file(path, parent) != text.encode():
+                raise ValueError("CLI_EXISTING_RESULT_BYTES_DIFFER")
+            return {"Commit": parent, "Path": path, "Sha256": sha256(text.encode()),
+                    "RemoteBytesVerified": True, "AlreadyConserved": True}
+        blob = api.request("git/blobs", "POST", {"content": text, "encoding": "utf-8"})
+        tree = api.request("git/trees", "POST", {"base_tree": commit["tree"]["sha"],
+            "tree": [{"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]}]})
+        saved = api.request("git/commits", "POST", {"message": "Conserve sanitized CLI authentication result", "tree": tree["sha"], "parents": [parent]})
+        try:
+            if ref:
+                api.request("git/refs/heads/" + branch, "PATCH", {"sha": saved["sha"], "force": False})
+            else:
+                api.request("git/refs", "POST", {"ref": "refs/heads/" + branch, "sha": saved["sha"]})
+        except ApiFailure as error:
+            if error.status in (409, 422) and attempt < 2:
+                continue # Result publication only; never retry broker login.
+            raise
+        if api.file(path, saved["sha"]) != text.encode():
+            raise ValueError("CLI_RESULT_REMOTE_READBACK_MISMATCH")
+        return {"Commit": saved["sha"], "Path": path, "Sha256": sha256(text.encode()), "RemoteBytesVerified": True}
+    raise ValueError("CLI_RESULT_PUBLICATION_CONTENTION")
+
 
 
 def main():
