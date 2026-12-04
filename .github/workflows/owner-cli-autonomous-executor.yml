@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   admit:
-    if: github.ref == 'refs/heads/security/cli-authenticate-only-v6'
+    if: github.ref == 'refs/heads/security/cli-authenticate-only-v7'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:

@@ -264,7 +264,7 @@ def execute_authentication(credentials, temporary, run, dummy=False, runner=subp
     if set(credentials) != set(NAMES) or any(not isinstance(credentials[n], str) or not credentials[n]
         or any(c in credentials[n] for c in "\r\n\0") for n in NAMES) or not credentials[NAMES[2]].isdigit():
         raise ValueError("CLI_AUTHENTICATION_CREDENTIALS_MISSING_OR_INVALID")
-    receipt = {"Schema": "MXM_CLI_AUTHENTICATION_RESULT_V3", "Outcome": "NOT_STARTED", "Run": run,
+    receipt = {"Schema": "MXM_CLI_AUTHENTICATION_RESULT_V4", "Outcome": "NOT_STARTED", "Run": run,
         "Dummy": dummy, "RealCredentialsUsed": not dummy, "CliExitSuccess": False,
         "IdentityVerified": False, "ContainerAbsenceVerified": False, "TemporaryPasswordRemoved": False,
         "BrokerRequests": 0 if dummy else None, "AccountListingCommands": 0 if dummy else 1, "CbotLoaded": False, "Orders": 0, "CloudActivated": False,
@@ -349,7 +349,7 @@ def publish(result, token):
         or not isinstance(diagnostic["Signals"], list) or not all(type(v) is str and v in DIAGNOSTIC_SIGNALS for v in diagnostic["Signals"])
         or diagnostic["Signals"] != sorted(set(diagnostic["Signals"]))):
         raise ValueError("CLI_SAFE_DIAGNOSTIC_REQUIRED")
-    if (set(result) != expected or result["Schema"] != "MXM_CLI_AUTHENTICATION_RESULT_V3" or result["Outcome"] not in outcomes
+    if (set(result) != expected or result["Schema"] != "MXM_CLI_AUTHENTICATION_RESULT_V4" or result["Outcome"] not in outcomes
         or not IDENTIFIER.fullmatch(result["RequestId"]) or not result["Run"].isdigit()
         or any(not SHA.fullmatch(result[k]) for k in ("SourceRevision", "ExecutionRevision"))
         or not re.fullmatch(r"[0-9a-f]{64}", result["CodeSha256"])

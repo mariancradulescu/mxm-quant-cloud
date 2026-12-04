@@ -155,12 +155,36 @@ PEPPERSTONE_BROKER_NAMES = frozenset(name.casefold() for name in (
     "Pepperstone EU Limited", "Pepperstone Financial Services (DIFC) Limited",
     "Pepperstone Financial Services LLC", "Pepperstone GmbH",
     "Pepperstone Markets Kenya Limited", "Pepperstone Limited"))
+# The Android download linked by Pepperstone's own EU cTrader page resolves to
+# this publisher-owned listing. Platform branding differs from legal names.
+# https://pepperstone.com/en-eu/platforms/trading-platforms/ctrader/
+# https://play.google.com/store/apps/details?hl=en&id=com.pepperstoneuk.ct
+PEPPERSTONE_PLATFORM_NAMES = frozenset(name.casefold() for name in (
+    "Pepperstone - Europe", "Pepperstone Europe", "Pepperstone - Europe cTrader"))
+BROKER_IDENTITY_CLASSES = frozenset(("NOT_CHECKED", "INVALID_TYPE", "EMPTY",
+    "BRAND", "LEGAL_ENTITY", "PLATFORM_LABEL", "UNKNOWN"))
+MATCHED_BROKER_CLASSES = frozenset(("BRAND", "LEGAL_ENTITY", "PLATFORM_LABEL"))
+
+
+def broker_identity_class(value):
+    if type(value) is not str:
+        return "INVALID_TYPE"
+    name = value.strip().casefold()
+    if not name:
+        return "EMPTY"
+    if name == "pepperstone":
+        return "BRAND"
+    if name in PEPPERSTONE_BROKER_NAMES:
+        return "LEGAL_ENTITY"
+    if name in PEPPERSTONE_PLATFORM_NAMES:
+        return "PLATFORM_LABEL"
+    return "UNKNOWN"
 
 
 def empty_account_evidence():
-    return {"Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V1", "Verified": False, "Status": "NOT_CHECKED",
+    return {"Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V2", "Verified": False, "Status": "NOT_CHECKED",
         "Shape": "NONE", "LoginMatch": "NOT_CHECKED", "BrokerMatch": False, "CurrencyMatch": False,
-        "LiveMatch": False, "NormalizedFields": [], "MissingFields": [], "KnownKeysPresent": [],
+        "LiveMatch": False, "BrokerIdentityClass": "NOT_CHECKED", "NormalizedFields": [], "MissingFields": [], "KnownKeysPresent": [],
         "FieldTypes": {key: "ABSENT" for key in sorted(ACCOUNT_FIELDS)}, "RawAccountDataPublished": False}
 
 
@@ -169,6 +193,8 @@ def require_safe_account_evidence(value):
     if (not isinstance(value, dict) or set(value) != set(template) or value["Schema"] != template["Schema"]
         or value["Status"] not in ACCOUNT_STATUSES or value["Shape"] not in ("NONE", "SHELL", "BATCH", "MIXED")
         or value["LoginMatch"] not in ("NOT_CHECKED", "NONE", "UNIQUE", "AMBIGUOUS")
+        or type(value["BrokerIdentityClass"]) is not str or value["BrokerIdentityClass"] not in BROKER_IDENTITY_CLASSES
+        or value["BrokerMatch"] != (value["BrokerIdentityClass"] in MATCHED_BROKER_CLASSES)
         or any(type(value[key]) is not bool for key in ("Verified", "BrokerMatch", "CurrencyMatch", "LiveMatch", "RawAccountDataPublished"))
         or value["RawAccountDataPublished"] is not False
         or not isinstance(value["FieldTypes"], dict) or set(value["FieldTypes"]) != ACCOUNT_FIELDS
@@ -247,6 +273,7 @@ def inspect_cli_account_response(raw, approved_number):
         shapes = {shape for shape, _ in payloads}
         evidence["Shape"] = next(iter(shapes)) if len(shapes) == 1 else "MIXED"
         checks = []
+        private_identities = []  # never included in the public evidence
         for shape, rows in payloads:
             check = empty_account_evidence()
             check["Shape"] = shape
@@ -264,11 +291,15 @@ def inspect_cli_account_response(raw, approved_number):
                 checks.append(check)
                 continue
             row = matches[0]
+            check["BrokerIdentityClass"] = broker_identity_class(row.get(names["BROKER"]))
+            private_broker = row.get(names["BROKER"])
+            private_identities.append((number(row[names["LOGIN"]]),
+                private_broker.strip().casefold() if type(private_broker) is str else None))
             check["FieldTypes"] = {key: kind(row.get(name), name in row) for key, name in names.items()}
             check["MissingFields"] = sorted(key for key, name in names.items() if name not in row)
             for key, expected, target in (("BROKER", "pepperstone", "BrokerMatch"), ("CURRENCY", "eur", "CurrencyMatch")):
                 value = row.get(names[key])
-                accepted = PEPPERSTONE_BROKER_NAMES if key == "BROKER" else frozenset((expected,))
+                accepted = (PEPPERSTONE_BROKER_NAMES | PEPPERSTONE_PLATFORM_NAMES) if key == "BROKER" else frozenset((expected,))
                 check[target] = type(value) is str and value.strip().casefold() in accepted
                 exact = "Pepperstone" if key == "BROKER" else "EUR"
                 if check[target] and value != exact:
@@ -285,9 +316,13 @@ def inspect_cli_account_response(raw, approved_number):
             check["Status"] = "VERIFIED" if check["Verified"] else "BROKER_CURRENCY_ENVIRONMENT_MISMATCH"
             checks.append(check)
         first = checks[0]
-        evidence.update({key: first[key] for key in ("Verified", "Status", "LoginMatch", "BrokerMatch", "CurrencyMatch", "LiveMatch", "NormalizedFields", "MissingFields", "FieldTypes")})
+        evidence.update({key: first[key] for key in ("Verified", "Status", "LoginMatch", "BrokerMatch", "CurrencyMatch", "LiveMatch", "BrokerIdentityClass", "NormalizedFields", "MissingFields", "FieldTypes")})
         if all(check["Verified"] for check in checks):
-            evidence["NormalizedFields"] = sorted({key for check in checks for key in check["NormalizedFields"]})
+            if len(set(private_identities)) != 1:
+                evidence["Verified"] = False
+                evidence["Status"] = "CONFLICTING_PAYLOADS"
+            else:
+                evidence["NormalizedFields"] = sorted({key for check in checks for key in check["NormalizedFields"]})
         elif any(check["Verified"] for check in checks) or any(check["Status"] != first["Status"] for check in checks):
             evidence["Verified"] = False
             evidence["Status"] = "CONFLICTING_PAYLOADS"
