@@ -1,0 +1,23 @@
+	Command being timed: "python -m research.owner_common_book_interruption evaluate --work /home/runner/work/_temp/common-interruption-private --cost 2 --minutes 0"
+	User time (seconds): 59.21
+	System time (seconds): 37.85
+	Percent of CPU this job got: 107%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:30.69
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4259772
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 45
+	Minor (reclaiming a frame) page faults: 1316880
+	Voluntary context switches: 123485
+	Involuntary context switches: 13946
+	Swaps: 0
+	File system inputs: 5064
+	File system outputs: 4427224
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
