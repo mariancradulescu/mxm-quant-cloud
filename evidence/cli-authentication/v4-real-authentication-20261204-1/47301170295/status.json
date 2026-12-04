@@ -1,0 +1,30 @@
+{
+  "Schema": "MXM_CLI_AUTHENTICATION_RESULT_V2",
+  "Outcome": "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED",
+  "Run": "47301170295",
+  "Dummy": false,
+  "RealCredentialsUsed": true,
+  "CliExitSuccess": true,
+  "IdentityVerified": false,
+  "ContainerAbsenceVerified": true,
+  "TemporaryPasswordRemoved": true,
+  "BrokerRequests": null,
+  "AccountListingCommands": 1,
+  "CbotLoaded": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CredentialAuthorityReadOnly": false,
+  "RawResponsePublished": false,
+  "PrincipalEchoVerified": false,
+  "CliDiagnostic": {
+    "ExitCode": 0,
+    "Signals": [
+      "LOGIN_ATTEMPT_OBSERVED",
+      "SIGNED_IN_OBSERVED"
+    ]
+  },
+  "RequestId": "v4-real-authentication-20261204-1",
+  "SourceRevision": "a803ad74d1ddc965242452c8f08961960091b56c",
+  "ExecutionRevision": "a803ad74d1ddc965242452c8f08961960091b56c",
+  "CodeSha256": "889211f44af2f33a627a27512eea99892b19b7c7d76a3e076037b8a112d212bd"
+}
