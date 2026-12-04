@@ -1,0 +1,78 @@
+{
+  "Schema": "MXM_CLI_V5_REAL_SEMANTIC_BOUNDARY_V1",
+  "Run": 47308615928,
+  "Receipt": {
+    "Schema": "MXM_CLI_AUTHENTICATION_RESULT_V3",
+    "Outcome": "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED",
+    "Run": "47308615928",
+    "Dummy": false,
+    "RealCredentialsUsed": true,
+    "CliExitSuccess": true,
+    "IdentityVerified": false,
+    "ContainerAbsenceVerified": true,
+    "TemporaryPasswordRemoved": true,
+    "BrokerRequests": null,
+    "AccountListingCommands": 1,
+    "CbotLoaded": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "CredentialAuthorityReadOnly": false,
+    "RawResponsePublished": false,
+    "PrincipalEchoVerified": false,
+    "CliDiagnostic": {
+      "ExitCode": 0,
+      "Signals": [
+        "LOGIN_ATTEMPT_OBSERVED",
+        "SIGNED_IN_OBSERVED"
+      ]
+    },
+    "AccountCheck": {
+      "Schema": "MXM_CLI_SAFE_ACCOUNT_EVIDENCE_V1",
+      "Verified": false,
+      "Status": "BROKER_CURRENCY_ENVIRONMENT_MISMATCH",
+      "Shape": "SHELL",
+      "LoginMatch": "UNIQUE",
+      "BrokerMatch": false,
+      "CurrencyMatch": true,
+      "LiveMatch": true,
+      "NormalizedFields": [],
+      "MissingFields": [],
+      "KnownKeysPresent": [
+        "accounts",
+        "brokerName",
+        "depositCurrency",
+        "environment",
+        "traderId",
+        "traderLogin"
+      ],
+      "FieldTypes": {
+        "LOGIN": "INTEGER",
+        "BROKER": "STRING",
+        "CURRENCY": "STRING",
+        "ENVIRONMENT": "STRING"
+      },
+      "RawAccountDataPublished": false
+    },
+    "RequestId": "v5-real-authentication-20261204-1",
+    "SourceRevision": "b113cbf8c171c5aa4937b80e0d11e29380980b90",
+    "ExecutionRevision": "b113cbf8c171c5aa4937b80e0d11e29380980b90",
+    "CodeSha256": "a58d71b3675c726b976610c9016f423e09f5cf50eeeab671a179719da2a699a8"
+  },
+  "ControlArtifact": 15827736229,
+  "ControlZipSha256": "ef3ef3b1e686d5ea45f1a2143300e7e65e2842ffde7ae882b038d5079ade7412",
+  "ResultArtifact": 15828012537,
+  "ResultZipSha256": "beba8f494ae3b46b3b13154239b79276611036e5341d937ccf7d9593d2023f0e",
+  "NativeAutonomousGateVerified": true,
+  "PinnedAdministrativePolicyMatched": true,
+  "Established": [
+    "CLI_LOGIN_SUCCEEDED",
+    "APPROVED_NATIVE_LOGIN_UNIQUE",
+    "EUR_MATCHED",
+    "LIVE_MATCHED",
+    "PASSWORD_REMOVED",
+    "CONTAINER_ABSENCE_VERIFIED"
+  ],
+  "Unresolved": "Exact brokerName does not match normalized literal Pepperstone. Raw brokerName is withheld and destroyed. No alias is inferred as true.",
+  "Orders": 0,
+  "CloudActivated": false
+}
