@@ -1,7 +1,7 @@
 {
   "Schema": "MXM_CLI_AUTONOMOUS_EXECUTOR_V1",
-  "ExecutorBranch": "security/cli-authenticate-only-v6",
-  "ExecutorRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7",
-  "CodeSha256": "07db06872ad4f7a840298e9e93e2cd41a2883b68771fae05cadb74056064a329",
-  "OwnerScopeAcceptance": "OWNER continuity transfer 4 December 2026 authorizes verified AUTHENTICATE_ONLY corrections and approved-account semantic verification. V5 verified real login, unique native account, EUR and LIVE; V6 recognizes only officially documented Pepperstone legal names. Credentials, command and residual authority acceptance are unchanged. Director technical verification is recorded; no independent Auditor approval is fabricated."
+  "ExecutorBranch": "security/cli-authenticate-only-v7",
+  "ExecutorRevision": "6cf2b26992ffbea512a3120ae4cff3f89a194a99",
+  "CodeSha256": "c2a3e51b7556f5c7bb26065c1047b55c2a479c6bc5c2d887d3fe6a9ae37b93d6",
+  "OwnerScopeAcceptance": "OWNER continuity transfer 4 December 2026 authorizes verified AUTHENTICATE_ONLY corrections and approved-account semantic verification. V6 verified login, unique native approved account, EUR/LIVE; V7 recognizes exact publisher-owned Pepperstone Europe platform labels and emits only fixed broker-class evidence. Credentials, command and accepted residual authority are unchanged. Director technical verification is recorded; no independent Auditor approval is fabricated."
 }

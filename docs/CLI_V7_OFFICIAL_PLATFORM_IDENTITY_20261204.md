@@ -13,3 +13,9 @@ All repeated payloads must now also refer to the same private canonical native-l
 63 focused local tests passed: official legal/platform names, exact-match spoof refusal, empty/type/unknown classification and publication guards, cross-payload broker conflicts, documented schemas and complete authentication/cleanup controls. Actual offline Docker proof and a separately verified immutable V7 plus frozen dummy are required before a new real query.
 
 The actual fixed accounts query, image digest and all existing credential values remain unchanged. V1–V6 roots/results are preserved. No cBot, order or Cloud execution is introduced.
+
+## Frozen release registration
+
+Snapshot 6cf2b26992ffbea512a3120ae4cff3f89a194a99; closed seven-file tree 052ae24ffc552234e0cee91ff00458d0e3b45962; code SHA-256 c2a3e51b7556f5c7bb26065c1047b55c2a479c6bc5c2d887d3fe6a9ae37b93d6. Active ruleset 28738360 restricts updates, deletion and non-fast-forward on the exact V7 ref, with no bypass. Actual child update 0ca092aefe77cb368b895690ca710cbe10fcc83b was denied; ref stayed unchanged and seven remote files matched inspected bytes. Existing environment was updated in place to one exact V7 branch and zero tags. Reviewers, timer and admin bypass stay disabled; existing secrets were preserved.
+
+Candidate run 47313980087 passed 43 targeted tests and actual pinned-container offline route/dummy/cleanup proof. 63 focused local tests passed again against the V7 policy/ref. Registration requires fresh final CI, a main denial before runner allocation and the actual frozen dummy proof before a separate real request. No real V7 success is claimed here.
