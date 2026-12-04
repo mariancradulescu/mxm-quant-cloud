@@ -1,0 +1,135 @@
+name: OWNER frozen autonomous CLI authentication only
+on:
+  workflow_dispatch:
+    inputs:
+      request_revision:
+        description: Immutable protected-main request commit
+        required: true
+        type: string
+      request_id:
+        description: Closed authentication request identifier
+        required: true
+        type: string
+      router_run:
+        description: Exact credential-free GitHub router run
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: mxm-frozen-cli-${{ inputs.request_revision }}
+  cancel-in-progress: false
+jobs:
+  admit:
+    if: github.ref == 'refs/heads/security/cli-authenticate-only-v1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+      deployments: read
+    outputs:
+      operation: ${{ steps.control.outputs.operation }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Validate frozen tree, independent native gates and protected-main request; reserve once
+        id: control
+        run: python -m research.cli_autonomous_authentication admit --output cli-autonomous-control
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-autonomous-control
+          path: cli-autonomous-control/
+          retention-days: 90
+          if-no-files-found: warn
+  dummy:
+    needs: admit
+    if: needs.admit.outputs.operation == 'DUMMY_AUTHENTICATE_ONLY'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-autonomous-control
+          path: cli-control-input/
+      - run: docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+      - run: python -m research.cli_autonomous_authentication dummy --input cli-control-input --output cli-auth-public
+      - run: python -m research.cli_autonomous_authentication cleanup --output cli-auth-public
+        if: always()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-autonomous-result
+          path: cli-auth-public/status.json
+          retention-days: 90
+          if-no-files-found: warn
+  authenticate:
+    needs: admit
+    if: needs.admit.outputs.operation == 'AUTHENTICATE_ONLY'
+    environment:
+      name: mxm-r3-ctrader-cli-v1
+      url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-autonomous-control
+          path: cli-control-input/
+      - run: docker pull ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+      - name: Fixed accounts listing, approved Pepperstone EUR LIVE binding and verified removal
+        timeout-minutes: 5
+        run: python -m research.cli_autonomous_authentication authenticate --input cli-control-input --output cli-auth-public
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CTRADER_CLI_CTID: ${{ secrets.R3_CTRADER_CLI_CTID }}
+          R3_CTRADER_CLI_PASSWORD: ${{ secrets.R3_CTRADER_CLI_PASSWORD }}
+          R3_CTRADER_CLI_ACCOUNT: ${{ secrets.R3_CTRADER_CLI_ACCOUNT }}
+      - run: python -m research.cli_autonomous_authentication cleanup --output cli-auth-public
+        if: always()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-autonomous-result
+          path: cli-auth-public/status.json
+          retention-days: 90
+          if-no-files-found: warn
+  conserve:
+    needs: [admit, dummy, authenticate]
+    if: always() && needs.admit.result == 'success' && (needs.dummy.result == 'success' || needs.dummy.result == 'failure' || needs.authenticate.result == 'success' || needs.authenticate.result == 'failure')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-autonomous-result
+          path: cli-result-input/
+      - run: python -m research.cli_autonomous_authentication publish --input cli-result-input --output cli-custody-public
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-autonomous-custody
+          path: cli-custody-public/
+          retention-days: 90
