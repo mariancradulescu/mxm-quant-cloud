@@ -1,7 +1,7 @@
 name: OWNER common-book interruption monetary research
 on:
   pull_request:
-    paths: ['src/Mxm.Core/NativeResearchInterruptions.cs','src/Mxm.Core/NativeUnifiedPortfolioEngine.cs','src/Mxm.Replay/IntegratedEconomicReplay.Interruption.cs','src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs','src/Mxm.Replay/IntegratedEconomicReplay.EurProtection.cs','research/owner_common_book_interruption.py','research/cli_optimizer_adapter_v5.py','research/test_cli_optimizer_adapter_v5.py','.github/workflows/owner-common-book-interruption.yml']
+    paths: ['research/CommonBookInterruption/**','src/Mxm.Core/NativeResearchInterruptions.cs','src/Mxm.Core/NativeUnifiedPortfolioEngine.cs','src/Mxm.Replay/IntegratedEconomicReplay.Interruption.cs','src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs','src/Mxm.Replay/IntegratedEconomicReplay.EurProtection.cs','research/owner_common_book_interruption.py','research/cli_optimizer_adapter_v5.py','research/test_cli_optimizer_adapter_v5.py','.github/workflows/owner-common-book-interruption.yml']
   push:
     branches: [main]
     paths: ['research/owner_common_book_interruption.py','.github/workflows/owner-common-book-interruption.yml']
@@ -28,11 +28,11 @@ jobs:
           echo '{"sdk":{"version":"10.0.404","rollForward":"disable","allowPrerelease":false}}' > "$sdkroot/global.json"
           cd "$sdkroot"
           test "$(dotnet --version)" = 10.0.404
-          dotnet build "$GITHUB_WORKSPACE/src/Mxm.Replay" -c Release -p:MxmTargetFramework=net10.0
+          dotnet build "$GITHUB_WORKSPACE/research/CommonBookInterruption" -c Release -p:MxmTargetFramework=net10.0
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: interruption-replay-net10
-          path: src/Mxm.Replay/bin/Release/net10.0/
+          path: research/CommonBookInterruption/bin/Release/net10.0/
           retention-days: 90
   evaluate:
     needs: technical
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: interruption-replay-net10
-          path: src/Mxm.Replay/bin/Release/net10.0/
+          path: research/CommonBookInterruption/bin/Release/net10.0/
       - run: python -m pip install -r research/requirements.txt
       - name: Restore archived inputs in credential-only step
         run: python -m research.owner_common_book_interruption prepare --work "$RUNNER_TEMP/common-interruption-private"

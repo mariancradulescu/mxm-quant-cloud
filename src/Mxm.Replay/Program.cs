@@ -1,7 +1,5 @@
 using System.Text.Json;
 using System.Security.Cryptography;
-if(args is ["--owner-common-book-interruption",var oiPlan,var oiSource,var oiOut,var oiTape,var oiStress,var oiRegistry,var oiMinutes])
-    return IntegratedEconomicReplay.RunCommonBookInterruption(oiPlan,oiSource,oiOut,oiTape,oiStress,oiRegistry,oiMinutes);
 if(args is ["--owner-economic-decision-audit",var edInput,var edBoundaries,var edOutput])
     return IntegratedEconomicReplay.RunEconomicDecisionAudit(edInput,edBoundaries,edOutput);
 if(args is ["--owner-original-stage-surface",var esInput,var esOutput])

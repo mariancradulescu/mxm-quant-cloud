@@ -90,7 +90,7 @@ foreach(long minutes in new[]{0L,15L,180L})
     var schedule=new NativeResearchInterruptionSchedule(100,7*86400000L,minutes*60000L);schedule.Validate();
     Need(schedule.Available(99)&&schedule.Available(100)==(minutes==0)&&schedule.Available(100+minutes*60000L),"SCHEDULE_BOUNDARIES");
     var cashBook=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralCash,
-        fundingScenarioId:"SYNTHETIC_OFFLINE",eurDevelopmentProfile:new(){ModeledStopLatencyMs=1000});
+        fundingScenarioId:new string('c',64),eurDevelopmentProfile:new(){ModeledStopLatencyMs=1000});
     cashBook.ConfigureResearchInterruptions(schedule);
     var restored=NativeUnifiedPortfolioEngine.Restore(cashBook.Checkpoint());
     cashBook.Advance(new(200,Array.Empty<Ucp1MarketFrame>()));restored.Advance(new(200,Array.Empty<Ucp1MarketFrame>()));
@@ -101,7 +101,30 @@ try{new NativeUnifiedPortfolioEngine("CASH").ConfigureResearchInterruptions(new(
 catch(InvalidOperationException){rejectedOperational=true;}
 Need(rejectedOperational,"RESEARCH_SCHEDULE_CANNOT_ACTIVATE_OPERATIONAL_TRADING");
 
-Console.WriteLine(JsonSerializer.Serialize(new{AdditionalPendingAndInterruptionTests=true,Study="NATIVE_PROTECTION_AND_SHARED_ECONOMIC_COMPONENT_1",
+
+var executed=account with{At=1000,Positions=Array.Empty<NativeRecoveryPosition>(),Pending=Array.Empty<NativeRecoveryPending>(),
+    Orders=new[]{
+        new NativeRecoveryOrder("O1","X","DONE",1,10,10,10,"Filled","MXM/test","MXM1;family=M5_FOLLOW"),
+        new NativeRecoveryOrder("C1","X","DONE",-1,4,4,400,"Filled","MXM/test",""),
+        new NativeRecoveryOrder("C2","X","DONE",-1,6,6,450,"Filled","MXM/test","")},
+    Deals=new[]{
+        new NativeRecoveryDeal("D1","O1","DONE","X",1,4,100,10,"Opening","Filled","MXM/test","MXM1;family=M5_FOLLOW"),
+        new NativeRecoveryDeal("D2","O1","DONE","X",1,6,100,11,"Opening","Filled","MXM/test","MXM1;family=M5_FOLLOW"),
+        new NativeRecoveryDeal("D3","C1","DONE","X",-1,4,101,400,"Closing","Filled","MXM/test",""),
+        new NativeRecoveryDeal("D4","C2","DONE","X",-1,6,101,450,"Closing","Filled","MXM/test","")},
+    Settlements=new[]{
+        new NativeRecoverySettlement("D3","DONE",400,5,-1,-.2m,3.8m,303.8m),
+        new NativeRecoverySettlement("D4","DONE",450,7,-1,-.3m,5.7m,309.5m)}};
+var learnedMoney=NativeBrokerMonetaryLearning.Rebuild(executed);
+Need(learnedMoney.MatchedEpisodes.Length==1&&learnedMoney.Cells[0].NetEur==9.5m&&
+    learnedMoney.Cells[0].MeanNetEurPerOpeningUnit==.95m,"BROKER_MONETARY_SUFFICIENT_STATISTICS");
+Need(JsonSerializer.Serialize(learnedMoney)==JsonSerializer.Serialize(NativeBrokerMonetaryLearning.Rebuild(executed with{
+    Deals=executed.Deals.Reverse().ToArray(),Settlements=executed.Settlements.Reverse().ToArray()})),"BROKER_ADAPTIVE_TOTAL_RAM_LOSS");
+Need(NativeBrokerMonetaryLearning.Rebuild(executed with{Deals=executed.Deals[..^1]}).MatchedEpisodes.Length==0,"NO_INVENTED_CLOSING_PREFIX");
+Need(NativeBrokerMonetaryLearning.Rebuild(executed with{Settlements=executed.Settlements.Select(x=>x with{NetEur=999}).ToArray()}).MatchedEpisodes.Length==0,"CONTRADICTORY_NATIVE_CASH");
+Need(NativeBrokerMonetaryLearning.Rebuild(executed with{Deals=executed.Deals.Select(x=>x with{Comment=""}).ToArray()}).MatchedEpisodes.Length==0,"NO_INVENTED_FAMILY_ATTRIBUTION");
+
+Console.WriteLine(JsonSerializer.Serialize(new{NativeExecutedStatistics=learnedMoney,AdditionalPendingAndInterruptionTests=true,Study="NATIVE_PROTECTION_AND_SHARED_ECONOMIC_COMPONENT_1",
     Runtime=RuntimeInformation.FrameworkDescription,ProtectionCases=checks,JointInventory=inventory,
     ExistingFamilies=baseline.Families,Markets=baseline.Markets,ReadyWindows=baseline.ReadyWindows,
     Candidates=baseline.Candidates.Length,Rebuilds=20,RebuildElapsedMs=watch.Elapsed.TotalMilliseconds,

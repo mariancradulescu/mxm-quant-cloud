@@ -47,8 +47,8 @@ def evaluate(work,cost,minutes):
     # Custody key and GH token are deliberately absent from this process environment.
     need(not any(k in env for k in ("R3_CUSTODY_PRIVATE_KEY_PEM","GH_TOKEN","R3_CTRADER_CLI_PASSWORD")),"NO_RESEARCH_PROCESS_CREDENTIALS")
     with (out/"progress.log").open("w") as log:
-        proc=subprocess.Popen(["dotnet",str(Path("src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll").resolve()),
-            "--owner-common-book-interruption",str(plan),str(root/"source.json"),str(result),str(root/"verified-protection"),
+        proc=subprocess.Popen(["dotnet",str(Path("research/CommonBookInterruption/bin/Release/net10.0/CommonBookInterruption.dll").resolve()),
+            str(plan),str(root/"source.json"),str(result),str(root/"verified-protection"),
             str((Decimal(0),Decimal(".5"),Decimal(1))[cost]),str(registry),str(minutes)],env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         for line in proc.stdout:log.write(line);log.flush();print(line.rstrip(),flush=True)
         need(proc.wait()==0,"NATIVE_INTERRUPTION_REPLAY_FAILED")
