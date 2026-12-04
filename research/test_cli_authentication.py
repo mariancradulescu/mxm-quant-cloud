@@ -92,8 +92,10 @@ class CliAuthenticationChecks(unittest.TestCase):
             cli.load_json('{"SourceRevision":"a","SourceRevision":"b"}')
 
     def test_real_docker_command_is_accounts_only_without_cbot_or_account_selector(self):
-        command = cli.docker_auth_command("/private/file", "mxm-cli-auth-1-1")
-        self.assertEqual(command[command.index(cli.IMAGE) + 1:], ["accounts", "--environment-variables"])
+        command = cli.docker_auth_command("/private/file", "mxm-cli-auth-1-1", ctid="synthetic@example.invalid")
+        self.assertEqual(command[command.index(cli.IMAGE) + 1:],
+            ["accounts", "-q", "--ctid=synthetic@example.invalid", "--pwd-file=/auth/ctid.pwd"])
+        self.assertNotIn("--environment-variables", command)
         self.assertFalse(any(".algo" in x or "/input" in x or "/results" in x for x in command))
         self.assertNotIn("ACCOUNT", command)
         self.assertIn("--cap-drop=ALL", command)
@@ -104,15 +106,15 @@ class CliAuthenticationChecks(unittest.TestCase):
         credentials = dict(zip(cli.NAMES, ("synthetic@example.invalid", secret, "123456")))
         calls = []
         def runner(command, **kw):
-            self.assertEqual(set(kw["env"]), {"PATH", "CTID", "PWD-FILE"})
+            self.assertEqual(set(kw["env"]), {"PATH"})
             self.assertEqual(kw["stderr"], subprocess.DEVNULL)
             self.assertNotIn(secret, str(command))
             self.assertEqual(kw["timeout"], 60)
             if outcome == "timeout":
                 raise subprocess.TimeoutExpired(secret, 60, output=secret)
-            row = {"Id": 99, "Number": 123456, "Broker": "Other" if outcome == "mismatch" else "Pepperstone",
-                   "DepositCurrency": "EUR", "Live": True}
-            kw["stdout"].write(json.dumps([row]).encode())
+            row = {"traderLogin": 123456, "brokerName": "Other" if outcome == "mismatch" else "Pepperstone",
+                   "depositCurrency": "EUR", "environment": "live"}
+            kw["stdout"].write(json.dumps({"accounts": [row]}).encode())
             return SimpleNamespace(returncode=81 if outcome == "rejected" else 0)
         def cleaner(command, **kw):
             calls.append(command)
