@@ -1,0 +1,452 @@
+{
+  "Study": "SHARED_REPLAY_CI_PILOT_V1",
+  "Source": "03dd7c191ef0bf5e2b3b547d5237debed73d1001",
+  "Changed": [
+    ".github/workflows/owner-causal-realized-family-calibration.yml",
+    ".github/workflows/owner-economic-mechanisms.yml",
+    ".github/workflows/owner-hierarchical-opportunity.yml",
+    ".github/workflows/owner-matched-opportunity.yml",
+    ".github/workflows/owner-monetary-entry-quality.yml",
+    ".github/workflows/owner-predictive-signal-sources.yml",
+    ".github/workflows/owner-shared-replay-pr.yml",
+    "docs/SHARED_REPLAY_CI_PILOT_20261204.md",
+    "research/shared_replay_ci_pilot.py",
+    "research/shared_replay_ci_pilot_v1.json"
+  ],
+  "Selected": [
+    ".github/workflows/owner-causal-realized-family-calibration.yml",
+    ".github/workflows/owner-matched-opportunity.yml",
+    ".github/workflows/owner-hierarchical-opportunity.yml",
+    ".github/workflows/owner-predictive-signal-sources.yml",
+    ".github/workflows/owner-monetary-entry-quality.yml",
+    ".github/workflows/owner-economic-mechanisms.yml"
+  ],
+  "OriginalCommandInvocations": 27,
+  "ActualCommandInvocations": 11,
+  "OriginalBuilds": 6,
+  "ActualBuilds": 1,
+  "OriginalNativeCheckRuns": 4,
+  "ActualNativeCheckRuns": 1,
+  "OriginalPipInvocations": 6,
+  "ActualPipInvocations": 1,
+  "AllDistinctCommandsPreserved": true,
+  "CurrentCommandWallSeconds": 81.26931993300002,
+  "Timings": [
+    {
+      "Command": "python -m pip install -r research/requirements.txt",
+      "ElapsedSeconds": 3.6878041060000015,
+      "ExitCode": 0
+    },
+    {
+      "Command": "dotnet build src/Mxm.Replay -c Release",
+      "ElapsedSeconds": 30.183370846000003,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m research.owner_causal_realized_family_calibration check",
+      "ElapsedSeconds": 2.201107224999987,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m research.owner_matched_opportunity check",
+      "ElapsedSeconds": 0.13009819900000252,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m unittest research.test_pav1_market_time -v",
+      "ElapsedSeconds": 10.627782808999996,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m research.owner_hierarchical_opportunity check",
+      "ElapsedSeconds": 0.09829678600000591,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m research.owner_predictive_signal_sources check",
+      "ElapsedSeconds": 0.09993932900000857,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m unittest research.test_monetary_entry_quality research.test_monetary_opportunity_discovery research.test_owner_economic_mechanisms",
+      "ElapsedSeconds": 4.357461504,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m unittest research.test_economic_mechanism_replay",
+      "ElapsedSeconds": 17.780985224999995,
+      "ExitCode": 0
+    },
+    {
+      "Command": "python -m unittest research.test_owner_economic_mechanisms research.test_owner_eur_archive_funding_2",
+      "ElapsedSeconds": 0.09888616800000705,
+      "ExitCode": 0
+    },
+    {
+      "Command": "dotnet run --project tests/Mxm.Checks -c Release",
+      "ElapsedSeconds": 12.000645223000006,
+      "ExitCode": 0
+    }
+  ],
+  "Baseline": [
+    {
+      "Run": 47324439889,
+      "Head": "728024e3be94ab372866a770f5d1e8a7534f3e1f",
+      "Conclusion": "success",
+      "QueueSeconds": 69.0,
+      "JobSeconds": 41.0,
+      "Steps": [
+        {
+          "Name": "Set up job",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run python -m pip install -r research/requirements.txt",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run dotnet build src/Mxm.Replay -c Release",
+          "Seconds": 29.0
+        },
+        {
+          "Name": "Run python -m research.owner_causal_realized_family_calibration check",
+          "Seconds": 4.0
+        },
+        {
+          "Name": "Post Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Complete job",
+          "Seconds": 0.0
+        }
+      ]
+    },
+    {
+      "Run": 47324439823,
+      "Head": "728024e3be94ab372866a770f5d1e8a7534f3e1f",
+      "Conclusion": "success",
+      "QueueSeconds": 145.0,
+      "JobSeconds": 65.0,
+      "Steps": [
+        {
+          "Name": "Set up job",
+          "Seconds": 2.0
+        },
+        {
+          "Name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 4.0
+        },
+        {
+          "Name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run python -m pip install -r research/requirements.txt",
+          "Seconds": 5.0
+        },
+        {
+          "Name": "Run python -m research.owner_matched_opportunity check",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Run dotnet build src/Mxm.Replay -c Release",
+          "Seconds": 26.0
+        },
+        {
+          "Name": "Run dotnet run --project tests/Mxm.Checks -c Release",
+          "Seconds": 14.0
+        },
+        {
+          "Name": "Run python -m unittest research.test_pav1_market_time -v",
+          "Seconds": 11.0
+        },
+        {
+          "Name": "Post Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Complete job",
+          "Seconds": 0.0
+        }
+      ]
+    },
+    {
+      "Run": 47324439667,
+      "Head": "728024e3be94ab372866a770f5d1e8a7534f3e1f",
+      "Conclusion": "success",
+      "QueueSeconds": 60.0,
+      "JobSeconds": 81.0,
+      "Steps": [
+        {
+          "Name": "Set up job",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run python -m pip install -r research/requirements.txt",
+          "Seconds": 2.0
+        },
+        {
+          "Name": "Run python -m research.owner_hierarchical_opportunity check",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run dotnet build src/Mxm.Replay -c Release",
+          "Seconds": 40.0
+        },
+        {
+          "Name": "Run dotnet run --project tests/Mxm.Checks -c Release",
+          "Seconds": 20.0
+        },
+        {
+          "Name": "Run python -m unittest research.test_pav1_market_time -v",
+          "Seconds": 12.0
+        },
+        {
+          "Name": "Post Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Complete job",
+          "Seconds": 0.0
+        }
+      ]
+    },
+    {
+      "Run": 47324439632,
+      "Head": "728024e3be94ab372866a770f5d1e8a7534f3e1f",
+      "Conclusion": "success",
+      "QueueSeconds": 124.0,
+      "JobSeconds": 72.0,
+      "Steps": [
+        {
+          "Name": "Set up job",
+          "Seconds": 3.0
+        },
+        {
+          "Name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 6.0
+        },
+        {
+          "Name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run python -m pip install -r research/requirements.txt",
+          "Seconds": 7.0
+        },
+        {
+          "Name": "Run python -m research.owner_predictive_signal_sources check",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Run dotnet build src/Mxm.Replay -c Release",
+          "Seconds": 35.0
+        },
+        {
+          "Name": "Run python -m unittest research.test_pav1_market_time -v",
+          "Seconds": 14.0
+        },
+        {
+          "Name": "Post Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Complete job",
+          "Seconds": 0.0
+        }
+      ]
+    },
+    {
+      "Run": 47324439846,
+      "Head": "728024e3be94ab372866a770f5d1e8a7534f3e1f",
+      "Conclusion": "success",
+      "QueueSeconds": 87.0,
+      "JobSeconds": 87.0,
+      "Steps": [
+        {
+          "Name": "Set up job",
+          "Seconds": 2.0
+        },
+        {
+          "Name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 5.0
+        },
+        {
+          "Name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run python -m pip install -r research/requirements.txt",
+          "Seconds": 6.0
+        },
+        {
+          "Name": "Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run dotnet build src/Mxm.Replay -c Release",
+          "Seconds": 32.0
+        },
+        {
+          "Name": "Run python -m unittest research.test_monetary_entry_quality research.test_monetary_opportunity_discovery research.test_owner_economic_mechanisms",
+          "Seconds": 8.0
+        },
+        {
+          "Name": "Run python -m unittest research.test_economic_mechanism_replay",
+          "Seconds": 17.0
+        },
+        {
+          "Name": "Run dotnet run --project tests/Mxm.Checks -c Release",
+          "Seconds": 11.0
+        },
+        {
+          "Name": "Post Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Complete job",
+          "Seconds": 0.0
+        }
+      ]
+    },
+    {
+      "Run": 47324439197,
+      "Head": "728024e3be94ab372866a770f5d1e8a7534f3e1f",
+      "Conclusion": "success",
+      "QueueSeconds": 100.0,
+      "JobSeconds": 109.0,
+      "Steps": [
+        {
+          "Name": "Set up job",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Run python -m pip install -r research/requirements.txt",
+          "Seconds": 2.0
+        },
+        {
+          "Name": "Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 1.0
+        },
+        {
+          "Name": "Run dotnet build src/Mxm.Replay -c Release",
+          "Seconds": 51.0
+        },
+        {
+          "Name": "Run python -m unittest research.test_owner_economic_mechanisms research.test_owner_eur_archive_funding_2",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Run python -m unittest research.test_economic_mechanism_replay",
+          "Seconds": 35.0
+        },
+        {
+          "Name": "Run dotnet run --project tests/Mxm.Checks -c Release",
+          "Seconds": 15.0
+        },
+        {
+          "Name": "Post Run actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+          "Seconds": 0.0
+        },
+        {
+          "Name": "Complete job",
+          "Seconds": 0.0
+        }
+      ]
+    }
+  ],
+  "ProtectedVerifyChanged": false,
+  "ProtectedPushResearchChanged": false,
+  "SecretAccess": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

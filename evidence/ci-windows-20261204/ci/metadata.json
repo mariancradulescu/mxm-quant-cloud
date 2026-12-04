@@ -1,0 +1,20 @@
+{
+  "id": 15839710620,
+  "node_id": "MDg6QXJ0aWZhY3QxNTgzOTcxMDYyMA==",
+  "name": "shared-replay-ci-pilot",
+  "size_in_bytes": 1713,
+  "url": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15839710620",
+  "archive_download_url": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15839710620/zip",
+  "expired": false,
+  "digest": "sha256:a660677da5cf3489cf6e747e43be2f1574c29723b2e3d9373ac5baea31f73a41",
+  "created_at": "2026-12-04T11:56:32Z",
+  "updated_at": "2026-12-04T11:56:32Z",
+  "expires_at": "2027-03-04T11:54:48Z",
+  "workflow_run": {
+    "id": 47329429810,
+    "repository_id": 1442793955,
+    "head_repository_id": 1442793955,
+    "head_branch": "director/shared-replay-ci-pilot-20261204",
+    "head_sha": "9b6d5cc40796943e375d290b229ba2a2094ecbf6"
+  }
+}

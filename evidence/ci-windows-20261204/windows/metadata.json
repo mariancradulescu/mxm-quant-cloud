@@ -1,0 +1,20 @@
+{
+  "id": 15839058041,
+  "node_id": "MDg6QXJ0aWZhY3QxNTgzOTA1ODA0MQ==",
+  "name": "windows-cli-isolation-probe",
+  "size_in_bytes": 867,
+  "url": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15839058041",
+  "archive_download_url": "https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/actions/artifacts/15839058041/zip",
+  "expired": false,
+  "digest": "sha256:3909905e102a512c4a8bb0df6e2057570a8a731c027a2e427ab440752005ae43",
+  "created_at": "2026-12-04T12:05:00Z",
+  "updated_at": "2026-12-04T12:05:00Z",
+  "expires_at": "2027-03-04T12:03:39Z",
+  "workflow_run": {
+    "id": 47330740746,
+    "repository_id": 1442793955,
+    "head_repository_id": 1442793955,
+    "head_branch": "director/windows-cli-isolation-probe-20261204",
+    "head_sha": "b988a4a7feb33e8604f6acfc82d7a61fad2e8735"
+  }
+}
