@@ -124,6 +124,8 @@ public sealed record Ucp1Checkpoint(string Version,string Policy,string Session,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeEurDevelopmentProfile? EurDevelopmentProfile { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeResearchInterruptionSchedule? ResearchInterruptions { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalDecisionReceipt[]? OriginalDecisions { get; init; }
     [System.Text.Json.Serialization.JsonConverter(typeof(NativeHistoricalCheckpointJson.CheckpointStringConverter))]
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -331,6 +333,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(s.EurDevelopmentProfile?.UseStandaloneEconomicProtection==true&&(s.AccruedFunding?.ScenarioId is null||policy is not (EurGeneralProbe or EurGeneralCash)))
             throw new ArgumentException("EUR_STANDALONE_PROTECTION_REPLAY_ONLY");
         eurDevelopmentProfile=s.EurDevelopmentProfile;
+        researchInterruptions=s.ResearchInterruptions;
+        researchInterruptions?.Validate();
+        if(researchInterruptions is not null&&s.AccruedFunding?.ScenarioId is null)throw new ArgumentException("RESEARCH_INTERRUPTION_RESTORE_DOMAIN");
         if(s.AccruedFunding is not null)
         {
             if(!Cpe1)throw new ArgumentException("FUNDING_RESERVES_REQUIRE_CPE1_LIFECYCLE");
@@ -449,7 +454,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             ResearchFork = researchFork || asResearchFork,
             Cpe1UnreconciledFunding=cpe1UnreconciledFunding,
             AccruedFunding=fundingReserves?.Checkpoint(), EurCalibration=eurCalibration,
-            EurDevelopmentProfile=eurDevelopmentProfile,
+            EurDevelopmentProfile=eurDevelopmentProfile, ResearchInterruptions=researchInterruptions,
             OriginalDecisions=!asResearchFork&&!originalDecisionMemory.IsCompacted&&originalDecisionMemory.Snapshot() is {Length:>0} memory?memory:null,
             OriginalDecisionArchive=asResearchFork||!includeOriginalArchive?null:originalDecisionMemory.CompressedArchive() };
     static string Sha(string s)=>Convert.ToHexString(SHA256.HashData(
@@ -590,6 +595,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     LiquidationSlippagePerSide=NativeIntegratedEconomicPolicy.Slippage(m.Quote.Bid,m.Quote.Ask,
                         e.TickSize,AdverseCompletePolicy) } } : m).ToArray() };
         long t=frame.At;
+        bool engineAvailable=researchInterruptions?.Available(t)??true;
         bool between=frame.Protection is { BetweenDecisions:true };
         var readyIntents=frame.Protection?.ExecutableIntentIds?.ToHashSet(StringComparer.Ordinal);
         var fundingEvidence=frame.FundingEvidence??Array.Empty<NativeAccruedFundingEvidence>();
@@ -651,10 +657,18 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(ModelsNativeStops)
         {
             AdvanceNativeStops(frame, by);
-            if(eurDevelopmentProfile?.UseWitnessedPortfolioDrawdownGuard==true)
+            if(engineAvailable&&eurDevelopmentProfile?.UseWitnessedPortfolioDrawdownGuard==true)
                 RequestWitnessedPortfolioProtection(frame);
             if(between&&readyIntents is not { Count:>0 })
                 return RecordIntegratedFrame(t,model.Ledger.Summary(t),frame);
+        }
+        if(!engineAvailable)
+        {
+            // Only already modeled native broker stops and financing above
+            // continue. Internal OPEN/CLOSE requests, adaptive decisions and
+            // new portfolio-guard submissions cannot execute while absent.
+            Count("RESEARCH_MXM_ENGINE_ABSENT_NATIVE_STOP_AND_FUNDING_ONLY");
+            return RecordIntegratedFrame(t,model.Ledger.Summary(t),frame);
         }
         // Handle outstanding OPEN decisions first. A REQUEST is NOT a fill.
         foreach(var request in model.Ledger.PendingSnapshot()

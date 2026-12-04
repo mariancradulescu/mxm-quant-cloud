@@ -3,6 +3,8 @@ import hashlib,json,os,subprocess
 from pathlib import Path
 from . import original_recovery_native_build as previous
 BASE='010f7bb1a2f7f9fa2821e091fc4866d5b2bdf2b3'
+# The historical original must not inherit subsequent economic research changes.
+IO_PATCH_REVISION='500cd3eb9f495e3d8e947c09ad9705158ddda558'
 FILES=[
  'src/Mxm.Core/NativeHistoricalCheckpointJson.cs',
  'src/Mxm.Core/NativeOriginalDecisionMemory.cs',
@@ -16,7 +18,7 @@ def main():
     os.environ['MXM_ORIGINAL_IO_PATCH_REVISION']='0d5383bcdc7caefb83257fa7619dd538cb960d42'
     previous.main()
     work=Path(os.environ['RUNNER_TEMP'])/'mxm-original-native'
-    patch=previous.git('diff','--binary',BASE,os.environ['GITHUB_SHA'],'--',*FILES)
+    patch=previous.git('diff','--binary',BASE,IO_PATCH_REVISION,'--',*FILES)
     if not patch:raise ValueError('streaming IO patch missing')
     subprocess.run(['git','apply','--check','-'],cwd=work,input=patch,check=True)
     subprocess.run(['git','apply','-'],cwd=work,input=patch,check=True)
@@ -31,7 +33,7 @@ def main():
     dll=work/'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'
     (out/'streaming-source-manifest.json').write_text(json.dumps(dict(OriginalEconomicRevision=previous.ORIGIN,
         PreviousIoRevision=os.environ['MXM_ORIGINAL_IO_PATCH_REVISION'],StreamingPatchBase=BASE,
-        ActualRevision=os.environ['GITHUB_SHA'],PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,
+        ActualRevision=os.environ['GITHUB_SHA'],IoPatchRevision=IO_PATCH_REVISION,PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,
         NativeDllSha256=hashlib.sha256(dll.read_bytes()).hexdigest(),DeclaredSourceFiles=FILES,
         EconomicDecisionChanges=False,CloudAutonomousRecoveryCertified=False,Orders=0,CloudActivated=False),indent=2)+'\n')
 if __name__=='__main__':main()

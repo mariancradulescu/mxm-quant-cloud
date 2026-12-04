@@ -43,7 +43,7 @@ internal static partial class IntegratedEconomicReplay
             Limitation="RESEARCH_ONLY_DAY_CLUSTER_STATISTIC; NO_INDEPENDENT_CONFIRMATION; TERMINAL_EQUITY_INCLUDES_OPEN_HOLDINGS"};
     }
 
-    public static int RunPavMarketTime(string protocolPath,string sourcePath,string directory,string protectionDirectory,string stressText,bool monetaryReduceStudy=false,bool standaloneEstateStudy=false,string? valuationRegistryPath=null)
+    public static int RunPavMarketTime(string protocolPath,string sourcePath,string directory,string protectionDirectory,string stressText,bool monetaryReduceStudy=false,bool standaloneEstateStudy=false,string? valuationRegistryPath=null,NativeResearchInterruptionSchedule? interruptions=null)
     {
         var planBytes=File.ReadAllBytes(protocolPath);
         var p=JsonSerializer.Deserialize<PavMarketPlan>(planBytes,Json)!;
@@ -237,6 +237,13 @@ internal static partial class IntegratedEconomicReplay
             v.ArchivedOutcomes is not null||v.Profile.FundedTransitionPriorDays!=0||v.Profile.UseArchivedTransitionOutcomes)||
             archiveFeedbackStudy&&p.Variants.GroupBy(v=>v.UniverseCount).Any(g=>g.Count(v=>v.Profile.UseArchivedTransitionOutcomes)!=1))
             throw new InvalidDataException("ARCHIVED_FEEDBACK_STUDY_BINDING");
+        if(interruptions is not null)
+        {
+            interruptions.Validate();
+            if(!componentStudy||relationalStudy||interruptions.FirstOffAt!=p.SelectionFrom+86400000L+36000000L||
+                interruptions.PeriodMs!=7*86400000L||interruptions.DurationMs is not (0L or 900000L or 10800000L))
+                throw new InvalidDataException("COMMON_BOOK_INTERRUPTION_PREREGISTRATION_BINDING");
+        }
         string planHash=GeneralSha(planBytes),sourceHash=FactorialFileSha(sourcePath);
         Directory.CreateDirectory(directory);
         using var tape=new EerProtectionTape(protectionDirectory);
@@ -255,6 +262,7 @@ internal static partial class IntegratedEconomicReplay
             string scenario=EerHash(planHash+"|"+FormattableString.Invariant($"{stress:G29}"));
             var book=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
                 fundingScenarioId:scenario,eurDevelopmentProfile:v.Profile);
+            if(interruptions is not null)book.ConfigureResearchInterruptions(interruptions);
             if(v.ArchivedOutcomes is { } archive)book.InstallArchivedTransitionOutcomes(archive);
             return new PavMarketCase(v,book,sources[v.Profile.UseMarketTimeFxValuation?1:0],streamsByCount[v.UniverseCount],scenario);
         }).ToList();
@@ -323,7 +331,11 @@ internal static partial class IntegratedEconomicReplay
                 Rows=c.Book.EurOpportunityReceipts.Where(x=>x.PairedTransition is not null).Select(x=>new {x.At,x.Symbol,x.Family,x.Side,x.Units,
                     x.ReservedRiskEur,x.KnownRoundTripCostEur,x.NextManagementFundingCeilingEur,x.ProtectiveStop,x.PriceTarget,x.Decision,x.PairedTransition})}),Json);
         }
-        var output=new {p.Study,p.Exposure,Stress=stress,ProtocolSha256=planHash,SourceSha256=sourceHash,input.EvidenceManifestSha256,
+        var output=new {Study=interruptions is null?p.Study:"MONETARY_EXISTING_COMMON_BOOK_INTERRUPTION_1",
+            SourcePolicyStudy=p.Study,ResearchInterruptions=interruptions,Runtime=System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+            PriorProcessMemoryLost=false,FullAutonomousRestartCertified=false,
+            ProtectionModel="EXISTING_NATIVE_TRADE_STOP_ONLY_NO_ADVANCED_TP_OR_BREAK_EVEN_SIMULATION",
+            p.Exposure,Stress=stress,ProtocolSha256=planHash,SourceSha256=sourceHash,input.EvidenceManifestSha256,
             p.Start,p.SelectionFrom,p.EvaluationFrom,p.End,Selection=selection,
             CommonBooks=cases.Select(c=>new {c.Variant.Id,c.Variant.UniverseCount,c.Variant.Profile,
                 Result=HistoricalBook(c.Book,new[]{p.SelectionFrom,p.EvaluationFrom,p.End}),
