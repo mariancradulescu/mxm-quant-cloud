@@ -1,0 +1,297 @@
+{
+  "Study": "ALL_CLOUD_PARTIAL_DEPENDENCY_SURFACES_1",
+  "Findings": [
+    {
+      "Path": "src/Mxm.Cloud/GlobalUsings.cs",
+      "Line": 8,
+      "Text": "global using global::System.Net.Http;",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 32,
+      "Text": "public string EurResearchRecovery {get;set;}=\"\";",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 45,
+      "Text": "sealed record EurRecovery(string Epoch,string Engine);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 61,
+      "Text": "static string PackEurRecovery(EurRecovery state)",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 69,
+      "Text": "static EurRecovery UnpackEurRecovery(string data)",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 73,
+      "Text": "return JsonSerializer.Deserialize<EurRecovery>(zip)??throw new ArgumentException(\"EUR_RECOVERY_INVALID\");",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 119,
+      "Text": "// cTrader Cloud keeps LocalStorage only for the current run.",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 122,
+      "Text": "try {storage=LocalStorage.GetString(EurRuntimeStorage,LocalStorageScope.Instance);}",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 123,
+      "Text": "catch(LocalStorageException) { }",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 125,
+      "Text": "var recoveries=new[]{storage,EurResearchRecovery}.Where(x=>!string.IsNullOrWhiteSpace(x))",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 128,
+      "Text": "var saved=UnpackEurRecovery(x!);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 129,
+      "Text": "var state=JsonSerializer.Deserialize<Ucp1Checkpoint>(saved.Engine);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 141,
+      "Text": "adapter.Restore(recoveries[0].Saved.Engine);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 162,
+      "Text": "Print(\"MXM EUR observation inactive. Checkpoint, calibration or epoch could not be established.\");",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 272,
+      "Text": "void SaveEurCheckpoint()",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 275,
+      "Text": "LocalStorage.SetString(EurRuntimeStorage,_eurUnsaved,LocalStorageScope.Instance);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 276,
+      "Text": "LocalStorage.Flush(LocalStorageScope.Instance);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 282,
+      "Text": "SaveEurCheckpoint();",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 316,
+      "Text": "_eurUnsaved=PackEurRecovery(new(_eurEpoch,adapter.Checkpoint()));",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.EurResearch.cs",
+      "Line": 317,
+      "Text": "SaveEurCheckpoint();",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalEconomic.cs",
+      "Line": 192,
+      "Text": "void ObserveEconomic(NativeRecoverySnapshot account,bool changed)",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 15,
+      "Text": "public sealed partial class MxmCloud : Robot,INativeRecoverySource",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 22,
+      "Text": "NativeRecoveryOrder[] _oldOrders=Array.Empty<NativeRecoveryOrder>();",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 23,
+      "Text": "NativeRecoverySettlement[] _oldSettlements=Array.Empty<NativeRecoverySettlement>();",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 24,
+      "Text": "NativeRecoveryCashflow[] _oldCash=Array.Empty<NativeRecoveryCashflow>();",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 25,
+      "Text": "NativeRecoveryDeal[] _oldDeals=Array.Empty<NativeRecoveryDeal>();",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 39,
+      "Text": "void INativeRecoverySource.Refresh()=>RefreshData();",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 40,
+      "Text": "NativeRecoverySnapshot INativeRecoverySource.Read()",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 47,
+      "Text": "_oldOrders=orders.Select(o=>new NativeRecoveryOrder(o.Id.ToString(),o.SymbolName,o.PositionId?.ToString()??\"\",",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 50,
+      "Text": "_oldSettlements=trades.Select(t=>new NativeRecoverySettlement(t.ClosingDealId.ToString(),t.PositionId.ToString(),",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 53,
+      "Text": "_oldCash=cash.Select(c=>new NativeRecoveryCashflow(c.Id.ToString(),Stamp(c.Time),c.Type.ToString(),",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 65,
+      "Text": "positions.Select(p=>new NativeRecoveryPosition(p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 68,
+      "Text": "pending.Select(p=>new NativeRecoveryPending(p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 77,
+      "Text": "static NativeRecoveryDeal[] ReadDeals(IEnumerable<Deal> roots)",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 80,
+      "Text": "var visited=new Dictionary<long,NativeRecoveryDeal>();var facts=new List<NativeRecoveryDeal>();",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 84,
+      "Text": "var fact=new NativeRecoveryDeal(d.Id.ToString(),d.OrderId.ToString(),d.PositionId.ToString(),d.SymbolName,",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 99,
+      "Text": "var report=NativeAutonomousRecovery.Acquire(this);",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs",
+      "Line": 109,
+      "Text": "var request=NativeRecoveryOrderIdentity.Resolve(report,identity);",
+      "Status": "COMPILED_OPERATIONAL"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.cs",
+      "Line": 68,
+      "Text": "// The actual delivered .algo is OBSERVATION ONLY: no order code,",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.cs",
+      "Line": 73,
+      "Text": "// cTrader Cloud LocalStorage is in-memory only and GetString on an",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.cs",
+      "Line": 74,
+      "Text": "// unset key may raise LocalStorageException. Do not load any checkpoint",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.cs",
+      "Line": 169,
+      "Text": "Print(\"MXM isolated model-only EUR300 research epoch {0}; no Cloud LocalStorage continuity or cumulative profit claim.\",",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.cs",
+      "Line": 752,
+      "Text": "var lanes=symbols.Select(symbol=>new RecoveryLaneEvidence(",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.cs",
+      "Line": 757,
+      "Text": "var snapshot=new RecoveryPortfolioEvidence(",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/MxmCloud.cs",
+      "Line": 763,
+      "Text": "var result=SelectiveRecovery.Assess(snapshot,lanes);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs",
+      "Line": 50,
+      "Text": "public string Checkpoint()=>engine.Checkpoint();",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs",
+      "Line": 51,
+      "Text": "public void Restore(string checkpoint)",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    },
+    {
+      "Path": "src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs",
+      "Line": 53,
+      "Text": "var restored=NativeUnifiedPortfolioEngine.Restore(checkpoint);",
+      "Status": "RESEARCH_PARTIAL_OR_LIBRARY_REVIEW_REQUIRED"
+    }
+  ],
+  "OperationalProfile": "MxmOperationalRecovery=true",
+  "DefaultResearchProfilePreserved": true,
+  "FullCallGraphCertified": false,
+  "ExistingCheckpointResearchUnchanged": true
+}
