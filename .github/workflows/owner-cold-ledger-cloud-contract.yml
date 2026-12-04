@@ -1,0 +1,71 @@
+name: OWNER cold ledger and preventive Cloud build
+on:
+  pull_request:
+    paths:
+      - 'research/NativeColdLedgerProof/**'
+      - '.github/workflows/owner-cold-ledger-cloud-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cold-ledger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Cold reconstruction and remaining equity inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          dotnet build research/NativeColdLedgerProof -c Release -p:MxmTargetFramework=net10.0 >&2
+          dotnet research/NativeColdLedgerProof/bin/Release/net10.0/NativeColdLedgerProof.dll > evidence/cold-ledger.json
+          test "$(git hash-object docs/original-stage-recovery-20261203/S0/comparison.json)" = 73dacbadc12535832c87f5d0c363a59e9fbb853e
+          test "$(git hash-object docs/original-stage-recovery-20261203/S1/comparison.json)" = 222e6134d2a3819e35fc541a5a0cbf3fc894a369
+          test "$(git hash-object docs/original-stage-recovery-20261203/S2/comparison.json)" = 4aa8ddbc6f3a0fc11d354fa519f34a37384c99ae
+          python3 - <<'PY'
+          import json, pathlib, hashlib
+          rows=[]
+          for s in ("S0","S1","S2"):
+              p=pathlib.Path("docs/original-stage-recovery-20261203")/s/"comparison.json"
+              raw=p.read_bytes()
+              j=json.loads(raw)
+              rows.append({"Scenario":s,"Source":str(p),"SourceSha256":hashlib.sha256(raw).hexdigest(),"Books":{k:v["UnknownEquityClocks"] for k,v in j["Books"].items()}})
+          pathlib.Path("evidence/equity-inventory.json").write_text(json.dumps({"Rows":rows,"NewValuesRecovered":0,"CountsArePerBookNotUniqueMarketClocks":True},indent=2))
+          PY
+          cat evidence/cold-ledger.json
+          cat evidence/equity-inventory.json
+          sha256sum evidence/*.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cold-ledger-and-equity-inventory
+          path: evidence/
+  cloud-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Build observation-only cBot with documented framework reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          dotnet --info > evidence/dotnet-info.txt
+          dotnet build src/Mxm.Cloud/Mxm.Cloud.csproj -c Release -p:MxmTargetFramework=net10.0 -p:AlgoPublish=false | tee evidence/build.txt
+          find src/Mxm.Cloud -type f -name '*.algo' -exec sha256sum {} + | tee evidence/algo-hashes.txt
+          test -s evidence/algo-hashes.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cloud-net10-build-evidence
+          path: evidence/
