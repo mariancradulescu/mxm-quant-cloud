@@ -1,0 +1,92 @@
+{
+  "Study": "NATIVE_TYPED_CLI_METADATA_NET10_1",
+  "TargetFramework": "net10.0",
+  "Sdk": "10.0.404",
+  "RobotTypes": 1,
+  "NativeParameters": [
+    {
+      "MinValue": 3,
+      "MaxValue": 96,
+      "Step": 3,
+      "DefaultValue": 12,
+      "ParameterType": "Integer",
+      "PropertyName": "Lookback",
+      "FriendlyName": "Lookback",
+      "GroupName": null,
+      "IsValueVisibleInTitle": true,
+      "Description": ""
+    },
+    {
+      "MinValue": 0.01,
+      "MaxValue": 0.15,
+      "Step": 0.01,
+      "DefaultValue": 0.05,
+      "ParameterType": "Double",
+      "PropertyName": "RiskFraction",
+      "FriendlyName": "RiskFraction",
+      "GroupName": null,
+      "IsValueVisibleInTitle": true,
+      "Description": ""
+    },
+    {
+      "DefaultValue": false,
+      "ParameterType": "Boolean",
+      "PropertyName": "Enabled",
+      "FriendlyName": "Enabled",
+      "GroupName": null,
+      "IsValueVisibleInTitle": true,
+      "Description": ""
+    },
+    {
+      "EnumValues": {
+        "ObserveOnly": 0,
+        "ClosedPrice": 1,
+        "CrossMarket": 2
+      },
+      "DefaultValue": 0,
+      "ParameterType": "Enum",
+      "PropertyName": "Mode",
+      "FriendlyName": "Mode",
+      "GroupName": null,
+      "IsValueVisibleInTitle": true,
+      "Description": ""
+    },
+    {
+      "DefaultValue": "EURUSD",
+      "ParameterType": "String",
+      "PropertyName": "MarketName",
+      "FriendlyName": "MarketName",
+      "GroupName": null,
+      "IsValueVisibleInTitle": true,
+      "Description": ""
+    },
+    {
+      "DefaultValue": "m5",
+      "ParameterType": "TimeFrame",
+      "PropertyName": "ContextFrame",
+      "FriendlyName": "ContextFrame",
+      "GroupName": null,
+      "IsValueVisibleInTitle": true,
+      "Description": ""
+    }
+  ],
+  "ParameterNames": [
+    "ContextFrame",
+    "Enabled",
+    "Lookback",
+    "MarketName",
+    "Mode",
+    "RiskFraction"
+  ],
+  "AlgoSha256": "925edf8b163bbf43d9fc28a32c3436d79fd8092bc86e0cf5d17d893c43eb4448",
+  "NativeCliMetadataExecuted": true,
+  "NativeAlgoProcessExecuted": false,
+  "BacktestsExecuted": 0,
+  "GridExecuted": false,
+  "GeneticExecuted": false,
+  "RealCredentialsUsed": false,
+  "AlgorithmCredentialIsolationCertified": false,
+  "OperationalProduct": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

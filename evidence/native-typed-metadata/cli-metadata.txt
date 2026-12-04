@@ -1,0 +1,56 @@
+{
+  "Name": "NATIVE_TYPED_METADATA_PROBE_NOT_PRODUCT",
+  "Type": "cBot",
+  "AccessRights": "None",
+  "BuildTime": "2026-12-04T15:26:58.0616245Z",
+  "Parameters": [
+    {
+      "PropertyName": "Lookback",
+      "FriendlyName": "Lookback",
+      "Type": "Integer",
+      "DefaultValue": 12,
+      "MinValue": 3,
+      "MaxValue": 96
+    },
+    {
+      "PropertyName": "RiskFraction",
+      "FriendlyName": "RiskFraction",
+      "Type": "Double",
+      "DefaultValue": 0.05,
+      "MinValue": 0.01,
+      "MaxValue": 0.15
+    },
+    {
+      "PropertyName": "Enabled",
+      "FriendlyName": "Enabled",
+      "Type": "Boolean",
+      "DefaultValue": false
+    },
+    {
+      "PropertyName": "Mode",
+      "FriendlyName": "Mode",
+      "Type": "Enum",
+      "DefaultValue": 0,
+      "EnumValues": {
+        "ObserveOnly": 0,
+        "ClosedPrice": 1,
+        "CrossMarket": 2
+      }
+    },
+    {
+      "PropertyName": "MarketName",
+      "FriendlyName": "MarketName",
+      "Type": "String",
+      "DefaultValue": "EURUSD"
+    },
+    {
+      "PropertyName": "ContextFrame",
+      "FriendlyName": "ContextFrame",
+      "Type": "TimeFrame",
+      "DefaultValue": {
+        "Type": 0,
+        "Size": 5
+      }
+    }
+  ]
+}
