@@ -39,6 +39,8 @@ jobs:
           assert len(algos)==1
           metadata=list(pathlib.Path('src/Mxm.Cloud/bin/Release/net10.0').glob('*.algo.metadata'))
           assert len(metadata)==1
+          (p/'TECHNICAL_RECOVERY_COMPONENT_UNQUALIFIED.algo').write_bytes(algos[0].read_bytes())
+          (p/'operational-sdk-metadata.json').write_bytes(metadata[0].read_bytes())
           m=json.loads(metadata[0].read_text())
           assert len(m)==1 and m[0]['Flags']=='Robot'
           assert not m[0].get('Parameters'),m
@@ -49,7 +51,7 @@ jobs:
           PY
           python3 -m research.operational_dependency_audit evidence/native-acquisition/all-cloud-partial-surfaces.json
           git rev-parse HEAD > evidence/native-acquisition/revision.txt
-          (cd evidence/native-acquisition && sha256sum *.json *.txt > SHA256SUMS)
+          (cd evidence/native-acquisition && sha256sum *.algo *.json *.txt > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

@@ -1,4 +1,5 @@
 import copy,hashlib,json,unittest
+from decimal import Decimal
 from .cli_historical_receipt_v4 import validate,typed_key,domain,metadata
 from .cli_historical_contract_v2 import compile_plan
 from .cli_historical_receipt_v3 import expected_context
@@ -57,6 +58,18 @@ class MultipassChecks(unittest.TestCase):
         self.r["Passes"][-1]["Parameters"]=copy.deepcopy(self.r["Passes"][0]["Parameters"])
         self.r["Passes"][-1]["Timeframe"]=self.r["Passes"][0]["Timeframe"]
         self.assertEqual(self.check()["RepeatedGeneticConfigurations"],1)
+    def test_native_floating_range_and_effective_precision(self):
+        for kind,big,small in (("Double",Decimal("1e1000"),Decimal("1e-1000")),
+            ("Single",Decimal("1e40"),Decimal("1e-50"))):
+            for value in (big,small):
+                with self.subTest(kind=kind,value=value),self.assertRaises(ValueError):
+                    typed_key({"Type":kind},value)
+        self.assertEqual(typed_key({"Type":"Double"},Decimal("0.100000000000000000001")),
+            typed_key({"Type":"Double"},Decimal("0.1")))
+        with self.assertRaises(ValueError):typed_key({"Type":"Decimal"},Decimal("1e-29"))
+        with self.assertRaises(ValueError):typed_key({"Type":"Decimal"},Decimal("1e29"))
+        typed_key({"Type":"Decimal"},Decimal("79228162514264337593543950335"))
+        with self.assertRaises(ValueError):typed_key({"Type":"Decimal"},Decimal("7922816251426433759354395033.6"))
     def test_metadata_hash_and_unknown_parameter(self):
         self.sha="0"*64
         with self.assertRaises(ValueError):self.check()
