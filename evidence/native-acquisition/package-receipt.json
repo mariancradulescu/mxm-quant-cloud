@@ -1,0 +1,14 @@
+{
+  "OperationalCompileItems": [
+    "GlobalUsings.cs",
+    "MxmCloud.OperationalRecovery.cs"
+  ],
+  "ResearchCheckpointPartialExcluded": true,
+  "RestorationParameters": 0,
+  "RobotTypes": 1,
+  "AlgoSha256": "4b1f76924310d21eb772a6626817891f44dc1d3a819cf8ca354b4c8810351b58",
+  "ActualCloudRuntimeExecuted": false,
+  "FinalEconomicEngineMigrated": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
