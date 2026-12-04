@@ -26,7 +26,7 @@ def main():
         "Orders": 0, "CloudActivated": False, "CbotLoaded": False, "BrokerRequests": 0}
     with password_file("MXM_SYNTHETIC_OFFLINE_ROUTE", os.environ["RUNNER_TEMP"]) as pwd:
         try:
-            command = docker_auth_command(pwd, name, ctid=ctid)
+            command = docker_auth_command(pwd, name, ctid=ctid, account="123456")
             command.insert(2, "--network=none")
             completed = subprocess.run(command, env={"PATH": os.defpath}, stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60, check=False)

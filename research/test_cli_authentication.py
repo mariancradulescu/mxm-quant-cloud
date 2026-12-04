@@ -91,10 +91,10 @@ class CliAuthenticationChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "DUPLICATE"):
             cli.load_json('{"SourceRevision":"a","SourceRevision":"b"}')
 
-    def test_real_docker_command_is_accounts_only_without_cbot_or_account_selector(self):
-        command = cli.docker_auth_command("/private/file", "mxm-cli-auth-1-1", ctid="synthetic@example.invalid")
+    def test_real_docker_command_has_fixed_read_operation_and_approved_host_account(self):
+        command = cli.docker_auth_command("/private/file", "mxm-cli-auth-1-1", ctid="synthetic@example.invalid", account="123456")
         self.assertEqual(command[command.index(cli.IMAGE) + 1:],
-            ["accounts", "-q", "--ctid=synthetic@example.invalid", "--pwd-file=/auth/ctid.pwd"])
+            ["accounts", "-q", "--ctid=synthetic@example.invalid", "--pwd-file=/auth/ctid.pwd", "--account=123456", "--broker=Pepperstone"])
         self.assertNotIn("--environment-variables", command)
         self.assertFalse(any(".algo" in x or "/input" in x or "/results" in x for x in command))
         self.assertNotIn("ACCOUNT", command)
@@ -107,13 +107,17 @@ class CliAuthenticationChecks(unittest.TestCase):
         calls = []
         def runner(command, **kw):
             self.assertEqual(set(kw["env"]), {"PATH"})
-            self.assertEqual(kw["stderr"], subprocess.DEVNULL)
+            self.assertTrue(hasattr(kw["stderr"], "write"))
             self.assertNotIn(secret, str(command))
             self.assertEqual(kw["timeout"], 60)
             if outcome == "timeout":
                 raise subprocess.TimeoutExpired(secret, 60, output=secret)
             row = {"traderLogin": 123456, "brokerName": "Other" if outcome == "mismatch" else "Pepperstone",
                    "depositCurrency": "EUR", "environment": "live"}
+            if outcome == "shell-rejected":
+                kw["stdout"].write(b"cTrader CLI\nConnecting as PRIVATE_ID...\nLogin failed: Invalid credentials. Please try again or reset the password.\n")
+                kw["stderr"].write(b"Login failed in non-interactive mode. PRIVATE_ID SYNTHETIC_PRIVATE_PASSWORD_never_publish")
+                return SimpleNamespace(returncode=1)
             kw["stdout"].write(json.dumps({"accounts": [row]}).encode())
             return SimpleNamespace(returncode=81 if outcome == "rejected" else 0)
         def cleaner(command, **kw):
@@ -137,6 +141,23 @@ class CliAuthenticationChecks(unittest.TestCase):
         self.assertTrue(result["ContainerAbsenceVerified"])
         self.assertFalse(result["CredentialAuthorityReadOnly"])
 
+    def test_demonstrated_shell_invalid_credentials_is_classified_without_raw_output(self):
+        result = self.exercise("shell-rejected")
+        self.assertEqual(result["Outcome"], "CREDENTIALS_REJECTED")
+        self.assertEqual(result["CliDiagnostic"]["ExitCode"], 1)
+        self.assertEqual(result["CliDiagnostic"]["Signals"], ["CREDENTIALS_REJECTED", "LOGIN_ATTEMPT_OBSERVED"])
+        self.assertNotIn("PRIVATE_ID", json.dumps(result))
+
+    def test_stderr_selection_and_transport_diagnostics_publish_only_fixed_codes(self):
+        for raw, code, outcome in ((b"Multiple accounts: specify --account PRIVATE_VALUE", "ACCOUNT_SELECTION_REQUIRED", "CLI_ACCOUNT_SELECTION_REQUIRED"),
+                (b"Account cannot be found PRIVATE_VALUE", "ACCOUNT_NOT_FOUND", "CLI_APPROVED_ACCOUNT_NOT_FOUND"),
+                (b"Failed to connect to the server PRIVATE_VALUE", "TRANSPORT_FAILURE", "CLI_CONNECTION_FAILED")):
+            with self.subTest(code=code):
+                diagnostic = cli.authentication_diagnostic(b"", raw, 1)
+                self.assertIn(code, diagnostic["Signals"])
+                self.assertNotIn("PRIVATE_VALUE", json.dumps(diagnostic))
+                self.assertEqual(cli.diagnostic_outcome(diagnostic), outcome)
+
     def test_rejection_mismatch_timeout_and_surviving_container_remain_unqualified(self):
         for variant, expected in (("rejected", "CREDENTIALS_REJECTED"), ("mismatch", "ACCOUNT_SCHEMA_OR_IDENTITY_NOT_VERIFIED"),
             ("timeout", "CLI_AUTHENTICATION_TIMEOUT"), ("survivor", "CONTAINER_ABSENCE_NOT_VERIFIED")):
@@ -148,7 +169,9 @@ class CliAuthenticationChecks(unittest.TestCase):
         result.update({"RequestId": "synthetic-request-1", "SourceRevision": self.source,
             "ExecutionRevision": self.execution, "CodeSha256": self.fp["Sha256"]})
         for bad in ({**result, "Password": "never"}, {**result, "CliExitSuccess": "secret"},
-                    {**result, "Outcome": "arbitrary text"}, {**result, "Orders": 1}):
+                    {**result, "Outcome": "arbitrary text"}, {**result, "Orders": 1},
+                    {**result, "CliDiagnostic": {"ExitCode": "PRIVATE", "Signals": []}},
+                    {**result, "CliDiagnostic": {"ExitCode": 1, "Signals": ["PRIVATE"]}}):
             with self.assertRaises(ValueError):
                 cli.publish(bad, "not-used-because-validation-must-fail")
 
