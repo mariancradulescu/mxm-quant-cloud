@@ -1,0 +1,29 @@
+{
+  "Schema": "MXM_CLI_AUTONOMOUS_ADMISSION_V1",
+  "Authorized": true,
+  "Request": {
+    "Schema": "MXM_CLI_AUTONOMOUS_REQUEST_V1",
+    "RequestId": "v3-real-authentication-20261204-1",
+    "Operation": "AUTHENTICATE_ONLY",
+    "ExecutorRevision": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3"
+  },
+  "RequestRevision": "4682c4b22de6bf5b8f57c4efaac3c6cd75e73046",
+  "RouterRun": "47297268401",
+  "ExecutorRevision": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3",
+  "Code": {
+    "Files": {
+      ".github/workflows/owner-cli-autonomous-executor.yml": "62a4146ad72c8d4be71518f256b2d48f6ed28af5ab9eb135f826731425f1dfd1",
+      "research/__init__.py": "0d524308d52bc92170dcffc9bd8ecef86dd00dc31113674faffc51f95662ad74",
+      "research/cli-autonomous-native-policy.json": "c3dae4f1e4f2d18841f6d01a8de0bad6fc5bf2389a39542bb197ba8d60cb835f",
+      "research/cli_authentication.py": "d607cb33f942ab519b7b78e5d4d9b72be0f6e9596482ba2993ca233dc3c88a8d",
+      "research/cli_autonomous_authentication.py": "ff774f67dec850ef7079824e746a3de86f7816249d44e035cb02353b5e29a9db",
+      "research/cli_secure_research.py": "309d690edd63a0f2bbb2d1d3eb9a17af27b578ec1f5ff83b2cb8c39b7ea6b757",
+      "research/cli_security_contracts.py": "03b5fdd07d4566a89aa3a931294fbfd380af21d7aed3141100535f33c0ea682d"
+    },
+    "Sha256": "ae2567b920be4422fcec74b79dd0b199e7167b0279d388bb16c8ec376646940b"
+  },
+  "NativeAutonomousGateVerified": true,
+  "CredentialsRead": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
