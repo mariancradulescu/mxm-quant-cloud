@@ -1,0 +1,23 @@
+{
+  "Schema": "MXM_CLI_AUTHENTICATION_RESULT_V1",
+  "Outcome": "CLI_AUTHENTICATION_FAILED",
+  "Run": "47297312876",
+  "Dummy": false,
+  "RealCredentialsUsed": true,
+  "CliExitSuccess": false,
+  "IdentityVerified": false,
+  "ContainerAbsenceVerified": true,
+  "TemporaryPasswordRemoved": true,
+  "BrokerRequests": null,
+  "AccountListingCommands": 1,
+  "CbotLoaded": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CredentialAuthorityReadOnly": false,
+  "RawResponsePublished": false,
+  "PrincipalEchoVerified": false,
+  "RequestId": "v3-real-authentication-20261204-1",
+  "SourceRevision": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3",
+  "ExecutionRevision": "2ab57db1ca7b4e6b9d8e74fd06102ed50b38d2a3",
+  "CodeSha256": "ae2567b920be4422fcec74b79dd0b199e7167b0279d388bb16c8ec376646940b"
+}
