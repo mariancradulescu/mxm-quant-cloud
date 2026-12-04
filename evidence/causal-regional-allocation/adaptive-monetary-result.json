@@ -1,0 +1,1152 @@
+{
+  "Study": "REGIONAL_CAUSAL_SHARED_ALLOCATION_EUR_1",
+  "Revision": "9da7ace4aa7a8d228cf623aabf7b4df55edf1e05",
+  "SourceSha256": "ed23b6d7ce289ce1eeede6626ef8d9bce09d2cfbdb59fd6fe4b4493a75a4bd3c",
+  "PreservedControlSha256": "bb6e1ef5eaba1ad74bc5a40c71f926f304ed3697478c0624995f1b8394258f8c",
+  "Reports": [
+    {
+      "Phase": "EARLIER_DEVELOPMENT",
+      "CostMultiplier": 1,
+      "CandidateRows": 175,
+      "EligibleBeforeDedup": 35,
+      "Report": {
+        "InitialEur": 300,
+        "ClosedGrossEur": -21.768400394936,
+        "ClosedCostsEur": 3.635586626106,
+        "ClosedNetEur": -25.403987021042,
+        "ProjectedCashEur": 274.596012978958,
+        "Admitted": 13,
+        "RejectedCapacity": 0,
+        "RejectedRisk": 22,
+        "RejectedMissingTerms": 0,
+        "Unresolved": 0,
+        "PeakConcurrent": 1,
+        "MaximumReservedMarginEur": 63.5,
+        "ClosedCashDrawdown": 0.0952813413287566666666666667,
+        "Episodes": [],
+        "FloatingEquityKnown": false,
+        "ExecutionsAuthentic": false,
+        "OwnerRiskCertified": false,
+        "SystemHard21Certified": false
+      },
+      "PreservedFixedControl": {
+        "Phase": "EARLIER_DEVELOPMENT",
+        "Route": "JOINT",
+        "Rule": "FOLLOW",
+        "CostMultiplier": 1,
+        "RangeBudgetFraction": 0.05,
+        "Candidates": 147,
+        "Report": {
+          "InitialEur": 300,
+          "ClosedGrossEur": -3.667418594584,
+          "ClosedCostsEur": 14.548657066474,
+          "ClosedNetEur": -18.216075661058,
+          "ProjectedCashEur": 281.783924338942,
+          "Admitted": 57,
+          "RejectedCapacity": 0,
+          "RejectedRisk": 90,
+          "RejectedMissingTerms": 0,
+          "Unresolved": 0,
+          "PeakConcurrent": 1,
+          "MaximumReservedMarginEur": 63.5,
+          "ClosedCashDrawdown": 0.10058042812570789373152861,
+          "Episodes": [],
+          "FloatingEquityKnown": false,
+          "ExecutionsAuthentic": false,
+          "OwnerRiskCertified": false,
+          "SystemHard21Certified": false
+        },
+        "Weekly": [
+          {
+            "Week": 26,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -0.814456916104,
+            "CostsEur": 0.652592555760,
+            "NetEur": -1.467049471864
+          },
+          {
+            "Week": 27,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -1.631309266821,
+            "CostsEur": 0.652592555760,
+            "NetEur": -2.283901822581
+          },
+          {
+            "Week": 28,
+            "ModeledClosedLabels": 6,
+            "GrossEur": 0.859096387401,
+            "CostsEur": 1.106252063767,
+            "NetEur": -0.247155676366
+          },
+          {
+            "Week": 29,
+            "ModeledClosedLabels": 1,
+            "GrossEur": -0.496271703765,
+            "CostsEur": 0.130518511152,
+            "NetEur": -0.626790214917
+          },
+          {
+            "Week": 31,
+            "ModeledClosedLabels": 4,
+            "GrossEur": -8.503779828316,
+            "CostsEur": 0.522074044608,
+            "NetEur": -9.025853872924
+          },
+          {
+            "Week": 32,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -4.377260516342,
+            "CostsEur": 0.652592555760,
+            "NetEur": -5.029853072102
+          },
+          {
+            "Week": 33,
+            "ModeledClosedLabels": 4,
+            "GrossEur": 3.512725488898,
+            "CostsEur": 1.814638032028,
+            "NetEur": 1.698087456870
+          },
+          {
+            "Week": 34,
+            "ModeledClosedLabels": 5,
+            "GrossEur": 3.477997287935,
+            "CostsEur": 2.268297540035,
+            "NetEur": 1.209699747900
+          },
+          {
+            "Week": 35,
+            "ModeledClosedLabels": 1,
+            "GrossEur": -10.948745808809,
+            "CostsEur": 0.453659508007,
+            "NetEur": -11.402405316816
+          },
+          {
+            "Week": 36,
+            "ModeledClosedLabels": 1,
+            "GrossEur": 2.006049301497,
+            "CostsEur": 0.453659508007,
+            "NetEur": 1.552389793490
+          },
+          {
+            "Week": 37,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 16.810937845885,
+            "CostsEur": 2.920890095795,
+            "NetEur": 13.890047750090
+          },
+          {
+            "Week": 38,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -3.562400866043,
+            "CostsEur": 2.920890095795,
+            "NetEur": -6.483290961838
+          }
+        ]
+      },
+      "DeltaClosedGrossEur": -18.100981800352,
+      "DeltaClosedNetEur": -7.187911359984,
+      "Weekly": [
+        {
+          "Week": 28,
+          "ModeledClosedLabels": 3,
+          "NetEur": -4.064849292590
+        },
+        {
+          "Week": 29,
+          "ModeledClosedLabels": 1,
+          "NetEur": -0.626790214917
+        },
+        {
+          "Week": 35,
+          "ModeledClosedLabels": 2,
+          "NetEur": -13.275918205989
+        },
+        {
+          "Week": 36,
+          "ModeledClosedLabels": 3,
+          "NetEur": -5.308256505241
+        },
+        {
+          "Week": 37,
+          "ModeledClosedLabels": 1,
+          "NetEur": -1.899357004867
+        },
+        {
+          "Week": 38,
+          "ModeledClosedLabels": 3,
+          "NetEur": -0.228815797438
+        }
+      ]
+    },
+    {
+      "Phase": "EARLIER_DEVELOPMENT",
+      "CostMultiplier": 1.5,
+      "CandidateRows": 175,
+      "EligibleBeforeDedup": 30,
+      "Report": {
+        "InitialEur": 300,
+        "ClosedGrossEur": -7.897001047922,
+        "ClosedCostsEur": 4.381335143695,
+        "ClosedNetEur": -12.278336191617,
+        "ProjectedCashEur": 287.721663808383,
+        "Admitted": 10,
+        "RejectedCapacity": 0,
+        "RejectedRisk": 20,
+        "RejectedMissingTerms": 0,
+        "Unresolved": 0,
+        "PeakConcurrent": 1,
+        "MaximumReservedMarginEur": 63.5,
+        "ClosedCashDrawdown": 0.0510941101935,
+        "Episodes": [],
+        "FloatingEquityKnown": false,
+        "ExecutionsAuthentic": false,
+        "OwnerRiskCertified": false,
+        "SystemHard21Certified": false
+      },
+      "PreservedFixedControl": {
+        "Phase": "EARLIER_DEVELOPMENT",
+        "Route": "JOINT",
+        "Rule": "FOLLOW",
+        "CostMultiplier": 1.5,
+        "RangeBudgetFraction": 0.05,
+        "Candidates": 147,
+        "Report": {
+          "InitialEur": 300,
+          "ClosedGrossEur": 8.230102461478,
+          "ClosedCostsEur": 21.142496337711,
+          "ClosedNetEur": -12.912393876233,
+          "ProjectedCashEur": 287.087606123767,
+          "Admitted": 56,
+          "RejectedCapacity": 0,
+          "RejectedRisk": 91,
+          "RejectedMissingTerms": 0,
+          "Unresolved": 0,
+          "PeakConcurrent": 1,
+          "MaximumReservedMarginEur": 63.5,
+          "ClosedCashDrawdown": 0.08604975150100680101729336,
+          "Episodes": [],
+          "FloatingEquityKnown": false,
+          "ExecutionsAuthentic": false,
+          "OwnerRiskCertified": false,
+          "SystemHard21Certified": false
+        },
+        "Weekly": [
+          {
+            "Week": 26,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -0.814456916104,
+            "CostsEur": 0.978888833640,
+            "NetEur": -1.793345749744
+          },
+          {
+            "Week": 27,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -1.631309266821,
+            "CostsEur": 0.978888833640,
+            "NetEur": -2.610198100461
+          },
+          {
+            "Week": 28,
+            "ModeledClosedLabels": 5,
+            "GrossEur": 1.553471322598,
+            "CostsEur": 0.978888833640,
+            "NetEur": 0.574582488958
+          },
+          {
+            "Week": 29,
+            "ModeledClosedLabels": 1,
+            "GrossEur": -0.496271703765,
+            "CostsEur": 0.195777766728,
+            "NetEur": -0.692049470493
+          },
+          {
+            "Week": 31,
+            "ModeledClosedLabels": 4,
+            "GrossEur": -8.503779828316,
+            "CostsEur": 0.783111066912,
+            "NetEur": -9.286890895228
+          },
+          {
+            "Week": 32,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -4.377260516342,
+            "CostsEur": 0.978888833640,
+            "NetEur": -5.356149349982
+          },
+          {
+            "Week": 33,
+            "ModeledClosedLabels": 4,
+            "GrossEur": 3.512725488898,
+            "CostsEur": 2.721957048044,
+            "NetEur": 0.790768440854
+          },
+          {
+            "Week": 34,
+            "ModeledClosedLabels": 5,
+            "GrossEur": 3.477997287935,
+            "CostsEur": 3.402446310055,
+            "NetEur": 0.075550977880
+          },
+          {
+            "Week": 36,
+            "ModeledClosedLabels": 2,
+            "GrossEur": 2.260449613553,
+            "CostsEur": 1.360978524022,
+            "NetEur": 0.899471089531
+          },
+          {
+            "Week": 37,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 16.810937845885,
+            "CostsEur": 4.381335143695,
+            "NetEur": 12.429602702190
+          },
+          {
+            "Week": 38,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -3.562400866043,
+            "CostsEur": 4.381335143695,
+            "NetEur": -7.943736009738
+          }
+        ]
+      },
+      "DeltaClosedGrossEur": -16.127103509400,
+      "DeltaClosedNetEur": 0.634057684616,
+      "Weekly": [
+        {
+          "Week": 28,
+          "ModeledClosedLabels": 2,
+          "NetEur": -0.721256146293
+        },
+        {
+          "Week": 35,
+          "ModeledClosedLabels": 2,
+          "NetEur": -13.729577713997
+        },
+        {
+          "Week": 36,
+          "ModeledClosedLabels": 2,
+          "NetEur": 2.026716291508
+        },
+        {
+          "Week": 38,
+          "ModeledClosedLabels": 4,
+          "NetEur": 0.145781377165
+        }
+      ]
+    },
+    {
+      "Phase": "EARLIER_DEVELOPMENT",
+      "CostMultiplier": 2,
+      "CandidateRows": 175,
+      "EligibleBeforeDedup": 23,
+      "Report": {
+        "InitialEur": 300,
+        "ClosedGrossEur": -6.346327627126,
+        "ClosedCostsEur": 2.858786121244,
+        "ClosedNetEur": -9.205113748370,
+        "ProjectedCashEur": 290.794886251630,
+        "Admitted": 6,
+        "RejectedCapacity": 0,
+        "RejectedRisk": 17,
+        "RejectedMissingTerms": 0,
+        "Unresolved": 0,
+        "PeakConcurrent": 1,
+        "MaximumReservedMarginEur": 63.5,
+        "ClosedCashDrawdown": 0.0404149736788366666666666667,
+        "Episodes": [],
+        "FloatingEquityKnown": false,
+        "ExecutionsAuthentic": false,
+        "OwnerRiskCertified": false,
+        "SystemHard21Certified": false
+      },
+      "PreservedFixedControl": {
+        "Phase": "EARLIER_DEVELOPMENT",
+        "Route": "JOINT",
+        "Rule": "FOLLOW",
+        "CostMultiplier": 2,
+        "RangeBudgetFraction": 0.05,
+        "Candidates": 147,
+        "Report": {
+          "InitialEur": 300,
+          "ClosedGrossEur": 17.730173052508,
+          "ClosedCostsEur": 27.282676100920,
+          "ClosedNetEur": -9.552503048412,
+          "ProjectedCashEur": 290.447496951588,
+          "Admitted": 55,
+          "RejectedCapacity": 0,
+          "RejectedRisk": 92,
+          "RejectedMissingTerms": 0,
+          "Unresolved": 0,
+          "PeakConcurrent": 1,
+          "MaximumReservedMarginEur": 63.5,
+          "ClosedCashDrawdown": 0.091405815443941856717882486,
+          "Episodes": [],
+          "FloatingEquityKnown": false,
+          "ExecutionsAuthentic": false,
+          "OwnerRiskCertified": false,
+          "SystemHard21Certified": false
+        },
+        "Weekly": [
+          {
+            "Week": 26,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -0.814456916104,
+            "CostsEur": 1.305185111520,
+            "NetEur": -2.119642027624
+          },
+          {
+            "Week": 27,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -1.631309266821,
+            "CostsEur": 1.305185111520,
+            "NetEur": -2.936494378341
+          },
+          {
+            "Week": 28,
+            "ModeledClosedLabels": 5,
+            "GrossEur": 1.553471322598,
+            "CostsEur": 1.305185111520,
+            "NetEur": 0.248286211078
+          },
+          {
+            "Week": 29,
+            "ModeledClosedLabels": 1,
+            "GrossEur": -0.496271703765,
+            "CostsEur": 0.261037022304,
+            "NetEur": -0.757308726069
+          },
+          {
+            "Week": 31,
+            "ModeledClosedLabels": 4,
+            "GrossEur": -8.503779828316,
+            "CostsEur": 1.044148089216,
+            "NetEur": -9.547927917532
+          },
+          {
+            "Week": 32,
+            "ModeledClosedLabels": 5,
+            "GrossEur": -4.377260516342,
+            "CostsEur": 1.305185111520,
+            "NetEur": -5.682445627862
+          },
+          {
+            "Week": 33,
+            "ModeledClosedLabels": 4,
+            "GrossEur": 3.512725488898,
+            "CostsEur": 3.629276064056,
+            "NetEur": -0.116550575158
+          },
+          {
+            "Week": 34,
+            "ModeledClosedLabels": 4,
+            "GrossEur": 12.978067878965,
+            "CostsEur": 3.629276064056,
+            "NetEur": 9.348791814909
+          },
+          {
+            "Week": 36,
+            "ModeledClosedLabels": 2,
+            "GrossEur": 2.260449613553,
+            "CostsEur": 1.814638032028,
+            "NetEur": 0.445811581525
+          },
+          {
+            "Week": 37,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 16.810937845885,
+            "CostsEur": 5.841780191590,
+            "NetEur": 10.969157654295
+          },
+          {
+            "Week": 38,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -3.562400866043,
+            "CostsEur": 5.841780191590,
+            "NetEur": -9.404181057633
+          }
+        ]
+      },
+      "DeltaClosedGrossEur": -24.076500679634,
+      "DeltaClosedNetEur": 0.347389300042,
+      "Weekly": [
+        {
+          "Week": 28,
+          "ModeledClosedLabels": 1,
+          "NetEur": -0.685995792040
+        },
+        {
+          "Week": 36,
+          "ModeledClosedLabels": 1,
+          "NetEur": -8.242291812764
+        },
+        {
+          "Week": 38,
+          "ModeledClosedLabels": 4,
+          "NetEur": -0.276826143566
+        }
+      ]
+    },
+    {
+      "Phase": "LATER_EXPOSED_DEVELOPMENT",
+      "CostMultiplier": 1,
+      "CandidateRows": 327,
+      "EligibleBeforeDedup": 158,
+      "Report": {
+        "InitialEur": 300,
+        "ClosedGrossEur": -2.429069910525,
+        "ClosedCostsEur": 15.400182669987,
+        "ClosedNetEur": -17.829252580512,
+        "ProjectedCashEur": 282.170747419488,
+        "Admitted": 66,
+        "RejectedCapacity": 0,
+        "RejectedRisk": 63,
+        "RejectedMissingTerms": 0,
+        "Unresolved": 0,
+        "PeakConcurrent": 1,
+        "MaximumReservedMarginEur": 63.5,
+        "ClosedCashDrawdown": 0.0915158013237144338484941814,
+        "Episodes": [],
+        "FloatingEquityKnown": false,
+        "ExecutionsAuthentic": false,
+        "OwnerRiskCertified": false,
+        "SystemHard21Certified": false
+      },
+      "PreservedFixedControl": {
+        "Phase": "LATER_EXPOSED_DEVELOPMENT",
+        "Route": "JOINT",
+        "Rule": "FOLLOW",
+        "CostMultiplier": 1,
+        "RangeBudgetFraction": 0.05,
+        "Candidates": 229,
+        "Report": {
+          "InitialEur": 300,
+          "ClosedGrossEur": 47.121764471492,
+          "ClosedCostsEur": 31.676131545738,
+          "ClosedNetEur": 15.445632925754,
+          "ProjectedCashEur": 315.445632925754,
+          "Admitted": 109,
+          "RejectedCapacity": 0,
+          "RejectedRisk": 120,
+          "RejectedMissingTerms": 0,
+          "Unresolved": 0,
+          "PeakConcurrent": 1,
+          "MaximumReservedMarginEur": 63.5,
+          "ClosedCashDrawdown": 0.0704396166626344875806513781,
+          "Episodes": [],
+          "FloatingEquityKnown": false,
+          "ExecutionsAuthentic": false,
+          "OwnerRiskCertified": false,
+          "SystemHard21Certified": false
+        },
+        "Weekly": [
+          {
+            "Week": 39,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 7.144558845952,
+            "CostsEur": 2.920890095795,
+            "NetEur": 4.223668750157
+          },
+          {
+            "Week": 40,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -2.367863942686,
+            "CostsEur": 2.920890095795,
+            "NetEur": -5.288754038481
+          },
+          {
+            "Week": 41,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 6.945607896482,
+            "CostsEur": 2.920890095795,
+            "NetEur": 4.024717800687
+          },
+          {
+            "Week": 42,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 2.371986553882,
+            "CostsEur": 2.920890095795,
+            "NetEur": -0.548903541913
+          },
+          {
+            "Week": 43,
+            "ModeledClosedLabels": 5,
+            "GrossEur": 8.151708954459,
+            "CostsEur": 0.652592555760,
+            "NetEur": 7.499116398699
+          },
+          {
+            "Week": 44,
+            "ModeledClosedLabels": 1,
+            "GrossEur": 0.486311373121,
+            "CostsEur": 0.130518511152,
+            "NetEur": 0.355792861969
+          },
+          {
+            "Week": 45,
+            "ModeledClosedLabels": 4,
+            "GrossEur": 12.379347920730,
+            "CostsEur": 1.814638032028,
+            "NetEur": 10.564709888702
+          },
+          {
+            "Week": 46,
+            "ModeledClosedLabels": 9,
+            "GrossEur": 4.153563892618,
+            "CostsEur": 2.790371584643,
+            "NetEur": 1.363192307975
+          },
+          {
+            "Week": 47,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -6.690671818408,
+            "CostsEur": 2.920890095795,
+            "NetEur": -9.611561914203
+          },
+          {
+            "Week": 48,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 9.886995173928,
+            "CostsEur": 2.920890095795,
+            "NetEur": 6.966105078133
+          },
+          {
+            "Week": 49,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -3.665610183136,
+            "CostsEur": 2.920890095795,
+            "NetEur": -6.586500278931
+          },
+          {
+            "Week": 50,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -4.292483127831,
+            "CostsEur": 2.920890095795,
+            "NetEur": -7.213373223626
+          },
+          {
+            "Week": 51,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 12.618312932381,
+            "CostsEur": 2.920890095795,
+            "NetEur": 9.697422836586
+          }
+        ]
+      },
+      "DeltaClosedGrossEur": -49.550834382017,
+      "DeltaClosedNetEur": -33.274885506266,
+      "Weekly": [
+        {
+          "Week": 39,
+          "ModeledClosedLabels": 5,
+          "NetEur": -4.862035404076
+        },
+        {
+          "Week": 40,
+          "ModeledClosedLabels": 7,
+          "NetEur": -5.542405128995
+        },
+        {
+          "Week": 41,
+          "ModeledClosedLabels": 6,
+          "NetEur": -5.886793020777
+        },
+        {
+          "Week": 42,
+          "ModeledClosedLabels": 5,
+          "NetEur": -3.436666301541
+        },
+        {
+          "Week": 43,
+          "ModeledClosedLabels": 5,
+          "NetEur": 7.499116398699
+        },
+        {
+          "Week": 44,
+          "ModeledClosedLabels": 1,
+          "NetEur": 0.355792861969
+        },
+        {
+          "Week": 45,
+          "ModeledClosedLabels": 3,
+          "NetEur": 11.509442449620
+        },
+        {
+          "Week": 46,
+          "ModeledClosedLabels": 7,
+          "NetEur": -0.350827641093
+        },
+        {
+          "Week": 47,
+          "ModeledClosedLabels": 6,
+          "NetEur": -4.762779176080
+        },
+        {
+          "Week": 48,
+          "ModeledClosedLabels": 4,
+          "NetEur": -4.764664276215
+        },
+        {
+          "Week": 49,
+          "ModeledClosedLabels": 8,
+          "NetEur": -6.596519961776
+        },
+        {
+          "Week": 50,
+          "ModeledClosedLabels": 5,
+          "NetEur": -7.644650346493
+        },
+        {
+          "Week": 51,
+          "ModeledClosedLabels": 4,
+          "NetEur": 6.653736966246
+        }
+      ]
+    },
+    {
+      "Phase": "LATER_EXPOSED_DEVELOPMENT",
+      "CostMultiplier": 1.5,
+      "CandidateRows": 327,
+      "EligibleBeforeDedup": 149,
+      "Report": {
+        "InitialEur": 300,
+        "ClosedGrossEur": -1.308916206954,
+        "ClosedCostsEur": 20.182539190219,
+        "ClosedNetEur": -21.491455397173,
+        "ProjectedCashEur": 278.508544602827,
+        "Admitted": 61,
+        "RejectedCapacity": 0,
+        "RejectedRisk": 62,
+        "RejectedMissingTerms": 0,
+        "Unresolved": 0,
+        "PeakConcurrent": 1,
+        "MaximumReservedMarginEur": 63.5,
+        "ClosedCashDrawdown": 0.0931436226372862083821195426,
+        "Episodes": [],
+        "FloatingEquityKnown": false,
+        "ExecutionsAuthentic": false,
+        "OwnerRiskCertified": false,
+        "SystemHard21Certified": false
+      },
+      "PreservedFixedControl": {
+        "Phase": "LATER_EXPOSED_DEVELOPMENT",
+        "Route": "JOINT",
+        "Rule": "FOLLOW",
+        "CostMultiplier": 1.5,
+        "RangeBudgetFraction": 0.05,
+        "Candidates": 229,
+        "Report": {
+          "InitialEur": 300,
+          "ClosedGrossEur": 47.121764471492,
+          "ClosedCostsEur": 47.514197318634,
+          "ClosedNetEur": -0.392432847142,
+          "ProjectedCashEur": 299.607567152858,
+          "Admitted": 109,
+          "RejectedCapacity": 0,
+          "RejectedRisk": 120,
+          "RejectedMissingTerms": 0,
+          "Unresolved": 0,
+          "PeakConcurrent": 1,
+          "MaximumReservedMarginEur": 63.5,
+          "ClosedCashDrawdown": 0.0905569698542716463397072678,
+          "Episodes": [],
+          "FloatingEquityKnown": false,
+          "ExecutionsAuthentic": false,
+          "OwnerRiskCertified": false,
+          "SystemHard21Certified": false
+        },
+        "Weekly": [
+          {
+            "Week": 39,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 7.144558845952,
+            "CostsEur": 4.381335143695,
+            "NetEur": 2.763223702257
+          },
+          {
+            "Week": 40,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -2.367863942686,
+            "CostsEur": 4.381335143695,
+            "NetEur": -6.749199086381
+          },
+          {
+            "Week": 41,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 6.945607896482,
+            "CostsEur": 4.381335143695,
+            "NetEur": 2.564272752787
+          },
+          {
+            "Week": 42,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 2.371986553882,
+            "CostsEur": 4.381335143695,
+            "NetEur": -2.009348589813
+          },
+          {
+            "Week": 43,
+            "ModeledClosedLabels": 5,
+            "GrossEur": 8.151708954459,
+            "CostsEur": 0.978888833640,
+            "NetEur": 7.172820120819
+          },
+          {
+            "Week": 44,
+            "ModeledClosedLabels": 1,
+            "GrossEur": 0.486311373121,
+            "CostsEur": 0.195777766728,
+            "NetEur": 0.290533606393
+          },
+          {
+            "Week": 45,
+            "ModeledClosedLabels": 4,
+            "GrossEur": 12.379347920730,
+            "CostsEur": 2.721957048044,
+            "NetEur": 9.657390872686
+          },
+          {
+            "Week": 46,
+            "ModeledClosedLabels": 9,
+            "GrossEur": 4.153563892618,
+            "CostsEur": 4.185557376967,
+            "NetEur": -0.031993484349
+          },
+          {
+            "Week": 47,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -6.690671818408,
+            "CostsEur": 4.381335143695,
+            "NetEur": -11.072006962103
+          },
+          {
+            "Week": 48,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 9.886995173928,
+            "CostsEur": 4.381335143695,
+            "NetEur": 5.505660030233
+          },
+          {
+            "Week": 49,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -3.665610183136,
+            "CostsEur": 4.381335143695,
+            "NetEur": -8.046945326831
+          },
+          {
+            "Week": 50,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -4.292483127831,
+            "CostsEur": 4.381335143695,
+            "NetEur": -8.673818271526
+          },
+          {
+            "Week": 51,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 12.618312932381,
+            "CostsEur": 4.381335143695,
+            "NetEur": 8.236977788686
+          }
+        ]
+      },
+      "DeltaClosedGrossEur": -48.430680678446,
+      "DeltaClosedNetEur": -21.099022550031,
+      "Weekly": [
+        {
+          "Week": 39,
+          "ModeledClosedLabels": 5,
+          "NetEur": -5.511472678812
+        },
+        {
+          "Week": 40,
+          "ModeledClosedLabels": 7,
+          "NetEur": -6.322360914883
+        },
+        {
+          "Week": 41,
+          "ModeledClosedLabels": 6,
+          "NetEur": -6.439919052661
+        },
+        {
+          "Week": 42,
+          "ModeledClosedLabels": 5,
+          "NetEur": -3.762962579421
+        },
+        {
+          "Week": 43,
+          "ModeledClosedLabels": 5,
+          "NetEur": 7.172820120819
+        },
+        {
+          "Week": 44,
+          "ModeledClosedLabels": 1,
+          "NetEur": 0.290533606393
+        },
+        {
+          "Week": 45,
+          "ModeledClosedLabels": 3,
+          "NetEur": 10.828953187608
+        },
+        {
+          "Week": 46,
+          "ModeledClosedLabels": 4,
+          "NetEur": -1.915808010951
+        },
+        {
+          "Week": 47,
+          "ModeledClosedLabels": 6,
+          "NetEur": -5.477475706392
+        },
+        {
+          "Week": 48,
+          "ModeledClosedLabels": 4,
+          "NetEur": -5.348842295375
+        },
+        {
+          "Week": 49,
+          "ModeledClosedLabels": 6,
+          "NetEur": -3.265103894639
+        },
+        {
+          "Week": 50,
+          "ModeledClosedLabels": 5,
+          "NetEur": -8.132517122801
+        },
+        {
+          "Week": 51,
+          "ModeledClosedLabels": 4,
+          "NetEur": 6.392699943942
+        }
+      ]
+    },
+    {
+      "Phase": "LATER_EXPOSED_DEVELOPMENT",
+      "CostMultiplier": 2,
+      "CandidateRows": 327,
+      "EligibleBeforeDedup": 139,
+      "Report": {
+        "InitialEur": 300,
+        "ClosedGrossEur": 3.987205039308,
+        "ClosedCostsEur": 25.095414221586,
+        "ClosedNetEur": -21.108209182278,
+        "ProjectedCashEur": 278.891790817722,
+        "Admitted": 59,
+        "RejectedCapacity": 0,
+        "RejectedRisk": 58,
+        "RejectedMissingTerms": 0,
+        "Unresolved": 0,
+        "PeakConcurrent": 1,
+        "MaximumReservedMarginEur": 63.5,
+        "ClosedCashDrawdown": 0.09079957367972,
+        "Episodes": [],
+        "FloatingEquityKnown": false,
+        "ExecutionsAuthentic": false,
+        "OwnerRiskCertified": false,
+        "SystemHard21Certified": false
+      },
+      "PreservedFixedControl": {
+        "Phase": "LATER_EXPOSED_DEVELOPMENT",
+        "Route": "JOINT",
+        "Rule": "FOLLOW",
+        "CostMultiplier": 2,
+        "RangeBudgetFraction": 0.05,
+        "Candidates": 229,
+        "Report": {
+          "InitialEur": 300,
+          "ClosedGrossEur": 47.121764471492,
+          "ClosedCostsEur": 63.352263091476,
+          "ClosedNetEur": -16.230498619984,
+          "ProjectedCashEur": 283.769501380016,
+          "Admitted": 109,
+          "RejectedCapacity": 0,
+          "RejectedRisk": 120,
+          "RejectedMissingTerms": 0,
+          "Unresolved": 0,
+          "PeakConcurrent": 1,
+          "MaximumReservedMarginEur": 63.5,
+          "ClosedCashDrawdown": 0.1120684315745256137873630884,
+          "Episodes": [],
+          "FloatingEquityKnown": false,
+          "ExecutionsAuthentic": false,
+          "OwnerRiskCertified": false,
+          "SystemHard21Certified": false
+        },
+        "Weekly": [
+          {
+            "Week": 39,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 7.144558845952,
+            "CostsEur": 5.841780191590,
+            "NetEur": 1.302778654362
+          },
+          {
+            "Week": 40,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -2.367863942686,
+            "CostsEur": 5.841780191590,
+            "NetEur": -8.209644134276
+          },
+          {
+            "Week": 41,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 6.945607896482,
+            "CostsEur": 5.841780191590,
+            "NetEur": 1.103827704892
+          },
+          {
+            "Week": 42,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 2.371986553882,
+            "CostsEur": 5.841780191590,
+            "NetEur": -3.469793637708
+          },
+          {
+            "Week": 43,
+            "ModeledClosedLabels": 5,
+            "GrossEur": 8.151708954459,
+            "CostsEur": 1.305185111520,
+            "NetEur": 6.846523842939
+          },
+          {
+            "Week": 44,
+            "ModeledClosedLabels": 1,
+            "GrossEur": 0.486311373121,
+            "CostsEur": 0.261037022304,
+            "NetEur": 0.225274350817
+          },
+          {
+            "Week": 45,
+            "ModeledClosedLabels": 4,
+            "GrossEur": 12.379347920730,
+            "CostsEur": 3.629276064056,
+            "NetEur": 8.750071856674
+          },
+          {
+            "Week": 46,
+            "ModeledClosedLabels": 9,
+            "GrossEur": 4.153563892618,
+            "CostsEur": 5.580743169286,
+            "NetEur": -1.427179276668
+          },
+          {
+            "Week": 47,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -6.690671818408,
+            "CostsEur": 5.841780191590,
+            "NetEur": -12.532452009998
+          },
+          {
+            "Week": 48,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 9.886995173928,
+            "CostsEur": 5.841780191590,
+            "NetEur": 4.045214982338
+          },
+          {
+            "Week": 49,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -3.665610183136,
+            "CostsEur": 5.841780191590,
+            "NetEur": -9.507390374726
+          },
+          {
+            "Week": 50,
+            "ModeledClosedLabels": 10,
+            "GrossEur": -4.292483127831,
+            "CostsEur": 5.841780191590,
+            "NetEur": -10.134263319421
+          },
+          {
+            "Week": 51,
+            "ModeledClosedLabels": 10,
+            "GrossEur": 12.618312932381,
+            "CostsEur": 5.841780191590,
+            "NetEur": 6.776532740791
+          }
+        ]
+      },
+      "DeltaClosedGrossEur": -43.134559432184,
+      "DeltaClosedNetEur": -4.877710562294,
+      "Weekly": [
+        {
+          "Week": 39,
+          "ModeledClosedLabels": 5,
+          "NetEur": -6.160909953546
+        },
+        {
+          "Week": 40,
+          "ModeledClosedLabels": 7,
+          "NetEur": -7.102316700769
+        },
+        {
+          "Week": 41,
+          "ModeledClosedLabels": 6,
+          "NetEur": -6.993045084544
+        },
+        {
+          "Week": 42,
+          "ModeledClosedLabels": 5,
+          "NetEur": -4.089258857301
+        },
+        {
+          "Week": 43,
+          "ModeledClosedLabels": 5,
+          "NetEur": 6.846523842939
+        },
+        {
+          "Week": 44,
+          "ModeledClosedLabels": 1,
+          "NetEur": 0.225274350817
+        },
+        {
+          "Week": 45,
+          "ModeledClosedLabels": 3,
+          "NetEur": 10.148463925599
+        },
+        {
+          "Week": 46,
+          "ModeledClosedLabels": 3,
+          "NetEur": -0.108689593753
+        },
+        {
+          "Week": 47,
+          "ModeledClosedLabels": 6,
+          "NetEur": -6.192172236702
+        },
+        {
+          "Week": 48,
+          "ModeledClosedLabels": 4,
+          "NetEur": -5.933020314533
+        },
+        {
+          "Week": 49,
+          "ModeledClosedLabels": 6,
+          "NetEur": -3.979800424949
+        },
+        {
+          "Week": 50,
+          "ModeledClosedLabels": 4,
+          "NetEur": -3.900921057174
+        },
+        {
+          "Week": 51,
+          "ModeledClosedLabels": 4,
+          "NetEur": 6.131662921638
+        }
+      ]
+    }
+  ],
+  "ExposedDevelopment": true,
+  "UsesMaturedCounterfactualPriceLabels": true,
+  "CounterfactualBrokerFillsClaimed": false,
+  "CurrentTermsProjectedBackwards": true,
+  "FloatingEquityKnown": false,
+  "OwnerRiskCertified": false,
+  "SystemHard21Certified": false,
+  "IndependentConfirmation": false,
+  "NativeCliOptimizationExecuted": false,
+  "OriginalControlRerun": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Promoted": false
+}
