@@ -1,0 +1,65 @@
+name: OWNER regional closed-session information and archived benchmark reconciliation
+on:
+  push:
+    branches: ['director/session-transmission-and-benchmarks-20261204']
+    paths: ['src/Mxm.Core/NativeRegionalSessionTransmission.cs','research/NativeSessionTransmission/**','research/owner_gross_benchmark_reconciliation.py','.github/workflows/owner-session-transmission.yml']
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Verify preserved sources and execute new information study once
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/session-transmission
+          test "$(git hash-object docs/AIP1_AUTHENTIC_RESULT.json)" = 6868030638f0ec48b7592a0a069cad768605a1ec
+          test "$(git hash-object docs/economic-decision-surface-20261203/original-stage-surface.json)" = b22a3dcb24978e28633b95b2fb85cb678374d606
+          python -m research.owner_gross_benchmark_reconciliation --out evidence/session-transmission/gross-benchmark.json
+          dotnet build research/NativeSessionTransmission -c Release -p:MxmTargetFramework=net10.0
+          dotnet research/NativeSessionTransmission/bin/Release/net10.0/NativeSessionTransmission.dll docs/AIP1_AUTHENTIC_RESULT.json docs/economic-decision-surface-20261203/original-stage-surface.json evidence/session-transmission
+          git rev-parse HEAD > evidence/session-transmission/source-commit.txt
+          sha256sum research/NativeSessionTransmission/bin/Release/net10.0/{NativeSessionTransmission,Mxm.Core}.dll > evidence/session-transmission/build-sha256.txt
+          (cd evidence/session-transmission && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: regional-session-and-benchmark
+          path: evidence/session-transmission/
+          retention-days: 90
+          if-no-files-found: warn
+  conserve:
+    needs: evaluate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: regional-session-and-benchmark
+          path: evidence/session-transmission
+      - name: Conserve original result files in Git without new economic execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/session-transmission && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/session-transmission/source-commit.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/session-transmission-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/session-transmission
+          git commit -m 'Preserve exact public regional transmission and benchmark result'
+          git push origin "HEAD:refs/heads/$branch"
+          test "$(git ls-remote origin "refs/heads/$branch" | cut -f1)" = "$(git rev-parse HEAD)"
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
