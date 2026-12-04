@@ -1,7 +1,7 @@
 name: OWNER native acquisition and checkpoint-free operational candidate
 on:
   pull_request:
-    paths: ['src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs','src/Mxm.Cloud/Mxm.Cloud.csproj','src/Mxm.Core/NativeAutonomousRecovery.cs','research/NativeAcquisitionProof/**','research/operational_dependency_audit.py','.github/workflows/owner-native-acquisition.yml']
+    paths: ['src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs','src/Mxm.Cloud/MxmCloud.OperationalEconomic.cs','src/Mxm.Core/NativeServerProtection.cs','src/Mxm.Core/NativeAutonomousEconomicContext.cs','research/NativeProtectionProof/**','src/Mxm.Cloud/Mxm.Cloud.csproj','src/Mxm.Core/NativeAutonomousRecovery.cs','research/NativeAcquisitionProof/**','research/operational_dependency_audit.py','.github/workflows/owner-native-acquisition.yml']
 permissions:
   contents: read
 jobs:
@@ -19,10 +19,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p evidence/native-acquisition
-          dotnet build research/NativeAcquisitionProof -c Release -p:MxmTargetFramework=net10.0
-          /usr/bin/time -v -o evidence/native-acquisition/resources.txt dotnet research/NativeAcquisitionProof/bin/Release/net10.0/NativeAcquisitionProof.dll > evidence/native-acquisition/acquisition-proof.json
-          dotnet build src/Mxm.Cloud -c Release -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -p:AlgoPublish=false
-          dotnet msbuild src/Mxm.Cloud -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -getItem:Compile > evidence/native-acquisition/operational-compile-items.json
+          sdkroot="$RUNNER_TEMP/mxm-sdk10"
+          mkdir -p "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable","allowPrerelease":false}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          test "$(dotnet --version)" = 10.0.404
+          dotnet --info > "$GITHUB_WORKSPACE/evidence/native-acquisition/dotnet-info.txt"
+          dotnet build "$GITHUB_WORKSPACE/research/NativeProtectionProof" -c Release -p:MxmTargetFramework=net10.0
+          /usr/bin/time -v -o "$GITHUB_WORKSPACE/evidence/native-acquisition/shared-economic-resources.txt" dotnet "$GITHUB_WORKSPACE/research/NativeProtectionProof/bin/Release/net10.0/NativeProtectionProof.dll" > "$GITHUB_WORKSPACE/evidence/native-acquisition/protection-economic-proof.json"
+          dotnet build "$GITHUB_WORKSPACE/research/NativeAcquisitionProof" -c Release -p:MxmTargetFramework=net10.0
+          /usr/bin/time -v -o "$GITHUB_WORKSPACE/evidence/native-acquisition/resources.txt" dotnet "$GITHUB_WORKSPACE/research/NativeAcquisitionProof/bin/Release/net10.0/NativeAcquisitionProof.dll" > "$GITHUB_WORKSPACE/evidence/native-acquisition/acquisition-proof.json"
+          dotnet build "$GITHUB_WORKSPACE/src/Mxm.Cloud" -c Release -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -p:AlgoPublish=false
+          dotnet msbuild "$GITHUB_WORKSPACE/src/Mxm.Cloud" -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -getItem:Compile > "$GITHUB_WORKSPACE/evidence/native-acquisition/operational-compile-items.json"
+          dotnet msbuild "$GITHUB_WORKSPACE/src/Mxm.Cloud" -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -getProperty:NETCoreSdkVersion,TargetFramework,RuntimeFrameworkVersion > "$GITHUB_WORKSPACE/evidence/native-acquisition/toolchain.json"
+          cd "$GITHUB_WORKSPACE"
           python3 - <<'PY'
           import json,pathlib,re,hashlib
           p=pathlib.Path('evidence/native-acquisition')
@@ -47,7 +57,7 @@ jobs:
           (p/'package-receipt.json').write_text(json.dumps({'OperationalCompileItems':names,
               'ResearchCheckpointPartialExcluded':True,'RestorationParameters':0,'RobotTypes':1,
               'AlgoSha256':hashlib.sha256(algos[0].read_bytes()).hexdigest(),
-              'ActualCloudRuntimeExecuted':False,'FinalEconomicEngineMigrated':False,'Orders':0,'CloudActivated':False},indent=2))
+              'ActualCloudRuntimeExecuted':False,'FinalEconomicEngineMigrated':False,'SharedEconomicGeometryIntegrated':True,'NativeAdvancedProtectionReadback':True,'Orders':0,'CloudActivated':False},indent=2))
           PY
           python3 -m research.operational_dependency_audit evidence/native-acquisition/all-cloud-partial-surfaces.json
           git rev-parse HEAD > evidence/native-acquisition/revision.txt

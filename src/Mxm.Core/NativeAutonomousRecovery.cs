@@ -18,7 +18,11 @@ public sealed record NativeRecoveryCashflow(string Id,long At,string Kind,decima
 public sealed record NativeRecoverySnapshot(string AccountBinding,string Currency,long At,decimal BalanceEur,
     decimal EquityEur,decimal MarginEur,decimal FreeMarginEur,decimal CreditEur,NativeRecoveryPosition[] Positions,
     NativeRecoveryPending[] Pending,NativeRecoveryOrder[] Orders,NativeRecoveryDeal[] Deals,
-    NativeRecoverySettlement[] Settlements,NativeRecoveryCashflow[] Cashflows);
+    NativeRecoverySettlement[] Settlements,NativeRecoveryCashflow[] Cashflows)
+{
+    public long HistoricalSnapshotAt {get;init;}
+    public NativeServerProtection[] ServerProtections {get;init;}=Array.Empty<NativeServerProtection>();
+}
 public interface INativeRecoverySource
 {
     NativeRecoverySnapshot Read();
@@ -51,11 +55,21 @@ public static class NativeAutonomousRecovery
         duplicates=0;
         return s with{Positions=Unique(s.Positions,x=>x.Id,ref duplicates),Pending=Unique(s.Pending,x=>x.Id,ref duplicates),
             Orders=Unique(s.Orders,x=>x.Id,ref duplicates),Deals=Unique(s.Deals,x=>x.Id,ref duplicates),
-            Settlements=Unique(s.Settlements,x=>x.DealId,ref duplicates),Cashflows=Unique(s.Cashflows,x=>x.Id,ref duplicates)};
+            Settlements=Unique(s.Settlements,x=>x.DealId,ref duplicates),Cashflows=Unique(s.Cashflows,x=>x.Id,ref duplicates),
+            ServerProtections=CanonicalProtections(s.ServerProtections,ref duplicates)};
+    }
+    static NativeServerProtection[] CanonicalProtections(NativeServerProtection[] rows,ref int duplicates)
+    {
+        var groups=rows.GroupBy(x=>x.Kind+"/"+x.Id,StringComparer.Ordinal).ToArray();
+        if(groups.Any(g=>g.Select(x=>JsonSerializer.Serialize(x with {At=0})).Distinct().Count()!=1))
+            throw new InvalidDataException("RECOVERY_CONTRADICTORY_PROTECTION");
+        duplicates+=rows.Length-groups.Length;
+        return groups.OrderBy(g=>g.Key,StringComparer.Ordinal).Select(g=>g.First()).ToArray();
     }
     static string Inventory(NativeRecoverySnapshot s)=>JsonSerializer.Serialize(new{s.AccountBinding,s.Currency,
         Positions=s.Positions.Select(p=>new{p.Id,p.Symbol,p.Side,p.Units,p.EntryAt,p.EntryPrice,p.StopLoss,p.TakeProfit,p.Label,p.Comment}),
-        s.Pending,s.Orders,s.Deals,s.Settlements,s.Cashflows});
+        s.Pending,s.Orders,s.Deals,s.Settlements,s.Cashflows,
+        Protections=s.ServerProtections.Select(x=>x with {At=0})});
     public static NativeAcquiredRecovery Acquire(INativeRecoverySource source)
     {
         try

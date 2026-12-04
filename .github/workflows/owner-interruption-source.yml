@@ -1,0 +1,58 @@
+name: OWNER authenticated interruption research source
+on:
+  push:
+    branches: [main]
+    paths: ['research/owner_interruption_source.py','.github/workflows/owner-interruption-source.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acquire:
+    if: github.actor == 'mariancradulescu'
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_interruption_source --work "$RUNNER_TEMP/interruption-private"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - shell: bash
+        run: |
+          git rev-parse HEAD > evidence/interruption-source/revision.txt
+          (cd evidence/interruption-source && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: authenticated-interruption-source-shape
+          path: evidence/interruption-source/
+          retention-days: 90
+  conserve:
+    needs: acquire
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: authenticated-interruption-source-shape
+          path: evidence/interruption-source
+      - shell: bash
+        run: |
+          set -euo pipefail
+          (cd evidence/interruption-source && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/interruption-source/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/interruption-source-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/interruption-source
+          git commit -m 'Preserve authentic estate source availability for interruption monetary research'
+          git push origin "HEAD:refs/heads/$branch"

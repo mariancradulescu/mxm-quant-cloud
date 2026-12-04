@@ -1,0 +1,161 @@
+#if MXM_OPERATIONAL_RECOVERY
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using cAlgo.API;
+using cAlgo.API.Internals;
+using Mxm.Core;
+namespace cAlgo.Robots;
+public sealed partial class MxmCloud
+{
+    // Exact 61-symbol monetary research roster, not the broker's thousands of contracts.
+    static readonly string[] EconomicUniverse=new[]{"AAPL.US","AAPL.US-24","AAXJ.US","ACWI.US","ADM.GB","AIXAd.DE","AMD.US","AML.GB","AT1d.DE","AUDJPY","AUDUSD","AUS200","BRF.US","BTCUSD","CADJPY","CN50","Coffee","Copper","Corn","Cotton","DOTUSD","EIDO.US","ETHUSD","EURJPY","EURUSD","EURX","FXPO.GB","GBPJPY","GBPUSD","GER40","GER40-F","GOOG.US-24","Gasoline","HK50","HK50-F","III.GB","JPN225","JPN225-F","KR200-PERP","LTCUSD","NAS100","NZDUSD","NatGas","SNAP.US-24","SpotBrent","SpotCrude","Sugar","TRUMPUSD","UK100","US500","USDCAD","USDCHF","USDJPY","USDX","USDX-F","USTN2YR-F","WTOIL-PERP","XAGUSD","XAUUSD","XAUUSD-F","XPDUSD"};
+    int _sweep;
+        static NativeProtectionTake[] ReadTakes(AbsoluteTakeProfitProtections? a,RelativeTakeProfitProtections? r=null)
+    {
+        var rows=new List<NativeProtectionTake>();
+        if(a is not null)
+        {
+            foreach(var p in new[]{a.FirstTakeProfit,a.SecondTakeProfit,a.ThirdTakeProfit,a.FourthTakeProfit})
+                if(p is not null)rows.Add(new((decimal)p.Volume,(decimal)p.Price,false));
+            if(a.LastTakeProfit is not null)rows.Add(new(null,(decimal)a.LastTakeProfit.Price,false));
+        }
+        else if(r is not null)
+        {
+            foreach(var p in new[]{r.FirstTakeProfit,r.SecondTakeProfit,r.ThirdTakeProfit,r.FourthTakeProfit})
+                if(p is not null)rows.Add(new((decimal)p.Volume,(decimal)p.Distance,true));
+            if(r.LastTakeProfit is not null)rows.Add(new(null,(decimal)r.LastTakeProfit.Distance,true));
+        }
+        return rows.ToArray();
+    }
+    static NativeProtectionBreakEven? BreakEven(StopLossBreakEven? b)
+        =>b is null?null:new((decimal)b.TriggerDistance,(decimal)b.Offset);
+    static NativeServerProtection ReadProtection(Position p,long at)
+        =>new("POSITION",p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,(decimal)p.VolumeInUnits,at,
+            Price(p.StopLoss),p.HasTrailingStop,BreakEven(p.StopLossBreakEven),p.StopLossTriggerMethod?.ToString(),
+            ReadTakes(p.AbsoluteTakeProfitProtections),null,null,null,null,null,true);
+    static NativeServerProtection ReadProtection(PendingOrder p,long at)
+        =>new("PENDING",p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,(decimal)p.VolumeInUnits,at,
+            Price(p.StopLoss),p.HasTrailingStop,BreakEven(p.StopLossBreakEven),p.StopLossTriggerMethod?.ToString(),
+            ReadTakes(p.AbsoluteTakeProfitProtections,p.RelativeTakeProfitProtections),
+            p.ExpirationTime.HasValue?Stamp(p.ExpirationTime.Value):null,p.OrderType.ToString(),p.ProtectionType.ToString(),
+            Price(p.StopLimitRangePips),p.StopOrderTriggerMethod?.ToString(),true);
+    static TimeFrame PlatformFrame(NativeBarTimeframe t)=>t switch{
+        NativeBarTimeframe.M1=>TimeFrame.Minute,NativeBarTimeframe.M5=>TimeFrame.Minute5,
+        NativeBarTimeframe.M15=>TimeFrame.Minute15,NativeBarTimeframe.M30=>TimeFrame.Minute30,
+        NativeBarTimeframe.H1=>TimeFrame.Hour,NativeBarTimeframe.H4=>TimeFrame.Hour4,_=>TimeFrame.Daily};
+    NativeBarWindow Window(string symbol,NativeBarRequirement req,long at,long? tick,bool mayAcquire)
+    {
+        string key=symbol+"|"+req.Timeframe;
+        if(!_markets.TryGetValue(key,out var bars))
+        {
+            if(!mayAcquire)return NativeClosedMarketContext.History(req,at,tick,"CTRADER_ALGO_BARS_NOT_YET_ACQUIRED",null);
+            bars=MarketData.GetBars(PlatformFrame(req.Timeframe),symbol);_markets.Add(key,bars);
+            bars.Reloaded+=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;};
+            bars.BarClosed+=_=>_dirty=true;
+        }
+        if(_loadingSince.TryGetValue(key,out long requested)&&at-requested>=120000L)_loadingSince.Remove(key);
+        if(bars.Count<Math.Max(req.Count+1,req.Timeframe==NativeBarTimeframe.M5?98:0)&&
+            !_loadingSince.ContainsKey(key)&&at>=_nextLoad.GetValueOrDefault(key))
+        {
+            _loadingSince[key]=at;_nextLoad[key]=at+60000L;
+            try{bars.LoadMoreHistoryAsync(result=>{
+                if(_loadingSince.GetValueOrDefault(key)==at)_loadingSince.Remove(key);
+                // Zero history is retried later, rather than permanently disabling a lane.
+                _dirty=true;
+            });}
+            catch(Exception){_loadingSince.Remove(key);_dirty=true;}
+        }
+        long width=NativeClosedMarketContext.Duration(req.Timeframe);
+        return NativeClosedMarketContext.Platform(req,at,tick,bars.Count,i=>Stamp(bars.OpenTimes[i]),
+            i=>new(Stamp(bars.OpenTimes[i]),Stamp(bars.OpenTimes[i])+width,(decimal)bars.OpenPrices[i],
+                (decimal)bars.HighPrices[i],(decimal)bars.LowPrices[i],(decimal)bars.ClosePrices[i],(long)bars.TickVolumes[i]));
+    }
+    NativeOriginalFxHop[]? CurrentRoute(string asset,long at)
+    {
+        if(asset=="EUR")return Array.Empty<NativeOriginalFxHop>();
+        NativeOriginalFxHop? Hop(string from,string to)
+        {
+            foreach(string name in new[]{from+to,to+from})
+            {
+                if(!Symbols.Exists(name))continue;
+                var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
+                if(ticks.Count==0)continue;var t=ticks.Last();
+                long time=Stamp(t.Time);
+                if(time>at||at-time>60000L||t.Bid<=0||t.Ask<t.Bid)continue;
+                if((s.BaseAsset.Name==from&&s.QuoteAsset.Name==to)||(s.BaseAsset.Name==to&&s.QuoteAsset.Name==from))
+                    return new(name,s.BaseAsset.Name,s.QuoteAsset.Name,time,(decimal)t.Bid,(decimal)t.Ask,false);
+            }
+            return null;
+        }
+        if(Hop(asset,"EUR") is { } direct)return new[]{direct};
+        if(asset!="USD"&&Hop(asset,"USD") is { } first&&Hop("USD","EUR") is { } second)return new[]{first,second};
+        return null;
+    }
+    static NativeObservedContractTerms? ReadNativeContract(Symbol market,long at)
+    {
+        int feeType=(int)market.CommissionType+1;
+        if(feeType is <1 or >4)return null;
+        int pipPosition=0;
+        decimal pip=(decimal)market.PipSize;
+        while(pip>0m&&pip<1m&&pipPosition<18){pip*=10m;pipPosition++;}
+        if(pip!=1m)return null;
+        string minimumAsset=market.MinCommissionType==SymbolMinCommissionType.QuoteAsset
+            ?market.QuoteAsset.Name:market.MinCommissionAsset?.Name??"";
+        int? triple=market.Swap3DaysRollover is DayOfWeek weekday?weekday==DayOfWeek.Sunday?7:(int)weekday:null;
+        int? swapType=market.SwapCalculationType switch
+        {
+            SymbolSwapCalculationType.Pips=>0,
+            SymbolSwapCalculationType.Percentage=>1,
+            _=>null
+        };
+        return new(market.Name,market.QuoteAsset.Name,at,(decimal)market.VolumeInUnitsMin,
+            (decimal)market.VolumeInUnitsStep,(decimal)market.VolumeInUnitsMax,(decimal)market.LotSize,
+            feeType,checked((long)decimal.Round((decimal)market.Commission*(feeType==3?100_000m:100_000_000m))),
+            (int)market.MinCommissionType+1,checked((long)decimal.Round((decimal)market.MinCommission*100_000_000m)),
+            minimumAsset,checked((int)Math.Round(market.PnLConversionFeeRate*10_000d)),
+            swapType,(decimal)market.SwapLong,(decimal)market.SwapShort,pipPosition,
+            null,null,triple,null,null,false,false);
+    }
+    Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire)
+    {
+        var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
+        if(ticks.Count==0||!s.IsTradingEnabled)return null;
+        var last=ticks.Last();long witness=Stamp(last.Time);
+        if(witness>at||at-witness>60000L||last.Bid<=0||last.Ask<last.Bid)return null;
+        var terms=ReadNativeContract(s,at);if(terms is null)return null;
+        var route=CurrentRoute(terms.QuoteAsset,at);if(route is null)return null;
+        var fx=NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(terms.QuoteAsset,at,route);
+        var usdRoute=CurrentRoute("USD",at);
+        var feeRoute=terms.MinimumCommissionAsset is {Length:>0} a?CurrentRoute(a,at):null;
+        decimal usd=usdRoute is null?0:NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur("USD",at,usdRoute).DebitToEur;
+        decimal? fee=feeRoute is null?null:NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(terms.MinimumCommissionAsset!,at,feeRoute).DebitToEur;
+        decimal margin=(decimal)Math.Max(s.GetEstimatedMargin(TradeType.Buy,s.VolumeInUnitsMin),
+            s.GetEstimatedMargin(TradeType.Sell,s.VolumeInUnitsMin));
+        if(margin<=0)return null;
+        var q=NativeBrokerContractCosts.QuoteCurrentAlgoBothDirections(terms,new(at,(decimal)last.Bid,(decimal)last.Ask,
+            fx.CreditToEur,fx.DebitToEur,usd,fee,margin,terms.MinimumUnits,0)).Quote;
+        var windows=NativeClosedMarketContext.CoverageWindows.Select(w=>Window(name,w,at,witness,acquire)).ToArray();
+        var context=new NativeBarContext(at,windows);
+        return new(name,q,terms,context.For(NativeBarTimeframe.M5).Bars,context.For(NativeBarTimeframe.M15).Bars,0,
+            "NATIVE_CURRENT_BID_ASK_TERMS_PLANNING_ZERO_ASSUMED_SLIPPAGE_NOT_FILLS")
+            {ClosedBars=context,EurTickSize=(decimal)s.TickSize};
+    }
+    void ObserveEconomic(NativeRecoverySnapshot account,bool changed)
+    {
+        long at=Stamp(Server.TimeInUtc);
+        var forced=account.Positions.Select(x=>x.Symbol).Concat(account.Pending.Select(x=>x.Symbol)).Append(SymbolName)
+            .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
+        var names=EconomicUniverse.Concat(forced).Distinct(StringComparer.Ordinal).Where(Symbols.Exists).ToArray();
+        var acquire=names.Skip((_sweep++*8)%Math.Max(1,names.Length)).Take(8).Concat(forced).ToHashSet(StringComparer.Ordinal);
+        var markets=new List<Ucp1MarketFrame>();
+        foreach(string name in names)
+            try{if(EconomicMarket(name,at,acquire.Contains(name)) is { } m)markets.Add(m);}
+            catch(Exception){/* One unavailable contract never suppresses native account recovery. */}
+        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()));
+        if(changed)Print("Shared Core economic observation: universe {0}, markets {1}, ready windows {2}, geometries {3}, held {4}, pending {5}, history reads {6}, history age ms {7}; expected value/peak unproven; orders disabled.",
+            names.Length,report.Markets,report.ReadyWindows,report.Candidates.Length,account.Positions.Length,account.Pending.Length,
+            _historyReads,at-_historyAt);
+    }
+}
+#endif
