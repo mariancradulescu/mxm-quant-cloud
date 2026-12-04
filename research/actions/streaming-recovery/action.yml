@@ -1,5 +1,0 @@
-name: Original research continuation with authenticated durable frontiers
-description: Run only the authorized original research evaluator using the normal Actions artifact runtime.
-runs:
-  using: node20
-  main: index.cjs

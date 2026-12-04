@@ -21,8 +21,8 @@ from .cli_security_contracts import remove_and_verify
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "mariancradulescu/mxm-quant-cloud"
-BRANCH = "security/cli-authenticate-only-v3"
-RULESET = "mxm-cli-authenticate-only-v3-immutable"
+BRANCH = "security/cli-authenticate-only-v4"
+RULESET = "mxm-cli-authenticate-only-v4-immutable"
 POLICY_ANCHOR = "research/cli-autonomous-native-policy.json"
 ENVIRONMENT = "mxm-r3-ctrader-cli-v1"
 WORKFLOW = ".github/workflows/owner-cli-autonomous-executor.yml"

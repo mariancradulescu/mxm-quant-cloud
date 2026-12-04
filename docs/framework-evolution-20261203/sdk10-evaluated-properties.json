@@ -1,8 +1,0 @@
-{
-  "Properties": {
-    "_TaskAssemblyTFM": "net10.0",
-    "_TaskAssembly": "/home/agent/.nuget/packages/ctrader.automate/1.0.21/tools/net10.0/cTrader.Automate.Sdk.Tasks.dll",
-    "MSBuildVersion": "18.9.15",
-    "TargetFramework": "net8.0"
-  }
-}
