@@ -279,7 +279,8 @@ public sealed partial class NativeFundedLedger
                 state=state with {CashEur=state.CashEur-e.FeeEur};state.Positions.Add(e.PositionId,position);state.Pending.Remove(e.PositionId);break;
             case "CLOSE_FILL":
                 if(!state.Positions.TryGetValue(e.PositionId,out var closedPosition) || !state.Pending.TryGetValue(e.PositionId,out var close) ||
-                    close.Kind!="REQUEST_CLOSE" || close.Symbol!=e.Symbol || e.At<close.At+close.LatencyMs || e.Units<=0 || e.Units>closedPosition.Units || e.FeeEur<0 ||
+                    close.Kind!="REQUEST_CLOSE" || close.Symbol!=e.Symbol || closedPosition.Symbol!=e.Symbol ||
+                    closedPosition.Side!=e.Side || e.At<close.At+close.LatencyMs || e.Units<=0 || e.Units>closedPosition.Units || e.FeeEur<0 ||
                     close.Reason==NativeUnifiedPortfolioEngine.NativeStopModelReason &&
                     (e.Reason!=close.Reason || e.Units!=closedPosition.Units || e.Side!=closedPosition.Side))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_FILL");
