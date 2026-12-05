@@ -482,17 +482,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(management=="BRACKET")return null;
             if(familyProfile.RealizableSurfaceMode is { } surface)
             {
-                // Current liquidation is the zero incremental value reference.
+                // Current liquidation is the zero incremental surfacePayoff reference.
                 // Previously paid fees are sunk; future costs remain unknown.
-                var carry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L);
-                if(carry is null){Count("REALIZABLE_SURFACE_MANAGEMENT_UNKNOWN_CEILING");return null;}
-                var value=NativeRealizableOpportunitySurface.Estimate(market,frame.At,side,position.Units,geometry.Stop,geometry.Target,
-                    0m,carry.Value,surface,familyProfile.DayPenalty);
-                if(value?.OpportunitySurface is not { } distribution){Count("REALIZABLE_SURFACE_MANAGEMENT_UNSUPPORTED");return null;}
-                if(CaptureOriginalMemory)prediction=NativeOriginalPrediction.From(value,"REMAINING_VS_LIQUIDATE_NOW");
+                var surfaceCarry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L);
+                if(surfaceCarry is null){Count("REALIZABLE_SURFACE_MANAGEMENT_UNKNOWN_CEILING");return null;}
+                var surfacePayoff=NativeRealizableOpportunitySurface.Estimate(market,frame.At,side,position.Units,geometry.Stop,geometry.Target,
+                    0m,surfaceCarry.Value,surface,familyProfile.DayPenalty);
+                if(surfacePayoff?.OpportunitySurface is not { } surfaceDistribution){Count("REALIZABLE_SURFACE_MANAGEMENT_UNSUPPORTED");return null;}
+                if(CaptureOriginalMemory)prediction=NativeOriginalPrediction.From(surfacePayoff,"REMAINING_VS_LIQUIDATE_NOW");
                 // Do not infer the central funding cost. CLOSE uses only the
                 // optimistic gross sensitivity, independently of the ceiling.
-                if(distribution.OptimisticGrossUpperEur<0m)
+                if(surfaceDistribution.OptimisticGrossUpperEur<0m)
                 {Count("REALIZABLE_SURFACE_MANAGEMENT_CLOSE");return new("INTEGRATED_REALIZABLE_SURFACE_CLOSE",position.Units);}
                 Count("REALIZABLE_SURFACE_MANAGEMENT_HOLD");return null;
             }

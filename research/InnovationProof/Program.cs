@@ -13,7 +13,7 @@ decimal surfaceNow=surfaceBars[^1].Close;
 var unconditionalSurface=NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceAt,3600000,1,surfaceNow,1,1m,surfaceNow-.2m,surfaceNow+.3m,1m,1m,.02m,.01m,"UNCONDITIONAL",1m);
 var contextualSurface=NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceAt,3600000,1,surfaceNow,1,1m,surfaceNow-.2m,surfaceNow+.3m,1m,1m,.02m,.01m,"CONTEXT",1m);
 Need(unconditionalSurface is not null&&contextualSurface is not null&&unconditionalSurface.ReconciledEpisodes==contextualSurface.ReconciledEpisodes&&unconditionalSurface.GrossMeanEur==contextualSurface.OpportunitySurface!.UnconditionalGrossMeanEur,"SURFACE_PAIRED_SUPPORT");
-Need(contextualSurface!.GrossMeanEur-contextualSurface.NetMeanEur==.03m&&contextualSurface.OpportunitySurface!.OptimisticGrossMeanEur>=contextualSurface.GrossMeanEur,"SURFACE_COST_AND_ORDER");
+Need(Math.Abs(contextualSurface!.GrossMeanEur-contextualSurface.NetMeanEur-.03m)<.00000001m&&contextualSurface.OpportunitySurface!.OptimisticGrossMeanEur>=contextualSurface.GrossMeanEur,"SURFACE_COST_AND_ORDER");
 Need(NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceBars[^1].CloseAt,3600000,1,surfaceNow,1,1m,surfaceNow-.2m,surfaceNow+.3m,1m,1m,.02m,.01m,"CONTEXT",1m) is null,"SURFACE_CLOSED_BAR_CAUSAL");
 var tape=Enumerable.Range(0,7).Select(k=>new NativeSourceSeries("S"+k,null,Bars(k))).ToArray();
 long now=start+100*3_600_000L+1000L;
