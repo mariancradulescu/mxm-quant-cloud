@@ -1,0 +1,18 @@
+{
+  "Study": "MONETARY_REALIZABLE_SURFACE_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "SURFACE_UNCONDITIONAL_BRACKET",
+    "SURFACE_CONTEXT_BRACKET",
+    "SURFACE_CONTEXT_CONTINUATION"
+  ],
+  "Question": "Current feasible family geometry conditioned on preceding close location, compression and signed body imbalance; matched unconditional path reference. Same conservative first-touch support, separate ambiguity bounds, current round-trip debit and funding ceiling, one-hour mark proxy not forced exit. Existing families/geometry and official quote ledger; no claim independent new raw data source.",
+  "CommonCapitalEur": 300,
+  "Selection": "No retrospective model selection or promotion. All exposed development cases retained.",
+  "Orders": 0,
+  "CloudActivated": false
+}

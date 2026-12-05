@@ -102,6 +102,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public string? PredictiveSignalSource { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseInnovationNetManagement {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? RealizableSurfaceMode {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsePav1AsymmetricPathEntry { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
@@ -336,6 +338,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (BoundaryHorizonBars>0?$"/BOUNDARY_HORIZON_BARS:{BoundaryHorizonBars}":"") +
         (AllocatePav1AtMinimumVolume?"/PAV1_MINIMUM_VOLUME_MONETARY_ALLOCATION":"") +
         (CompeteEconomicFamilies?"/SEVEN_FAMILY_CAUSAL_COMMON_BOOK_V1":"") +
+        (RealizableSurfaceMode is not null?"/REALIZABLE_SURFACE_V1:"+RealizableSurfaceMode:"") +
         (IncludeRecoveredEconomicFamilies?"/RECOVERED_HRC_SQP_TWC_RCP_VIA_V1":"") +
         (RecoveredRidgeHorizons>0?$"/NATIVE_RIDGE_30_60_MASK:{RecoveredRidgeHorizons}":"") +
         (SelectEconomicManagementCausally?"/MATURED_PAIRED_MANAGEMENT_CHOICE_V1":"") +
@@ -372,6 +375,12 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             !MatchEconomicTransitionHorizonAtFill||EconomicGeometryTimeframe!="H1"||RequirePav1FastAgreement||
             UsePav1AsymmetricPathEntry||CalibrateTransitionFromFundedOutcomes||!MinimumContractVolumeOnly))
             throw new ArgumentException("PAV1_DUAL_HORIZON_FILL_PROFILE");
+        if(RealizableSurfaceMode is not null&&(RealizableSurfaceMode is not ("UNCONDITIONAL" or "CONTEXT")||
+            !CompeteEconomicFamilies||!ReserveObservedBarGaps||!ReserveMarginForStopRisk||!ReservePreventiveDrawdownHeadroom||
+            !UseWitnessedPortfolioDrawdownGuard||!PersistWitnessedPortfolioCloseUntilExecutable||!MinimumContractVolumeOnly||
+            !UseMarketTimeFxValuation||LearnFromOpportunityEpisodes||LifecycleEstimator is not null||
+            EconomicManagement is not ("BRACKET" or "CAPTURE_VALUE")))
+            throw new ArgumentException("REALIZABLE_SURFACE_PROFILE");
         if(UseInnovationNetManagement&&(!NativeReconstructibleInnovation.IsSource(PredictiveSignalSource)||EconomicManagement=="BRACKET"))
             throw new ArgumentException("INNOVATION_NET_MANAGEMENT_PROFILE");
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
