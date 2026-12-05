@@ -2,11 +2,15 @@ name: OWNER chronological degradation frozen readback
 on:
   pull_request:
     paths: ['research/owner_productivity_degradation_readback.py','.github/workflows/owner-productivity-degradation-readback.yml']
+  push:
+    branches: [main]
+    paths: ['research/owner_productivity_degradation_readback.py','.github/workflows/owner-productivity-degradation-readback.yml']
 permissions:
   contents: read
   actions: read
 jobs:
   readback:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -29,3 +33,38 @@ jobs:
           name: productivity-degradation-readback
           path: evidence/productivity-degradation/
           retention-days: 90
+  conserve:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Conserve exact already completed readback without replay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          from research.owner_earlier_lifecycle_digest_recovery import verified_download
+          from research.merge_eur_scenarios import read
+          from research.decode import need
+          verified_download(15921000236,47491195354,"ca00b9f020215cda208731450bb48c9963f323807330e2910261735cfb1e3955",Path("evidence/productivity-degradation"))
+          r=read(Path("evidence/productivity-degradation/chronological-diagnostic.json"))
+          need(r["EvaluationsRead"]==20 and r["OriginalPoliciesReplayed"]==r["SourceBrokerRequests"]==r["Orders"]==0 and not r["CloudActivated"],"FROZEN_READBACK_CONSERVATION")
+          PY
+          (cd evidence/productivity-degradation && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/productivity-degradation-readback-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/productivity-degradation
+          git commit -m 'Conserve frozen chronological degradation evidence'
+          git push origin "HEAD:refs/heads/$branch"

@@ -30,6 +30,19 @@ public static class NativeReconstructibleInnovation
         Persistence="RECONSTRUCTIBLE_PATH_PERSISTENCE";
     public static bool IsSource(string? source)=>source is Peer or Shock or Persistence;
     public static bool IsFresh(NativeInnovationForecast forecast,long at)=>forecast.OriginAt<at&&at<forecast.ValidUntil;
+    // Same opportunity is defined by the forecast's local anchor clock and
+    // target horizon, not by the time at which global context is observed.
+    // This classifies output revisions, not equivalence of raw source evidence.
+    public static string CompareObservation(NativeInnovationForecast previous,NativeInnovationForecast current)
+    {
+        if(previous.Symbol!=current.Symbol||previous.Source!=current.Source||
+            previous.OriginAt!=current.OriginAt||previous.ValidUntil!=current.ValidUntil||
+            previous.HorizonBars!=current.HorizonBars)
+            return "DISTINCT_OPPORTUNITY";
+        if(previous.At>current.At)throw new ArgumentException("INNOVATION_OBSERVATION_CLOCK");
+        return previous with {At=0} == current with {At=0}
+            ? "REPEATED_FORECAST_OUTPUT" : "REVISED_FORECAST_OUTPUT";
+    }
     public const int RequiredBars=72;
     public const int MaximumNativeHistoryBars=288;
     const long Hour=3_600_000L;
