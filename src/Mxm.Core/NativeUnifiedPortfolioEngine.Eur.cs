@@ -785,7 +785,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var held=Cpe1Commitments(false,frame);
         var pending=Cpe1Commitments(true,frame).ToList();
         var choices=new List<EurCandidate>();
-        var fxOffers=new List<(NativeEconomicOfferIdentity Key,string Family,decimal Old,decimal New,bool OldPass,bool NewPass)>();
+        var fxOffers=eurDevelopmentProfile?.RealizableSurfaceMode=="MULTI_RELATIVE_MATCHED_EXECUTABLE"?
+            new List<(NativeEconomicOfferIdentity Key,string Family,decimal Old,decimal New,bool OldPass,bool NewPass)>():null;
         int admittedBefore=admitted;
         NativeEurCalibrationOutcome[]? maturedCash=null;
         var activity=CaptureEurDiagnostics||eurDevelopmentProfile?.RealizableSurfaceMode is not null?new Dictionary<string,int>(StringComparer.Ordinal):null;
@@ -893,7 +894,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                             var key=new NativeEconomicOfferIdentity(at,market.Symbol,s.Side,units,levels.Stop,levels.Target,
                                 payoff.OpportunitySurface!.Resolution,q.Bid,q.Ask,q.EurCredit,q.EurDebit,
                                 fx.PriceDragQuote,fx.SeparateFeesEur,fx.FundingDebitCeilingEur);
-                            fxOffers.Add((key,s.Family,oldNet,payoff.NetLowerEur,
+                            fxOffers?.Add((key,s.Family,oldNet,payoff.NetLowerEur,
                                 fx.LegacySelectedGrossLowerEur>0m&&oldNet>0m,payoff.GrossLowerEur>0m&&payoff.NetLowerEur>0m));
                         }
                     }
@@ -955,7 +956,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             }
         }
 
-        if(fxOffers.Count>0)
+        if(fxOffers is {Count:>0})
         {
             // Diagnostics on exact same-clock offers, not executed counterfactual
             // portfolio returns. Preserve every supporting family separately.
@@ -969,8 +970,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(group.Select(x=>(x.Old,x.New,x.OldPass,x.NewPass)).Distinct().Count()>1)
                     Count("FX_IDENTITY_CONFLICTING_ESTIMATE");
             }
-            var oldTop=unique.Select(g=>g.First()).Where(x=>x.OldPass).ToArray();
-            var newTop=unique.Select(g=>g.First()).Where(x=>x.NewPass).ToArray();
+            var concordant=unique.Where(g=>g.Select(x=>(x.Old,x.New,x.OldPass,x.NewPass)).Distinct().Count()==1).Select(g=>g.First()).ToArray();
+            var oldTop=concordant.Where(x=>x.OldPass).ToArray();
+            var newTop=concordant.Where(x=>x.NewPass).ToArray();
             if(oldTop.Length>0&&newTop.Length>0)
             {
                 var oldBest=oldTop.Where(x=>x.Old==oldTop.Max(y=>y.Old)).Select(x=>x.Key).ToHashSet();

@@ -122,6 +122,7 @@ public static class NativeRealizableOpportunitySurface
             NetWorstEur=rows.Min(Net),NetBestEur=rows.Max(x=>x.ExecutableHigh!.Value),
             ExpectedShortfallEur=netTailMass>0m?netTail/netTailMass:null,
             Cohort=legacy.Cohort+"/EXECUTABLE_FX_FIXED_CURRENT_FEES",
+            OpportunitySurface=legacy.OpportunitySurface! with {UnconditionalNetAfterCeilingEur=Mean(Net,false)},
             FxProjection=new(legacy.NetMeanEur,legacy.NetLowerEur,mean,netLower,
                 Average(x=>Math.Abs(Delta(x))>.000000001m?1m:0m),
                 Average(x=>Net(x)>0m&&x.Low-cost<=0m?1m:0m),Average(Delta),
@@ -182,7 +183,7 @@ public static class NativeRealizableOpportunitySurface
             var nearFunded=nearCarry is decimal n?Horizon(3_600_000L,roundTrip,n):null;
             var farFunded=longCarry is decimal f?Horizon(14_400_000L,roundTrip,f):null;
             var selected=SelectMatchedHorizon(nearFunded,farFunded,at);
-            if(execution is null||selected?.FxProjection is not { } comparison)return selected;
+            if(execution is null||selected is null||selected.FxProjection is not { } comparison)return selected;
             var nearOld=nearFunded?.FxProjection?.LegacyNetLowerEur;
             var farOld=farFunded?.FxProjection?.LegacyNetLowerEur;
             var legacySelected=farOld.HasValue&&(!nearOld.HasValue||farOld.Value>nearOld.Value)?farFunded:nearFunded;

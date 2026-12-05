@@ -57,8 +57,8 @@ internal static class ExecutableEconomicsChecks
             }
         }
         var a=new NativeEconomicOfferIdentity(2000,"FX",1,1m,97m,108m,"H1x1",100m,102m,.8m,.9m,3m,.4m,0m);
-        check(a==a with {}&&a!=a with {Target=109m}&&a!=a with {Side=-1}&&
-            a!=a with {FundingCeiling=.1m}&&a!=a with {Resolution="H1x4"},
+        check(a==(a with {})&&a!=(a with {Target=109m})&&a!=(a with {Side=-1})&&
+            a!=(a with {FundingCeiling=.1m})&&a!=(a with {Resolution="H1x4"}),
             "Economic offer identity distinguishes executable terms, not family labels");
     }
 
