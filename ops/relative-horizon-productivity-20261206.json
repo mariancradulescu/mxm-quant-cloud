@@ -1,0 +1,17 @@
+{
+  "Study": "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "LEGACY_ASYMMETRIC_BRACKET",
+    "RELATIVE_MULTI_BRACKET",
+    "RELATIVE_MULTI_PRODUCTIVITY"
+  ],
+  "CommonCapitalEur": 300,
+  "Question": "Direct previous asymmetric path control under identical common book and bracket management; percentage paths instead of range-rescaled amplitudes; 1h and 4h nonadditive sensitivity, missing 4h financing kept unknown; allocation only from prior matured modeled funded net per initial margin-hour proxy, 7-day recency and 3 prior day units, no hard family veto. No raw-data novelty, whole-episode forecast calibration or independent confirmation claimed.",
+  "Orders": 0,
+  "CloudActivated": false
+}

@@ -296,10 +296,20 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 }
             }
         }
+        var productivity=eurDevelopmentProfile?.RealizableSurfaceMode=="MULTI_RELATIVE_ADAPTIVE"&&choices.Count>0?
+            NativeEconomicProductivityFeedback.Estimate(NativeEconomicProductivityFeedback.Reconstruct(CompleteModelTrips,ReconciledModelEpisodes,frame.At),frame.At)
+                .ToDictionary(x=>(x.Family,x.Side)):null;
         decimal Net(EurCandidate candidate)
         {
             if(relationalCommon)return candidate.Receipt.RelationalPayoff!.NetLowerEur;
             var payoff=candidate.Receipt.Payoff!;
+            if(payoff.MultiHorizonSurface is { } horizon)
+            {
+                // Dimensionless preference from matured funded resource
+                // productivity, not a second NET forecast or a hard veto.
+                decimal factor=productivity?.GetValueOrDefault((candidate.Signal.Family,candidate.Signal.Side))?.RelativeAllocationFactor??1m;
+                return horizon.AllocationUtilityEur*factor;
+            }
             if(eurDevelopmentProfile?.LifecycleEstimator=="MATCHED_CONTEXT_PEER"&&payoff.RelativeNetLowerR is decimal relative)
                 return Math.Max(0m,payoff.NetLowerEur+Math.Min(0m,relative*candidate.Geometry.InitialRiskEur));
             return payoff.NetLowerEur;

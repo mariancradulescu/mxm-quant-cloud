@@ -31,10 +31,11 @@ public static class NativeRealizableOpportunitySurface
         2m*Math.Abs(a.Compression-b.Compression)+Math.Abs(a.Imbalance-b.Imbalance);
     public static NativeEurPayoff? FromBars(NativeClosedMarketBar[] bars,long at,long width,int horizon,
         decimal now,int side,decimal units,decimal stop,decimal target,decimal credit,decimal debit,
-        decimal roundTrip,decimal fundingCeiling,string mode,decimal penalty)
+        decimal roundTrip,decimal fundingCeiling,string mode,decimal penalty,bool relativePrice=false)
     {
         if(mode is not ("UNCONDITIONAL" or "CONTEXT")||side is not (1 or -1)||width<=0||
-            horizon<1||width*horizon!=3_600_000L||units<=0m||now<=0m||stop<=0m||target<=0m||
+            horizon<1||(!relativePrice&&width*horizon!=3_600_000L)||
+            (relativePrice&&width*horizon is not (3_600_000L or 14_400_000L))||units<=0m||now<=0m||stop<=0m||target<=0m||
             side*(now-stop)<=0m||side*(target-now)<=0m||credit<=0m||debit<credit||
             roundTrip<0m||fundingCeiling<0m||penalty<0m||bars.Length<16||
             bars.Any(b=>b.CloseAt>=at||!Valid(b,width))||
@@ -47,7 +48,7 @@ public static class NativeRealizableOpportunitySurface
         {
             if(Features(bars,i,side) is not { } old||
                 Enumerable.Range(i+1,horizon).Any(j=>bars[j-1].CloseAt!=bars[j].OpenAt))continue;
-            decimal Scale(decimal v)=>now+(v-bars[i].Close)*current.Scale/old.Scale;
+            decimal Scale(decimal v)=>relativePrice?now*v/bars[i].Close:now+(v-bars[i].Close)*current.Scale/old.Scale;
             decimal low=0m,high=0m,fav=0m,adv=0m;int kind=0,steps=0;
             for(int j=i+1;j<=i+horizon;j++)
             {
@@ -91,18 +92,21 @@ public static class NativeRealizableOpportunitySurface
         {decimal weight=Math.Min(W(x,contextual),mass*.1m-tailMass);if(weight<=0m)break;tail+=weight*(x.Low-cost);tailMass+=weight;}
         return new(rows.Count,groups.Length,gross,lower,gross-cost,lower-cost,
             Average(x=>x.Low>cost?1m:0m),rows.Min(x=>x.Low)-cost,rows.Max(x=>x.High)-cost)
-        {Cohort="REALIZABLE_SURFACE_"+mode+"_CONDITIONAL_PRICE_PROXY_COST_CEILING_NOT_SETTLEMENT",
+        {Cohort="REALIZABLE_SURFACE_"+mode+(relativePrice?"_RELATIVE_PRICE":"")+"_CONDITIONAL_PRICE_PROXY_COST_CEILING_NOT_SETTLEMENT",
          LatestEligibleObservationAt=rows.Max(x=>x.Through),EffectiveObservationDays=effective,
          ExpectedShortfallEur=tailMass>0m?tail/tailMass:null,
-         OpportunitySurface=new(width==900_000L?"M15x4":"H1x1",rows.Count,groups.Length,effective,
+         OpportunitySurface=new(relativePrice?(width==900_000L?"M15x":"H1x")+horizon:(width==900_000L?"M15x4":"H1x1"),rows.Count,groups.Length,effective,
             contextual?1m:0m,Average(x=>x.Kind==2?1m:0m),Average(x=>x.Kind==1?1m:0m),
             Average(x=>x.Kind==3?1m:0m),Average(x=>x.Kind==0?1m:0m),
             upper,upper+penalty*Error(x=>x.High,upper),Average(x=>x.Favorable),Average(x=>x.Adverse),
             Average(x=>x.Minutes),roundTrip,fundingCeiling,baseGross,baseGross-cost)};
     }
     internal static NativeEurPayoff? Estimate(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty)
+        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty,decimal? longCarry=null)
     {
+        if(mode=="LEGACY_PATH")return NativeEconomicMechanisms.AsymmetricPathPayoff(m,at,side,units,roundTrip+carry,stop,target);
+        if(mode is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE")
+            return RelativeHorizon(m,at,side,units,stop,target,roundTrip,carry,longCarry,penalty);
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at)return null;
         decimal now=side>0?m.Quote.Bid:m.Quote.Ask;
         foreach(var tf in new[]{NativeBarTimeframe.M15,NativeBarTimeframe.H1})
@@ -116,5 +120,42 @@ public static class NativeRealizableOpportunitySurface
             if(p is not null)return p; // fixed resolution priority, never choose the better result
         }
         return null;
+    }
+    // Preserve observed percentage paths instead of rescaling their past
+    // amplitudes by a current volatility ratio. Both horizons use the same
+    // current executable-side anchor (constant spread proxy). No future
+    // financing is imputed; the long horizon NET is null without a ceiling.
+    static NativeEurPayoff? RelativeHorizon(Ucp1MarketFrame m,long at,int side,decimal units,
+        decimal stop,decimal target,decimal roundTrip,decimal carry,decimal? longCarry,decimal penalty)
+    {
+        if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at)return null;
+        decimal now=side>0?m.Quote.Bid:m.Quote.Ask;
+        NativeEurPayoff? Horizon(long span,decimal cost,decimal ceiling)
+        {
+            foreach(var tf in new[]{NativeBarTimeframe.M15,NativeBarTimeframe.H1})
+            {
+                var w=m.EconomicTransitionWindows?.Where(x=>x.Timeframe==tf&&x.Ready&&x.Bars.All(b=>b.CloseAt<at))
+                    .OrderByDescending(x=>x.Bars.Length).FirstOrDefault()??NativeEconomicMechanisms.Window(m,tf,at);
+                if(w is null)continue;
+                long width=NativeClosedMarketContext.Duration(tf);
+                var p=FromBars(w.Bars,at,width,(int)(span/width),now,side,units,stop,target,
+                    m.Quote.EurCredit,m.Quote.EurDebit,cost,ceiling,"CONTEXT",penalty,true);
+                if(p is not null)return p;
+            }
+            return null;
+        }
+        var near=Horizon(3_600_000L,roundTrip,carry);
+        if(near is null)return null;
+        // A gross-only long horizon is explicitly not an expected NET.
+        var far=Horizon(14_400_000L,0m,0m);
+        decimal? farNet=far is not null&&longCarry is decimal known?far.GrossMeanEur-roundTrip-known:null;
+        decimal? farLower=far is not null&&longCarry is decimal cap?far.GrossLowerEur-roundTrip-cap:null;
+        // Different horizons are not additive or independent. Keep the 1h
+        // gross/net gate; when the 4h ceiling is known, use the smaller
+        // supported monetary lower estimate as an allocation sensitivity.
+        decimal utility=farLower.HasValue?Math.Max(0m,Math.Min(near.NetLowerEur,farLower.Value)):near.NetLowerEur;
+        return near with {MultiHorizonSurface=new(near.OpportunitySurface!,far?.OpportunitySurface,
+            far?.GrossMeanEur,far?.GrossLowerEur,longCarry,farNet,farLower,utility,
+            "PRICE_RELATIVE_PATHS_CONSTANT_SPREAD_ONE_ROUND_TRIP_COST_CENTRAL_FUNDING_UNKNOWN_NO_TIME_EXIT")};
     }
 }
