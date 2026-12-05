@@ -77,12 +77,40 @@ var remaining=NativeInnovationRemainingValue.Estimate(longForecast with{AnchorPr
 Need(remaining.GrossIncrementEur==-4m&&remaining.NetAfterDebitCeilingEur==-6m,"REMAINING_VALUE_USES_CURRENT_LIQUIDATION_AND_DEBIT");
 Need(NativeInnovationRemainingValue.Estimate(longForecast,now,100m,1,1m,1m,1m,null) is null,"MISSING_CARRY_NOT_ZERO");
 Need(NativeInnovationRemainingValue.Estimate(longForecast,longForecast.ValidUntil,100m,1,1m,1m,1m,0m) is null,"MANAGEMENT_EXPIRY_SHARED");
+// Separate point-estimate economics from conservative funding planning.
+var diagnosticForecast=longForecast with {AnchorPrice=100m,MeanPriceChange=1m};
+var hypotheticalCosts=new NativeInnovationContinuationCosts(diagnosticForecast.Symbol,1,1m,now,
+    diagnosticForecast.ValidUntil,now,new string('a',64),.25m,.1m,.05m);
+var comparison=NativeInnovationRemainingValue.Compare(diagnosticForecast,now,100m,1,1m,1m,1m,2m,hypotheticalCosts)!;
+Need(comparison.ConditionalNetIncrementEur==.65m&&comparison.ConditionalNetAfterOpportunityEur==.6m&&
+    comparison.GrossLessFundingCeilingEur==-1m,"EXPECTED_COST_AND_CEILING_SEPARATED");
+var unknown=NativeInnovationRemainingValue.Compare(diagnosticForecast,now,100m,1,1m,1m,1m,2m,null)!;
+Need(unknown.ConditionalNetIncrementEur is null&&unknown.GrossLessFundingCeilingEur==-1m,
+    "UNKNOWN_COST_NOT_ZERO");
+var credit=NativeInnovationRemainingValue.Compare(diagnosticForecast,now,100m,1,1m,1m,1m,2m,
+    hypotheticalCosts with {ExpectedFundingDebitEur=-.25m})!;
+Need(credit.ConditionalNetIncrementEur==1.15m,"EXPECTED_CREDIT_NOT_ERASED");
+bool futureCostRejected=false;
+try{NativeInnovationRemainingValue.Compare(diagnosticForecast,now,100m,1,1m,1m,1m,2m,
+    hypotheticalCosts with {AvailableAt=now+1});}catch(ArgumentException){futureCostRejected=true;}
+Need(futureCostRejected,"FUTURE_COST_EVIDENCE_REJECTED");
+bool capRejected=false;
+try{NativeInnovationRemainingValue.Compare(diagnosticForecast,now,100m,1,1m,1m,1m,2m,
+    hypotheticalCosts with {ExpectedFundingDebitEur=3m});}catch(ArgumentException){capRejected=true;}
+Need(capRejected,"EXPECTED_COST_CONTRADICTS_CEILING");
+var repeated=NativeReconstructibleInnovation.Forecast(tape.ToArray(),"S0",now+1000L,NativeReconstructibleInnovation.Peer)!;
+Need(NativeReconstructibleInnovation.CompareObservation(longForecast,repeated)=="REPEATED_FORECAST_OUTPUT",
+    "GLOBAL_CONTEXT_REOBSERVATION_NOT_NEW_OUTPUT");
+Need(NativeReconstructibleInnovation.CompareObservation(longForecast,repeated with {MeanPriceChange=repeated.MeanPriceChange+.01m})=="REVISED_FORECAST_OUTPUT",
+    "SAME_OPPORTUNITY_REVISED_OUTPUT");
+Need(NativeReconstructibleInnovation.CompareObservation(longForecast,repeated with {OriginAt=repeated.OriginAt+3600000L})=="DISTINCT_OPPORTUNITY",
+    "NEW_LOCAL_ANCHOR_IS_DISTINCT");
 var persistent=NativeReconstructibleInnovation.Forecast(tape,"S0",now,NativeReconstructibleInnovation.Persistence);
 Need(persistent is {HorizonBars:4}&&persistent.ValidUntil-persistent.OriginAt==4*3_600_000L,"PERSISTENCE_HORIZON_IS_NOT_TIME_EXIT");
 var watch=System.Diagnostics.Stopwatch.StartNew();
 for(int i=0;i<20;i++)foreach(var s in tape)
     NativeReconstructibleInnovation.Forecast(tape,s.Symbol,now,NativeReconstructibleInnovation.Peer);
 watch.Stop();
-Console.WriteLine(JsonSerializer.Serialize(new{Checks=17,Model=rebuilt,PagedHistoryAcquisition=true,
+Console.WriteLine(JsonSerializer.Serialize(new{Checks=17,ContinuationAndIdentityChecks=8,Model=rebuilt,PagedHistoryAcquisition=true,
     PriorChildProcessTerminated=true,SeparateProcessReacquisitionParity=true,ModelRebuildParity=true,FullPolicyRamLossMonetaryRecovery=false,
     ActualCloudHistoryExecuted=false,Repeated140ForecastMilliseconds=watch.Elapsed.TotalMilliseconds,Orders=0,CloudActivated=false}));
