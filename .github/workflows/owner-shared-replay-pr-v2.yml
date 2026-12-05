@@ -1,0 +1,58 @@
+name: OWNER shared Replay PR technical extension V2
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/owner-family-marginal-hold-close.yml'
+      - '.github/workflows/owner-pav1-archive-feedback.yml'
+      - '.github/workflows/owner-pav1-asymmetric-path.yml'
+      - '.github/workflows/owner-pav1-funded-calibration.yml'
+      - '.github/workflows/owner-pav1-normalized-transition.yml'
+      - '.github/workflows/owner-pav1-risk-marginal.yml'
+      - '.github/workflows/owner-shared-replay-pr-v2.yml'
+      - 'research/monetary_family_marginal_hold_close_1.json'
+      - 'research/monetary_pav1_archive_feedback_1.json'
+      - 'research/monetary_pav1_asymmetric_path_1.json'
+      - 'research/monetary_pav1_funded_calibration_1.json'
+      - 'research/monetary_pav1_normalized_transition_1.json'
+      - 'research/monetary_pav1_risk_marginal_1.json'
+      - 'research/owner_family_marginal_hold_close.py'
+      - 'research/owner_pav1_archive_feedback.py'
+      - 'research/owner_pav1_asymmetric_path.py'
+      - 'research/owner_pav1_funded_calibration.py'
+      - 'research/owner_pav1_normalized_transition.py'
+      - 'research/owner_pav1_risk_marginal.py'
+      - 'research/shared_replay_ci_extension_v2.py'
+      - 'research/test_pav1_archive_feedback.py'
+      - 'research/test_pav1_funded_calibration.py'
+      - 'research/test_pav1_normalized_transition.py'
+      - 'research/test_pav1_risk_marginal.py'
+      - 'src/Mxm.Core/NativeEconomicMechanisms.cs'
+      - 'src/Mxm.Core/NativeEurDevelopmentProfile.cs'
+      - 'src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs'
+      - 'src/Mxm.Replay/Program.cs'
+permissions:
+  contents: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '8.0.x'
+      - run: python research/shared_replay_ci_extension_v2.py
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: shared-replay-pr-v2-timing
+          path: shared-replay-pr-v2-timing.json
+          retention-days: 90
+          if-no-files-found: warn
