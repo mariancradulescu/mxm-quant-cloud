@@ -14,8 +14,8 @@ internal static partial class IntegratedEconomicReplay
     public static int RunGlobalInnovation(string protocol,string sourcePath,string directory,string tapePath,string stressText,string registryPath)
     {
         var bytes=File.ReadAllBytes(protocol);var p=JsonSerializer.Deserialize<InnovationPlan>(bytes,Json)!;
-        if(p.Study is not ("MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1" or "MONETARY_ECONOMIC_PRODUCTIVITY_2" or "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1")||p.SourceSha256!=FactorialFileSha(sourcePath)||
-            p.Cases.Length!=(p.Study=="MONETARY_ECONOMIC_PRODUCTIVITY_2"?10:p.Study is "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1"?3:7)||p.Cases.Select(c=>c.Id).Distinct().Count()!=p.Cases.Length||
+        if(p.Study is not ("MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1" or "MONETARY_ECONOMIC_PRODUCTIVITY_2" or "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1" or "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1")||p.SourceSha256!=FactorialFileSha(sourcePath)||
+            p.Cases.Length!=(p.Study=="MONETARY_ECONOMIC_PRODUCTIVITY_2"?10:p.Study is "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1" or "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1"?3:7)||p.Cases.Select(c=>c.Id).Distinct().Count()!=p.Cases.Length||
             p.Cases.Any(c=>c.HistoryBars is not (72 or 288))||
             p.Cases.Any(c=>c.Scope is not ("ALL" or "WITHOUT_US500" or "US500_ONLY"))||
             !(p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End))
@@ -164,6 +164,10 @@ internal static partial class IntegratedEconomicReplay
             SharedPortfolioEvaluations=cases.Length,SourceBrokerRequests=0,Orders=0,CloudActivated=false,
             FullRamLossEconomicRecoveryCertified=false,NativeCliOptimizationPasses=0,IndependentConfirmationCertified=false,
             Caveat="EXPOSED_AUTHENTIC_PRICE_SOURCE_CONDITIONAL_EXECUTION_FINANCING_AND_FX; NO_PROMOTION; PRICE_MODEL_REBUILD_IS_NOT_FULL_POLICY_RECOVERY"};
+        if(p.Study=="MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1")
+            File.WriteAllBytes(Path.Combine(directory,"economic-productivity-feedback.json"),JsonSerializer.SerializeToUtf8Bytes(cases.Select(c=>new{
+                c.Case.Id,Cells=NativeEconomicProductivityFeedback.Estimate(NativeEconomicProductivityFeedback.Reconstruct(c.Book.CompleteModelTrips,c.Book.ReconciledModelEpisodes,p.End),p.End),
+                Scope="CONDITIONAL_FUNDED_CLOSED_EPISODES_ONLY_INITIAL_RESOURCE_HOUR_PROXY_NOT_COUNTERFACTUAL_NOT_RUNTIME_CERTIFICATE"}).ToArray(),Json));
         File.WriteAllBytes(Path.Combine(directory,"result.json"),JsonSerializer.SerializeToUtf8Bytes(output,Json));
         File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),JsonSerializer.SerializeToUtf8Bytes(source.HoldingValuationGapReport(),Json));
         Console.WriteLine("GLOBAL_INNOVATION_COMPLETE cost="+stressText+" books="+cases.Length+" ms="+timer.Elapsed.TotalMilliseconds);

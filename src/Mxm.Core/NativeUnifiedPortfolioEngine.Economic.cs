@@ -421,12 +421,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
                 plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
+            decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE"?
+                NativePortfolioFunding.OfferDebit(observed,plan.Side,units,frame.At,FundingScenarioId,frame.At+14_400_000L):null;
             var value=NativeRealizableOpportunitySurface.Estimate(observed,frame.At,plan.Side,units,prior.Stop,prior.Target,
-                cost,debit,surface,familyProfile.DayPenalty);
+                cost,debit,surface,familyProfile.DayPenalty,longCarry);
             Preserve(value,"REALIZABLE_SURFACE");
             Count("REALIZABLE_SURFACE_FILL_"+plan.Family+"/"+(value is null?"UNSUPPORTED":
                 value.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":value.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
-            if(value is not {GrossLowerEur:>0m,NetLowerEur:>0m})return null;
+            if(value is not {GrossLowerEur:>0m,NetLowerEur:>0m}||value.MultiHorizonSurface is {AllocationUtilityEur:<=0m})return null;
         }
         NativeFundedFillForecast? fundedFill=null;
         if(policy is EurGeneralSelect or EurGeneralPooled)

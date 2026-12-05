@@ -9,7 +9,8 @@ namespace cAlgo.Robots;
 public sealed partial class MxmCloud
 {
     // Exact 61-symbol monetary research roster, not the broker's thousands of contracts.
-    static readonly string[] EconomicUniverse=new[]{"AAPL.US","AAPL.US-24","AAXJ.US","ACWI.US","ADM.GB","AIXAd.DE","AMD.US","AML.GB","AT1d.DE","AUDJPY","AUDUSD","AUS200","BRF.US","BTCUSD","CADJPY","CN50","Coffee","Copper","Corn","Cotton","DOTUSD","EIDO.US","ETHUSD","EURJPY","EURUSD","EURX","FXPO.GB","GBPJPY","GBPUSD","GER40","GER40-F","GOOG.US-24","Gasoline","HK50","HK50-F","III.GB","JPN225","JPN225-F","KR200-PERP","LTCUSD","NAS100","NZDUSD","NatGas","SNAP.US-24","SpotBrent","SpotCrude","Sugar","TRUMPUSD","UK100","US500","USDCAD","USDCHF","USDJPY","USDX","USDX-F","USTN2YR-F","WTOIL-PERP","XAGUSD","XAUUSD","XAUUSD-F","XPDUSD"};
+    static readonly string[] EconomicUniverse=NativeOfficialAssetClasses.Captured.Keys.ToArray();
+    string? OfficialClass(string name,long at)=>NativeOfficialAssetClasses.ResolveLiveDiagnostic(name,Account.BrokerName,Account.IsLive,Account.Asset.Name,at);
     int _sweep;
     bool _modelHistoryDirty=true;
     long _modelHour=-1;
@@ -191,21 +192,22 @@ public sealed partial class MxmCloud
         var context=new NativeBarContext(at,windows);
         return new(name,q,terms,context.For(NativeBarTimeframe.M5).Bars,context.For(NativeBarTimeframe.M15).Bars,0,
             "NATIVE_CURRENT_BID_ASK_TERMS_PLANNING_ZERO_ASSUMED_SLIPPAGE_NOT_FILLS")
-            {ClosedBars=context,EurTickSize=(decimal)s.TickSize};
+            {ClosedBars=context,EurTickSize=(decimal)s.TickSize,OfficialAssetClass=OfficialClass(name,at)};
     }
     NativeSourceSeries InformationalH1(string name,long at,bool acquire)
     {
+        string? assetClass=OfficialClass(name,at);
         try
         {
             Window(name,new(NativeBarTimeframe.H1,NativeReconstructibleInnovation.MaximumNativeHistoryBars),at,at,acquire);
-            if(!_markets.TryGetValue(name+"|H1",out var b))return new(name,null,Array.Empty<NativeClosedMarketBar>());
+            if(!_markets.TryGetValue(name+"|H1",out var b))return new(name,assetClass,Array.Empty<NativeClosedMarketBar>());
             var rows=NativeClosedInformationalHistory.Read(at,b.Count,i=>Stamp(b.OpenTimes[i]),i=>
                 new(Stamp(b.OpenTimes[i]),Stamp(b.OpenTimes[i])+3600000L,(decimal)b.OpenPrices[i],
                     (decimal)b.HighPrices[i],(decimal)b.LowPrices[i],(decimal)b.ClosePrices[i],(long)b.TickVolumes[i]),
                 NativeReconstructibleInnovation.MaximumNativeHistoryBars);
-            return new(name,null,rows);
+            return new(name,assetClass,rows);
         }
-        catch(Exception e){MarketDiagnostic(name,"INFORMATIONAL_H1_"+e.GetType().Name+":"+e.Message,at);return new(name,null,Array.Empty<NativeClosedMarketBar>());}
+        catch(Exception e){MarketDiagnostic(name,"INFORMATIONAL_H1_"+e.GetType().Name+":"+e.Message,at);return new(name,assetClass,Array.Empty<NativeClosedMarketBar>());}
     }
     void ObserveEconomic(NativeRecoverySnapshot account,bool changed)
     {
