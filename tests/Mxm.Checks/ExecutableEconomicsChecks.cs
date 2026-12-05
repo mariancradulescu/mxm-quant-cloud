@@ -23,6 +23,102 @@ internal static class ExecutableEconomicsChecks
                 plan.Side, 1m, bracket.Entry, delayed, slip+.15m) && observed < stop,
                 "The ledger settles beyond the stop using a strictly later observed price");
         }
+
+        IndependentCashFixtures(check);
+    }
+
+    // Independent hand-derived EUR cash witnesses. These constants do not call
+    // EntryPrice, ExitPrice, Fee, ConvertQuote or ClosedPriceMoney for expectations.
+    // Fixtures certify arithmetic only: no market observation or fill is claimed.
+    static void IndependentCashFixtures(Action<bool,string> check)
+    {
+        const string hash="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        var entry=new LedgerQuote("FX",2000,100m,102m,.80m,.90m,.10m,.20m,15m)
+            with { SellFeePerUnit=.15m };
+        LedgerEvent Fact(string id,long at,string kind,int side,decimal units,
+            decimal price=0m,decimal fee=0m,LedgerQuote[]? marks=null,decimal financing=0m)
+            =>new(id,at,kind,"cash-fixture","FX",side,units,price,fee,15m,.50m,
+                at-1,at-1,100L,"SYNTHETIC_INDEPENDENT_CASH_WITNESS",hash,
+                marks??Array.Empty<LedgerQuote>(),financing);
+
+        // Stationary quotes: pay the 2-unit spread and two adverse half-unit
+        // slips once, convert a six-quote-unit debit at .90, pay .50 in fees.
+        foreach(int side in new[]{1,-1})
+        foreach(decimal signedFunding in new[]{.40m,-.40m})
+        {
+            var book=new NativeFundedLedger();
+            book.Apply(Fact("open-request",1000,"REQUEST_OPEN",side,2m));
+            book.Apply(Fact("open",2000,"OPEN_FILL",side,2m,
+                side==1?102.50m:99.50m,side==1?.20m:.30m,new[]{entry}));
+            check(book.Summary().LiquidationEquityEur==294.10m,
+                "Independent stationary long/short liquidation equity: EUR294.10");
+            var unavailable=book.Summary(3001);
+            check(unavailable.LiquidationEquityEur is null && unavailable.UsedMarginEur is null,
+                "Independent cash witness: stale held quote does not invent equity");
+            book.Apply(Fact("funding",2500,"FINANCING",side,2m,financing:signedFunding));
+            book.Apply(Fact("close-request",3000,"REQUEST_CLOSE",side,2m));
+            book.Apply(Fact("close",4000,"CLOSE_FILL",side,2m,
+                side==1?99.50m:102.50m,side==1?.30m:.20m,new[]{entry with {At=4000}}));
+            decimal expected=signedFunding>0m?-5.50m:-6.30m;
+            var fragment=book.ClosedFragments()[0];
+            check(fragment.GrossEur==0m && fragment.NetEur==expected &&
+                fragment.CommissionsEur==.50m && fragment.FinancingEur==-signedFunding &&
+                book.Summary().CashEur==300m+expected &&
+                book.Summary().CompleteRoundTrips==1,
+                "Independent stationary cash witness: both orientations and funding signs");
+        }
+
+        // Two-unit long, then 1-unit exits at 107.50 and 98.50.
+        // Quote cash differences: +5 and -4; EUR credit 4, debit 3.60.
+        // Entry fee .20, exit floors .20 each, financing credit .40.
+        // Final net: 4 - 3.60 - .60 + .40 = .20.
+        var partialBook=new NativeFundedLedger();
+        partialBook.Apply(Fact("p-request",1000,"REQUEST_OPEN",1,2m));
+        partialBook.Apply(Fact("p-open",2000,"OPEN_FILL",1,2m,102.50m,.20m,new[]{entry}));
+        partialBook.Apply(Fact("p-finance",2500,"FINANCING",1,2m,financing:.40m));
+        partialBook.Apply(Fact("p-close-request",3000,"REQUEST_CLOSE",1,2m));
+        var up=entry with {At=4000,Bid=108m,Ask=110m};
+        var part=Fact("p-part",4000,"CLOSE_FILL",1,1m,107.50m,.20m,new[]{up});
+        var before=partialBook.Summary();
+        bool mismatchRejected=false;
+        try { partialBook.Apply(part with {EventId="wrong-side",Side=-1}); }
+        catch(ArgumentException) { mismatchRejected=true; }
+        check(mismatchRejected && before==partialBook.Summary(),
+            "Independent event contract: mismatched held orientation cannot settle or change state");
+        partialBook.Apply(part);
+        var middle=partialBook.Summary();
+        var first=partialBook.ClosedFragments()[0];
+        check(first.NetEur==3.90m && first.GrossEur==6.80m &&
+            first.SpreadEur==1.70m && first.SlippageEur==.85m &&
+            first.ConversionEur==.25m && first.CommissionsEur==.30m &&
+            first.FinancingEur==-.20m && middle.CashEur==304m &&
+            middle.LiquidationEquityEur==307.80m && middle.UsedMarginEur==15m &&
+            middle.CompleteRoundTrips==0,
+            "Independent partial close: signed FX, apportioned entry fee and funding, incremental exit floor");
+        partialBook.Apply(part);
+        check(middle==partialBook.Summary(),"Independent partial close: duplicate has no monetary effect");
+        var down=entry with {At=5000,Bid=99m,Ask=101m};
+        partialBook.Apply(Fact("p-final",5000,"CLOSE_FILL",1,1m,98.50m,.20m,new[]{down}));
+        var last=partialBook.ClosedFragments()[1];
+        var end=partialBook.Summary();
+        check(last.NetEur==-3.70m && last.GrossEur==-.85m &&
+            last.SpreadEur==1.70m && last.SlippageEur==.85m &&
+            last.ConversionEur==.20m && last.CommissionsEur==.30m &&
+            last.FinancingEur==-.20m && end.CashEur==300.20m &&
+            end.LiquidationEquityEur==300.20m && end.UsedMarginEur==0m &&
+            end.ClosedNetEur==.20m && end.CompleteRoundTrips==1 &&
+            end.OpenPositions==0 && end.PendingIntents==0,
+            "Independent complete cash witness: no double fee, financing, spread or premature round trip");
+        check(Math.Abs(end.ObservedPeakEur-307.80m)<.000000001m &&
+            Math.Abs(end.MaximumSampledDrawdown-(7.60m/307.80m))<.000000001m,
+            "Independent peak witness after partial close");
+        var direct=NativeBrokerContractCosts.ComposeCausalQuoteToEur("USD",2000,
+            new[]{new NativeOriginalFxHop("USDEUR","USD","EUR",2000,.80m,.90m,true)});
+        var reverse=NativeBrokerContractCosts.ComposeCausalQuoteToEur("USD",2000,
+            new[]{new NativeOriginalFxHop("EURUSD","EUR","USD",2000,1.25m,2m,true)});
+        check(direct.CreditToEur==.80m && direct.DebitToEur==.90m &&
+            reverse.CreditToEur==.50m && reverse.DebitToEur==.80m,
+            "Independent FX route: sale at bid and purchase at ask, reciprocal sides");
     }
 
     static LedgerQuote ExitQuote(LedgerQuote entry, int side, decimal level)
