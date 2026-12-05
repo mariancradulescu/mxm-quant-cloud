@@ -1,0 +1,226 @@
+[
+  {
+    "Symbol": "AUDUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794958815000,
+      1795040115000
+    ]
+  },
+  {
+    "Symbol": "EURJPY",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793139615000,
+      1793143215000,
+      1793161515000,
+      1793830515000,
+      1793832015000,
+      1794175515000,
+      1794175815000,
+      1794177615000,
+      1794177915000,
+      1794178215000
+    ]
+  },
+  {
+    "Symbol": "EURUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793053515000,
+      1793053815000,
+      1793054115000,
+      1793143215000,
+      1793222715000,
+      1793570715000,
+      1793571015000,
+      1793830515000,
+      1793832015000,
+      1794521115000,
+      1795386015000,
+      1795386615000
+    ]
+  },
+  {
+    "Symbol": "GBPUSD",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794780509092
+    ]
+  },
+  {
+    "Symbol": "GBPUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793053515000,
+      1793053815000,
+      1793054115000,
+      1793221515000,
+      1793222715000,
+      1793570715000,
+      1793571015000,
+      1793572515000,
+      1793829915000,
+      1793830515000,
+      1793832015000,
+      1794521115000,
+      1794780315000,
+      1795385115000,
+      1795385415000,
+      1795386015000,
+      1795386615000,
+      1795387515000
+    ]
+  },
+  {
+    "Symbol": "HK50",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795442792174
+    ]
+  },
+  {
+    "Symbol": "HK50",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795413915000,
+      1795414215000,
+      1795414815000,
+      1795417515000,
+      1795422315000,
+      1795423215000,
+      1795425615000,
+      1795426515000,
+      1795427115000,
+      1795428915000,
+      1795429515000,
+      1795429815000,
+      1795430115000,
+      1795431915000,
+      1795433115000,
+      1795433415000,
+      1795434315000,
+      1795435515000,
+      1795436415000,
+      1795436715000,
+      1795437015000,
+      1795437915000,
+      1795439415000,
+      1795439715000,
+      1795440015000,
+      1795440915000,
+      1795441815000,
+      1795442715000
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "BETWEEN_DECISIONS/MISSING_CLOSED_ASK_WITNESS",
+    "Clocks": [
+      1793667315635
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "BETWEEN_DECISIONS/MISSING_CLOSED_BID_WITNESS",
+    "Clocks": [
+      1793667315635
+    ]
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793830515000,
+      1793832015000
+    ]
+  },
+  {
+    "Symbol": "SpotCrude",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793830515000,
+      1793832015000,
+      1794263115000
+    ]
+  },
+  {
+    "Symbol": "SpotCrude",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793052615000,
+      1793053215000,
+      1793053515000,
+      1793053815000,
+      1793054115000,
+      1793054415000,
+      1793078115000,
+      1793141115000,
+      1793142915000,
+      1793143215000,
+      1793165115000,
+      1793661315000,
+      1793665815000,
+      1794270615000,
+      1794345015000,
+      1794356715000
+    ]
+  },
+  {
+    "Symbol": "US500",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793570715000,
+      1793571015000,
+      1794263115000
+    ]
+  },
+  {
+    "Symbol": "US500",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1793053515000,
+      1793053815000,
+      1793054115000
+    ]
+  },
+  {
+    "Symbol": "USDCAD",
+    "Reason": "MISSING_QUOTE_CONVERSION:CAD",
+    "Clocks": [
+      1795557615000
+    ]
+  },
+  {
+    "Symbol": "USDCAD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795558215000,
+      1795558815000,
+      1795559715000
+    ]
+  },
+  {
+    "Symbol": "USDJPY",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795619416000
+    ]
+  },
+  {
+    "Symbol": "USDJPY",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795558515000,
+      1795558815000,
+      1795559715000
+    ]
+  },
+  {
+    "Symbol": "USDJPY",
+    "Reason": "REGISTRY_HELD_CONTRACT_COST_OR_COMMISSION_ROUTE_UNSUPPORTED",
+    "Clocks": [
+      1795647915000
+    ]
+  }
+]
