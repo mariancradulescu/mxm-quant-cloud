@@ -32,7 +32,7 @@ Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(null,farPositive,su
 Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(null,farPositive with {LatestEligibleObservationAt=surfaceAt},surfaceAt) is null,
     "MATCHED_HORIZON_NO_UNMATURED_PAYOFF");
 var nearPositive=nearNegative with {NetLowerEur=.3m};
-Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(nearPositive,farPositive,surfaceAt)?.Cohort.EndsWith("/MATCHED_H1")==true,
+Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(nearPositive,farPositive,surfaceAt)?.Cohort?.EndsWith("/MATCHED_H1")==true,
     "MATCHED_HORIZON_FIXED_TIE_RULE");
 long day=86_400_000L;
 NativeProductivityEpisode Fixture(string id,string family,long d,decimal net)=>new(id,family,1,d-3600000,d,d+1,net+.1m,net,1m,1m,1m);
