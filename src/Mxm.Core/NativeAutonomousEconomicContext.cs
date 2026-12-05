@@ -39,7 +39,8 @@ public static class NativeAutonomousEconomicContext
         geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
         if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
         var models=(frame.ContextualH1Sources??Array.Empty<NativeSourceSeries>()).SelectMany(m=>
-            new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock}.Select(source=>
+            (string.IsNullOrWhiteSpace(m.AssetClass)?new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock}:
+                new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock,NativeReconstructibleInnovation.RankTransition}).Select(source=>
                 NativeReconstructibleInnovation.Forecast(frame.ContextualH1Sources!,m.Symbol,frame.At,source)))
             .OfType<NativeInnovationForecast>().Where(f=>NativeReconstructibleInnovation.IsFresh(f,frame.At)).ToArray();
         var candidates=new List<NativeAutonomousCandidate>();
@@ -71,9 +72,9 @@ public static class NativeAutonomousEconomicContext
             var forecast=models.SingleOrDefault(f=>f.Symbol==p.Symbol&&f.Source==NativeReconstructibleInnovation.Peer);
             return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),
                 forecast is null?"NATIVE_CURRENT_NET_EXPECTED_REMAINING_VALUE_UNKNOWN":
-                    "CONDITIONAL_PRICE_MODEL_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")
+                    "CONDITIONAL_BID_PATH_CONSTANT_SPREAD_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")
             {ConditionalRemainingGrossEur=forecast is null||m is null?null:
-                NativeFundedLedger.ConvertQuote(m.Quote,p.Side*p.Units*(forecast.AnchorPrice+forecast.MeanPriceChange-m.Quote.Bid)),
+                NativeInnovationRemainingValue.CompareLiquidation(forecast,frame.At,m.Quote.Bid,m.Quote.Ask,p.Side,p.Units,m.Quote.EurCredit,m.Quote.EurDebit,null,null)?.GrossIncrementEur,
              MeanUncertaintyEur=forecast is null||m is null?null:p.Units*forecast.MeanUncertainty*m.Quote.EurDebit,
              ForecastThrough=forecast?.Through};
         }).ToArray();

@@ -15,6 +15,18 @@ var contextualSurface=NativeRealizableOpportunitySurface.FromBars(surfaceBars,su
 Need(unconditionalSurface is not null&&contextualSurface is not null&&unconditionalSurface.ReconciledEpisodes==contextualSurface.ReconciledEpisodes&&unconditionalSurface.GrossMeanEur==contextualSurface.OpportunitySurface!.UnconditionalGrossMeanEur,"SURFACE_PAIRED_SUPPORT");
 Need(Math.Abs(contextualSurface!.GrossMeanEur-contextualSurface.NetMeanEur-.03m)<.00000001m&&contextualSurface.OpportunitySurface!.OptimisticGrossMeanEur>=contextualSurface.GrossMeanEur,"SURFACE_COST_AND_ORDER");
 Need(NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceBars[^1].CloseAt,3600000,1,surfaceNow,1,1m,surfaceNow-.2m,surfaceNow+.3m,1m,1m,.02m,.01m,"CONTEXT",1m) is null,"SURFACE_CLOSED_BAR_CAUSAL");
+Need(NativeOfficialAssetClasses.Captured.Count==61&&NativeOfficialAssetClasses.Captured.Values.Distinct().Count()==16,"OFFICIAL_CAPTURED_CLASS_COUNT");
+Need(NativeOfficialAssetClasses.ResolveCaptured("XAUUSD")=="Metals (Spot)"&&NativeOfficialAssetClasses.ResolveCaptured("XAUUSD-F")=="Forwards - Commodities"&&NativeOfficialAssetClasses.ResolveCaptured("xauusd") is null,"OFFICIAL_EXACT_SYMBOL_NOT_INFERENCE");
+Need(NativeOfficialAssetClasses.ResolveLiveDiagnostic("EURUSD","Pepperstone",true,"EUR",NativeOfficialAssetClasses.SourceAcquiredAt)=="Forex (Spot)"&&NativeOfficialAssetClasses.ResolveLiveDiagnostic("EURUSD","Other",true,"EUR",NativeOfficialAssetClasses.SourceAcquiredAt) is null&&NativeOfficialAssetClasses.ResolveLiveDiagnostic("EURUSD","Pepperstone",true,"EUR",NativeOfficialAssetClasses.SourceAcquiredAt-1) is null,"OFFICIAL_LIVE_SCOPE_AND_TIME");
+var fourHour=NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceAt,3600000,4,surfaceNow,1,1m,surfaceNow-.2m,surfaceNow+.3m,1m,1m,.02m,.01m,"CONTEXT",1m,true);
+Need(fourHour?.OpportunitySurface?.Resolution=="H1x4"&&fourHour.LatestEligibleObservationAt<surfaceAt,"RELATIVE_FOUR_HOUR_MATURED");
+long day=86_400_000L;
+NativeProductivityEpisode Fixture(string id,string family,long d,decimal net)=>new(id,family,1,d-3600000,d,d+1,net+.1m,net,1m,1m,1m);
+var poor=new[]{Fixture("1","F",start,-1m),Fixture("2","G",start,1m)};
+var improved=poor.Concat(new[]{Fixture("3","F",start+7*day,2m),Fixture("4","G",start+7*day,-1m)}).ToArray();
+var beforeQuality=NativeEconomicProductivityFeedback.Estimate(improved,start+2).Single(x=>x.Family=="F");
+var afterQuality=NativeEconomicProductivityFeedback.Estimate(improved,start+7*day+2).Single(x=>x.Family=="F");
+Need(beforeQuality.RelativeAllocationFactor<1m&&afterQuality.RelativeAllocationFactor>1m&&beforeQuality.Episodes==1&&afterQuality.Episodes==2,"PRODUCTIVITY_CAUSAL_DEGRADATION_AND_RECOVERY");
 var tape=Enumerable.Range(0,7).Select(k=>new NativeSourceSeries("S"+k,null,Bars(k))).ToArray();
 long now=start+100*3_600_000L+1000L;
 NativeSourceSeries[] Acquire()
