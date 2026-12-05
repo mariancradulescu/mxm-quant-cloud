@@ -1,0 +1,143 @@
+name: OWNER independent ordinal readback repair and classification conservation
+on:
+  pull_request:
+    paths: ['research/owner_ordinal_readback_repair.py','ops/ordinal-readback-repair-20261206.json','.github/workflows/owner-ordinal-readback-repair.yml']
+  push:
+    branches: [main]
+    paths: ['ops/ordinal-readback-repair-20261206.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/ordinal-readback-repair-20261206.json; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r research/requirements.txt
+          python -m research.owner_ordinal_readback_repair check
+      - name: Independently verify already recovered classification (no custody)
+        run: python -m research.owner_ordinal_readback_repair classification --work "$RUNNER_TEMP/classification"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ordinal-classification-verified
+          path: evidence/ordinal-readback-repair/
+          retention-days: 90
+  readback:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [predictive, equity]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        if: matrix.lane == 'equity'
+        with:
+          dotnet-version: '10.0.404'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Restore and verify pinned evidence independently
+        run: |
+          mkdir -p evidence/ordinal-readback-repair
+          stage=predictive
+          if [ "${{ matrix.lane }}" = equity ]; then stage=prepare; fi
+          /usr/bin/time -v -o evidence/ordinal-readback-repair/custody-resources.txt python -m research.owner_ordinal_readback_repair "$stage" --work "$RUNNER_TEMP/readback-private"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - name: Reprice original ledger without credentials
+        if: matrix.lane == 'equity'
+        run: /usr/bin/time -v -o evidence/ordinal-readback-repair/repricing-resources.txt python -m research.owner_ordinal_readback_repair evaluate --work "$RUNNER_TEMP/readback-private"
+      - name: Hash completed public evidence even on partial failure
+        if: always()
+        run: |
+          mkdir -p evidence/ordinal-readback-repair
+          git rev-parse HEAD > evidence/ordinal-readback-repair/revision.txt
+          (cd evidence/ordinal-readback-repair && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: ordinal-repair-${{ matrix.lane }}
+          path: evidence/ordinal-readback-repair/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/readback-private"
+  conserve-classification:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.technical.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ordinal-classification-verified
+          path: evidence/ordinal-classification-verified
+      - run: |
+          set -euo pipefail
+          cd evidence/ordinal-classification-verified
+          test "$(sha256sum official-classification-receipt.json | cut -d' ' -f1)" = "$(jq -r .ReceiptSha256 classification-provenance.json)"
+          cd "$GITHUB_WORKSPACE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/ordinal-classification-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/ordinal-classification-verified
+          git commit -m 'Conserve independently recovered official class mapping'
+          git push origin "HEAD:refs/heads/$branch"
+  conserve-readback:
+    needs: [technical, readback]
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.technical.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [predictive, equity]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: ordinal-repair-${{ matrix.lane }}
+          path: evidence/ordinal-repair-${{ matrix.lane }}
+      - run: |
+          set -euo pipefail
+          target="evidence/ordinal-repair-${{ matrix.lane }}"
+          (cd "$target" && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/ordinal-repair-${{ matrix.lane }}-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve independent ordinal readback lane evidence'
+          git push origin "HEAD:refs/heads/$branch"
