@@ -1,7 +1,5 @@
 name: OWNER normalized RISK funded monetary calibration
 on:
-  pull_request:
-    paths: ['research/monetary_pav1_funded_calibration_1.json','research/owner_pav1_funded_calibration.py','research/test_pav1_funded_calibration.py','src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs','src/Mxm.Replay/Program.cs','src/Mxm.Core/NativeEconomicMechanisms.cs','src/Mxm.Core/NativeEurDevelopmentProfile.cs','.github/workflows/owner-pav1-funded-calibration.yml']
   push:
     branches: [main]
     paths: ['research/monetary_pav1_funded_calibration_1.json']

@@ -1,7 +1,5 @@
 name: OWNER PAV1 asymmetric path monetary research
 on:
-  pull_request:
-    paths: ['research/monetary_pav1_asymmetric_path_1.json','research/owner_pav1_asymmetric_path.py','src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs','src/Mxm.Replay/Program.cs','src/Mxm.Core/NativeEconomicMechanisms.cs','src/Mxm.Core/NativeEurDevelopmentProfile.cs','.github/workflows/owner-pav1-asymmetric-path.yml']
   push:
     branches: [main]
     paths: ['research/monetary_pav1_asymmetric_path_1.json']

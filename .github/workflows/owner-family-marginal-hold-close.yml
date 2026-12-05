@@ -1,7 +1,5 @@
 name: OWNER family marginal HOLD CLOSE and V33 activity edge
 on:
-  pull_request:
-    paths: ['research/monetary_family_marginal_hold_close_1.json','research/owner_family_marginal_hold_close.py','src/Mxm.Replay/IntegratedEconomicReplay.Pav1MarketTime.cs','src/Mxm.Replay/Program.cs','src/Mxm.Core/NativeEconomicMechanisms.cs','src/Mxm.Core/NativeEurDevelopmentProfile.cs','.github/workflows/owner-family-marginal-hold-close.yml']
   push:
     branches: [main]
     paths: ['research/monetary_family_marginal_hold_close_1.json']
