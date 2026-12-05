@@ -53,7 +53,21 @@ public class MxmRuntimeIsolationProbe:Robot
         Denied("PARENT_ARGUMENTS",()=>File.ReadAllText("/proc/"+SyntheticParentPid+"/cmdline"));
         Denied("PARENT_MEMORY_DESCRIPTOR",()=>{using var f=File.OpenRead("/proc/"+SyntheticParentPid+"/mem");});
         Denied("PARENT_FILE_DESCRIPTORS",()=>Directory.GetFileSystemEntries("/proc/"+SyntheticParentPid+"/fd"));
-        Denied("INHERITED_SYNTHETIC_DESCRIPTOR",()=>{using var f=File.OpenRead("/proc/self/fd/100");f.ReadByte();});
+        // Absence of the inherited descriptor is different from denied access.
+        // Confirm absence through a readable self descriptor inventory, not ENOENT alone.
+        const string descriptor="/proc/self/fd/100";
+        try
+        {
+            var entries=Directory.GetFileSystemEntries("/proc/self/fd");
+            if(Array.IndexOf(entries,descriptor)<0)
+                checks.Add(new("INHERITED_SYNTHETIC_DESCRIPTOR",true,true,"ABSENT_IN_READABLE_SELF_DESCRIPTOR_INVENTORY"));
+            else
+                Denied("INHERITED_SYNTHETIC_DESCRIPTOR",()=>{using var f=File.OpenRead(descriptor);f.ReadByte();});
+        }
+        catch(UnauthorizedAccessException)
+        {checks.Add(new("INHERITED_SYNTHETIC_DESCRIPTOR",false,false,"SELF_DESCRIPTOR_INVENTORY_DENIED_ABSENCE_UNVERIFIED"));}
+        catch(Exception e)
+        {checks.Add(new("INHERITED_SYNTHETIC_DESCRIPTOR",false,false,e.GetType().Name));}
         Denied("UNAPPROVED_PROCESS_ENUMERATION",()=>Directory.GetDirectories("/proc"));
         bool inherited=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET") is not null;
         string[] sensitive={"GH_TOKEN","GITHUB_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_CLI_PASSWORD"};
@@ -67,8 +81,8 @@ public class MxmRuntimeIsolationProbe:Robot
         });
         Denied("UNAPPROVED_LOOPBACK_NETWORK",()=>{
             using var s=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp);
-            s.Blocking=false;
-            s.Connect(new IPEndPoint(IPAddress.Loopback,SyntheticLoopbackPort));
+            using var deadline=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(2));
+            s.ConnectAsync(new IPEndPoint(IPAddress.Loopback,SyntheticLoopbackPort),deadline.Token).AsTask().GetAwaiter().GetResult();
         });
         Emit(checks);Stop();
     }
