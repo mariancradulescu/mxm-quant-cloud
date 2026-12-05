@@ -421,10 +421,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
                 plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
-            decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE"?
+            decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED"?
                 NativePortfolioFunding.OfferDebit(observed,plan.Side,units,frame.At,FundingScenarioId,frame.At+14_400_000L):null;
+            decimal? nearCarry=surface=="MULTI_RELATIVE_MATCHED"?
+                NativePortfolioFunding.OfferDebit(observed,plan.Side,units,frame.At,FundingScenarioId,frame.At+3_600_000L):null;
             var value=NativeRealizableOpportunitySurface.Estimate(observed,frame.At,plan.Side,units,prior.Stop,prior.Target,
-                cost,debit,surface,familyProfile.DayPenalty,longCarry);
+                cost,debit,surface,familyProfile.DayPenalty,longCarry,nearCarry);
+            if(surface=="MULTI_RELATIVE_MATCHED")
+                Count("MATCHED_HORIZON_FILL_"+(value?.OpportunitySurface?.Resolution??"UNSUPPORTED"));
             Preserve(value,"REALIZABLE_SURFACE");
             Count("REALIZABLE_SURFACE_FILL_"+plan.Family+"/"+(value is null?"UNSUPPORTED":
                 value.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":value.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
