@@ -38,6 +38,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeAsymmetricPathForecast? AsymmetricPath { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOpportunitySurfaceReceipt? OpportunitySurface {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeFundedFeedbackEvidence? FundedFeedback { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalFeedbackEvidence? OriginalFeedback { get; init; }
@@ -781,7 +783,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var choices=new List<EurCandidate>();
         int admittedBefore=admitted;
         NativeEurCalibrationOutcome[]? maturedCash=null;
-        var activity=CaptureEurDiagnostics?new Dictionary<string,int>(StringComparer.Ordinal):null;
+        var activity=CaptureEurDiagnostics||eurDevelopmentProfile?.RealizableSurfaceMode is not null?new Dictionary<string,int>(StringComparer.Ordinal):null;
         void ScoreDiagnostic(string state) => Count("EUR_PAYOFF_"+state);
         void Trace(NativeEurOpportunity o,string state)
         {
@@ -866,6 +868,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         Count("COMPONENT_BARRIER_ADMISSION_"+s.Family+"/"+(payoff is null?"UNSUPPORTED":
                             payoff.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":payoff.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
                 }
+                if(familyProfile?.RealizableSurfaceMode is { } surface&&risk is >0m&&debit.HasValue)
+                {
+                    payoff=NativeRealizableOpportunitySurface.Estimate(market,at,s.Side,units,levels.Stop,levels.Target,
+                        roundTripCost,debit.Value,surface,familyProfile.DayPenalty);
+                    Count("REALIZABLE_SURFACE_ADMISSION_"+s.Family+"/"+(payoff is null?"UNSUPPORTED":
+                        payoff.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":payoff.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));
+                }
                 if(familyProfile?.RequirePav1FastAgreement==true&&
                     NativeEconomicMechanisms.TransitionPayoff(market,at,s.Side,units,roundTripCost+(debit??0m),"M15",familyProfile.Pav1TransitionBars,familyProfile.UseRangeNormalizedPav1)
                         is not {GrossLowerEur:>0m,NetLowerEur:>0m})
@@ -907,6 +916,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     grossRisk<=0m||grossTarget<=0m||risk is not >0m||bracket.RewardEur<=debit.Value?"WAIT_PRICE_GEOMETRY":
                     policy is EurCash or EurGeneralCash?"WAIT_CASH":
                     capital.MaximumSampledFundingAdjustedDrawdown>=.28m?"WAIT_PORTFOLIO_DRAWDOWN":
+                    familyProfile?.RealizableSurfaceMode is not null&&payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}?"WAIT_REALIZABLE_SURFACE_NET_EDGE":
                     familyProfile is {FamilyBarrierHorizonBars:>0}&&payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}?"WAIT_FAMILY_BARRIER_NET_EDGE":
                     (IsEurRank||familyProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition||familyProfile?.UseActivityMonetaryGate==true)&&
                         payoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}
@@ -963,7 +973,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(relational)
             AllocateGeneralEur(frame,book,capital,held,pending,choices,Admit,Trace,relationalCommon:true);
         else if(policy is EurGeneralSelect or EurGeneralPooled||eurDevelopmentProfile?.OptimizeTransitionNetVolume==true||
-            eurDevelopmentProfile?.AllocatePav1AtMinimumVolume==true)
+            eurDevelopmentProfile?.AllocatePav1AtMinimumVolume==true||eurDevelopmentProfile?.RealizableSurfaceMode is not null)
             AllocateGeneralEur(frame,book,capital,held,pending,choices,Admit,Trace);
         else
         {
