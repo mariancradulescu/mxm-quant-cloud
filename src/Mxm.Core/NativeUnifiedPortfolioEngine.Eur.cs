@@ -42,6 +42,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeMultiHorizonSurfaceReceipt? MultiHorizonSurface {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeFxProjectionComparison? FxProjection {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeFundedFeedbackEvidence? FundedFeedback { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalFeedbackEvidence? OriginalFeedback { get; init; }
@@ -783,6 +785,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var held=Cpe1Commitments(false,frame);
         var pending=Cpe1Commitments(true,frame).ToList();
         var choices=new List<EurCandidate>();
+        var fxOffers=new List<(NativeEconomicOfferIdentity Key,string Family,decimal Old,decimal New,bool OldPass,bool NewPass)>();
         int admittedBefore=admitted;
         NativeEurCalibrationOutcome[]? maturedCash=null;
         var activity=CaptureEurDiagnostics||eurDevelopmentProfile?.RealizableSurfaceMode is not null?new Dictionary<string,int>(StringComparer.Ordinal):null;
@@ -793,7 +796,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             Count("EUR_"+state);
             if(eurDevelopmentProfile?.ComponentProfiles is not null||eurDevelopmentProfile?.FamilyBarrierHistoryBars>0)Count("COMPONENT_ADMISSION_"+o.Family+"/"+state);
             if(activity is not null)activity[state]=activity.GetValueOrDefault(state)+1;
-            if(eurDevelopmentProfile?.RealizableSurfaceMode is "LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED")
+            if(eurDevelopmentProfile?.RealizableSurfaceMode is "LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE")
                 Count("RELATIVE_FAMILY_DECISION_"+o.Family+"/"+state);
             bool admittedState=state is "LONG_PENDING" or "SHORT_PENDING";
             if(!researchFork&&(eurDevelopmentProfile is null||admittedState||o.RelationalPayoff is not null||o.PairedTransition is {ControlPass:true} or {AlternativePass:true}))
@@ -874,13 +877,27 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 }
                 if(familyProfile?.RealizableSurfaceMode is { } surface&&risk is >0m&&debit.HasValue)
                 {
-                    decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED"?
+                    decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE"?
                         NativePortfolioFunding.OfferDebit(market,s.Side,units,at,FundingScenarioId,at+14_400_000L):null;
-                    decimal? nearCarry=surface=="MULTI_RELATIVE_MATCHED"?
+                    decimal? nearCarry=surface is "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE"?
                         NativePortfolioFunding.OfferDebit(market,s.Side,units,at,FundingScenarioId,at+3_600_000L):null;
                     payoff=NativeRealizableOpportunitySurface.Estimate(market,at,s.Side,units,levels.Stop,levels.Target,
-                        roundTripCost,debit.Value,surface,familyProfile.DayPenalty,longCarry,nearCarry);
-                    if(surface=="MULTI_RELATIVE_MATCHED")
+                        roundTripCost,debit.Value,surface,familyProfile.DayPenalty,longCarry,nearCarry,
+                        surface=="MULTI_RELATIVE_MATCHED_EXECUTABLE"?NativeExecutableFxProjection.FromQuote(q,s.Side,units,
+                            market.SlippagePerSideQuote,q.LiquidationSlippagePerSide??market.SlippagePerSideQuote):null);
+                    if(surface=="MULTI_RELATIVE_MATCHED_EXECUTABLE")
+                    {
+                        CountExecutableFx("ADMISSION",market.Symbol,s.Family,payoff,nearCarry.HasValue,longCarry.HasValue);
+                        if(payoff?.FxProjection is {LegacySelectedNetLowerEur:decimal oldNet} fx)
+                        {
+                            var key=new NativeEconomicOfferIdentity(at,market.Symbol,s.Side,units,levels.Stop,levels.Target,
+                                payoff.OpportunitySurface!.Resolution,q.Bid,q.Ask,q.EurCredit,q.EurDebit,
+                                fx.PriceDragQuote,fx.SeparateFeesEur,fx.FundingDebitCeilingEur);
+                            fxOffers.Add((key,s.Family,oldNet,payoff.NetLowerEur,
+                                fx.LegacySelectedGrossLowerEur>0m&&oldNet>0m,payoff.GrossLowerEur>0m&&payoff.NetLowerEur>0m));
+                        }
+                    }
+                    if(surface is "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE")
                         Count("MATCHED_HORIZON_ADMISSION_"+(payoff?.OpportunitySurface?.Resolution??"UNSUPPORTED"));
                     if(payoff?.MultiHorizonSurface is { } multi)Count("RELATIVE_HORIZON_"+(multi.FarGrossOnly is null?"FAR_PATH_UNKNOWN":multi.FarFundingCeilingEur is null?"FAR_GROSS_ONLY":"FAR_CEILING_KNOWN"));
                     Count("REALIZABLE_SURFACE_ADMISSION_"+s.Family+"/"+(payoff is null?"UNSUPPORTED":
@@ -936,6 +953,32 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 choices.Add(new(s,market,new NativeIntegratedPlan(levels.Stop,levels.Target,risk!.Value,
                     bracket.RewardEur-debit!.Value){EntrySlippage=market.SlippagePerSideQuote,GapReservePerUnitQuote=gap},receipt));
             }
+        }
+
+        if(fxOffers.Count>0)
+        {
+            // Diagnostics on exact same-clock offers, not executed counterfactual
+            // portfolio returns. Preserve every supporting family separately.
+            var unique=fxOffers.GroupBy(x=>x.Key).ToArray();
+            foreach(var group in unique)
+            {
+                Count("FX_IDENTITY_DISTINCT_ECONOMIC_OFFER");
+                if(group.Select(x=>x.Family).Distinct(StringComparer.Ordinal).Count()>1)
+                    Count("FX_IDENTITY_MULTIFAMILY_OFFER");
+                foreach(var unused in group.Skip(1))Count("FX_IDENTITY_EXTRA_SOURCE_OFFER");
+                if(group.Select(x=>(x.Old,x.New,x.OldPass,x.NewPass)).Distinct().Count()>1)
+                    Count("FX_IDENTITY_CONFLICTING_ESTIMATE");
+            }
+            var oldTop=unique.Select(g=>g.First()).Where(x=>x.OldPass).ToArray();
+            var newTop=unique.Select(g=>g.First()).Where(x=>x.NewPass).ToArray();
+            if(oldTop.Length>0&&newTop.Length>0)
+            {
+                var oldBest=oldTop.Where(x=>x.Old==oldTop.Max(y=>y.Old)).Select(x=>x.Key).ToHashSet();
+                var newBest=newTop.Where(x=>x.New==newTop.Max(y=>y.New)).Select(x=>x.Key).ToHashSet();
+                Count(oldBest.Overlaps(newBest)?"FX_RANK_TOP_OVERLAP":"FX_RANK_TOP_CHANGED");
+            }
+            else Count(oldTop.Length==newTop.Length?"FX_RANK_NEITHER_POSITIVE":oldTop.Length==0?
+                "FX_RANK_NEW_POSITIVE_ONLY":"FX_RANK_OLD_POSITIVE_ONLY");
         }
 
         void Admit(EurCandidate choice)

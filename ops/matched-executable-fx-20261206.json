@@ -1,0 +1,15 @@
+{
+  "Study": "MONETARY_MATCHED_EXECUTABLE_FX_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "RELATIVE_MATCHED_EXECUTABLE_FX"
+  ],
+  "CommonCapitalEur": 300,
+  "Question": "Isolated signed-FX change versus immutable RELATIVE_MATCHED_HORIZON: same source, horizons, funding support, geometry, BRACKET, risk and fill protections. Convert projected quote movement after price friction; separately subtract frozen current side-specific commissions and funding ceiling. Compare old/new net on identical weighted samples; re-estimate uncertainty and track admission/fill transitions, horizon/ranking changes and exact economic offer overlap. Conditional current-fee/spread/FX proxy, not realized P&L or independent confirmation. No original policy replay.",
+  "Orders": 0,
+  "CloudActivated": false
+}

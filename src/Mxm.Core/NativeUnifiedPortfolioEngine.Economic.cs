@@ -421,13 +421,17 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
                 plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
-            decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED"?
+            decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE"?
                 NativePortfolioFunding.OfferDebit(observed,plan.Side,units,frame.At,FundingScenarioId,frame.At+14_400_000L):null;
-            decimal? nearCarry=surface=="MULTI_RELATIVE_MATCHED"?
+            decimal? nearCarry=surface is "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE"?
                 NativePortfolioFunding.OfferDebit(observed,plan.Side,units,frame.At,FundingScenarioId,frame.At+3_600_000L):null;
             var value=NativeRealizableOpportunitySurface.Estimate(observed,frame.At,plan.Side,units,prior.Stop,prior.Target,
-                cost,debit,surface,familyProfile.DayPenalty,longCarry,nearCarry);
-            if(surface=="MULTI_RELATIVE_MATCHED")
+                cost,debit,surface,familyProfile.DayPenalty,longCarry,nearCarry,
+                surface=="MULTI_RELATIVE_MATCHED_EXECUTABLE"?NativeExecutableFxProjection.FromQuote(q,plan.Side,units,
+                    intent.SlippagePerSide,q.LiquidationSlippagePerSide??intent.SlippagePerSide):null);
+            if(surface=="MULTI_RELATIVE_MATCHED_EXECUTABLE")
+                CountExecutableFx("FILL",observed.Symbol,plan.Family,value,nearCarry.HasValue,longCarry.HasValue);
+            if(surface is "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE")
                 Count("MATCHED_HORIZON_FILL_"+(value?.OpportunitySurface?.Resolution??"UNSUPPORTED"));
             Preserve(value,"REALIZABLE_SURFACE");
             Count("REALIZABLE_SURFACE_FILL_"+plan.Family+"/"+(value is null?"UNSUPPORTED":
