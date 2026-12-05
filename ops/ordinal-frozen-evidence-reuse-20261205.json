@@ -1,0 +1,34 @@
+{
+  "Study": "OWNER_ORDINAL_FROZEN_EVIDENCE_REUSE_1",
+  "OriginalRun": 47521398420,
+  "OriginalRevision": "9f85c46025d4b286edb892a7bb15a7b83cbaea0a",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Books": [
+    {
+      "Cost": 0,
+      "Artifact": 15933788956,
+      "Sha256": "5e6fadd2ee37cb2717ec31c13dacc37f3f8a2c1aa89c8738b36c33f869d5d492",
+      "Unknown": 4829
+    },
+    {
+      "Cost": 2,
+      "Artifact": 15933387777,
+      "Sha256": "cfba80178535c83a6925bce10da501a523a04183d6be2b7ff88f6b2a286fa324",
+      "Unknown": 1506
+    }
+  ],
+  "Binary": {
+    "Artifact": 15933136676,
+    "Sha256": "ddab0b4c596136c06f53b2c40f5c440c7bed37e5c9ddd0d9b89894c1e7342c7b"
+  },
+  "Catalog": {
+    "Run": 47439360715,
+    "Artifact": 15896790872,
+    "Sha256": "136e1f1b91f3b7b81d784a493718da2dc007f52a51cfe82ad75a691e19eb6678"
+  },
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Scope": "Exact frozen S0 prediction readback, authentic source class export, global requirement union, conditional repricing only for unknown ordinal book clocks with reusable exact-query fact candidates; no repeat of prior controls, no new broker requests."
+}
