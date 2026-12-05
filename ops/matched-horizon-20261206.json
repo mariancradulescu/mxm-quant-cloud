@@ -1,0 +1,15 @@
+{
+  "Study": "MONETARY_MATCHED_HORIZON_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "RELATIVE_MATCHED_HORIZON"
+  ],
+  "CommonCapitalEur": 300,
+  "Question": "Single new exposed-development ablation vs the immutable RELATIVE_MULTI_BRACKET and RELATIVE_MULTI_PRODUCTIVITY controls. Keep the same data, geometry, margin/risk guards and BRACKET management; choose the greater matured conditional NET lower estimate of independently funding-covered 1h/4h price paths, with a fixed near tie rule. No mandatory near positivity, no additive overlapping forecasts, no unknown financing as zero, no time exit. Horizon selection is a new multiple-choice hypothesis, not independent confirmation. Gross remains conditional price proxy, not realized P&L. No rerun of archived controls.",
+  "Orders": 0,
+  "CloudActivated": false
+}

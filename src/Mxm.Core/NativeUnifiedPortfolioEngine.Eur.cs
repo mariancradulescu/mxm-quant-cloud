@@ -793,7 +793,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             Count("EUR_"+state);
             if(eurDevelopmentProfile?.ComponentProfiles is not null||eurDevelopmentProfile?.FamilyBarrierHistoryBars>0)Count("COMPONENT_ADMISSION_"+o.Family+"/"+state);
             if(activity is not null)activity[state]=activity.GetValueOrDefault(state)+1;
-            if(eurDevelopmentProfile?.RealizableSurfaceMode is "LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE")
+            if(eurDevelopmentProfile?.RealizableSurfaceMode is "LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED")
                 Count("RELATIVE_FAMILY_DECISION_"+o.Family+"/"+state);
             bool admittedState=state is "LONG_PENDING" or "SHORT_PENDING";
             if(!researchFork&&(eurDevelopmentProfile is null||admittedState||o.RelationalPayoff is not null||o.PairedTransition is {ControlPass:true} or {AlternativePass:true}))
@@ -874,10 +874,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 }
                 if(familyProfile?.RealizableSurfaceMode is { } surface&&risk is >0m&&debit.HasValue)
                 {
-                    decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE"?
+                    decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED"?
                         NativePortfolioFunding.OfferDebit(market,s.Side,units,at,FundingScenarioId,at+14_400_000L):null;
+                    decimal? nearCarry=surface=="MULTI_RELATIVE_MATCHED"?
+                        NativePortfolioFunding.OfferDebit(market,s.Side,units,at,FundingScenarioId,at+3_600_000L):null;
                     payoff=NativeRealizableOpportunitySurface.Estimate(market,at,s.Side,units,levels.Stop,levels.Target,
-                        roundTripCost,debit.Value,surface,familyProfile.DayPenalty,longCarry);
+                        roundTripCost,debit.Value,surface,familyProfile.DayPenalty,longCarry,nearCarry);
+                    if(surface=="MULTI_RELATIVE_MATCHED")
+                        Count("MATCHED_HORIZON_ADMISSION_"+(payoff?.OpportunitySurface?.Resolution??"UNSUPPORTED"));
                     if(payoff?.MultiHorizonSurface is { } multi)Count("RELATIVE_HORIZON_"+(multi.FarGrossOnly is null?"FAR_PATH_UNKNOWN":multi.FarFundingCeilingEur is null?"FAR_GROSS_ONLY":"FAR_CEILING_KNOWN"));
                     Count("REALIZABLE_SURFACE_ADMISSION_"+s.Family+"/"+(payoff is null?"UNSUPPORTED":
                         payoff.GrossLowerEur<=0m?"GROSS_NONPOSITIVE":payoff.NetLowerEur<=0m?"NET_NONPOSITIVE":"PASS"));

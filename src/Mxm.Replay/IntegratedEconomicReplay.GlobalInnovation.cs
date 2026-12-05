@@ -14,8 +14,8 @@ internal static partial class IntegratedEconomicReplay
     public static int RunGlobalInnovation(string protocol,string sourcePath,string directory,string tapePath,string stressText,string registryPath)
     {
         var bytes=File.ReadAllBytes(protocol);var p=JsonSerializer.Deserialize<InnovationPlan>(bytes,Json)!;
-        if(p.Study is not ("MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1" or "MONETARY_ECONOMIC_PRODUCTIVITY_2" or "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1" or "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1")||p.SourceSha256!=FactorialFileSha(sourcePath)||
-            p.Cases.Length!=(p.Study=="MONETARY_ECONOMIC_PRODUCTIVITY_2"?10:p.Study is "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1" or "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1"?3:7)||p.Cases.Select(c=>c.Id).Distinct().Count()!=p.Cases.Length||
+        if(p.Study is not ("MONETARY_GLOBAL_RECONSTRUCTIBLE_INNOVATION_1" or "MONETARY_ECONOMIC_PRODUCTIVITY_2" or "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1" or "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1" or "MONETARY_MATCHED_HORIZON_1")||p.SourceSha256!=FactorialFileSha(sourcePath)||
+            p.Cases.Length!=(p.Study=="MONETARY_MATCHED_HORIZON_1"?1:p.Study=="MONETARY_ECONOMIC_PRODUCTIVITY_2"?10:p.Study is "MONETARY_ORDINAL_COHORT_1" or "MONETARY_REALIZABLE_SURFACE_1" or "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1"?3:7)||p.Cases.Select(c=>c.Id).Distinct().Count()!=p.Cases.Length||
             p.Cases.Any(c=>c.HistoryBars is not (72 or 288))||
             p.Cases.Any(c=>c.Scope is not ("ALL" or "WITHOUT_US500" or "US500_ONLY"))||
             !(p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.End))

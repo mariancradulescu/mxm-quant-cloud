@@ -102,11 +102,11 @@ public static class NativeRealizableOpportunitySurface
             Average(x=>x.Minutes),roundTrip,fundingCeiling,baseGross,baseGross-cost)};
     }
     internal static NativeEurPayoff? Estimate(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty,decimal? longCarry=null)
+        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty,decimal? longCarry=null,decimal? nearCarry=null)
     {
         if(mode=="LEGACY_PATH")return NativeEconomicMechanisms.AsymmetricPathPayoff(m,at,side,units,roundTrip+carry,stop,target);
-        if(mode is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE")
-            return RelativeHorizon(m,at,side,units,stop,target,roundTrip,carry,longCarry,penalty);
+        if(mode is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED")
+            return RelativeHorizon(m,at,side,units,stop,target,roundTrip,carry,longCarry,penalty,mode=="MULTI_RELATIVE_MATCHED",nearCarry);
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at)return null;
         decimal now=side>0?m.Quote.Bid:m.Quote.Ask;
         foreach(var tf in new[]{NativeBarTimeframe.M15,NativeBarTimeframe.H1})
@@ -126,7 +126,8 @@ public static class NativeRealizableOpportunitySurface
     // current executable-side anchor (constant spread proxy). No future
     // financing is imputed; the long horizon NET is null without a ceiling.
     static NativeEurPayoff? RelativeHorizon(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal stop,decimal target,decimal roundTrip,decimal carry,decimal? longCarry,decimal penalty)
+        decimal stop,decimal target,decimal roundTrip,decimal carry,decimal? longCarry,decimal penalty,
+        bool matched=false,decimal? nearCarry=null)
     {
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at)return null;
         decimal now=side>0?m.Quote.Bid:m.Quote.Ask;
@@ -144,6 +145,15 @@ public static class NativeRealizableOpportunitySurface
             }
             return null;
         }
+        // New registered ablation: each candidate horizon needs its own
+        // witnessed funding ceiling. No 1h profitability prerequisite, no
+        // addition of overlapping forecasts, no implied time exit.
+        if(matched)
+        {
+            var nearFunded=nearCarry is decimal n?Horizon(3_600_000L,roundTrip,n):null;
+            var farFunded=longCarry is decimal f?Horizon(14_400_000L,roundTrip,f):null;
+            return SelectMatchedHorizon(nearFunded,farFunded,at);
+        }
         var near=Horizon(3_600_000L,roundTrip,carry);
         if(near is null)return null;
         // A gross-only long horizon is explicitly not an expected NET.
@@ -157,5 +167,18 @@ public static class NativeRealizableOpportunitySurface
         return near with {MultiHorizonSurface=new(near.OpportunitySurface!,far?.OpportunitySurface,
             far?.GrossMeanEur,far?.GrossLowerEur,longCarry,farNet,farLower,utility,
             "PRICE_RELATIVE_PATHS_CONSTANT_SPREAD_ONE_ROUND_TRIP_COST_CENTRAL_FUNDING_UNKNOWN_NO_TIME_EXIT")};
+    }
+    // The inputs are independently evaluated, fully funded conditional
+    // horizon proxies. Both must be mature at the decision clock. This is
+    // one preregistered selection hypothesis, not independent confirmation.
+    public static NativeEurPayoff? SelectMatchedHorizon(NativeEurPayoff? nearFunded,
+        NativeEurPayoff? farFunded,long at)
+    {
+        bool Known(NativeEurPayoff? p)=>p?.LatestEligibleObservationAt is long t&&t<at;
+        var near=Known(nearFunded)?nearFunded:null;
+        var far=Known(farFunded)?farFunded:null;
+        if(far is not null&&(near is null||far.NetLowerEur>near.NetLowerEur))
+            return far with {Cohort=far.Cohort+"/MATCHED_H4"};
+        return near is null?null:near with {Cohort=near.Cohort+"/MATCHED_H1"};
     }
 }

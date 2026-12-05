@@ -20,6 +20,20 @@ Need(NativeOfficialAssetClasses.ResolveCaptured("XAUUSD")=="Metals (Spot)"&&Nati
 Need(NativeOfficialAssetClasses.ResolveLiveDiagnostic("EURUSD","Pepperstone",true,"EUR",NativeOfficialAssetClasses.SourceAcquiredAt)=="Forex (Spot)"&&NativeOfficialAssetClasses.ResolveLiveDiagnostic("EURUSD","Other",true,"EUR",NativeOfficialAssetClasses.SourceAcquiredAt) is null&&NativeOfficialAssetClasses.ResolveLiveDiagnostic("EURUSD","Pepperstone",true,"EUR",NativeOfficialAssetClasses.SourceAcquiredAt-1) is null,"OFFICIAL_LIVE_SCOPE_AND_TIME");
 var fourHour=NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceAt,3600000,4,surfaceNow,1,1m,surfaceNow-.2m,surfaceNow+.3m,1m,1m,.02m,.01m,"CONTEXT",1m,true);
 Need(fourHour?.OpportunitySurface?.Resolution=="H1x4"&&fourHour.LatestEligibleObservationAt<surfaceAt,"RELATIVE_FOUR_HOUR_MATURED");
+// Synthetic independent selection witnesses, not economic results.
+var nearNegative=contextualSurface! with {GrossLowerEur=.2m,NetLowerEur=-.1m};
+var farPositive=fourHour! with {GrossLowerEur=.5m,NetLowerEur=.3m};
+Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(nearNegative,farPositive,surfaceAt)?.NetLowerEur==.3m,
+    "MATCHED_HORIZON_FAR_WITHOUT_NEAR_POSITIVITY");
+Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(nearNegative,null,surfaceAt)?.NetLowerEur==-.1m,
+    "MATCHED_HORIZON_MISSING_FAR_NOT_FREE_FUNDING");
+Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(null,farPositive,surfaceAt)?.NetLowerEur==.3m,
+    "MATCHED_HORIZON_INDEPENDENT_SUPPORT");
+Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(null,farPositive with {LatestEligibleObservationAt=surfaceAt},surfaceAt) is null,
+    "MATCHED_HORIZON_NO_UNMATURED_PAYOFF");
+var nearPositive=nearNegative with {NetLowerEur=.3m};
+Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(nearPositive,farPositive,surfaceAt)?.Cohort?.EndsWith("/MATCHED_H1")==true,
+    "MATCHED_HORIZON_FIXED_TIE_RULE");
 long day=86_400_000L;
 NativeProductivityEpisode Fixture(string id,string family,long d,decimal net)=>new(id,family,1,d-3600000,d,d+1,net+.1m,net,1m,1m,1m);
 var poor=new[]{Fixture("1","F",start,-1m),Fixture("2","G",start,1m)};
