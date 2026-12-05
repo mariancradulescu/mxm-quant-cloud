@@ -11,9 +11,9 @@ public sealed record NativeRankTransitionDiagnostic(decimal ContextWeight,decima
 internal static class NativeRankTransition
 {
     const long Hour=3_600_000L;
-    sealed record Feature(decimal Rank,decimal Mobility,decimal Breadth);
+    sealed record Feature(decimal Rank,decimal Mobility,decimal Breadth,int CohortSize);
     sealed record Row(long Origin,long Through,Feature X,decimal Y,decimal Up,decimal Down);
-    sealed record Prediction(decimal Mean,decimal Probability,decimal Up,decimal Down,decimal Sd,decimal Low,decimal High);
+    sealed record Prediction(decimal Mean,decimal Probability,decimal Up,decimal Down);
     sealed class Panel {public Dictionary<(string,long),Feature> Features=new();}
     static readonly ConditionalWeakTable<NativeSourceSeries[],Panel> Cache=new();
     static bool Valid(NativeClosedMarketBar b)=>b.Open>0m&&b.Close>0m&&b.Low>0m&&
@@ -35,7 +35,7 @@ internal static class NativeRankTransition
                 foreach(string s in names)
                 {
                     decimal rank=Rank(pair.Value,s);
-                    p.Features[(s,pair.Key)]=new(rank,rank-Rank(prior,s),breadth);
+                    p.Features[(s,pair.Key)]=new(rank,rank-Rank(prior,s),breadth,names.Length);
                 }
             }
         }
@@ -51,9 +51,7 @@ internal static class NativeRankTransition
         decimal mass=w.Sum(x=>x.W);
         decimal Avg(Func<Row,decimal> f)=>w.Sum(x=>x.W*f(x.R))/mass;
         decimal mean=Avg(x=>x.Y);
-        decimal Quantile(decimal q){decimal cumulative=0;foreach(var x in w.OrderBy(x=>x.R.Y)){cumulative+=x.W;if(cumulative>=mass*q)return x.R.Y;}return w.Max(x=>x.R.Y);}
-        return new(mean,Avg(x=>x.Y>0m?1m:0m),Avg(x=>x.Up),Avg(x=>x.Down),
-            (decimal)Math.Sqrt((double)Avg(x=>(x.Y-mean)*(x.Y-mean))),Quantile(.1m),Quantile(.9m));
+        return new(mean,Avg(x=>x.Y>0m?1m:0m),Avg(x=>x.Up),Avg(x=>x.Down));
     }
     internal static NativeInnovationForecast? Estimate(NativeSourceSeries[] series,string symbol,long at,string source)
     {
@@ -73,7 +71,7 @@ internal static class NativeRankTransition
         }
         var all=rows.TakeLast(144).ToArray();
         if(all.Length<40)return null;
-        var errors=new List<(decimal Model,decimal Base,decimal Brier,decimal BaseBrier,decimal Excursion,decimal BaseExcursion,decimal Residual)>();
+        var errors=new List<(decimal Model,decimal Base,decimal Brier,decimal BaseBrier,decimal Excursion,decimal BaseExcursion,decimal Residual,decimal ZeroError)>();
         foreach(var row in all.TakeLast(24))
         {
             var known=all.Where(r=>r.Through<=row.Origin).TakeLast(96).ToArray();
@@ -81,7 +79,7 @@ internal static class NativeRankTransition
             var a=Predict(known,row.X,true);var z=Predict(known,row.X,false);decimal hit=row.Y>0m?1m:0m;
             errors.Add((Math.Abs(row.Y-a.Mean),Math.Abs(row.Y-z.Mean),(a.Probability-hit)*(a.Probability-hit),
                 (z.Probability-hit)*(z.Probability-hit),Math.Abs(row.Up-a.Up)+Math.Abs(row.Down-a.Down),
-                Math.Abs(row.Up-z.Up)+Math.Abs(row.Down-z.Down),row.Y-a.Mean));
+                Math.Abs(row.Up-z.Up)+Math.Abs(row.Down-z.Down),row.Y-a.Mean,Math.Abs(row.Y)));
         }
         if(errors.Count<12)return null;
         decimal mae=errors.Average(x=>x.Model),baseline=errors.Average(x=>x.Base);
@@ -107,12 +105,12 @@ internal static class NativeRankTransition
         // The empirical residual scale is descriptive, not an independence
         // claim; admission retains the existing planning/risk gates.
         decimal sem=sd/(decimal)Math.Sqrt(fit.Length);
-        return new(symbol,source,at,fit[^1].Through,fit.Length,errors.Count,0,
+        return new(symbol,source,at,fit[^1].Through,fit.Length,errors.Count,target.CohortSize-1,
             mean*price,sem*price,Blend(c.Probability,u.Probability),mae*price,
             "ORDINAL_COHORT_TRANSITION_PAIRED_MATURED_PRICE_PATHS_NOT_MONETARY_FORECAST")
         {OriginAt=b[^1].CloseAt,ValidUntil=checked(b[^1].CloseAt+horizon*Hour),AnchorPrice=price,HorizonBars=horizon,
          ResidualStandardDeviation=sd*price,EmpiricalLowerPriceChange=Quantile(.1m)*price,EmpiricalUpperPriceChange=Quantile(.9m)*price,
-         ZeroForecastValidationMaePrice=errors.Count>0?all.TakeLast(errors.Count).Average(r=>Math.Abs(r.Y))*price:0m,
+         ZeroForecastValidationMaePrice=errors.Average(r=>r.ZeroError)*price,
          DriftForecastValidationMaePrice=baseline*price,MeanFavorablePrice=Blend(c.Up,u.Up)*price,MeanAdversePrice=Blend(c.Down,u.Down)*price,
          RankDiagnostic=new(weight,mae,baseline,br,bbr,ex,bex,errors.Count)};
     }

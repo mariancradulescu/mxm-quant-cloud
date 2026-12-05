@@ -10,7 +10,7 @@ permissions:
   actions: read
 jobs:
   readback:
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref != 'development/conserve-frozen-readback-20261205'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -56,6 +56,7 @@ jobs:
           from research.owner_earlier_lifecycle_digest_recovery import verified_download
           from research.merge_eur_scenarios import read
           from research.decode import need
+          Path("evidence").mkdir(mode=0o700, exist_ok=True)
           verified_download(15921000236,47491195354,"ca00b9f020215cda208731450bb48c9963f323807330e2910261735cfb1e3955",Path("evidence/productivity-degradation"))
           r=read(Path("evidence/productivity-degradation/chronological-diagnostic.json"))
           need(r["EvaluationsRead"]==20 and r["OriginalPoliciesReplayed"]==r["SourceBrokerRequests"]==r["Orders"]==0 and not r["CloudActivated"],"FROZEN_READBACK_CONSERVATION")

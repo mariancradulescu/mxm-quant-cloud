@@ -1,4 +1,4 @@
-"""Registered causal source/history/management ablations. Existing exposed data only."""
+"""Registered ordinal cohort path and adaptive management ablation, exposed source only."""
 import argparse,os,subprocess,shutil
 from pathlib import Path
 from decimal import Decimal
@@ -43,7 +43,7 @@ def evaluate(work,cost):
             str(plan),str(root/"source.json"),str(OUT),str(root/"verified-protection"),
             str((Decimal(0),Decimal(".5"),Decimal(1))[cost]),paths["Registry"]],env=env,stdout=log,stderr=subprocess.STDOUT)
     need(proc.returncode==0,"ORDINAL_EVALUATION")
-    files=sorted((OUT/"checkpoints").glob("*/*.json"))
+    files=sorted((OUT/"checkpoints").glob("*/*.json"))+sorted((OUT/"checkpoints").glob("*/*.jsonl"))
     seal_files([(f,f.relative_to(OUT)) for f in files]+[(plan,Path("registered-plan.json"))],
         "ordinal-cohort-protected",(work/"recipient.pem").read_bytes(),os.environ["GITHUB_RUN_ID"],STUDY,components.SOURCE,protocol_sha=sha(plan))
     shutil.rmtree(OUT/"checkpoints")
