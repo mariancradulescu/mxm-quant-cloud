@@ -1,0 +1,23 @@
+{
+  "Study": "MXM_ACTUAL_ALGORITHM_RUNTIME_PROBE_V1",
+  "Revision": "415f500dbbdaa6ac6a04170b3300563150dacafa",
+  "Run": "47491548812",
+  "BuildTargetFramework": "net10.0",
+  "OfficialPackage": "cTrader.Automate/1.0.21",
+  "SourceAndConfigurationSha256": {
+    "research/RuntimeIsolationProbe/RuntimeIsolationProbe.csproj": "5117ce3382c4cc804b6555de979039dfa50df4ec020b9b4d82ed6192c6e437b3",
+    "research/RuntimeIsolationProbe/MxmRuntimeIsolationProbe.cs": "05fe269c4498044a8d5963c5416cb15364b8e244cbe797abeca343e5a9406a0e",
+    "research/RuntimeIsolationProbe/fixture_positive_controls.py": "8303054dfe7643649646ba2396ff30b4532bc9ec13c1e24d609d071c299204e6",
+    "ops/cli-runtime-isolation-review-20261204.json": "35fab9962b2c7c96ae49197aae3ebeb2fe5ce9f8cd73eb88b877d6be98b96111",
+    "research/RuntimeIsolationProbe/bin/Release/net10.0/research.algo": "daf6a933a5dca3d8af1192a73d2bd199ba5f0bf788e048476b4e9fb7593d29cb"
+  },
+  "Compiled": true,
+  "AlgorithmOnStartObserved": false,
+  "ActualAlgorithmWorkerExecuted": false,
+  "CredentialIsolationCertified": false,
+  "RealCredentialsUsed": false,
+  "NativeBacktestPasses": 0,
+  "NativeOptimizationPasses": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
