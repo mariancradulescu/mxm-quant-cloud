@@ -503,7 +503,12 @@ public static class NativeEconomicMechanisms
             if(forecast is null||Math.Abs(forecast.MeanPriceChange)<=forecast.MeanUncertainty)
                 return Array.Empty<NativeIntegratedCandidate>();
             side=Math.Sign(forecast.MeanPriceChange);
-            destination=h.Bars[^1].Close+forecast.MeanPriceChange;
+            if(NativeReconstructibleInnovation.IsRankSource(signalSource))
+            {
+                if(h.Bars[^1].CloseAt!=forecast.OriginAt||h.Bars[^1].Close!=forecast.AnchorPrice)return Array.Empty<NativeIntegratedCandidate>();
+                destination=forecast.AnchorPrice+forecast.MeanPriceChange;
+            }
+            else destination=h.Bars[^1].Close+forecast.MeanPriceChange;
         }
         else if(signalSource is "ORTHOGONAL_BASE" or "ORTHOGONAL_PEERS" or "ORTHOGONAL_ALL")
         {

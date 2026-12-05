@@ -20,6 +20,17 @@ public static class NativeInnovationRemainingValue
             "CONDITIONAL_MARK_TO_FORECAST_NET_AFTER_FUNDING_CEILING_CONSTANT_EXIT_TERMS_NOT_VALIDATED_PATH_VALUE");
     }
 
+    // Price forecasts are on the bid series. Under explicitly constant future
+    // spread, the short liquidation destination is bid forecast + current spread.
+    public static NativeInnovationContinuation? CompareLiquidation(NativeInnovationForecast forecast,long at,
+        decimal bid,decimal ask,int side,decimal units,decimal eurCredit,decimal eurDebit,decimal? ceiling,
+        NativeInnovationContinuationCosts? costs)
+    {
+        if(bid<=0m||ask<bid)return null;
+        return Compare(side<0?forecast with {AnchorPrice=forecast.AnchorPrice+ask-bid}:forecast,at,
+            side<0?ask:bid,side,units,eurCredit,eurDebit,ceiling,costs);
+    }
+
     // Experimental diagnostic, not a trading decision or ledger posting.
     // The optional estimates are incremental versus liquidating now. Negative
     // cost means a credit or a saving. Missing estimates remain unknown.

@@ -5,6 +5,8 @@ public sealed record NativeInnovationForecast(string Symbol,string Source,long A
     int ValidationSamples,int PeerObservations,decimal MeanPriceChange,decimal MeanUncertainty,
     decimal PositiveProbability,decimal ValidationMaePrice,string Status)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeRankTransitionDiagnostic? RankDiagnostic {get;init;}
     public long OriginAt {get;init;}
     public long ValidUntil {get;init;}
     public decimal AnchorPrice {get;init;}
@@ -28,7 +30,9 @@ public static class NativeReconstructibleInnovation
 {
     public const string Peer="RECONSTRUCTIBLE_PEER_INNOVATION", Shock="RECONSTRUCTIBLE_LOCAL_SHOCK",
         Persistence="RECONSTRUCTIBLE_PATH_PERSISTENCE";
-    public static bool IsSource(string? source)=>source is Peer or Shock or Persistence;
+    public const string RankTransition="RECONSTRUCTIBLE_ORDINAL_COHORT_TRANSITION", RankAdaptive="RECONSTRUCTIBLE_ORDINAL_COHORT_ADAPTIVE";
+    public static bool IsRankSource(string? source)=>source is RankTransition or RankAdaptive;
+    public static bool IsSource(string? source)=>source is Peer or Shock or Persistence or RankTransition or RankAdaptive;
     public static bool IsFresh(NativeInnovationForecast forecast,long at)=>forecast.OriginAt<at&&at<forecast.ValidUntil;
     // Same opportunity is defined by the forecast's local anchor clock and
     // target horizon, not by the time at which global context is observed.
@@ -76,7 +80,7 @@ public static class NativeReconstructibleInnovation
         lock(byKey)
         {
             if(byKey.TryGetValue((symbol,source),out var saved))return saved is null||!IsFresh(saved,at)?null:saved with {At=at};
-            var value=Estimate(series,symbol,at,source);byKey[(symbol,source)]=value;return value is not null&&IsFresh(value,at)?value:null;
+            var value=IsRankSource(source)?NativeRankTransition.Estimate(series,symbol,at,source):Estimate(series,symbol,at,source);byKey[(symbol,source)]=value;return value is not null&&IsFresh(value,at)?value:null;
         }
     }
     static NativeInnovationForecast? Estimate(NativeSourceSeries[] series,string symbol,long at,string source)

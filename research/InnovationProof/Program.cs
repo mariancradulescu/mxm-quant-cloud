@@ -107,10 +107,18 @@ Need(NativeReconstructibleInnovation.CompareObservation(longForecast,repeated wi
     "NEW_LOCAL_ANCHOR_IS_DISTINCT");
 var persistent=NativeReconstructibleInnovation.Forecast(tape,"S0",now,NativeReconstructibleInnovation.Persistence);
 Need(persistent is {HorizonBars:4}&&persistent.ValidUntil-persistent.OriginAt==4*3_600_000L,"PERSISTENCE_HORIZON_IS_NOT_TIME_EXIT");
+var ranked=tape.Select(s=>s with {AssetClass="SYNTHETIC_CLASS"}).ToArray();
+var rf=NativeReconstructibleInnovation.Forecast(ranked,"S0",now,NativeReconstructibleInnovation.RankTransition);
+var ra=NativeReconstructibleInnovation.Forecast(ranked,"S0",now,NativeReconstructibleInnovation.RankAdaptive);
+Need(rf is {HorizonBars:2,RankDiagnostic.ContextWeight:1m}&&ra is {RankDiagnostic.ContextWeight:>=0m and <=1m},"ORDINAL_PAIRED_ADAPTIVE_MODEL");
+Need(JsonSerializer.Serialize(ra)==JsonSerializer.Serialize(NativeReconstructibleInnovation.Forecast(ranked.Select(s=>s with {Bars=s.Bars.ToArray()}).ToArray(),"S0",now,NativeReconstructibleInnovation.RankAdaptive)),"ORDINAL_REBUILD");
+Need(NativeReconstructibleInnovation.Forecast(tape,"S0",now,NativeReconstructibleInnovation.RankAdaptive) is null,"ORDINAL_UNKNOWN_CLASS");
+var shortValue=NativeInnovationRemainingValue.CompareLiquidation(diagnosticForecast,now,100m,101m,-1,1m,1m,1m,2m,null)!;
+Need(shortValue.GrossIncrementEur==-1m&&shortValue.ConditionalNetIncrementEur is null,"SHORT_ASK_LIQUIDATION_CONSTANT_SPREAD");
 var watch=System.Diagnostics.Stopwatch.StartNew();
 for(int i=0;i<20;i++)foreach(var s in tape)
     NativeReconstructibleInnovation.Forecast(tape,s.Symbol,now,NativeReconstructibleInnovation.Peer);
 watch.Stop();
-Console.WriteLine(JsonSerializer.Serialize(new{Checks=17,ContinuationAndIdentityChecks=8,Model=rebuilt,PagedHistoryAcquisition=true,
+Console.WriteLine(JsonSerializer.Serialize(new{Checks=17,ContinuationAndIdentityChecks=8,OrdinalAndLiquidationChecks=4,Model=rebuilt,PagedHistoryAcquisition=true,
     PriorChildProcessTerminated=true,SeparateProcessReacquisitionParity=true,ModelRebuildParity=true,FullPolicyRamLossMonetaryRecovery=false,
     ActualCloudHistoryExecuted=false,Repeated140ForecastMilliseconds=watch.Elapsed.TotalMilliseconds,Orders=0,CloudActivated=false}));

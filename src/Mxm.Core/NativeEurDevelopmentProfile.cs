@@ -375,7 +375,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         if(UseInnovationNetManagement&&(!NativeReconstructibleInnovation.IsSource(PredictiveSignalSource)||EconomicManagement=="BRACKET"))
             throw new ArgumentException("INNOVATION_NET_MANAGEMENT_PROFILE");
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
-            !((PredictiveSignalSource==NativeReconstructibleInnovation.Peer&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
+            !(((PredictiveSignalSource==NativeReconstructibleInnovation.Peer||NativeReconstructibleInnovation.IsRankSource(PredictiveSignalSource))&&EconomicMechanism==NativeEconomicMechanisms.Intermarket)||
               (PredictiveSignalSource==NativeReconstructibleInnovation.Shock&&EconomicMechanism==NativeEconomicMechanisms.Equilibrium)||
               (PredictiveSignalSource==NativeReconstructibleInnovation.Persistence&&EconomicMechanism==NativeEconomicMechanisms.Activity)||
               (PredictiveSignalSource=="REGIME_EXPANSION"&&EconomicMechanism is NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)||

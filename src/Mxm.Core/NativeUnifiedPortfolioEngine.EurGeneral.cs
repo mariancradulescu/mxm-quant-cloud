@@ -488,6 +488,20 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(familyProfile.UseInnovationNetManagement)
                 {
                     decimal? innovationCarry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,forecast.ValidUntil);
+                    if(NativeReconstructibleInnovation.IsRankSource(familyProfile.PredictiveSignalSource))
+                    {
+                        // Compare current executable liquidation with the conditional bid path;
+                        // unknown central funding/exit/opportunity costs remain unknown.
+                        var v=NativeInnovationRemainingValue.CompareLiquidation(forecast,frame.At,q.Bid,q.Ask,side,position.Units,q.EurCredit,q.EurDebit,innovationCarry,null);
+                        if(v is null){Count("RANK_CONTINUATION_UNAVAILABLE");return null;}
+                        decimal optimistic=NativeFundedLedger.ConvertQuote(q,side*position.Units*(forecast.AnchorPrice+
+                            (side>0?forecast.EmpiricalUpperPriceChange:forecast.EmpiricalLowerPriceChange)-q.Bid));
+                        // Conservative ceiling is NOT the expected financing debit. Close
+                        // only on adverse empirical path even before incremental costs.
+                        if(v.GrossIncrementEur<0m&&optimistic<0m)
+                        {Count("RANK_CONTINUATION_EMPIRICAL_ADVERSE_CLOSE");return new("INTEGRATED_RANK_CONTINUATION_CLOSE",position.Units);}
+                        Count("RANK_CONTINUATION_HOLD");return null;
+                    }
                     var innovationValue=NativeInnovationRemainingValue.Estimate(forecast,frame.At,q.Bid,side,position.Units,q.EurCredit,q.EurDebit,innovationCarry);
                     if(innovationValue is null){Count("INNOVATION_NET_REMAINING_DEBIT_UNKNOWN");return null;}
                     if(CaptureOriginalMemory)prediction=new("RECONSTRUCTIBLE_CONDITIONAL_NET_REMAINING","REMAINING_VS_LIQUIDATE_NOW",

@@ -1,0 +1,20 @@
+{
+  "Study": "MONETARY_ORDINAL_COHORT_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "ORDINAL_FIXED_BRACKET",
+    "ORDINAL_ADAPTIVE_BRACKET",
+    "ORDINAL_ADAPTIVE_CONTINUATION"
+  ],
+  "Question": "Matched same-class ordinal mobility across adjacent closed H1 cohorts, conditional two-bar price path vs prequential continuously blended unconditional comparator; funded fixed/adaptive/continuation ablation. Distinct from PEER median return, local SHOCK, PATH persistence, prior regional rotation and mean-return factor models; full novelty not certified. No retuning.",
+  "Selection": "All cases reported; no winner promotion; exposed development only.",
+  "CommonCapitalEur": 300,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PredictiveIdentityAudit": "S0 only: exact same frozen price source; re-observe prior PEER/SHOCK/PERSISTENCE at 72 and 288, new ordinal models at 288. Compare first available versus all emitted predictions, preserve original emitted records of this new observation run in sealed evidence. Never select favorable revision.",
+  "Adaptation": "Recent paired prequential errors for direction probability, amplitude and excursion compared with unconditional local history; continuous blend and observed up/down weight changes. No economic cost model claimed."
+}
