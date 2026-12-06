@@ -1,0 +1,23 @@
+	Command being timed: "python -m research.owner_independent_net_component prepare --work /home/runner/work/_temp/relative-private"
+	User time (seconds): 41.51
+	System time (seconds): 3.06
+	Percent of CPU this job got: 66%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:07.21
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 740144
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 412
+	Minor (reclaiming a frame) page faults: 1320994
+	Voluntary context switches: 21294
+	Involuntary context switches: 385
+	Swaps: 0
+	File system inputs: 74848
+	File system outputs: 6393392
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
