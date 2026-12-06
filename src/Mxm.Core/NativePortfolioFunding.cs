@@ -293,50 +293,59 @@ internal sealed class NativePortfolioFunding
 
     public static decimal? OfferDebit(Ucp1MarketFrame market,int side,decimal units,long at,string? scenarioId=null,
         long minimumCoveredThrough=0)
-    {
-        // Keep the original allocation gate byte-for-byte in meaning.
-        // Diagnostic classification is separately callable; it does not
-        // change accepted offers or invent a debit.
-        var offers=market.FundingOffers?.Where(f=>f.PositionId is null&&f.CoveredFromExclusive is null&&f.ScenarioId==scenarioId && f.Symbol==market.Symbol && f.Side==side && f.Units==units &&
-            f.AvailableAt>0 && f.AvailableAt<=at && f.EffectiveFrom>0 && f.EffectiveFrom<=at &&
-            f.NextScheduledManagementAt>=at+300000L && f.CoveredThrough>=f.NextScheduledManagementAt &&
-            f.CoveredThrough>=minimumCoveredThrough &&
-            f.MaximumDebitEur>=0m && ValidHash(f.SourceSha256)).Take(2).ToArray();
-        var typed=EconomicOfferDebit(market,side,units,at,scenarioId,minimumCoveredThrough,null,at);
-        if(market.FundingOffers?.Any(f=>f.CoveredFromExclusive.HasValue)==true)return typed;
-        return offers is {Length:1}?offers[0].MaximumDebitEur:null;
-    }
+        =>DiagnoseOffer(market,side,units,at,scenarioId,minimumCoveredThrough).DebitEur;
 
     internal static decimal? EconomicOfferDebit(Ucp1MarketFrame market,int side,decimal units,long at,string? scenarioId,
         long minimumCoveredThrough,string? positionId,long opened)
-    {
-        var rows=market.FundingOffers?.Where(f=>f.PositionId==positionId&&f.EconomicOpenedAt==opened&&f.CoveredFromExclusive==at&&
-            f.ScenarioId==scenarioId&&f.Symbol==market.Symbol&&f.Side==side&&f.Units==units&&f.AvailableAt>0&&f.AvailableAt<=at&&
-            f.EffectiveFrom>0&&f.EffectiveFrom<=opened&&f.NextScheduledManagementAt>at&&
-            f.CoveredThrough>=at+300_000L&&f.CoveredThrough>=f.NextScheduledManagementAt&&f.CoveredThrough>=minimumCoveredThrough&&f.MaximumDebitEur>=0m&&
-            ValidHash(f.SourceSha256)).OrderBy(f=>f.CoveredThrough).ToArray();
-        if(rows is not {Length:>0}||rows.Count(f=>f.CoveredThrough==rows[0].CoveredThrough)!=1)return null;
-        return rows[0].MaximumDebitEur;
-    }
+        =>DiagnoseEconomicOffer(market,side,units,at,scenarioId,minimumCoveredThrough,positionId,opened).DebitEur;
 
-    // Sequential attrition, with explicit counts. A missing offer cannot
-    // diagnose which contractual field the upstream source lacked.
     internal static NativeFundingOfferDiagnosis DiagnoseOffer(Ucp1MarketFrame market,int side,decimal units,long at,
         string? scenarioId=null,long minimumCoveredThrough=0)
+        =>EvaluateOffer(market,side,units,at,scenarioId,minimumCoveredThrough,
+            market.FundingOffers?.Any(f=>f.CoveredFromExclusive.HasValue)==true,null,at);
+
+    internal static NativeFundingOfferDiagnosis DiagnoseEconomicOffer(Ucp1MarketFrame market,int side,decimal units,long at,
+        string? scenarioId,long minimumCoveredThrough,string? positionId,long opened)
+        =>EvaluateOffer(market,side,units,at,scenarioId,minimumCoveredThrough,true,positionId,opened);
+
+    // One eligibility and selection implementation for debit and diagnosis.
+    // The historical untyped path retains its original all-horizon uniqueness
+    // rule. Typed offers require the unique shortest adequate horizon.
+    // Attrition counts describe the complete eligible roster, not just ties
+    // at the selected horizon. No source offer means upstream cause unknown.
+    static NativeFundingOfferDiagnosis EvaluateOffer(Ucp1MarketFrame market,int side,decimal units,long at,
+        string? scenarioId,long minimumCoveredThrough,bool typed,string? positionId,long opened)
     {
         var all=market.FundingOffers??Array.Empty<NativeFundingOfferEvidence>();
-        var identity=all.Where(f=>f.Symbol==market.Symbol&&f.Side==side&&f.Units==units&&f.ScenarioId==scenarioId).ToArray();
-        var causal=identity.Where(f=>f.AvailableAt>0&&f.AvailableAt<=at&&f.EffectiveFrom>0&&f.EffectiveFrom<=at).ToArray();
-        var proof=causal.Where(f=>f.MaximumDebitEur>=0m&&ValidHash(f.SourceSha256)).ToArray();
-        var next=proof.Where(f=>f.NextScheduledManagementAt>=at+300000L).ToArray();
-        var covered=next.Where(f=>f.CoveredThrough>=f.NextScheduledManagementAt).ToArray();
-        var horizon=covered.Where(f=>f.CoveredThrough>=minimumCoveredThrough).ToArray();
-        string reason=all.Length==0?"NO_SOURCE_OFFER":identity.Length==0?"IDENTITY_MISMATCH":
-            causal.Length==0?"AVAILABILITY_OR_EFFECTIVITY":proof.Length==0?"AMOUNT_OR_EVIDENCE_INVALID":
-            next.Length==0?"NEXT_MANAGEMENT_CLOCK_INVALID":covered.Length==0?"NEXT_MANAGEMENT_NOT_COVERED":
-            horizon.Length==0?"REQUESTED_HORIZON_NOT_COVERED":horizon.Length>1?"NONUNIQUE":"SUPPORTED";
-        return new(reason,all.Length,identity.Length,causal.Length,proof.Length,next.Length,covered.Length,horizon.Length,
-            horizon.Length==1?horizon[0].MaximumDebitEur:null);
+        int identity=0,causal=0,proof=0,next=0,covered=0,horizon=0,ties=0;
+        NativeFundingOfferEvidence? selected=null;
+        foreach(var f in all)
+        {
+            if(f.Symbol!=market.Symbol||f.Side!=side||f.Units!=units||f.ScenarioId!=scenarioId||
+                (typed?(f.PositionId!=positionId||f.EconomicOpenedAt!=opened||f.CoveredFromExclusive!=at):
+                       (f.PositionId is not null||f.CoveredFromExclusive.HasValue)))continue;
+            identity++;
+            if(f.AvailableAt<=0||f.AvailableAt>at||f.EffectiveFrom<=0||
+                f.EffectiveFrom>(typed?opened:at))continue;
+            causal++;
+            if(f.MaximumDebitEur<0m||!ValidHash(f.SourceSha256))continue;
+            proof++;
+            if(typed?f.NextScheduledManagementAt<=at:f.NextScheduledManagementAt<at+300_000L)continue;
+            next++;
+            if(f.CoveredThrough<f.NextScheduledManagementAt||(typed&&f.CoveredThrough<at+300_000L))continue;
+            covered++;
+            if(f.CoveredThrough<minimumCoveredThrough)continue;
+            horizon++;
+            if(!typed){selected=f;ties++;continue;}
+            if(selected is null||f.CoveredThrough<selected.CoveredThrough){selected=f;ties=1;}
+            else if(f.CoveredThrough==selected.CoveredThrough)ties++;
+        }
+        string reason=all.Length==0?"NO_SOURCE_OFFER":identity==0?"IDENTITY_MISMATCH":
+            causal==0?"AVAILABILITY_OR_EFFECTIVITY":proof==0?"AMOUNT_OR_EVIDENCE_INVALID":
+            next==0?"NEXT_MANAGEMENT_CLOCK_INVALID":covered==0?"NEXT_MANAGEMENT_NOT_COVERED":
+            horizon==0?"REQUESTED_HORIZON_NOT_COVERED":ties!=1?"NONUNIQUE":"SUPPORTED";
+        return new(reason,all.Length,identity,causal,proof,next,covered,horizon,
+            ties==1?selected!.MaximumDebitEur:null);
     }
 
     // Normalize the observed quote of a rate, without assigning a period of
