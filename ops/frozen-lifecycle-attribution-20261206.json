@@ -1,0 +1,49 @@
+{
+  "Study": "OWNER_FROZEN_LIFECYCLE_ATTRIBUTION_1",
+  "OriginalRun": 47577757580,
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Artifacts": [
+    {
+      "Run": 47577757580,
+      "Cost": 0,
+      "Id": 15957855033,
+      "Sha256": "bf545f0b53819a5e54fab94a377dbc6f006167c4dc377bc39e42e96e13d672fd",
+      "Stem": "relative-horizon-productivity",
+      "Study": "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1",
+      "Books": 3
+    },
+    {
+      "Run": 47577757580,
+      "Cost": 2,
+      "Id": 15956568954,
+      "Sha256": "e7d4998e014dfb1b28e1d50b3ad5c9a456704495f5bc6e4e202556a00fd45061",
+      "Stem": "relative-horizon-productivity",
+      "Study": "MONETARY_RELATIVE_HORIZON_PRODUCTIVITY_1",
+      "Books": 3
+    },
+    {
+      "Run": 47583449101,
+      "Cost": 0,
+      "Id": 15959638215,
+      "Sha256": "1c57fe10887dbafaf9ac7cac980cfb2104962508cbc5a07618f6f4d81d694251",
+      "Stem": "matched-horizon",
+      "Study": "MONETARY_MATCHED_HORIZON_1",
+      "Books": 1
+    },
+    {
+      "Run": 47583449101,
+      "Cost": 2,
+      "Id": 15959483726,
+      "Sha256": "2a06a77769d74348ac759e1650cf9aae4c7cb3efaf218bc30ed130ef653846b8",
+      "Stem": "matched-horizon",
+      "Study": "MONETARY_MATCHED_HORIZON_1",
+      "Books": 1
+    }
+  ],
+  "RepairOf": 47625307178,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Semantics": "Fragmented V1 and structured V2 core checkpoint decoder, cash/fee/partial/late funding population bridge, separate completeness and discrepancy verdicts; exact-clock fixed-horizon directional label for admitted offers and paired reverse/zero baselines, prefill movement, sampled extrema, stop execution and risk overruns. Descriptive only, no causal counterfactual fill or all rejected offers."
+}
