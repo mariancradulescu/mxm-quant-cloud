@@ -274,7 +274,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             {
                 if(!markets.TryGetValue(exposure.Symbol,out var current)||!plans.TryGetValue(exposure.Id,out var prior)||
                     prior.Integrated is not { } geometry||!Cpe1Usable(current,frame.At)||fundingReserves is null||fundingReserves.IsOutstanding(exposure.Id)||
-                    NativePortfolioFunding.OfferDebit(current,exposure.Side,exposure.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is null)continue;
+                    HeldFundingDebit(current,exposure,exposure.Units,frame.At,frame.At+3_600_000L) is null)continue;
                 if(NativeEconomicMechanisms.AsymmetricPathPayoff(current,frame.At,exposure.Side,exposure.Units,0m,geometry.Stop,geometry.Target) is { } path)
                     heldPaths.Add((exposure.Id,prior.Family,path));
             }
@@ -498,7 +498,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 {Count("HELD_INCREMENTAL_OUTSTANDING_OR_UNKNOWN");return null;}
                 var values=NativeRealizableOpportunitySurface.Remaining(market,frame.At,side,position.Units,heldEntryPrice,
                     q.LiquidationSlippagePerSide??position.SlippagePerSide,geometry.Stop,geometry.Target,
-                    familyProfile.DayPenalty,FundingScenarioId);
+                    familyProfile.DayPenalty,FundingScenarioId,UsesEconomicFundingIdentity?position.Id:null,
+                    UsesEconomicFundingIdentity?position.EntryAt:null);
                 foreach(var heldHorizonValue in values)
                 {
                     Count("HELD_INCREMENTAL_PRICE_SUPPORT/"+heldHorizonValue.Resolution);
@@ -518,7 +519,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             {
                 // Current liquidation is the zero incremental surfacePayoff reference.
                 // Previously paid fees are sunk; future costs remain unknown.
-                var surfaceCarry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L);
+                var surfaceCarry=HeldFundingDebit(market,position,position.Units,frame.At,frame.At+3_600_000L);
                 if(surfaceCarry is null){Count("REALIZABLE_SURFACE_MANAGEMENT_UNKNOWN_CEILING");return null;}
                 var surfacePayoff=NativeRealizableOpportunitySurface.Estimate(market,frame.At,side,position.Units,geometry.Stop,geometry.Target,
                     0m,surfaceCarry.Value,surface,familyProfile.DayPenalty);
@@ -537,7 +538,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(forecast is null){Count("RECONSTRUCTIBLE_REMAINING_MODEL_UNAVAILABLE");return null;}
                 if(familyProfile.UseInnovationNetManagement)
                 {
-                    decimal? innovationCarry=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,forecast.ValidUntil);
+                    decimal? innovationCarry=HeldFundingDebit(market,position,position.Units,frame.At,forecast.ValidUntil);
                     if(NativeReconstructibleInnovation.IsRankSource(familyProfile.PredictiveSignalSource))
                     {
                         // Compare current executable liquidation with the conditional bid path;
@@ -573,7 +574,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             }
             if(management=="BRACKET")return null;
             if(familyProfile.UseCompetitiveAsymmetricManagement&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id)&&
-                NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is not null&&
+                HeldFundingDebit(market,position,position.Units,frame.At,frame.At+3_600_000L) is not null&&
                 NativeEconomicMechanisms.AsymmetricPathPayoff(market,frame.At,side,position.Units,0m,geometry.Stop,geometry.Target) is { } commonPath)
             {
                 if(CaptureOriginalMemory)prediction=NativeOriginalPrediction.From(commonPath,"REMAINING_VS_LIQUIDATE_NOW");
@@ -585,7 +586,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(management==NativeEconomicMechanisms.AsymmetricPathHold)
             {
                 if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id)||
-                    NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,frame.At+3_600_000L) is null)return null;
+                    HeldFundingDebit(market,position,position.Units,frame.At,frame.At+3_600_000L) is null)return null;
                 var path=NativeEconomicMechanisms.AsymmetricPathPayoff(market,frame.At,side,position.Units,0m,geometry.Stop,geometry.Target);
                 if(path is null){Count("ASYMMETRIC_HOLD_UNSUPPORTED");return null;}
                 if(CaptureOriginalMemory)prediction=NativeOriginalPrediction.From(path,"REMAINING_VS_LIQUIDATE_NOW");
@@ -605,7 +606,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(estimates.Length==0){Count("MARGINAL_HOLD_NO_PATH_SUPPORT");return null;}
                 if(CaptureOriginalMemory)prediction=new("MARGINAL_MULTIHORIZON","REMAINING_VS_LIQUIDATE_NOW",
                     null,null,null,null,null,estimates.Max(v=>v.Through),null,System.Text.Json.JsonSerializer.Serialize(estimates));
-                if(estimates.Any(v=>NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,
+                if(estimates.Any(v=>HeldFundingDebit(market,position,position.Units,frame.At,
                     frame.At+v.HorizonMs) is null)){Count("MARGINAL_HOLD_UNKNOWN_FUNDING");return null;}
                 if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id))return null;
                 // A debit ceiling is not an actual future charge. Demand
@@ -625,7 +626,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 NativeEconomicMechanisms.Continuation(market,frame.At,tf,familyProfile.Pav1TransitionBars));
             if(familyProfile.UseNormalizedManagement)
                 Count("PAV1_STAGE_MANAGEMENT_"+tf+"_"+(estimate is null?"UNSUPPORTED":"SUPPORTED"));
-            decimal? debit=NativePortfolioFunding.OfferDebit(market,side,position.Units,frame.At,FundingScenarioId,
+            decimal? debit=HeldFundingDebit(market,position,position.Units,frame.At,
                 distribution||consensus.HasValue?frame.At+3_600_000L:projected is null?0:frame.At+projected.HorizonMs);
             if(boundary&&debit is null)Count("BOUNDARY_MANAGEMENT_UNFUNDED_FORECAST_HORIZON");
             if(debit is null||estimate is not { } transition)return null;
@@ -675,7 +676,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                             if(retainedUnits<=0m||retainedUnits>=position.Units||fullHorizon is null||
                                 Horizon(retainedUnits)!=fullHorizon||EurMargin(market,side,retainedUnits,frame.At) is null)continue;
                             decimal close=position.Units-retainedUnits;
-                            var remainderDebit=NativePortfolioFunding.OfferDebit(market,side,retainedUnits,frame.At,FundingScenarioId,
+                            var remainderDebit=HeldFundingDebit(market,position,retainedUnits,frame.At,
                                 consensus.HasValue?frame.At+3_600_000L:projected is null?0:frame.At+projected.HorizonMs);
                             if(remainderDebit is not decimal residualDebit)continue;
                             decimal residualFee=Fee(q,retainedUnits,-side);
@@ -735,7 +736,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
 
         // Compare the remaining target with immediate liquidation; entry fees
         // and already earned P&L are sunk. No assumed fill or unknown carry.
-        decimal? carry = NativePortfolioFunding.OfferDebit(market, side, position.Units, frame.At, FundingScenarioId);
+        decimal? carry = HeldFundingDebit(market,position,position.Units,frame.At);
         decimal? remaining = residual * position.Units * q.EurCredit - carry;
         if(eurDevelopmentProfile?.UseAdaptiveManagement==true&&remaining is decimal upside&&displacement<0m&&
             ObservedWindow(market,NativeBarTimeframe.H1,frame.At) is { } hourly&&
@@ -771,4 +772,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
             ? new(NativeSimulatedCloseLifecycle.MarginReduction, min)
             : new("INTEGRATED_EUR_GENERAL_MARGIN_PRESSURE", position.Units);
     }
+    internal bool UsesEconomicFundingIdentity=>eurDevelopmentProfile?.UseEconomicFundingIdentity==true;
+    decimal? HeldFundingDebit(Ucp1MarketFrame m,LedgerPosition position,decimal units,long at,long through=0)
+        =>UsesEconomicFundingIdentity?
+            NativePortfolioFunding.EconomicOfferDebit(m,position.Side,units,at,FundingScenarioId,through,position.Id,position.EntryAt):
+            NativePortfolioFunding.OfferDebit(m,position.Side,units,at,FundingScenarioId,through);
 }

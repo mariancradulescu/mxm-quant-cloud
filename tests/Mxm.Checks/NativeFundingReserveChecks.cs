@@ -224,6 +224,24 @@ internal static class NativeFundingReserveChecks
 
     static void PartialExposure(Action<bool,string> check)
     {
+        var anchored=new NativePortfolioFunding(useEconomicOpening:true);
+        anchored.Open("anchor","EURUSD",1,2m,Clock(1));
+        anchored.Close("anchor",1m,Clock(2));
+        var restoredAnchor=new NativePortfolioFunding(anchored.Checkpoint());
+        var anchoredWindows=restoredAnchor.Checkpoint().Exposures;
+        check(anchoredWindows.Length==2&&anchoredWindows.All(w=>w.EconomicOpenedAt==Clock(1))&&
+            anchoredWindows.Single(w=>w.ClosedAt is null).FromExclusive==Clock(2),
+            "REDUCE and checkpoint restore preserve economic opening separate from accounting windows");
+        var market=Observation(3,100.95m).Markets.Single();
+        NativeFundingOfferEvidence Offer(long end,string? id,long opened,decimal amount)=>new(market.Symbol,1,1m,Clock(1),Clock(1),Clock(4),end,amount,Proof)
+            {PositionId=id,EconomicOpenedAt=opened,CoveredFromExclusive=Clock(3)};
+        var typed=market with {FundingOffers=new[]{Offer(Clock(4),null,Clock(3),.2m),Offer(Clock(15),null,Clock(3),.5m),
+            Offer(Clock(4),"anchor",Clock(1),.3m),Offer(Clock(15),"anchor",Clock(1),.7m)}};
+        check(NativePortfolioFunding.OfferDebit(typed,1,1m,Clock(3))==.2m&&
+            NativePortfolioFunding.OfferDebit(typed,1,1m,Clock(3),null,Clock(10))==.5m&&
+            NativePortfolioFunding.EconomicOfferDebit(typed,1,1m,Clock(3),null,Clock(10),"anchor",Clock(1))==.7m&&
+            NativePortfolioFunding.EconomicOfferDebit(typed,1,1m,Clock(3),null,Clock(10),"anchor",Clock(2)) is null,
+            "new-entry and held offers require exact identity and shortest adequate unique contractual horizon");
         var funding=new NativePortfolioFunding();
         funding.Open("portfolio-model/A","EURUSD",1,2m,Clock(1));
         var first=new NativeAccruedFundingEvidence("portfolio-model/A","EURUSD",1,2m,

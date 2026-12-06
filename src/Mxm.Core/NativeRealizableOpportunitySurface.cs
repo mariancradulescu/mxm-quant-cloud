@@ -160,7 +160,7 @@ public static class NativeRealizableOpportunitySurface
         return null;
     }
     internal static NativeHeldHorizonValue[] Remaining(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal entry,decimal exitSlippage,decimal stop,decimal target,decimal penalty,string? scenario)
+        decimal entry,decimal exitSlippage,decimal stop,decimal target,decimal penalty,string? scenario,string? positionId=null,long? opened=null)
     {
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at||entry<=0m||exitSlippage<0m||side is not (1 or -1)||units<=0m)
             return Array.Empty<NativeHeldHorizonValue>();
@@ -177,7 +177,9 @@ public static class NativeRealizableOpportunitySurface
                 var p=FromBars(w.Bars,at,width,(int)(span/width),now,side,units,stop,target,q.EurCredit,q.EurDebit,
                     0m,0m,"CONTEXT",penalty,true,heldLiquidationQuotePnl:pnl);
                 if(p is not {LatestEligibleObservationAt:long through,OpportunitySurface:{ } receipt}||through>=at)continue;
-                decimal? cap=NativePortfolioFunding.OfferDebit(m,side,units,at,scenario,at+span);
+                decimal? cap=positionId is not null&&opened is long original?
+                    NativePortfolioFunding.EconomicOfferDebit(m,side,units,at,scenario,at+span,positionId,original):
+                    NativePortfolioFunding.OfferDebit(m,side,units,at,scenario,at+span);
                 values.Add(new(receipt.Resolution,through,receipt.Samples,receipt.Days,p.GrossLowerEur,
                     receipt.OptimisticGrossUpperEur,cap));
                 break; // fixed resolution priority, never select by estimated payoff

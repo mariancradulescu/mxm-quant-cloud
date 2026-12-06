@@ -293,16 +293,37 @@ public static class NativeBrokerContractCosts
     // The same calendar drives monetary settlement and recovery planning.
     // Null is unsupported; an empty array proves only conditional no charge.
     public static long[]? ObservedDailySwapChargeClocks(NativeObservedContractTerms terms,long from,long through,
-        int side,decimal units,bool? accountSwapFree)
+        int side,decimal units,bool? accountSwapFree,long? economicOpenedAt=null)
     {
         Validate(terms,units);
         if(from<=0||through<from||side is not (1 or -1))
             throw new ArgumentException("NATIVE_DAILY_SWAP_INPUT_INVALID");
-        if(terms.ObservedAtUtcMs>from||accountSwapFree is not false||
+        long opened=economicOpenedAt??from;
+        if(opened<=0||opened>from)throw new ArgumentException("NATIVE_SWAP_ORIGINAL_OPEN");
+        if(terms.ObservedAtUtcMs>opened||accountSwapFree is not false||
             NextScheduledSwapCharge(terms,from) is not long first)return null;
         if(first>through)return Array.Empty<long>();
         if(terms.SwapPeriodHours!=24||terms.ChargeSwapAtWeekends is not bool weekends||
             terms.SkipSwapPeriods is not int skip||skip<0)return null;
+        // Count initial eligible rollovers already consumed in the economic
+        // position, not in this accounting window. Weekends excluded by the
+        // observed contract never consume an exemption.
+        if(opened<from&&skip>0)
+        {
+            long originalFirst=NextScheduledSwapCharge(terms,opened)!.Value;
+            if(originalFirst<=from)
+            {
+                long periods=(from-originalFirst)/86_400_000L+1L;
+                long consumed=weekends?periods:(periods/7)*5;
+                if(!weekends)
+                    for(long j=0;j<periods%7;j++)
+                    {
+                        var d=DateTimeOffset.FromUnixTimeMilliseconds(originalFirst+j*86_400_000L).DayOfWeek;
+                        if(d is not (DayOfWeek.Saturday or DayOfWeek.Sunday))consumed++;
+                    }
+                skip=(int)Math.Max(0L,skip-consumed);
+            }
+        }
         var clocks=new List<long>();
         for(long charge=first;charge<=through;charge+=86_400_000L)
         {
@@ -318,9 +339,9 @@ public static class NativeBrokerContractCosts
 
     public static decimal? ObservedDailySwapEur(NativeObservedContractTerms terms,long from,long through,
         int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,
-        Func<long,NativeObservedRolloverQuote> quoteAt)
+        Func<long,NativeObservedRolloverQuote> quoteAt,long? economicOpenedAt=null)
     {
-        var clocks=ObservedDailySwapChargeClocks(terms,from,through,side,units,accountSwapFree);
+        var clocks=ObservedDailySwapChargeClocks(terms,from,through,side,units,accountSwapFree,economicOpenedAt);
         if(clocks is null)return null;
         decimal total=0m;
         foreach(long charge in clocks)
