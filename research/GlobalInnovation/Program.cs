@@ -1,3 +1,6 @@
+if(args is ["--amplitude-proof"])return IntegratedEconomicReplay.AmplitudeProof();
+if(args is ["--information-amplitude",var ampPlan,var ampSource,var ampOut])
+    return IntegratedEconomicReplay.RunInformationAmplitudeAttribution(ampPlan,ampSource,ampOut);
 if(args is ["--component-feedback",var cp,var cs,var co,var ct,var cx])
     return IntegratedEconomicReplay.RunCompetitiveFamilies(cp,cs,co,ct,cx,estimatorStudy:true,earlierEstimatorStudy:true);
 if(args is ["--information-proof"])
