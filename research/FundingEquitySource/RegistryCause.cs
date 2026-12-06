@@ -19,7 +19,7 @@ internal static partial class IntegratedEconomicReplay
         string[] env={"MXM_ECONOMIC_COMPOSE_HELD_SIDES","MXM_ECONOMIC_ALTERNATE_HELD_FX"};
         FrozenSourceNeed(env.All(k=>Environment.GetEnvironmentVariable(k) is null),"EQ_REGISTRY_BASELINE_ENV");
         var reports=new List<object>();var witnesses=new List<object>();
-        var prior=new Dictionary<(string,int,long),(bool Supported,LedgerQuote? Quote)>();
+        var prior=new Dictionary<(string,string,int,long),(bool Supported,LedgerQuote? Quote)>();
         for(int mode=0;mode<3;mode++)
         {
             Environment.SetEnvironmentVariable(env[0],mode==2?"1":null);
@@ -33,7 +33,7 @@ internal static partial class IntegratedEconomicReplay
                     .OrderBy(x=>x.At).ThenBy(x=>x.Symbol,StringComparer.Ordinal).ToDictionary(x=>x,x=>{
                         source.BeginHistoricalClock();
                         var m=source.InspectHeldMark(x.Symbol,x.At,book.Cost/2m,includeQuote:true);
-                        var key=(x.Symbol,book.Cost,x.At);
+                        var key=(book.Id,x.Symbol,book.Cost,x.At);
                         if(mode>0&&prior.TryGetValue(key,out var old)&&old.Supported&&m.Quote!=old.Quote)
                             FrozenCount(reasons,"PRIOR_SUPPORTED_MARK_CHANGED");
                         prior[key]=(m.Quote is not null,m.Quote);
