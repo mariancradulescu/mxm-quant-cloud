@@ -112,25 +112,29 @@ def audit(private,summary,pin):
             need(gross-spread-slip-conv==movement*rate and conv>=0,"MONEY_REFERENCE_RATIONAL_IDENTITY")
             # Emulate decimal96 from explicit serialized operands. Record all
             # mismatches; do not make reproduction an acceptance assumption.
-            ref=n(F(n(F(q["EurCredit"])+F(q["EurDebit"])))/2)
-            emid=n(F(n(F(e["Bid"])+F(e["Ask"])))/2)
-            xmid=n(F(n(F(q["Bid"])+F(q["Ask"])))/2)
-            ng=n(F(n(F(n(F(s)*F(u)))*F(n(F(xmid)-F(emid)))))*F(ref))
-            width=n(F(n(F(e["Ask"])-F(e["Bid"])))+F(n(F(q["Ask"])-F(q["Bid"]))))
-            ns=n(F(n(F(n(F(u)*F(width)))/2))*F(ref))
-            nl=n(F(n(F(u)*F(n(F(es)+F(xs)))))*F(ref)
-            nm=n(F(n(F(s)*F(u)))*F(n(F(f["ExecutionPrice"])-F(n(entry_px)))))
-            nc=n(F(nm)*F(q["EurCredit"] if nm>=0 else q["EurDebit"]))
-            before_conversion=n(F(n(F(o["GrossEur"])-F(o["SpreadEur"])))-F(o["SlippageEur"]))
-            raw=n(F(before_conversion)-F(w["Converted"]))
-            expected_bridge=n(F(before_conversion)-F(o["ConversionEur"]))
-            delta=n(F(w["Converted"])-F(expected_bridge))
-            allocated=n(F(fee_remaining)*F(n(F(u)/F(remaining))))
+            def add(a,b):return n(F(a)+F(b))
+            def sub(a,b):return n(F(a)-F(b))
+            def mul(a,b):return n(F(a)*F(b))
+            def div(a,b):return n(F(a)/F(b))
+            ref=div(add(q["EurCredit"],q["EurDebit"]),2)
+            emid=div(add(e["Bid"],e["Ask"]),2)
+            xmid=div(add(q["Bid"],q["Ask"]),2)
+            ng=mul(mul(mul(s,u),sub(xmid,emid)),ref)
+            width=add(sub(e["Ask"],e["Bid"]),sub(q["Ask"],q["Bid"]))
+            ns=mul(div(mul(u,width),2),ref)
+            nl=mul(mul(u,add(es,xs)),ref)
+            nm=mul(mul(s,u),sub(f["ExecutionPrice"],n(entry_px)))
+            nc=mul(nm,q["EurCredit"] if nm>=0 else q["EurDebit"])
+            before_conversion=sub(sub(o["GrossEur"],o["SpreadEur"]),o["SlippageEur"])
+            raw=sub(before_conversion,w["Converted"])
+            expected_bridge=sub(before_conversion,o["ConversionEur"])
+            delta=sub(w["Converted"],expected_bridge)
+            allocated=mul(fee_remaining,div(u,remaining))
             exit_fee=fee(q,u,-side)
             comparisons={"ExitPrice":(n(exit_px),f["ExecutionPrice"]),"Gross":(ng,o["GrossEur"]),"Spread":(ns,o["SpreadEur"]),
                 "Slippage":(nl,o["SlippageEur"]),"Converted":(nc,w["Converted"]),"ConversionClamp":(max(D(0),raw),o["ConversionEur"]),
                 "Bridge":(delta,w["ComponentResidual"]),"EntryFeeAllocation":(allocated,w["EntryFeeAllocated"]),
-                "ExitFee":(exit_fee,f["FeeEur"]),"Net":(n(F(n(F(n(F(w["Converted"])-F(w["EntryFeeAllocated"])))-F(f["FeeEur"])))+F(w["FinancingAllocated"])),o["NetEur"])}
+                "ExitFee":(exit_fee,f["FeeEur"]),"Net":(add(sub(sub(w["Converted"],w["EntryFeeAllocated"]),f["FeeEur"]),w["FinancingAllocated"]),o["NetEur"])}
             for k,(a,b) in comparisons.items():
                 counts[k+"/checked"]+=1
                 if a!=b:counts[k+"/mismatch"]+=1;differences[k].append(D(a)-D(b))
