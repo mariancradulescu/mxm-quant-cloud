@@ -627,9 +627,10 @@ internal static partial class IntegratedEconomicReplay
                         .OrderBy(p=>p.Key.Symbol,StringComparer.Ordinal).ThenBy(p=>p.Key.ChargeAt)
                         .Select(p=>FormattableString.Invariant($"{p.Key.Symbol}/{p.Key.ChargeAt}/{p.Value}"))):"";
                     evidence.Add(new(x.PositionId,x.Symbol,x.Side,x.Units,x.FromExclusive,through,frame.At,null,null,
-                        EerHash(scenario+"|"+terms.Digest+"|"+x.PositionId+"|"+x.FromExclusive+"|"+through+provenance))
+                        EerHash(scenario+"|"+terms.Digest+"|"+x.PositionId+"|"+x.FromExclusive+"|"+through+provenance+
+                            (x.EconomicOpenedAt is long opened?"|ECONOMIC_OPEN|"+opened:"")))
                         {ScenarioId=scenario,ConditionalSignedEur=amount<0m?amount*(1m+stress):amount,
-                         SourceAcquiredAt=Input.SourceAcquiredAt});
+                         SourceAcquiredAt=Input.SourceAcquiredAt,EconomicOpenedAt=x.EconomicOpenedAt});
                 }
             }
             if(book.UsesEconomicFundingIdentity)
@@ -718,11 +719,12 @@ internal static partial class IntegratedEconomicReplay
             IEnumerable<NativeFundingExposure> held,long at,string scenario,decimal stress)
         {
             if(stream.Source.Market.DatedDevelopment is not { } terms||
-                stream.AtOrAfter(at+EurStep,at) is not long next)return Array.Empty<NativeFundingOfferEvidence>();
+                stream.AtOrAfter(at+1L,at) is not long next||
+                stream.AtOrAfter(at+EurStep,at) is not long minCovered)return Array.Empty<NativeFundingOfferEvidence>();
             // Actual next possible management clock is distinct from the
             // supported contractual coverage endpoint. Do not invent a clock.
-            var ends=new[]{(long?)next,stream.AtOrAfter(at+3_600_000L,at),stream.AtOrAfter(at+14_400_000L,at)}
-                .OfType<long>().Where(t=>t>=next).Distinct().OrderBy(t=>t).ToArray();
+            var ends=new[]{(long?)minCovered,stream.AtOrAfter(at+3_600_000L,at),stream.AtOrAfter(at+14_400_000L,at)}
+                .OfType<long>().Where(t=>t>=next&&t>=minCovered).Distinct().OrderBy(t=>t).ToArray();
             var offers=new List<NativeFundingOfferEvidence>();
             void Offer(int side,decimal units,string? position,long opened)
             {

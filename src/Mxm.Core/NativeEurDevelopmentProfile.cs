@@ -294,6 +294,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (ObserveIntentExecutionOnTicks?"/TICK_INTENTS":"") +
         (IncludeRecoveredStructure?"/RANGE_TRANSITION+EQUILIBRIUM_REPAIR":"") +
         (ModelFundingAtPriorClosedSessionQuote?"/CLOSED_SESSION_FUNDING":"") +
+        (UseEconomicFundingIdentity?"/ECONOMIC_FUNDING_IDENTITY_V1":"") +
         (ObserveFamilyDirectionsOnClosedBars?"/CLOSED_BAR_FAMILY_DIRECTION_OBSERVATION":"") +
         (UseRotatingOpportunityObservationClock?"/ROTATING_HOURLY_BUDGET_M5_PHASE_V1":"") +
         (UseMechanismOpportunityObservationClock?"/MECHANISM_NATIVE_PHASE_V1":"") +

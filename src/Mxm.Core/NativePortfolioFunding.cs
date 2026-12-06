@@ -16,6 +16,8 @@ public sealed record NativeAccruedFundingEvidence(string PositionId,string Symbo
     public decimal? ConditionalSignedEur { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? SourceAcquiredAt { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? EconomicOpenedAt {get;init;}
     [System.Text.Json.Serialization.JsonIgnore]
     public decimal? LedgerAmount => ExactSignedEur??ConditionalSignedEur;
 }
@@ -179,6 +181,7 @@ internal sealed class NativePortfolioFunding
             var key=(proof.PositionId,proof.FromExclusive);
             if(proof.ScenarioId!=ScenarioId || !seen.Add(key) || !windows.TryGetValue(key,out var window) ||
                window.Symbol!=proof.Symbol || window.Side!=proof.Side || window.Units!=proof.Units ||
+               useEconomicOpening&&proof.EconomicOpenedAt!=window.EconomicOpenedAt ||
                proof.ThroughInclusive!= (window.ClosedAt??at) ||
                proof.ThroughInclusive<=proof.FromExclusive || proof.AvailableAt<=0 ||
                proof.AvailableAt>at || !ValidHash(proof.SourceSha256) ||
@@ -309,8 +312,8 @@ internal sealed class NativePortfolioFunding
     {
         var rows=market.FundingOffers?.Where(f=>f.PositionId==positionId&&f.EconomicOpenedAt==opened&&f.CoveredFromExclusive==at&&
             f.ScenarioId==scenarioId&&f.Symbol==market.Symbol&&f.Side==side&&f.Units==units&&f.AvailableAt>0&&f.AvailableAt<=at&&
-            f.EffectiveFrom>0&&f.EffectiveFrom<=opened&&f.NextScheduledManagementAt>=at+300_000L&&
-            f.CoveredThrough>=f.NextScheduledManagementAt&&f.CoveredThrough>=minimumCoveredThrough&&f.MaximumDebitEur>=0m&&
+            f.EffectiveFrom>0&&f.EffectiveFrom<=opened&&f.NextScheduledManagementAt>at&&
+            f.CoveredThrough>=at+300_000L&&f.CoveredThrough>=f.NextScheduledManagementAt&&f.CoveredThrough>=minimumCoveredThrough&&f.MaximumDebitEur>=0m&&
             ValidHash(f.SourceSha256)).OrderBy(f=>f.CoveredThrough).ToArray();
         if(rows is not {Length:>0}||rows.Count(f=>f.CoveredThrough==rows[0].CoveredThrough)!=1)return null;
         return rows[0].MaximumDebitEur;
