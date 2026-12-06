@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_FROZEN_ECONOMIC_EDGE_CAPTURE_1",
+  "OriginalRun": 47651152113,
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "ProtocolSha256": "3d62b52a5823702dfc074ec859f2cd1977ad5a2d2c2edbd2feb3f0f4a6b2a86c",
+  "SourceRiskCommit": "88089720c186bc0af868568e04d4bd9c7dbd01c7",
+  "RiskWitnessSha256": "cdd5a26560cb54f88d6a8cb61cb154c8f2d256e1a3707cdd20ebc3121478377b",
+  "Scenarios": [
+    0,
+    2
+  ],
+  "Books": [
+    "COMPONENT_NET_COMPLETE_PATH",
+    "COMPONENT_NET_RECONCILED_PATH"
+  ],
+  "OnlyTerminalCheckpoints": true,
+  "ReasonForTerminalRestoration": "Original management receipts and global quote prefixes were not in compact source witnesses; combine new management label test and fragment/capture audit in same restoration.",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
