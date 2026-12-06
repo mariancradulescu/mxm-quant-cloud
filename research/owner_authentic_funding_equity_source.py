@@ -32,7 +32,8 @@ def check():
             all(re.fullmatch(r"[0-9a-f]{64}",x[k]) for k in ("FundingSha256","EquitySha256","RiskSha256")),"FUND_EQ_PIN_FORMAT")
     return p
 
-def prepare(work):
+def prepare(work,query_kinds=('funding','equity','risk')):
+    need(bool(query_kinds) and set(query_kinds)<= {'funding','equity','risk'},'FUND_EQ_QUERY_KIND')
     p=check();work.mkdir(parents=True,exist_ok=False)
     key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
     qdir=work/"queries";qdir.mkdir()
@@ -57,6 +58,7 @@ def prepare(work):
             m["ProtocolSha256"]==original.PROTOCOL and m["Orders"]==0 and not m["CloudActivated"] and
             len(m["Files"])==m["ExpectedFiles"]==3,"FUND_EQ_MANIFEST_BINDING")
         for kind,sha_key in (("funding","FundingSha256"),("equity","EquitySha256"),("risk","RiskSha256")):
+            if kind not in query_kinds:continue
             rows=[r for r in m["Files"] if r["Path"]==("risk-individual.json" if kind=="risk" else kind+"-queries.json")]
             need(len(rows)==1 and rows[0]["Sha256"]==x[sha_key],"FUND_EQ_QUERY_MEMBER")
             dest=qdir/f"S{cost}-B{book}-{kind}.json"
