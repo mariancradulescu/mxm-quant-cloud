@@ -86,7 +86,7 @@ internal static class NativeOriginalManagementLearningChecks
             new(d.BookDomain,"ep"+i,"F",i*day+20,i*day+10,2m,1m),i+1,i*day+30,2m,
             NativeOriginalManagementLearning.Target,NativeOriginalManagementEstimator.QualifiedFundingScope)).ToArray();
         var query=new NativeManagementMonetaryState(d.BookDomain,"new","F",5*day+20,5*day+10,3m,1m);
-        var duplicate=samples[0] with{DecisionSequence=20,RemainingNetEur:2m};
+        var duplicate=samples[0] with{DecisionSequence=20,RemainingNetEur=2m};
         var estimator=NativeOriginalManagementEstimator.Fit(d.BookDomain,5*day,samples.Append(duplicate));
         check(estimator.Estimate(query,NativeOriginalManagementEstimator.Modes[1]) is
             {MeanEur:3m,DistinctEpisodes:5,DistinctEntryDays:5},
