@@ -72,6 +72,15 @@ try
     var filled=new List<(NativeOriginalDecision D,NativeOriginalDecisionReceipt Receipt)>();
     var labelReceiptIds=new HashSet<long>();
     var closedIds=trips.Select(t=>t.PositionId).ToHashSet(StringComparer.Ordinal);
+    var fundingQueries=new List<object>();var queryCounts=new Dictionary<string,long>();
+    var managementFirst=new Dictionary<string,int>(StringComparer.Ordinal);
+    var afterReduce=new HashSet<string>(StringComparer.Ordinal);
+    void FundingQuery(NativeOriginalDecision d,string stage,long? opened,string? position,decimal? requestedClose=null)
+    {
+        fundingQueries.Add(new{Stage=stage,d.At,d.Symbol,d.Side,d.Units,PositionId=position,EconomicOpenedAt=opened,
+            EpisodeId=d.EpisodeId,d.RiskEur,d.KnownExecutionCostEur,d.FundingCeilingEur,d.Capital,RequestedCloseUnits=requestedClose});
+        Add(queryCounts,stage);
+    }
     foreach(var receipt in book.ReadOriginalDecisions())
     {
         var d=NativeOriginalDecisionMemory.Read(receipt);
@@ -86,6 +95,22 @@ try
             labelReceiptIds.Add(receipt.Sequence);
         }
         if(d.Stage=="FILL")filled.Add((d,receipt));
+        if(d.Stage=="ADMISSION"&&d.Decision is "LONG_PENDING" or "SHORT_PENDING")
+            FundingQuery(d,"ADMISSION",d.At,null);
+        if(d.Stage=="FILL"&&d.Decision=="FILLED")
+            FundingQuery(d,"FILL",d.At,null);
+        if(d.Stage=="MANAGEMENT"&&d.EpisodeId is { } mid&&d.ManagementBasis is { } mb)
+        {
+            string action=Kind(d.Decision);
+            int before=managementFirst.GetValueOrDefault(mid);
+            managementFirst[mid]=before+1;
+            bool nextAfterReduce=afterReduce.Remove(mid);
+            if(action=="REDUCE")afterReduce.Add(mid);
+            if(before<2||action is "REDUCE" or "CLOSE"||nextAfterReduce)
+                FundingQuery(d,action=="REDUCE"?"REDUCE":action=="CLOSE"?"CLOSE":
+                    nextAfterReduce?"AFTER_REDUCE":before==0?"HELD_FIRST":"HELD_NEXT",
+                    mb.Position.EntryAt,mb.Position.Id,mb.RequestedCloseUnits);
+        }
         if(d.Stage=="MANAGEMENT")managementActions[receipt.Sequence]=Kind(d.Decision);
         if(d.EpisodeId is { } id&&ids.Contains(id)&&d.Stage is "ADMISSION" or "FILL")
         {
@@ -281,10 +306,16 @@ try
             CapEffectSum=capSum,CapEffectAbsolute=absoluteCap,FinalNetSum=finalSum,FinalNetAbsolute=absoluteFinal,
             NetLowerGateSignChanges=gateChanged,FullDecisionCounterfactualCertified=false,Management=managementSummary,
             ReconstructedSupportIsNotIngestionTimestampProof=true,StatelessRestartCertified=false},
-        Funding=new{Windows=fundingSummary,AuthenticNewOfferFramesAvailable=false,NewFundingPathValidated=false},
+        Funding=new{Windows=fundingSummary,ProtectedQueryCounts=queryCounts,AuthenticNewOfferFramesAvailable=false,NewFundingPathValidated=false},
         OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,IndependentConfirmation=false};
     File.WriteAllBytes(args[3],JsonSerializer.SerializeToUtf8Bytes(report));
     File.WriteAllBytes(args[3]+".private",JsonSerializer.SerializeToUtf8Bytes(riskRows));
+    // These are actual receipts and financial window identities, not invented
+    // held or REDUCE queries. One compact extraction avoids another full
+    // checkpoint transfer for the source-bound funding validation.
+    File.WriteAllBytes(args[3]+".funding",JsonSerializer.SerializeToUtf8Bytes(new{Id=expectedId,Cost=cost,ScenarioId=book.FundingScenarioId,
+        Queries=fundingQueries,Windows=windows,Selection="ALL_ACCEPTED_ADMISSIONS_FILLED; FIRST_TWO_MANAGEMENT_AND_ALL_REDUCE_CLOSE_AND_NEXT_AFTER_REDUCE",
+        SourceBrokerRequests=0,Orders=0,CloudActivated=false}));
 }
 catch(Exception e)
 {
