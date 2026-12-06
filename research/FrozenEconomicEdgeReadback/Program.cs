@@ -197,7 +197,8 @@ try
         OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,IndependentConfirmation=false,GlobalDrawdownCertified=false};
     File.WriteAllBytes(args[3],JsonSerializer.SerializeToUtf8Bytes(report));
     File.WriteAllBytes(args[3]+".private",JsonSerializer.SerializeToUtf8Bytes(new{Episodes=rows,FragmentWitnesses=closeWitnesses,Residuals=residuals,
-        ManagementRecovered=management.Where(x=>x.RemainingNetVsLiquidateEur.HasValue).ToArray()}));
+        ManagementRecovered=management.Where(x=>x.RemainingNetVsLiquidateEur.HasValue).ToArray(),
+        RiskTrips=trips.Where(t=>t.EconomicEntry is not null&&settled.GetValueOrDefault(t.PositionId)?.Evidence.ClosedNetEur is decimal n&&-n>t.EconomicEntry.ReservedRiskEur).ToArray()}));
 }
 catch(Exception e){Console.Error.WriteLine("FROZEN_EDGE_FAILED "+e.GetType().Name);Environment.ExitCode=1;}
 record EdgeRow(string PositionId,string Symbol,string Family,int Side,long OpenAt,long CloseAt,decimal Units,decimal RequestedUnits,
