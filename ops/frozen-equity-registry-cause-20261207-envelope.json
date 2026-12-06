@@ -1,0 +1,9 @@
+{
+  "Study": "OWNER_FROZEN_EQUITY_REGISTRY_CAUSE_1",
+  "FailedRun": 47712647194,
+  "Reason": "Pinned funding recovery archive Target/Witness envelope differs from native registry Rows schema",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
