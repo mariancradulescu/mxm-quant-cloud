@@ -72,7 +72,7 @@ internal static partial class IntegratedEconomicReplay
         using var tape=new EerProtectionTape(tapePath);
         var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,MinimumFundingHorizonMs=3_600_000L};
         var streams=input.Markets.ToDictionary(x=>x.Market.Name,x=>new EerStream(x),StringComparer.Ordinal);
-        var reports=new List<object>();var recoveryWitnesses=new List<object>();
+        var reports=new List<object>();var recoveryWitnesses=new List<object>();var riskWitnesses=new List<object>();
         foreach(string file in Directory.GetFiles(queryDir,"*-funding.json").OrderBy(x=>x,StringComparer.Ordinal))
         {
             var f=JsonSerializer.Deserialize<FrozenFundingQueryFile>(File.ReadAllBytes(file),Json)!;
@@ -161,6 +161,56 @@ internal static partial class IntegratedEconomicReplay
                     else FrozenCount(windows,"WINDOW_MODEL_UNKNOWN");
                 }
             }
+            var riskCoverage=new Dictionary<string,long>();decimal reconstructedRisk=0m,anticipatedCost=0m,impliedGap=0m;
+            using(var riskDoc=JsonDocument.Parse(File.ReadAllBytes(file.Replace("-funding.json","-risk.json"))))
+            foreach(var row in riskDoc.RootElement.EnumerateArray())
+            {
+                FrozenCount(riskCoverage,"REQUESTED");
+                var fills=row.GetProperty("Fill").Deserialize<LedgerEvent[]>(Json)!;
+                var requests=row.GetProperty("Request").Deserialize<LedgerEvent[]>(Json)!;
+                if(fills.Length!=1||requests.Length!=1){FrozenCount(riskCoverage,"ORIGINAL_FILL_OR_REQUEST_NOT_UNIQUE");continue;}
+                var fill=fills[0];var request=requests[0];var trip=row.GetProperty("Trip");
+                if(fill.At!=trip.GetProperty("OpenAt").GetInt64()||fill.Units!=trip.GetProperty("Units").GetDecimal())
+                {FrozenCount(riskCoverage,"ORIGINAL_FILL_IDENTITY_MISMATCH");continue;}
+                // Original attached quote if present, otherwise the original exact
+                // source paths. Never replace a missing stop by the final stop.
+                var candidates=fill.Quotes.Where(q=>q.Symbol==fill.Symbol&&q.At==fill.At).ToList();
+                var stream=streams[fill.Symbol];
+                var intentMark=source.IntentEntryMark(tape,stream,fill.At,f.ScenarioId,stress);
+                var decisionMark=source.Frame(stream,fill.At,f.ScenarioId,stress,general:true);
+                foreach(var mark in new[]{intentMark,decisionMark})
+                    if(mark is not null&&mark.Quote.At==fill.At)candidates.Add(mark.Quote);
+                var quotes=candidates.Distinct().Where(q=>NativeExecutableEconomics.EntryPrice(q,fill.Side,request.SlippagePerSide)==fill.ExecutionPrice&&
+                    NativeFundedLedger.Fee(q,fill.Units,fill.Side)==fill.FeeEur).ToArray();
+                if(quotes.Length!=1){FrozenCount(riskCoverage,quotes.Length==0?"NO_FILL_QUOTE_MATCH":"AMBIGUOUS_FILL_QUOTE");continue;}
+                FrozenCount(riskCoverage,"ENTRY_PRICE_AND_FEE_MATCH");
+                var stopElement=row.GetProperty("Stop");
+                if(stopElement.ValueKind!=JsonValueKind.Number){FrozenCount(riskCoverage,"ORIGINAL_INITIAL_STOP_UNAVAILABLE");continue;}
+                decimal stop=stopElement.GetDecimal();
+                if(stop<=0m){FrozenCount(riskCoverage,"INVALID_ORIGINAL_STOP");continue;}
+                var q=quotes[0];decimal entry=fill.ExecutionPrice;decimal slip=q.LiquidationSlippagePerSide??request.SlippagePerSide;
+                decimal width=q.Ask-q.Bid;
+                var exit=fill.Side>0?q with{Bid=stop,Ask=stop+width}:q with{Ask=stop,Bid=stop-width};
+                if(exit.Bid<=0m){FrozenCount(riskCoverage,"STOP_SPREAD_GEOMETRY_UNKNOWN");continue;}
+                decimal executable=NativeExecutableEconomics.ExitPrice(stop,fill.Side,slip);
+                var parts=NativeExecutableEconomics.ClosedPriceMoney(q,exit,fill.Side,fill.Units,entry,executable,request.SlippagePerSide,slip);
+                decimal fees=NativeFundedLedger.Fee(q,fill.Units,fill.Side)+NativeFundedLedger.Fee(q,fill.Units,-fill.Side);
+                decimal bracket=-NativeExecutableEconomics.EstimateNet(q,q,fill.Side,fill.Units,entry,stop,slip);
+                decimal cost=parts.Spread+parts.Slippage+parts.Conversion+fees;
+                decimal gross=-parts.Gross;
+                var reserve=trip.GetProperty("EconomicEntry").GetProperty("ReservedRiskEur").GetDecimal();
+                var debitEl=row.GetProperty("ReserveDebit");decimal? debit=debitEl.ValueKind==JsonValueKind.Number?debitEl.GetDecimal():null;
+                decimal mult=row.GetProperty("StopReserveMultiplier").GetDecimal();
+                decimal? gap=debit.HasValue?reserve-bracket*mult-debit.Value:null;
+                FrozenCount(riskCoverage,"INITIAL_STOP_AND_SOURCE_FILL_RECONSTRUCTED");
+                reconstructedRisk+=bracket;anticipatedCost+=cost;if(gap.HasValue){FrozenCount(riskCoverage,"IMPLIED_GAP_COMPUTABLE");impliedGap+=gap.Value;}
+                riskWitnesses.Add(new{f.Id,f.Cost,fill.PositionId,OriginalFill=fill,OriginalRequest=request,Quote=q,OriginalInitialStop=stop,
+                    ExpectedStopGrossLossEur=gross,ExpectedSpreadEur=parts.Spread,ExpectedSlippageEur=parts.Slippage,
+                    ExpectedConversionEur=parts.Conversion,ExpectedFeesEur=fees,ExpectedBracketRiskEur=bracket,
+                    CostIdentityResidualEur=bracket-gross-cost,ReservedRiskEur=reserve,ReservedFundingEur=debit,Multiplier=mult,
+                    ImpliedGapReserveEur=gap,OverrunEur=row.GetProperty("Overrun").GetDecimal(),ExplicitGapReserveIndependentlyCertified=false,
+                    CausalAttributionCertified=false});
+            }
             var equity=new Dictionary<string,long>();decimal? peak=eq.KnownSampledPeak;long recovered=0;decimal? minRecovered=null;
             foreach(var q in eq.Queries.OrderBy(q=>q.At))
             {
@@ -188,6 +238,7 @@ internal static partial class IntegratedEconomicReplay
                 g.Value.LegacyZero,g.Value.TypedZero,g.Value.LegacyDebitSum,g.Value.TypedDebitSum,g.Value.PairedDebitDelta,g.Value.OriginalRecordedKnown,
                 g.Value.OriginalRecordedExact,g.Value.RequestedRemainderNotExecution,g.Value.Reasons,g.Value.SourceReasons}).ToArray(),
                 Windows=windows,WindowModeledSignedDeltaEur=modeledDelta,ExactOriginalBookedSubsetSignedDeltaEur=matchedDelta,
+                Risk=new{Coverage=riskCoverage,ReconstructedBracketSumEur=reconstructedRisk,ReconstructedAnticipatedCostSumEur=anticipatedCost,ImpliedGapSumEur=impliedGap,CompleteCausalAttributionCertified=false},
                 Equity=new{OriginalUnknown=eq.OriginalUnknownCount,eq.HeldRosterMismatchCount,Recovered=recovered,RemainingUnknown=eq.OriginalUnknownCount-recovered,
                     OriginalKnownPeak=eq.KnownSampledPeak,UpdatedKnownSampledPeak=peak,MinRecovered=minRecovered,Reasons=equity,
                     GlobalDrawdownCertified=false},
@@ -198,6 +249,7 @@ internal static partial class IntegratedEconomicReplay
             ProtocolSha256=planHash,Reports=reports,OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,
             IndependentConfirmation=false,CapitalAndNetPortfolioEffectCertified=false},Json));
         File.WriteAllBytes(output+".private",JsonSerializer.SerializeToUtf8Bytes(recoveryWitnesses,Json));
+        File.WriteAllBytes(output+".risk-private",JsonSerializer.SerializeToUtf8Bytes(riskWitnesses,Json));
         return 0;
     }
 }
