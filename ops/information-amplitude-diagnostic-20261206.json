@@ -1,0 +1,25 @@
+{
+  "Study": "OWNER_INFORMATION_AMPLITUDE_DIAGNOSTIC_1",
+  "OriginalStudy": "OWNER_INFORMATION_SUFFICIENCY_1",
+  "OriginalRun": 47649301397,
+  "OriginalSummaryCommit": "aea023463ce72e8d95ee6dbca719da31c3602111",
+  "OriginalSummarySha256": "bc7065b451121fe6c38725bf88170c707b3886e77f012346dd48ae0c36a7148b",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ProtocolSha256": "578ec45a2eb5e9920965b5bcb733d246cdf073a9276c5ee3c0dd0b1d67865a75",
+  "PartialPriceRun": 47656545066,
+  "PartialPriceArtifact": 15990279964,
+  "PartialPriceArchiveSha256": "bede77b133aee4f09cc6ec37946648cf4a9cca02e853f3a8d4df8cf63d550b9a",
+  "PartialPriceSummarySha256": "7f5863930a4c32d5df0ce70e1799a5560db4a694e238d6267fb283e90a61236d",
+  "Amplitude": "Exact moments on original matched #823 rows; day-balanced symbol/day weighting; prospective alpha fit strictly before day start, report zero denominator and day block uncertainty",
+  "Parameters": [
+    "RAW72",
+    "RAW36",
+    "ELAPSED72H",
+    "VALID72"
+  ],
+  "NoEconomicReplay": true,
+  "NoSelectionOnEvaluation": true,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
