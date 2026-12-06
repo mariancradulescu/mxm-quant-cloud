@@ -19,6 +19,16 @@ static string FundingIndicator(Ucp1CurvePoint x)
     if(f.ConditionalUnmodeledDebitCeilingEur is null)return "CEILING_NULL";
     return f.ConditionalUnmodeledDebitCeilingEur.Value==0m?"CEILING_KNOWN_ZERO":"CEILING_KNOWN_POSITIVE";
 }
+// The original generator's nullable count is NOT the debit ceiling.
+// A known ceiling intentionally yields null for this count.
+static string OriginalUnboundedCountClass(Ucp1CurvePoint x)
+{
+    var f=x.FundingCapital;
+    if(f is null)return "NULL_FUNDING_CAPITAL_ABSENT";
+    if(f.ScenarioId is null)return "NOT_APPLICABLE_NO_SCENARIO";
+    if(f.ConditionalUnmodeledDebitCeilingEur.HasValue)return "NULL_NOT_APPLICABLE_CEILING_KNOWN";
+    return f.OutstandingHeldWindows+f.OutstandingClosedWindows==0?"KNOWN_ZERO":"KNOWN_POSITIVE";
+}
 static (decimal? Gross,decimal? Spread,decimal? Slip,decimal? Conversion,decimal? Fee,decimal? Risk,decimal? Entry) StopComponents(
     LedgerQuote q,int side,decimal units,decimal stop,decimal entrySlippage)
 {
@@ -195,7 +205,7 @@ try
             MonetaryDifferenceResidual=stopMoneyResidual,Overrun=overrun,CausalAttributionCertified=false});
     }
     var curves=book.CommonBookEquityPath;
-    var equityClasses=new Dictionary<string,long>();var indicatorClasses=new Dictionary<string,long>();
+    var equityClasses=new Dictionary<string,long>();var indicatorClasses=new Dictionary<string,long>();var originalCountClasses=new Dictionary<string,long>();
     var equityGroups=new Dictionary<string,long>();int ix=0;long lastFact=-1;
     var held=new Dictionary<string,(string Symbol,decimal Units)>(StringComparer.Ordinal);
     var marks=new Dictionary<string,long>(StringComparer.Ordinal);
@@ -213,7 +223,7 @@ try
         if(x.FundingCapital?.ConditionalEquityEur is decimal known)
         {if(knownPeak is null||known>knownPeak){knownPeak=known;unknownBeforePeak=unknown;}continue;}
         unknown++;
-        var indicator=FundingIndicator(x);Add(indicatorClasses,indicator);
+        var indicator=FundingIndicator(x);Add(indicatorClasses,indicator);Add(originalCountClasses,OriginalUnboundedCountClass(x));
         string first=x.EquityEur is null?"LEDGER_LIQUIDATION_UNKNOWN":x.FundingCapital is null?"FUNDING_CAPITAL_ABSENT":
             x.FundingCapital.ScenarioId is null?"NO_SCENARIO":x.FundingCapital.ConditionalUnmodeledDebitCeilingEur is null?
             "FUNDING_CEILING_UNKNOWN":"OTHER_CONDITIONAL_EQUITY_UNKNOWN";
@@ -297,8 +307,8 @@ try
         EconomicOpenKnown=g.Count(x=>x.EconomicOpenedAt.HasValue),BookedSignedEur=g.Sum(x=>x.BookedSignedEur)}).ToArray();
     var report=new{Id=expectedId,Cost=cost,CheckpointRestored=true,TerminalLedgerEventHash=book.ModelSummary.EventChainHash,
         Risk=new{Occurrences=overruns.Length,Coverage=riskCoverage,Components=totals.ToDictionary(x=>x.Key,x=>new{Known=x.Value.Count(v=>v.HasValue),Sum=SumKnown(x.Value)}),
-            NoDoubleCostAddition=true,GapReserveIndependentlyCertified=false,CausalAttributionCertified=false},
-        Equity=new{Rows=curves.Length,Unknown=unknown,FirstUnknown=equityClasses,FundingState=indicatorClasses,MarkGroups=equityGroups,
+            NoDoubleCostAddition=true,ExpectedStopDecompositionConvention="SAME_FILL_SPREAD_AND_FX_AT_EXECUTABLE_STOP_NOT_FUTURE_SPREAD_WITNESS",GapReserveIndependentlyCertified=false,CausalAttributionCertified=false},
+        Equity=new{Rows=curves.Length,Unknown=unknown,FirstUnknown=equityClasses,FundingState=indicatorClasses,OriginalUnboundedCountReconstructed=originalCountClasses,OriginalWireFieldAbsenceInspected=false,OriginalGeneratorSerializesNullableField=true,MarkGroups=equityGroups,
             HeldRosterMismatches=heldMismatch,KnownSampledPeak=knownPeak,UnknownRowsBeforeLastKnownPeak=unknownBeforePeak,EquityRecovered=0,GlobalDrawdownCertified=false},
         Learning=new{ReceiptCounts=receiptCounts,LabelStatus=labelStatus,ClosedStageReceiptPopulation=labelReceiptIds.Count,
             FillQueryFunnel=funnel,FillRejected=rejected,ReconstructedSupportMatches=supportMatch,ReconstructedSupportMismatches=supportMismatch,
