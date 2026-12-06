@@ -1,0 +1,28 @@
+{
+  "Study": "OWNER_INFORMATION_QUALIFICATION_2",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "OriginalPartialRun": 47656545066,
+  "ParameterModes": [
+    "RAW72",
+    "RAW36",
+    "ELAPSED72H",
+    "VALID72"
+  ],
+  "NoLaterSelection": true,
+  "EarlierMinimumTrainingDays": 3,
+  "Selection": "earlier daily prior-matured common support; later frozen at boundary",
+  "CalibrationModes": [
+    "RAW",
+    "ZERO",
+    "DRIFT",
+    "SHRINK_ABS_NO_INVERSION",
+    "SHRINK_NONNEGATIVE",
+    "SHRINK_SIGNED",
+    "SIGN_ONLY",
+    "SIGNED_ALPHA"
+  ],
+  "Scope": "existing endpoint predictors and #826 target-specific parameter modes, block uncertainty; both periods already exposed",
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
