@@ -312,7 +312,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         NativeEurDecisionContext? originalContext=null;
         void Preserve(NativeEurPayoff? p,string method)
         {
-            if(originals is not null&&NativeOriginalPrediction.From(p) is { } prediction)
+            if(originals is not null&&NativeOriginalPrediction.From(p,requireExplicitTarget:IndependentOriginalComponents) is { } prediction)
                 originals.Add(prediction with {Method=method+"/"+prediction.Method});
         }
         var q=observed.Quote;

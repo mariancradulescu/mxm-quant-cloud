@@ -7,6 +7,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
     NativeOriginalDecisionMemory originalDecisionMemory=new();
     readonly NativeOriginalForecastFeedback originalFeedback=new();
     readonly HashSet<string> originalOutcomeIds=new(StringComparer.Ordinal);
+    bool IndependentOriginalComponents=>eurDevelopmentProfile?.OriginalDecisionFeedback?.UseIndependentComponents==true;
     bool CaptureOriginalMemory=>OwnerEur&&!researchFork&&eurDevelopmentProfile?.CaptureOriginalDecisionMemory==true;
     string OriginalBookDomain=>policy+"/"+(FundingScenarioId??"AUTHENTIC_TERMS")+"/"+
         eurDevelopmentProfile?.OriginalDecisionEpochId+"/"+Sha(JsonSerializer.Serialize(eurDevelopmentProfile));
@@ -70,7 +71,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         RememberOriginal(new NativeOriginalDecision(OriginalBookDomain,opportunity,accepted?key:null,o.At,o.Symbol,o.Family,o.Side,
             "ADMISSION",decision,o.Units,o.ReservedRiskEur??0m,o.KnownRoundTripCostEur,
             o.NextManagementFundingCeilingEur,o.GrossTargetEur,OriginalInformation(m,frame),OriginalClosedAt(m,o.At),
-            NativeOriginalPrediction.From(o.Payoff),o.Context)
+            NativeOriginalPrediction.From(o.Payoff,requireExplicitTarget:IndependentOriginalComponents),o.Context)
             {Capital=new(o.EquityEur,heldMargin,pendingMargin),RiskBasis="ADMISSION_RESERVED"});
     }
     void RememberOriginalFill(Ucp1Plan plan,Ucp1MarketFrame market,Ucp1Frame frame,NativeIntegratedPlan? fill)
@@ -82,7 +83,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             plan.Side,"FILL","FILLED",plan.Units,plan.RiskEur,fill?.OriginalFillExecutionCostEur??f?.KnownRoundTripCostEur,
             fill?.OriginalFillFundingCeilingEur??f?.FundingCeilingEur,
             fill?.InitialRewardEur,OriginalInformation(market,frame),OriginalClosedAt(market,frame.At),
-            predictions?.LastOrDefault()??NativeOriginalPrediction.From(f?.Payoff),fill?.OriginalFillContext)
+            predictions?.LastOrDefault()??NativeOriginalPrediction.From(f?.Payoff,requireExplicitTarget:IndependentOriginalComponents),fill?.OriginalFillContext)
             {ContributingPredictions=predictions,RiskBasis="ACTUAL_FILL_RESERVED",Capital=fill?.OriginalFillCapital});
     }
     void RememberOriginalUnfilled(Ucp1Plan plan,Ucp1Frame frame,string reason)
@@ -126,6 +127,19 @@ public sealed partial class NativeUnifiedPortfolioEngine
         }
         return labels.ToArray();
     }
+    NativeOriginalFundedOutcome? ComponentOutcome(Ucp1Episode trip,Ucp1ReconciledEpisode reconciled)
+    {
+        var e=reconciled.Evidence;
+        if(trip.EconomicEntry is null||e.ClosedGrossEur is not decimal gross||!e.ConditionalGrossKnown||
+            e.ReservedRiskEur<=0m)return null;
+        // Same immutable monetary fields for ingestion and readback. A
+        // discrepancy is surfaced, not silently used as a different label.
+        if(gross!=trip.GrossEur)return null;
+        bool complete=!trip.CrossedUnknownHistory||eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath==true;
+        return new(OriginalBookDomain,trip.PositionId,trip.Symbol,trip.Family,trip.Side,trip.OpenAt,trip.CloseAt,
+            reconciled.AvailableAt,trip.Units,trip.EconomicEntry.ReservedRiskEur,gross,
+            e.ConditionalNetKnown?e.ClosedNetEur:null,complete,JsonSerializer.Serialize(e));
+    }
     public NativeOriginalDecisionError[] OriginalForecastErrors()
     {
         var complete=ReconciledModelEpisodes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
@@ -137,6 +151,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(d.EpisodeId is null||!closed.TryGetValue(d.EpisodeId,out var t)||
                !complete.TryGetValue(d.EpisodeId,out var r)||t.EconomicEntry is null)continue;
             var e=r.Evidence;
+            if(IndependentOriginalComponents)
+            {
+                if(ComponentOutcome(t,r) is { } component)
+                    scores.Add(NativeOriginalDecisionMemory.Score(receipt,component,true));
+                continue;
+            }
             scores.Add(NativeOriginalDecisionMemory.Score(receipt,new(OriginalBookDomain,t.PositionId,t.Symbol,t.Family,
                 t.Side,t.OpenAt,t.CloseAt,r.AvailableAt,t.Units,t.EconomicEntry.ReservedRiskEur,t.GrossEur,e.ClosedNetEur,
                 e.ConditionalNetKnown&&(!t.CrossedUnknownHistory||eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath==true),JsonSerializer.Serialize(e))));
@@ -145,18 +165,40 @@ public sealed partial class NativeUnifiedPortfolioEngine
     }
     void RememberOriginalOutcome(Ucp1Episode trip,Ucp1ReconciledEpisode reconciled)
     {
-        if(!CaptureOriginalMemory||
-           (trip.CrossedUnknownHistory&&eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath!=true)||
-           trip.EconomicEntry is null||!reconciled.Evidence.ConditionalNetKnown||
-           !originalOutcomeIds.Add(trip.PositionId))return;
-        var e=reconciled.Evidence;
-        var outcome=new NativeOriginalFundedOutcome(OriginalBookDomain,trip.PositionId,trip.Symbol,trip.Family,trip.Side,
-            trip.OpenAt,trip.CloseAt,reconciled.AvailableAt,trip.Units,trip.EconomicEntry.ReservedRiskEur,
-            e.ClosedGrossEur!.Value,e.ClosedNetEur,true,JsonSerializer.Serialize(e));
-        if(eurDevelopmentProfile?.OriginalDecisionFeedback is not null)
+        if(!CaptureOriginalMemory||trip.EconomicEntry is null)return;
+        var e=reconciled.Evidence;var options=eurDevelopmentProfile?.OriginalDecisionFeedback;
+        NativeOriginalFundedOutcome outcome;
+        if(IndependentOriginalComponents)
+        {
+            if(ComponentOutcome(trip,reconciled) is not { } component)
+            {Count("COMPONENT_FEEDBACK_GROSS_UNAVAILABLE_OR_MISMATCH");return;}
+            if(!component.Complete)return;
+            outcome=component;
+        }
+        else
+        {
+            if((trip.CrossedUnknownHistory&&options?.UseReconciledMonetaryWithIncompletePath!=true)||!e.ConditionalNetKnown)return;
+            outcome=new(OriginalBookDomain,trip.PositionId,trip.Symbol,trip.Family,trip.Side,
+                trip.OpenAt,trip.CloseAt,reconciled.AvailableAt,trip.Units,trip.EconomicEntry.ReservedRiskEur,
+                e.ClosedGrossEur!.Value,e.ClosedNetEur,true,JsonSerializer.Serialize(e));
+        }
+        if(!originalOutcomeIds.Add(trip.PositionId))return;
+        if(options is not null)
             foreach(var receipt in originalDecisionMemory.ForEpisode(OriginalBookDomain,trip.PositionId))
                 if(NativeOriginalDecisionMemory.Read(receipt).Stage is "ADMISSION" or "FILL")
-                    originalFeedback.Observe(receipt,outcome);
+                {
+                    bool accepted=originalFeedback.Observe(receipt,outcome,options);
+                    if(IndependentOriginalComponents)
+                    {
+                        var score=NativeOriginalDecisionMemory.Score(receipt,outcome,true);
+                        Count("COMPONENT_FEEDBACK/"+score.Stage+"/"+score.Status);
+                        Count("COMPONENT_FEEDBACK/"+score.Stage+"/"+(accepted?"ACCEPTED":"NOT_ACCEPTED"));
+                        if(score.GrossErrorEur.HasValue)Count("COMPONENT_FEEDBACK/"+score.Stage+"/GROSS_VALID");
+                        if(score.NetErrorEur.HasValue)Count("COMPONENT_FEEDBACK/"+score.Stage+"/NET_VALID");
+                        if(score.ProbabilityError.HasValue)Count("COMPONENT_FEEDBACK/"+score.Stage+"/PROBABILITY_VALID");
+                        if(trip.CrossedUnknownHistory&&accepted)Count("COMPONENT_FEEDBACK/"+score.Stage+"/INCOMPLETE_PATH_ACCEPTED");
+                    }
+                }
         if(originalDecisionMemory.IsCompacted)originalDecisionMemory.ReleaseEpisode(OriginalBookDomain,trip.PositionId);
     }
 }

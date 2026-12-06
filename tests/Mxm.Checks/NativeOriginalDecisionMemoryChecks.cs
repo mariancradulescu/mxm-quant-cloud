@@ -51,6 +51,40 @@ internal static class NativeOriginalDecisionMemoryChecks
         check(!learner.Observe(admission,outcome)&&learner.Observe(fill,outcome),"actual stage learner accepts only reconciled same-volume original forecasts");
         Reject(()=>learner.Observe(fill,outcome),"one financed episode supplies at most one label per stage");
         var monetary=new NativeOriginalFeedbackOptions(MinimumDays:1,PriorDays:1m);
+        var independent=monetary with {UseIndependentComponents=true,AdjustGross=false,AdjustNet=true,AdjustProbability=false};
+        var typed=payoff with {ExplicitTarget=NativePredictiveTarget.WholeEpisodeMoney};
+        check(NativeOriginalPrediction.TargetOf(payoff,true)=="UNKNOWN_TARGET"&&
+            NativeOriginalPrediction.TargetOf(typed,true)=="WHOLE_EPISODE"&&
+            NativeOriginalPrediction.TargetOf(typed with {ExplicitTarget=NativePredictiveTarget.FavorableExcursion},true)=="FAVORABLE_EXCURSION",
+            "strict target identity is explicit and independent of cohort names");
+        var componentMemory=new NativeOriginalDecisionMemory();
+        var componentReceipt=componentMemory.Append(a with {At=at+1,Stage="FILL",Decision="FILLED",Units=1m,RiskEur=1m,
+            Prediction=NativeOriginalPrediction.From(typed,requireExplicitTarget:true)! with {GrossEur=null,PositiveNetProbability=null}});
+        var partial=NativeOriginalDecisionMemory.Score(componentReceipt,outcome,true);
+        var componentLearner=new NativeOriginalForecastFeedback();
+        check(partial is {Status:"RECONCILED",GrossErrorEur:null,NetErrorEur:-1.5m,ProbabilityError:null}&&
+            componentLearner.Observe(componentReceipt,outcome,independent),"NET observation without BRUT forecast or probability enters only its own axis");
+        Reject(()=>componentLearner.Observe(componentReceipt,outcome,independent),"component learning rejects duplicate stage episode");
+        check(componentLearner.Adjust(typed,a.BookDomain,"X","F",1,"FILL",outcome.AvailableAt,1m,.2m,state,independent)==typed,
+            "component maturity excludes equal clock");
+        var adjustedComponent=componentLearner.Adjust(typed,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,independent);
+        check(adjustedComponent.NetMeanEur==.05m&&adjustedComponent.GrossMeanEur==typed.GrossMeanEur&&
+            adjustedComponent.ObservedPositiveNetFraction==typed.ObservedPositiveNetFraction&&
+            adjustedComponent.OriginalFeedback?.ComponentSupport is {Net:{Episodes:1,Days:1,Shift:-.75m},Gross:{Episodes:0,Shift:null},Probability:{Episodes:0,Shift:null}},
+            "component NET only adjusts with separate support and no fabricated zero residuals");
+        var grossReceipt=componentMemory.Append(a with {At=at+2,EpisodeId="gross-only",Stage="FILL",Decision="FILLED",Units=1m,RiskEur=1m,
+            Prediction=NativeOriginalPrediction.From(typed,requireExplicitTarget:true)! with {NetEur=null,PositiveNetProbability=null}});
+        var grossOutcome=outcome with {EpisodeId="gross-only",FillAt=at+2,NetEur=null};
+        var grossOpts=independent with {AdjustGross=true,AdjustNet=false};
+        check(NativeOriginalDecisionMemory.Score(grossReceipt,grossOutcome,true) is {GrossErrorEur:-1.4m,NetErrorEur:null,ProbabilityError:null}&&
+            componentLearner.Observe(grossReceipt,grossOutcome,grossOpts),"reconciled gross can mature separately from unavailable NET");
+        var unsupported=componentLearner.Adjust(payoff,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,independent);
+        check(unsupported==payoff,"unknown target receives no component adjustment");
+        var restoredComponent=NativeOriginalDecisionMemory.Restore(componentMemory.Snapshot(),at+2);
+        var rebuilt=new NativeOriginalForecastFeedback();
+        check(rebuilt.Observe(restoredComponent.ForEpisode(a.BookDomain,"ep").Single(),outcome,independent)&&
+            JsonSerializer.Serialize(rebuilt.Adjust(typed,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,independent))==
+            JsonSerializer.Serialize(adjustedComponent),"receipt replay preserves component adjustment without new observations");
         var proxy=payoff with {Cohort="PAV1_LOCAL_ADJACENT_PRICE_PROXY_NOT_REALIZED_LIFECYCLE"};
         var proxyMemory=new NativeOriginalDecisionMemory();
         var proxyReceipt=proxyMemory.Append(a with {At=at+1,Stage="FILL",Decision="FILLED",Units=1m,RiskEur=1m,

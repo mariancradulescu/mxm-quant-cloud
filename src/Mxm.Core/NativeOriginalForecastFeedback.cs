@@ -7,6 +7,8 @@ public sealed record NativeOriginalFeedbackOptions(int LookbackDays=30,int Minim
     // Opt-in research epoch only. Do not silently change archived policies.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseReconciledMonetaryWithIncompletePath {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseIndependentComponents {get;init;}
     public void Verify()
     {
         if(LookbackDays<0||MinimumDays<1||PriorDays<0m||Context is not ("LOCAL" or "REGIME")||
@@ -20,7 +22,12 @@ public sealed record NativeOriginalFeedbackEvidence(int Episodes,int Days,long L
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeEurPayoff? RawPayoff { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeComponentFeedbackSupport? ComponentSupport {get;init;}
 }
+
+public sealed record NativeFeedbackAxisSupport(int Episodes,int Days,long? LatestAvailableAt,decimal? Shift,decimal? StandardError);
+public sealed record NativeComponentFeedbackSupport(NativeFeedbackAxisSupport Gross,NativeFeedbackAxisSupport Net,NativeFeedbackAxisSupport Probability);
 
 // Recalibration from errors of predictions that this exact book actually made.
 // Admission/fill, alternative books and cost scenarios never share labels.
@@ -31,11 +38,19 @@ public sealed class NativeOriginalForecastFeedback
     readonly List<Row> rows=new();
     readonly Dictionary<(string Book,string Symbol,string Family,int Side,string Stage),List<Row>> cohorts=new();
     readonly HashSet<(string Book,string Episode,string Stage)> seen=new();
-    public bool Observe(NativeOriginalDecisionReceipt receipt,NativeOriginalFundedOutcome outcome)
+    public bool Observe(NativeOriginalDecisionReceipt receipt,NativeOriginalFundedOutcome outcome,NativeOriginalFeedbackOptions? options=null)
     {
         var d=NativeOriginalDecisionMemory.Read(receipt);
-        var e=NativeOriginalDecisionMemory.Score(receipt,outcome);
-        if(e.Status!="RECONCILED"||e.RiskEur<=0m||e.GrossErrorEur is null||e.NetErrorEur is null||e.ProbabilityError is null)return false;
+        bool independent=options?.UseIndependentComponents==true;
+        var e=NativeOriginalDecisionMemory.Score(receipt,outcome,independent);
+        if(e.Status!="RECONCILED"||e.RiskEur<=0m)return false;
+        if(independent)
+        {
+            if(options!.Stages!="BOTH"&&options.Stages!=e.Stage)return false;
+            if(!(options.AdjustGross&&e.GrossErrorEur.HasValue||options.AdjustNet&&e.NetErrorEur.HasValue||
+                options.AdjustProbability&&e.ProbabilityError.HasValue))return false;
+        }
+        else if(e.GrossErrorEur is null||e.NetErrorEur is null||e.ProbabilityError is null)return false;
         if(!seen.Add((e.BookDomain,e.EpisodeId,e.Stage)))throw new ArgumentException("ORIGINAL_FEEDBACK_DUPLICATE_EPISODE_STAGE");
         var row=new Row(d.Context?.RegimeTransition,e);rows.Add(row);
         var key=(e.BookDomain,e.Symbol,e.Family,e.Side,e.Stage);
@@ -49,7 +64,7 @@ public sealed class NativeOriginalForecastFeedback
         if(stage is not ("ADMISSION" or "FILL")||risk<=0m||cost<0m||raw.OriginalFeedback is not null)
             throw new ArgumentException("ORIGINAL_FEEDBACK_QUERY");
         if(options.Stages!="BOTH"&&options.Stages!=stage)return raw;
-        if(NativeOriginalPrediction.TargetOf(raw)!="WHOLE_EPISODE")return raw;
+        if(NativeOriginalPrediction.TargetOf(raw,options.UseIndependentComponents)!="WHOLE_EPISODE")return raw;
         var query=options.ErrorBasis=="RAW_BASELINE_V2"?
             cohorts.GetValueOrDefault((book,symbol,family,side,stage))??Enumerable.Empty<Row>():rows;
         var pool=query.Where(r=>r.Error.BookDomain==book&&r.Error.Symbol==symbol&&r.Error.Family==family&&
@@ -59,6 +74,7 @@ public sealed class NativeOriginalForecastFeedback
                 r.Regime==context.RegimeTransition)).ToArray();
         var ordered=options.ErrorBasis=="RAW_BASELINE_V2"?pool.OrderBy(r=>r.Error.AvailableAt)
             .ThenBy(r=>r.Error.EpisodeId,StringComparer.Ordinal).ToArray():pool;
+        if(options.UseIndependentComponents)return AdjustComponents(raw,ordered,risk,cost,options);
         var daily=ordered.GroupBy(r=>r.Error.AvailableAt/Day).Select(g=>(
             Gross:g.Average(r=>(options.ErrorBasis=="RAW_BASELINE_V2"?r.Error.Decomposition!.RawGrossErrorEur:r.Error.GrossErrorEur)/r.Error.RiskEur),
             Net:g.Average(r=>(options.ErrorBasis=="RAW_BASELINE_V2"?r.Error.Decomposition!.RawNetErrorEur:r.Error.NetErrorEur)/r.Error.RiskEur),
@@ -92,5 +108,51 @@ public sealed class NativeOriginalForecastFeedback
                 raw.GrossMeanEur,raw.NetMeanEur,raw.ObservedPositiveNetFraction,gross-raw.GrossMeanEur,
                 net-raw.NetMeanEur,p-raw.ObservedPositiveNetFraction,options)
                 {RawPayoff=options.ErrorBasis=="RAW_BASELINE_V2"?raw:null}};
+    }
+    // Each axis owns its own observed sample and maturity support. A missing
+    // residual never enters a denominator or becomes a zero observation.
+    static NativeEurPayoff AdjustComponents(NativeEurPayoff raw,Row[] pool,decimal risk,decimal cost,NativeOriginalFeedbackOptions options)
+    {
+        bool baseline=options.ErrorBasis=="RAW_BASELINE_V2";
+        NativeFeedbackAxisSupport Axis(bool enabled,Func<NativeOriginalDecisionError,decimal?> select)
+        {
+            if(!enabled)return new(0,0,null,null,null);
+            var valid=pool.Select(r=>(r.Error.AvailableAt,Value:select(r.Error))).Where(x=>x.Value.HasValue).ToArray();
+            var daily=valid.GroupBy(x=>x.AvailableAt/Day).Select(g=>g.Average(x=>x.Value!.Value)).ToArray();
+            long? latest=valid.Length==0?null:valid.Max(x=>x.AvailableAt);
+            if(daily.Length<options.MinimumDays)return new(valid.Length,daily.Length,latest,null,null);
+            decimal mass=daily.Length+options.PriorDays,shift=daily.Sum()/mass;
+            decimal sem=mass<=1m?0m:(decimal)Math.Sqrt((double)((daily.Sum(x=>(x-shift)*(x-shift))+
+                options.PriorDays*shift*shift)/(mass*(mass-1m))));
+            return new(valid.Length,daily.Length,latest,shift,sem);
+        }
+        var g=Axis(options.AdjustGross,e=>(baseline?e.Decomposition?.RawGrossErrorEur:e.GrossErrorEur)/e.RiskEur);
+        var n=Axis(options.AdjustNet,e=>(baseline?e.Decomposition?.RawNetErrorEur:e.NetErrorEur)/e.RiskEur);
+        var p=Axis(options.AdjustProbability,e=>baseline?e.Decomposition?.RawProbabilityError:e.ProbabilityError);
+        var axes=new[]{g,n,p};var active=axes.Where(x=>x.Shift.HasValue).ToArray();
+        if(active.Length==0)return raw;
+        // A missing component retains its forecast. The existing monetary
+        // gross-minus-cost cap still applies when another monetary axis changes.
+        decimal gross=raw.GrossMeanEur+(g.Shift??0m)*risk;
+        decimal glower=Math.Min(gross,raw.GrossLowerEur+((g.Shift??0m)-(g.StandardError??0m))*risk);
+        decimal net=raw.NetMeanEur+(n.Shift??0m)*risk;
+        decimal nlower=raw.NetLowerEur+((n.Shift??0m)-(n.StandardError??0m))*risk;
+        if(g.Shift.HasValue||n.Shift.HasValue)
+        {net=Math.Min(net,gross-cost);nlower=Math.Min(net,Math.Min(glower-cost,nlower));}
+        decimal probability=Math.Clamp(raw.ObservedPositiveNetFraction+(p.Shift??0m),0m,1m);
+        long latest=active.Max(x=>x.LatestAvailableAt!.Value);
+        // Episodes/Days are union-of-eligible rows, not sum of correlated axes.
+        var used=pool.Where(r=>g.Shift.HasValue&&(baseline?r.Error.Decomposition?.RawGrossErrorEur:r.Error.GrossErrorEur).HasValue||
+            n.Shift.HasValue&&(baseline?r.Error.Decomposition?.RawNetErrorEur:r.Error.NetErrorEur).HasValue||
+            p.Shift.HasValue&&(baseline?r.Error.Decomposition?.RawProbabilityError:r.Error.ProbabilityError).HasValue).ToArray();
+        return raw with {GrossMeanEur=gross,GrossLowerEur=glower,NetMeanEur=net,NetLowerEur=nlower,
+            ExpectedShortfallEur=raw.ExpectedShortfallEur is decimal tail&&n.Shift.HasValue?Math.Min(tail,tail+(n.Shift.Value-n.StandardError!.Value)*risk):raw.ExpectedShortfallEur,
+            GrossExpectedShortfallEur=raw.GrossExpectedShortfallEur is decimal grossTail&&g.Shift.HasValue?Math.Min(grossTail,grossTail+(g.Shift.Value-g.StandardError!.Value)*risk):raw.GrossExpectedShortfallEur,
+            LatestEligibleObservationAt=raw.LatestEligibleObservationAt is long through?Math.Max(through,latest):latest,
+            ObservedPositiveNetFraction=probability,
+            OriginalFeedback=new(used.Length,used.Select(r=>r.Error.AvailableAt/Day).Distinct().Count(),latest,
+                raw.GrossMeanEur,raw.NetMeanEur,raw.ObservedPositiveNetFraction,gross-raw.GrossMeanEur,
+                net-raw.NetMeanEur,probability-raw.ObservedPositiveNetFraction,options)
+                {RawPayoff=baseline?raw:null,ComponentSupport=new(g,n,p)}};
     }
 }
