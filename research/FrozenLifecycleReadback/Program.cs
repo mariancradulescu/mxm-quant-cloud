@@ -207,7 +207,8 @@ try
     var curves=book.CommonBookEquityPath;
     var equityClasses=new Dictionary<string,long>();var indicatorClasses=new Dictionary<string,long>();var originalCountClasses=new Dictionary<string,long>();
     var equityGroups=new Dictionary<string,long>();int ix=0;long lastFact=-1;
-    var held=new Dictionary<string,(string Symbol,decimal Units)>(StringComparer.Ordinal);
+    var held=new Dictionary<string,(string Symbol,int Side,decimal Units,decimal EntryPrice,long EntryAt,decimal EntrySlippage)>(StringComparer.Ordinal);
+    var equityQueries=new List<object>();
     var marks=new Dictionary<string,long>(StringComparer.Ordinal);
     long unknown=0;decimal? knownPeak=null;long unknownBeforePeak=0;long heldMismatch=0;
     foreach(var x in curves)
@@ -216,9 +217,9 @@ try
         {
             var f=facts[ix++];Need(f.At>=lastFact,"FROZEN_FACT_ORDER");lastFact=f.At;
             foreach(var q in f.Quotes)marks[q.Symbol]=q.At;
-            if(f.Kind=="OPEN_FILL")held.Add(f.PositionId,(f.Symbol,f.Units));
+            if(f.Kind=="OPEN_FILL")held.Add(f.PositionId,(f.Symbol,f.Side,f.Units,f.ExecutionPrice,f.At,f.SlippagePerSide));
             if(f.Kind=="CLOSE_FILL"&&held.TryGetValue(f.PositionId,out var p))
-            {var remain=p.Units-f.Units;if(remain==0m)held.Remove(f.PositionId);else held[f.PositionId]=(p.Symbol,remain);}
+            {var remain=p.Units-f.Units;if(remain==0m)held.Remove(f.PositionId);else held[f.PositionId]=(p.Symbol,p.Side,remain,p.EntryPrice,p.EntryAt,p.EntrySlippage);}
         }
         if(x.FundingCapital?.ConditionalEquityEur is decimal known)
         {if(knownPeak is null||known>knownPeak){knownPeak=known;unknownBeforePeak=unknown;}continue;}
@@ -237,6 +238,12 @@ try
             Add(equityGroups,first+"/"+marksClass);
         }
         Add(equityGroups,first+"/HELD_"+x.Held);
+        // The known cash and held entry basis are immutable ledger facts.
+        // Missing quotes/FX/costs still require independently bound source.
+        equityQueries.Add(new{x.At,x.CashEur,OriginalRawEquityEur=x.EquityEur,
+            FundingCeilingEur=x.FundingCapital?.ConditionalUnmodeledDebitCeilingEur,
+            x.Held,x.Pending,x.UsedMarginEur,Reason=first,Positions=held.Select(p=>new{PositionId=p.Key,p.Value.Symbol,
+                p.Value.Side,p.Value.Units,p.Value.EntryPrice,p.Value.EntryAt,p.Value.EntrySlippage}).ToArray()});
     }
     var errors=book.OriginalForecastErrors().Where(e=>e.Stage is "ADMISSION" or "FILL").ToArray();
     Need(errors.Select(x=>x.DecisionSequence).Distinct().Count()==errors.Length,"FROZEN_LABEL_DUPLICATE");
@@ -309,7 +316,7 @@ try
         Risk=new{Occurrences=overruns.Length,Coverage=riskCoverage,Components=totals.ToDictionary(x=>x.Key,x=>new{Known=x.Value.Count(v=>v.HasValue),Sum=SumKnown(x.Value)}),
             NoDoubleCostAddition=true,ExpectedStopDecompositionConvention="SAME_FILL_SPREAD_AND_FX_AT_EXECUTABLE_STOP_NOT_FUTURE_SPREAD_WITNESS",GapReserveIndependentlyCertified=false,CausalAttributionCertified=false},
         Equity=new{Rows=curves.Length,Unknown=unknown,FirstUnknown=equityClasses,FundingState=indicatorClasses,OriginalUnboundedCountReconstructed=originalCountClasses,OriginalWireFieldAbsenceInspected=false,OriginalGeneratorSerializesNullableField=true,MarkGroups=equityGroups,
-            HeldRosterMismatches=heldMismatch,KnownSampledPeak=knownPeak,UnknownRowsBeforeLastKnownPeak=unknownBeforePeak,EquityRecovered=0,GlobalDrawdownCertified=false},
+            HeldRosterMismatches=heldMismatch,ProtectedEquityQueryCount=equityQueries.Count,KnownSampledPeak=knownPeak,UnknownRowsBeforeLastKnownPeak=unknownBeforePeak,EquityRecovered=0,GlobalDrawdownCertified=false},
         Learning=new{ReceiptCounts=receiptCounts,LabelStatus=labelStatus,ClosedStageReceiptPopulation=labelReceiptIds.Count,
             FillQueryFunnel=funnel,FillRejected=rejected,ReconstructedSupportMatches=supportMatch,ReconstructedSupportMismatches=supportMismatch,
             Active=active,Shifted=shifted,DirectNetSum=directSum,DirectNetAbsolute=absoluteDirect,GrossShift=0m,
@@ -323,6 +330,9 @@ try
     // These are actual receipts and financial window identities, not invented
     // held or REDUCE queries. One compact extraction avoids another full
     // checkpoint transfer for the source-bound funding validation.
+    File.WriteAllBytes(args[3]+".equity",JsonSerializer.SerializeToUtf8Bytes(new{Id=expectedId,Cost=cost,ScenarioId=book.FundingScenarioId,
+        Queries=equityQueries,OriginalUnknownCount=unknown,HeldRosterMismatchCount=heldMismatch,KnownSampledPeak=knownPeak,
+        SourceBrokerRequests=0,Orders=0,CloudActivated=false}));
     File.WriteAllBytes(args[3]+".funding",JsonSerializer.SerializeToUtf8Bytes(new{Id=expectedId,Cost=cost,ScenarioId=book.FundingScenarioId,
         Queries=fundingQueries,Windows=windows,Selection="ALL_ACCEPTED_ADMISSIONS_FILLED; FIRST_TWO_MANAGEMENT_AND_ALL_REDUCE_CLOSE_AND_NEXT_AFTER_REDUCE",
         SourceBrokerRequests=0,Orders=0,CloudActivated=false}));
