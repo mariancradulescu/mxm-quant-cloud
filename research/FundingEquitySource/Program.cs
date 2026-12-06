@@ -1,6 +1,8 @@
 try
 {
     if(args is ["--check"])return IntegratedEconomicReplay.FrozenFundingEquityProof();
+    if(args is ["--registry-causes",var eqSource,var eqTape,var registry,var eqQueries,var eqOutput])
+        return IntegratedEconomicReplay.RunFrozenEquityRegistryCause(eqSource,eqTape,registry,eqQueries,eqOutput);
     if(args is [var source,var plan,var tape,var queries,var output])
         return IntegratedEconomicReplay.RunFrozenFundingEquitySource(source,plan,tape,queries,output);
     throw new ArgumentException("Expected pinned source, original plan, verified tape, query folder and output.");

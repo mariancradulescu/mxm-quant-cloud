@@ -14,5 +14,6 @@
     <Compile Include="../../src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs" Link="NativeUnifiedCloudParityAdapter.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Probe.cs" />
+    <Compile Include="RegistryCause.cs" />
   </ItemGroup>
 </Project>

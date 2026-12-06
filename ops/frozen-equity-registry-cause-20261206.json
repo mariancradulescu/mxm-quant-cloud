@@ -1,0 +1,18 @@
+{
+  "Study": "OWNER_FROZEN_EQUITY_REGISTRY_CAUSE_1",
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "RegistrySha256": "70b9584c73efa7ddad357a42346287356074c6c341c02e9642a8ae79575a007f",
+  "PriorSourceCommit": "88089720c186bc0af868568e04d4bd9c7dbd01c7",
+  "UnknownAppearances": 17830,
+  "Modes": [
+    "SOURCE_PREFIX",
+    "VERIFIED_REGISTRY",
+    "COMPOSED_OFFICIAL_FX"
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "EquityRestated": 0,
+  "GlobalDrawdownCertified": false
+}
