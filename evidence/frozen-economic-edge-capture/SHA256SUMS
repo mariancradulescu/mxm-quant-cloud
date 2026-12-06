@@ -1,0 +1,6 @@
+a540c08e7204e70ee53cf8a7b707b53b5f1bac56f36e47706f54d497f729f13a  ./protected/checkpoint-receipt.json
+be88e8b6084c45fa8b20a3d9ceef1697702b4cc5ff1a5a9647bc1f28a9efe9da  ./protected/manifest.sealed
+409a63351d09f6f0ea21f9bfc1c6e795363f5fb53c3c7cc423029a30c6dd0330  ./protected/part-000000.sealed
+f0ef05d6ad012e14375ce46f7f7979ef9289c9eaa7bbaf8d6f5cbf3303885ac8  ./protected/part-000001.sealed
+156dd5cf0ce6750a9aab2724f3fd2de16d82d65fe62b53b93ae02c7458ff8472  ./revision.txt
+810262f720517c5923911656ab1f5974ea4fc02976e5a0ba1239b6fb30d7d573  ./summary.json
