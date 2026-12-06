@@ -1,4 +1,12 @@
-if(args is ["--check"])return IntegratedEconomicReplay.FrozenFundingEquityProof();
-if(args is [var source,var plan,var tape,var queries,var output])
-    return IntegratedEconomicReplay.RunFrozenFundingEquitySource(source,plan,tape,queries,output);
-throw new ArgumentException("Expected pinned source, original plan, verified tape, query folder and output.");
+try
+{
+    if(args is ["--check"])return IntegratedEconomicReplay.FrozenFundingEquityProof();
+    if(args is [var source,var plan,var tape,var queries,var output])
+        return IntegratedEconomicReplay.RunFrozenFundingEquitySource(source,plan,tape,queries,output);
+    throw new ArgumentException("Expected pinned source, original plan, verified tape, query folder and output.");
+}
+catch(Exception e)
+{
+    Console.Error.WriteLine("FROZEN_SOURCE_PROBE_FAILURE_TYPE="+e.GetType().Name);
+    return 1;
+}
