@@ -1,0 +1,10 @@
+{
+  "Study": "OWNER_PARTIAL_PRICE_COMPONENTS_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Exposure": "EARLIER_AND_LATER_ALREADY_EXPOSED",
+  "Hypothesis": "Conditional target-specific empirical distribution using independent local support versus same-support unconditional reference; full local and all native blocks compared on common support; lagged one-hour peer block added as distinct incremental timing information relative to contemporaneous peer block; endpoint labels retained when intermediate path is unknown. Favorable/adverse magnitude and observed distinct-bar extrema order trained separately. All comparisons fixed before outcomes; no trading action or economic guarantee.",
+  "OriginalPoliciesReplayed": 0,
+  "PortfolioEvaluated": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

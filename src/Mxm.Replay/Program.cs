@@ -26,6 +26,9 @@ if(args is ["--owner-decision-mark-trajectory",var dmPlan,var dmSource,var dmTap
 if(args is ["--owner-conditional-trajectory",var ctPlan,var ctSource,var ctOutput])
     return IntegratedEconomicReplay.RunConditionalTrajectory(ctPlan,ctSource,ctOutput);
 
+if(args is ["--owner-partial-price-components",var ppPlan,var ppSource,var ppOutput])
+    return IntegratedEconomicReplay.RunPartialPriceComponents(ppPlan,ppSource,ppOutput);
+
 if(args is ["--owner-complementary-information",var ciPlan,var ciSource,var ciOutput])
     return IntegratedEconomicReplay.RunComplementaryInformation(ciPlan,ciSource,ciOutput);
 

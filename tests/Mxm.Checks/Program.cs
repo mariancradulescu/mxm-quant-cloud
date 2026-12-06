@@ -40,6 +40,7 @@ NativeEconomicSurfaceChecks.Run(Check);
 NativeOpportunityRewardDistributionChecks.Run(Check);
 NativePrequentialOpportunityChecks.Run(Check);
 NativeOriginalDecisionMemoryChecks.Run(Check);
+NativePartialPriceComponentsChecks.Run(Check);
 NativeOriginalFeedbackStabilityChecks.Run(Check);
 NativeOriginalMemoryScaleChecks.Run(Check);
 NativeOriginalManagementLearningChecks.Run(Check);
