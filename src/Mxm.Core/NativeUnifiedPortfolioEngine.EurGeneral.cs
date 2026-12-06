@@ -489,6 +489,30 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 Count("CAPTURE_INFORMATION_"+captureInfo+"_"+(consensus.HasValue?"SUPPORTED":"ORIGINAL_FALLBACK"));
                 // The original CAPTURE_VALUE decision rule remains unchanged.
             }
+            if(familyProfile.UseHeldIncrementalValue)
+            {
+                // Keep native stop and original target checks untouched. This
+                // is a separate management ablation; no reserve release or
+                // execution is assumed on issuance of the close intent.
+                if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id)||position.EntryPrice is not decimal heldEntryPrice)
+                {Count("HELD_INCREMENTAL_OUTSTANDING_OR_UNKNOWN");return null;}
+                var values=NativeRealizableOpportunitySurface.Remaining(market,frame.At,side,position.Units,heldEntryPrice,
+                    q.LiquidationSlippagePerSide??position.SlippagePerSide,geometry.Stop,geometry.Target,
+                    familyProfile.DayPenalty,FundingScenarioId);
+                foreach(var heldHorizonValue in values)
+                {
+                    Count("HELD_INCREMENTAL_PRICE_SUPPORT/"+heldHorizonValue.Resolution);
+                    Count("HELD_INCREMENTAL_FUNDING/"+heldHorizonValue.Resolution+"/"+(heldHorizonValue.FundingDebitCeilingEur.HasValue?"KNOWN":"UNKNOWN"));
+                }
+                string action=NativeHeldIncrementalValue.Decision(values,frame.At);
+                Count("HELD_INCREMENTAL_"+action);Count("HELD_INCREMENTAL_FAMILY/"+plan.Family+"/"+action);
+                if(CaptureOriginalMemory&&values.Length>0)
+                    prediction=new("HELD_INCREMENTAL_SIGNED_FX_PRICE","REMAINING_VS_LIQUIDATE_NOW",
+                        null,null,null,null,null,values.Max(v=>v.Through),null,System.Text.Json.JsonSerializer.Serialize(values));
+                if(action=="CLOSE_NEGATIVE_OPTIMISTIC_PRICE_UPPER")
+                    return new("INTEGRATED_HELD_INCREMENTAL_PRICE_CLOSE",position.Units);
+                return null;
+            }
             if(management=="BRACKET")return null;
             if(familyProfile.RealizableSurfaceMode is { } surface)
             {

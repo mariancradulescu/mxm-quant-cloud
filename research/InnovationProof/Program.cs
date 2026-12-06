@@ -34,6 +34,24 @@ Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(null,farPositive wi
 var nearPositive=nearNegative with {NetLowerEur=.3m};
 Need(NativeRealizableOpportunitySurface.SelectMatchedHorizon(nearPositive,farPositive,surfaceAt)?.Cohort?.EndsWith("/MATCHED_H1")==true,
     "MATCHED_HORIZON_FIXED_TIE_RULE");
+Need(NativeHeldIncrementalValue.IncrementalConverted(-2m,3m,.8m,.9m)==2.6m&&
+    NativeHeldIncrementalValue.IncrementalConverted(2m,-3m,.8m,.9m)==-2.5m,
+    "HELD_INCREMENTAL_SIGN_CROSSING");
+Need(NativeHeldIncrementalValue.IncrementalConverted(2m,0m,.8m,.9m)==0m,"HELD_NO_DOUBLE_COST");
+var heldSurface=NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceAt,3600000,1,surfaceNow,1,1m,surfaceNow-.2m,
+    surfaceNow+.3m,1m,1m,0m,0m,"CONTEXT",1m,true,heldLiquidationQuotePnl:-.1m);
+var plainSurface=NativeRealizableOpportunitySurface.FromBars(surfaceBars,surfaceAt,3600000,1,surfaceNow,1,1m,surfaceNow-.2m,
+    surfaceNow+.3m,1m,1m,0m,0m,"CONTEXT",1m,true);
+Need(heldSurface is not null&&plainSurface is not null&&heldSurface.GrossMeanEur==plainSurface.GrossMeanEur&&
+    heldSurface.GrossLowerEur==plainSurface.GrossLowerEur,"HELD_EQUAL_FX_PRICE_PARITY");
+var hv=new NativeHeldHorizonValue("M15x4",surfaceAt-1,12,3,-.4m,-.1m,.02m);
+Need(NativeHeldIncrementalValue.Decision(new[]{hv},surfaceAt)=="CLOSE_NEGATIVE_OPTIMISTIC_PRICE_UPPER","HELD_SUPPORTED_NEGATIVE");
+Need(NativeHeldIncrementalValue.Decision(new[]{hv,hv with {Resolution="M15x16",ConditionalOptimisticPriceUpperEur=.1m,FundingDebitCeilingEur=null}},surfaceAt)
+    =="HOLD_NOT_DOMINATED","HELD_UNKNOWN_CARRY_DOES_NOT_HIDE_POSITIVE_PRICE");
+Need(NativeHeldIncrementalValue.Decision(new[]{hv with {FundingDebitCeilingEur=null}},surfaceAt)=="NO_FUNDED_SUPPORT","HELD_UNKNOWN_FUNDING");
+Need(NativeHeldIncrementalValue.Decision(new[]{hv with {Through=surfaceAt}},surfaceAt)=="NO_PRICE_SUPPORT","HELD_STRICT_CAUSALITY");
+Need(NativeHeldIncrementalValue.Decision(new[]{hv with {ConditionalOptimisticPriceUpperEur=.01m,FundingDebitCeilingEur=10m}},surfaceAt)
+    =="HOLD_NOT_DOMINATED","HELD_CEILING_NOT_CENTRAL_COST");
 long day=86_400_000L;
 NativeProductivityEpisode Fixture(string id,string family,long d,decimal net)=>new(id,family,1,d-3600000,d,d+1,net+.1m,net,1m,1m,1m);
 var poor=new[]{Fixture("1","F",start,-1m),Fixture("2","G",start,1m)};

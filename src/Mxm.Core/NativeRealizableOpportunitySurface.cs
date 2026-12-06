@@ -31,7 +31,7 @@ public static class NativeRealizableOpportunitySurface
         2m*Math.Abs(a.Compression-b.Compression)+Math.Abs(a.Imbalance-b.Imbalance);
     public static NativeEurPayoff? FromBars(NativeClosedMarketBar[] bars,long at,long width,int horizon,
         decimal now,int side,decimal units,decimal stop,decimal target,decimal credit,decimal debit,
-        decimal roundTrip,decimal fundingCeiling,string mode,decimal penalty,bool relativePrice=false,NativeExecutableFxProjection? execution=null)
+        decimal roundTrip,decimal fundingCeiling,string mode,decimal penalty,bool relativePrice=false,NativeExecutableFxProjection? execution=null,decimal? heldLiquidationQuotePnl=null)
     {
         if(mode is not ("UNCONDITIONAL" or "CONTEXT")||side is not (1 or -1)||width<=0||
             horizon<1||(!relativePrice&&width*horizon!=3_600_000L)||
@@ -40,12 +40,19 @@ public static class NativeRealizableOpportunitySurface
             roundTrip<0m||fundingCeiling<0m||penalty<0m||bars.Length<16||
             bars.Any(b=>b.CloseAt>=at||!Valid(b,width))||
             bars.Zip(bars.Skip(1),(a,b)=>a.CloseAt<b.CloseAt).Any(ok=>!ok))return null;
+        if(heldLiquidationQuotePnl.HasValue&&(execution is not null||roundTrip!=0m||fundingCeiling!=0m))return null;
         if(execution is not null&&(execution.Credit!=credit||execution.Debit!=debit||
             Math.Abs(execution.StationaryDebitEur-roundTrip)>.000000001m))return null;
         if(Features(bars,bars.Length-1,side) is not { } current)return null;
         // Exact same sample support for unconditional and contextual hypotheses.
         var rows=new List<Row>();
-        decimal Money(decimal v){decimal change=side*units*(v-now);return change*(change>=0m?credit:debit);}
+        decimal Money(decimal v)
+        {
+            decimal change=side*units*(v-now);
+            return heldLiquidationQuotePnl is decimal pnl?
+                NativeHeldIncrementalValue.IncrementalConverted(pnl,change,credit,debit):
+                change*(change>=0m?credit:debit);
+        }
         for(int i=5;i+horizon<bars.Length;i++)
         {
             if(Features(bars,i,side) is not { } old||
@@ -104,6 +111,7 @@ public static class NativeRealizableOpportunitySurface
             Average(x=>x.Kind==3?1m:0m),Average(x=>x.Kind==0?1m:0m),
             upper,upper+penalty*Error(x=>x.High,upper),Average(x=>x.Favorable),Average(x=>x.Adverse),
             Average(x=>x.Minutes),roundTrip,fundingCeiling,baseGross,baseGross-cost)};
+        if(heldLiquidationQuotePnl.HasValue)return legacy with {Cohort="HELD_INCREMENTAL_CONDITIONAL_PRICE_ONLY_NOT_NET_SETTLEMENT"};
         if(execution is null)return legacy;
         decimal Net(Row x)=>x.ExecutableLow!.Value;
         decimal Delta(Row x)=>Net(x)-(x.Low-cost);
@@ -150,6 +158,31 @@ public static class NativeRealizableOpportunitySurface
             if(p is not null)return p; // fixed resolution priority, never choose the better result
         }
         return null;
+    }
+    internal static NativeHeldHorizonValue[] Remaining(Ucp1MarketFrame m,long at,int side,decimal units,
+        decimal entry,decimal exitSlippage,decimal stop,decimal target,decimal penalty,string? scenario)
+    {
+        if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at||entry<=0m||exitSlippage<0m||side is not (1 or -1)||units<=0m)
+            return Array.Empty<NativeHeldHorizonValue>();
+        var q=m.Quote;decimal now=side>0?q.Bid:q.Ask;
+        decimal pnl=side*units*(NativeExecutableEconomics.ExitPrice(now,side,exitSlippage)-entry);
+        var values=new List<NativeHeldHorizonValue>();
+        foreach(long span in new[]{3_600_000L,14_400_000L})
+            foreach(var tf in new[]{NativeBarTimeframe.M15,NativeBarTimeframe.H1})
+            {
+                var w=m.EconomicTransitionWindows?.Where(x=>x.Timeframe==tf&&x.Ready&&x.Bars.All(b=>b.CloseAt<at))
+                    .OrderByDescending(x=>x.Bars.Length).FirstOrDefault()??NativeEconomicMechanisms.Window(m,tf,at);
+                if(w is null)continue;
+                long width=NativeClosedMarketContext.Duration(tf);
+                var p=FromBars(w.Bars,at,width,(int)(span/width),now,side,units,stop,target,q.EurCredit,q.EurDebit,
+                    0m,0m,"CONTEXT",penalty,true,heldLiquidationQuotePnl:pnl);
+                if(p is not {LatestEligibleObservationAt:long through,OpportunitySurface:{ } receipt}||through>=at)continue;
+                decimal? cap=NativePortfolioFunding.OfferDebit(m,side,units,at,scenario,at+span);
+                values.Add(new(receipt.Resolution,through,receipt.Samples,receipt.Days,p.GrossLowerEur,
+                    receipt.OptimisticGrossUpperEur,cap));
+                break; // fixed resolution priority, never select by estimated payoff
+            }
+        return values.ToArray();
     }
     // Preserve observed percentage paths instead of rescaling their past
     // amplitudes by a current volatility ratio. Both horizons use the same

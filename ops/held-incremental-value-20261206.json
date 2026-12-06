@@ -1,0 +1,20 @@
+{
+  "Study": "MONETARY_HELD_INCREMENTAL_VALUE_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "RELATIVE_HELD_INCREMENTAL_VALUE"
+  ],
+  "CommonCapitalEur": 300,
+  "ControlRun": 47625307219,
+  "ControlArtifacts": [
+    15978080707,
+    15977507913
+  ],
+  "Question": "Isolated HOLD/CLOSE management with identical admission/fill, fixed original legal minimum volume and geometry. Price-only conditional increment versus current liquidation, signed FX difference on total position PnL, same exit fee/slippage assumption, no sunk entry charge, funding ceiling separate. CLOSE only if all supported optimistic price estimates negative and at least one funding-covered supported horizon, no outstanding financing. Existing target/native stop/risk unchanged; close intent must execute normally. No forced time exit, no reduction at minimum volume, no certified causal optimality or independent confirmation. Existing controls never replayed.",
+  "Orders": 0,
+  "CloudActivated": false
+}
