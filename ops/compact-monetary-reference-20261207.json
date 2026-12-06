@@ -1,0 +1,59 @@
+{
+  "Study": "OWNER_COMPACT_MONETARY_REFERENCE_1",
+  "OriginalRun": 47706799475,
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "ProtocolSha256": "3d62b52a5823702dfc074ec859f2cd1977ad5a2d2c2edbd2feb3f0f4a6b2a86c",
+  "Pins": [
+    {
+      "Cost": 0,
+      "Book": 0,
+      "Commit": "1a4e9473f0d764c93653dd08d0d50b0264f3aec4",
+      "SummaryBlob": "bfdb24548307d90c00c5eee6a16d0f2dc1ef6ad6",
+      "ReceiptBlob": "9783bc0ebe0cf9635763394318291028b63b418b",
+      "ManifestSha256": "1777b3df323f42efb6db4a0464b3d46a480b988cbd102fce70e0ca9ef75d4f73",
+      "EconomicSha256": "a0bc81952f33560f924e6812fb9057d54ea4dbcc4f2273d7857edb2d93dab20b",
+      "Residuals": 57
+    },
+    {
+      "Cost": 0,
+      "Book": 1,
+      "Commit": "14c596c22098094d1ceed4ef6d9fda2aeeaa956a",
+      "SummaryBlob": "d18cde1f1d8f17e18d5a6504038c2f8c5c8c2f43",
+      "ReceiptBlob": "bacf3fe065db554822ff2389b65dbcfc95ca20b3",
+      "ManifestSha256": "e2a692e1bfb9be25a7f5af516806ceb8b05ed60f19efe2090b3b00e1e979d233",
+      "EconomicSha256": "7418499822a7bee9612cd0d5bcaa1277db54de2e6d92117fde5898b733044117",
+      "Residuals": 46
+    },
+    {
+      "Cost": 2,
+      "Book": 0,
+      "Commit": "d24eb179f4797a4ba7862891862e8fa92f5bbc6c",
+      "SummaryBlob": "9509ea5c3b044b085828f90808ed11eeb517a6b1",
+      "ReceiptBlob": "f6d100b1acf7831e677c749bfaf9a3a2a9463537",
+      "ManifestSha256": "be88e8b6084c45fa8b20a3d9ceef1697702b4cc5ff1a5a9647bc1f28a9efe9da",
+      "EconomicSha256": "7785850b6eab7d9e550d4f285e13b6ea6444dc5ac9cd7be73293209d2b507645",
+      "Residuals": 36
+    },
+    {
+      "Cost": 2,
+      "Book": 1,
+      "Commit": "bae6a3d03d263400d193170523294fe52337ac98",
+      "SummaryBlob": "0dcb8841232ded9726f7683198c700d4e2f6d941",
+      "ReceiptBlob": "21260502dcb31e5a52f1de5199d47a699ac1bca0",
+      "ManifestSha256": "a7f0c29edbdae1e46fc8d38b95f4fae2ba76946675183183a70053bc66649d04",
+      "EconomicSha256": "3f6526976ae512f02ef8b8c8f01eec3931c2ef8d1b31d4df7f5f5cf0c33662ef",
+      "Residuals": 36
+    }
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "OfficialSpecificationUrls": [
+    "https://help.ctrader.com/open-api/model-messages/",
+    "https://help.ctrader.com/open-api/messages/",
+    "https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/SymbolCommissionType/",
+    "https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/Symbol/MinCommissionType/"
+  ]
+}

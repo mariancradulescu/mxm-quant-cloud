@@ -110,7 +110,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 instruction?.Units??0m,!plan.FinancingUnknown&&(fundingReserves is null||!fundingReserves.IsOutstanding(held.Id)),
                 !plan.CrossedUnknownHistory)});
     }
-    public NativeOriginalManagementLabel[] OriginalManagementLabels()
+    public NativeOriginalManagementLabel[] OriginalManagementLabels(bool incrementalFundingScope=false)
     {
         var closed=trips.ToDictionary(t=>t.PositionId,StringComparer.Ordinal);
         var settled=ReconciledModelEpisodes.ToDictionary(t=>t.PositionId,StringComparer.Ordinal);
@@ -125,7 +125,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 !closed.TryGetValue(d.EpisodeId,out var trip)||!settled.TryGetValue(d.EpisodeId,out var reconciliation))continue;
             labels.Add(NativeOriginalManagementLearning.ReconcileIndexed(receipt,OriginalBookDomain,trip.CloseAt,
                 reconciliation.AvailableAt,reconciliation.Evidence.ConditionalNetKnown&&!trip.CrossedUnknownHistory,facts.Count,
-                events.GetValueOrDefault(d.EpisodeId)??Array.Empty<(int,LedgerEvent)>(),exitQuotes));
+                events.GetValueOrDefault(d.EpisodeId)??Array.Empty<(int,LedgerEvent)>(),exitQuotes,incrementalFundingScope));
         }
         return labels.ToArray();
     }
