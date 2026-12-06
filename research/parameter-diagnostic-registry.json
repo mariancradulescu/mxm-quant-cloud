@@ -1,0 +1,95 @@
+{
+  "Version": "OWNER_PARAMETER_DIAGNOSTIC_REGISTRY_V1",
+  "Policy": "No parameter may be selected on evaluated segment; mathematical and contractual constants and OWNER protections are not optimizer axes. Fixed experiment values are not certified optima.",
+  "Parameters": [
+    {
+      "Id": "PARTIAL_RAW_WINDOW",
+      "File": "src/Mxm.Core/NativePartialPriceModel.cs",
+      "Literal": "TakeLast(72)",
+      "Class": "EXPERIMENTAL",
+      "Baseline": 72,
+      "Diagnostic": [
+        "RAW72",
+        "RAW36",
+        "ELAPSED72H",
+        "VALID72"
+      ],
+      "Close": "common-support loss, own coverage, sample age and mature label support; no retrospective selection"
+    },
+    {
+      "Id": "PARTIAL_MINIMUM_SUPPORT",
+      "File": "src/Mxm.Core/NativePartialPriceModel.cs",
+      "Literal": "rows.Length<16||byDay.Count<3",
+      "Class": "EXPERIMENTAL",
+      "Baseline": {
+        "Rows": 16,
+        "Days": 3
+      },
+      "Close": "support sensitivity with causal training and later exposed evaluation; not universal"
+    },
+    {
+      "Id": "LOCAL_HISTORY",
+      "File": "src/Mxm.Core/NativePartialPriceModel.cs",
+      "Literal": "Enumerable.Range(0,13)",
+      "Class": "ADAPTIVE_CANDIDATE",
+      "Baseline": 13,
+      "Close": "ablation of multiscale blocks and causal timing sensitivity"
+    },
+    {
+      "Id": "ACTIVITY_HISTORY",
+      "File": "src/Mxm.Core/NativePartialPriceModel.cs",
+      "Literal": "Take(6)",
+      "Class": "ADAPTIVE_CANDIDATE",
+      "Baseline": 6,
+      "Close": "separate activity block conditional marginal support"
+    },
+    {
+      "Id": "PEER_LAG",
+      "File": "src/Mxm.Core/NativePartialPriceModel.cs",
+      "Literal": "Peers(origin-Hour,7)",
+      "Class": "EXPERIMENTAL",
+      "Baseline": 1,
+      "Close": "paired incremental lag support vs contemporaneous, no outcome-based lag choice"
+    },
+    {
+      "Id": "AFFINITY",
+      "File": "src/Mxm.Core/NativePartialPriceModel.cs",
+      "Literal": "1m/(1m+(count>0?distance/count:0m))",
+      "Class": "EXPERIMENTAL",
+      "Close": "calibration and sensitivity vs unconditional reference; no universal weighting"
+    },
+    {
+      "Id": "QUANTILES",
+      "File": "src/Mxm.Core/NativePartialPriceModel.cs",
+      "Literal": "Quantile(.1m),Quantile(.5m),Quantile(.9m)",
+      "Class": "REPORTING_AND_EXPERIMENTAL",
+      "Close": "out-of-sample coverage and pinball on target-specific valid labels"
+    },
+    {
+      "Id": "ORIGINAL_FEEDBACK_DAYS",
+      "File": "src/Mxm.Core/NativeOriginalForecastFeedback.cs",
+      "Literal": "LookbackDays=30,int MinimumDays=5,decimal PriorDays=5m",
+      "Class": "EXPERIMENTAL",
+      "Close": "prior mature-day walk-forward ablation; no repeated identical policy"
+    },
+    {
+      "Id": "RISK_OWNER",
+      "File": "docs/OWNER_SPEC.md",
+      "Class": "OWNER_IMMUTABLE",
+      "Close": "not an optimizer axis"
+    },
+    {
+      "Id": "CONTRACT_COSTS",
+      "File": "src/Mxm.Core/NativeBrokerContractCosts.cs",
+      "Class": "CONTRACTUAL_MATHEMATICAL",
+      "Close": "independent literal fixture and official semantics; not an optimizer axis"
+    },
+    {
+      "Id": "DAY_PENALTY_GEOMETRY",
+      "File": "src/Mxm.Core/NativeEurDevelopmentProfile.cs",
+      "Literal": "decimal DayPenalty = 1.645m",
+      "Class": "EXPERIMENTAL",
+      "Close": "joint conditional gross/net and activity under frozen risk constraints"
+    }
+  ]
+}
