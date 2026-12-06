@@ -301,8 +301,20 @@ internal sealed class NativePortfolioFunding
 
     internal static NativeFundingOfferDiagnosis DiagnoseOffer(Ucp1MarketFrame market,int side,decimal units,long at,
         string? scenarioId=null,long minimumCoveredThrough=0)
-        =>EvaluateOffer(market,side,units,at,scenarioId,minimumCoveredThrough,
-            market.FundingOffers?.Any(f=>f.CoveredFromExclusive.HasValue)==true,null,at);
+    {
+        // Auto-dispatch is for a new entry, not a held-position query.
+        // Never allow an unrelated offer to select this identity's domain,
+        // or silently downgrade partially typed evidence to the legacy path.
+        var all=market.FundingOffers??Array.Empty<NativeFundingOfferEvidence>();
+        var relevant=all.Where(f=>f.Symbol==market.Symbol&&f.Side==side&&f.Units==units&&f.ScenarioId==scenarioId).ToArray();
+        bool Legacy(NativeFundingOfferEvidence f)=>f.PositionId is null&&!f.CoveredFromExclusive.HasValue&&!f.EconomicOpenedAt.HasValue;
+        bool Typed(NativeFundingOfferEvidence f)=>f.CoveredFromExclusive.HasValue&&f.EconomicOpenedAt.HasValue;
+        if(relevant.Any(f=>!Legacy(f)&&!Typed(f)))
+            return new("INVALID_OFFER_DOMAIN",all.Length,0,0,0,0,0,0,null);
+        if(relevant.Any(Legacy)&&relevant.Any(Typed))
+            return new("MIXED_OFFER_DOMAINS",all.Length,0,0,0,0,0,0,null);
+        return EvaluateOffer(market,side,units,at,scenarioId,minimumCoveredThrough,relevant.Any(Typed),null,at);
+    }
 
     internal static NativeFundingOfferDiagnosis DiagnoseEconomicOffer(Ucp1MarketFrame market,int side,decimal units,long at,
         string? scenarioId,long minimumCoveredThrough,string? positionId,long opened)
@@ -323,7 +335,7 @@ internal sealed class NativePortfolioFunding
         {
             if(f.Symbol!=market.Symbol||f.Side!=side||f.Units!=units||f.ScenarioId!=scenarioId||
                 (typed?(f.PositionId!=positionId||f.EconomicOpenedAt!=opened||f.CoveredFromExclusive!=at):
-                       (f.PositionId is not null||f.CoveredFromExclusive.HasValue)))continue;
+                       (f.PositionId is not null||f.CoveredFromExclusive.HasValue||f.EconomicOpenedAt.HasValue)))continue;
             identity++;
             if(f.AvailableAt<=0||f.AvailableAt>at||f.EffectiveFrom<=0||
                 f.EffectiveFrom>(typed?opened:at))continue;
