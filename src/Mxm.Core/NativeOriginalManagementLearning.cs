@@ -10,7 +10,13 @@ public sealed record NativeOriginalManagementLabel(long DecisionSequence,string 
     decimal RemainingRiskEur,decimal? LiquidateNowCashEur,decimal? FuturePriceCashEur,decimal? FutureExitFeesEur,
     decimal? FutureSignedFundingEur,decimal? RemainingNetVsLiquidateEur,int FutureExitFills,
     decimal? RequestedMarginReleaseEur,bool PredictionTargetMatched,decimal? PredictionErrorEur,
-    decimal? CapitalOpportunityCostEur=null,bool FullVolumeHoldCounterfactualCertified=false);
+    decimal? CapitalOpportunityCostEur=null,bool FullVolumeHoldCounterfactualCertified=false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? FundingScope {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? PriorWindowFundingCancelledEur {get;init;}
+}
 
 // This labels the REALISED subsequent management policy, not an unexecuted
 // full-volume HOLD to an arbitrary horizon. It never submits orders or changes
@@ -23,6 +29,13 @@ public static class NativeOriginalManagementLearning
         long closedAt,long availableAt,bool futureCashAndFundingComplete,LedgerEvent[] facts)
         =>ReconcileIndexed(receipt,book,closedAt,availableAt,futureCashAndFundingComplete,facts.Length,
             facts.Select((fact,index)=>(index,fact)),ExactExitQuotePrefix(facts));
+    // The historical cash label remains available unchanged. The incremental
+    // target is qualified separately; never relabel old predictions.
+    public static NativeOriginalManagementLabel ReconcileIncremental(NativeOriginalDecisionReceipt receipt,string book,
+        long closedAt,long availableAt,bool futureCashAndFundingComplete,LedgerEvent[] facts)
+        =>ReconcileIndexed(receipt,book,closedAt,availableAt,futureCashAndFundingComplete,facts.Length,
+            facts.Select((fact,index)=>(index,fact)),ExactExitQuotePrefix(facts),true);
+
     // The funded ledger admits quotes from earlier facts in the same event
     // prefix, not only quotes attached to CLOSE_FILL. Recover exact-clock
     // witnesses once, with no later event, stale quote, or FX substitution.
@@ -59,7 +72,7 @@ public static class NativeOriginalManagementLearning
     }
     internal static NativeOriginalManagementLabel ReconcileIndexed(NativeOriginalDecisionReceipt receipt,string book,
         long closedAt,long availableAt,bool futureCashAndFundingComplete,int factCount,
-        IEnumerable<(int Index,LedgerEvent Fact)> indexed,IReadOnlyDictionary<string,LedgerQuote>? exactExitQuotes=null)
+        IEnumerable<(int Index,LedgerEvent Fact)> indexed,IReadOnlyDictionary<string,LedgerQuote>? exactExitQuotes=null,bool incrementalFundingScope=false)
     {
         var d=NativeOriginalDecisionMemory.Read(receipt);var b=d.ManagementBasis;
         if(d.BookDomain!=book||d.Stage!="MANAGEMENT"||d.EpisodeId is null||b is null||
@@ -78,7 +91,8 @@ public static class NativeOriginalManagementLearning
             q.ExitFeeFloor<0m||q.LiquidationSlippagePerSide is <0m)
             return Unresolved("EXECUTABLE_DECISION_MARK_NOT_WITNESSED");
         // AvailableAt, identity and the exact native event prefix are retained.
-        var future=indexed.Where(x=>x.Index>=b.LedgerFactsCount).Select(x=>x.Fact).Where(f=>f.PositionId==d.EpisodeId&&
+        var positionFacts=indexed.Where(x=>x.Fact.PositionId==d.EpisodeId).ToArray();
+        var future=positionFacts.Where(x=>x.Index>=b.LedgerFactsCount).Select(x=>x.Fact).Where(f=>f.PositionId==d.EpisodeId&&
             f.Kind is "CLOSE_FILL" or "FINANCING" or "CLOSED_FUNDING_SETTLEMENT").ToArray();
         if(future.Any(f=>f.Symbol!=d.Symbol||f.At<d.At||f.At>availableAt||f.AvailableAt>availableAt)||
             future.Select(f=>f.EventId).Distinct(StringComparer.Ordinal).Count()!=future.Length)
@@ -114,12 +128,72 @@ public static class NativeOriginalManagementLearning
         decimal now=NativeFundedLedger.ConvertQuote(q,d.Side*d.Units*(liquidate-p.EntryPrice.Value))-
             NativeFundedLedger.Fee(q,d.Units,-d.Side);
         decimal funding=future.Where(f=>f.Kind is "FINANCING" or "CLOSED_FUNDING_SETTLEMENT").Sum(f=>f.SignedFinancingEur);
+        decimal cancelled=0m;
+        if(incrementalFundingScope)
+        {
+            // FINANCING is a cumulative-window delta, booked at its proof
+            // clock. CLOSED_FUNDING_SETTLEMENT carries an explicit ended
+            // exposure. A prior ended window is common to both alternatives.
+            // A nonzero correction spanning the decision is admissible only
+            // when the original exact accrued basis and canonical exposure
+            // identify the same remaining volume. Otherwise fail closed.
+            foreach(var (index,f) in positionFacts.Where(x=>x.Index>=b.LedgerFactsCount&&
+                x.Fact.Kind is "FINANCING" or "CLOSED_FUNDING_SETTLEMENT"))
+            {
+                if(f.SignedFinancingEur==0m)continue;
+                long through=f.CalibratedThrough;
+                if(f.Side!=p.Side||f.Units<=0m||through<=p.EntryAt||through>f.At||
+                    f.AvailableAt<through||f.AvailableAt>f.At)
+                    return Unresolved("FUNDING_INCREMENTAL_CLOCK_OR_VOLUME_UNKNOWN");
+                long from=p.EntryAt;
+                if(f.Kind=="CLOSED_FUNDING_SETTLEMENT")
+                {
+                    if(f.FundingFromExclusive is not long start||start>=through)
+                        return Unresolved("FUNDING_INCREMENTAL_WINDOW_UNKNOWN");
+                    from=positionFacts.Where(x=>x.Fact.Kind=="CLOSE_FILL"&&x.Fact.At<through)
+                        .Select(x=>x.Fact.At).DefaultIfEmpty(p.EntryAt).Max();
+                    if(start!=from||!positionFacts.Any(x=>x.Index<index&&x.Fact.Kind=="CLOSE_FILL"&&x.Fact.At==through))
+                        return Unresolved("FUNDING_INCREMENTAL_WINDOW_IDENTITY");
+                }
+                else
+                {
+                    if(through!=f.At||f.FundingFromExclusive is not null)
+                        return Unresolved("FUNDING_INCREMENTAL_ACTIVE_PROOF_UNKNOWN");
+                    from=positionFacts.Where(x=>x.Index<index&&x.Fact.Kind=="CLOSE_FILL")
+                        .Select(x=>x.Fact.At).DefaultIfEmpty(p.EntryAt).Max();
+                    if(from>=through)return Unresolved("FUNDING_INCREMENTAL_ACTIVE_WINDOW_IDENTITY");
+                }
+                // Remaining exposure immediately before the ending/active
+                // proof. Include closing fills at through for an ended window.
+                decimal exposure=positionFacts.Where(x=>x.Fact.Kind=="CLOSE_FILL"&&
+                    (f.Kind=="CLOSED_FUNDING_SETTLEMENT"?x.Fact.At>=through:x.Index>index))
+                    .Sum(x=>x.Fact.Units);
+                if(exposure!=f.Units)
+                    return Unresolved("FUNDING_INCREMENTAL_EXPOSURE_MISMATCH");
+                if(through<=d.At)
+                {
+                    // No future economic exposure; late cash is common.
+                    // Do not turn a contradiction of the decision's known
+                    // accrued basis into a certified incremental label.
+                    return Unresolved("FUNDING_PRIOR_WINDOW_LATE_NONZERO_CONTRADICTION");
+                }
+                if(from<d.At)
+                {
+                    // The receipt does not preserve the cumulative amount
+                    // and proof identity at the decision for this window.
+                    // A correction might concern earlier exposure. No split
+                    // by time or volume without that witness.
+                    return Unresolved("FUNDING_STRADDLES_DECISION_WITHOUT_PREFIX_AMOUNT");
+                }
+            }
+        }
         decimal reward=price-exitFees+funding-now;
         bool matched=d.Prediction?.Target==Target&&d.Prediction.HorizonMs is null;
         // Paid entry commission/conversion and pre-decision funding deliberately
         // do not enter either prospective cash alternative.
         return new(receipt.Sequence,receipt.Hash,book,d.EpisodeId,d.At,closedAt,availableAt,"RECONCILED_POLICY_REMAINING_CASH",
             Target,d.Units,d.RiskEur,now,price,exitFees,funding,reward,exits.Length,
-            b.RequestedCloseUnits*q.MarginPerUnit,matched,matched?reward-d.Prediction!.NetEur:null);
+            b.RequestedCloseUnits*q.MarginPerUnit,matched,matched?reward-d.Prediction!.NetEur:null)
+            {FundingScope=incrementalFundingScope?"EXACT_POST_DECISION_WINDOW_DELTAS":null,PriorWindowFundingCancelledEur=incrementalFundingScope?cancelled:null};
     }
 }
