@@ -301,8 +301,39 @@ internal sealed class NativePortfolioFunding
 
     internal static NativeFundingOfferDiagnosis DiagnoseOffer(Ucp1MarketFrame market,int side,decimal units,long at,
         string? scenarioId=null,long minimumCoveredThrough=0)
-        =>EvaluateOffer(market,side,units,at,scenarioId,minimumCoveredThrough,
-            market.FundingOffers?.Any(f=>f.CoveredFromExclusive.HasValue)==true,null,at);
+    {
+        // Auto-dispatch is only for new entry. Position-bound rows and
+        // causally unavailable rows cannot select the domain of this query.
+        var all=market.FundingOffers??Array.Empty<NativeFundingOfferEvidence>();
+        var relevant=all.Where(f=>f.Symbol==market.Symbol&&f.Side==side&&f.Units==units&&f.ScenarioId==scenarioId&&f.PositionId is null).ToArray();
+        bool Legacy(NativeFundingOfferEvidence f)=>!f.CoveredFromExclusive.HasValue&&!f.EconomicOpenedAt.HasValue;
+        bool Typed(NativeFundingOfferEvidence f)=>f.CoveredFromExclusive.HasValue&&f.EconomicOpenedAt.HasValue;
+        bool Applicable(NativeFundingOfferEvidence f)=>f.AvailableAt>0&&f.AvailableAt<=at&&f.EffectiveFrom>0&&f.EffectiveFrom<=at&&
+            (!f.CoveredFromExclusive.HasValue||f.CoveredFromExclusive==at)&&(!f.EconomicOpenedAt.HasValue||f.EconomicOpenedAt==at);
+        var visible=relevant.Where(Applicable).ToArray();
+        if(visible.Any(f=>!Legacy(f)&&!Typed(f)&&f.CoveredThrough>=Math.Max(at+300_000L,minimumCoveredThrough)))
+            return new("INVALID_OFFER_DOMAIN",all.Length,0,0,0,0,0,0,null);
+        // Ambiguity is between two eligible domains for the SAME request,
+        // not between expired, insufficient, malformed or unrelated offers.
+        var legacy=EvaluateOffer(market,side,units,at,scenarioId,minimumCoveredThrough,false,null,at);
+        var typed=EvaluateOffer(market,side,units,at,scenarioId,minimumCoveredThrough,true,null,at);
+        if(legacy.HorizonMatches>0&&typed.HorizonMatches>0)
+            return new("MIXED_OFFER_DOMAINS",all.Length,0,0,0,0,0,0,null);
+        if(legacy.HorizonMatches>0)return legacy;
+        if(typed.HorizonMatches>0)return typed;
+        // Diagnostic fallback only (no debit can be supported). Preserve
+        // causal attrition reason for a homogeneous identity, never use a
+        // future row to reject an already eligible offer.
+        if(visible.Any(Typed)&&visible.Any(Legacy))
+            return new("NO_ELIGIBLE_OFFER_DOMAIN",all.Length,legacy.IdentityMatches+typed.IdentityMatches,
+                legacy.CausalMatches+typed.CausalMatches,legacy.ValidProofMatches+typed.ValidProofMatches,
+                legacy.ManagementClockMatches+typed.ManagementClockMatches,legacy.ManagementCoverageMatches+typed.ManagementCoverageMatches,0,null);
+        if(visible.Any(Typed))return typed;
+        if(visible.Any(Legacy))return legacy;
+        int identity=legacy.IdentityMatches+typed.IdentityMatches;
+        return new(all.Length==0?"NO_SOURCE_OFFER":identity==0?"IDENTITY_MISMATCH":"AVAILABILITY_OR_EFFECTIVITY",
+            all.Length,identity,0,0,0,0,0,null);
+    }
 
     internal static NativeFundingOfferDiagnosis DiagnoseEconomicOffer(Ucp1MarketFrame market,int side,decimal units,long at,
         string? scenarioId,long minimumCoveredThrough,string? positionId,long opened)
@@ -323,7 +354,7 @@ internal sealed class NativePortfolioFunding
         {
             if(f.Symbol!=market.Symbol||f.Side!=side||f.Units!=units||f.ScenarioId!=scenarioId||
                 (typed?(f.PositionId!=positionId||f.EconomicOpenedAt!=opened||f.CoveredFromExclusive!=at):
-                       (f.PositionId is not null||f.CoveredFromExclusive.HasValue)))continue;
+                       (f.PositionId is not null||f.CoveredFromExclusive.HasValue||f.EconomicOpenedAt.HasValue)))continue;
             identity++;
             if(f.AvailableAt<=0||f.AvailableAt>at||f.EffectiveFrom<=0||
                 f.EffectiveFrom>(typed?opened:at))continue;
