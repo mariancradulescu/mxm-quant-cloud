@@ -1,6 +1,6 @@
 try
 {
-    if(args is ["--check"])return IntegratedEconomicReplay.FrozenFundingEquityProof();
+    if(args is ["--check"]){IntegratedEconomicReplay.CheckFrozenRegistryEnvelope();return IntegratedEconomicReplay.FrozenFundingEquityProof();}
     if(args is ["--registry-causes",var eqSource,var eqTape,var registry,var eqQueries,var eqOutput])
         return IntegratedEconomicReplay.RunFrozenEquityRegistryCause(eqSource,eqTape,registry,eqQueries,eqOutput);
     if(args is [var source,var plan,var tape,var queries,var output])
