@@ -242,6 +242,38 @@ internal static class NativeFundingReserveChecks
             NativePortfolioFunding.EconomicOfferDebit(typed,1,1m,Clock(3),null,Clock(10),"anchor",Clock(1))==.7m&&
             NativePortfolioFunding.EconomicOfferDebit(typed,1,1m,Clock(3),null,Clock(10),"anchor",Clock(2)) is null,
             "new-entry and held offers require exact identity and shortest adequate unique contractual horizon");
+        void TypedDiagnosis(NativeFundingOfferEvidence[] rows,long required,string? id,long opened,
+            string reason,decimal? debit,int eligible)
+        {
+            var frame=market with {FundingOffers=rows};
+            var diagnosis=id is null?
+                NativePortfolioFunding.DiagnoseOffer(frame,1,1m,Clock(3),null,required):
+                NativePortfolioFunding.DiagnoseEconomicOffer(frame,1,1m,Clock(3),null,required,id,opened);
+            var actual=id is null?NativePortfolioFunding.OfferDebit(frame,1,1m,Clock(3),null,required):
+                NativePortfolioFunding.EconomicOfferDebit(frame,1,1m,Clock(3),null,required,id,opened);
+            check(diagnosis.Reason==reason&&diagnosis.DebitEur==debit&&actual==debit&&
+                diagnosis.HorizonMatches==eligible,"typed funding diagnosis parity: "+reason);
+        }
+        var rows=typed.FundingOffers!;
+        TypedDiagnosis(rows,0,null,Clock(3),"SUPPORTED",.2m,2);
+        TypedDiagnosis(rows.Reverse().ToArray(),0,null,Clock(3),"SUPPORTED",.2m,2);
+        TypedDiagnosis(rows,Clock(10),null,Clock(3),"SUPPORTED",.5m,1);
+        TypedDiagnosis(rows,Clock(16),null,Clock(3),"REQUESTED_HORIZON_NOT_COVERED",null,0);
+        TypedDiagnosis(rows,0,"anchor",Clock(1),"SUPPORTED",.3m,2);
+        TypedDiagnosis(rows,0,"anchor",Clock(2),"IDENTITY_MISMATCH",null,0);
+        TypedDiagnosis(rows,0,"wrong",Clock(1),"IDENTITY_MISMATCH",null,0);
+        TypedDiagnosis(rows.Where(f=>f.PositionId is not null).ToArray(),0,null,Clock(3),"IDENTITY_MISMATCH",null,0);
+        TypedDiagnosis(rows.Append(rows[0]).ToArray(),0,null,Clock(3),"NONUNIQUE",null,3);
+        TypedDiagnosis(rows.Append(rows[1]).ToArray(),0,null,Clock(3),"SUPPORTED",.2m,3);
+        TypedDiagnosis(rows.Append(rows[1]).ToArray(),Clock(10),null,Clock(3),"NONUNIQUE",null,2);
+        TypedDiagnosis(new[]{rows[2] with {EffectiveFrom=Clock(2)}},0,"anchor",Clock(1),"AVAILABILITY_OR_EFFECTIVITY",null,0);
+        TypedDiagnosis(new[]{rows[0] with {AvailableAt=Clock(3)+1}},0,null,Clock(3),"AVAILABILITY_OR_EFFECTIVITY",null,0);
+        TypedDiagnosis(new[]{rows[0] with {CoveredFromExclusive=Clock(2)}},0,null,Clock(3),"IDENTITY_MISMATCH",null,0);
+        TypedDiagnosis(new[]{rows[0] with {NextScheduledManagementAt=Clock(3)+1}},0,null,Clock(3),"SUPPORTED",.2m,1);
+        TypedDiagnosis(new[]{rows[0] with {NextScheduledManagementAt=Clock(3)+1,CoveredThrough=Clock(3)+1}},0,null,Clock(3),"NEXT_MANAGEMENT_NOT_COVERED",null,0);
+        TypedDiagnosis(new[]{rows[0] with {SourceSha256="bad"}},0,null,Clock(3),"AMOUNT_OR_EVIDENCE_INVALID",null,0);
+        TypedDiagnosis(new[]{rows[0] with {MaximumDebitEur=0m}},0,null,Clock(3),"SUPPORTED",0m,1);
+        TypedDiagnosis(new[]{rows[0] with {MaximumDebitEur=-1m}},0,null,Clock(3),"AMOUNT_OR_EVIDENCE_INVALID",null,0);
         var funding=new NativePortfolioFunding();
         funding.Open("portfolio-model/A","EURUSD",1,2m,Clock(1));
         var first=new NativeAccruedFundingEvidence("portfolio-model/A","EURUSD",1,2m,
