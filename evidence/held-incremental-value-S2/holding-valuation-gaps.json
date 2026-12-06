@@ -1,0 +1,65 @@
+[
+  {
+    "Symbol": "EURUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794521115000
+    ]
+  },
+  {
+    "Symbol": "GBPUSD",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1794521115000
+    ]
+  },
+  {
+    "Symbol": "HK50",
+    "Reason": "BETWEEN_DECISIONS/NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795442792174
+    ]
+  },
+  {
+    "Symbol": "HK50",
+    "Reason": "NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+    "Clocks": [
+      1795413915000,
+      1795414215000,
+      1795414815000,
+      1795417515000,
+      1795422315000,
+      1795423215000,
+      1795425615000,
+      1795426515000,
+      1795427115000,
+      1795428915000,
+      1795429515000,
+      1795429815000,
+      1795430115000,
+      1795431915000,
+      1795433115000,
+      1795433415000,
+      1795434315000,
+      1795435515000,
+      1795436415000,
+      1795436715000,
+      1795437015000,
+      1795437915000,
+      1795439415000,
+      1795439715000,
+      1795440015000,
+      1795440915000,
+      1795441815000,
+      1795442715000
+    ]
+  },
+  {
+    "Symbol": "SpotCrude",
+    "Reason": "MISSING_QUOTE_CONVERSION:USD",
+    "Clocks": [
+      1793830515000,
+      1793832015000
+    ]
+  }
+]
