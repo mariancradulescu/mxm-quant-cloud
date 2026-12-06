@@ -139,14 +139,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var e=r.Evidence;
             scores.Add(NativeOriginalDecisionMemory.Score(receipt,new(OriginalBookDomain,t.PositionId,t.Symbol,t.Family,
                 t.Side,t.OpenAt,t.CloseAt,r.AvailableAt,t.Units,t.EconomicEntry.ReservedRiskEur,t.GrossEur,e.ClosedNetEur,
-                e.ConditionalNetKnown&&!t.CrossedUnknownHistory,JsonSerializer.Serialize(e))));
+                e.ConditionalNetKnown&&(!t.CrossedUnknownHistory||eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath==true),JsonSerializer.Serialize(e))));
         }
         return scores.ToArray();
     }
     void RememberOriginalOutcome(Ucp1Episode trip,Ucp1ReconciledEpisode reconciled)
     {
         if(!CaptureOriginalMemory||
-           trip.CrossedUnknownHistory||trip.EconomicEntry is null||!reconciled.Evidence.ConditionalNetKnown||
+           (trip.CrossedUnknownHistory&&eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath!=true)||
+           trip.EconomicEntry is null||!reconciled.Evidence.ConditionalNetKnown||
            !originalOutcomeIds.Add(trip.PositionId))return;
         var e=reconciled.Evidence;
         var outcome=new NativeOriginalFundedOutcome(OriginalBookDomain,trip.PositionId,trip.Symbol,trip.Family,trip.Side,

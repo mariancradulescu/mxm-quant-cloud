@@ -125,6 +125,15 @@ static class NativeContractCostChecks
         check(conversion.Quote.EurCredit==.0059976m &&
             conversion.Quote.EurDebit==.0060024m,
             "conversion fee follows signed native debit/credit rates");
+        var sameAsset=terms with {QuoteAsset="EUR",PnlConversionFeeBps=4};
+        var euroContext=context with {QuoteCreditToEur=1m,QuoteDebitToEur=1m};
+        var euroPrice=NativeBrokerContractCosts.Quote(sameAsset,euroContext);
+        var euroNoFee=NativeBrokerContractCosts.Quote(sameAsset with {PnlConversionFeeBps=0},euroContext);
+        check(euroPrice==euroNoFee&&euroPrice.Quote.EurCredit==1m&&euroPrice.Quote.EurDebit==1m,
+            "EUR deposit and quote identity does not incur PnL conversion fee");
+        var euroAlgo=NativeBrokerContractCosts.QuoteCurrentAlgoBothDirections(sameAsset with {OriginalBrokerAuthenticated=false},euroContext);
+        check(euroAlgo.Quote.EurCredit==1m&&euroAlgo.Quote.EurDebit==1m,
+            "EUR identity also neutralizes PnL conversion fee in current Algo adapter");
         // Percentage-of-value tariffs are based on the actual submitted
         // side, not a universal ASK; an implicit ASK for short exits or
         // short entries would silently overcharge / distort NET.
