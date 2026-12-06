@@ -1,0 +1,18 @@
+{
+  "Study": "MONETARY_INDEPENDENT_NET_COMPONENT_1",
+  "OriginalSourceSha256": "a3bc3a335d35484a2ee77d0d11e703a181cf2576c5e3c30f46426a0aec9e3119",
+  "RegistrySha256": "70b9584c73efa7ddad357a42346287356074c6c341c02e9642a8ae79575a007f",
+  "Costs": [
+    0,
+    2
+  ],
+  "Cases": [
+    "COMPONENT_NET_COMPLETE_PATH",
+    "COMPONENT_NET_RECONCILED_PATH"
+  ],
+  "CommonCapitalEur": 300,
+  "OriginalComparator": "docs/original-stage-recovery-20261203/S{cost}/comparison.json#NET_ONLY",
+  "Hypothesis": "The new explicit-target independent NET learner is evaluated with complete-path vs reconciled partial-path monetary labels, all other profile terms identical. Old NET_ONLY is exposed, frozen descriptive comparator, not repeated. The two new EUR300 books are independent policy alternatives; do not aggregate. Preserve risk, geometry and capital constraints; compare accepted labels, target incompatibility, shifts, decisions and realized monetary outcomes. No independent confirmation.",
+  "Orders": 0,
+  "CloudActivated": false
+}

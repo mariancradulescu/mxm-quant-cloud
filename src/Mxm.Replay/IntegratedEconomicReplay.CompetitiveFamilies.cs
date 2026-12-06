@@ -50,7 +50,8 @@ internal static partial class IntegratedEconomicReplay
         EerInput input;
         using(var sourceFile=File.OpenRead(sourcePath))
             input=JsonSerializer.Deserialize<EerInput>(sourceFile,Json)!;
-        bool originalFeedbackStudy=earlierEstimatorStudy&&p.Study=="MONETARY_ORIGINAL_STAGE_FEEDBACK_1";
+        bool componentFeedbackStudy=earlierEstimatorStudy&&p.Study=="MONETARY_INDEPENDENT_NET_COMPONENT_1";
+        bool originalFeedbackStudy=componentFeedbackStudy||earlierEstimatorStudy&&p.Study=="MONETARY_ORIGINAL_STAGE_FEEDBACK_1";
         bool fundedFeedbackStudy=distributionStudy&&p.Study=="MONETARY_FUNDED_ADMISSION_CALIBRATION_1";
         bool rotatingObserverStudy=distributionStudy&&p.Study=="MONETARY_ROTATING_OBSERVER_1";
         bool mechanismObserverStudy=distributionStudy&&p.Study=="MONETARY_MECHANISM_OBSERVER_1";
@@ -75,7 +76,8 @@ internal static partial class IntegratedEconomicReplay
         bool costStudy=estimatorStudy&&!earlierEstimatorStudy&&p.Study=="MONETARY_COST_CONTEXT_GEOMETRY_1";
         decimal stress=decimal.Parse(stressText,System.Globalization.CultureInfo.InvariantCulture);
         string planHash=GeneralSha(pb),sourceHash=FactorialFileSha(sourcePath);
-        if(originalFeedbackStudy)VerifyOriginalStagePlan(p,input,stress);
+        if(componentFeedbackStudy)VerifyComponentStagePlan(p,input,stress);
+        else if(originalFeedbackStudy)VerifyOriginalStagePlan(p,input,stress);
         else
         {
         if(p.Study!=(softRegimeStudy?"MONETARY_EARLIER_SOFT_REGIME_1":regimeStudy?"MONETARY_EARLIER_REGIME_COMPLEMENTARITY_1":mechanismObserverStudy?"MONETARY_MECHANISM_OBSERVER_1":rotatingObserverStudy?"MONETARY_ROTATING_OBSERVER_1":fundedFeedbackStudy?"MONETARY_FUNDED_ADMISSION_CALIBRATION_1":resourceStudy?"MONETARY_RESOURCE_FRONTIER_1":commonAsymmetryStudy?"MONETARY_COMMON_ASYMMETRIC_MANAGEMENT_1":transferStudy?"MONETARY_HIERARCHICAL_COST_TRANSFER_1":hierarchyStudy?"MONETARY_HIERARCHICAL_OPPORTUNITY_1":matchedStudy?"MONETARY_MATCHED_OPPORTUNITY_1":ridgeStudy?"MONETARY_CAUSAL_RIDGE_COMMON_BOOK_1":estateStudy?"MONETARY_FULL_ESTATE_COMPETITION_1":persistentStudy?"MONETARY_PERSISTENT_RISK_RECOVERY_1":riskStudy?"MONETARY_WITNESSED_RISK_GEOMETRY_1":factorialStudy?"MONETARY_MANAGEMENT_FACTORIAL_1":distributionStudy?"MONETARY_PATH_DISTRIBUTION_1":controlledRecencyStudy?"MONETARY_CONTROLLED_RECENCY_1":adaptiveStudy?"MONETARY_CAUSAL_RECENCY_COMPETITION_1":multibarStudy?"MONETARY_NET_HORIZON_CROSS_CONTEXT_1":boundaryStudy?"MONETARY_BOUNDARY_LIFECYCLE_1":costStudy?"MONETARY_COST_CONTEXT_GEOMETRY_1":opportunitySourceStudy?"MONETARY_EARLIER_OPPORTUNITY_SOURCE_1":causalRefreshStudy?"MONETARY_EARLIER_CAUSAL_REFRESH_1":transitionSupportStudy?"MONETARY_EARLIER_TRANSITION_SUPPORT_1":persistenceGridStudy?"MONETARY_EARLIER_PREDICTIVE_PERSISTENCE_1":familyGeometryStudy?"MONETARY_EARLIER_FAMILY_GEOMETRY_1":geometryGridStudy?"MONETARY_EARLIER_FUNDED_GEOMETRY_GRID_1":earlierEstimatorStudy?"MONETARY_EARLIER_LIFECYCLE_ESTIMATION_1":estimatorStudy?"MONETARY_LIFECYCLE_ESTIMATION_1":causalManagementStudy?"MONETARY_CAUSAL_MANAGEMENT_1":"MONETARY_COMPETITIVE_FAMILIES_1")||p.Exposure!=ExposedDevelopment||
@@ -349,8 +351,10 @@ internal static partial class IntegratedEconomicReplay
             Observer:Observer(v.Profile),
             Book:new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralSelect,
                 fundingScenarioId:scenario,eurDevelopmentProfile:v.Profile))).ToArray();
+        var cashProfile=componentFeedbackStudy?p.Variants[0].Profile with {
+            CaptureOriginalDecisionMemory=false,CompactOriginalDecisionMemory=false,OriginalDecisionEpochId=null,OriginalDecisionFeedback=null}:p.Variants[0].Profile;
         var cash=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralCash,
-            fundingScenarioId:scenario,eurDevelopmentProfile:p.Variants[0].Profile);
+            fundingScenarioId:scenario,eurDevelopmentProfile:cashProfile);
         (string Id,NativeUnifiedPortfolioEngine Book)[] books=cases.Select(c=>(Id:c.Id,Book:c.Book)).Append((Id:"CASH_MARKET_TIME",Book:cash)).ToArray();
         bool compactCommonBooks=Environment.GetEnvironmentVariable("MXM_ECONOMIC_COMPACT_COMMON_BOOKS")=="1";
         void TraceFootprints(string stage)
@@ -467,7 +471,7 @@ internal static partial class IntegratedEconomicReplay
             foreach(var c in books)
             {
                 c.Book.WriteHistoricalEurCheckpoint(Path.Combine(root,c.Id+".json"),
-                    structured:originalFeedbackStudy&&Environment.GetEnvironmentVariable("MXM_ORIGINAL_DURABLE_FRONTIERS")=="1");
+                    structured:componentFeedbackStudy||originalFeedbackStudy&&Environment.GetEnvironmentVariable("MXM_ORIGINAL_DURABLE_FRONTIERS")=="1");
                 Progress("WRITE_CHECKPOINT",completedBooks:++writtenBooks,totalBooks:books.Length,force:true);
             }
             int writtenObservers=0;
@@ -689,7 +693,8 @@ internal static partial class IntegratedEconomicReplay
             }
         }
         if(selection is null)throw new InvalidDataException("COMPETITIVE_SELECTION_NOT_CAPTURED");
-        if(originalFeedbackStudy)WriteOriginalStageEvidence(books,directory,p.EvaluationFrom,p.End);
+        if(componentFeedbackStudy)WriteComponentStageEvidence(books,directory,p.EvaluationFrom,p.End);
+        else if(originalFeedbackStudy)WriteOriginalStageEvidence(books,directory,p.EvaluationFrom,p.End);
         if(boundaryStudy)File.WriteAllBytes(Path.Combine(directory,"boundary-forecast-diagnostics.json"),
             JsonSerializer.SerializeToUtf8Bytes(books.Select(c=>new {c.Id,Forecasts=c.Book.BoundaryForecastDiagnostics()}).ToArray(),Json));
         if(multibarStudy||adaptiveStudy||distributionStudy||geometryGridStudy)File.WriteAllBytes(Path.Combine(directory,"holding-valuation-gaps.json"),

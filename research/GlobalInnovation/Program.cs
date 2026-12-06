@@ -1,3 +1,5 @@
+if(args is ["--component-feedback",var cp,var cs,var co,var ct,var cx])
+    return IntegratedEconomicReplay.RunCompetitiveFamilies(cp,cs,co,ct,cx,estimatorStudy:true,earlierEstimatorStudy:true);
 if(args is ["--information-proof"])
     return IntegratedEconomicReplay.InformationProof();
 if(args is ["--information-sufficiency",var informationPlan,var informationSource,var informationOutput])
