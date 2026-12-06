@@ -1,10 +1,10 @@
 name: OWNER frozen equity registry cause
 on:
   pull_request:
-    paths: ['research/FundingEquitySource/**','research/owner_frozen_equity_registry_cause.py','ops/frozen-equity-registry-cause-20261206.json','.github/workflows/owner-frozen-equity-registry-cause.yml']
+    paths: ['research/FundingEquitySource/**','research/owner_frozen_equity_registry_cause.py','ops/frozen-equity-registry-cause-20261206.json','ops/frozen-equity-registry-cause-20261207-envelope.json','.github/workflows/owner-frozen-equity-registry-cause.yml']
   push:
     branches: [main]
-    paths: ['ops/frozen-equity-registry-cause-20261206.json']
+    paths: ['ops/frozen-equity-registry-cause-20261206.json','ops/frozen-equity-registry-cause-20261207-envelope.json']
 permissions:
   contents: read
   actions: read
@@ -24,7 +24,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/frozen-equity-registry-cause-20261206.json; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq -e ops/frozen-equity-registry-cause-20261206.json -e ops/frozen-equity-registry-cause-20261207-envelope.json; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
