@@ -324,9 +324,15 @@ internal sealed class NativePortfolioFunding
         // Diagnostic fallback only (no debit can be supported). Preserve
         // causal attrition reason for a homogeneous identity, never use a
         // future row to reject an already eligible offer.
+        if(visible.Any(Typed)&&visible.Any(Legacy))
+            return new("NO_ELIGIBLE_OFFER_DOMAIN",all.Length,legacy.IdentityMatches+typed.IdentityMatches,
+                legacy.CausalMatches+typed.CausalMatches,legacy.ValidProofMatches+typed.ValidProofMatches,
+                legacy.ManagementClockMatches+typed.ManagementClockMatches,legacy.ManagementCoverageMatches+typed.ManagementCoverageMatches,0,null);
         if(visible.Any(Typed))return typed;
         if(visible.Any(Legacy))return legacy;
-        return legacy.IdentityMatches>0?legacy:typed;
+        int identity=legacy.IdentityMatches+typed.IdentityMatches;
+        return new(all.Length==0?"NO_SOURCE_OFFER":identity==0?"IDENTITY_MISMATCH":"AVAILABILITY_OR_EFFECTIVITY",
+            all.Length,identity,0,0,0,0,0,null);
     }
 
     internal static NativeFundingOfferDiagnosis DiagnoseEconomicOffer(Ucp1MarketFrame market,int side,decimal units,long at,
