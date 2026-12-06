@@ -116,6 +116,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var settled=ReconciledModelEpisodes.ToDictionary(t=>t.PositionId,StringComparer.Ordinal);
         var events=facts.Select((fact,index)=>(Index:index,Fact:fact)).GroupBy(x=>x.Fact.PositionId)
             .ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
+        var exitQuotes=NativeOriginalManagementLearning.ExactExitQuotePrefix(facts);
         var labels=new List<NativeOriginalManagementLabel>();
         foreach(var receipt in originalDecisionMemory.ReadAll())
         {
@@ -124,7 +125,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 !closed.TryGetValue(d.EpisodeId,out var trip)||!settled.TryGetValue(d.EpisodeId,out var reconciliation))continue;
             labels.Add(NativeOriginalManagementLearning.ReconcileIndexed(receipt,OriginalBookDomain,trip.CloseAt,
                 reconciliation.AvailableAt,reconciliation.Evidence.ConditionalNetKnown&&!trip.CrossedUnknownHistory,facts.Count,
-                events.GetValueOrDefault(d.EpisodeId)??Array.Empty<(int,LedgerEvent)>()));
+                events.GetValueOrDefault(d.EpisodeId)??Array.Empty<(int,LedgerEvent)>(),exitQuotes));
         }
         return labels.ToArray();
     }
