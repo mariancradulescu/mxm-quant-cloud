@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Mxm.Replay</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Mxm.Core/Mxm.Core.csproj" />
+    <Compile Include="../../src/Mxm.Replay/**/*.cs" Exclude="../../src/Mxm.Replay/Program.cs;../../src/Mxm.Replay/obj/**;../../src/Mxm.Replay/bin/**" />
+    <Compile Include="../../src/Mxm.Cloud/NativeCloudResearchParityAdapter.cs" Link="NativeCloudResearchParityAdapter.cs" />
+    <Compile Include="../../src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs" Link="NativeUnifiedCloudParityAdapter.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="Probe.cs" />
+  </ItemGroup>
+</Project>
