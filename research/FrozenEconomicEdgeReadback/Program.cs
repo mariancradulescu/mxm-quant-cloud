@@ -135,6 +135,7 @@ try
         decimal? rr=e is {ReservedRiskEur:>0m}?e.ProjectedRewardEur/e.ReservedRiskEur:null;
         decimal? adrr=e?.AdmissionReservedRiskEur is >0m&&e.AdmissionProjectedRewardEur.HasValue?e.AdmissionProjectedRewardEur.Value/e.AdmissionReservedRiskEur.Value:null;
         var p=e?.FundedFillForecast?.Payoff;
+        if(p is not null&&NativeOriginalPrediction.TargetOf(p,requireExplicitTarget:true)!="WHOLE_EPISODE")p=null;
         rows.Add(new(t.PositionId,t.Symbol,t.Family,t.Side,t.OpenAt,t.CloseAt,t.Units,ad.Fact.Units,t.GrossEur,net,
             explicitCost,finance,e?.ReservedRiskEur,rr,adrr,t.SampledMfeEur,t.SampledMaeEur,t.CrossedUnknownHistory,
             integ?.PartialReduction??false,t.ExitReason,ad.Quote is { } aq&&aq.At==ad.Fact.At&&fi.Quote.At==fi.Fact.At?SignedBps(aq,fi.Quote,t.Side):null,
@@ -169,7 +170,8 @@ try
             UnknownPath=rs.Count(x=>x.UnknownPath),PartialReduction=rs.Count(x=>x.Partial),
             ForecastGrossError=Distribution(known.Where(x=>x.ForecastGross.HasValue).Select(x=>x.Gross-x.ForecastGross!.Value)),
             ForecastNetError=Distribution(known.Where(x=>x.ForecastNet.HasValue).Select(x=>x.Net!.Value-x.ForecastNet!.Value)),
-            // Fill payoff target may be a proxy; errors above are descriptive differences only.
+            // Explicit whole-episode target only. Label compatibility and maturity
+            // are separately scored by OriginalForecastErrors, not inferred here.
             ForecastTargetParityCertified=false,LedgerNetResiduals=Distribution(known.Select(x=>x.LedgerNetResidual!.Value))};
     }
     var management=book.OriginalManagementLabels();
@@ -189,7 +191,7 @@ try
             ExactMismatchRows=residuals.Count,HistoricalTariffCertified=false,TaxCoverageCertified=false,NativeMonetaryFormulaOnly=true},
         Economics=Summarize(rows.ToArray()),
         Groups=rows.GroupBy(x=>x.ExitReason).Select(g=>new{ExitReason=g.Key,Metrics=Summarize(g.ToArray())}).ToArray(),
-        Phases=rows.GroupBy(x=>x.CloseAt>=1789344000000L?"LATER_EXPOSED":"EARLIER_EXPOSED").Select(g=>new{Phase=g.Key,Metrics=Summarize(g.ToArray())}).ToArray(),
+        CloseClockPhases=rows.GroupBy(x=>x.CloseAt>=1789344000000L?"LATER_EXPOSED":"EARLIER_EXPOSED").Select(g=>new{Phase=g.Key,Metrics=Summarize(g.ToArray())}).ToArray(),
         Management=new{Rows=management.Length,KnownRemaining=management.Count(x=>x.RemainingNetVsLiquidateEur.HasValue),TargetMatched=management.Count(x=>x.PredictionTargetMatched),
             PredictionErrorKnown=management.Count(x=>x.PredictionErrorEur.HasValue),Groups=managementGroups,CounterfactualCertified=false},
         OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,IndependentConfirmation=false,GlobalDrawdownCertified=false};
