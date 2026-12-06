@@ -1,0 +1,28 @@
+{
+  "Study": "OWNER_FROZEN_RISK_DECIMAL_ORACLE_2",
+  "FailedReadbackRun": 47681674134,
+  "OriginalRun": 47651152113,
+  "OriginalGeneratorRevision": "c3479505d58a8c1cd849a5d480f84a28924c802b",
+  "OriginalGeneratorBlob": "e7c26b34617466efc06eb3b937630a03ea17e5cd",
+  "Scenarios": [
+    0,
+    2
+  ],
+  "ExpectedOccurrences": [
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      5
+    ]
+  ],
+  "RequiredNativeOriginalParity": "EXACT_NO_TOLERANCE",
+  "Witness": "SEALED_ONLY",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
