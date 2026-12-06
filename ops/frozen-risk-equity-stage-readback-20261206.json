@@ -1,0 +1,25 @@
+{
+  "Study": "OWNER_FROZEN_RISK_EQUITY_STAGE_READBACK_1",
+  "OriginalRun": 47651152113,
+  "Scenarios": [
+    0,
+    2
+  ],
+  "OriginalResultPartsPerScenario": 2,
+  "ExpectedOverrunOccurrences": [
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      5
+    ]
+  ],
+  "NoPolicyReplay": true,
+  "NoBrokerRequests": true,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "Scope": "Exact immutable result, stage and summary readback; arithmetic attribution distinct from causal proof; no equity imputation; no new model."
+}
