@@ -1,3 +1,7 @@
+if(args is ["--information-proof"])
+    return IntegratedEconomicReplay.InformationProof();
+if(args is ["--information-sufficiency",var informationPlan,var informationSource,var informationOutput])
+    return IntegratedEconomicReplay.RunInformationSufficiency(informationPlan,informationSource,informationOutput);
 if(args is ["--profiles",var profiles])
 {
     var rows=System.Text.Json.JsonSerializer.Deserialize<Mxm.Core.NativeEurDevelopmentProfile[]>(System.IO.File.ReadAllBytes(profiles))!;
