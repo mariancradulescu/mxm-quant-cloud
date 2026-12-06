@@ -1,0 +1,58 @@
+{
+  "Study": "OWNER_AUTHENTIC_FUNDING_EQUITY_SOURCE_1",
+  "OriginalEngine": "c3479505d58a8c1cd849a5d480f84a28924c802b",
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "ProtocolSha256": "3d62b52a5823702dfc074ec859f2cd1977ad5a2d2c2edbd2feb3f0f4a6b2a86c",
+  "LifecycleWitnesses": [
+    {
+      "Cost": 0,
+      "Book": 0,
+      "Run": 47701807868,
+      "Commit": "7e30b0c392e37e452c10df8caeb2b4946726f75b",
+      "SummaryBlob": "f0625cfd10b74549abe2a0c18cd56bb8ec90552a",
+      "ManifestSha256": "a0712b7cd4bfbb5eb476233a9694b8138a29906d96ad7342801adf8993d73771",
+      "FundingSha256": "6f8b96444faf7b2aef048055b177fc4d27b602028a7deb089d2e8a9d6f9962dc",
+      "EquitySha256": "a54b18037d4ecb55745d38695b3800a4f9b8c3cdcc59e84165fb79c24eafd5e8",
+      "RiskSha256": "6a196d3e165b42f498f7ad7fe8204dfd4d4407fba979df107009199f4dce5a2b"
+    },
+    {
+      "Cost": 0,
+      "Book": 1,
+      "Run": 47701807868,
+      "Commit": "63c4721d2633c86f941f5a0b119d876acae15aa4",
+      "SummaryBlob": "7f648c314299c1150b5c40fc5b42d1bbd4a6c114",
+      "ManifestSha256": "5385015f99280b4350c53c0cac81a9eff814fe421fde12838f4133949cef7ae4",
+      "FundingSha256": "e14be0f28113cbfd731a7d15e7aadeded2f0aabe1d5228c270d921564b48151d",
+      "EquitySha256": "bfea799b7f29176cb1c7030e3c690d1e60c4c6a88668c0c9202e95031b51dd45",
+      "RiskSha256": "5c7c463df9988d9eb84535e5ff99e02afc67877413ba733425bbd218af0aa3bb"
+    },
+    {
+      "Cost": 2,
+      "Book": 0,
+      "Run": 47701807868,
+      "Commit": "a85e15ddc6c647c8f353f725f1173329193c21f0",
+      "SummaryBlob": "97d8534576d0c3a10c37ec2b980f95eb2d7c533b",
+      "ManifestSha256": "7602872cd7bda10a60d080c87a3792cafa5cf2febe23b3ca7036a21552d7d792",
+      "FundingSha256": "2546b95636a2b18d6d605fb72712f2a0c524f23825d6caf1f00a38fed3b3ce51",
+      "EquitySha256": "7e270ef39fcc0c02d6255652df596c4d04712350481474b821d55f87300e79cc",
+      "RiskSha256": "777536fe0e6bc1dcca65b88d4bbaf95462fb1d1ad3dca56a4014a5ae05849a3d"
+    },
+    {
+      "Cost": 2,
+      "Book": 1,
+      "Run": 47701807868,
+      "Commit": "7a454d4ee3c0104a429c21865718205262631d55",
+      "SummaryBlob": "db4273da2e933b9ceda3f97fac609aa7dd247531",
+      "ManifestSha256": "255b52ddc1c878f170c2d62dfc6785cdc4a74cd3a6cc26d436a0180503bb2dde",
+      "FundingSha256": "b1e30ca39d73ccdf63200f0af7a7a82f574023f5314c40a29a342e29ce9973a9",
+      "EquitySha256": "c2ea538574f4a4ba06aeeaefe17ab515c7187ddc21668eaa5a56e6faa1e43668",
+      "RiskSha256": "9c67812274099039e943dc4db849b0c9b829883ea91a755d168af06122b2faab"
+    }
+  ],
+  "Scope": "FROZEN_ACTUAL_RECEIPTS_AND_CONDITIONAL_SOURCE_MARKS_ONLY",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
