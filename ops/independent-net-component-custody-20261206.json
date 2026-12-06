@@ -1,0 +1,21 @@
+{
+  "OriginalRun": 47651152113,
+  "OriginalRevision": "c3479505d58a8c1cd849a5d480f84a28924c802b",
+  "Scenarios": [
+    {
+      "Cost": 0,
+      "Artifact": 15988713846,
+      "Bytes": 5482942971,
+      "Sha256": "ef315297e1babead1bb5235fe1b4e82c6ae3e1b487742a8841c7649e9d3e3867"
+    },
+    {
+      "Cost": 2,
+      "Artifact": 15989326106,
+      "Bytes": 5333840050,
+      "Sha256": "c63de5cb7660f92c2d8cd6512f4914e26f5558f5fe5d3fca91c1c7e083804a60"
+    }
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
