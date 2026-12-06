@@ -1,0 +1,24 @@
+{
+  "Study": "OWNER_FROZEN_LIFECYCLE_CAUSE_READBACK_3",
+  "OriginalRun": 47651152113,
+  "TerminalClock": 1792972800000,
+  "WitnessCommit": "397960d8b7f3763de63fccfb1301a34bf43f8264",
+  "Scenarios": [
+    0,
+    2
+  ],
+  "Books": [
+    "COMPONENT_NET_COMPLETE_PATH",
+    "COMPONENT_NET_RECONCILED_PATH"
+  ],
+  "OnlyTerminalCheckpoints": true,
+  "ExpectedParts": 70,
+  "ExpectedRiskOccurrences": 17,
+  "NoDoubleCostAddition": true,
+  "UnknownNotZero": true,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
