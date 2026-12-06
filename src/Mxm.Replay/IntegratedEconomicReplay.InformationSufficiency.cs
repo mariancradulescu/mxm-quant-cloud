@@ -78,14 +78,14 @@ internal static partial class IntegratedEconomicReplay
                         full=NativeComplementarySources.Estimate(d.Rows,d.Target,at,7,h,d.Range);
                         if(own is not null&&full is not null)
                         {
-                            var rows=d.Rows.Where(x=>x.At<x.AvailableAt&&x.AvailableAt<at).OrderBy(x=>x.At).TakeLast(72).ToArray();
-                            var dates=rows.Select(x=>x.AvailableAt/InfoDay).Distinct().OrderBy(x=>x).ToArray();
+                            var maturedRows=d.Rows.Where(x=>x.At<x.AvailableAt&&x.AvailableAt<at).OrderBy(x=>x.At).TakeLast(72).ToArray();
+                            var dates=maturedRows.Select(x=>x.AvailableAt/InfoDay).Distinct().OrderBy(x=>x).ToArray();
                             long split=dates[^2]*InfoDay;
-                            var val=rows.Where(x=>x.At>=split&&x.AvailableAt>=split).GroupBy(x=>x.AvailableAt/InfoDay).ToArray();
+                            var val=maturedRows.Where(x=>x.At>=split&&x.AvailableAt>=split).GroupBy(x=>x.AvailableAt/InfoDay).ToArray();
                             zeroLoss=val.Average(g=>g.Average(x=>x.Outcome*x.Outcome))/h;
                             probability=val.Average(g=>g.Average(x=>x.Outcome>0m?1m:0m));
                             up=val.Average(g=>g.Average(x=>x.Favorable));down=val.Average(g=>g.Average(x=>x.Adverse));
-                            drift=rows.GroupBy(x=>x.AvailableAt/InfoDay).Average(g=>g.Average(x=>x.Outcome));
+                            drift=maturedRows.GroupBy(x=>x.AvailableAt/InfoDay).Average(g=>g.Average(x=>x.Outcome));
                             if(own.LatestAvailableAt>=at||full.LatestAvailableAt>=at||d.Range!=range)
                                 throw new InvalidDataException("INFORMATION_CAUSAL_OR_SCALE_BINDING");
                             selected=ChooseInformation(zeroLoss,own.ValidationLoss,full.ValidationLoss);
