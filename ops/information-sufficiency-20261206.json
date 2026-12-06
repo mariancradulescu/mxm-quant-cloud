@@ -1,0 +1,10 @@
+{
+  "Study": "OWNER_INFORMATION_SUFFICIENCY_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Exposure": "EARLIER_AND_LATER_ALREADY_EXPOSED_NOT_CONFIRMATION",
+  "Hypothesis": "Fixed causal competition among zero, local and full forecasts improves forecast accuracy relative to stronger elementary benchmarks. Common exact unique H1/H2 anchor and endpoint, independent path label eligibility. Compare zero price, matured drift, local, full and fixed causal zero/local/full selector; do not choose on observed outcome. Separate prior-frequency Brier, path and amplitude errors, day-balanced errors and signed price diagnostics, no trading decision. Contract schedule audit tests H4 zero-charge support under archived assumptions independent of short adapter span. No additional policy replay, no re-tuning, no full historical tariff or portfolio qualification.",
+  "OriginalPoliciesReplayed": 0,
+  "PortfolioEvaluated": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
