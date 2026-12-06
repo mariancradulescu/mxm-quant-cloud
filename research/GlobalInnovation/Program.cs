@@ -1,3 +1,6 @@
+if(args is ["--information-qualification-proof"])return IntegratedEconomicReplay.InformationQualificationProof();
+if(args is ["--information-qualification",var qualPlan,var qualSource,var qualOut])
+    return IntegratedEconomicReplay.RunInformationAmplitudeAttribution(qualPlan,qualSource,qualOut,qualification:true);
 if(args is ["--amplitude-proof"])return IntegratedEconomicReplay.AmplitudeProof();
 if(args is ["--information-amplitude",var ampPlan,var ampSource,var ampOut])
     return IntegratedEconomicReplay.RunInformationAmplitudeAttribution(ampPlan,ampSource,ampOut);
