@@ -561,7 +561,7 @@ internal static partial class IntegratedEconomicReplay
             Dictionary<(string Symbol,long ChargeAt),long>? priorClocks=null)
         {
             try {return Financing(terms,exposure.FromExclusive,through,exposure.Side,exposure.Units,
-                charge=>Charge(exposure.Symbol,terms.Contract.QuoteAsset,charge,priorClocks));}
+                charge=>Charge(exposure.Symbol,terms.Contract.QuoteAsset,charge,priorClocks),exposure.EconomicOpenedAt);}
             catch(ArgumentException){return null;}
         }
         public Ucp1MarketFrame? Frame(EerStream stream,long at,string scenario,decimal stress,bool general=false)
@@ -631,6 +631,11 @@ internal static partial class IntegratedEconomicReplay
                         {ScenarioId=scenario,ConditionalSignedEur=amount<0m?amount*(1m+stress):amount,
                          SourceAcquiredAt=Input.SourceAcquiredAt});
                 }
+            }
+            if(book.UsesEconomicFundingIdentity)
+            {
+                var active=book.FundingExposureSnapshot().Where(x=>x.ClosedAt is null).ToLookup(x=>x.Symbol,StringComparer.Ordinal);
+                frame=frame with {Markets=frame.Markets.Select(m=>m with {FundingOffers=EconomicFundingOffers(m,markets[m.Symbol],active[m.Symbol],frame.At,scenario,stress)}).ToArray()};
             }
             book.Advance(frame with {FundingEvidence=evidence.ToArray(),
                 ConditionalHoldingValuations=MarketTimeFx?HoldingValuations(book,frame,stress):frame.ConditionalHoldingValuations});
@@ -708,6 +713,47 @@ internal static partial class IntegratedEconomicReplay
             new NativeEurMarginObservation(1,x.Units,x.BuyMargin,t.Contract.ObservedAtUtcMs,t.Digest),
             new NativeEurMarginObservation(-1,x.Units,x.SellMargin,t.Contract.ObservedAtUtcMs,t.Digest)})
             .Where(x=>x.MarginEur>0m&&(x.Side>0||t.ShortAllowed)).ToArray();
+
+        static NativeFundingOfferEvidence[] EconomicFundingOffers(Ucp1MarketFrame market,EerStream stream,
+            IEnumerable<NativeFundingExposure> held,long at,string scenario,decimal stress)
+        {
+            if(stream.Source.Market.DatedDevelopment is not { } terms||
+                stream.AtOrAfter(at+EurStep,at) is not long next)return Array.Empty<NativeFundingOfferEvidence>();
+            // Actual next possible management clock is distinct from the
+            // supported contractual coverage endpoint. Do not invent a clock.
+            var ends=new[]{(long?)next,stream.AtOrAfter(at+3_600_000L,at),stream.AtOrAfter(at+14_400_000L,at)}
+                .OfType<long>().Where(t=>t>=next).Distinct().OrderBy(t=>t).ToArray();
+            var offers=new List<NativeFundingOfferEvidence>();
+            void Offer(int side,decimal units,string? position,long opened)
+            {
+                foreach(long end in ends)
+                {
+                    decimal? signed;
+                    try
+                    {
+                        // Only provable no-charge or fixed quote-EUR PIPS/POINTS
+                        // can be bounded without a future FX/price witness.
+                        var clocks=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(terms.Contract,at,end,side,units,terms.AccountSwapFree,opened);
+                        if(clocks is null)continue;
+                        signed=clocks.Length==0?0m:
+                            terms.Contract.QuoteAsset=="EUR"&&terms.Contract.SwapCalculationType is 0 or 2?
+                            Financing(terms,at,end,side,units,_=>new(null,new NativeOriginalFxRate(1m,1m,Array.Empty<string>())),opened):null;
+                    }
+                    catch(ArgumentException){continue;}
+                    if(signed is not decimal amount)continue;
+                    decimal stressed=amount<0m?amount*(1m+stress):amount;
+                    offers.Add(new(market.Symbol,side,units,terms.Contract.ObservedAtUtcMs,terms.Contract.ObservedAtUtcMs,
+                        next,end,Math.Max(0m,-stressed),EerHash(FormattableString.Invariant($"{scenario}|{terms.Digest}|{market.Symbol}|{side}|{units}|{position}|{opened}|{at}|{next}|{end}")))
+                        {ScenarioId=scenario,PositionId=position,EconomicOpenedAt=opened,CoveredFromExclusive=at,ConditionalSignedEur=stressed});
+                }
+            }
+            foreach(var margin in DatedMargins(terms))Offer(margin.Side,margin.Units,null,at);
+            foreach(var exposure in held)
+                if(exposure.EconomicOpenedAt is long opened)
+                    foreach(decimal units in DatedMargins(terms).Where(m=>m.Side==exposure.Side&&m.Units<=exposure.Units).Select(m=>m.Units).Append(exposure.Units).Distinct())
+                        Offer(exposure.Side,units,exposure.PositionId,opened);
+            return offers.ToArray();
+        }
 
         static NativeFundingOfferEvidence[] ManagementFunding(NativeEurMarginObservation[] margins,DatedEurTerms terms,
             string symbol,long at,long next,string scenario,decimal stress,decimal bid,NativeOriginalFxRate rate)

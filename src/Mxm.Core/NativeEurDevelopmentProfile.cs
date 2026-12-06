@@ -34,6 +34,10 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     public bool ObserveFamilyDirectionsOnClosedBars { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool ModelFundingAtPriorClosedSessionQuote { get; init; }
+    // A distinct research epoch; frozen historical accounting retains its
+    // original model. New offers bind actual economic open and coverage.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseEconomicFundingIdentity {get;init;}
 
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseAdaptivePayoff { get; init; }

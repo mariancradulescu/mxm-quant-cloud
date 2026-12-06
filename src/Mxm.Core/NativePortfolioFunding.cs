@@ -26,6 +26,14 @@ public sealed record NativeFundingOfferEvidence(string Symbol,int Side,decimal U
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ScenarioId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? PositionId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? EconomicOpenedAt {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? CoveredFromExclusive {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ConditionalSignedEur {get;init;}
 }
 
 public sealed record NativeFundingExposure(string PositionId,string Symbol,int Side,
@@ -34,6 +42,8 @@ public sealed record NativeFundingExposure(string PositionId,string Symbol,int S
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? ExactObservedAt { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? EconomicOpenedAt {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ScenarioId { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -49,6 +59,8 @@ public sealed record NativeFundingCheckpoint(NativeFundingExposure[] Exposures,
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ScenarioId { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseEconomicOpening {get;init;}
 }
 
 public sealed record NativeFundingCapital(decimal PostedFinancingEur,
@@ -97,14 +109,20 @@ internal sealed class NativePortfolioFunding
     decimal maximumSampledFundingAdjustedDrawdown;
 
     public string? ScenarioId {get;}
-    public NativePortfolioFunding(NativeFundingCheckpoint? saved=null,string? scenarioId=null)
+    readonly bool useEconomicOpening;
+    public NativePortfolioFunding(NativeFundingCheckpoint? saved=null,string? scenarioId=null,bool useEconomicOpening=false)
     {
+        this.useEconomicOpening=saved?.UseEconomicOpening??useEconomicOpening;
         ScenarioId=saved?.ScenarioId??scenarioId;
         if(ScenarioId is not null && !ValidHash(ScenarioId))
             throw new ArgumentException("FUNDING_SCENARIO_ID_MUST_BE_PROTOCOL_SHA256");
         if(saved is null)return;
         if(saved.Exposures.Any(w=>w.ScenarioId!=ScenarioId))
             throw new ArgumentException("FUNDING_SCENARIO_CHECKPOINT_MISMATCH");
+        if(this.useEconomicOpening&&saved.Exposures.GroupBy(w=>w.PositionId,StringComparer.Ordinal).Any(g=>
+            g.Any(w=>w.EconomicOpenedAt is not >0L||w.EconomicOpenedAt>w.FromExclusive)||
+            g.Select(w=>w.EconomicOpenedAt).Distinct().Count()!=1))
+            throw new ArgumentException("FUNDING_ORIGINAL_OPEN_CHECKPOINT");
         foreach(var window in saved.Exposures)
             AddWindow(window);
         postedFinancingEur=saved.PostedFinancingEur;
@@ -112,7 +130,7 @@ internal sealed class NativePortfolioFunding
     }
 
     public NativeFundingCheckpoint Checkpoint()=>new(InExposureOrder().ToArray(),
-        postedFinancingEur,maximumSampledFundingAdjustedDrawdown) {ScenarioId=ScenarioId};
+        postedFinancingEur,maximumSampledFundingAdjustedDrawdown) {ScenarioId=ScenarioId,UseEconomicOpening=useEconomicOpening};
 
     IEnumerable<NativeFundingExposure> InExposureOrder()=>windows.Values
         .OrderBy(w=>w.PositionId,StringComparer.Ordinal).ThenBy(w=>w.FromExclusive);
@@ -146,7 +164,8 @@ internal sealed class NativePortfolioFunding
     {
         var active=windows.Values.Where(x=>x.ClosedAt is null).ToArray();
         if(active.Length!=held.Length || held.Any(p=>active.Count(w=>w.PositionId==p.Id &&
-            w.Symbol==p.Symbol && w.Side==p.Side && w.Units==p.Units && w.FromExclusive>=p.EntryAt)!=1))
+            w.Symbol==p.Symbol && w.Side==p.Side && w.Units==p.Units && w.FromExclusive>=p.EntryAt&&
+            (!useEconomicOpening||w.EconomicOpenedAt==p.EntryAt))!=1))
             throw new ArgumentException("FUNDING_CHECKPOINT_HELD_EXPOSURE_MISMATCH");
     }
 
@@ -211,7 +230,9 @@ internal sealed class NativePortfolioFunding
     }
 
     public void Open(string id,string symbol,int side,decimal units,long at)
-        =>AddWindow(new(id,symbol,side,units,at,0m,true,0m,null,null) {ScenarioId=ScenarioId});
+        =>OpenWindow(id,symbol,side,units,at,useEconomicOpening?at:null);
+    void OpenWindow(string id,string symbol,int side,decimal units,long at,long? opened)
+        =>AddWindow(new(id,symbol,side,units,at,0m,true,0m,null,null) {ScenarioId=ScenarioId,EconomicOpenedAt=opened});
 
     public bool IsOutstanding(string id)=>PositionWindows(id).Any(x=>!x.ExactInLedger);
 
@@ -236,7 +257,7 @@ internal sealed class NativePortfolioFunding
         }
         else UpdateWindow(w,w with {ClosedAt=at});
         decimal remaining=w.Units-closedUnits;
-        if(remaining>0m)Open(id,w.Symbol,w.Side,remaining,at);
+        if(remaining>0m)OpenWindow(id,w.Symbol,w.Side,remaining,at,w.EconomicOpenedAt);
     }
 
     public NativeFundingCapital Capital(LedgerSummary book,decimal pendingOpenMarginEur) =>
@@ -273,12 +294,26 @@ internal sealed class NativePortfolioFunding
         // Keep the original allocation gate byte-for-byte in meaning.
         // Diagnostic classification is separately callable; it does not
         // change accepted offers or invent a debit.
-        var offers=market.FundingOffers?.Where(f=>f.ScenarioId==scenarioId && f.Symbol==market.Symbol && f.Side==side && f.Units==units &&
+        var offers=market.FundingOffers?.Where(f=>f.PositionId is null&&f.CoveredFromExclusive is null&&f.ScenarioId==scenarioId && f.Symbol==market.Symbol && f.Side==side && f.Units==units &&
             f.AvailableAt>0 && f.AvailableAt<=at && f.EffectiveFrom>0 && f.EffectiveFrom<=at &&
             f.NextScheduledManagementAt>=at+300000L && f.CoveredThrough>=f.NextScheduledManagementAt &&
             f.CoveredThrough>=minimumCoveredThrough &&
             f.MaximumDebitEur>=0m && ValidHash(f.SourceSha256)).Take(2).ToArray();
+        var typed=EconomicOfferDebit(market,side,units,at,scenarioId,minimumCoveredThrough,null,at);
+        if(market.FundingOffers?.Any(f=>f.CoveredFromExclusive.HasValue)==true)return typed;
         return offers is {Length:1}?offers[0].MaximumDebitEur:null;
+    }
+
+    internal static decimal? EconomicOfferDebit(Ucp1MarketFrame market,int side,decimal units,long at,string? scenarioId,
+        long minimumCoveredThrough,string? positionId,long opened)
+    {
+        var rows=market.FundingOffers?.Where(f=>f.PositionId==positionId&&f.EconomicOpenedAt==opened&&f.CoveredFromExclusive==at&&
+            f.ScenarioId==scenarioId&&f.Symbol==market.Symbol&&f.Side==side&&f.Units==units&&f.AvailableAt>0&&f.AvailableAt<=at&&
+            f.EffectiveFrom>0&&f.EffectiveFrom<=opened&&f.NextScheduledManagementAt>=at+300_000L&&
+            f.CoveredThrough>=f.NextScheduledManagementAt&&f.CoveredThrough>=minimumCoveredThrough&&f.MaximumDebitEur>=0m&&
+            ValidHash(f.SourceSha256)).OrderBy(f=>f.CoveredThrough).ToArray();
+        if(rows is not {Length:>0}||rows.Count(f=>f.CoveredThrough==rows[0].CoveredThrough)!=1)return null;
+        return rows[0].MaximumDebitEur;
     }
 
     // Sequential attrition, with explicit counts. A missing offer cannot

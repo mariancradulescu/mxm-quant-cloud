@@ -112,6 +112,23 @@ static class NativeContractCostChecks
         check(Dated(points,1,rolloverQuote with {Bid=null})==-.02m&&
             Dated(percentage with {SkipSwapPeriods=1},1,new(null,null))==0m,
             "explicit no-tripling points use price digits and half-up rounding; a witnessed skip requires no rate");
+        // Independent literal oracle: Wed exempt, Thu charge, Fri charge,
+        // weekend excluded. A new accounting window is not a new position.
+        const long day=86_400_000L;
+        var skipTerms=points with {SkipSwapPeriods=1,LongSwap=-1m,ShortSwap=1m,TripleSwapWeekday=0};
+        var expectedClocks=new[]{wedCharge+day,wedCharge+2*day,wedCharge+5*day};
+        var fullClocks=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(skipTerms,wed,wedCharge+5*day,1,10m,false,wed);
+        var secondClocks=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(skipTerms,wedCharge,wedCharge+5*day,1,10m,false,wed);
+        check(fullClocks!.SequenceEqual(expectedClocks)&&secondClocks!.SequenceEqual(expectedClocks),
+            "initial exemption consumed once across consecutive accounting windows and excluded weekends");
+        var oldSecond=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(skipTerms,wedCharge,wedCharge+5*day,1,10m,false);
+        check(oldSecond!.SequenceEqual(expectedClocks.Skip(1)),"literal regression detects prior repeated skip");
+        decimal? Window(long from,long through,int side,decimal units)=>NativeBrokerContractCosts.ObservedDailySwapEur(skipTerms,from,through,side,units,false,0,2,2,_=>rolloverQuote,wed);
+        check(Window(wed,wedCharge+day,1,10m)==-.1m&&Window(wedCharge+day,wedCharge+5*day,1,5m)==-.1m&&
+            Window(wedCharge+day,wedCharge+5*day,-1,5m)==.10m,
+            "original open binds reduced volume and signed debit/credit conversion on remaining eligible rollover days");
+        check(NativeBrokerContractCosts.ObservedDailySwapChargeClocks(skipTerms with {ObservedAtUtcMs=wed+1},wedCharge,wedCharge+day,1,5m,false,wed) is null,
+            "contract snapshot after economic opening cannot certify skipped periods");
         var feeFloor=terms with {PreciseRateWire=0,PreciseMinimumWire=2000000L};
         var min=NativeBrokerContractCosts.Quote(feeFloor,context);
         check(min.OneSideCommissionEur==.018m,
