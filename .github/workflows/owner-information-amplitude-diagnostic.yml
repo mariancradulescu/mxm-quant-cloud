@@ -3,33 +3,12 @@ on:
   pull_request:
     paths: ['src/Mxm.Replay/IntegratedEconomicReplay.InformationAmplitude.cs','research/GlobalInnovation/Program.cs','research/owner_information_amplitude.py','ops/information-amplitude-diagnostic-20261206.json','.github/workflows/owner-information-amplitude-diagnostic.yml']
   push:
-    branches: ['development/information-amplitude-diagnosis-20261206']
+    branches: [main]
     paths: ['ops/information-amplitude-diagnostic-20261206.json']
 permissions:
   contents: read
   actions: read
 jobs:
-  compact:
-    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - run: python -m pip install -r research/requirements.txt
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: python -m research.owner_information_amplitude compact --work "$RUNNER_TEMP/partial-price-original"
-      - run: |
-          set -euo pipefail
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          branch="evidence/partial-price-compact-47656545066"
-          git switch -c "$branch"
-          git add -f evidence/partial-price-compact/summary.json
-          git commit -m 'Conserve compact derivative of original partial price evaluation'
-          git push origin "HEAD:refs/heads/$branch"
   technical:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -44,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/development/information-amplitude-diagnosis-20261206 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/information-amplitude-diagnostic-20261206.json; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/information-amplitude-diagnostic-20261206.json; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -72,7 +51,7 @@ jobs:
           retention-days: 90
   evaluate:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development/information-amplitude-diagnosis-20261206' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 60
