@@ -3,6 +3,38 @@ using Mxm.Core;
 
 internal static partial class IntegratedEconomicReplay
 {
+    // The pinned funding recovery archive has a Target/Witness envelope;
+    // it is not the newer NativeValuationPrefix serialization.
+    internal static NativeReusableValuationRegistry AdaptFrozenFundingRegistry(JsonElement doc,string digest)
+    {
+        FrozenSourceNeed(doc.GetProperty("Orders").GetInt32()==0&&!doc.GetProperty("CloudActivated").GetBoolean()&&
+            doc.GetProperty("OriginalPoliciesReplayed").GetInt32()==0,"EQ_REGISTRY_ARCHIVE_SCOPE");
+        var seen=new HashSet<(string,long,string)>();
+        var rows=new List<NativeValuationPrefix>();
+        foreach(var row in doc.GetProperty("Rows").EnumerateArray())
+        {
+            var t=row.GetProperty("Target");var w=row.GetProperty("Witness");
+            string symbol=t.GetProperty("Symbol").GetString()!,side=t.GetProperty("Side").GetString()!;
+            long at=t.GetProperty("At").GetInt64();
+            FrozenSourceNeed(!string.IsNullOrWhiteSpace(symbol)&&side is "BID" or "ASK"&&seen.Add((symbol,at,side)),"EQ_REGISTRY_ARCHIVE_ID");
+            if(w.GetProperty("Status").GetString()!="AUTHENTIC_LATEST_PREFIX")continue;
+            var witness=w.Deserialize<NativeHistoricalFundingPrefix>(Json)!;
+            FrozenSourceNeed(witness.SearchThrough==at&&witness.SearchFrom==at-345600000L&&
+                witness.PriceAtCharge(at,345600000L) is >0m,"EQ_REGISTRY_ARCHIVE_PREFIX");
+            rows.Add(new(symbol,side,witness,digest));
+        }
+        FrozenSourceNeed(rows.Count>0,"EQ_REGISTRY_ARCHIVE_EMPTY");
+        return new NativeReusableValuationRegistry(rows,compact:true);
+    }
+    public static void CheckFrozenRegistryEnvelope()
+    {
+        using var sample=JsonDocument.Parse("""
+            {"Orders":0,"CloudActivated":false,"OriginalPoliciesReplayed":0,"Rows":[{"Target":{"Symbol":"X","Side":"BID","At":400000000},"Witness":{"Status":"AUTHENTIC_LATEST_PREFIX","SearchFrom":54400000,"SearchThrough":400000000,"At":399999999,"Price":12.5,"PrefixNewestFirst":true,"LeadingTimestampComplete":true}}]}
+            """);
+        var registry=AdaptFrozenFundingRegistry(sample.RootElement,new string('a',64));
+        FrozenSourceNeed(registry.At("X",true,400000000)?.Price==12.5m&&registry.At("X",true,400000001) is null&&registry.At("X",false,400000000) is null,"EQ_REGISTRY_LITERAL_NO_EXTENSION");
+    }
+
     // Frozen unknown equity clocks, no ledger mutation or execution permission.
     public static int RunFrozenEquityRegistryCause(string sourcePath,string tapePath,string registryPath,string queryDir,string output)
     {
@@ -15,7 +47,8 @@ internal static partial class IntegratedEconomicReplay
         FrozenSourceNeed(books.Length==4&&books.Select(b=>(b.Id,b.Cost)).Distinct().Count()==4&&books.Sum(b=>b.OriginalUnknownCount)==17830&&
             books.All(b=>b.Queries.Length+b.HeldRosterMismatchCount==b.OriginalUnknownCount&&b.Cost is 0 or 2),"EQ_REGISTRY_BOOKS");
         using var tape=new EerProtectionTape(tapePath);
-        var registry=LoadValuationRegistry(registryPath);
+        using var registryDoc=JsonDocument.Parse(File.ReadAllBytes(registryPath));
+        var registry=AdaptFrozenFundingRegistry(registryDoc.RootElement,rh);
         string[] env={"MXM_ECONOMIC_COMPOSE_HELD_SIDES","MXM_ECONOMIC_ALTERNATE_HELD_FX"};
         FrozenSourceNeed(env.All(k=>Environment.GetEnvironmentVariable(k) is null),"EQ_REGISTRY_BASELINE_ENV");
         var reports=new List<object>();var witnesses=new List<object>();
