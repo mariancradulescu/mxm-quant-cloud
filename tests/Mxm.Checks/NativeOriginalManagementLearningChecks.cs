@@ -39,6 +39,24 @@ internal static class NativeOriginalManagementLearningChecks
         var future=facts.ToArray();future[1]=future[1] with {Quotes=new[]{q with {At=19}}};
         check(Score(d,future).Status=="FUTURE_EXIT_CONVERSION_NOT_WITNESSED",
             "management conversion uses authentic exit clocks rather than the decision conversion or a later substitute");
+        var priorMark=facts[1] with {EventId="same-clock-mark",Kind="MARK",PositionId=""};
+        var detached=facts[1] with {Quotes=Array.Empty<LedgerQuote>()};
+        var exactPrefix=new[]{facts[0],priorMark,detached,facts[2],facts[3]};
+        check(Score(d,exactPrefix).RemainingNetVsLiquidateEur==3m,
+            "a unique exact-clock quote in the actual preceding ledger prefix reconciles the identical realized management cash");
+        var laterMark=new[]{facts[0],detached,priorMark,facts[2],facts[3]};
+        check(Score(d,laterMark).Status=="FUTURE_EXIT_CONVERSION_NOT_WITNESSED",
+            "a later same-clock fact cannot supply the prior exit conversion");
+        var futureMark=priorMark with {AvailableAt=21};
+        check(Score(d,new[]{facts[0],futureMark,detached,facts[2],facts[3]}).RemainingNetVsLiquidateEur is null,
+            "a quote fact unavailable at the fill cannot become an exact witness");
+        var conflicting=priorMark with {EventId="conflicting-mark",Quotes=new[]{priorMark.Quotes[0] with {EurDebit=1.1m}}};
+        check(Score(d,new[]{facts[0],priorMark,conflicting,detached,facts[2],facts[3]}).RemainingNetVsLiquidateEur is null,
+            "same-clock conflicting quote terms remain unknown");
+        check(Score(d,new[]{facts[0],priorMark,detached with {ExecutionPrice=116m},facts[2],facts[3]}).Status==
+            "FUTURE_EXIT_EXECUTION_BASIS_NOT_EXACT","recovered quote must reproduce actual executable fill price");
+        check(Score(d,new[]{facts[0],priorMark,detached with {FeeEur=2m},facts[2],facts[3]}).Status==
+            "FUTURE_EXIT_EXECUTION_BASIS_NOT_EXACT","recovered quote must reproduce actual exit fee");
         bool rejected=false;
         try{NativeOriginalManagementLearning.Reconcile(Receipt(d),"BOOK/S2/OTHER",30,40,true,facts);}catch(ArgumentException){rejected=true;}
         check(rejected,"remaining-management labels cannot migrate across alternative capital books or cost scenarios");
