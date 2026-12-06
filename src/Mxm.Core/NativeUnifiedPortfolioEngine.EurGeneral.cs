@@ -494,15 +494,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 // Keep native stop and original target checks untouched. This
                 // is a separate management ablation; no reserve release or
                 // execution is assumed on issuance of the close intent.
-                if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id)||position.EntryPrice is not decimal entry)
+                if(fundingReserves is null||fundingReserves.IsOutstanding(position.Id)||position.EntryPrice is not decimal heldEntryPrice)
                 {Count("HELD_INCREMENTAL_OUTSTANDING_OR_UNKNOWN");return null;}
-                var values=NativeRealizableOpportunitySurface.Remaining(market,frame.At,side,position.Units,entry,
+                var values=NativeRealizableOpportunitySurface.Remaining(market,frame.At,side,position.Units,heldEntryPrice,
                     q.LiquidationSlippagePerSide??position.SlippagePerSide,geometry.Stop,geometry.Target,
                     familyProfile.DayPenalty,FundingScenarioId);
-                foreach(var value in values)
+                foreach(var heldHorizonValue in values)
                 {
-                    Count("HELD_INCREMENTAL_PRICE_SUPPORT/"+value.Resolution);
-                    Count("HELD_INCREMENTAL_FUNDING/"+value.Resolution+"/"+(value.FundingDebitCeilingEur.HasValue?"KNOWN":"UNKNOWN"));
+                    Count("HELD_INCREMENTAL_PRICE_SUPPORT/"+heldHorizonValue.Resolution);
+                    Count("HELD_INCREMENTAL_FUNDING/"+heldHorizonValue.Resolution+"/"+(heldHorizonValue.FundingDebitCeilingEur.HasValue?"KNOWN":"UNKNOWN"));
                 }
                 string action=NativeHeldIncrementalValue.Decision(values,frame.At);
                 Count("HELD_INCREMENTAL_"+action);Count("HELD_INCREMENTAL_FAMILY/"+plan.Family+"/"+action);
