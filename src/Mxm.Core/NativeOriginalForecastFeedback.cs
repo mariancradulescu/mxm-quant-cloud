@@ -4,6 +4,9 @@ public sealed record NativeOriginalFeedbackOptions(int LookbackDays=30,int Minim
     bool AdjustGross=true,bool AdjustNet=true,bool AdjustProbability=false,string Context="LOCAL",
     string ErrorBasis="EFFECTIVE_RESIDUAL_V1",string Stages="BOTH")
 {
+    // Opt-in research epoch only. Do not silently change archived policies.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseReconciledMonetaryWithIncompletePath {get;init;}
     public void Verify()
     {
         if(LookbackDays<0||MinimumDays<1||PriorDays<0m||Context is not ("LOCAL" or "REGIME")||

@@ -73,6 +73,9 @@ public sealed record NativeFundingCapital(decimal PostedFinancingEur,
     public decimal? ResearchAdmissionEquityEur => ScenarioId is null ? DemonstrableEquityEur : ConditionalEquityEur;
 }
 
+internal sealed record NativeFundingOfferDiagnosis(string Reason,int SourceOffers,int IdentityMatches,int CausalMatches,
+    int ValidProofMatches,int ManagementClockMatches,int ManagementCoverageMatches,int HorizonMatches,decimal? DebitEur);
+
 internal sealed record NativeObservedFundingRate(string Unit,decimal Long,decimal Short);
 
 // Carries funding evidence and reserves. All actual cash changes are applied
@@ -267,14 +270,35 @@ internal sealed class NativePortfolioFunding
     public static decimal? OfferDebit(Ucp1MarketFrame market,int side,decimal units,long at,string? scenarioId=null,
         long minimumCoveredThrough=0)
     {
-        // The source schedule supplies the next available management clock,
-        // including any known market closure.
+        // Keep the original allocation gate byte-for-byte in meaning.
+        // Diagnostic classification is separately callable; it does not
+        // change accepted offers or invent a debit.
         var offers=market.FundingOffers?.Where(f=>f.ScenarioId==scenarioId && f.Symbol==market.Symbol && f.Side==side && f.Units==units &&
             f.AvailableAt>0 && f.AvailableAt<=at && f.EffectiveFrom>0 && f.EffectiveFrom<=at &&
             f.NextScheduledManagementAt>=at+300000L && f.CoveredThrough>=f.NextScheduledManagementAt &&
             f.CoveredThrough>=minimumCoveredThrough &&
             f.MaximumDebitEur>=0m && ValidHash(f.SourceSha256)).Take(2).ToArray();
         return offers is {Length:1}?offers[0].MaximumDebitEur:null;
+    }
+
+    // Sequential attrition, with explicit counts. A missing offer cannot
+    // diagnose which contractual field the upstream source lacked.
+    internal static NativeFundingOfferDiagnosis DiagnoseOffer(Ucp1MarketFrame market,int side,decimal units,long at,
+        string? scenarioId=null,long minimumCoveredThrough=0)
+    {
+        var all=market.FundingOffers??Array.Empty<NativeFundingOfferEvidence>();
+        var identity=all.Where(f=>f.Symbol==market.Symbol&&f.Side==side&&f.Units==units&&f.ScenarioId==scenarioId).ToArray();
+        var causal=identity.Where(f=>f.AvailableAt>0&&f.AvailableAt<=at&&f.EffectiveFrom>0&&f.EffectiveFrom<=at).ToArray();
+        var proof=causal.Where(f=>f.MaximumDebitEur>=0m&&ValidHash(f.SourceSha256)).ToArray();
+        var next=proof.Where(f=>f.NextScheduledManagementAt>=at+300000L).ToArray();
+        var covered=next.Where(f=>f.CoveredThrough>=f.NextScheduledManagementAt).ToArray();
+        var horizon=covered.Where(f=>f.CoveredThrough>=minimumCoveredThrough).ToArray();
+        string reason=all.Length==0?"NO_SOURCE_OFFER":identity.Length==0?"IDENTITY_MISMATCH":
+            causal.Length==0?"AVAILABILITY_OR_EFFECTIVITY":proof.Length==0?"AMOUNT_OR_EVIDENCE_INVALID":
+            next.Length==0?"NEXT_MANAGEMENT_CLOCK_INVALID":covered.Length==0?"NEXT_MANAGEMENT_NOT_COVERED":
+            horizon.Length==0?"REQUESTED_HORIZON_NOT_COVERED":horizon.Length>1?"NONUNIQUE":"SUPPORTED";
+        return new(reason,all.Length,identity.Length,causal.Length,proof.Length,next.Length,covered.Length,horizon.Length,
+            horizon.Length==1?horizon[0].MaximumDebitEur:null);
     }
 
     // Normalize the observed quote of a rate, without assigning a period of

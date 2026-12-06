@@ -201,7 +201,10 @@ public static class NativeBrokerContractCosts
             throw new ArgumentException("NATIVE_COST_USD_COMMISSION_ROUTE_UNKNOWN");
         // Preserve signed FX conversion and conversion fee explicitly within
         // existing LedgerQuote EurCredit/EurDebit; never add spread to bid/ask.
-        decimal pnl=q.PnlConversionRate(c.PnlConversionFeeBps);
+        // Open API ProtoOASymbol.pnlConversionFeeRate applies only if quote
+        // asset differs from deposit asset. This adapter's deposit is EUR.
+        // See https://help.ctrader.com/open-api/model-messages/
+        decimal pnl=c.QuoteAsset=="EUR"?0m:q.PnlConversionRate(c.PnlConversionFeeBps);
         decimal credit=q.QuoteCreditToEur*(1-pnl);
         decimal debit=q.QuoteDebitToEur*(1+pnl);
         decimal feeAssetToEur=c.PreciseMinimumWire==0 ? 0m :
