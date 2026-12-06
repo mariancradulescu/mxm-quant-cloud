@@ -298,7 +298,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(reserveAccruedFunding&&!Cpe1)throw new ArgumentException("FUNDING_RESERVES_REQUIRE_CPE1_LIFECYCLE");
         if(fundingScenarioId is not null && (!OwnerEur||!string.IsNullOrWhiteSpace(brokerBinding)))
             throw new ArgumentException("FUNDING_SCENARIO_REPLAY_ONLY");
-        if(reserveAccruedFunding||OwnerEur)fundingReserves=new(scenarioId:fundingScenarioId);
+        if(reserveAccruedFunding||OwnerEur)fundingReserves=new(scenarioId:fundingScenarioId,useEconomicOpening:eurDevelopmentProfile?.UseEconomicFundingIdentity==true);
         if(fundingScenarioId is not null)researchPlanOrder=new(plans.Keys);
         completeModels=models;
         completeProbe=probe;
@@ -339,6 +339,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(s.AccruedFunding is not null)
         {
             if(!Cpe1)throw new ArgumentException("FUNDING_RESERVES_REQUIRE_CPE1_LIFECYCLE");
+            if(s.AccruedFunding.UseEconomicOpening!=(s.EurDevelopmentProfile?.UseEconomicFundingIdentity==true))
+                throw new ArgumentException("FUNDING_OPEN_IDENTITY_PROFILE_MISMATCH");
             fundingReserves=new(s.AccruedFunding);
             if(fundingReserves.ScenarioId is not null && !OwnerEur)throw new ArgumentException("FUNDING_SCENARIO_REPLAY_ONLY");
         }

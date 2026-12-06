@@ -127,9 +127,9 @@ internal static partial class IntegratedEconomicReplay
     }
 
     static decimal? Financing(DatedEurTerms terms,long from,long through,int side,decimal units,
-        Func<long,NativeObservedRolloverQuote> quoteAt)
+        Func<long,NativeObservedRolloverQuote> quoteAt,long? opened=null)
         =>NativeBrokerContractCosts.ObservedDailySwapEur(terms.Contract,from,through,side,units,
-            terms.AccountSwapFree,terms.AccountType,terms.MoneyDigits,terms.PriceDigits,quoteAt);
+            terms.AccountSwapFree,terms.AccountType,terms.MoneyDigits,terms.PriceDigits,quoteAt,opened);
 
     static NativeObservedRolloverQuote ChargeQuote(string asset,long charge,
         Dictionary<long,DatedRolloverQuote> market,Dictionary<long,DatedRolloverQuote> eurUsd)
