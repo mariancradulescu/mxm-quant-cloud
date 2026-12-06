@@ -74,13 +74,19 @@ public sealed record NativeOriginalDecisionCapital(decimal? EquityEur,decimal? H
 public sealed record NativeOriginalDecisionReceipt(long Sequence,string PreviousHash,string PayloadJson,string Hash);
 public sealed record NativeOriginalFundedOutcome(string BookDomain,string EpisodeId,string Symbol,string Family,
     int Side,long FillAt,long ClosedAt,long AvailableAt,decimal FilledUnits,decimal FillRiskEur,
-    decimal GrossEur,decimal? NetEur,bool Complete,string EvidenceJson);
+    decimal GrossEur,decimal? NetEur,bool Complete,string EvidenceJson)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? GrossAvailableAt {get;init;}
+}
 public sealed record NativeOriginalDecisionError(long DecisionSequence,string ReceiptHash,string BookDomain,
     string EpisodeId,string Symbol,string Family,int Side,string Stage,long At,long AvailableAt,string Status,
     decimal? GrossErrorEur,decimal? NetErrorEur,decimal? ProbabilityError,decimal? Brier,decimal RiskEur)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalErrorDecomposition? Decomposition { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? GrossAvailableAt {get;init;}
 }
 public sealed record NativeOriginalErrorDecomposition(decimal? RawGrossEur,decimal? RawNetEur,decimal? RawProbability,
     decimal? AppliedGrossShiftEur,decimal? AppliedNetShiftEur,decimal? AppliedProbabilityShift,
@@ -198,7 +204,8 @@ public sealed class NativeOriginalDecisionMemory
         var d=Read(receipt);
         if(d.BookDomain!=o.BookDomain||d.EpisodeId!=o.EpisodeId||d.Symbol!=o.Symbol||d.Family!=o.Family||d.Side!=o.Side||
            o.FillAt>d.At&&d.Stage!="ADMISSION"||o.FillAt>o.ClosedAt||o.ClosedAt>o.AvailableAt||d.At>o.ClosedAt||
-           o.FilledUnits<=0m||o.FillRiskEur<=0m)
+           o.FilledUnits<=0m||o.FillRiskEur<=0m||
+           o.GrossAvailableAt is long grossAt&&(grossAt<o.ClosedAt||grossAt>o.AvailableAt))
             throw new ArgumentException("ORIGINAL_DECISION_OUTCOME_BINDING");
         string status=!o.Complete||!independentComponents&&o.NetEur is null?"INCOMPLETE_OUTCOME":
             d.Stage=="MANAGEMENT"?"REMAINING_OUTCOME_NOT_RECONCILED":
@@ -221,7 +228,8 @@ public sealed class NativeOriginalDecisionMemory
         return new(receipt.Sequence,receipt.Hash,d.BookDomain,o.EpisodeId,d.Symbol,d.Family,d.Side,d.Stage,d.At,o.AvailableAt,
             status,scored&&p?.GrossEur is decimal gross?o.GrossEur-gross:null,
             scored&&p?.NetEur is decimal net?o.NetEur-net:null,error,error*error,d.RiskEur)
-            {Decomposition=scored?new(rg,rn,rp,p?.GrossEur-rg,p?.NetEur-rn,p?.PositiveNetProbability-rp,
+            {GrossAvailableAt=independentComponents?o.GrossAvailableAt??o.AvailableAt:null,
+             Decomposition=scored?new(rg,rn,rp,p?.GrossEur-rg,p?.NetEur-rn,p?.PositiveNetProbability-rp,
                 o.GrossEur-rg,o.NetEur-rn,pe,pe*pe):null};
     }
 }

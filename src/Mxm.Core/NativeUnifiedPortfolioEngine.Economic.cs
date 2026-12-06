@@ -98,6 +98,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
         // The original-stage monetary lane is independent of the legacy
         // complete-path CPE1 learner. Do not lose a settled cash label before
         // it reaches the opt-in original receipt learner.
+        if(CaptureOriginalMemory&&IndependentOriginalComponents&&
+            eurDevelopmentProfile?.OriginalDecisionFeedback?.AdjustGross==true&&
+            !originalGrossOutcomeIds.Contains(episode.PositionId)&&GrossOnlyReconciliation(episode) is { } gross)
+            RememberOriginalOutcome(episode,gross,grossPhase:true);
         if(CaptureOriginalMemory&&eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath==true&&
             episode.CrossedUnknownHistory&&!originalOutcomeIds.Contains(episode.PositionId)&&
             ReconcileCpe1Episode(episode,at) is { } monetary)

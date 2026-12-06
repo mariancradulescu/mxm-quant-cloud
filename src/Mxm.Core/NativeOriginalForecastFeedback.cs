@@ -38,6 +38,7 @@ public sealed class NativeOriginalForecastFeedback
     readonly List<Row> rows=new();
     readonly Dictionary<(string Book,string Symbol,string Family,int Side,string Stage),List<Row>> cohorts=new();
     readonly HashSet<(string Book,string Episode,string Stage)> seen=new();
+    readonly Dictionary<(string Book,string Episode,string Stage),(string Receipt,int Mask)> componentSeen=new();
     public bool Observe(NativeOriginalDecisionReceipt receipt,NativeOriginalFundedOutcome outcome,NativeOriginalFeedbackOptions? options=null)
     {
         var d=NativeOriginalDecisionMemory.Read(receipt);
@@ -47,11 +48,30 @@ public sealed class NativeOriginalForecastFeedback
         if(independent)
         {
             if(options!.Stages!="BOTH"&&options.Stages!=e.Stage)return false;
-            if(!(options.AdjustGross&&e.GrossErrorEur.HasValue||options.AdjustNet&&e.NetErrorEur.HasValue||
-                options.AdjustProbability&&e.ProbabilityError.HasValue))return false;
+            int mask=(options.AdjustGross&&e.GrossErrorEur.HasValue?1:0)|
+                (options.AdjustNet&&e.NetErrorEur.HasValue?2:0)|(options.AdjustProbability&&e.ProbabilityError.HasValue?4:0);
+            if(mask==0)return false;
+            var identity=(e.BookDomain,e.EpisodeId,e.Stage);
+            var prior=componentSeen.GetValueOrDefault(identity);
+            if(prior.Mask!=0&&prior.Receipt!=e.ReceiptHash)throw new ArgumentException("ORIGINAL_COMPONENT_RECEIPT_CONFLICT");
+            int fresh=mask&~prior.Mask;
+            if(fresh==0)throw new ArgumentException("ORIGINAL_FEEDBACK_DUPLICATE_EPISODE_STAGE");
+            componentSeen[identity]=(e.ReceiptHash,prior.Mask|fresh);
+            // A later settlement can add NET and probability without
+            // re-counting the already matured GROSS label.
+            e=e with {GrossErrorEur=(fresh&1)!=0?e.GrossErrorEur:null,NetErrorEur=(fresh&2)!=0?e.NetErrorEur:null,
+                ProbabilityError=(fresh&4)!=0?e.ProbabilityError:null,Brier=(fresh&4)!=0?e.Brier:null,
+                Decomposition=e.Decomposition is { } d0?d0 with {
+                    RawGrossErrorEur=(fresh&1)!=0?d0.RawGrossErrorEur:null,
+                    RawNetErrorEur=(fresh&2)!=0?d0.RawNetErrorEur:null,
+                    RawProbabilityError=(fresh&4)!=0?d0.RawProbabilityError:null,
+                    RawBrier=(fresh&4)!=0?d0.RawBrier:null}:null};
         }
-        else if(e.GrossErrorEur is null||e.NetErrorEur is null||e.ProbabilityError is null)return false;
-        if(!seen.Add((e.BookDomain,e.EpisodeId,e.Stage)))throw new ArgumentException("ORIGINAL_FEEDBACK_DUPLICATE_EPISODE_STAGE");
+        else
+        {
+            if(e.GrossErrorEur is null||e.NetErrorEur is null||e.ProbabilityError is null)return false;
+            if(!seen.Add((e.BookDomain,e.EpisodeId,e.Stage)))throw new ArgumentException("ORIGINAL_FEEDBACK_DUPLICATE_EPISODE_STAGE");
+        }
         var row=new Row(d.Context?.RegimeTransition,e);rows.Add(row);
         var key=(e.BookDomain,e.Symbol,e.Family,e.Side,e.Stage);
         if(!cohorts.TryGetValue(key,out var cohort))cohorts.Add(key,cohort=new());
@@ -150,7 +170,7 @@ public sealed class NativeOriginalForecastFeedback
             GrossExpectedShortfallEur=raw.GrossExpectedShortfallEur is decimal grossTail&&g.Shift.HasValue?Math.Min(grossTail,grossTail+(g.Shift.Value-g.StandardError!.Value)*risk):raw.GrossExpectedShortfallEur,
             LatestEligibleObservationAt=raw.LatestEligibleObservationAt is long through?Math.Max(through,latest):latest,
             ObservedPositiveNetFraction=probability,
-            OriginalFeedback=new(used.Length,used.Select(r=>r.Error.AvailableAt/Day).Distinct().Count(),latest,
+            OriginalFeedback=new(used.Select(r=>r.Error.EpisodeId).Distinct(StringComparer.Ordinal).Count(),used.Select(r=>r.Error.AvailableAt/Day).Distinct().Count(),latest,
                 raw.GrossMeanEur,raw.NetMeanEur,raw.ObservedPositiveNetFraction,gross-raw.GrossMeanEur,
                 net-raw.NetMeanEur,probability-raw.ObservedPositiveNetFraction,options)
                 {RawPayoff=baseline?raw:null,ComponentSupport=new(g,n,p)}};

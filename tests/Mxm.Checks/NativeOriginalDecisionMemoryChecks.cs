@@ -78,6 +78,20 @@ internal static class NativeOriginalDecisionMemoryChecks
         var grossOpts=independent with {AdjustGross=true,AdjustNet=false};
         check(NativeOriginalDecisionMemory.Score(grossReceipt,grossOutcome,true) is {GrossErrorEur:-1.4m,NetErrorEur:null,ProbabilityError:null}&&
             componentLearner.Observe(grossReceipt,grossOutcome,grossOpts),"reconciled gross can mature separately from unavailable NET");
+        var both=independent with {AdjustGross=true,AdjustNet=true,AdjustProbability=true};
+        var staged=new NativeOriginalForecastFeedback();
+        var stagedReceipt=new NativeOriginalDecisionMemory().Append(a with {At=at+1,Stage="FILL",Decision="FILLED",Units=1m,RiskEur=1m,
+            Prediction=NativeOriginalPrediction.From(typed,requireExplicitTarget:true)});
+        var priceOnly=outcome with {NetEur=null,AvailableAt=outcome.ClosedAt,GrossAvailableAt=outcome.ClosedAt};
+        check(staged.Observe(stagedReceipt,priceOnly,both),"gross is accepted at close before financing settlement");
+        var beforeNet=staged.Adjust(typed,a.BookDomain,"X","F",1,"FILL",outcome.ClosedAt+1,1m,.2m,state,both);
+        check(beforeNet.OriginalFeedback?.ComponentSupport is {Gross:{Episodes:1,Days:1},Net:{Episodes:0,Shift:null},Probability:{Episodes:0,Shift:null}},
+            "unsettled components do not dilute gross support");
+        check(staged.Observe(stagedReceipt,outcome with {GrossAvailableAt=outcome.ClosedAt},both),"later NET settlement adds only new axes");
+        var afterNet=staged.Adjust(typed,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,both);
+        check(afterNet.OriginalFeedback is {Episodes:1,ComponentSupport:{Gross:{Episodes:1},Net:{Episodes:1},Probability:{Episodes:1}}},
+            "same episode is not duplicated by later financing maturity");
+        Reject(()=>staged.Observe(stagedReceipt,outcome,both),"repeated already matured axes rejected");
         var unsupported=componentLearner.Adjust(payoff,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,independent);
         check(unsupported==payoff,"unknown target receives no component adjustment");
         var restoredComponent=NativeOriginalDecisionMemory.Restore(componentMemory.Snapshot(),at+2);
