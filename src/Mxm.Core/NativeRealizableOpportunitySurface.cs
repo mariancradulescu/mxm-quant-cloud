@@ -13,7 +13,7 @@ public static class NativeRealizableOpportunitySurface
 {
     sealed record State(decimal Scale,decimal CloseLocation,decimal Compression,decimal Imbalance);
     sealed record Row(long Day,long Through,State Context,decimal Low,decimal High,int Kind,
-        decimal Favorable,decimal Adverse,decimal Minutes);
+        decimal Favorable,decimal Adverse,decimal Minutes,decimal? ExecutableLow=null,decimal? ExecutableHigh=null);
     static bool Valid(NativeClosedMarketBar b,long width)=>b.CloseAt-b.OpenAt==width&&b.Low>0m&&
         b.Low<=Math.Min(b.Open,b.Close)&&b.High>=Math.Max(b.Open,b.Close);
     static State? Features(NativeClosedMarketBar[] b,int i,int side)
@@ -31,7 +31,7 @@ public static class NativeRealizableOpportunitySurface
         2m*Math.Abs(a.Compression-b.Compression)+Math.Abs(a.Imbalance-b.Imbalance);
     public static NativeEurPayoff? FromBars(NativeClosedMarketBar[] bars,long at,long width,int horizon,
         decimal now,int side,decimal units,decimal stop,decimal target,decimal credit,decimal debit,
-        decimal roundTrip,decimal fundingCeiling,string mode,decimal penalty,bool relativePrice=false)
+        decimal roundTrip,decimal fundingCeiling,string mode,decimal penalty,bool relativePrice=false,NativeExecutableFxProjection? execution=null)
     {
         if(mode is not ("UNCONDITIONAL" or "CONTEXT")||side is not (1 or -1)||width<=0||
             horizon<1||(!relativePrice&&width*horizon!=3_600_000L)||
@@ -40,6 +40,8 @@ public static class NativeRealizableOpportunitySurface
             roundTrip<0m||fundingCeiling<0m||penalty<0m||bars.Length<16||
             bars.Any(b=>b.CloseAt>=at||!Valid(b,width))||
             bars.Zip(bars.Skip(1),(a,b)=>a.CloseAt<b.CloseAt).Any(ok=>!ok))return null;
+        if(execution is not null&&(execution.Credit!=credit||execution.Debit!=debit||
+            Math.Abs(execution.StationaryDebitEur-roundTrip)>.000000001m))return null;
         if(Features(bars,bars.Length-1,side) is not { } current)return null;
         // Exact same sample support for unconditional and contextual hypotheses.
         var rows=new List<Row>();
@@ -49,7 +51,7 @@ public static class NativeRealizableOpportunitySurface
             if(Features(bars,i,side) is not { } old||
                 Enumerable.Range(i+1,horizon).Any(j=>bars[j-1].CloseAt!=bars[j].OpenAt))continue;
             decimal Scale(decimal v)=>relativePrice?now*v/bars[i].Close:now+(v-bars[i].Close)*current.Scale/old.Scale;
-            decimal low=0m,high=0m,fav=0m,adv=0m;int kind=0,steps=0;
+            decimal low=0m,high=0m,fav=0m,adv=0m,lowPrice=now,highPrice=now;int kind=0,steps=0;
             for(int j=i+1;j<=i+horizon;j++)
             {
                 var b=bars[j];decimal o=Scale(b.Open),h=Scale(b.High),l=Scale(b.Low),c=Scale(b.Close);
@@ -57,16 +59,18 @@ public static class NativeRealizableOpportunitySurface
                 bool s=side>0?l<=stop:h>=stop,t=side>0?h>=target:l<=target;
                 bool gapStop=side*(o-stop)<=0m,gapTarget=side*(target-o)<=0m;
                 steps++;
-                if(gapStop){low=high=Money(o);kind=1;}
-                else if(gapTarget){low=high=Money(target);kind=2;}
-                else if(s&&t){low=Money(stop);high=Money(target);kind=3;}
-                else if(s){low=high=Money(stop);kind=1;}
-                else if(t){low=high=Money(target);kind=2;}
-                else {low=high=Money(c);fav=Math.Max(fav,Money(side>0?h:l));adv=Math.Min(adv,Money(side>0?l:h));}
+                if(gapStop){lowPrice=highPrice=o;low=high=Money(o);kind=1;}
+                else if(gapTarget){lowPrice=highPrice=target;low=high=Money(target);kind=2;}
+                else if(s&&t){lowPrice=stop;highPrice=target;low=Money(stop);high=Money(target);kind=3;}
+                else if(s){lowPrice=highPrice=stop;low=high=Money(stop);kind=1;}
+                else if(t){lowPrice=highPrice=target;low=high=Money(target);kind=2;}
+                else {lowPrice=highPrice=c;low=high=Money(c);fav=Math.Max(fav,Money(side>0?h:l));adv=Math.Min(adv,Money(side>0?l:h));}
                 if(kind!=0){fav=Math.Max(fav,Math.Max(0m,high));adv=Math.Min(adv,Math.Min(0m,low));break;}
             }
             long through=bars[i+horizon].CloseAt;
-            rows.Add(new(bars[i].CloseAt/86_400_000L,through,old,low,high,kind,fav,adv,steps*width/60_000m));
+            rows.Add(new(bars[i].CloseAt/86_400_000L,through,old,low,high,kind,fav,adv,steps*width/60_000m,
+                execution?.ExecutableNet(side*units*(lowPrice-now),fundingCeiling),
+                execution?.ExecutableNet(side*units*(highPrice-now),fundingCeiling)));
             i+=horizon-1;
         }
         var groups=rows.GroupBy(x=>x.Day).ToArray();
@@ -90,7 +94,7 @@ public static class NativeRealizableOpportunitySurface
         decimal tailMass=0m,tail=0m;
         foreach(var x in rows.OrderBy(x=>x.Low))
         {decimal weight=Math.Min(W(x,contextual),mass*.1m-tailMass);if(weight<=0m)break;tail+=weight*(x.Low-cost);tailMass+=weight;}
-        return new(rows.Count,groups.Length,gross,lower,gross-cost,lower-cost,
+        var legacy=new NativeEurPayoff(rows.Count,groups.Length,gross,lower,gross-cost,lower-cost,
             Average(x=>x.Low>cost?1m:0m),rows.Min(x=>x.Low)-cost,rows.Max(x=>x.High)-cost)
         {Cohort="REALIZABLE_SURFACE_"+mode+(relativePrice?"_RELATIVE_PRICE":"")+"_CONDITIONAL_PRICE_PROXY_COST_CEILING_NOT_SETTLEMENT",
          LatestEligibleObservationAt=rows.Max(x=>x.Through),EffectiveObservationDays=effective,
@@ -100,13 +104,39 @@ public static class NativeRealizableOpportunitySurface
             Average(x=>x.Kind==3?1m:0m),Average(x=>x.Kind==0?1m:0m),
             upper,upper+penalty*Error(x=>x.High,upper),Average(x=>x.Favorable),Average(x=>x.Adverse),
             Average(x=>x.Minutes),roundTrip,fundingCeiling,baseGross,baseGross-cost)};
+        if(execution is null)return legacy;
+        decimal Net(Row x)=>x.ExecutableLow!.Value;
+        decimal Delta(Row x)=>Net(x)-(x.Low-cost);
+        decimal mean=Average(Net),netLower=mean-penalty*Error(Net,mean);
+        decimal netTailMass=0m,netTail=0m;
+        foreach(var x in rows.OrderBy(Net))
+        {
+            decimal weight=Math.Min(W(x,contextual),mass*.1m-netTailMass);
+            if(weight<=0m)break;
+            netTail+=weight*Net(x);netTailMass+=weight;
+        }
+        // Retain original signed-converted GROSS price proxy and barrier
+        // samples; only the monetary NET mapping is changed in this ablation.
+        return legacy with {NetMeanEur=mean,NetLowerEur=netLower,
+            ObservedPositiveNetFraction=Average(x=>Net(x)>0m?1m:0m),
+            NetWorstEur=rows.Min(Net),NetBestEur=rows.Max(x=>x.ExecutableHigh!.Value),
+            ExpectedShortfallEur=netTailMass>0m?netTail/netTailMass:null,
+            Cohort=legacy.Cohort+"/EXECUTABLE_FX_FIXED_CURRENT_FEES",
+            OpportunitySurface=legacy.OpportunitySurface! with {UnconditionalNetAfterCeilingEur=Mean(Net,false)},
+            FxProjection=new(legacy.NetMeanEur,legacy.NetLowerEur,mean,netLower,
+                Average(x=>Math.Abs(Delta(x))>.000000001m?1m:0m),
+                Average(x=>Net(x)>0m&&x.Low-cost<=0m?1m:0m),Average(Delta),
+                rows.Min(Delta),rows.Max(Delta),rows.Count,execution.PriceDragQuote,
+                execution.SeparateFeesEur,fundingCeiling)};
     }
     internal static NativeEurPayoff? Estimate(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty,decimal? longCarry=null,decimal? nearCarry=null)
+        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty,decimal? longCarry=null,decimal? nearCarry=null,NativeExecutableFxProjection? execution=null)
     {
         if(mode=="LEGACY_PATH")return NativeEconomicMechanisms.AsymmetricPathPayoff(m,at,side,units,roundTrip+carry,stop,target);
-        if(mode is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED")
-            return RelativeHorizon(m,at,side,units,stop,target,roundTrip,carry,longCarry,penalty,mode=="MULTI_RELATIVE_MATCHED",nearCarry);
+        if(mode=="MULTI_RELATIVE_MATCHED_EXECUTABLE"&&execution is null)return null;
+        if(mode is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE")
+            return RelativeHorizon(m,at,side,units,stop,target,roundTrip,carry,longCarry,penalty,
+                mode is "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE",nearCarry,execution);
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at)return null;
         decimal now=side>0?m.Quote.Bid:m.Quote.Ask;
         foreach(var tf in new[]{NativeBarTimeframe.M15,NativeBarTimeframe.H1})
@@ -127,7 +157,7 @@ public static class NativeRealizableOpportunitySurface
     // financing is imputed; the long horizon NET is null without a ceiling.
     static NativeEurPayoff? RelativeHorizon(Ucp1MarketFrame m,long at,int side,decimal units,
         decimal stop,decimal target,decimal roundTrip,decimal carry,decimal? longCarry,decimal penalty,
-        bool matched=false,decimal? nearCarry=null)
+        bool matched=false,decimal? nearCarry=null,NativeExecutableFxProjection? execution=null)
     {
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at)return null;
         decimal now=side>0?m.Quote.Bid:m.Quote.Ask;
@@ -140,7 +170,7 @@ public static class NativeRealizableOpportunitySurface
                 if(w is null)continue;
                 long width=NativeClosedMarketContext.Duration(tf);
                 var p=FromBars(w.Bars,at,width,(int)(span/width),now,side,units,stop,target,
-                    m.Quote.EurCredit,m.Quote.EurDebit,cost,ceiling,"CONTEXT",penalty,true);
+                    m.Quote.EurCredit,m.Quote.EurDebit,cost,ceiling,"CONTEXT",penalty,true,execution);
                 if(p is not null)return p;
             }
             return null;
@@ -152,7 +182,19 @@ public static class NativeRealizableOpportunitySurface
         {
             var nearFunded=nearCarry is decimal n?Horizon(3_600_000L,roundTrip,n):null;
             var farFunded=longCarry is decimal f?Horizon(14_400_000L,roundTrip,f):null;
-            return SelectMatchedHorizon(nearFunded,farFunded,at);
+            var selected=SelectMatchedHorizon(nearFunded,farFunded,at);
+            if(execution is null||selected is null||selected.FxProjection is not { } comparison)return selected;
+            var nearOld=nearFunded?.FxProjection?.LegacyNetLowerEur;
+            var farOld=farFunded?.FxProjection?.LegacyNetLowerEur;
+            var legacySelected=farOld.HasValue&&(!nearOld.HasValue||farOld.Value>nearOld.Value)?farFunded:nearFunded;
+            return selected with {FxProjection=comparison with {
+                LegacySelectedResolution=legacySelected?.OpportunitySurface?.Resolution,
+                LegacySelectedNetLowerEur=legacySelected?.FxProjection?.LegacyNetLowerEur,
+                LegacySelectedGrossLowerEur=legacySelected?.GrossLowerEur,
+                NearFundingKnown=nearCarry.HasValue,FarFundingKnown=longCarry.HasValue,
+                NearSupported=nearFunded is not null,FarSupported=farFunded is not null,
+                FarOnlyPositive=farFunded is {GrossLowerEur:>0m,NetLowerEur:>0m}&&
+                    nearFunded is not {GrossLowerEur:>0m,NetLowerEur:>0m}}};
         }
         var near=Horizon(3_600_000L,roundTrip,carry);
         if(near is null)return null;

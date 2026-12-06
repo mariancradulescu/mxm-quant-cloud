@@ -375,13 +375,13 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             !MatchEconomicTransitionHorizonAtFill||EconomicGeometryTimeframe!="H1"||RequirePav1FastAgreement||
             UsePav1AsymmetricPathEntry||CalibrateTransitionFromFundedOutcomes||!MinimumContractVolumeOnly))
             throw new ArgumentException("PAV1_DUAL_HORIZON_FILL_PROFILE");
-        if(RealizableSurfaceMode is not null&&(RealizableSurfaceMode is not ("UNCONDITIONAL" or "CONTEXT" or "LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED")||
+        if(RealizableSurfaceMode is not null&&(RealizableSurfaceMode is not ("UNCONDITIONAL" or "CONTEXT" or "LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE")||
             !CompeteEconomicFamilies||!ReserveObservedBarGaps||!ReserveMarginForStopRisk||!ReservePreventiveDrawdownHeadroom||
             !UseWitnessedPortfolioDrawdownGuard||!PersistWitnessedPortfolioCloseUntilExecutable||!MinimumContractVolumeOnly||
             !UseMarketTimeFxValuation||LearnFromOpportunityEpisodes||LifecycleEstimator is not null||
             EconomicManagement is not ("BRACKET" or "CAPTURE_VALUE")))
             throw new ArgumentException("REALIZABLE_SURFACE_PROFILE");
-        if(RealizableSurfaceMode is ("LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED")&&EconomicManagement!="BRACKET")
+        if(RealizableSurfaceMode is ("LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE")&&EconomicManagement!="BRACKET")
             throw new ArgumentException("RELATIVE_HORIZON_MATCHED_BRACKET_PROFILE");
         if(UseInnovationNetManagement&&(!NativeReconstructibleInnovation.IsSource(PredictiveSignalSource)||EconomicManagement=="BRACKET"))
             throw new ArgumentException("INNOVATION_NET_MANAGEMENT_PROFILE");

@@ -1,0 +1,21 @@
+{
+  "Study": "OWNER_FROZEN_MONETARY_IDENTITY_1",
+  "OriginalRun": 47577757580,
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Artifacts": [
+    {
+      "Cost": 0,
+      "Id": 15957855033,
+      "Sha256": "bf545f0b53819a5e54fab94a377dbc6f006167c4dc377bc39e42e96e13d672fd"
+    },
+    {
+      "Cost": 2,
+      "Id": 15956568954,
+      "Sha256": "e7d4998e014dfb1b28e1d50b3ad5c9a456704495f5bc6e4e202556a00fd45061"
+    }
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

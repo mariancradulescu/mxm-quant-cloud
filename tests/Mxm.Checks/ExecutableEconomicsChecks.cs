@@ -25,6 +25,41 @@ internal static class ExecutableEconomicsChecks
         }
 
         IndependentCashFixtures(check);
+        ExecutableFxProjectionFixtures(check);
+    }
+
+    static void ExecutableFxProjectionFixtures(Action<bool,string> check)
+    {
+        var q=new LedgerQuote("FX",2000,100m,102m,.80m,.90m,.10m,.20m,15m);
+        foreach(int side in new[]{1,-1})
+        {
+            var p=NativeExecutableFxProjection.FromQuote(q,side,1m,.50m,.50m);
+            check(p.PriceDragQuote==3m&&p.SeparateFeesEur==.40m&&p.StationaryDebitEur==3.10m,
+                "Independent FX projection components");
+            check(p.ExecutableNet(5m,0m)==1.20m&&p.LegacyNet(5m,0m)==.90m,
+                "Independent positive quote movement converted only after friction");
+            check(p.ExecutableNet(1m,0m)==-2.20m&&p.LegacyNet(1m,0m)==-2.30m,
+                "Independent sign crossing after price friction");
+            check(p.ExecutableNet(-2m,.2m)==-5.10m&&p.LegacyNet(-2m,.2m)==-5.10m,
+                "Adverse movement and funding ceiling kept distinct");
+            foreach(decimal credit in new[]{.1m,.8m,1m,2m})
+            foreach(decimal premium in new[]{0m,.01m,.1m})
+            foreach(decimal units in new[]{.1m,1m,100m})
+            foreach(decimal movement in new[]{-10m,0m,.1m,1m,3m,10m})
+            {
+                var z=NativeExecutableFxProjection.FromQuote(q with {EurCredit=credit,EurDebit=credit+premium},side,units,.5m,.5m);
+                decimal x=movement*units;
+                decimal expected=premium*Math.Min(Math.Max(x,0m),3m*units);
+                decimal difference=z.ExecutableNet(x,.23m)-z.LegacyNet(x,.23m);
+                check(Math.Abs(difference-expected)<.000000001m&&
+                    Math.Abs(z.AnalyticDifference(x)-expected)<.000000001m&&difference>=0m,
+                    "Signed FX domain invariant on volume, movement, credit/debit and both sides");
+            }
+        }
+        var a=new NativeEconomicOfferIdentity(2000,"FX",1,1m,97m,108m,"H1x1",100m,102m,.8m,.9m,3m,.4m,0m);
+        check(a==(a with {})&&a!=(a with {Target=109m})&&a!=(a with {Side=-1})&&
+            a!=(a with {FundingCeiling=.1m})&&a!=(a with {Resolution="H1x4"}),
+            "Economic offer identity distinguishes executable terms, not family labels");
     }
 
     // Independent hand-derived EUR cash witnesses. These constants do not call
