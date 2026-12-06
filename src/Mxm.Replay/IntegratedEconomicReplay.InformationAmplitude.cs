@@ -32,7 +32,7 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("AMPLITUDE_LITERAL_ORACLE");
         Console.WriteLine("AMPLITUDE_LITERAL_ORACLE_OK");return 0;
     }
-    public static int RunInformationAmplitudeAttribution(string planPath,string sourcePath,string output)
+    public static int RunInformationAmplitudeAttribution(string planPath,string sourcePath,string output,bool qualification=false)
     {
         var p=JsonSerializer.Deserialize<PavMarketPlan>(File.ReadAllBytes(planPath),Json)!;
         EerInput input;using(var f=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(f,Json)!;
@@ -121,6 +121,7 @@ internal static partial class IntegratedEconomicReplay
             if(++clocks%96==0)Console.WriteLine("INFORMATION_CLOCKS "+clocks);
         }
 
+        if(qualification)return RunInformationQualification(p,input,series,pairs,sourcePath,planPath,output);
         var summaries=new List<object>();var daysOut=new List<object>();
         foreach(var model in pairs.GroupBy(x=>(x.Horizon,x.Model)))
         {
