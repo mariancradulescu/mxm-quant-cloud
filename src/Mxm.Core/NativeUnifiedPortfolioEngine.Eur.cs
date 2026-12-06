@@ -16,6 +16,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? ExpectedShortfallEur { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativePredictiveTarget? ExplicitTarget {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? GrossExpectedShortfallEur { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativePathDistributionForecast? PathDistribution { get; init; }
@@ -191,8 +193,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
     void RememberEurOutcome(Ucp1Episode trip,Ucp1ReconciledEpisode reconciled)
     {
         var evidence=reconciled.Evidence;
+        bool independent=eurDevelopmentProfile?.OriginalDecisionFeedback?.UseIndependentComponents==true;
+        if(independent)RememberOriginalOutcome(trip,reconciled);
         if(evidence is not {ClosedGrossEur:decimal gross,ClosedNetEur:decimal net,ReservedRiskEur:>0m})return;
-        RememberOriginalOutcome(trip,reconciled);
+        if(!independent)RememberOriginalOutcome(trip,reconciled);
         if(IsEurRank&&eurCalibration is not null)
         {
             if(eurDevelopmentProfile is {UseFundedAdmissionCalibration:true}&&policy==EurGeneralSelect&&!researchFork&&
@@ -511,7 +515,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                         return NativeCenteredLifecycle.Corroborate(contextual,direct);
                     }
                 }
-                return direct;
+                return direct is not null&&IndependentOriginalComponents?direct with {ExplicitTarget=NativePredictiveTarget.GeometryConditionalPrice}:direct;
             }
             var empirical=EurPayoff(family,side,risk,cost,context,diagnostic,at,managementOverride);
             return NativeCenteredLifecycle.Corroborate(empirical,direct);
@@ -625,7 +629,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     diagnostic?.Invoke("RECENCY_ABSOLUTE_AGE_DAYS_"+ageBand);
                     diagnostic?.Invoke("RECENCY_EFFECTIVE_DAY_BAND_"+supportBand);
                 }
-                return NativeCenteredLifecycle.Reprice(normalized,candidateRiskEur,currentCostFloorEur,diagnostic);
+                var pricedLifecycle=NativeCenteredLifecycle.Reprice(normalized,candidateRiskEur,currentCostFloorEur,diagnostic);
+                return pricedLifecycle is not null&&IndependentOriginalComponents?
+                    pricedLifecycle with {ExplicitTarget=NativePredictiveTarget.WholeEpisodeMoney}:pricedLifecycle;
             }
             return NativeEconomicMechanisms.LifecyclePayoff(scoredHistory,family,side,target,
                 scoredAt,candidateRiskEur,currentCostFloorEur,scored.MinimumEpisodes,scored.MinimumDays,scored.DayPenalty);

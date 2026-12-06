@@ -6,6 +6,12 @@ namespace Mxm.Core;
 
 // The payload is serialized at the decision, before an outcome exists. Keeping
 // immutable JSON also protects it from later mutation of context/payoff arrays.
+public enum NativePredictiveTarget
+{
+    EndpointDirectionAmplitude,PathDistribution,FavorableExcursion,AdverseExcursion,
+    GeometryConditionalPrice,WholeEpisodeMoney,RemainingPolicyMoney,RemainingConditionalPrice,CounterfactualAlternative
+}
+
 public sealed record NativeOriginalPrediction(string Method,string Target,
     decimal? GrossEur,decimal? NetEur,decimal? PositiveNetProbability,
     decimal? GrossLowerEur,decimal? NetLowerEur,long? LatestEligibleObservationAt,
@@ -13,8 +19,24 @@ public sealed record NativeOriginalPrediction(string Method,string Target,
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? UncertaintyEur { get; init; }
-    public static string TargetOf(NativeEurPayoff p)
+    public static string TargetOf(NativeEurPayoff p,bool requireExplicitTarget=false)
     {
+        if(p.ExplicitTarget is { } target)return target switch
+        {
+            NativePredictiveTarget.WholeEpisodeMoney=>"WHOLE_EPISODE",
+            NativePredictiveTarget.GeometryConditionalPrice=>"PRICE_PROXY",
+            NativePredictiveTarget.RemainingPolicyMoney=>NativeOriginalManagementLearning.Target,
+            NativePredictiveTarget.RemainingConditionalPrice=>"REMAINING_VS_LIQUIDATE_NOW",
+            NativePredictiveTarget.EndpointDirectionAmplitude=>"ENDPOINT_DIRECTION_AMPLITUDE",
+            NativePredictiveTarget.PathDistribution=>"PATH_DISTRIBUTION",
+            NativePredictiveTarget.FavorableExcursion=>"FAVORABLE_EXCURSION",
+            NativePredictiveTarget.AdverseExcursion=>"ADVERSE_EXCURSION",
+            NativePredictiveTarget.CounterfactualAlternative=>"COUNTERFACTUAL_ALTERNATIVE",
+            _=>"UNKNOWN_TARGET"
+        };
+        // Old receipts retain their original semantics. New component epoch
+        // must never infer a whole-episode target from a mechanism name.
+        if(requireExplicitTarget)return "UNKNOWN_TARGET";
         string cohort=p.Cohort??"";
         return cohort.StartsWith("CAUSAL_FAMILY_BARRIER_PRICE_PROXY_",StringComparison.Ordinal)||
             cohort.StartsWith("CAUSAL_ASYMMETRIC_BARRIER_PRICE_PROXY_",StringComparison.Ordinal)||
@@ -26,8 +48,8 @@ public sealed record NativeOriginalPrediction(string Method,string Target,
             cohort.StartsWith("HELD_INCREMENTAL_CONDITIONAL_PRICE_ONLY_",StringComparison.Ordinal)
             ?"PRICE_PROXY":"WHOLE_EPISODE";
     }
-    public static NativeOriginalPrediction? From(NativeEurPayoff? p,string? target=null)
-        =>p is null?null:new(p.Cohort??"ENGINE_PAYOFF",target??TargetOf(p),p.GrossMeanEur,p.NetMeanEur,
+    public static NativeOriginalPrediction? From(NativeEurPayoff? p,string? target=null,bool requireExplicitTarget=false)
+        =>p is null?null:new(p.Cohort??"ENGINE_PAYOFF",target??TargetOf(p,requireExplicitTarget),p.GrossMeanEur,p.NetMeanEur,
             p.ObservedPositiveNetFraction,p.GrossLowerEur,p.NetLowerEur,
             p.LatestEligibleObservationAt,null,JsonSerializer.Serialize(p));
 }
@@ -52,13 +74,19 @@ public sealed record NativeOriginalDecisionCapital(decimal? EquityEur,decimal? H
 public sealed record NativeOriginalDecisionReceipt(long Sequence,string PreviousHash,string PayloadJson,string Hash);
 public sealed record NativeOriginalFundedOutcome(string BookDomain,string EpisodeId,string Symbol,string Family,
     int Side,long FillAt,long ClosedAt,long AvailableAt,decimal FilledUnits,decimal FillRiskEur,
-    decimal GrossEur,decimal? NetEur,bool Complete,string EvidenceJson);
+    decimal GrossEur,decimal? NetEur,bool Complete,string EvidenceJson)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? GrossAvailableAt {get;init;}
+}
 public sealed record NativeOriginalDecisionError(long DecisionSequence,string ReceiptHash,string BookDomain,
     string EpisodeId,string Symbol,string Family,int Side,string Stage,long At,long AvailableAt,string Status,
     decimal? GrossErrorEur,decimal? NetErrorEur,decimal? ProbabilityError,decimal? Brier,decimal RiskEur)
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeOriginalErrorDecomposition? Decomposition { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? GrossAvailableAt {get;init;}
 }
 public sealed record NativeOriginalErrorDecomposition(decimal? RawGrossEur,decimal? RawNetEur,decimal? RawProbability,
     decimal? AppliedGrossShiftEur,decimal? AppliedNetShiftEur,decimal? AppliedProbabilityShift,
@@ -171,14 +199,15 @@ public sealed class NativeOriginalDecisionMemory
         }
         return memory;
     }
-    public static NativeOriginalDecisionError Score(NativeOriginalDecisionReceipt receipt,NativeOriginalFundedOutcome o)
+    public static NativeOriginalDecisionError Score(NativeOriginalDecisionReceipt receipt,NativeOriginalFundedOutcome o,bool independentComponents=false)
     {
         var d=Read(receipt);
         if(d.BookDomain!=o.BookDomain||d.EpisodeId!=o.EpisodeId||d.Symbol!=o.Symbol||d.Family!=o.Family||d.Side!=o.Side||
            o.FillAt>d.At&&d.Stage!="ADMISSION"||o.FillAt>o.ClosedAt||o.ClosedAt>o.AvailableAt||d.At>o.ClosedAt||
-           o.FilledUnits<=0m||o.FillRiskEur<=0m)
+           o.FilledUnits<=0m||o.FillRiskEur<=0m||
+           o.GrossAvailableAt is long grossAt&&(grossAt<o.ClosedAt||grossAt>o.AvailableAt))
             throw new ArgumentException("ORIGINAL_DECISION_OUTCOME_BINDING");
-        string status=!o.Complete||o.NetEur is null?"INCOMPLETE_OUTCOME":
+        string status=!o.Complete||!independentComponents&&o.NetEur is null?"INCOMPLETE_OUTCOME":
             d.Stage=="MANAGEMENT"?"REMAINING_OUTCOME_NOT_RECONCILED":
             d.Stage=="FILL"&&d.Decision!="FILLED"?"UNEXECUTED_INTENT":
             d.Stage=="ADMISSION"&&d.Decision is not ("LONG_PENDING" or "SHORT_PENDING")?"UNFINANCED_ACTION":
@@ -189,7 +218,7 @@ public sealed class NativeOriginalDecisionMemory
             d.Prediction is null?"ORIGINAL_FORECAST_NOT_PRODUCED":
             d.Prediction.Target!="WHOLE_EPISODE"?"FORECAST_TARGET_MISMATCH":"RECONCILED";
         var p=d.Prediction;bool scored=status=="RECONCILED";
-        decimal positive=o.NetEur>0m?1m:0m;
+        decimal? positive=o.NetEur.HasValue?(o.NetEur>0m?1m:0m):null;
         decimal? error=scored&&p?.PositiveNetProbability is decimal probability?positive-probability:null;
         // The raw values were captured by the ORIGINAL decision in its payoff
         // evidence, not refitted from today's estimator or reconstructed labels.
@@ -199,7 +228,8 @@ public sealed class NativeOriginalDecisionMemory
         return new(receipt.Sequence,receipt.Hash,d.BookDomain,o.EpisodeId,d.Symbol,d.Family,d.Side,d.Stage,d.At,o.AvailableAt,
             status,scored&&p?.GrossEur is decimal gross?o.GrossEur-gross:null,
             scored&&p?.NetEur is decimal net?o.NetEur-net:null,error,error*error,d.RiskEur)
-            {Decomposition=scored?new(rg,rn,rp,p?.GrossEur-rg,p?.NetEur-rn,p?.PositiveNetProbability-rp,
+            {GrossAvailableAt=independentComponents?o.GrossAvailableAt??o.AvailableAt:null,
+             Decomposition=scored?new(rg,rn,rp,p?.GrossEur-rg,p?.NetEur-rn,p?.PositiveNetProbability-rp,
                 o.GrossEur-rg,o.NetEur-rn,pe,pe*pe):null};
     }
 }
