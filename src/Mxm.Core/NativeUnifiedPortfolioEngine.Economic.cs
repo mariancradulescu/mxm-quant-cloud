@@ -95,6 +95,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
 
     void RememberCpe1Episode(Ucp1Episode episode,long at)
     {
+        // The original-stage monetary lane is independent of the legacy
+        // complete-path CPE1 learner. Do not lose a settled cash label before
+        // it reaches the opt-in original receipt learner.
+        if(CaptureOriginalMemory&&eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath==true&&
+            episode.CrossedUnknownHistory&&!originalOutcomeIds.Contains(episode.PositionId)&&
+            ReconcileCpe1Episode(episode,at) is { } monetary)
+            RememberOriginalOutcome(episode,monetary);
         if(episode.CrossedUnknownHistory || cpe1ScoredEpisodes.Contains(episode.PositionId) ||
            ReconcileCpe1Episode(episode,at) is not { } reconciled)return;
         cpe1ScoredEpisodes.Add(episode.PositionId);

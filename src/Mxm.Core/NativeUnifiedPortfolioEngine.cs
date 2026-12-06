@@ -375,7 +375,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         RestoreOriginalDecisions(s.OriginalDecisions,s.OriginalDecisionArchive,s.LastAt,originalMemory);
         if(Cpe1)
             foreach(var trip in trips)RememberCpe1Episode(trip,previousClock);
-        if(originalDecisionMemory.IsCompacted)
+        if(originalDecisionMemory.IsCompacted&&eurDevelopmentProfile?.OriginalDecisionFeedback?.UseReconciledMonetaryWithIncompletePath!=true)
             foreach(var trip in trips.Where(x=>x.CrossedUnknownHistory))
                 originalDecisionMemory.ReleaseEpisode(OriginalBookDomain,trip.PositionId);
         proposed=s.Proposed;admitted=s.Admitted;openFills=s.OpenFills;
