@@ -1,0 +1,32 @@
+name: OWNER resume bounded evidence custody after readback transport failure
+on:
+  push:
+    branches: ['development/bounded-evidence-custody-20261206']
+    paths: ['ops/independent-net-component-custody-resume-20261206.json','ops/independent-net-component-custody-resume-S0-20261206.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    if: github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python -m research.bounded_evidence_custody check
+      - name: Resume existing verified frontier without reupload
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m research.bounded_evidence_custody recover --cost "$(python -c 'import json; print(json.load(open("ops/independent-net-component-custody-resume-S0-20261206.json"))["Cost"])')" --resume --work "$RUNNER_TEMP/bounded-custody"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bounded-custody-resume
+          path: |
+            ${{ runner.temp }}/bounded-custody/receipt.json
+            ${{ runner.temp }}/bounded-custody/progress.json
+          if-no-files-found: warn
+          retention-days: 90

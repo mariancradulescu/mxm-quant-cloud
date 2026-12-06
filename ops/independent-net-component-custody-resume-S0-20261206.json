@@ -1,0 +1,11 @@
+{
+  "Cost": 0,
+  "OriginalRun": 47651152113,
+  "OriginalArtifact": 15988713846,
+  "FailedCustodyRun": 47656278917,
+  "FailedJob": 146103499157,
+  "ExistingFrontier": "09bbed38b78bdaa23f24b4b64e3ffccd60eb9784",
+  "Failure": "HTTP 502 raw blob readback after successful bounded push",
+  "NoOriginalReplay": true,
+  "NoReuploadExisting": true
+}

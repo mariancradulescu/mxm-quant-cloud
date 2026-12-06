@@ -1,0 +1,43 @@
+name: OWNER bounded original evidence custody
+on:
+  push:
+    branches: ['development/bounded-evidence-custody-20261206']
+    paths: ['ops/independent-net-component-custody-20261206.json']
+  pull_request:
+    paths: ['research/bounded_evidence_custody.py','.github/workflows/owner-bounded-evidence-custody.yml','ops/independent-net-component-custody-20261206.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m research.bounded_evidence_custody check
+  recover:
+    needs: technical
+    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: write
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        cost: [0,2]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Recover original evidence without replay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m research.bounded_evidence_custody recover --cost ${{ matrix.cost }} --work "$RUNNER_TEMP/bounded-custody"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bounded-custody-S${{ matrix.cost }}
+          path: ${{ runner.temp }}/bounded-custody/receipt.json
+          if-no-files-found: warn
+          retention-days: 90
