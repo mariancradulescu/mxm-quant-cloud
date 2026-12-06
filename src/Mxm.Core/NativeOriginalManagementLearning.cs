@@ -22,10 +22,44 @@ public static class NativeOriginalManagementLearning
     public static NativeOriginalManagementLabel Reconcile(NativeOriginalDecisionReceipt receipt,string book,
         long closedAt,long availableAt,bool futureCashAndFundingComplete,LedgerEvent[] facts)
         =>ReconcileIndexed(receipt,book,closedAt,availableAt,futureCashAndFundingComplete,facts.Length,
-            facts.Select((fact,index)=>(index,fact)));
+            facts.Select((fact,index)=>(index,fact)),ExactExitQuotePrefix(facts));
+    // The funded ledger admits quotes from earlier facts in the same event
+    // prefix, not only quotes attached to CLOSE_FILL. Recover exact-clock
+    // witnesses once, with no later event, stale quote, or FX substitution.
+    internal static Dictionary<string,LedgerQuote> ExactExitQuotePrefix(IEnumerable<LedgerEvent> facts)
+    {
+        var current=new Dictionary<string,(LedgerQuote Quote,bool Ambiguous,bool Available)>(StringComparer.Ordinal);
+        var exits=new Dictionary<string,LedgerQuote>(StringComparer.Ordinal);
+        long previous=-1;
+        foreach(var f in facts)
+        {
+            if(f.At<previous)throw new ArgumentException("ORIGINAL_MANAGEMENT_PREFIX_ORDER");
+            previous=f.At;
+            foreach(var q in f.Quotes)
+            {
+                if(q.At>f.At||q.EurCredit<=0m||q.EurDebit<q.EurCredit||q.Bid<=0m||q.Ask<q.Bid)continue;
+                if(current.TryGetValue(q.Symbol,out var old))
+                {
+                    if(q.At<old.Quote.At)continue;
+                    if(q.At==old.Quote.At)
+                    {
+                        current[q.Symbol]=(old.Quote,old.Ambiguous||old.Quote!=q,old.Available||f.AvailableAt<=f.At);
+                        continue;
+                    }
+                }
+                current[q.Symbol]=(q,false,f.AvailableAt<=f.At);
+            }
+            if(f.Kind=="CLOSE_FILL"&&current.TryGetValue(f.Symbol,out var witness)&&
+                !witness.Ambiguous&&witness.Available&&witness.Quote.At==f.At)
+            {
+                if(!exits.TryAdd(f.EventId,witness.Quote))throw new ArgumentException("ORIGINAL_MANAGEMENT_DUPLICATE_EXIT");
+            }
+        }
+        return exits;
+    }
     internal static NativeOriginalManagementLabel ReconcileIndexed(NativeOriginalDecisionReceipt receipt,string book,
         long closedAt,long availableAt,bool futureCashAndFundingComplete,int factCount,
-        IEnumerable<(int Index,LedgerEvent Fact)> indexed)
+        IEnumerable<(int Index,LedgerEvent Fact)> indexed,IReadOnlyDictionary<string,LedgerQuote>? exactExitQuotes=null)
     {
         var d=NativeOriginalDecisionMemory.Read(receipt);var b=d.ManagementBasis;
         if(d.BookDomain!=book||d.Stage!="MANAGEMENT"||d.EpisodeId is null||b is null||
@@ -56,10 +90,23 @@ public static class NativeOriginalManagementLearning
         decimal price=0m,exitFees=0m;
         foreach(var f in exits)
         {
-            var quotes=f.Quotes.Where(v=>v.Symbol==d.Symbol&&v.At==f.At).ToArray();
-            if(quotes.Length!=1||quotes[0].EurCredit<=0m||quotes[0].EurDebit<quotes[0].EurCredit)
+            // If the original complete prefix is supplied it is authoritative:
+            // a conflicting or absent exact-clock mark cannot be rescued by
+            // independently inspecting one event after the fact.
+            LedgerQuote? exit=null;
+            if(exactExitQuotes is not null)exactExitQuotes.TryGetValue(f.EventId,out exit);
+            else
+            {
+                var attached=f.Quotes.Where(v=>v.Symbol==d.Symbol&&v.At==f.At).ToArray();
+                if(attached.Length==1)exit=attached[0];
+            }
+            if(exit is null||exit.Symbol!=d.Symbol||exit.At!=f.At||exit.EurCredit<=0m||exit.EurDebit<exit.EurCredit)
                 return Unresolved("FUTURE_EXIT_CONVERSION_NOT_WITNESSED");
-            price+=NativeFundedLedger.ConvertQuote(quotes[0],d.Side*f.Units*(f.ExecutionPrice-p.EntryPrice.Value));
+            decimal exitSlip=f.ObservedExitSlippagePerSide??p.SlippagePerSide;
+            if(exitSlip<0m||NativeExecutableEconomics.ExitPrice(d.Side>0?exit.Bid:exit.Ask,d.Side,exitSlip)!=f.ExecutionPrice||
+                NativeFundedLedger.Fee(exit,f.Units,-d.Side)!=f.FeeEur)
+                return Unresolved("FUTURE_EXIT_EXECUTION_BASIS_NOT_EXACT");
+            price+=NativeFundedLedger.ConvertQuote(exit,d.Side*f.Units*(f.ExecutionPrice-p.EntryPrice.Value));
             exitFees+=f.FeeEur;
         }
         decimal liquidate=NativeExecutableEconomics.ExitPrice(d.Side>0?q.Bid:q.Ask,d.Side,
