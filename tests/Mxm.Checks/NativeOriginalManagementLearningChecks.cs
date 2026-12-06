@@ -57,6 +57,45 @@ internal static class NativeOriginalManagementLearningChecks
             "FUTURE_EXIT_EXECUTION_BASIS_NOT_EXACT","recovered quote must reproduce actual executable fill price");
         check(Score(d,new[]{facts[0],priorMark,detached with {FeeEur=2m},facts[2],facts[3]}).Status==
             "FUTURE_EXIT_EXECUTION_BASIS_NOT_EXACT","recovered quote must reproduce actual exit fee");
+        NativeOriginalManagementLabel Strict(NativeOriginalDecision row,LedgerEvent[] fs)
+            =>NativeOriginalManagementLearning.ReconcileIncremental(Receipt(row),d.BookDomain,30,40,true,fs);
+        var typed=facts.ToArray();
+        typed[3]=typed[3] with {Units=1m,CalibratedThrough=30,FundingFromExclusive=20,Reason="CONDITIONAL_SCENARIO_FUNDING_MODEL_SETTLEMENT"};
+        check(Strict(d,typed) is {FundingScope:"EXACT_POST_DECISION_WINDOW_DELTAS",RemainingNetVsLiquidateEur:3m},
+            "delayed booking for a verified post-decision reduced-volume window is included once");
+        check(Strict(d,facts).RemainingNetVsLiquidateEur is null,
+            "legacy cash label without typed funding evidence is not a qualified incremental target");
+        var straddle=new[]{facts[0],facts[1],facts[2],typed[3] with{FundingFromExclusive=1,CalibratedThrough=20,Units=2m}};
+        check(Strict(d,straddle).Status=="FUNDING_STRADDLES_DECISION_WITHOUT_PREFIX_AMOUNT",
+            "nonzero delayed settlement spanning decision requires exact cumulative window witness");
+        var wrongVolume=typed.ToArray();wrongVolume[3]=wrongVolume[3] with{Units=2m};
+        check(Strict(d,wrongVolume).Status=="FUNDING_INCREMENTAL_EXPOSURE_MISMATCH",
+            "delayed settlement must use exposure volume of its own window, not initial volume");
+        var wrongStart=typed.ToArray();wrongStart[3]=wrongStart[3] with{FundingFromExclusive=19};
+        check(Strict(d,wrongStart).Status=="FUNDING_INCREMENTAL_WINDOW_IDENTITY",
+            "a renamed window after REDUCE is rejected");
+        var lateDecision=d with {At=25,Units=1m,ManagementBasis=new(position with {Units=1m},q with {At=25},2,0m,true,true)};
+        var late=new[]{facts[0],facts[1],facts[2],typed[3] with{FundingFromExclusive=1,CalibratedThrough=20,Units=2m}};
+        check(Strict(lateDecision,late).Status=="FUNDING_PRIOR_WINDOW_LATE_NONZERO_CONTRADICTION",
+            "nonzero settlement for already ended exposure cannot become value of continuing remaining volume");
+        var noCarry=facts.Take(3).ToArray();
+        check(Strict(d,noCarry) is {FundingScope:"EXACT_POST_DECISION_WINDOW_DELTAS",RemainingNetVsLiquidateEur:6m},
+            "no future funding events with complete funded path qualify without invented funding");
+        const long day=86400000L;
+        var samples=Enumerable.Range(0,5).Select(i=>new NativeManagementMonetarySample(
+            new(d.BookDomain,"ep"+i,"F",i*day+20,i*day+10,2m,1m),i+1,i*day+30,2m,
+            NativeOriginalManagementLearning.Target,NativeOriginalManagementEstimator.QualifiedFundingScope)).ToArray();
+        var query=new NativeManagementMonetaryState(d.BookDomain,"new","F",5*day+20,5*day+10,3m,1m);
+        var duplicate=samples[0] with{DecisionSequence=20,RemainingNetEur=2m};
+        var estimator=NativeOriginalManagementEstimator.Fit(d.BookDomain,5*day,samples.Append(duplicate));
+        check(estimator.Estimate(query,NativeOriginalManagementEstimator.Modes[1]) is
+            {MeanEur:3m,DistinctEpisodes:5,DistinctEntryDays:5},
+            "native estimator balances episode identity rather than overlapping receipts and retains five-day support");
+        check(NativeOriginalManagementEstimator.Fit(d.BookDomain,4*day+30,samples).Estimate(query,
+            NativeOriginalManagementEstimator.Modes[0]) is null,
+            "a label maturing exactly at cutoff cannot contribute support");
+        check(estimator.Estimate(query with {LiquidateNowCashEur=-1m},NativeOriginalManagementEstimator.Modes[1]) is null,
+            "unsupported state does not silently borrow a different conditional cohort");
         bool rejected=false;
         try{NativeOriginalManagementLearning.Reconcile(Receipt(d),"BOOK/S2/OTHER",30,40,true,facts);}catch(ArgumentException){rejected=true;}
         check(rejected,"remaining-management labels cannot migrate across alternative capital books or cost scenarios");
