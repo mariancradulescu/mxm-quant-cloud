@@ -2,7 +2,7 @@
 Original ZIP SHA, CRC on every member, exact manifest parts, compact results first,
 measured pack before each push, remote raw-blob readback. Never force-push.
 """
-import argparse,hashlib,json,os,re,stat,subprocess,tempfile,zipfile
+import argparse,hashlib,json,os,re,stat,subprocess,tempfile,time,zipfile
 from pathlib import Path,PurePosixPath
 REPO="mariancradulescu/mxm-quant-cloud"
 LIMIT=512*1024**2
@@ -47,11 +47,21 @@ def pack_bytes(head,parent):
     need(p.wait()==0,"PACK_MEASUREMENT");return n
 def branch_head(branch):
     return git("ls-remote","--heads","origin","refs/heads/"+branch).split("\t")[0]
-def remote_blob(blob,expected,expected_bytes):
-    p=subprocess.Popen(["gh","api","-H","Accept: application/vnd.github.raw+json",f"repos/{REPO}/git/blobs/{blob}"],stdout=subprocess.PIPE)
-    h=hashlib.sha256();n=0
-    for chunk in iter(lambda:p.stdout.read(1024*1024),b""):h.update(chunk);n+=len(chunk)
-    need(p.wait()==0 and n==expected_bytes and h.hexdigest()==expected,"REMOTE_BLOB_READBACK "+blob)
+def remote_blob(blob,expected,expected_bytes,path=None,head=None):
+    urls=[(f"repos/{REPO}/git/blobs/{blob}","application/vnd.github.raw+json")]
+    if path and head:urls.append((f"repos/{REPO}/contents/{path}?ref={head}","application/vnd.github.raw+json"))
+    for url,media in urls:
+        for attempt in range(3):
+            p=subprocess.Popen(["gh","api","-H","Accept: "+media,url],stdout=subprocess.PIPE)
+            h=hashlib.sha256();n=0
+            for chunk in iter(lambda:p.stdout.read(1024*1024),b""):h.update(chunk);n+=len(chunk)
+            code=p.wait()
+            if code==0:
+                need(n==expected_bytes and h.hexdigest()==expected,"REMOTE_BLOB_INTEGRITY "+blob)
+                return
+            print("REMOTE_BLOB_TRANSPORT_RETRY",blob,attempt+1,code,flush=True)
+            time.sleep(2**attempt)
+    raise RuntimeError("REMOTE_BLOB_READBACK "+blob)
 def stage(path,data):
     digest=hashlib.sha256(data).hexdigest()
     blob=git("hash-object","-w","--stdin",input=data)
@@ -65,10 +75,10 @@ def publish(branch,records,base,message):
     need(branch_head(branch) in ("",parent),"REMOTE_BRANCH_ADVANCED")
     git("-c","pack.window=0","-c","pack.depth=0","push","origin",f"{head}:refs/heads/{branch}")
     need(branch_head(branch)==head,"REMOTE_REF_READBACK")
-    for rec in records:remote_blob(rec["GitBlob"],rec["Sha256"],rec["Bytes"])
+    for rec in records:remote_blob(rec["GitBlob"],rec["Sha256"],rec["Bytes"],rec["Path"],head)
     print("CUSTODY_BATCH_VERIFIED",head,n,len(records),flush=True)
     return dict(Commit=head,Parent=parent,MeasuredPackBytes=n,Files=len(records))
-def run(cost,work):
+def run(cost,work,resume=False):
     p=check();pin=next(x for x in p["Scenarios"] if x["Cost"]==cost)
     need(os.environ["GITHUB_REPOSITORY"]==REPO,"REPO_SCOPE")
     work.mkdir(parents=True,exist_ok=True)
@@ -82,9 +92,25 @@ def run(cost,work):
     compact_prefix="evidence/independent-net-component/"
     protected_prefix="independent-net-component-protected/"
     base=git("rev-parse","HEAD")
-    need(not branch_head(branch),"EXISTING_BRANCH_REQUIRES_READBACK_NOT_OVERWRITE")
+    existing=branch_head(branch)
+    need(not existing or resume,"EXISTING_BRANCH_REQUIRES_READBACK_NOT_OVERWRITE")
     git("config","user.name","github-actions[bot]");git("config","user.email","41898282+github-actions[bot]@users.noreply.github.com")
     git("switch","-c",branch)
+    previous={}
+    if existing:
+        # Keep the existing branch and append only missing original bytes.
+        # Fetch shallow metadata, then update the index without materializing
+        # multi-GB evidence in the worktree.
+        git("fetch","--depth=50","--filter=blob:none","origin","refs/heads/"+branch)
+        need(git("rev-parse","FETCH_HEAD")==existing and branch_head(branch)==existing,"RESUME_FRONTIER")
+        git("reset","--soft",existing);git("read-tree",existing)
+        for row in git("ls-tree","-r",existing,"--",target).splitlines():
+            if not row:continue
+            meta,path=row.split("\t",1);mode,kind,blob=meta.split()
+            need(mode=="100644" and kind=="blob","RESUME_TREE_TYPE")
+            previous[path]=blob
+        base="0614fe2ac29835ac1f0a5ad44d4ae33d38a1a91b"
+        need(subprocess.run(["git","merge-base","--is-ancestor",base,existing]).returncode==0,"RESUME_BASE")
     all_records=[];batches=[]
     with zipfile.ZipFile(dest) as z:
         infos=validate_zip(z)
@@ -114,14 +140,21 @@ def run(cost,work):
                 data=z.read(n) # zipfile verifies CRC for every original member
                 leaf=n[len(prefix):]
                 if leaf in parts:need(hashlib.sha256(data).hexdigest()==parts[leaf],"ORIGINAL_CIPHERTEXT_SHA")
-                rec.append(stage(dst+"/"+leaf,data))
+                path=dst+"/"+leaf
+                if path in previous:
+                    blob=git("hash-object","--stdin",input=data);digest=hashlib.sha256(data).hexdigest()
+                    need(blob==previous.pop(path),"RESUME_ORIGINAL_BLOB_MISMATCH")
+                    remote_blob(blob,digest,len(data),path,existing)
+                    all_records.append(dict(Path=path,Bytes=len(data),Sha256=digest,GitBlob=blob,PriorFrontier=existing))
+                else:rec.append(stage(path,data))
             all_records.extend(rec)
-            batches.append(publish(branch,rec,base,"Conserve verified original evidence batch"))
+            if rec:batches.append(publish(branch,rec,base,"Conserve verified original evidence batch"))
+            (work/"progress.json").write_bytes(canonical(dict(Cost=cost,OriginalArtifact=pin["Artifact"],Branch=branch,VerifiedFiles=all_records,Batches=batches,CurrentHead=git("rev-parse","HEAD"),Complete=False)))
         # Compact results are a durable independent frontier before large bytes.
         for batch in group([(n,infos[n].file_size) for n in compact]):add(batch,compact_prefix,target)
         print("CUSTODY_COMPACT_READY",branch,git("rev-parse","HEAD"),flush=True)
         for batch in group([(n,infos[n].file_size) for n in protected]):add(batch,protected_prefix,target+"/protected")
-        need(len(all_records)==len(infos),"ALL_ORIGINAL_MEMBERS_CONSERVED")
+        need(len(all_records)==len(infos) and not previous,"ALL_ORIGINAL_MEMBERS_CONSERVED")
     # Full object frontier measurement estimates the size of an equivalent
     # single push under explicit Git packing settings. Old runner pack is lost.
     full=pack_bytes(git("rev-parse","HEAD"),base)
@@ -131,6 +164,6 @@ def run(cost,work):
     (work/"receipt.json").write_bytes(canonical(dict(receipt,Final=final,Branch=branch)))
     dest.unlink()
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","recover"]);a.add_argument("--cost",type=int,choices=[0,2]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","recover"]);a.add_argument("--cost",type=int,choices=[0,2]);a.add_argument("--work",type=Path);a.add_argument("--resume",action="store_true");v=a.parse_args()
     if v.stage=="check":check()
-    else:run(v.cost,v.work)
+    else:run(v.cost,v.work,v.resume)

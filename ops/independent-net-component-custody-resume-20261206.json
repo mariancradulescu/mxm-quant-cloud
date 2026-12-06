@@ -1,0 +1,10 @@
+{
+  "OriginalRun": 47651152113,
+  "OriginalArtifact": 15989326106,
+  "FailedCustodyRun": 47656278917,
+  "FailedJob": 146103499095,
+  "ExistingFrontier": "34e96b3ac900a9984177db26fbd1fa9e2e055c16",
+  "Failure": "HTTP 502 raw blob readback after successful bounded push",
+  "NoOriginalReplay": true,
+  "NoReuploadExisting": true
+}
