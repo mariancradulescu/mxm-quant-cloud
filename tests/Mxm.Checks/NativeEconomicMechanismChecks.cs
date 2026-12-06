@@ -541,6 +541,23 @@ internal static class NativeEconomicMechanismChecks
             NativePortfolioFunding.OfferDebit(forecastFunding,1,1m,at,null,at+3_600_000L) is null&&
             NativePortfolioFunding.OfferDebit(forecastFunding,1,1m,at,null,at+7_200_000L) is null,
             "A shorter management funding offer cannot finance a longer boundary forecast");
+        var knownOffer=forecastFunding.FundingOffers!.Single();
+        void Diagnose(NativeFundingOfferEvidence[] rows,string reason,long horizon,decimal? debit)
+        {
+            var frame=forecastFunding with {FundingOffers=rows};
+            var diagnosis=NativePortfolioFunding.DiagnoseOffer(frame,1,1m,at,null,horizon);
+            check(diagnosis.Reason==reason&&diagnosis.DebitEur==debit&&
+                NativePortfolioFunding.OfferDebit(frame,1,1m,at,null,horizon)==debit,"funding reason "+reason+" retains gate parity");
+        }
+        Diagnose(Array.Empty<NativeFundingOfferEvidence>(),"NO_SOURCE_OFFER",at+900_000L,null);
+        Diagnose(new[]{knownOffer with {Units=2m}},"IDENTITY_MISMATCH",at+900_000L,null);
+        Diagnose(new[]{knownOffer with {AvailableAt=at+1}},"AVAILABILITY_OR_EFFECTIVITY",at+900_000L,null);
+        Diagnose(new[]{knownOffer with {SourceSha256="bad"}},"AMOUNT_OR_EVIDENCE_INVALID",at+900_000L,null);
+        Diagnose(new[]{knownOffer with {NextScheduledManagementAt=at+1}},"NEXT_MANAGEMENT_CLOCK_INVALID",at+900_000L,null);
+        Diagnose(new[]{knownOffer with {CoveredThrough=at+1}},"NEXT_MANAGEMENT_NOT_COVERED",at+900_000L,null);
+        Diagnose(new[]{knownOffer},"REQUESTED_HORIZON_NOT_COVERED",at+3_600_000L,null);
+        Diagnose(new[]{knownOffer,knownOffer},"NONUNIQUE",at+900_000L,null);
+        Diagnose(new[]{knownOffer},"SUPPORTED",at+900_000L,.1m);
         check(NativeEconomicMechanisms.Continuation(extended with {ClosedBars=extended.ClosedBars! with {DecisionAt=at-1}},at,"H1",24) is null,
             "Extended transition evidence must bind to the same decision clock");
         check(NativeEconomicMechanisms.Continuation(extended with {EconomicTransitionWindows=extended.EconomicTransitionWindows!

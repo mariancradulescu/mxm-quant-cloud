@@ -21,7 +21,9 @@ public sealed record NativeOriginalPrediction(string Method,string Target,
             cohort.StartsWith("V33_CAUSAL_ACTIVITY_",StringComparison.Ordinal)||
             cohort.StartsWith("PAV1_CAUSAL_",StringComparison.Ordinal)||
             cohort.StartsWith("PAV1_LOCAL_ADJACENT_",StringComparison.Ordinal)||
-            cohort.StartsWith("PAV1_PRICE_PROXY_COLD_START_",StringComparison.Ordinal)
+            cohort.StartsWith("PAV1_PRICE_PROXY_COLD_START_",StringComparison.Ordinal)||
+            cohort.StartsWith("REALIZABLE_SURFACE_",StringComparison.Ordinal)||
+            cohort.StartsWith("HELD_INCREMENTAL_CONDITIONAL_PRICE_ONLY_",StringComparison.Ordinal)
             ?"PRICE_PROXY":"WHOLE_EPISODE";
     }
     public static NativeOriginalPrediction? From(NativeEurPayoff? p,string? target=null)

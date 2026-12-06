@@ -58,6 +58,10 @@ internal static class NativeOriginalDecisionMemoryChecks
         check(NativeOriginalDecisionMemory.Score(proxyReceipt,outcome).Status=="FORECAST_TARGET_MISMATCH"&&
             learner.Adjust(proxy,a.BookDomain,"X","F",1,"FILL",at+day,1m,.2m,state,monetary)==proxy,
             "barrier and price proxies retain original targets and never learn whole funded episode reward as their own target");
+        check(NativeOriginalPrediction.From(payoff with {Cohort="REALIZABLE_SURFACE_CONTEXT_RELATIVE_PRICE_CONDITIONAL_PRICE_PROXY_COST_CEILING_NOT_SETTLEMENT"})!.Target=="PRICE_PROXY",
+            "horizon price proxy must not be scored against whole funded episode");
+        check(NativeOriginalPrediction.From(payoff with {Cohort="HELD_INCREMENTAL_CONDITIONAL_PRICE_ONLY_NOT_NET_SETTLEMENT"})!.Target=="PRICE_PROXY",
+            "conditional incremental price is not whole episode NET");
         check(NativeOriginalPrediction.From(payoff with {Cohort="CENTERED_LOCAL/CORROBORATED_PAV1_DIRECT_PRICE_PROXY"})!.Target=="WHOLE_EPISODE",
             "funded lifecycle prediction corroborated by a price proxy keeps its original primary lifecycle target");
         var unchanged=learner.Adjust(payoff,a.BookDomain,"X","F",1,"FILL",outcome.AvailableAt,1m,.2m,state,monetary);
