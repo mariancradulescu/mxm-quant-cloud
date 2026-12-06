@@ -274,6 +274,25 @@ internal static class NativeFundingReserveChecks
         TypedDiagnosis(new[]{rows[0] with {SourceSha256="bad"}},0,null,Clock(3),"AMOUNT_OR_EVIDENCE_INVALID",null,0);
         TypedDiagnosis(new[]{rows[0] with {MaximumDebitEur=0m}},0,null,Clock(3),"SUPPORTED",0m,1);
         TypedDiagnosis(new[]{rows[0] with {MaximumDebitEur=-1m}},0,null,Clock(3),"AMOUNT_OR_EVIDENCE_INVALID",null,0);
+        // Legacy evidence cannot be substituted for an ambiguous new-entry
+        // typed domain. Explicit held/entry queries bind the typed identity.
+        var legacy=rows[0] with {CoveredFromExclusive=null,EconomicOpenedAt=null,MaximumDebitEur=.9m};
+        TypedDiagnosis(new[]{legacy},0,null,Clock(3),"SUPPORTED",.9m,1);
+        TypedDiagnosis(new[]{legacy,rows[0]},0,null,Clock(3),"MIXED_OFFER_DOMAINS",null,0);
+        TypedDiagnosis(new[]{rows[0],legacy},0,null,Clock(3),"MIXED_OFFER_DOMAINS",null,0);
+        TypedDiagnosis(new[]{legacy,rows[2]},0,null,Clock(3),"MIXED_OFFER_DOMAINS",null,0);
+        TypedDiagnosis(new[]{legacy,rows[2]},0,"anchor",Clock(1),"SUPPORTED",.3m,1);
+        TypedDiagnosis(new[]{legacy,rows[0] with {Side=-1}},0,null,Clock(3),"SUPPORTED",.9m,1);
+        TypedDiagnosis(new[]{legacy,rows[0] with {Units=2m}},0,null,Clock(3),"SUPPORTED",.9m,1);
+        TypedDiagnosis(new[]{legacy,rows[0] with {ScenarioId="another"}},0,null,Clock(3),"SUPPORTED",.9m,1);
+        TypedDiagnosis(new[]{rows[0] with {EconomicOpenedAt=null}},0,null,Clock(3),"INVALID_OFFER_DOMAIN",null,0);
+        TypedDiagnosis(new[]{rows[0] with {CoveredFromExclusive=null}},0,null,Clock(3),"INVALID_OFFER_DOMAIN",null,0);
+        TypedDiagnosis(new[]{legacy with {PositionId="orphan"}},0,null,Clock(3),"INVALID_OFFER_DOMAIN",null,0);
+        var explicitEntry=market with {FundingOffers=new[]{legacy,rows[0],rows[2]}};
+        check(NativePortfolioFunding.DiagnoseEconomicOffer(explicitEntry,1,1m,Clock(3),null,0,null,Clock(3)) is
+            {Reason:"SUPPORTED",DebitEur:.2m,HorizonMatches:1}&&
+            NativePortfolioFunding.EconomicOfferDebit(explicitEntry,1,1m,Clock(3),null,0,null,Clock(3))==.2m,
+            "Explicit typed entry never consumes untyped evidence in mixed population");
         var funding=new NativePortfolioFunding();
         funding.Open("portfolio-model/A","EURUSD",1,2m,Clock(1));
         var first=new NativeAccruedFundingEvidence("portfolio-model/A","EURUSD",1,2m,
