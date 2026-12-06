@@ -82,7 +82,7 @@ try
                 Need(fit.LatestAvailableAt<cutoff&&cutoff<=row.State.At,"VALUE_NO_LOOKAHEAD");
                 coverage[(mode,phase)]=coverage.GetValueOrDefault((mode,phase))+1;
                 if(row.Label.RemainingNetVsLiquidateEur is decimal actual&&global is not null)
-                    scored.Add(new(mode,phase,row.State.EpisodeId,row.State.At,row.Action,fit.MeanEur,global.MeanEur,actual));
+                    scored.Add(new(mode,phase,row.Sequence,row.State.EpisodeId,row.State.At,row.Action,fit.MeanEur,global.MeanEur,actual));
                 forecasts.Add(new{row.Sequence,row.State.EpisodeId,row.State.At,Mode=mode,Estimate=fit,LabelKnown=row.Label.RemainingNetVsLiquidateEur.HasValue});
             }
         }
@@ -90,7 +90,7 @@ try
     var summaries=scored.GroupBy(x=>(x.Mode,x.Phase)).Select(g=>new{g.Key.Mode,g.Key.Phase,Metrics=Loss(g),
         OriginalHoldNegativeEstimate=g.Count(x=>x.Action=="HOLD"&&x.Prediction<0m),
         OriginalHoldNegativeEstimateNegativeLabel=g.Count(x=>x.Action=="HOLD"&&x.Prediction<0m&&x.Actual<0m)}).ToArray();
-    var common=scored.GroupBy(x=>(x.Episode,x.At)).Where(g=>g.Select(x=>x.Mode).Distinct().Count()==NativeOriginalManagementEstimator.Modes.Length)
+    var common=scored.GroupBy(x=>x.Sequence).Where(g=>g.Select(x=>x.Mode).Distinct().Count()==NativeOriginalManagementEstimator.Modes.Length)
         .SelectMany(g=>g).ToArray();
     var marks=sampleMarks.Where(x=>outcomes.GetValueOrDefault(x.Key)?.Evidence.ClosedNetEur is not null)
         .Select(x=>new{Episode=x.Key,Samples=x.Value.Count,Max=x.Value.Max(),Min=x.Value.Min(),
@@ -116,4 +116,4 @@ try
 }
 catch(Exception e){Console.Error.WriteLine("MANAGEMENT_VALUE_FAILURE_TYPE="+e.GetType().Name);Environment.ExitCode=1;}
 record StateRow(NativeManagementMonetaryState State,long Sequence,string Action,NativeOriginalManagementLabel Label,string? Method,string? Target,decimal? OriginalEstimate);
-record Scored(string Mode,string Phase,string Episode,long At,string Action,decimal Prediction,decimal Global,decimal Actual);
+record Scored(string Mode,string Phase,long Sequence,string Episode,long At,string Action,decimal Prediction,decimal Global,decimal Actual);
