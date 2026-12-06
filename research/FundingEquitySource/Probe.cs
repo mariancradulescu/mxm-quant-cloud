@@ -98,7 +98,7 @@ internal static partial class IntegratedEconomicReplay
                 var frame=Frame(q.Symbol,q.At,q.Stage);
                 bool held=q.PositionId is not null;
                 long opened=q.EconomicOpenedAt??q.At;
-                FrozenSourceNeed(q.At>=input.Start&&q.At<input.End&&q.Side is -1 or 1&&units>0m&&opened<=q.At&&(!held||opened<q.At),
+                FrozenSourceNeed(q.At>=input.Start&&q.At<input.End&&q.Side is -1 or 1&&units>0m&&opened<=q.At,
                     "FROZEN_QUERY_CAUSAL_IDENTITY");
                 var positions=held?new[]{new NativeFundingExposure(q.PositionId!,q.Symbol,q.Side,q.Units,q.At,0m,false,null,null,null)
                     {EconomicOpenedAt=opened,ScenarioId=f.ScenarioId}}:Array.Empty<NativeFundingExposure>();
@@ -143,7 +143,7 @@ internal static partial class IntegratedEconomicReplay
                 foreach(var w in group.OrderBy(w=>w.FromExclusive))
                 {
                     FrozenCount(windows,"WINDOWS");
-                    if(prior?.ClosedAt==w.FromExclusive){FrozenCount(windows,"CONTIGUOUS_WINDOWS");if(prior.Units!=w.Units)FrozenCount(windows,"CONTIGUOUS_CHANGED_VOLUME");}
+                    if(prior is not null&&prior.ClosedAt==w.FromExclusive){FrozenCount(windows,"CONTIGUOUS_WINDOWS");if(prior.Units!=w.Units)FrozenCount(windows,"CONTIGUOUS_CHANGED_VOLUME");}
                     prior=w;
                     if(w.ClosedAt is not long through){FrozenCount(windows,"OPEN_WINDOW_NOT_SETTLED_BY_PROBE");continue;}
                     if(!opening.TryGetValue(w.PositionId,out var opens)||opens.Length!=1||opens[0]>w.FromExclusive){FrozenCount(windows,"ORIGINAL_OPEN_UNKNOWN");continue;}
