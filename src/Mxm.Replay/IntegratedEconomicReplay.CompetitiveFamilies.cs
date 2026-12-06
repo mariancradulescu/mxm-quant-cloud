@@ -471,7 +471,7 @@ internal static partial class IntegratedEconomicReplay
             foreach(var c in books)
             {
                 c.Book.WriteHistoricalEurCheckpoint(Path.Combine(root,c.Id+".json"),
-                    structured:originalFeedbackStudy&&Environment.GetEnvironmentVariable("MXM_ORIGINAL_DURABLE_FRONTIERS")=="1");
+                    structured:componentFeedbackStudy||originalFeedbackStudy&&Environment.GetEnvironmentVariable("MXM_ORIGINAL_DURABLE_FRONTIERS")=="1");
                 Progress("WRITE_CHECKPOINT",completedBooks:++writtenBooks,totalBooks:books.Length,force:true);
             }
             int writtenObservers=0;
