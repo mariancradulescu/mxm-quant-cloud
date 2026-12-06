@@ -29,7 +29,7 @@ def check():
     for x in pins:
         need(re.fullmatch(r"[0-9a-f]{40}",x["Commit"]) and re.fullmatch(r"[0-9a-f]{40}",x["SummaryBlob"]) and
             re.fullmatch(r"[0-9a-f]{64}",x["ManifestSha256"]) and
-            all(re.fullmatch(r"[0-9a-f]{64}",x[k]) for k in ("FundingSha256","EquitySha256")),"FUND_EQ_PIN_FORMAT")
+            all(re.fullmatch(r"[0-9a-f]{64}",x[k]) for k in ("FundingSha256","EquitySha256","RiskSha256")),"FUND_EQ_PIN_FORMAT")
     return p
 
 def prepare(work):
@@ -45,7 +45,7 @@ def prepare(work):
         need(d["Study"]==lifecycle.STUDY and d["OriginalRiskIdentitiesAndValuesExact"] and d["OriginalEquityUnknownCountExact"] and
             d["Binding"]["CheckpointSha256"]==lifecycle.CHECKPOINTS[cost,book][0] and
             d["OriginalPoliciesReplayed"]==d["SourceBrokerRequests"]==d["Orders"]==0 and not d["CloudActivated"] and
-            d["ProtectedFundingQueriesSha256"]==x["FundingSha256"] and d["ProtectedEquityQueriesSha256"]==x["EquitySha256"],
+            d["ProtectedFundingQueriesSha256"]==x["FundingSha256"] and d["ProtectedEquityQueriesSha256"]==x["EquitySha256"] and d["ProtectedIndividualRiskSha256"]==x["RiskSha256"],
             "FUND_EQ_LIFECYCLE_BINDING")
         root+="/protected"
         public=json.loads(original.get(root+"/checkpoint-receipt.json",ref))
@@ -56,13 +56,14 @@ def prepare(work):
             m["RunId"]==str(x["Run"]) and m["Study"]==lifecycle.STUDY and m["SourceSha256"]==original.SOURCE and
             m["ProtocolSha256"]==original.PROTOCOL and m["Orders"]==0 and not m["CloudActivated"] and
             len(m["Files"])==m["ExpectedFiles"]==3,"FUND_EQ_MANIFEST_BINDING")
-        for kind,sha_key in (("funding","FundingSha256"),("equity","EquitySha256")):
-            rows=[r for r in m["Files"] if r["Path"]==kind+"-queries.json"]
+        for kind,sha_key in (("funding","FundingSha256"),("equity","EquitySha256"),("risk","RiskSha256")):
+            rows=[r for r in m["Files"] if r["Path"]==("risk-individual.json" if kind=="risk" else kind+"-queries.json")]
             need(len(rows)==1 and rows[0]["Sha256"]==x[sha_key],"FUND_EQ_QUERY_MEMBER")
             dest=qdir/f"S{cost}-B{book}-{kind}.json"
             lifecycle.restore_file(lambda name:original.get(root+"/"+name,ref),rows[0],dest,key,str(x["Run"]))
             q=read(dest)
-            need(q["Id"]==original.BOOKS[book] and q["Cost"]==cost,"FUND_EQ_QUERY_BOOK")
+            if kind=="risk":need(len(q)==original.PINS[cost][3][book],"FUND_EQ_RISK_ROSTER")
+            else:need(q["Id"]==original.BOOKS[book] and q["Cost"]==cost,"FUND_EQ_QUERY_BOOK")
     ref=original.PINS[2][0]
     plan_raw=original.get("evidence/independent-net-component-S2/registered-plan.json",ref)
     need(original.digest(plan_raw)==original.PROTOCOL,"FUND_EQ_ORIGINAL_PLAN_SHA")
@@ -85,7 +86,7 @@ def evaluate(work,dll):
     need(b["LifecycleWitnesses"]==p["LifecycleWitnesses"] and sha(work/"original-source.json")==b["SourceSha256"]==original.SOURCE and
         sha(work/"original-plan.json")==b["ProtocolSha256"]==original.PROTOCOL,"FUND_EQ_SOURCE_BINDING")
     for x in p["LifecycleWitnesses"]:
-        for kind,k in (("funding","FundingSha256"),("equity","EquitySha256")):
+        for kind,k in (("funding","FundingSha256"),("equity","EquitySha256"),("risk","RiskSha256")):
             need(sha(work/"queries"/f"S{x['Cost']}-B{x['Book']}-{kind}.json")==x[k],"FUND_EQ_QUERY_HASH")
     dest=work/"native.json"
     # Preserve the protected price witnesses without echoing any raw rows.
@@ -98,7 +99,7 @@ def evaluate(work,dll):
     need(len(d["Reports"])==4 and {(x["Id"],x["Cost"]) for x in d["Reports"]}==
         {(original.BOOKS[b],c) for c,b in lifecycle.CHECKPOINTS},"FUND_EQ_RESULT_BOOKS")
     OUT.mkdir(parents=True,exist_ok=True)
-    m=seal_files([(Path(str(dest)+".private"),Path("recovered-equity-witnesses.json"))],OUT/"protected",
+    m=seal_files([(Path(str(dest)+".private"),Path("recovered-equity-witnesses.json")),(Path(str(dest)+".risk-private"),Path("reconstructed-risk-witnesses.json"))],OUT/"protected",
         (work/"recipient.pem").read_bytes(),os.environ["GITHUB_RUN_ID"],STUDY,original.SOURCE,protocol_sha=original.PROTOCOL)
     d.update(Binding=b,ProtectedRecoveredEquitySha256=m["Files"][0]["Sha256"])
     write(OUT/"summary.json",d)
