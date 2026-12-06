@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_FROZEN_MANAGEMENT_VALUE_1",
+  "OriginalRun": 47651152113,
+  "PreviousLabelRun": 47706799475,
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "ProtocolSha256": "3d62b52a5823702dfc074ec859f2cd1977ad5a2d2c2edbd2feb3f0f4a6b2a86c",
+  "Target": "REALIZED_POLICY_CONTINUATION_VS_LIQUIDATE_NOW",
+  "Modes": [
+    "GLOBAL_EPISODE_BALANCED",
+    "SIGN_AGE_EPISODE_BALANCED",
+    "FAMILY_SIGN_AGE_EPISODE_BALANCED"
+  ],
+  "FitClock": "UTC_DAY_START_STRICTLY_PRIOR_AVAILABLE",
+  "MinimumEntryDays": 5,
+  "MinimumEpisodes": 5,
+  "AgePartitionMs": 3600000,
+  "ReasonForTerminalReadback": "Compact economic witnesses omit decision basis and individual funding events; reconstruct only original terminal checkpoints and one compact member to verify strict labels.",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
