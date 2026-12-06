@@ -121,9 +121,9 @@ def evaluate(work,cost,book,dll):
         ExactCountParity=all(expected_fill[k]==actual_fill[k] for k in ("Rows","Active","Shifted")),
         ExactAbsoluteNetParity=expected_fill["AbsoluteNet"]==actual_fill["AbsoluteNet"])
     OUT.mkdir(parents=True,exist_ok=True)
-    sealed=seal_files([(Path(str(dest)+".private"),Path("risk-individual.json")),(Path(str(dest)+".funding"),Path("funding-queries.json"))],OUT/"protected",(work/"recipient.pem").read_bytes(),
+    sealed=seal_files([(Path(str(dest)+".private"),Path("risk-individual.json")),(Path(str(dest)+".funding"),Path("funding-queries.json")),(Path(str(dest)+".equity"),Path("equity-queries.json"))],OUT/"protected",(work/"recipient.pem").read_bytes(),
         os.environ["GITHUB_RUN_ID"],STUDY,original.SOURCE,protocol_sha=original.PROTOCOL)
-    d.update(Study=STUDY,Binding=b,OriginalRiskIdentitiesAndValuesExact=True,ProtectedIndividualRiskSha256=sealed["Files"][0]["Sha256"],ProtectedFundingQueriesSha256=sealed["Files"][1]["Sha256"],
+    d.update(Study=STUDY,Binding=b,OriginalRiskIdentitiesAndValuesExact=True,ProtectedIndividualRiskSha256=sealed["Files"][0]["Sha256"],ProtectedFundingQueriesSha256=sealed["Files"][1]["Sha256"],ProtectedEquityQueriesSha256=sealed["Files"][2]["Sha256"],
         OriginalEquityUnknownCountExact=True,IndependentConfirmation=False)
     write(OUT/"summary.json",d)
     need(d["OriginalFillReceiptComparison"]["ExactCountParity"],"FROZEN_ORIGINAL_FILL_COUNT_PARITY")
