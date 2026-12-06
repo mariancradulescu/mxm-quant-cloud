@@ -141,6 +141,8 @@ public static class NativeOriginalManagementLearning
                 x.Fact.Kind is "FINANCING" or "CLOSED_FUNDING_SETTLEMENT"))
             {
                 if(f.SignedFinancingEur==0m)continue;
+                if(f.Reason is not ("CONDITIONAL_SCENARIO_FUNDING_MODEL_SETTLEMENT" or "SUPPORTED_ACCRUED_FUNDING_MODEL_SETTLEMENT" or "SUPPORTED_CLOSED_EXPOSURE_FUNDING_SETTLEMENT"))
+                    return Unresolved("FUNDING_INCREMENTAL_PROOF_KIND_UNKNOWN");
                 long through=f.CalibratedThrough;
                 if(f.Side!=p.Side||f.Units<=0m||through<=p.EntryAt||through>f.At||
                     f.AvailableAt<through||f.AvailableAt>f.At)
