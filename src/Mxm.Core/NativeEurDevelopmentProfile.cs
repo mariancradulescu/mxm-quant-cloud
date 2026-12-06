@@ -105,6 +105,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? RealizableSurfaceMode {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseHeldIncrementalValue {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UsePav1AsymmetricPathEntry { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool CapturePairedTransitionEvidence { get; init; }
@@ -339,6 +341,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (AllocatePav1AtMinimumVolume?"/PAV1_MINIMUM_VOLUME_MONETARY_ALLOCATION":"") +
         (CompeteEconomicFamilies?"/SEVEN_FAMILY_CAUSAL_COMMON_BOOK_V1":"") +
         (RealizableSurfaceMode is not null?"/REALIZABLE_SURFACE_V1:"+RealizableSurfaceMode:"") +
+        (UseHeldIncrementalValue?"/HELD_INCREMENTAL_VALUE_V1":"") +
         (IncludeRecoveredEconomicFamilies?"/RECOVERED_HRC_SQP_TWC_RCP_VIA_V1":"") +
         (RecoveredRidgeHorizons>0?$"/NATIVE_RIDGE_30_60_MASK:{RecoveredRidgeHorizons}":"") +
         (SelectEconomicManagementCausally?"/MATURED_PAIRED_MANAGEMENT_CHOICE_V1":"") +
@@ -383,6 +386,9 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
             throw new ArgumentException("REALIZABLE_SURFACE_PROFILE");
         if(RealizableSurfaceMode is ("LEGACY_PATH" or "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE")&&EconomicManagement!="BRACKET")
             throw new ArgumentException("RELATIVE_HORIZON_MATCHED_BRACKET_PROFILE");
+        if(UseHeldIncrementalValue&&(RealizableSurfaceMode!="MULTI_RELATIVE_MATCHED_EXECUTABLE"||EconomicManagement!="BRACKET"||
+            !KeepAdmissionRiskAtFill||!ResizeWithinAdmissionRiskAtFill||!ObserveIntentExecutionOnTicks))
+            throw new ArgumentException("HELD_INCREMENTAL_VALUE_PROFILE");
         if(UseInnovationNetManagement&&(!NativeReconstructibleInnovation.IsSource(PredictiveSignalSource)||EconomicManagement=="BRACKET"))
             throw new ArgumentException("INNOVATION_NET_MANAGEMENT_PROFILE");
         if(PredictiveSignalSource is not null&&(!UseStandaloneEconomicProtection||
