@@ -44,11 +44,12 @@ def exact(v):
     v=F(v)
     return D(v.numerator)/D(v.denominator)
 
-def restore(work):
+def restore(work,selected=None):
     p=check();work.mkdir(parents=True,exist_ok=False)
     key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
     public,_=derive_recipient(key);(work/"recipient.pem").write_bytes(public)
     for x in p["Pins"]:
+        if selected is not None and (x["Cost"],x["Book"])!=selected:continue
         c,b=x["Cost"],x["Book"];ref=x["Commit"];prefix=f"S{c}-B{b}"
         raw=original.get(ROOT+"/summary.json",ref)
         need(blob(raw)==x["SummaryBlob"],"MONEY_REFERENCE_SUMMARY")
