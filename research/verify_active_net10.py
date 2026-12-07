@@ -46,12 +46,17 @@ def verify(build_all,out):
     call(["dotnet","build",inspector,"-c","Release","-v:minimal"])
     dll=inspector/"bin/Release/net10.0/NativeFrameworkInspector.dll"
     selected=projects if build_all else [ROOT/x for x in ("src/Mxm.Core/Mxm.Core.csproj","src/Mxm.Cloud/Mxm.Cloud.csproj","src/Mxm.Replay/Mxm.Replay.csproj","tests/Mxm.Checks/Mxm.Checks.csproj")]
-    assemblies=[p.parent/"bin/Release/net10.0"/(p.stem+".dll") for p in selected]
+    assemblies=[]
+    for p in selected:
+        resolved=call(["dotnet","msbuild",p,"-p:Configuration=Release","-getProperty:TargetPath","-verbosity:quiet"]).stdout.strip()
+        assembly=Path(resolved)
+        if not assembly.is_absolute() or not assembly.is_file():raise ValueError("ACTUAL_RESOLVED_ASSEMBLY_MISSING "+str(p))
+        assemblies.append(assembly)
     call(["dotnet",dll,"--pe",out/"actual-assemblies.json",*assemblies])
     metadata=json.loads((out/"actual-assemblies.json").read_text())
     if any(a["TargetFramework"]!=EXPECTED for a in metadata["Assemblies"]):raise ValueError("ACTUAL_PE_FRAMEWORK_REGRESSION")
-    for p in selected:
-        runtime=p.parent/"bin/Release/net10.0"/(p.stem+".runtimeconfig.json")
+    for assembly in assemblies:
+        runtime=assembly.with_suffix(".runtimeconfig.json")
         if runtime.exists() and json.loads(runtime.read_text())["runtimeOptions"]["tfm"]!="net10.0":raise ValueError("ACTUAL_RUNTIME_CONFIG_REGRESSION")
     negative=call(["dotnet","msbuild","src/Mxm.Core/Mxm.Core.csproj","-t:MxmRequireNativeFramework","-p:TargetFramework=net8.0","-v:minimal"],False)
     (out/"negative-framework-guard.txt").write_text(negative.stdout)
