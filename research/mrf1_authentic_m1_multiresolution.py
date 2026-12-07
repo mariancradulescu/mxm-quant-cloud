@@ -482,7 +482,7 @@ def main():
     Path("mrf1-original-predictive.json").write_text(json.dumps(
         populated,sort_keys=True,indent=2,allow_nan=False)+"\n")
     dotnet=os.environ.get("MRF1_DOTNET","dotnet")
-    dll="src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+    dll="src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
     with tempfile.TemporaryDirectory(prefix="mrf1-private-") as td:
         a=Path(td)/"in.json";z=Path(td)/"out.json"
         featureSamples=[]

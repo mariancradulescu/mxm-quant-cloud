@@ -19,8 +19,8 @@ from .cpe1_recovery_execute import run_replay_process
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "cf6d830ee8c8c9866332af3cd96ac9f7ac22987d"
-REPLAY = Path("src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll")
-TRACE = Path("tests/Mxm.Checks/bin/Release/net8.0/Mxm.Checks.dll")
+REPLAY = Path("src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll")
+TRACE = Path("tests/Mxm.Checks/bin/Release/net10.0/Mxm.Checks.dll")
 PROFILE_PREFIX = "CPE1_TECH_PROFILE "
 PROGRESS_PREFIX = "EPM1 "
 M5 = 300_000

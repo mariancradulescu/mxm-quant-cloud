@@ -5,7 +5,7 @@ from .intraday_net import native
 class FlowNativeChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists():raise unittest.SkipTest('native build required')
+        if not Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists():raise unittest.SkipTest('native build required')
         start=1735689600000;days=370
         bars={s:[{'t':start+i*900000,'o':base,'h':base+60,'l':base-10,'c':base+50} for i in range(days*96)] for s,base in [('GBPUSD',125000),('AUDUSD',65000)]}
         c={'minVolume':100000,'stepVolume':100000,'maxVolume':100000000,'lotSize':10000000,'preciseTradingCommissionRate':3500000000,

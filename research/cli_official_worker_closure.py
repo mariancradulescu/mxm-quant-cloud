@@ -70,7 +70,7 @@ def main():
     properties=groups[0] if groups else ET.SubElement(doc,"PropertyGroup")
     target=properties.find("TargetFramework")
     if target is None:target=ET.SubElement(properties,"TargetFramework")
-    target.text="net6.0"
+    target.text="net10.0"
     publish=properties.find("AlgoPublish")
     if publish is None:publish=ET.SubElement(properties,"AlgoPublish")
     publish.text="true"
@@ -93,7 +93,7 @@ def main():
     (out/"worker.apparmor").write_bytes(profile.read_bytes())
     parser=shutil.which("apparmor_parser") or "/usr/sbin/apparmor_parser"
     loaded=False;worker={}
-    # net6 is retained solely to reach the genuine compiler's file access after
+    # Active net10 is used to reach the genuine compiler's file access after
     # the distinct 5.9 net10 entrypoint returned CT0004 in run 47403221997.
     control=subprocess.run([str(cli),"build",str(csproj),"-q"],env=env,
         stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180)
@@ -132,7 +132,7 @@ def main():
         worker["SyntheticPasswordRemoved"]=not canary.exists()
     failures=compilation_probe_failures(results,worker)
     result=dict(CompilationHostProbePassed=not failures,CompilationHostFailedCriteria=failures,
-        ProbeTargetFramework="net6.0",ProbeReason="RETAINED_COMPATIBILITY_HOST_FILE_ISOLATION_ONLY",
+        ProbeTargetFramework="net10.0",ProbeReason="ACTIVE_NET10_HOST_FILE_ISOLATION_ONLY",
         PriorNet10LocalCompilerRun=47403221997,PriorNet10LocalCompilerOutcome="CT0004_NET10_NOT_SUPPORTED",
         OfficialUrl=URL,ArchiveSha256=SHA,FormulaBlob="61e5d5fb3602675b299801d740438b6444f4ad02",
         Executable=str(cli.relative_to(package)),Files=len(inventory),ExitCodes=results,

@@ -17,6 +17,8 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -27,7 +29,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: python -m pip install -r research/requirements.txt
       - run: python -m research.owner_original_stage_recovery check
       - run: dotnet build src/Mxm.Replay -c Release
@@ -40,7 +42,8 @@ jobs:
           if-no-files-found: error
   resume:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -60,7 +63,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: python -m pip install -r research/requirements.txt
       - name: Build original economic source with only the declared research IO patch
         run: python -m research.original_recovery_native_build

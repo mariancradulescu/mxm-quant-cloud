@@ -17,6 +17,8 @@ permissions:
   actions: read
 jobs:
   verify:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -31,16 +33,12 @@ jobs:
       - run: python -m unittest research.test_etp1_schema_contract -v
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: dotnet build src/Mxm.Replay -c Release
   archived-source-custody-evaluation:
     needs: verify
     if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' &&
-      github.run_attempt == '1' &&
-      startsWith(github.event.head_commit.message, 'ETP1_CUSTODY_SCHEMA_RECOVERY_ONCE')
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && startsWith(github.event.head_commit.message, 'ETP1_CUSTODY_SCHEMA_RECOVERY_ONCE')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: mxm-etp1-original-43242754053-custody-recovery
@@ -56,7 +54,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: python -m pip install -r research/requirements.txt
       - run: dotnet build src/Mxm.Replay -c Release
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

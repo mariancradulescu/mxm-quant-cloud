@@ -81,7 +81,7 @@ def prepare(work):
             out.write(exact_json(dict(Symbol=name,AssetClass=classes[name],Bars=bars,Quotes=[])))
         out.write(']\n')
     del source,hourly;gc.collect()
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--breadth-ridge-monetary-signals',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--breadth-ridge-monetary-signals',
         str(price_input),str(REPORT/'price-information.json'),str(work/'forecasts.json')],check=True)
     price=read(REPORT/'price-information.json');need(price['Study']=='OWNER_CAUSAL_RIDGE_MONETARY_OFFERS_1' and set(price['Markets'])==set(names),'RIDGE_NATIVE_FORECAST_UNIVERSE')
     forecasts=read(work/'forecasts.json');source=read(root/'source.json');by={n:[] for n in names}

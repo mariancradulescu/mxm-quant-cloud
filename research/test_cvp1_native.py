@@ -25,7 +25,7 @@ class ContextValue(unittest.TestCase):
    markets.append(dict(Name=name,Contract=contract,MinMargin=34,TickSize=.00001,Frames=frames,Days=days))
   with tempfile.TemporaryDirectory() as tmp:
    inp=Path(tmp)/'input.json';out=Path(tmp)/'out.json';inp.write_text(json.dumps(dict(Start=start,End=start+84*day,Markets=markets)))
-   proc=subprocess.run([os.environ.get('CVP1_DOTNET','dotnet'),'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(inp),str(out),'--native-cvp1'],capture_output=True,text=True,timeout=500)
+   proc=subprocess.run([os.environ.get('CVP1_DOTNET','dotnet'),'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(inp),str(out),'--native-cvp1'],capture_output=True,text=True,timeout=500)
    self.assertEqual(proc.returncode,0,proc.stderr[-3000:]);r=json.loads(out.read_text());self.assertEqual(len(r['Books']),16)
    for k,b in r['Books'].items():
     self.assertTrue(b['FullSettlementKnown'],k)

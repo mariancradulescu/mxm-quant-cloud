@@ -10,7 +10,7 @@ class Ene1NativeSynthetic(unittest.TestCase):
             a=Path(td)/"input.json";z=Path(td)/"out.json"
             a.write_text(json.dumps(obj))
             p=subprocess.run([os.environ["ENE1_DOTNET"],
-                 "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+                 "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                  str(a),str(z),args],capture_output=True,text=True,timeout=45)
             self.assertEqual(p.returncode,0,p.stderr[-1300:])
             return json.loads(z.read_text())

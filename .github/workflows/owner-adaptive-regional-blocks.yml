@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   evaluate:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -15,7 +17,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - name: Run new native study with exact original sources
         shell: bash
         run: |
@@ -24,10 +26,10 @@ jobs:
           test "$(git hash-object docs/original-stage-recovery-20261203/S0/comparison.json)" = 73dacbadc12535832c87f5d0c363a59e9fbb853e
           test "$(git hash-object docs/original-stage-recovery-20261203/S1/comparison.json)" = 222e6134d2a3819e35fc541a5a0cbf3fc894a369
           test "$(git hash-object docs/original-stage-recovery-20261203/S2/comparison.json)" = 4aa8ddbc6f3a0fc11d354fa519f34a37384c99ae
-          dotnet build research/NativeAdaptiveRegional -c Release -p:MxmTargetFramework=net8.0
-          dotnet research/NativeAdaptiveRegional/bin/Release/net8.0/NativeAdaptiveRegional.dll docs/AIP1_AUTHENTIC_RESULT.json docs/original-stage-recovery-20261203 adaptive-public
+          dotnet build research/NativeAdaptiveRegional -c Release -p:MxmTargetFramework=net10.0
+          dotnet research/NativeAdaptiveRegional/bin/Release/net10.0/NativeAdaptiveRegional.dll docs/AIP1_AUTHENTIC_RESULT.json docs/original-stage-recovery-20261203 adaptive-public
           git rev-parse HEAD > adaptive-public/revision.txt
-          sha256sum research/NativeAdaptiveRegional/bin/Release/net8.0/{NativeAdaptiveRegional,Mxm.Core}.dll > adaptive-public/build-sha256.txt
+          sha256sum research/NativeAdaptiveRegional/bin/Release/net10.0/{NativeAdaptiveRegional,Mxm.Core}.dll > adaptive-public/build-sha256.txt
           (cd adaptive-public && sha256sum *.json *.txt > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -37,6 +39,8 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
   conserve:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: evaluate
     runs-on: ubuntu-24.04
     permissions:

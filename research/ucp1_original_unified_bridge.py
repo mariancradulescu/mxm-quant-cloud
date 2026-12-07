@@ -81,7 +81,7 @@ def main():
             source_file.write_text(json.dumps(native,separators=(",",":")))
             source_file.chmod(0o600)
             result=OUT/"native-economic.json"
-            proc=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+            proc=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                                 str(source_file),str(result),"--ucp1-original-complete-policy"],
                                 capture_output=True,text=True,timeout=2700)
             need(proc.returncode==0,"NATIVE_CSHARP_RESULT_FAILED_"+str(proc.returncode)+

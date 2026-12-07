@@ -126,7 +126,7 @@ def main():
         calibration = OUT / "calibration.json"
         mode = "--owner-eur-archive-evidence-only" if evidence_only else "--owner-eur-historical-development"
         print("DATED_EUR_ARCHIVES_BOUND", mode, len(markets), flush=True)
-        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                         mode, str(materialized),str(result)] + ([] if evidence_only else [str(calibration)]),
                        check=True, env=env)
     receipt = dict(ArchiveRun=context.INTEGRATED_RUN, SupplementaryRun=SUPPLEMENTARY,

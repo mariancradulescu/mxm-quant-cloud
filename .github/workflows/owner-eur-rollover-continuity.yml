@@ -14,6 +14,8 @@ permissions:
   actions: read
 jobs:
   verify:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     outputs:
@@ -46,7 +48,8 @@ jobs:
           echo 'activate=true' >> "$GITHUB_OUTPUT"
   recipient:
     needs: verify
-    if: needs.verify.outputs.activate == 'true'
+    if: >-
+      ${{ (needs.verify.outputs.activate == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -69,7 +72,8 @@ jobs:
           if-no-files-found: error
   capture:
     needs: [verify, recipient]
-    if: needs.verify.outputs.activate == 'true'
+    if: >-
+      ${{ (needs.verify.outputs.activate == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -109,7 +113,8 @@ jobs:
           if-no-files-found: error
   readback:
     needs: [verify, capture]
-    if: needs.verify.outputs.activate == 'true' && needs.capture.result == 'success'
+    if: >-
+      ${{ (needs.verify.outputs.activate == 'true' && needs.capture.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 12

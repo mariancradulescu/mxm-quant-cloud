@@ -180,7 +180,7 @@ def main():
         cloudActivated=False,newBrokerRequests=0,
         cxl1TradingPolicyEvaluated=False,closedStudyReruns=0)
     fail_public(output)
-    dll="src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+    dll="src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
     dotnet=os.environ.get("ENE1_DOTNET","dotnet")
     with tempfile.TemporaryDirectory(prefix="ene1-original-protected-") as td:
         a=Path(td)/"native-in.json";b=Path(td)/"native-out.json"

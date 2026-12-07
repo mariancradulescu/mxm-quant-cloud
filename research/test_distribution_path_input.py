@@ -10,7 +10,7 @@ class NativeInputContract(unittest.TestCase):
   with tempfile.TemporaryDirectory() as root:
    source=Path(root)/'source.json';out=Path(root)/'result.json'
    source.write_text(json.dumps([dict(Symbol='SYNTHETIC_'+str(i),AssetClass='SYNTHETIC',Bars=bars) for i in range(5)]))
-   subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--distribution',str(source),str(out)],check=True,capture_output=True)
+   subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--distribution',str(source),str(out)],check=True,capture_output=True)
    result=json.loads(out.read_bytes());self.assertEqual(result['SourceSha256'],hashlib.sha256(source.read_bytes()).hexdigest())
    self.assertEqual(result['Labels'],0);self.assertFalse(result['PortfolioEvaluated']);self.assertEqual(result['Orders'],0)
 if __name__=='__main__':unittest.main()

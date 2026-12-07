@@ -19,7 +19,7 @@ from .merge_eur_scenarios import exact_json, read
 
 REGISTRY=Path('research/monetary_causal_lifecycle_1.json')
 ORIGINAL=Path('original-geometry-result')
-REPLAY='src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'
+REPLAY='src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'
 
 
 def registered():

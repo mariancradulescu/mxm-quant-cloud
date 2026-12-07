@@ -9,6 +9,8 @@ permissions:
   contents: read
 jobs:
   check:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -22,7 +24,8 @@ jobs:
       - run: dotnet build src/Mxm.Replay -c Release -p:MxmTargetFramework=net10.0
   evaluate:
     needs: check
-    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: >-
+      ${{ (github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

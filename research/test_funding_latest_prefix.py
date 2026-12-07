@@ -48,7 +48,7 @@ class NativeSettlement(unittest.TestCase):
             Charges=[dict(At=t,Bid=point(t,200*scale,7201000 if t==friday else 266400000),
                           FxBid=point(t,1.1,1000),FxAsk=point(t,1.11,1000)) for t in (friday,monday)],EconomicPolicyReruns=0)
     def test_native_rounding_requires_real_inputs_and_is_not_a_zero_default(self):
-        dll='research/NativeFundingSettlement/bin/Release/net8.0/NativeFundingSettlement.dll'
+        dll='research/NativeFundingSettlement/bin/Release/net10.0/NativeFundingSettlement.dll'
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             amounts=[]

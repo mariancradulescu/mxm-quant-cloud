@@ -364,7 +364,7 @@ def main():
     # failure must not erase successful original price-prediction scores.
     Path("pve3-original-predictive.json").write_text(json.dumps(pub,sort_keys=True,allow_nan=False)+"\n")
     dotnet=os.environ.get("PVE3_DOTNET","dotnet")
-    dll="src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+    dll="src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
     with tempfile.TemporaryDirectory(prefix="pve3-private-") as folder:
         a=Path(folder)/"input.json";z=Path(folder)/"result.json"
         a.write_text(json.dumps(report["parity"],allow_nan=False,separators=(",",":")))

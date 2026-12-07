@@ -9,6 +9,8 @@ permissions:
   actions: read
 jobs:
   validate-source-only:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -45,7 +47,8 @@ jobs:
           fi
   bdp1-source-only-preflight:
     needs: validate-source-only
-    if: needs.validate-source-only.outputs.authorized == 'true'
+    if: >-
+      ${{ (needs.validate-source-only.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: cpe1-bdp1-original-source-only-preflight

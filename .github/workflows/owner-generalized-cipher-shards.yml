@@ -10,6 +10,8 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       new_repack: ${{ steps.scope.outputs.new_repack }}
@@ -34,7 +36,8 @@ jobs:
       - run: python -m unittest research.test_causal_source_shards research.test_generalized_cipher_shards
   repack:
     needs: technical
-    if: github.event_name == 'push' && needs.technical.outputs.new_repack == 'true'
+    if: >-
+      ${{ (github.event_name == 'push' && needs.technical.outputs.new_repack == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

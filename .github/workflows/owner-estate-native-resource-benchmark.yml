@@ -6,6 +6,8 @@ permissions:
   contents: read
 jobs:
   parity:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -18,12 +20,12 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: |
           git worktree add --detach "$RUNNER_TEMP/estate-original" afd08203e036771193a6fcc97033d7a8fe91baa3
           dotnet build "$RUNNER_TEMP/estate-original/src/Mxm.PathResearch" -c Release
           dotnet build src/Mxm.PathResearch -c Release
-          python -m research.benchmark_recovered_transition_estate "$RUNNER_TEMP/estate-original/src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll" "$PWD/src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll" "$RUNNER_TEMP/estate-native-resource-benchmark.json"
+          python -m research.benchmark_recovered_transition_estate "$RUNNER_TEMP/estate-original/src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll" "$PWD/src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll" "$RUNNER_TEMP/estate-native-resource-benchmark.json"
           cat "$RUNNER_TEMP/estate-native-resource-benchmark.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

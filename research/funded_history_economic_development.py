@@ -28,7 +28,7 @@ RECOVERY_DIR = Path("funded-history-recovery")
 PUBLIC_OUT = Path("funded-history-economic-public")
 GENERAL_PUBLIC_OUT = Path("funded-general-state-economic-public")
 PROTOCOL = Path("research/FUNDED_ACTION_VALUE_HISTORICAL.md")
-EVALUATOR = Path("src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll")
+EVALUATOR = Path("src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll")
 VARIANTS = ("VALUE_CASH", "VALUE_FIRST", "VALUE_HASH", "VALUE_POOLED", "VALUE_PLACEBO",
             "VALUE_ENTRY", "VALUE_CONTEXT", "VALUE_NO_EXHAUSTION")
 FIRST = "VALUE_FIRST"

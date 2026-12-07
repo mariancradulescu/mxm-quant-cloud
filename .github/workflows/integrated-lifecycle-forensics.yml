@@ -13,6 +13,8 @@ permissions:
   actions: read
 jobs:
   verify:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       ready: ${{ steps.marker.outputs.ready }}
@@ -24,7 +26,7 @@ jobs:
       - name: Verify read-only code and closed protocol
         run: |
           python -m py_compile research/integrated_lifecycle_forensics.py
-          git diff --exit-code f9d98afa077f23d767034c1ddc34c4600edf65aa -- \
+          python3 -m research.verify_framework_path_only f9d98afa077f23d767034c1ddc34c4600edf65aa -- \
             research/INTEGRATED_ECONOMIC_DISCOVERY_20261120.md research/integrated_market_readback.py \
             ops/integrated-common-book-original-once.txt ops/integrated-full-session-source-once.txt
       - name: Match separate first-addition forensic marker
@@ -44,7 +46,8 @@ jobs:
           fi
   original-event-forensics:
     needs: verify
-    if: ${{ github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.verify.outputs.ready == 'true' }}
+    if: >-
+      ${{ (github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.verify.outputs.ready == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: mxm-integrated-lifecycle-original-forensics

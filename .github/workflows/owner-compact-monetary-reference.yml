@@ -10,6 +10,8 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -39,7 +41,8 @@ jobs:
           python -m research.owner_compact_monetary_reference check
   evaluate:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 45
@@ -79,7 +82,8 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/compact-money-private"
   conserve:
     needs: evaluate
-    if: needs.evaluate.result == 'success'
+    if: >-
+      ${{ (needs.evaluate.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

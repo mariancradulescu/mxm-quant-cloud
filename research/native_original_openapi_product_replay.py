@@ -353,7 +353,7 @@ def collect_and_evaluate(profile=None):
                 inp.chmod(0o600)
                 env = {k: v for k, v in os.environ.items()
                        if not k.startswith(("R3_CTRADER_", "CTRADER_", "MXM_V4_"))}
-                preflight = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+                preflight = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                     str(inp), str(out), profile["contract_preflight"]], capture_output=True,
                     text=True, env=env, timeout=30)
                 emit_native_failure(preflight)
@@ -603,7 +603,7 @@ def collect_and_evaluate(profile=None):
             env={k:v for k,v in os.environ.items() if not k.startswith(
                 ("R3_CTRADER_","CTRADER_","MXM_V4_"))}
             process=subprocess.run(["dotnet",
-                "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+                "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                 str(input_file),str(output_file),
                 (profile["mode"] if profile is not None else
                  "--native-original-openapi-brent-amd-w42w43"

@@ -23,7 +23,7 @@ class Pav1Funding(unittest.TestCase):
         for charge in x['Charges']:
             for symbol,side,key in [('ETHUSD','BID','Bid'),('EURUSD','BID','FxBid'),('EURUSD','ASK','FxAsk')]:
                 x['Witnesses'].append(dict(Target=dict(Symbol=symbol,Side=side,At=charge['At']),Witness=charge[key]))
-        dll='research/NativePav1FundingRecovery/bin/Release/net8.0/NativePav1FundingRecovery.dll'
+        dll='research/NativePav1FundingRecovery/bin/Release/net10.0/NativePav1FundingRecovery.dll'
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
             for stale in (False,True):

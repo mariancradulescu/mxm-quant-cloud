@@ -20,7 +20,7 @@ class FocusedPav1Estate(unittest.TestCase):
      End=start+3*day,Stresses=[0,.5,1],OriginalInstruments=names[:25],Variants=variants())
     (root/'source.json').write_text(exact_json(source));(root/'plan.json').write_text(exact_json(plan))
     (root/'empty-registry.json').write_text('{"Rows":[]}')
-    process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-standalone-estate-controls',
+    process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-standalone-estate-controls',
      str(root/'plan.json'),str(root/'source.json'),str(root/'report'),str(root/'tapes'),'0',str(root/'empty-registry.json')],capture_output=True,text=True)
     self.assertEqual(process.returncode,0,process.stderr[-2500:])
     report=json.loads((root/'report/result.json').read_bytes());self.assertEqual(report['SharedPortfolioEvaluations'],5)

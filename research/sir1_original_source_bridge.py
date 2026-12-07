@@ -97,7 +97,7 @@ def main():
             inp.write_text(json.dumps(witness,separators=(",",":")))
             inp.chmod(0o600)
             result=OUT/"native-original-lifecycle.json"
-            process=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+            process=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                 str(inp),str(result),"--sir1-original-native-source-witness"],
                 capture_output=True,text=True,timeout=900)
             need(process.returncode==0,"NATIVE_SOURCE_REPLAY_"+str(process.returncode)+

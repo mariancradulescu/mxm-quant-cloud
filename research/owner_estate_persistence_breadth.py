@@ -54,7 +54,7 @@ def evaluate(work):
         need(sha(src)==x['Sha256'],'PERSISTENCE_SERIES_HASH')
         os.link(src,view/f)
     (view/'manifest.json').write_bytes((delta/'source.json').read_bytes())
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--estate-persistence',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--estate-persistence',
         str(view),str(OUT/'information.json')],check=True)
     result=read(OUT/'information.json')
     need(result['Study']==STUDY and result['ManifestSha256']==proof['OverlayManifestSha256'] and

@@ -23,14 +23,14 @@ def main():
     subprocess.run(['git','apply','--check','-'],cwd=work,input=patch,check=True)
     subprocess.run(['git','apply','-'],cwd=work,input=patch,check=True)
     out=Path('original-native-build-public');(out/'streaming-io.patch').write_bytes(patch)
-    subprocess.run(['dotnet','build',str(work/'src/Mxm.Replay'),'-c','Release','--nologo'],cwd=work,check=True)
+    subprocess.run(['dotnet','build',str(work/'src/Mxm.Replay'),'-c','Release','--nologo','-p:TargetFramework=net10.0'],cwd=work,check=True)
     manifest=[]
     for path in sorted((work/'src/Mxm.Core').glob('*.cs')):
         rel=path.relative_to(work).as_posix();raw=path.read_bytes();old=previous.git('show',previous.ORIGIN+':'+rel)
         if raw!=old and rel not in FILES:raise ValueError('undeclared original Core change: '+rel)
         manifest.append(dict(Path=rel,OriginalSha256=hashlib.sha256(old).hexdigest(),BuildSha256=hashlib.sha256(raw).hexdigest(),
             Identical=raw==old,DeclaredCheckpointIoChange=rel in FILES))
-    dll=work/'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'
+    dll=work/'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'
     (out/'streaming-source-manifest.json').write_text(json.dumps(dict(OriginalEconomicRevision=previous.ORIGIN,
         PreviousIoRevision=os.environ['MXM_ORIGINAL_IO_PATCH_REVISION'],StreamingPatchBase=BASE,
         ActualRevision=os.environ['GITHUB_SHA'],IoPatchRevision=IO_PATCH_REVISION,PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,

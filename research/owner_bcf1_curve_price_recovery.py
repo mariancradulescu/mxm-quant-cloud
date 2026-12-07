@@ -69,7 +69,7 @@ def restore(work):
 def evaluate(work):
     receipt=read(OUT/'source-receipt.json');need(sha(work/'source.json')==receipt['SourceSha256'],'BCF1_CURVE_NATIVE_SHA')
     result=OUT/'curve-price-result.json'
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--bcf1-curve-price',str(work/'source.json'),str(result)],check=True)
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--bcf1-curve-price',str(work/'source.json'),str(result)],check=True)
     r=read(result);need(r['Study']==check()['Study'] and r['SourceSha256']==receipt['SourceSha256'] and r['Orders']==0 and not r['CloudActivated'] and not r['PortfolioEvaluated'],'BCF1_CURVE_NATIVE_RESULT')
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','restore','evaluate']);a.add_argument('--work',type=Path);p=a.parse_args()

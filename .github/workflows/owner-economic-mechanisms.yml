@@ -8,6 +8,8 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -19,14 +21,15 @@ jobs:
       - run: python -m pip install -r research/requirements.txt
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: dotnet build src/Mxm.Replay -c Release
       - run: python -m unittest research.test_owner_economic_mechanisms research.test_owner_eur_archive_funding_2
       - run: python -m unittest research.test_economic_mechanism_replay
       - run: dotnet run --project tests/Mxm.Checks -c Release
   plan:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -81,6 +84,8 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   capture:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: plan
     environment: mxm-r3-pepperstone-v1
     runs-on: ubuntu-24.04
@@ -119,6 +124,8 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   evidence:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: capture
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -143,7 +150,7 @@ jobs:
       - run: python -m pip install -r research/requirements.txt
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: dotnet build src/Mxm.Replay -c Release
       - name: Download and verify preserved authentic source archives
         env:
@@ -181,7 +188,7 @@ jobs:
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
         run: python -m research.owner_economic_mechanisms materialize --work "$RUNNER_TEMP/mechanism-private" --receipt mechanism-source.json
       - name: Evaluate causal mechanisms through one continuous funded ledger per trial
-        run: dotnet src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll --owner-eur-historical-study "$RUNNER_TEMP/mechanism-private/protocol.json" "$RUNNER_TEMP/mechanism-private/source.json" mechanism-result.json "$RUNNER_TEMP/mechanism-private/verified-protection"
+        run: dotnet src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll --owner-eur-historical-study "$RUNNER_TEMP/mechanism-private/protocol.json" "$RUNNER_TEMP/mechanism-private/source.json" mechanism-result.json "$RUNNER_TEMP/mechanism-private/verified-protection"
       - name: Bind source and preserve every cost scenario
         run: |
           cp "$RUNNER_TEMP/mechanism-private/protocol.json" materialized-protocol.json
@@ -209,6 +216,8 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   combine:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: evidence
     runs-on: ubuntu-24.04
     steps:

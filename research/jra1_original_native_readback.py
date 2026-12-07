@@ -33,7 +33,7 @@ def main():
         source.write_bytes(tape)
         del tape
         subprocess.run([
-            "dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+            "dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
             str(source), str(result), "--native-jra1"
         ], check=True, timeout=1000)
         report = json.loads(result.read_text())

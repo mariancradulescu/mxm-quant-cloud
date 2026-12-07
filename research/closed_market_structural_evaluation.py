@@ -27,7 +27,7 @@ def main():
     need(receipt["CipherSha256"] == SUPPLEMENTARY_CIPHER, "CLOSED_MARKET_SUPPLEMENTARY_ORIGINAL_HASH")
     protocol_hash = digest(PROTOCOL.read_bytes())
     context, result = OUTPUT / "context.json", OUTPUT / "economic.json"
-    exe = ["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"]
+    exe = ["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"]
     with tempfile.TemporaryDirectory(prefix="mxm-structural-original-") as tmp:
         data = Path(tmp) / "source.json"
         with data.open("x") as file:

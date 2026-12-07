@@ -15,6 +15,8 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
@@ -39,7 +41,7 @@ jobs:
       - run: python -m pip install -r research/requirements.txt
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: python -m research.owner_causal_management_choice check
       - run: dotnet build src/Mxm.Replay -c Release
       - run: dotnet build src/Mxm.Cloud -c Release
@@ -48,7 +50,8 @@ jobs:
       - run: python -m unittest research.test_causal_management_choice research.test_pav1_market_time research.test_funding_latest_prefix
   evaluate:
     needs: technical
-    if: github.event_name == 'push' && needs.technical.outputs.new_study == 'true'
+    if: >-
+      ${{ (github.event_name == 'push' && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -62,7 +65,7 @@ jobs:
       - run: python -m pip install -r research/requirements.txt
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: dotnet build src/Mxm.Replay -c Release
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:

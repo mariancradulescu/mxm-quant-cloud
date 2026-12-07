@@ -41,7 +41,7 @@ def main():
             json.dump(dict(Start=START, End=END, SourceRun=INTEGRATED_RUN,
                            ProtocolSha256=receipt["ProtocolSha256"], Markets=markets),
                       output, separators=(",", ":"))
-        rc = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        rc = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                              "--post415-exhaustion-development", str(data), str(economic)],
                             check=False).returncode
     need(rc == 0 and economic.is_file(), "POST415_NATIVE_DEV_ECONOMIC_EVALUATION_FAILED")

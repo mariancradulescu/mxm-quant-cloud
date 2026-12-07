@@ -355,7 +355,7 @@ def restore_source(work):
 
 def information(work):
     root,receipt=restore_source(work);REPORT.mkdir()
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--estate-recovery',str(root/'reconciled-estate'),str(REPORT/'recovered-mechanisms.json')],check=True)
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--estate-recovery',str(root/'reconciled-estate'),str(REPORT/'recovered-mechanisms.json')],check=True)
     write(REPORT/'information-binding.json',dict(SourceSha256=receipt['SourceSha256'],Orders=0,CloudActivated=False))
 
 def evaluate(work,cost,continuation=None,compact_observer=False):

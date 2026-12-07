@@ -30,7 +30,7 @@ def existing():
         source.touch(mode=0o600)
         source.write_bytes(tape)
         del tape
-        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                         str(source), str(result), "--native-wir1"], check=True, timeout=600)
         report = json.loads(result.read_text())
     if report["SourceSha256"] != SOURCE_TAPE_SHA:

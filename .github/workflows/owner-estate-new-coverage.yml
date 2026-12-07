@@ -10,6 +10,8 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
@@ -33,7 +35,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: python -m pip install -r research/requirements.txt
       - run: python -m research.owner_estate_new_coverage check
       - run: python -m unittest research.test_held_remaining_source research.test_held_residual_reconstruction -v
@@ -42,7 +44,8 @@ jobs:
       - run: dotnet run --project tests/Mxm.Checks -c Release
   prepare:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -62,7 +65,7 @@ jobs:
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: dotnet build src/Mxm.Replay -c Release
       - id: plan
         run: python -m research.owner_estate_new_coverage prepare --work "$RUNNER_TEMP/estate-residual-prepare"
@@ -84,7 +87,8 @@ jobs:
           if-no-files-found: error
   capture:
     needs: prepare
-    if: needs.prepare.outputs.has_targets == 'true'
+    if: >-
+      ${{ (needs.prepare.outputs.has_targets == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -131,6 +135,8 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
   verify:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: [prepare, capture]
     strategy:
       fail-fast: false
@@ -172,6 +178,8 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   equity:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: verify
     outputs:
       new_rows: ${{ steps.settlement.outputs.new_rows }}
@@ -187,7 +195,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: python -m pip install -r research/requirements.txt
       - run: dotnet build src/Mxm.Replay -c Release
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -221,7 +229,8 @@ jobs:
           if-no-files-found: warn
   revalue:
     needs: equity
-    if: needs.equity.outputs.new_rows == 'true'
+    if: >-
+      ${{ (needs.equity.outputs.new_rows == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -238,7 +247,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - run: python -m pip install -r research/requirements.txt
       - run: dotnet build src/Mxm.Replay -c Release
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

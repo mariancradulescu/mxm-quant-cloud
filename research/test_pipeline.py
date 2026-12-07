@@ -16,7 +16,7 @@ from .decode import decode_side
 from .ctrader_proto import OpenApiMessages_pb2 as m, OpenApiModelMessages_pb2 as e
 
 class PipelineChecks(unittest.TestCase):
-    @unittest.skipUnless(Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists(), 'C# build required')
+    @unittest.skipUnless(Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists(), 'C# build required')
     def test_csharp_sealed_readback_pipeline(self):
         from . import readback
         root=Path.cwd()
@@ -30,7 +30,7 @@ class PipelineChecks(unittest.TestCase):
             (folder/'src').symlink_to(root/'src',target_is_directory=True)
             p=folder/'source.json'; p.write_text(json.dumps(bundle,sort_keys=True))
             out=folder/'receipt.json'
-            subprocess.run(['dotnet',str(root/'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'),str(p),str(out)],check=True)
+            subprocess.run(['dotnet',str(root/'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'),str(p),str(out)],check=True)
             bundle['csharpReceipt']=json.loads(out.read_text())
             cipher=seal_new(json.dumps(bundle,sort_keys=True).encode(),pub,'42')
             (folder/'sealed-output').mkdir()
@@ -254,7 +254,7 @@ class PipelineChecks(unittest.TestCase):
         self.assertIn('CUSTODY_NEW_RECIPIENT_MISMATCH',
             Path('research/custody.py').read_text())
 
-    @unittest.skipUnless(Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists(), 'C# build required')
+    @unittest.skipUnless(Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists(), 'C# build required')
     def test_same_native_replay_has_separate_observation_only_cold_score(self):
         # Synthetic fixture tests output mechanics only. Authentic source runs
         # solely in the protected, pinned, read-only GitHub custody job.
@@ -276,7 +276,7 @@ class PipelineChecks(unittest.TestCase):
             normal=folder/"normal.json"
             scored=folder/"score.json"
             source.write_text(json.dumps(bundle,sort_keys=True))
-            executable=str(Path.cwd()/"src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll")
+            executable=str(Path.cwd()/"src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll")
             subprocess.run(["dotnet",executable,str(source),str(normal)],check=True)
             subprocess.run(["dotnet",executable,str(source),str(scored),
                 "--score-causal"],check=True)
@@ -317,7 +317,7 @@ class PipelineChecks(unittest.TestCase):
         self.assertIn("run: python -m research.economic_readback",workflow)
         self.assertNotIn("ProtoOANewOrderReq(",Path("research/economic_source.py").read_text())
 
-    @unittest.skipUnless(Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists(), 'C# build required')
+    @unittest.skipUnless(Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists(), 'C# build required')
     def test_native_multitimeframe_receipt_explicitly_refuses_net(self):
         with tempfile.TemporaryDirectory() as root:
             root=Path(root)
@@ -339,7 +339,7 @@ class PipelineChecks(unittest.TestCase):
                  "open":110000,"high":110100,"low":109900,
                  "close":110010,"tickVolume":12}]}
             input.write_text(json.dumps(data))
-            executable=Path.cwd()/"src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+            executable=Path.cwd()/"src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
             subprocess.run(["dotnet",str(executable),str(input),str(receipt),
                 "--economic-source"],check=True)
             evidence=json.loads(receipt.read_text())

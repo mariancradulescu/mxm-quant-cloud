@@ -21,7 +21,7 @@ def run():
         inp.write_text(json.dumps(source, sort_keys=True)); inp.chmod(0o600)
         env = {k:v for k,v in os.environ.items() if not k.startswith(('R3_', 'CTRADER_', 'MXM_V4_'))}
         def native(mode):
-            subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(inp),str(out),mode],
+            subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(inp),str(out),mode],
                            check=True, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             return json.loads(out.read_text())
         if native('--economic-source') != original:

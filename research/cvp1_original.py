@@ -96,7 +96,7 @@ def main():
         report['NativeTapeSha256']=hashlib.sha256(encoded).hexdigest();report['NativeCipherSha256']=hashlib.sha256(cipher).hexdigest();save()
         with tempfile.TemporaryDirectory(prefix='cvp1-protected-') as td:
             inp=Path(td)/'native.json';inp.write_bytes(encoded);inp.chmod(0o600)
-            proc=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(inp),str(public/'economic.json'),'--native-cvp1'],capture_output=True,text=True,timeout=3600)
+            proc=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(inp),str(public/'economic.json'),'--native-cvp1'],capture_output=True,text=True,timeout=3600)
             if proc.returncode:print('CVP1_NATIVE_FAILURE',proc.stderr[-2500:],flush=True)
             need(proc.returncode==0,'NATIVE_FINANCE_FAILURE')
         report['Completed']=True;save()

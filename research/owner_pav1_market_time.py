@@ -29,7 +29,7 @@ from .decode import need
 from .merge_eur_scenarios import read,exact_json
 
 REGISTRY=Path('research/pav1_market_time_fx_1.json')
-REPLAY='src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'
+REPLAY='src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'
 
 
 def registered():

@@ -22,7 +22,7 @@ class ManagementFactorialDriver(unittest.TestCase):
      End=start+3*day,Stresses=[0,.5,1],OriginalInstruments=names,Variants=variants(count))
     (root/'source.json').write_text(exact_json(source));(root/'plan.json').write_text(exact_json(plan))
     (root/'empty-registry.json').write_text('{"Rows":[]}')
-    process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-path-distribution',
+    process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-path-distribution',
      str(root/'plan.json'),str(root/'source.json'),str(root/'report'),str(root/'tapes'),'0',str(root/'empty-registry.json')],capture_output=True,text=True)
     self.assertEqual(process.returncode,0,process.stderr[-2500:])
     report=json.loads((root/'report/result.json').read_bytes());self.assertEqual(report['SharedPortfolioEvaluations'],9)
@@ -30,7 +30,7 @@ class ManagementFactorialDriver(unittest.TestCase):
     self.assertTrue(all(b['Result']['CashEur']==300 and b['Result']['Closed']==0 for b in report['CommonBooks']))
     (root/'demand.json').write_text(exact_json([dict(Symbol=names[0],At=start+3600000,Studies=['NET_HORIZON'])]))
     residual=root/'residual.json'
-    result=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-held-residual-plan',
+    result=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-held-residual-plan',
      str(root/'source.json'),str(root/'tapes'),str(root/'demand.json'),str(root/'empty-registry.json'),str(residual)],capture_output=True,text=True)
     self.assertEqual(result.returncode,0,result.stderr[-2500:])
     assessment=json.loads(residual.read_bytes());self.assertEqual(assessment['ResolvedBefore'],0)
@@ -57,7 +57,7 @@ class ManagementFactorialDriver(unittest.TestCase):
    (root/'registry.json').write_text(exact_json(dict(Rows=rows)))
    (root/'demand.json').write_text(exact_json([dict(Symbol='SYNTH_A',At=t,Studies=['TEST']) for t in clocks]))
    output=root/'assessment.json'
-   process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',
+   process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',
      '--owner-held-residual-plan',str(root/'source.json'),str(root/'verified-protection'),
      str(root/'demand.json'),str(root/'registry.json'),str(output)],capture_output=True,text=True)
    self.assertEqual(process.returncode,0,process.stderr[-2500:])
@@ -91,7 +91,7 @@ class ManagementFactorialDriver(unittest.TestCase):
    base=dict(os.environ,MXM_ECONOMIC_BOUNDED_NEIGHBORS='1',MXM_ECONOMIC_PAIRED_DISTRIBUTION='1')
    base.pop('MXM_FACTORIAL_STOP_AFTER_PHASE',None);base.pop('MXM_FACTORIAL_RESUME_FROM',None)
    def run(out,**settings):
-    cmd=['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-path-distribution',
+    cmd=['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-path-distribution',
      str(root/'factorial.json'),str(root/'source.json'),str(out),str(root/'verified-protection'),'0',str(root/'registry.json')]
     result=subprocess.run(cmd,env=dict(base,**settings),capture_output=True,text=True)
     self.assertEqual(result.returncode,0,result.stderr[-3500:])

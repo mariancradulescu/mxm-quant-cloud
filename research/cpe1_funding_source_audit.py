@@ -111,7 +111,7 @@ def main():
         del tape
         output = scratch / "audit.json"
         subprocess.run(
-            ["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+            ["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
              str(tape_path), str(original), str(output), "--cpe1-funding-source-audit"],
             check=True,
         )

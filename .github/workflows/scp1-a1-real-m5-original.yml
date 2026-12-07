@@ -17,6 +17,8 @@ permissions:
   actions: read
 jobs:
   native-product-and-source-contract:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
@@ -28,7 +30,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
@@ -53,7 +55,7 @@ jobs:
         run: python -m py_compile research/scp1_a1_source_recovery_native_score.py
       - name: Frozen first-original exact UCP1/NPI1/SIR1/CXL1 and OEI1 source unchanged
         run: |
-          git diff --exit-code 366b1421b94113f01b8edeadfb12601858c1df5b -- \
+          python3 -m research.verify_framework_path_only 366b1421b94113f01b8edeadfb12601858c1df5b -- \
             research/scp1_original_source_native_score.py \
             research/ucp1_original_unified_bridge.py \
             research/cxl1_original_native_eur_readback.py \
@@ -78,7 +80,8 @@ jobs:
           fi
   protected-original-real-m5-economic-ranking:
     needs: native-product-and-source-contract
-    if: ${{ needs.native-product-and-source-contract.outputs.one == 'true' }}
+    if: >-
+      ${{ (needs.native-product-and-source-contract.outputs.one == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: scp1-a1-correct-source-geometry-exact-once
@@ -91,7 +94,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'

@@ -113,7 +113,7 @@ def main():
         save_receipt()
         with tempfile.TemporaryDirectory(prefix='lpm1-protected-') as tmp:
             p=Path(tmp)/'input.json';p.write_bytes(encoded);p.chmod(0o600)
-            proc=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(p),str(public/'economic.json'),'--native-lpm1'],capture_output=True,text=True,timeout=3600)
+            proc=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(p),str(public/'economic.json'),'--native-lpm1'],capture_output=True,text=True,timeout=3600)
             if proc.returncode: print('LPM1_NATIVE_FAILURE',proc.stderr[-2000:],flush=True)
             need(proc.returncode==0,'NATIVE_REPLAY_FAILURE_'+str(proc.returncode))
         receipt['Completed']=True;save_receipt()

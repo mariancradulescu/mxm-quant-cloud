@@ -95,7 +95,7 @@ def main():
         path = Path(directory) / "native.json"
         path.write_text(json.dumps(authenticated, separators=(",", ":")))
         path.chmod(0o600)
-        result = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        result = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                     "--complete-policy-economics", str(path), str(OUTPUT)], check=False)
         need(result.returncode == 0, "COMPLETE_POLICY_NATIVE_FAILURE")
     report = OUTPUT / "economic.json"

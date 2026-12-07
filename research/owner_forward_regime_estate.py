@@ -78,7 +78,7 @@ def evaluate(work):
         FixedModels=['BASE','SLOW','FAST','EXPANSION','ALL'],AdaptiveModel='ADAPTIVE_PRIOR_BRIER',
         RelativePeerFeatureUsed=False,SourceBrokerRequests=0,OriginalPoliciesReplayed=0,
         Orders=0,CloudActivated=False,IndependentConfirmation=False))
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll',
         '--forward-regime-estate',str(view),str(OUT/'information.json')],check=True)
     result=read(OUT/'information.json')
     need(result['Study']==STUDY and result['ManifestSha256']==digest and

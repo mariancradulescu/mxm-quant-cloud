@@ -33,7 +33,7 @@ def run():
         audit=Path(folder)/"audit.json"
         src.write_text(json.dumps(original,sort_keys=True))
         src.chmod(0o600)
-        dll="src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+        dll="src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
         env={k:v for k,v in os.environ.items() if not k.startswith(
             ("R3_","CTRADER_","MXM_V4_"))}
         for dest,mode in ((parity,"--economic-source"),(audit,"--economic-net-coverage")):

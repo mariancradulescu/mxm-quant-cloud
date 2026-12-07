@@ -29,7 +29,7 @@ def verify() -> None:
     replay = "src/Mxm.Replay/Mxm.Replay.csproj"
     cloud = "src/Mxm.Cloud/Mxm.Cloud.csproj"
     checks = "tests/Mxm.Checks/Mxm.Checks.csproj"
-    require("net6.0" in (ROOT / core).read_text(),
+    require("net10.0" in (ROOT / core).read_text(),
             "CORE_CLOUD_TARGET_FRAMEWORK")
     for path in (replay, cloud, checks):
         reference = refs(path)

@@ -145,7 +145,7 @@ def run():
         inp=Path(d)/"source.json";out=Path(d)/"receipt.json"
         inp.write_text(json.dumps(tape,sort_keys=True));inp.chmod(0o600)
         env={k:v for k,v in os.environ.items() if not k.startswith(("R3_","CTRADER_","MXM_V4_"))}
-        p=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        p=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                  str(inp),str(out),"--economic-source"],env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         require(p.returncode==0 and out.exists() and json.loads(out.read_text())==original,"ORIGINAL_CSHARP_PARITY")
     result=score(tape)

@@ -44,7 +44,7 @@ def main():
         source.chmod(0o600)
         del raw
         subprocess.run([
-            "dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+            "dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
             str(source),str(report),"--native-aex1-fixed-control-correction"
         ],check=True,timeout=900)
         correction=json.loads(report.read_text())

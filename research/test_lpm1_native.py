@@ -27,7 +27,7 @@ class LifecycleNative(unittest.TestCase):
         data=dict(Start=start,End=start+84*day,Contract=contract,MinMargin=34,TickSize=.00001,Bars=bars,Days=days)
         with tempfile.TemporaryDirectory() as tmp:
             inp=Path(tmp)/'source.json';out=Path(tmp)/'result.json';inp.write_text(json.dumps(data))
-            proc=subprocess.run([os.environ.get('LPM1_DOTNET','dotnet'),'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(inp),str(out),'--native-lpm1'],capture_output=True,text=True,timeout=300)
+            proc=subprocess.run([os.environ.get('LPM1_DOTNET','dotnet'),'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(inp),str(out),'--native-lpm1'],capture_output=True,text=True,timeout=300)
             self.assertEqual(proc.returncode,0,proc.stderr[-2000:])
             result=json.loads(out.read_text())
             self.assertEqual(len(result['Books']),18)

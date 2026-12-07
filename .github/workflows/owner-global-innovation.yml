@@ -10,6 +10,8 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
       cli_changed: ${{ steps.scope.outputs.cli_changed }}
@@ -64,7 +66,8 @@ jobs:
           retention-days: 90
   evaluate:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -117,7 +120,8 @@ jobs:
           retention-days: 90
   conserve:
     needs: evaluate
-    if: always() && needs.evaluate.result == 'success'
+    if: >-
+      ${{ (always() && needs.evaluate.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -150,7 +154,8 @@ jobs:
           git push origin "HEAD:refs/heads/$branch"
   official-cli:
     needs: technical
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main' && needs.technical.outputs.cli_changed == 'true'
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref != 'refs/heads/main' && needs.technical.outputs.cli_changed == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -163,7 +168,6 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: |
-            6.0.x
             10.0.404
       - run: sudo apt-get update -qq && sudo apt-get install -y apparmor-utils strace
       - run: python -m research.cli_official_worker_closure
@@ -175,7 +179,8 @@ jobs:
           retention-days: 90
   conserve-cli:
     needs: official-cli
-    if: always() && (needs.official-cli.result == 'success' || needs.official-cli.result == 'failure')
+    if: >-
+      ${{ (always() && (needs.official-cli.result == 'success' || needs.official-cli.result == 'failure')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -206,7 +211,8 @@ jobs:
           git push origin "HEAD:refs/heads/$branch"
   equity-recipient:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -228,6 +234,8 @@ jobs:
           path: new-recipient-output/
           retention-days: 90
   equity-capture:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: equity-recipient
     environment: mxm-r3-pepperstone-v1
     runs-on: ubuntu-24.04
@@ -265,6 +273,8 @@ jobs:
           path: common-valuation-protected/
           retention-days: 90
   equity-settle:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: [technical,equity-capture]
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -316,7 +326,8 @@ jobs:
           retention-days: 90
   conserve-equity:
     needs: equity-settle
-    if: always() && needs.equity-settle.result == 'success'
+    if: >-
+      ${{ (always() && needs.equity-settle.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

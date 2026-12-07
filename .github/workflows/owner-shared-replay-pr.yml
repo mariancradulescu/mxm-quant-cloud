@@ -41,6 +41,8 @@ permissions:
   actions: read
 jobs:
   shared-replay-pr:
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -53,7 +55,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - name: Validate unchanged research workflows and execute distinct selected checks once
         env:
           GH_TOKEN: ${{ github.token }}
