@@ -197,7 +197,8 @@ internal static partial class IntegratedEconomicReplay
                             {
                                 var bracket=NativeExecutableEconomics.Bracket(current,g.Side,units,stop,target,
                                     current.LiquidationSlippagePerSide??0m,current.LiquidationSlippagePerSide??0m);
-                                risk=bracket.RiskEur;
+                                if(g.Side*(bracket.Entry-stop)>0m&&g.Side*(target-bracket.Entry)>0m&&bracket.RiskEur>0m)
+                                    risk=bracket.RiskEur;
                                 immediate=-NativeExecutableEconomics.EstimateNet(current,current,g.Side,units,bracket.Entry,
                                     g.Side>0?current.Bid:current.Ask,current.LiquidationSlippagePerSide??0m);
                             }
@@ -247,6 +248,12 @@ internal static partial class IntegratedEconomicReplay
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=JointNetStudy,SourceSha256=FactorialFileSha(sourcePath),
             ProtocolSha256=FactorialFileSha(planPath),PriorStudyReexecuted=false,RelativeInvestigationReexecuted=false,
             Reports=reports,PairedAttribution=pairs,Coverage=coverage,CommonBooks=book,
+            SourceGranularity=input.Markets.Select(m=>new{Symbol=m.Market.Name,ClosedH1=m.Market.H1.Length,
+                ClosedM5=m.Market.M5.Length,ClosedM15=m.Market.M15.Length,
+                Additional=m.Market.AdditionalTimeframes?.Select(k=>new{Timeframe=k.Key,ClosedBars=k.Value.Bars.Length}),
+                SavedQuoteRows=input.Tapes.SingleOrDefault(t=>t.Name==m.Market.Name)?.Quotes.Length??0,
+                CompleteTwoSidedPathRows=input.Tapes.SingleOrDefault(t=>t.Name==m.Market.Name)?.Quotes.Count(q=>q.Path?.Complete==true)??0,
+                PredictiveFrequencySeparatedFromExecutionGranularity=true,IntrabarOrderInferred=false}),
             NativeSeconds=watch.Elapsed.TotalSeconds,SourceRange=new{input.Start,input.End,p.SelectionFrom,p.EvaluationFrom},
             ForecastCostSource="SAME_SYMBOL_MATURE_PRIOR_CONDITIONAL_MONEY_ONLY_NO_FUTURE_COST_OR_FX",
             Objective="EXPECTED_NET_MINUS_DAY_CLUSTER_STANDARD_ERROR_AND_SEPARATE_CAPITAL_TIME_PRODUCTIVITY_CONTROL",

@@ -122,15 +122,20 @@ internal static partial class IntegratedEconomicReplay
                         decimal adjusted=r.Forecast.Lower-Math.Max(0m,immediate-(r.ImmediateCost??immediate));
                         decimal? equity=fundingKnown?s.LiquidationEquityEur:null;
                         decimal headroom=equity.HasValue?equity.Value-.70m*s.ObservedPeakEur:0m;
-                        decimal risk=plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.ReservedRisk)+plan.ReservedRisk;
+                        var fillBracket=NativeExecutableEconomics.Bracket(q,r.Forecast.Geometry.Side,plan.Units,plan.Stop,plan.Target,
+                            plan.PlannedSlip,q.LiquidationSlippagePerSide??0m);
+                        decimal fillReserve=Math.Max(r.Forecast.ObservedWorstLoss,fillBracket.RiskEur);
+                        bool geometryValid=r.Forecast.Geometry.Side*(px-plan.Stop)>0m&&
+                            r.Forecast.Geometry.Side*(plan.Target-px)>0m&&fillBracket.RiskEur>0m;
+                        decimal risk=plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.ReservedRisk)+fillReserve;
                         decimal pending=PendingMargin(marks,plan.Id),fee=NativeFundedLedger.Fee(q,plan.Units,r.Forecast.Geometry.Side);
-                        bool feasible=equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
+                        bool feasible=geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
                             risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
                             (mode=="MATCHED_PRICE_CONTEXT"||adjusted>0m);
                         if(feasible)
                         {
                             Event(at,"OPEN_FILL",plan,new[]{q},px,fee,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
-                            plan.OpenAt=at;plan.FundingThrough=at;Count("OPEN_FILL_REVALIDATED");
+                            plan.ReservedRisk=fillReserve;plan.OpenAt=at;plan.FundingThrough=at;Count("OPEN_FILL_REVALIDATED");
                         }
                         else{cancel=true;reason="FILL_REVALIDATION_DECLINED";}
                     }
@@ -198,7 +203,10 @@ internal static partial class IntegratedEconomicReplay
                 ClosedSlippage=fragments.Sum(x=>x.SlippageEur??0m),ClosedConversion=fragments.Sum(x=>x.ConversionEur??0m),
                 ClosedCommission=fragments.Sum(x=>x.CommissionsEur),ClosedFundingDebit=fragments.Sum(x=>x.FinancingEur),
                 ClosedNet=fragments.Sum(x=>x.NetEur),MarginEurHours=marginHours,RiskEurHours=riskHours,PendingMarginEurHours=pendingHours,
-                NetPerMarginEurHour=marginHours==0m?(decimal?)null:fragments.Sum(x=>x.NetEur)/marginHours,
+                NetPerMarginEurHour=marginHours==0m||unknownEquityClocks>0||end.OpenPositions>0||end.PendingIntents>0?
+                    (decimal?)null:fragments.Sum(x=>x.NetEur)/marginHours,
+                ObservedClosedNetPerKnownMarginEurHour=marginHours==0m?(decimal?)null:fragments.Sum(x=>x.NetEur)/marginHours,
+                CapitalTimeDenominatorComplete=unknownEquityClocks==0&&end.OpenPositions==0&&end.PendingIntents==0,
                 UnknownEquityClocks=unknownEquityClocks,UnknownFundingClocks=unknownFundingClocks,
                 RiskOverrunCount=overruns,RiskOverrunEur=overrunEur,Counts=counts,
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough}),
