@@ -1,0 +1,67 @@
+{
+  "Study": "OWNER_MANAGEMENT_FORECAST_EVENTS_1",
+  "PriorRun": 47748385030,
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "ProtocolSha256": "3d62b52a5823702dfc074ec859f2cd1977ad5a2d2c2edbd2feb3f0f4a6b2a86c",
+  "Hypothesis": "Sparse original M15 forecast events need not be adjacent management marks; strict causal pairs within same uninterrupted mark segment, identity, volume and risk. No prediction imputation.",
+  "Pins": [
+    {
+      "Cost": 0,
+      "Book": 0,
+      "Commit": "a79f7ce5d320253a9f3c534c710ced030e05632b",
+      "SummaryBlob": "28f1440236fe5bc0d21fa144a66ac7c3f67d8514",
+      "ReceiptBlob": "b311c1ff18725f860024029b417203c19ad35770",
+      "ManifestSha256": "9f0dbfbb4da5ecaf76aa9ba5b16c88a086e8c26f9d91b21b2fe6b9fd2d54c5ee",
+      "WitnessSha256": "8adee238521a2c8d51e8c45d972370771718a30c6fc8a948bacc8696545f42dd",
+      "Qualified": 7079,
+      "CausalMarks": 10756,
+      "PathMarks": 10171,
+      "Bytes": 70346821
+    },
+    {
+      "Cost": 0,
+      "Book": 1,
+      "Commit": "3f134aba46e611da89c981f99a8075dbd552f99c",
+      "SummaryBlob": "e6f1e2ebb72c28f76f0ace51e81ece11d8f1c00b",
+      "ReceiptBlob": "30cd0d4141eb3a3b6a6cba779335c021dcd7c741",
+      "ManifestSha256": "0edae153bf94b7f6b196b084c8664f666ffac11fb22d37c09c189b03d8ed9388",
+      "WitnessSha256": "5cbf4058db435184060cbe5baeedced2f873609b9e4ee62c52b57a090a28cfca",
+      "Qualified": 6613,
+      "CausalMarks": 10213,
+      "PathMarks": 9662,
+      "Bytes": 67135800
+    },
+    {
+      "Cost": 2,
+      "Book": 0,
+      "Commit": "b65c9b65bb506e0a07830d48d137340a23f23f85",
+      "SummaryBlob": "30b03fc2d96fe3a9f203e8ac3cd6e0ce22bcf42a",
+      "ReceiptBlob": "903d84e4924e967be2f3ceef33efd5b5f56f4da0",
+      "ManifestSha256": "44d8268a1fca0ea1c135cd08eece05a89eee0095cda01658c3b1d5aaae1d9558",
+      "WitnessSha256": "5c5c591750a43345326ba8bd13e29a428d69a439f5c18aec525de2365561f04e",
+      "Qualified": 4516,
+      "CausalMarks": 7247,
+      "PathMarks": 6878,
+      "Bytes": 46554743
+    },
+    {
+      "Cost": 2,
+      "Book": 1,
+      "Commit": "e4dadabaa1498e6bbb1a47baf484538654565ef3",
+      "SummaryBlob": "4e253c3e75130ffc5b0c5b5d5484032329b4e9b4",
+      "ReceiptBlob": "f85ec526f274f1362f5c002953acfa2eb3b75e56",
+      "ManifestSha256": "ff6a81163691e2ab538c3a0a48638e5b67c78219a2efd720fac70fda2d2ddb6f",
+      "WitnessSha256": "e71b2897cf095b904f489b45886ea8cef1fc9af9128c26a82d92f6eeb7c3faac",
+      "Qualified": 4279,
+      "CausalMarks": 6936,
+      "PathMarks": 6584,
+      "Bytes": 45037696
+    }
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "PortfolioEconomicEffectCertified": false
+}
