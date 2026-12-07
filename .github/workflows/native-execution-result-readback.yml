@@ -1,0 +1,81 @@
+name: Native intervention readback and final default framework proof
+on:
+  push:
+    branches: ['development/native-execution-result-readback-20261207']
+    paths: ['research/native_execution_result_readback.py','.github/workflows/native-execution-result-readback.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  conserve-readback:
+    if: github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Compile every current native project and inspect real PE and algo
+        run: |
+          git diff --exit-code ac311231eda33513dfac0072753cb09857f78346 HEAD -- src tests global.json Directory.Build.props Directory.Build.targets
+          python -m research.verify_active_net10 --build-all --out "$RUNNER_TEMP/net10-final-proof"
+          python - <<'PY'
+          import json,os,shutil
+          from pathlib import Path
+          source=Path(os.environ["RUNNER_TEMP"])/"net10-final-proof"
+          target=Path("evidence/native-execution-utility-readback/native-net10");target.mkdir(parents=True)
+          for p in source.rglob("*"):
+              if not p.is_file() or p.suffix not in (".json",".txt"):continue
+              d=target/p.relative_to(source);d.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(p,d)
+          (target/"source-binding.json").write_text(json.dumps({"NativeImplementationMain":"ac311231eda33513dfac0072753cb09857f78346","CompiledRevision":os.environ["GITHUB_SHA"],"NativeSourceDiffEmpty":True,"CurrentNativeProjectsCompiled":True,"Orders":0,"SourceBrokerRequests":0,"CloudActivated":False},indent=2)+"\n")
+          PY
+      - name: Wait for the single registered source evaluation; never rerun it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json,os,time,urllib.request
+          run=47883303021
+          url="https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/actions/runs/"+str(run)
+          request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+          for attempt in range(100):
+              with urllib.request.urlopen(request,timeout=60) as response:data=json.load(response)
+              if data["head_sha"]!="ac311231eda33513dfac0072753cb09857f78346" or data["run_attempt"]!=1 or data["event"]!="push":raise ValueError("REGISTERED_EVALUATION_IDENTITY")
+              if data["status"]=="completed":
+                  print("REGISTERED_EVALUATION_COMPLETED",run,data["conclusion"])
+                  break
+              time.sleep(30)
+          else:raise TimeoutError("REGISTERED_SOURCE_EVALUATION_STILL_RUNNING")
+          PY
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: 47883303021
+          name: native-execution-utility
+          github-token: ${{ github.token }}
+          path: native-intervention-result
+      - name: Verify conserved result and compare the material witness without replay
+        run: |
+          (cd native-intervention-result && sha256sum -c SHA256SUMS > "$RUNNER_TEMP/source-sha-readback.txt")
+          git fetch --no-tags --depth=1 origin 57dd8ca7f1be35a3801573f6fbb0428b465e495d
+          python -m research.native_execution_result_readback
+          cp "$RUNNER_TEMP/source-sha-readback.txt" evidence/native-execution-utility-readback/source-sha-readback.txt
+      - name: Conserve public readback and final framework receipts
+        if: always() && hashFiles('evidence/native-execution-utility-readback/native-net10/receipt.json') != ''
+        run: |
+          set -euo pipefail
+          target=evidence/native-execution-utility-readback
+          git rev-parse HEAD > "$target/readback-revision.txt"
+          (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/native-execution-utility-readback-$GITHUB_RUN_ID"
+          git add -f "$target"
+          git commit -m 'Conserve distinct risk/utility funded-book readback and final actual default .NET10 frameworks'
+          git push origin "HEAD:refs/heads/evidence/native-execution-utility-readback-$GITHUB_RUN_ID"
