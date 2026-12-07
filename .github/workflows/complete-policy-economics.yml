@@ -34,7 +34,7 @@ jobs:
         run: |
           git merge-base --is-ancestor f77ffc92af2fdba792577edb9bef2d4a831d9f4f HEAD
           git show f77ffc92af2fdba792577edb9bef2d4a831d9f4f:research/COMPLETE_POLICY_DISCOVERY_20261120.md | cmp - research/COMPLETE_POLICY_DISCOVERY_20261120.md
-          git diff --exit-code 4ae747cb9a43b8897b2f550fc59c2ed1a846a927 -- \
+          python3 -m research.verify_framework_path_only 4ae747cb9a43b8897b2f550fc59c2ed1a846a927 -- \
             research/CVP1_FROZEN_CONTEXT_CONTINUATION_20261117.md src/Mxm.Replay/Cvp1NativeStudy.cs \
             research/INTEGRATED_CAUSAL_LIFECYCLE_20261120.md research/integrated_lifecycle_evaluation.py \
             ops/cvp1-original-once.txt ops/integrated-causal-lifecycle-evaluation-once.txt

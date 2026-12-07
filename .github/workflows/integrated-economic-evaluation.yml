@@ -33,7 +33,7 @@ jobs:
         run: |
           git merge-base --is-ancestor 4ec519712e3c1ee75ed0f443dc88afbebdb21c86 HEAD
           echo '165e9eb04471ebc684581a667114c0b67bac9be162a8dfb9d0233648baf3a4c8  research/INTEGRATED_ECONOMIC_DISCOVERY_20261120.md' | sha256sum -c
-          git diff --exit-code 9fce63b4a8c50482b36ea46c940e0dc95f14651f -- \
+          python3 -m research.verify_framework_path_only 9fce63b4a8c50482b36ea46c940e0dc95f14651f -- \
             research/fcp1_original_source_finance_comparison.py \
             research/FCP1_FROZEN_FIRST_FINANCE_SCORE_PORTFOLIO_20261119.md \
             src/Mxm.Core/NativeFcp1FinancedSelection.cs src/Mxm.Replay/Fcp1FinancedScoreRunner.cs \

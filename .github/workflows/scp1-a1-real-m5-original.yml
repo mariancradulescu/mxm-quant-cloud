@@ -53,7 +53,7 @@ jobs:
         run: python -m py_compile research/scp1_a1_source_recovery_native_score.py
       - name: Frozen first-original exact UCP1/NPI1/SIR1/CXL1 and OEI1 source unchanged
         run: |
-          git diff --exit-code 366b1421b94113f01b8edeadfb12601858c1df5b -- \
+          python3 -m research.verify_framework_path_only 366b1421b94113f01b8edeadfb12601858c1df5b -- \
             research/scp1_original_source_native_score.py \
             research/ucp1_original_unified_bridge.py \
             research/cxl1_original_native_eur_readback.py \

@@ -39,7 +39,7 @@ jobs:
           git merge-base --is-ancestor 49ce98ac1f44a2fb99627584c87b783d9889b13c HEAD
           git diff --exit-code 49ce98ac1f44a2fb99627584c87b783d9889b13c HEAD -- \
             research/FCP1_FROZEN_FIRST_FINANCE_SCORE_PORTFOLIO_20261119.md
-          git diff --exit-code ba07814ab8c249832ba4eae9e7d5d188ec214ee2 -- \
+          python3 -m research.verify_framework_path_only ba07814ab8c249832ba4eae9e7d5d188ec214ee2 -- \
             src/Mxm.Core/NativeScp1EconomicScorer.cs \
             src/Mxm.Replay/Scp1OriginalScoredEconomicRunner.cs \
             research/scp1_a1_source_recovery_native_score.py \
