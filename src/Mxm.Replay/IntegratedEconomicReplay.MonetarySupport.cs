@@ -11,6 +11,9 @@ internal static partial class IntegratedEconomicReplay
         string Construction,int RawRows,int SupportedRows,int Days,decimal EffectiveRows,decimal EffectiveDays,
         decimal? OldestOriginHours,decimal? NewestOriginHours,decimal? MaximumGapHours,
         bool CurrentMoneyKnown,bool Evaluable,string Status);
+    sealed record SDirectional(string Source,string Phase,string Symbol,int H,long At,int Side,int Step,
+        int Raw168Common,int Raw168Individual,int Supported168Individual,int Supported168WithTape,
+        int DaysIndividual,int DaysWithTape,string Current,string RawCurrent,bool CurrentMoneyKnown,bool RawCurrentMoneyKnown);
     static JPath[] SSelect(JPath[] matured,ISet<long> money,long at,string construction)
     {
         IEnumerable<JPath> q=matured;
@@ -106,7 +109,7 @@ internal static partial class IntegratedEconomicReplay
     {
         var watch=Stopwatch.StartNew();
         var manifest=JsonSerializer.Deserialize<SManifest>(File.ReadAllBytes(manifestPath),Json)!;
-        var reports=new List<object>();var decisions=new List<SDecision>();var directions=new List<object>();var components=new Dictionary<string,long>();
+        var reports=new List<object>();var decisions=new List<SDecision>();var directions=new List<SDirectional>();var components=new Dictionary<string,long>();
         void Count(string s)=>components[s]=components.GetValueOrDefault(s)+1;
         string[] constructions={"RAW168_THEN_COMMON","COMMON168","COMMON168_168H","COMMON168_336H"};
         foreach(var spec in manifest.Sources)
@@ -212,12 +215,11 @@ internal static partial class IntegratedEconomicReplay
                                 var own=before.Where(p=>bySideStep[(side,step,false)].Contains(p.State.Origin)).ToArray();
                                 var own168=matured.Where(p=>bySideStep[(side,step,false)].Contains(p.State.Origin)).TakeLast(168).ToArray();
                                 var ownRaw=matured.Where(p=>bySideStep[(side,step,true)].Contains(p.State.Origin)).TakeLast(168).ToArray();
-                                directions.Add(new{Source=spec.Label,Phase=phase,Symbol=symbol,H=h,At=at,Side=side,Step=step,
-                                    Raw168Common=before.Count(p=>common.Contains(p.State.Origin)),Raw168Individual=own.Length,
-                                    Supported168Individual=own168.Length,Supported168WithTape=ownRaw.Length,
-                                    DaysIndividual=own168.Select(p=>(p.AvailableAt+EurOffset)/InfoDay).Distinct().Count(),
-                                    DaysWithTape=ownRaw.Select(p=>(p.AvailableAt+EurOffset)/InfoDay).Distinct().Count(),
-                                    Current=nowReason,RawCurrent=rawReason,CurrentMoneyKnown=now is not null,RawCurrentMoneyKnown=rawNow is not null});
+                                directions.Add(new(spec.Label,phase,symbol,h,at,side,step,
+                                    before.Count(p=>common.Contains(p.State.Origin)),own.Length,own168.Length,ownRaw.Length,
+                                    own168.Select(p=>(p.AvailableAt+EurOffset)/InfoDay).Distinct().Count(),
+                                    ownRaw.Select(p=>(p.AvailableAt+EurOffset)/InfoDay).Distinct().Count(),
+                                    nowReason,rawReason,now is not null,rawNow is not null));
                             }
                         }
                     }
@@ -247,12 +249,25 @@ internal static partial class IntegratedEconomicReplay
             shards.Add(new{group.Key.Source,group.Key.Symbol,File="coverage/"+file,Rows=group.Count(),Sha256=FactorialFileSha(path)});
         }
         File.WriteAllBytes(Path.Combine(dir,"coverage-index.json"),JsonSerializer.SerializeToUtf8Bytes(shards,Json));
-        File.WriteAllBytes(Path.Combine(dir,"directional-support.json"),JsonSerializer.SerializeToUtf8Bytes(directions,Json));
+        var directionShards=new List<object>();
+        foreach(var group in directions.GroupBy(x=>(x.Source,x.Symbol)))
+        {
+            string file="directions-"+group.Key.Source+"-"+GeneralSha(System.Text.Encoding.UTF8.GetBytes(group.Key.Symbol))[..12]+".json";
+            string path=Path.Combine(shardDir,file);File.WriteAllBytes(path,JsonSerializer.SerializeToUtf8Bytes(group.ToArray(),Json));
+            directionShards.Add(new{group.Key.Source,group.Key.Symbol,File="coverage/"+file,Rows=group.Count(),Sha256=FactorialFileSha(path)});
+        }
+        File.WriteAllBytes(Path.Combine(dir,"directional-support-index.json"),JsonSerializer.SerializeToUtf8Bytes(directionShards,Json));
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=SupportAuditStudy,Sources=reports,Components=components,
             Coverage=decisions.GroupBy(r=>(r.Source,r.Phase,r.H,r.Construction)).Select(g=>new{g.Key.Source,g.Key.Phase,g.Key.H,g.Key.Construction,
                 Requested=g.Count(),Evaluable=g.Count(r=>r.Evaluable),Insufficient=g.Count(r=>r.SupportedRows<24||r.Days<5),
                 CurrentUnknown=g.Count(r=>r.Status.StartsWith("CURRENT/",StringComparison.Ordinal)),MeanSupported=g.Average(r=>(decimal)r.SupportedRows),
                 MeanEffective=g.Average(r=>r.EffectiveRows),MeanDays=g.Average(r=>(decimal)r.Days),MaximumOriginAgeHours=g.Max(r=>r.OldestOriginHours)}),
+            DirectionalSupport=directions.GroupBy(r=>(r.Source,r.Phase,r.Symbol,r.H,r.Side,r.Step,r.Current,r.RawCurrent)).Select(g=>new{
+                g.Key.Source,g.Key.Phase,g.Key.Symbol,g.Key.H,g.Key.Side,g.Key.Step,g.Key.Current,g.Key.RawCurrent,Appearances=g.Count(),
+                MeanRawCommon=g.Average(x=>(decimal)x.Raw168Common),MeanRawIndividual=g.Average(x=>(decimal)x.Raw168Individual),
+                MeanSupported168Individual=g.Average(x=>(decimal)x.Supported168Individual),MeanSupported168WithTape=g.Average(x=>(decimal)x.Supported168WithTape),
+                IndividualEnough=g.Count(x=>x.Supported168Individual>=24&&x.DaysIndividual>=5),
+                WithTapeEnough=g.Count(x=>x.Supported168WithTape>=24&&x.DaysWithTape>=5)}),
             DetailedCoverage=decisions.GroupBy(r=>(r.Source,r.Phase,r.Symbol,r.H,r.UtcSession,r.Construction,r.Status)).Select(g=>new{g.Key.Source,g.Key.Phase,g.Key.Symbol,g.Key.H,g.Key.UtcSession,g.Key.Construction,g.Key.Status,Count=g.Count(),MeanSupported=g.Average(x=>(decimal)x.SupportedRows),MeanEffective=g.Average(x=>x.EffectiveRows),MeanDays=g.Average(x=>(decimal)x.Days)}),
             RawFundingAdapterChanged=false,NativeSeconds=watch.Elapsed.TotalSeconds,PeakWorkingSetBytes=Process.GetCurrentProcess().PeakWorkingSet64,
             ManifestSha256=FactorialFileSha(manifestPath),FutureOutcomeAvailabilityUsedForSelection=false,
