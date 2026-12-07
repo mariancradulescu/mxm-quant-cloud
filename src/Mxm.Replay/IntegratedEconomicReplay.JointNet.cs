@@ -235,6 +235,18 @@ internal static partial class IntegratedEconomicReplay
             decimal Money(IGrouping<(string Symbol,long At),NRow> g,string name)=>g.Single(x=>x.Model==name).Money2!.Net;
             return new{group.Key.Phase,group.Key.H,Common=all.Length,MoneySupport=known.Length,
                 // Ungated full factorial on identical available opportunities.
+                PureEconomicFilterEffectSameDirectionGeometryAndExit=Avg(g=>{
+                    var r=g.Single(x=>x.Model=="MATCHED_PRICE_CONTEXT");
+                    bool netFilter=r.BracketRisk.HasValue&&r.Forecast.Lower>0m;
+                    return ((netFilter?1m:0m)-(r.Selected?1m:0m))*r.Money2!.Net;
+                }),
+                InformationOnlyFilterEffectSameGeometryAndUncertainty=Avg(g=>{
+                    var r=g.Single(x=>x.Model=="MATCHED_PRICE_CONTEXT");
+                    bool context=r.BracketRisk.HasValue&&r.Forecast.Net>r.Forecast.Uncertainty;
+                    bool prior=r.BracketRisk.HasValue&&r.PriorNetSameTarget>r.Forecast.Uncertainty;
+                    return ((context?1m:0m)-(prior?1m:0m))*r.Money2!.Net;
+                }),
+                FixedDirectionGeometryExitEffect=Avg(g=>Money(g,"NET_FIXED_PRICE_DIRECTION")-Money(g,"MATCHED_PRICE_CONTEXT")),
                 DirectionEffect=Avg(g=>Money(g,"NET_DIRECTION_ONLY")-Money(g,"MATCHED_PRICE_CONTEXT")),
                 GeometryEffect=Avg(g=>Money(g,"NET_GEOMETRY_ONLY")-Money(g,"MATCHED_PRICE_CONTEXT")),
                 Interaction=Avg(g=>Money(g,"NET_CONTEXT")-Money(g,"NET_DIRECTION_ONLY")-Money(g,"NET_GEOMETRY_ONLY")+Money(g,"MATCHED_PRICE_CONTEXT")),
