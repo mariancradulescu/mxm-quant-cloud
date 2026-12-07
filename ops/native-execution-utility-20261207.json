@@ -1,0 +1,45 @@
+{
+  "Study": "OWNER_NATIVE_EXECUTION_UTILITY_1",
+  "AuthorityMain": "5db62bae5a93f4a9adef7c467227917282fe81df",
+  "ProblemRegister": "docs/OWNER_PROBLEM_CLOSURE_REGISTER.md",
+  "FrozenCommit": "57dd8ca7f1be35a3801573f6fbb0428b465e495d",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Models": [
+    "ACTION_PRIOR",
+    "ACTION_LOCAL",
+    "ACTION_RELATIONAL"
+  ],
+  "Policies": [
+    "RISK",
+    "UTILITY_RISK"
+  ],
+  "Costs": [
+    0,
+    2
+  ],
+  "CapitalPerAlternativeEur": 300,
+  "Cause": "Unsupported retention through recurring loss of executable quote support and statistical accuracy with adverse marginal action value.",
+  "RiskIntervention": "Common C# underwriting at admission and fill; protective CLOSE review for held; aggregate held+pending and strict 30% inequality. Existing broker/model stops and fees unchanged.",
+  "Executability": "Use only earlier observed fresh bid/ask support at each recurring weekly M5 phase. Two prior observations are required for every evaluated phase; two prior support losses anticipate an interruption. This is a causal support model, not an official historical calendar certificate. No future quote/schedule observation enters the decision.",
+  "CurrentOfficialCalendar": "Real-time native Robot observation consumes MarketHours.IsOpened and TimeTillClose at actual server clock. Historical snapshot observation times are inventoried and never backdated for new decisions.",
+  "Utility": "Use only conserved forecasts actually issued in V2. Same own chosen geometry and original information model; fit per target/model on at most168 strictly matured intention outcomes, minimum24 origins/five days, equal day mass. Estimate supported fill probability and conditional monetary forecast residual. Positive expected intention NET, native tail reserve and common capital constraints drive decisions; uncertainty is diagnostic.",
+  "Refusal": "Only a reproduced geometry refusal at its first supported later quote has zero execution cash. Missing entry/exit/protection/funding stays unknown. Pending capital opportunity cost is not declared zero or fully priced.",
+  "Comparisons": "Read frozen original books without replay. Evaluate three models, risk-only and risk+utility, S0/S2 as twelve separate shared EUR300 alternatives. Report common/original-only/new-only funded origins, foregone positive and negative outcomes, gross/net, risk overruns, unknown equity, capital time and complete weeks without forcing HARD21.",
+  "Management": "Common Core validates individual remaining-action alternatives and contractual residual volume. Actual new historical policy uses protective exposure CLOSE on unsupported retention; full learned HOLD/REDUCE counterfactual utility is not certified.",
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "MaximumFeedbackOrigins": 168,
+  "OriginalPredictorsRefitted": 0,
+  "OriginalPoliciesReplayed": 0,
+  "AllPeriodsPreviouslyExposed": true,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "FullStatelessProductCertified": false,
+  "OperationalQualification": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}

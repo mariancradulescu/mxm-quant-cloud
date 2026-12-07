@@ -1,3 +1,4 @@
+if(args is ["--native-execution-utility-study",var controlManifest,var controlOutput])return IntegratedEconomicReplay.RunExecutionUtilityStudy(controlManifest,controlOutput);
 if(args is ["--executable-action-frozen-readback",var frozenActionPath,var frozenActionOutput])return IntegratedEconomicReplay.RunExecutableActionFrozenReadback(frozenActionPath,frozenActionOutput);
 if(args is ["--executable-action-proof"])return IntegratedEconomicReplay.ExecutableActionProof();
 if(args is ["--executable-action-study",var actionManifest,var actionOutput])return IntegratedEconomicReplay.RunExecutableActionStudy(actionManifest,actionOutput);
