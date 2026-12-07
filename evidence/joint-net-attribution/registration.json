@@ -1,0 +1,60 @@
+{
+  "Study": "OWNER_JOINT_NET_ATTRIBUTION_1",
+  "RegisteredAgainstMain": "92ed9c94a21c44f892465fbc9d0b6da599cd6ce2",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "FrozenEvidenceCommit": "01a6796fa6732a4d6edb00def2588e4368004761",
+  "FrozenSummaryBlob": "22c3ef97f9d9b131fb4845010453323914578902",
+  "FrozenContextS2Blob": "e68e2836ab161282afaf0bc58d4b646705d9d123",
+  "CompletedRun": 47781342427,
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "TrainingMaturedMax": 168,
+  "GeometryQuantiles": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "Objective": "ExpectedNet-DayClusterStandardError",
+  "ContextKernelUnchanged": true,
+  "AllPeriodsAlreadyExposed": true,
+  "IndependentConfirmation": false,
+  "FrozenBooksReusedWithoutReplay": [
+    "ENDPOINT_PRIOR",
+    "MATCHED_PRICE_CONTEXT",
+    "NET_CONTEXT",
+    "NET_PRODUCTIVITY"
+  ],
+  "NewCommonBookPolicies": [
+    "NET_PRIOR",
+    "NET_PRIOR_CONTEXT_GRID",
+    "NET_CONTEXT_PRIOR_GRID",
+    "NET_PRIOR_FIXED_PRICE",
+    "NET_CONTEXT_FIXED_PRICE",
+    "NET_LONG_PRIOR",
+    "NET_SHORT_PRIOR",
+    "ENDPOINT_PRIOR_FUND_SEPARATED"
+  ],
+  "Costs": [
+    0,
+    2
+  ],
+  "InitialCapitalEur": 300,
+  "HistoricalWindowUnchanged": true,
+  "Hypotheses": [
+    "Incremental contextual weighting on identical prior-generated and context-generated physical grids",
+    "NET filtering with identical fixed price direction and geometry",
+    "Causal simple LONG and SHORT NET references without selecting the favorable direction",
+    "Maximum-selection redundancy, weighted effective support and leave-day sensitivity",
+    "Frozen forecast-to-quote-policy monetary bridge and targeted risk/equity identities",
+    "Execute supported close while retaining unresolved funding debt and blocking new risk"
+  ],
+  "UncertaintyRuleUnchanged": true,
+  "OptimizerSelectedFromNewOutcomes": false,
+  "UtcSessionWidthHours": 4,
+  "NoRetrospectiveInstrumentExclusion": true,
+  "OriginalCompletedPolicyBooksReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Promotion": false
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "Name": "book-ENDPOINT_PRIOR-S0.json",
+    "Blob": "cc95516b155749debdffff1798ea53c31898d0a5",
+    "Sha256": "fa091669e24b779c0f4810477a9d8e87e8e61c64168524ff72fb5f28e84477aa"
+  },
+  {
+    "Name": "book-ENDPOINT_PRIOR-S2.json",
+    "Blob": "cbb0071e48b7ebab1589a2b63863da763da08d8c",
+    "Sha256": "e3828c4c90cbf35e379cd4717c56742ba19577cabb6d7c472ceb1b0fafc83fd6"
+  },
+  {
+    "Name": "book-MATCHED_PRICE_CONTEXT-S0.json",
+    "Blob": "eb50d33f424149f0d0071ca9dc366b2d338778db",
+    "Sha256": "df9421800074ec8eb2181758a26e1b002d1e3456ef3df051be3c471a90f22c93"
+  },
+  {
+    "Name": "book-MATCHED_PRICE_CONTEXT-S2.json",
+    "Blob": "11b59819dbbf0d5a43f5a80fed7a78cbaf5ae89a",
+    "Sha256": "36145f91f97e60dbd9d9215ceca522ce108945b10281f81a5797a69e60142067"
+  },
+  {
+    "Name": "book-NET_CONTEXT-S0.json",
+    "Blob": "90e8089e24ebbbf5e4717bf55c1c0252bcb06395",
+    "Sha256": "14cc6dbac4360c3b84f9f8d5cef07116d9513c8b79a00dafcee1071ea2be1f65"
+  },
+  {
+    "Name": "book-NET_CONTEXT-S2.json",
+    "Blob": "e68e2836ab161282afaf0bc58d4b646705d9d123",
+    "Sha256": "4ad28c244ead91a611d448dd1a1b1c128f3a25738af4826573ad3e2375dad0b2"
+  },
+  {
+    "Name": "book-NET_PRODUCTIVITY-S0.json",
+    "Blob": "c37eaa01fcfa6a9ab77512a87db0d8c59306cd35",
+    "Sha256": "f44bf7e7ace1c9bbb001bc1db621be39327cd3011082a74acc31cc88f9da76c3"
+  },
+  {
+    "Name": "book-NET_PRODUCTIVITY-S2.json",
+    "Blob": "80c5be1b8b73581c1d33ab58a31c0550a82e39e2",
+    "Sha256": "bee25b2d4d96d122ae583af5a3d008f18afb53edb802708ad8fbc367fb5b745a"
+  },
+  {
+    "Name": "summary.json",
+    "Blob": "22c3ef97f9d9b131fb4845010453323914578902",
+    "Sha256": "d0665c4bcbca9119cb762aa66802b5a1bc5dfd69b980936ec8ef7fea69d4761f"
+  }
+]

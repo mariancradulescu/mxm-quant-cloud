@@ -1,0 +1,1419 @@
+[
+  {
+    "At": 1793916315000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793916315000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793916615000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793916615000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793916915000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793916915000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793917215000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793917215000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793917515000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793917515000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793917815000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793917815000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793918115000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793918115000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793918415000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793918415000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793918715000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793918715000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793919015000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793919015000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1793919315000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1793919315000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794953115000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794953115000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794953415000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794953415000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794953715000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794953715000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794954015000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794954015000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794954315000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794954315000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794954615000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794954615000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794954915000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794954915000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794955215000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794955215000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794955515000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794955515000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794955815000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794955815000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794956115000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794956115000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1794956415000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1794956415000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795039515000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795039515000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795039815000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795039815000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795040115000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795040115000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795040415000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795040415000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795040715000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795040715000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795041015000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795041015000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795041315000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795041315000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795041615000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795041615000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795041915000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795041915000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795042215000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795042215000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795042515000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795042515000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795042815000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795042815000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795471515000,
+    "ConditionalEquity": null,
+    "Held": 2,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795464015000/AUDUSD/H2",
+        "Receipt": {
+          "Symbol": "AUDUSD",
+          "At": 1795471515000,
+          "Status": "AUTHENTIC_FRESH_PAIR",
+          "BidAt": 1795471507436,
+          "AskAt": 1795471507436,
+          "EvidenceSha256": "3233a321c3b065c8cbbaade375d8a3bb74197545c8da204f6a53b24c9919780a",
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": {
+            "Symbol": "AUDUSD",
+            "At": 1795471515000,
+            "Bid": 0.66253,
+            "Ask": 0.66289,
+            "EurCredit": 0.9166827086140674128463914785,
+            "EurDebit": 0.9177679882525697503671071953,
+            "ExitFeePerUnit": 0.0000550660792951541850220264,
+            "ExitFeeFloor": 0,
+            "MarginPerUnit": 0.03026,
+            "LiquidationSlippagePerSide": 0.00036
+          }
+        }
+      },
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795471515000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795471815000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795471815000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795472115000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795472115000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795472415000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795472415000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795472715000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795472715000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795473015000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795473015000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795473315000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795473315000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795473615000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795473615000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795473915000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795473915000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795474215000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795474215000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795474515000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795474515000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795474815000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+        "Receipt": {
+          "Symbol": "XAUUSD",
+          "At": 1795474815000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795557915000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795557915000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795558215000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795558215000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795558515000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795558515000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795558815000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795558815000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795559115000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795559115000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795559415000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795559415000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795559715000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795559715000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795560015000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795560015000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795560315000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795560315000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795560615000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795560615000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  },
+  {
+    "At": 1795560915000,
+    "ConditionalEquity": null,
+    "Held": 1,
+    "Receipts": [
+      {
+        "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+        "Receipt": {
+          "Symbol": "US500",
+          "At": 1795560915000,
+          "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+          "BidAt": null,
+          "AskAt": null,
+          "EvidenceSha256": null,
+          "RequiredAsset": null,
+          "OfficialRouteSymbols": null,
+          "Quote": null
+        }
+      }
+    ],
+    "RecoveryNotExecutableFrame": true,
+    "EquityLowerBound": null,
+    "PriorPeakUpperBound": null
+  }
+]

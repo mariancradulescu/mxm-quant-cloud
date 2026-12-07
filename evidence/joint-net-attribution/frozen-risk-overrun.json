@@ -1,0 +1,46 @@
+[
+  {
+    "PositionId": "NET_CONTEXT/S2/1795183215000/US500/H2",
+    "Side": -1,
+    "stop": 7155.0209302325581395348837209,
+    "target": 7092.2582733812949640287769784,
+    "Entry": 7125.7,
+    "ActualExit": 7195.2,
+    "FillBracketRisk": 2.7051243055418852938393651440,
+    "HistoricalWorst": 6.1525767278336831153922043447,
+    "FillReserve": 6.1525767278336831153922043447,
+    "ActualLoss": 6.3288257524017666074762099894,
+    "Overrun": 0.1762490245680834920840056447,
+    "NetAtStopWithActualExitCosts": -2.7793043056557063729803506715,
+    "AtRequestNetWithActualFunding": -4.0424640821603510752590272592,
+    "RequestAt": 1795186515000,
+    "ClosedAt": 1795186815000,
+    "DelayAndQuoteSamplingAreControllableResearchAssumptions": true,
+    "GapOrLiquidityLossNotGuaranteedBound": true,
+    "MultiplierAndVolumeChanged": false,
+    "ObservedStopQuote": {
+      "Symbol": "US500",
+      "At": 1795186515000,
+      "Bid": 7169.3,
+      "Ask": 7169.7,
+      "EurCredit": 0.9104648833694484403736547881,
+      "EurDebit": 0.9104648833694484403736547881,
+      "ExitFeePerUnit": 0,
+      "ExitFeeFloor": 0,
+      "MarginPerUnit": 326.3,
+      "LiquidationSlippagePerSide": 0.4
+    },
+    "ActualExitQuote": {
+      "Symbol": "US500",
+      "At": 1795186815000,
+      "Bid": 7192.8,
+      "Ask": 7194,
+      "EurCredit": 0.9106058260560751067685331051,
+      "EurDebit": 0.910622410417520375176433092,
+      "ExitFeePerUnit": 0,
+      "ExitFeeFloor": 0,
+      "MarginPerUnit": 326.3,
+      "LiquidationSlippagePerSide": 1.2
+    }
+  }
+]
