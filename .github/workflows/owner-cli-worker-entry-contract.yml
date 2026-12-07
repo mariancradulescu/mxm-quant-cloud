@@ -1,0 +1,68 @@
+name: OWNER official worker bootstrap entry contract without execution
+on:
+  pull_request:
+    paths: ['research/NativeFrameworkInspector/**','.github/workflows/owner-cli-worker-entry-contract.yml']
+permissions:
+  contents: read
+jobs:
+  entry-contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet build research/NativeFrameworkInspector -c Release
+      - name: Read the exact loader entry contract without starting the official worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          image=ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+          name="mxm-worker-entry-$GITHUB_RUN_ID"
+          target=evidence/cli-worker-entry-contract
+          mkdir -p "$target"
+          docker pull "$image"
+          docker create --name "$name" --network none --read-only --cap-drop ALL --security-opt no-new-privileges --user 65534:65534 --entrypoint /usr/bin/true "$image"
+          trap 'docker rm -f "$name" >/dev/null' EXIT
+          test "$(docker inspect --format '{{.State.Status}}' "$name")" = created
+          docker cp "$name:/app/algohost.netcore/linux-x64/algohost.netcore.dll" "$RUNNER_TEMP/official-worker-bootstrap.dll"
+          test "$(sha256sum "$RUNNER_TEMP/official-worker-bootstrap.dll" | cut -d' ' -f1)" = 39e0762fe6ab8113de04dbf9ffa0490cc731bdd78e436384f6e3f47be154c553
+          dotnet research/NativeFrameworkInspector/bin/Release/net10.0/NativeFrameworkInspector.dll --entry-contract "$target/entry-contract.json" "$RUNNER_TEMP/official-worker-bootstrap.dll"
+          test "$(docker inspect --format '{{.State.Status}}' "$name")" = created
+          rm "$RUNNER_TEMP/official-worker-bootstrap.dll"
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && sha256sum *.json *.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-worker-entry-contract
+          path: evidence/cli-worker-entry-contract/
+          retention-days: 90
+  conserve:
+    needs: entry-contract
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-worker-entry-contract
+          path: evidence/cli-worker-entry-contract
+      - run: |
+          set -euo pipefail
+          (cd evidence/cli-worker-entry-contract && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/cli-worker-entry-contract-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/cli-worker-entry-contract
+          git commit -m 'Conserve official bootstrap entry contract without algorithm execution'
+          git push origin "HEAD:refs/heads/$branch"
