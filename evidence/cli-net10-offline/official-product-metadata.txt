@@ -1,0 +1,7 @@
+{
+  "Name": "src",
+  "Type": "cBot",
+  "AccessRights": "None",
+  "BuildTime": "2026-12-07T07:54:38.9566576Z",
+  "Parameters": []
+}
