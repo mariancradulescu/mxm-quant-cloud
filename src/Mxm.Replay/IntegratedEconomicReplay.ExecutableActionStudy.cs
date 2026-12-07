@@ -4,7 +4,7 @@ using Mxm.Core;
 using Mxm.Cloud;
 internal static partial class IntegratedEconomicReplay
 {
-    const string ActionStudy="OWNER_EXECUTABLE_ACTION_TARGET_1";
+    const string ActionStudy="OWNER_EXECUTABLE_ACTION_NATIVE_MATURITY_2";
     const string ActionRecipe="LATER_GRID_ENTRY_NATIVE_TRADE_STOP_LATER_QUOTE_GRID_TARGET_REGISTERED_HORIZON_1";
     sealed record XManifest(SSource[] Sources,string Study=ActionStudy);
     sealed record XTouch(long At,decimal Price,bool Complete);
@@ -168,6 +168,7 @@ internal static partial class IntegratedEconomicReplay
     {
         var watch=Stopwatch.StartNew();
         var manifest=JsonSerializer.Deserialize<XManifest>(File.ReadAllBytes(manifestPath),Json)!;
+        if(manifest.Study!=ActionStudy)throw new InvalidDataException("ACTION_MATURITY_REVISION_REQUIRES_REGISTERED_V2_MANIFEST");
         string dir=Path.GetDirectoryName(Path.GetFullPath(output))!;Directory.CreateDirectory(dir);
         var results=new List<object>();var scored=new List<XScored>();var information=new List<XInformation>();
         string[] models={"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"};
