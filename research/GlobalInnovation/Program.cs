@@ -1,3 +1,5 @@
+if(args is ["--joint-origin-proof"])return IntegratedEconomicReplay.JointOriginProof();
+if(args is ["--joint-origin",var jointPlan,var jointSource,var jointOut])return IntegratedEconomicReplay.RunJointOrigin(jointPlan,jointSource,jointOut);
 if(args is ["--relative-origin-proof"])return IntegratedEconomicReplay.RelativeOriginProof();
 if(args is ["--relative-origin",var relPlan,var relSource,var relOut])return IntegratedEconomicReplay.RunRelativeOrigin(relPlan,relSource,relOut);
 if(args is ["--information-qualification-proof"])return IntegratedEconomicReplay.InformationQualificationProof();
