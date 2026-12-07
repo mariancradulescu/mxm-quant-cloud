@@ -1,0 +1,4370 @@
+[
+  {
+    "At": 1786395915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786396215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786396515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786396815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786397115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786397415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786397715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786398015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786398315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786398615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786398915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786399215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786392015000/XAUUSD/H2",
+        "Symbol": "XAUUSD",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786738815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786740015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786740915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786914315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786914615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786914915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786915215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786915515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786915815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786916115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786916415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786916715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786917015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1786917315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1786734015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787173515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787173815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787174115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787174415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787174715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787175015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787175315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787175615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787175915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787176215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787176515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787169615000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787259915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787260215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787260515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787260815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787261115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787261415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787261715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787262015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787262315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787262615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1787262915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787256015000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788123915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788124215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788124515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788124815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788125115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788125415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788125715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788126015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788126315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788126615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788126915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1787947215000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788210315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788210615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788210915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788211215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788211515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788211815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788212115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788212415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788212715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788213015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788213315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788206415000/US500/H2",
+        "Symbol": "US500",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788728715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788729015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788729315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788729615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788729915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788730215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788730515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788730815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788731115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788731415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788731715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788548415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788802515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788802815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788803115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788803415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788803715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788804015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788804315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788804615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788804915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788805215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788805515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788805815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788806115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788806415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788806715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788807015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788807315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788807615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788807915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788808215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788808515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788808815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788809115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788809415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788809715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788810015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788810315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788810615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788810915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788811215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788811515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788811815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788812115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788812415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788812715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788813015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788813315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788813615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788813915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788814215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788814515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788815115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788815415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788815715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788816015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788816315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788816615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788816915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788817215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788817515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788817815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788818115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788818415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788818715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788819015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788819315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788819615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788819915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788820215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788820515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788820815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788821115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788821415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788821715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788822015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788822315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788822615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788822915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788823215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788823515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788823815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788824115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788824415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788824715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788825015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788825315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788796815000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788987915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788988215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788988515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788988815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788989115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788989415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788989715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788990015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788990315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788990615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788990915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788991215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788991515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788991815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788992115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788992415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788992715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788993015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788993315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788993615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788993915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788994215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788994515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788994815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788995115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788995415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788995715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788996015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788996315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788996615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788996915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788997215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788997515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788997815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1788998115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1788980415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789333515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789333815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789334115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789334415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789334715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789335015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789335315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789335615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789335915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789336215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789336515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789153215000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789419915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789420215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789420515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789420815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789421115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789421415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789421715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789422015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789422315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789422615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789422915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789423215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789423515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789423815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789424115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789424415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789424715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789425015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789425315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789425615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789425915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789426215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789426515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789426815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789427115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789427415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789427715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789428015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789428315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789428615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789428915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789429215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789429515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789429815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789430115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789416015000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789506315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789506615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789506915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789507215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789507515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789507815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789508115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789508415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789508715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789509015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789509315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789509615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789509915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789510215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789510515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789510815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789511115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789511415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789511715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789512015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789512315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789512615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789512915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789513215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789513515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789513815000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789514115000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789514415000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789514715000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789515015000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789515315000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789515615000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789515915000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789516215000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  },
+  {
+    "At": 1789516515000,
+    "Held": 1,
+    "FundingKnown": true,
+    "AllMarksSupported": false,
+    "RecoveredEquity": null,
+    "Marks": [
+      {
+        "Id": "ACTION_LOCAL/S0/1789502415000/SpotBrent/H2",
+        "Symbol": "SpotBrent",
+        "Value": null,
+        "Status": "FRESH_BID_ASK_PAIR_MISSING",
+        "CurrentExecutabilityCertified": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,37 @@
+[
+  {
+    "File": "supported-refusals-0000.json",
+    "Rows": 1024,
+    "Sha256": "3a4a108f9b009e456090b206799028ac0c421c30f3d6cf285d2ce5151d8bd104"
+  },
+  {
+    "File": "supported-refusals-0001.json",
+    "Rows": 1024,
+    "Sha256": "f708388693c4f49a0a3439262b901805f77e341d2268818e9a182e286aec8a7b"
+  },
+  {
+    "File": "supported-refusals-0002.json",
+    "Rows": 1024,
+    "Sha256": "cfb0a548eeb29f956f04a89a449cb1697bc9a051bfd00aab0fa40cae20d9dc36"
+  },
+  {
+    "File": "supported-refusals-0003.json",
+    "Rows": 1024,
+    "Sha256": "9707e45811722afd20eef43bbe1fb71bac99306182836267936bcf0ef7799460"
+  },
+  {
+    "File": "supported-refusals-0004.json",
+    "Rows": 1024,
+    "Sha256": "7561a63a6ba85b289c1c053bb33b347d69962dbd69c3141915975c7b3cb40359"
+  },
+  {
+    "File": "supported-refusals-0005.json",
+    "Rows": 1024,
+    "Sha256": "ca7d4f672479c89dc3436a23d890d1a7bafe36dc45e8fc7657fac5158d674d70"
+  },
+  {
+    "File": "supported-refusals-0006.json",
+    "Rows": 848,
+    "Sha256": "f5f84d7bd1f626f459725a81b8a0c8a050afa6545044ba178e693b9595d4e5cf"
+  }
+]

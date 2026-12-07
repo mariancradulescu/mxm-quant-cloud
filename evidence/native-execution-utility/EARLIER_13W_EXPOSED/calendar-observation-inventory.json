@@ -1,0 +1,65 @@
+[
+  {
+    "Symbol": "EURUSD",
+    "TermsAcquiredAt": 1795211751419,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1785110399999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "GBPUSD",
+    "TermsAcquiredAt": 1795211751838,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1785110399999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "XAUUSD",
+    "TermsAcquiredAt": 1795211752259,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1785110399999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "SpotBrent",
+    "TermsAcquiredAt": 1795211752679,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1785110399999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "US500",
+    "TermsAcquiredAt": 1795211753099,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1785110399999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AAPL.US",
+    "TermsAcquiredAt": 1795211753520,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1785110399999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AUDUSD",
+    "TermsAcquiredAt": 1795211753940,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1785110399999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  }
+]
