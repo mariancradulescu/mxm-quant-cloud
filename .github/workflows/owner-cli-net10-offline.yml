@@ -1,0 +1,50 @@
+name: OWNER distinct credential-free official net10 compiler executor
+on:
+  pull_request:
+    paths: ['research/cli_net10_offline_executor.py','research/test_cli_net10_offline_executor.py','.github/workflows/owner-cli-net10-offline.yml']
+permissions:
+  contents: read
+jobs:
+  net10-offline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: python -m unittest research.test_cli_net10_offline_executor -v
+      - name: Native net10 compiler controls and offline product build without credentials
+        run: python -m research.cli_net10_offline_executor
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-net10-offline
+          path: evidence/cli-net10-offline/
+          retention-days: 90
+  conserve:
+    needs: net10-offline
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-net10-offline
+          path: evidence/cli-net10-offline
+      - run: |
+          set -euo pipefail
+          target=evidence/cli-net10-offline
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/cli-net10-offline-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve distinct offline NET10 compiler scope including failures'
+          git push origin "HEAD:refs/heads/$branch"
