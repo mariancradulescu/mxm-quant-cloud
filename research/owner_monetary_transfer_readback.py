@@ -4,7 +4,8 @@ from decimal import Decimal as D
 from pathlib import Path
 from .merge_eur_scenarios import read
 from .bounded_exact_json import write
-from .decode import need
+def need(condition,message):
+    if not condition:raise ValueError(message)
 REG=Path("ops/monetary-transfer-readback-20261207.json")
 OUT=Path("evidence/monetary-transfer-readback")
 REPO="mariancradulescu/mxm-quant-cloud"

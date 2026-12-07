@@ -8,21 +8,24 @@ jobs:
   readback:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      proof_artifact: ${{ steps.proof.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           fetch-depth: 2
       - run: python -m research.owner_monetary_transfer_readback
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+      - id: proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('evidence/monetary-transfer-readback/*.json') != ''
         with:
           name: monetary-transfer-readback
           path: evidence/monetary-transfer-readback/
           retention-days: 90
   conserve:
     needs: readback
-    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository && needs.readback.outputs.proof_artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
