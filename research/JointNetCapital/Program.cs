@@ -1,3 +1,4 @@
+if(args is ["--executable-action-frozen-readback",var frozenActionPath,var frozenActionOutput])return IntegratedEconomicReplay.RunExecutableActionFrozenReadback(frozenActionPath,frozenActionOutput);
 if(args is ["--executable-action-proof"])return IntegratedEconomicReplay.ExecutableActionProof();
 if(args is ["--executable-action-study",var actionManifest,var actionOutput])return IntegratedEconomicReplay.RunExecutableActionStudy(actionManifest,actionOutput);
 if(args is ["--monetary-funding-transfer",var fundingManifest,var fundingOutput])return IntegratedEconomicReplay.RunMonetaryFundingTransfer(fundingManifest,fundingOutput);

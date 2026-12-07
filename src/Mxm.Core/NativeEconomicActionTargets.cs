@@ -132,3 +132,25 @@ public static class NativeEconomicActionLearning
             mass*mass/rows.Sum(x=>x.Weight*x.Weight),1m/squares);
     }
 }
+
+
+public enum NativeEconomicActionInformation { Prior, Local, Relational }
+public static class NativeEconomicActionInformationWeights
+{
+    public static int[] Columns(NativeEconomicActionInformation information)=>information switch
+    {
+        NativeEconomicActionInformation.Prior=>Array.Empty<int>(),
+        NativeEconomicActionInformation.Local=>new[]{0,1,2,3,4},
+        NativeEconomicActionInformation.Relational=>new[]{0,5,6,7,8},
+        _=>throw new ArgumentOutOfRangeException(nameof(information))
+    };
+    public static bool Supports(decimal?[] state,NativeEconomicActionInformation information)
+        =>Columns(information).All(c=>c<state.Length&&state[c].HasValue);
+    public static decimal? Affinity(decimal?[] past,decimal?[] current,NativeEconomicActionInformation information)
+    {
+        int[] columns=Columns(information);
+        if(!Supports(past,information)||!Supports(current,information))return null;
+        decimal distance=columns.Sum(c=>(decimal)Math.Abs(Math.Atan((double)past[c]!.Value)-Math.Atan((double)current[c]!.Value)));
+        return 1m/(1m+(columns.Length==0?0m:distance/columns.Length));
+    }
+}

@@ -4,9 +4,9 @@ using Mxm.Core;
 using Mxm.Cloud;
 internal static partial class IntegratedEconomicReplay
 {
-    const string ActionStudy="OWNER_EXECUTABLE_ACTION_TARGET_1";
+    const string ActionStudy="OWNER_EXECUTABLE_ACTION_NATIVE_MATURITY_2";
     const string ActionRecipe="LATER_GRID_ENTRY_NATIVE_TRADE_STOP_LATER_QUOTE_GRID_TARGET_REGISTERED_HORIZON_1";
-    sealed record XManifest(SSource[] Sources);
+    sealed record XManifest(SSource[] Sources,string Study=ActionStudy);
     sealed record XTouch(long At,decimal Price,bool Complete);
     sealed partial class EerProtectionTape
     {
@@ -25,7 +25,7 @@ internal static partial class IntegratedEconomicReplay
         public bool ActionSideCoverage(string symbol,int side,long from,long until)=>Side(symbol,side>0).Covers(from,until);
     }
     sealed record XGeometry(string Role,JGeometry Geometry);
-    sealed record XHistorical(JPath Path,string Role,NativeEconomicAction Action,NativeEconomicActionOutcome? Outcome,
+    sealed record XHistorical(NativePartialPriceState State,string Role,NativeEconomicAction Action,NativeEconomicActionOutcome? Outcome,
         JMoney? Diagnostic,string Status);
     sealed record XScored(string Source,string Phase,string Model,string Symbol,long At,int H,string Role,int Side,
         NativeEconomicActionForecast Forecast,decimal? DiagnosticForecastSameSupport,decimal? ActualGross,decimal? ActualNet,
@@ -63,21 +63,23 @@ internal static partial class IntegratedEconomicReplay
         }
         return result.ToArray();
     }
-    static int[] XColumns(string model)=>model switch
+    static NativeEconomicActionInformation XInformationKind(string model)=>model switch
     {
-        "ACTION_PRIOR"=>Array.Empty<int>(),
-        "ACTION_LOCAL"=>new[]{0,1,2,3,4},
-        "ACTION_RELATIONAL"=>new[]{0,5,6,7,8},
+        "ACTION_PRIOR"=>NativeEconomicActionInformation.Prior,
+        "ACTION_LOCAL"=>NativeEconomicActionInformation.Local,
+        "ACTION_RELATIONAL"=>NativeEconomicActionInformation.Relational,
         _=>throw new ArgumentException("ACTION_INFORMATION_REPRESENTATION")
     };
+    static int[] XColumns(string model)=>NativeEconomicActionInformationWeights.Columns(XInformationKind(model));
     sealed class XSimulator
     {
         readonly EerInput input;readonly EerMarket market;readonly EerEvidence source,funding;readonly EerProtectionTape tape;
+        readonly string sourceIdentity;
         readonly long[] clocks;readonly Dictionary<(long,int,bool),LedgerQuote?> quotes=new();
         readonly Dictionary<(long,int,long),XTouch[]> records=new();
         readonly Dictionary<(long,long,int),decimal?> funds=new();
-        public XSimulator(EerInput input,EerMarket market,EerEvidence source,EerEvidence funding,EerProtectionTape tape,long[] clocks)
-        {this.input=input;this.market=market;this.source=source;this.funding=funding;this.tape=tape;this.clocks=clocks;}
+        public XSimulator(EerInput input,EerMarket market,EerEvidence source,EerEvidence funding,EerProtectionTape tape,long[] clocks,string sourceIdentity)
+        {this.sourceIdentity=sourceIdentity;this.input=input;this.market=market;this.source=source;this.funding=funding;this.tape=tape;this.clocks=clocks;}
         LedgerQuote? Quote(long at,int cost,bool raw=false)
         {
             var key=(at,cost,raw);
@@ -90,7 +92,7 @@ internal static partial class IntegratedEconomicReplay
             =>new(state.Symbol,state.Origin,state.Origin+EurOffset,g.Geometry.Side,market.Market.DatedDevelopment!.Contract.MinimumUnits,
                 state.Anchor,state.Scale,state.Anchor-g.Geometry.Side*g.Geometry.Risk*state.Scale,
                 state.Anchor+g.Geometry.Side*g.Geometry.Target*state.Scale,state.Origin+h*InfoHour+EurOffset,cost,
-                ActionRecipe,input.EvidenceManifestSha256){GeometryRecipe=g.Role};
+                ActionRecipe,sourceIdentity){GeometryRecipe=g.Role};
         public (NativeEconomicActionOutcome? Outcome,string Status) Realize(NativeEconomicAction a)
         {
             if(!NEligible(market,a.Side))return(null,"DIRECTION_NOT_ELIGIBLE");
@@ -166,6 +168,7 @@ internal static partial class IntegratedEconomicReplay
     {
         var watch=Stopwatch.StartNew();
         var manifest=JsonSerializer.Deserialize<XManifest>(File.ReadAllBytes(manifestPath),Json)!;
+        if(manifest.Study!=ActionStudy)throw new InvalidDataException("ACTION_MATURITY_REVISION_REQUIRES_REGISTERED_V2_MANIFEST");
         string dir=Path.GetDirectoryName(Path.GetFullPath(output))!;Directory.CreateDirectory(dir);
         var results=new List<object>();var scored=new List<XScored>();var information=new List<XInformation>();
         string[] models={"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"};
@@ -190,7 +193,7 @@ internal static partial class IntegratedEconomicReplay
                 var bars=market.Market.H1.ToDictionary(b=>b.CloseAt);
                 var states=market.Market.H1.Select(b=>panel.State(symbol,b.CloseAt,b.CloseAt+EurOffset))
                     .OfType<NativePartialPriceState>().OrderBy(x=>x.Origin).ToArray();
-                var simulator=new XSimulator(input,market,evidence,funding,tape,clock);
+                var simulator=new XSimulator(input,market,evidence,funding,tape,clock,spec.SourceSha256);
                 eligibility.Add(new {Symbol=symbol,terms.ShortAllowed,terms.TradingMode,market.Market.EnabledAtCapture,
                     CanEnterLong=NEligible(market,1),CanEnterShort=NEligible(market,-1),
                     LegacyNeutralGateExcludedEligibleLong=!terms.ShortAllowed&&NEligible(market,1),
@@ -227,13 +230,13 @@ internal static partial class IntegratedEconomicReplay
                                     if(!NativeActionTargets.Valid(action))continue;
                                     var old=bank.GetValueOrDefault((g.Role,g.Geometry.Side))??new();
                                     // RAW168 is chosen before the used-feature and monetary masks.
-                                    var selected=old.Where(r=>r.Action.DecisionAt<at&&r.Path.AvailableAt+EurOffset<at)
-                                        .TakeLast(168).Where(r=>r.Outcome is { } outcome&&outcome.MatureAt(at)&&columns.All(c=>r.Path.State.Features[c].HasValue)).ToArray();
+                                    var selected=old.Where(r=>r.Action.DecisionAt<at)
+                                        .TakeLast(168).Where(r=>r.Outcome is { } outcome&&outcome.MatureAt(at)&&columns.All(c=>r.State.Features[c].HasValue)).ToArray();
                                     var byDay=selected.GroupBy(r=>r.Outcome!.AvailableAt/InfoDay).ToDictionary(d=>d.Key,d=>d.Count());
                                     decimal Weight(XHistorical r)
                                     {
-                                        decimal distance=columns.Sum(c=>(decimal)Math.Abs(Math.Atan((double)r.Path.State.Features[c]!.Value)-Math.Atan((double)state.Features[c]!.Value)));
-                                        return 1m/(1m+(columns.Length==0?0m:distance/columns.Length))/byDay[r.Outcome!.AvailableAt/InfoDay];
+                                        return NativeEconomicActionInformationWeights.Affinity(r.State.Features,state.Features,XInformationKind(model))!.Value/
+                                            byDay[r.Outcome!.AvailableAt/InfoDay];
                                     }
                                     var samples=selected.Select(r=>new NativeWeightedActionOutcome(r.Outcome!,Weight(r))).ToArray();
                                     var forecast=NativeEconomicActionLearning.Estimate(samples,action.ComparableTargetKey,at);
@@ -273,7 +276,7 @@ internal static partial class IntegratedEconomicReplay
                             }
                         }
                         // Attach/report outcomes only after this origin's causal decisions.
-                        if(!pathIndex.TryGetValue(state.Origin,out var path))continue;
+                        pathIndex.TryGetValue(state.Origin,out var path);
                         foreach(var g in grid)
                         {
                             var action=simulator.Action(state,h,g,2);
@@ -284,10 +287,14 @@ internal static partial class IntegratedEconomicReplay
                                     pair.Forecast.PositiveProbability,pair.Prior.PositiveProbability,pair.Forecast.Lower,pair.Prior.Lower,
                                     realized.Outcome?.ProtectionPathComplete==true?realized.Outcome.Net:null,realized.Outcome?.AvailableAt));
                             JMoney? diagnostic=null;
-                            var jy=JRealize(path,g.Geometry.Side,g.Geometry.Target,g.Geometry.Risk);
-                            diagnostic=SIndividual(evidence,null,market,at,g.Geometry.Side,jy.Step,2).Money;
+                            if(path is not null)
+                            {
+                                var jy=JRealize(path,g.Geometry.Side,g.Geometry.Target,g.Geometry.Risk);
+                                diagnostic=SIndividual(evidence,null,market,at,g.Geometry.Side,jy.Step,2).Money;
+                            }
+                            else Count(symbol+"/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED");
                             if(!bank.TryGetValue((g.Role,g.Geometry.Side),out var list))bank.Add((g.Role,g.Geometry.Side),list=new());
-                            list.Add(new(path,g.Role,action,realized.Outcome,diagnostic,realized.Status));
+                            list.Add(new(state,g.Role,action,realized.Outcome,diagnostic,realized.Status));
                             Count(symbol+"/TARGET/"+realized.Status);
                             foreach(var best in chosen.Where(c=>c.Role==g.Role&&c.Forecast.Geometry.Side==g.Geometry.Side))
                             {
@@ -309,6 +316,10 @@ internal static partial class IntegratedEconomicReplay
                 Console.WriteLine("EXECUTABLE_ACTION_SYMBOL_COMPLETE "+spec.Label+" "+symbol);
             }
             string local=Path.Combine(dir,spec.Label);Directory.CreateDirectory(local);
+            XWriteShards(local,"paired-information",information.Where(x=>x.Source==spec.Label));
+            XWriteShards(local,"forecasts",scored.Where(x=>x.Source==spec.Label));
+            File.WriteAllBytes(Path.Combine(local,"provisional-counters.json"),JsonSerializer.SerializeToUtf8Bytes(new{Source=spec.Label,
+                Coverage=coverage,IdentityInventory=identities,PolicyBooksPendingValidation=true},Json));
             File.WriteAllBytes(Path.Combine(local,"eligibility.json"),JsonSerializer.SerializeToUtf8Bytes(eligibility,Json));
             XWriteShards(local,"targets",targets);
             XWriteShards(local,"support",support);
@@ -375,9 +386,9 @@ internal static partial class IntegratedEconomicReplay
                 DefinitionBridgeIsNotOriginalDiagnosticForecastError=true};
         }).ToArray();
         XWriteShards(dir,"forecasts",scored);
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=ActionStudy,ManifestSha256=FactorialFileSha(manifestPath),
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=manifest.Study,ManifestSha256=FactorialFileSha(manifestPath),
             Sources=results,Metrics=metrics,MarginalInformation=marginal,Models=models,MinimumRows=24,MinimumDays=5,
-            CommonNativeActionIdentity=true,StatelessTargetLearningKernel=true,FullStatelessProductCertified=false,
+            CommonNativeActionIdentity=true,StatelessTargetLearningKernel=true,NativeActionLearningRequiresFutureMarketPath=false,NativeInformationWeightsSharedInCore=true,FullStatelessProductCertified=false,
             NativeSeconds=watch.Elapsed.TotalSeconds,PeakWorkingSetBytes=Process.GetCurrentProcess().PeakWorkingSet64,
             ManagementCounterfactualHoldImplemented=false,FullTypedFundingParityCertified=false,
             ContinuousDrawdownCertified=false,OperationalQualification=false,IndependentConfirmation=false,
