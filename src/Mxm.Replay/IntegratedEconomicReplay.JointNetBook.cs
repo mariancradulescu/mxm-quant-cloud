@@ -98,7 +98,7 @@ internal static partial class IntegratedEconomicReplay
                 pendingHours+=plans.Values.Where(x=>x.OpenAt==0).Sum(x=>x.Row.Margin??0m)*dt;
                 var relevant=plans.Values.Select(x=>x.Row.Symbol)
                     .Concat(candidates.GetValueOrDefault(at)?.Select(x=>x.Symbol)??Array.Empty<string>()).Distinct().ToArray();
-                var marks=relevant.Select(name=>onGrid&&!(nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false)?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,-1,out _)).OfType<LedgerQuote>()
+                var marks=relevant.Select(name=>onGrid&&!(nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false)?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _)).OfType<LedgerQuote>()
                     .ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
                 Event(at,"MARK",null,marks.Values.ToArray());
                 // Settle only demonstrable accrued funding. Unknown accrual
@@ -179,11 +179,10 @@ internal static partial class IntegratedEconomicReplay
                     if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
                     decimal px=side>0?q.Bid:q.Ask;
-                    bool stop=!plan.Row.Forecast.EndpointOnly&&(side>0?px<=plan.Stop:px>=plan.Stop);
-                    bool target=!plan.Row.Forecast.EndpointOnly&&(side>0?px>=plan.Target:px<=plan.Target);
-                    bool horizon=at>=plan.Row.State.Origin+plan.Row.H*InfoHour+EurOffset;
-                    if(!stop&&!target&&!horizon)continue;
-                    string closeReason=stop?"OBSERVED_QUOTE_ADVERSE":target?"OBSERVED_QUOTE_FAVORABLE":"REGISTERED_DIAGNOSTIC_HORIZON";
+                    string? closeReason=NativeActionTargets.CloseReason(side,px,plan.Stop,plan.Target,
+                        plan.Row.Forecast.EndpointOnly,at,plan.Row.State.Origin+plan.Row.H*InfoHour+EurOffset);
+                    if(closeReason is null)continue;
+                    bool stop=closeReason=="OBSERVED_QUOTE_ADVERSE",target=closeReason=="OBSERVED_QUOTE_FAVORABLE";
                     if(nativeTape is not null)closeReason="MODEL_UNTRANSMITTED_"+closeReason;
                     Event(at,"REQUEST_CLOSE",plan,new[]{q},reason:closeReason);
                     plan.CloseRequestedAt=at;Count(stop?"STOP_REQUEST":target?"TARGET_REQUEST":"DIAGNOSTIC_HORIZON_REQUEST");
@@ -211,7 +210,7 @@ internal static partial class IntegratedEconomicReplay
                             r.Forecast.Geometry.Side*(plan.Target-px)>0m&&fillBracket.RiskEur>0m;
                         decimal risk=plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.ReservedRisk)+fillReserve;
                         decimal pending=PendingMargin(marks,plan.Id),fee=NativeFundedLedger.Fee(q,plan.Units,r.Forecast.Geometry.Side);
-                        bool feasible=geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
+                        bool feasible=NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)&&geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
                             risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
                             (NPricePolicy(mode)||adjusted>0m);
                         if(feasible)
@@ -246,7 +245,8 @@ internal static partial class IntegratedEconomicReplay
                         var allocationBefore=ledger.Summary(at);
                         decimal pendingBefore=PendingMargin(marks),riskBefore=plans.Values.Sum(x=>x.ReservedRisk);
                         string why="CONDITIONAL_ADMITTED";bool admit=true;
-                        if(plans.Values.Any(x=>x.Row.Symbol==r.Symbol)){admit=false;why="HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED";}
+                        if(!NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)){admit=false;why="DIRECTION_NOT_ELIGIBLE";}
+                        else if(plans.Values.Any(x=>x.Row.Symbol==r.Symbol)){admit=false;why="HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED";}
                         else if(!fundingKnown||summary.LiquidationEquityEur is null||summary.FreeMarginEur is null)
                         {admit=false;why="COMMON_CURRENT_EQUITY_OR_FUNDING_UNKNOWN";}
                         else if(!marks.TryGetValue(r.Symbol,out var ignored)){admit=false;why="CURRENT_MONETARY_FRAME_UNKNOWN";}

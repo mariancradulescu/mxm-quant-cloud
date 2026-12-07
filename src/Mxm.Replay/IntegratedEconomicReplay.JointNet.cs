@@ -19,10 +19,12 @@ internal static partial class IntegratedEconomicReplay
     {
         public decimal ReservedRisk=>Math.Max(BracketRisk??0m,Forecast.ObservedWorstLoss);
     }
-    static LedgerQuote? NCurrent(EerEvidence evidence,EerMarket market,long at,int cost)
+    static bool NEligible(EerMarket market,int side)=>market.Market.DatedDevelopment is { } t&&
+        NativeDirectionalEligibility.Allows(t.TradingMode,market.Market.EnabledAtCapture,t.ShortAllowed,side);
+    static LedgerQuote? NCurrent(EerEvidence evidence,EerMarket market,long at,int cost,int side=0)
     {
         if(market.Market.DatedDevelopment is not { } terms||terms.Contract.ObservedAtUtcMs>at||
-            terms.TradingMode!=0||!terms.ShortAllowed||market.Market.EnabledAtCapture!=true)return null;
+            terms.TradingMode!=0||market.Market.EnabledAtCapture!=true||side!=0&&!NEligible(market,side))return null;
         var raw=evidence.At(market.Market.Name,at);if(!JFresh(raw,at))return null;
         var c=terms.Contract;decimal units=c.MinimumUnits;
         decimal margin=terms.Margin.Where(x=>x.Units>0m).Select(x=>Math.Max(x.BuyMargin,x.SellMargin)/x.Units).DefaultIfEmpty().Max()*units;
@@ -209,7 +211,7 @@ internal static partial class IntegratedEconomicReplay
                     if(JQuantile(pw.Select(w=>(w.Path.Up,w.Weight)),.5m)<=0m||
                         JQuantile(pw.Select(w=>(w.Path.Down,w.Weight)),.5m)<=0m)
                     {Count(phase+"/H"+h+"/ENDPOINT_REFERENCE_GEOMETRY_UNSUPPORTED");continue;}
-                    var grid=NGrid(cw);if(grid.Length==0){Count(phase+"/H"+h+"/GEOMETRY_UNKNOWN");continue;}
+                    var grid=NGrid(cw).Where(g=>NEligible(market,g.Side)).ToArray();if(grid.Length==0){Count(phase+"/H"+h+"/GEOMETRY_UNKNOWN");continue;}
                     var price=grid.OrderByDescending(f=>f.PredictedMean).ThenBy(f=>f.Risk).ThenBy(f=>f.Target).ThenByDescending(f=>f.Side).First();
                     var estimates=grid.Select(g=>NEstimate(cw,monetary,g,at)).ToArray();
                     var net=NBest(estimates,margin);var sameDirection=NBest(estimates.Where(f=>f.Geometry.Side==price.Side),margin);
@@ -246,7 +248,7 @@ internal static partial class IntegratedEconomicReplay
                             catch(ArgumentException){Count(phase+"/H"+h+"/CURRENT_BRACKET_UNSUPPORTED");}
                         }
                         bool priceGate=g.PredictedMean*10000m*x.Scale/x.Anchor>10000m*(current.Ask-current.Bid)/x.Anchor;
-                        bool select=risk.HasValue&&(NPricePolicy(mode)||mode=="MATCHED_PRICE_PRIOR"?priceGate:f.Lower>0m);
+                        bool select=NEligible(market,g.Side)&&risk.HasValue&&(NPricePolicy(mode)||mode=="MATCHED_PRICE_PRIOR"?priceGate:f.Lower>0m);
                         var realized=actual is null?null:JRealize(actual,g.Side,g.Target,g.Risk,f.EndpointOnly);
                         JMoney? m0=realized is null?null:future?.Money.Values[(g.Side,realized.Step,0)];
                         JMoney? m2=realized is null?null:future?.Money.Values[(g.Side,realized.Step,2)];

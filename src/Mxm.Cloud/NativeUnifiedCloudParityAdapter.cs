@@ -47,6 +47,13 @@ public sealed class NativeUnifiedCloudParityAdapter
     public NativeFundedActionReceipt[] FundedActions=>engine.FundedActionReceipts;
     public NativeOriginalDecisionReceipt[] OriginalDecisions=>engine.OriginalDecisions;
     public NativeOriginalDecisionError[] OriginalForecastErrors()=>engine.OriginalForecastErrors();
+    public NativeEconomicActionOutcome RealizeActionTarget(NativeEconomicAction action,LedgerQuote entry,LedgerQuote exit,
+        decimal entrySlippage,decimal exitSlippage,long requestedAt,string reason,decimal? funding,
+        long fundingAvailableAt,bool pathComplete,decimal marginHours)
+        =>NativeActionTargets.Settle(action,entry,exit,entrySlippage,exitSlippage,requestedAt,reason,
+            funding,fundingAvailableAt,pathComplete,marginHours);
+    public NativeEconomicActionForecast? EstimateActionTarget(NativeWeightedActionOutcome[] history,string key,long at)
+        =>NativeEconomicActionLearning.Estimate(history,key,at);
     public string Checkpoint()=>engine.Checkpoint();
     public void Restore(string checkpoint)
     {

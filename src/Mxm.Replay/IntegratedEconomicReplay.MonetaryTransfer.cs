@@ -37,7 +37,7 @@ internal static partial class IntegratedEconomicReplay
             immediate=-NativeExecutableEconomics.EstimateNet(current,current,g.Side,units,bracket.Entry,
                 g.Side>0?current.Bid:current.Ask,current.LiquidationSlippagePerSide??0m);
         }
-        bool selected=risk.HasValue&&forecast.Lower>0m;
+        bool selected=NEligible(market,g.Side)&&risk.HasValue&&forecast.Lower>0m;
         var realized=actual is null?null:JRealize(actual,g.Side,g.Target,g.Risk);
         return new(phase,h,mode,state.Symbol,at,state,forecast,priorNet,current.MarginPerUnit*units,risk,immediate,
             selected,!risk.HasValue?"INVALID_CURRENT_BRACKET":selected?"CONDITIONAL_SELECTED":"WAIT_EXPECTED_VALUE",
@@ -197,7 +197,7 @@ internal static partial class IntegratedEconomicReplay
                         var current=NCurrent(evidence,market,at,2);
                         if(current is null){Count(key+"/CURRENT_MONETARY_CONTEXT_UNKNOWN");continue;}
                         var w=JWeights(train,x,profile.Context);var pw=JWeights(train,x,false);
-                        var grid=NGrid(w);
+                        var grid=NGrid(w).Where(g=>NEligible(market,g.Side)).ToArray();
                         if(grid.Length==0){Count(key+"/GEOMETRY_UNKNOWN");continue;}
                         decimal margin=current.MarginPerUnit*market.Market.DatedDevelopment!.Contract.MinimumUnits;
                         var estimates=grid.Select(g=>NEstimate(w,money,g,at)).ToArray();

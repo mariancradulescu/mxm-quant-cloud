@@ -1,0 +1,127 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+namespace Mxm.Core;
+
+public static class NativeDirectionalEligibility
+{
+    // Quote construction is direction-neutral. Admission is checked for each action.
+    public static bool Allows(int tradingMode,bool? enabled,bool shortAllowed,int side)
+        =>enabled==true&&tradingMode==0&&(side==1||side==-1&&shortAllowed);
+}
+
+public sealed record NativeEconomicAction(string Symbol,long Origin,long DecisionAt,int Side,decimal Units,
+    decimal Anchor,decimal Scale,decimal Stop,decimal Target,long? DiagnosticHorizonAt,int CostScenario,
+    string ExecutionRecipe,string SourceIdentity)
+{
+    public const string Schema="NATIVE_EXECUTABLE_ACTION_1";
+    public string GeometryRecipe {get;init;}="FIXED_RANGES";
+    public string ComparableTargetKey=>NativeActionTargets.Hash(new {Schema,Symbol,Side,Units,
+        GeometryRecipe,RiskRanges=GeometryRecipe=="FIXED_RANGES"?(decimal?)(Side*(Anchor-Stop)/Scale):null,
+        TargetRanges=GeometryRecipe=="FIXED_RANGES"?(decimal?)(Side*(Target-Anchor)/Scale):null,
+        HorizonMs=DiagnosticHorizonAt-DecisionAt,CostScenario,ExecutionRecipe});
+    public string Identity=>NativeActionTargets.Hash(new {Schema,Symbol,Origin,DecisionAt,Side,Units,Anchor,Scale,
+        Stop,Target,DiagnosticHorizonAt,CostScenario,ExecutionRecipe,GeometryRecipe,SourceIdentity});
+}
+
+public sealed record NativeEconomicActionOutcome(NativeEconomicAction Action,long OpenedAt,long CloseRequestedAt,
+    long ClosedAt,long AvailableAt,decimal Entry,decimal Exit,decimal Gross,decimal Spread,decimal Slippage,
+    decimal Conversion,decimal Commission,decimal? SignedFunding,decimal? Net,decimal MarginEurHours,
+    string ExitReason,bool ProtectionPathComplete,bool FundingComplete)
+{
+    public string TargetKey=>Action.ComparableTargetKey;
+    public string Identity=>Action.Identity;
+    public decimal HeldHours=>(ClosedAt-OpenedAt)/3600000m;
+    public bool MatureAt(long at)=>AvailableAt<at&&ClosedAt<at&&Net.HasValue&&ProtectionPathComplete&&FundingComplete;
+}
+
+// One economic identity and accounting kernel. No OHLC touch is a modeled fill.
+// A diagnostic horizon is optional and belongs to a registered action recipe.
+public static class NativeActionTargets
+{
+    public static string Hash(object value)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value))).ToLowerInvariant();
+    public static bool Valid(NativeEconomicAction a)=>!string.IsNullOrWhiteSpace(a.Symbol)&&a.Origin>0&&
+        a.DecisionAt>a.Origin&&(a.Side is 1 or -1)&&a.Units>0m&&a.Anchor>0m&&a.Scale>0m&&
+        a.Stop>0m&&a.Target>0m&&a.Side*(a.Anchor-a.Stop)>0m&&a.Side*(a.Target-a.Anchor)>0m&&
+        (a.DiagnosticHorizonAt is null||a.DiagnosticHorizonAt>a.DecisionAt)&&a.CostScenario>=0&&
+        !string.IsNullOrWhiteSpace(a.GeometryRecipe)&&!string.IsNullOrWhiteSpace(a.ExecutionRecipe)&&!string.IsNullOrWhiteSpace(a.SourceIdentity);
+
+    public static string? CloseReason(int side,decimal executableSide,decimal stop,decimal target,
+        bool endpointOnly,long at,long? diagnosticHorizonAt)
+    {
+        if(side is not (1 or -1)||executableSide<=0m)throw new ArgumentException("ACTION_EXIT_SIDE");
+        if(!endpointOnly&&NativeExecutableEconomics.TradeStopReached(side,executableSide,stop))return "OBSERVED_QUOTE_ADVERSE";
+        if(!endpointOnly&&side*(executableSide-target)>=0m)return "OBSERVED_QUOTE_FAVORABLE";
+        return diagnosticHorizonAt is long h&&at>=h?"REGISTERED_DIAGNOSTIC_HORIZON":null;
+    }
+
+    public static NativeEconomicActionOutcome Settle(NativeEconomicAction action,LedgerQuote entry,LedgerQuote exit,
+        decimal plannedEntrySlippage,decimal exitSlippage,long closeRequestedAt,string exitReason,
+        decimal? signedFunding,long fundingAvailableAt,bool protectionPathComplete,decimal marginEurHours)
+    {
+        if(!Valid(action)||entry.Symbol!=action.Symbol||exit.Symbol!=action.Symbol||
+            entry.At<=action.DecisionAt||closeRequestedAt<entry.At||exit.At<=closeRequestedAt||
+            plannedEntrySlippage<0m||exitSlippage<0m||marginEurHours<0m||string.IsNullOrWhiteSpace(exitReason)||
+            entry.Bid<=0m||entry.Ask<entry.Bid||exit.Bid<=0m||exit.Ask<exit.Bid||
+            signedFunding.HasValue&&fundingAvailableAt<exit.At)
+            throw new ArgumentException("ACTION_SETTLEMENT_IDENTITY_OR_CHRONOLOGY");
+        decimal ep=NativeExecutableEconomics.EntryPrice(entry,action.Side,plannedEntrySlippage);
+        decimal xp=NativeExecutableEconomics.ExitPrice(action.Side>0?exit.Bid:exit.Ask,action.Side,exitSlippage);
+        var money=NativeExecutableEconomics.ClosedPriceMoney(entry,exit,action.Side,action.Units,ep,xp,
+            plannedEntrySlippage,exitSlippage);
+        decimal fees=NativeFundedLedger.Fee(entry,action.Units,action.Side)+NativeFundedLedger.Fee(exit,action.Units,-action.Side);
+        decimal known=NativeExecutableEconomics.EstimateNet(entry,exit,action.Side,action.Units,ep,
+            action.Side>0?exit.Bid:exit.Ask,exitSlippage);
+        if(Math.Abs(known-(money.Gross-money.Spread-money.Slippage-money.Conversion-fees))>1e-18m)
+            throw new InvalidOperationException("ACTION_COMMON_MONETARY_IDENTITY");
+        return new(action,entry.At,closeRequestedAt,exit.At,Math.Max(exit.At,fundingAvailableAt),ep,xp,
+            money.Gross,money.Spread,money.Slippage,money.Conversion,fees,signedFunding,
+            signedFunding is decimal funding?known+funding:null,marginEurHours,exitReason,protectionPathComplete,signedFunding.HasValue);
+    }
+}
+
+public sealed record NativeWeightedActionOutcome(NativeEconomicActionOutcome Outcome,decimal Weight);
+public sealed record NativeEconomicActionForecast(string TargetKey,long DecisionAt,int Rows,int Days,long LatestAvailableAt,
+    decimal Gross,decimal Spread,decimal Slippage,decimal Conversion,decimal Commission,decimal Funding,decimal Net,
+    decimal MeanUncertainty,decimal PositiveProbability,decimal MeanGain,decimal MeanLoss,decimal Q10,decimal Q50,
+    decimal Q90,decimal ObservedWorstLoss,decimal MeanHeldHours,decimal MeanMarginEurHours,decimal EffectiveRows,decimal EffectiveDays)
+{
+    public decimal Lower=>Net-MeanUncertainty;
+}
+
+// Rebuildable from the original causal prefix; no prior RAM or checkpoint required.
+// Weights describe the chosen information representation, not realized P/L selection.
+public static class NativeEconomicActionLearning
+{
+    public static NativeEconomicActionForecast? Estimate(IEnumerable<NativeWeightedActionOutcome> source,
+        string targetKey,long decisionAt,int minimumRows=24,int minimumDays=5)
+    {
+        if(minimumRows<1||minimumDays<2)throw new ArgumentException("ACTION_SUPPORT_REQUIREMENT");
+        var rows=source.Where(x=>x.Outcome.TargetKey==targetKey&&x.Outcome.MatureAt(decisionAt))
+            .OrderBy(x=>x.Outcome.Action.DecisionAt).ThenBy(x=>x.Outcome.Identity,StringComparer.Ordinal).ToArray();
+        if(rows.Any(x=>x.Weight<=0m)||rows.Select(x=>x.Outcome.Identity).Distinct().Count()!=rows.Length)
+            throw new ArgumentException("ACTION_DUPLICATE_OR_INVALID_WEIGHT");
+        var days=rows.GroupBy(x=>x.Outcome.AvailableAt/86400000L).ToArray();
+        if(rows.Length<minimumRows||days.Length<minimumDays)return null;
+        decimal mass=rows.Sum(x=>x.Weight);
+        decimal Mean(Func<NativeEconomicActionOutcome,decimal> f)=>rows.Sum(x=>x.Weight*f(x.Outcome))/mass;
+        decimal Quantile(decimal p)
+        {
+            decimal sum=0m;
+            foreach(var x in rows.OrderBy(x=>x.Outcome.Net)){sum+=x.Weight;if(sum>=mass*p)return x.Outcome.Net!.Value;}
+            return rows[^1].Outcome.Net!.Value;
+        }
+        decimal mean=Mean(x=>x.Net!.Value);
+        var clusters=days.Select(g=>new {Weight=g.Sum(x=>x.Weight)/mass,
+            Mean=g.Sum(x=>x.Weight*x.Outcome.Net!.Value)/g.Sum(x=>x.Weight)}).ToArray();
+        decimal squares=clusters.Sum(x=>x.Weight*x.Weight);
+        decimal variance=squares>=1m?0m:clusters.Sum(x=>x.Weight*(x.Mean-mean)*(x.Mean-mean))/(1m-squares);
+        decimal uncertainty=(decimal)Math.Sqrt((double)(variance*squares));
+        return new(targetKey,decisionAt,rows.Length,days.Length,rows.Max(x=>x.Outcome.AvailableAt),
+            Mean(x=>x.Gross),Mean(x=>x.Spread),Mean(x=>x.Slippage),Mean(x=>x.Conversion),
+            Mean(x=>x.Commission),Mean(x=>x.SignedFunding!.Value),mean,uncertainty,
+            Mean(x=>x.Net>0m?1m:0m),Mean(x=>Math.Max(0m,x.Net!.Value)),
+            Mean(x=>Math.Max(0m,-x.Net!.Value)),Quantile(.1m),Quantile(.5m),Quantile(.9m),
+            rows.Max(x=>Math.Max(0m,-x.Outcome.Net!.Value)),Mean(x=>x.HeldHours),Mean(x=>x.MarginEurHours),
+            mass*mass/rows.Sum(x=>x.Weight*x.Weight),1m/squares);
+    }
+}
