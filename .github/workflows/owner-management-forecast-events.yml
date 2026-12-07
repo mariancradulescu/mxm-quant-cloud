@@ -1,4 +1,4 @@
-name: OWNER dynamic monetary management and first divergence
+name: OWNER sparse management forecast-event utility
 on:
   pull_request:
     paths: ['research/FrozenManagementDynamic/**','research/owner_management_forecast_events.py','ops/management-forecast-events-20261207.json','.github/workflows/owner-management-forecast-events.yml']
@@ -77,7 +77,7 @@ jobs:
           name: dynamic-management-native
           path: frozen-native
       - run: python -m pip install -r research/requirements.txt
-      - name: Restore exact terminal receipts and prior qualified labels
+      - name: Restore compact causal states and qualified labels
         env:
           GH_TOKEN: ${{ github.token }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}

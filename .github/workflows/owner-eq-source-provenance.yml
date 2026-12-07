@@ -1,10 +1,10 @@
 name: OWNER EQ acquisition provenance and alternate archive coverage
 on:
   pull_request:
-    paths: ['research/owner_eq_source_provenance.py','ops/eq-source-provenance-20261207.json','.github/workflows/owner-eq-source-provenance.yml']
+    paths: ['research/owner_eq_source_provenance.py','ops/eq-source-provenance-20261207.json','ops/eq-source-provenance-schema-repair-20261207.json','.github/workflows/owner-eq-source-provenance.yml']
   push:
     branches: [main]
-    paths: ['ops/eq-source-provenance-20261207.json']
+    paths: ['ops/eq-source-provenance-20261207.json','ops/eq-source-provenance-schema-repair-20261207.json']
 permissions:
   contents: read
   actions: read
@@ -24,7 +24,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/eq-source-provenance-20261207.json; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq '^(ops/eq-source-provenance-20261207.json|ops/eq-source-provenance-schema-repair-20261207.json)$'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"

@@ -1,0 +1,6 @@
+{
+  "Study": "OWNER_EQ_ACQUISITION_PROVENANCE_1",
+  "FailedRun": 47748786118,
+  "Reason": "Verified registry represents prices as exact decimal strings; compare exact decimals. Same pinned sources, no replay, no broker access.",
+  "OriginalRegistration": "ops/eq-source-provenance-20261207.json"
+}
