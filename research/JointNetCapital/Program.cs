@@ -1,3 +1,5 @@
+if(args is ["--monetary-support-proof"])return IntegratedEconomicReplay.MonetarySupportProof();
+if(args is ["--monetary-support-audit",var supportManifest,var supportOutput])return IntegratedEconomicReplay.RunMonetarySupportAudit(supportManifest,supportOutput);
 if(args is ["--joint-net-proof"])return IntegratedEconomicReplay.JointNetProof();
 if(args is ["--net-attribution-proof"])return IntegratedEconomicReplay.NetAttributionProof();
 if(args is ["--joint-net",var plan,var source,var output])return IntegratedEconomicReplay.RunJointNet(plan,source,output);
