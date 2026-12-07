@@ -179,7 +179,10 @@ internal static partial class IntegratedEconomicReplay
                 var market=markets[f.Symbol];var t=targets[(f.Model,f.Symbol,f.H,f.At)];
                 var state=panel.State(f.Symbol,t.Action.Origin,f.At)??throw new InvalidDataException("CONTROL_CAUSAL_STATE");
                 var paths=labelByModel[(f.Symbol,f.H)].Where(p=>p.AvailableAt+EurOffset<f.At&&p.State.Origin<state.Origin).TakeLast(168).ToArray();
-                var g=XGrid(JWeights(paths,state,false)).Single(x=>x.Role==f.Role&&x.Geometry.Side==f.Side).Geometry;
+                var g=JEstimate(JWeights(paths,state,false),f.Side,f.Target,f.Risk);
+                if(t.Action.Stop!=state.Anchor-f.Side*f.Risk*state.Scale||
+                    t.Action.Target!=state.Anchor+f.Side*f.Target*state.Scale)
+                    throw new InvalidDataException("CONTROL_LITERAL_FROZEN_GEOMETRY_IDENTITY");
                 if(g.Target!=f.Target||g.Risk!=f.Risk||f.Forecast.LatestAvailableAt>=f.At)throw new InvalidDataException("CONTROL_FROZEN_GEOMETRY_OR_CUTOFF");
                 var n=f.Forecast;
                 var forecast=new NForecast(g with {ExpectedBars=n.MeanHeldHours},n.Gross,n.Spread,n.Slippage,n.Conversion,n.Commission,n.Funding,
