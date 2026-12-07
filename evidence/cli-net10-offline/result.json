@@ -1,0 +1,98 @@
+{
+  "Study": "CLI_NET10_OFFLINE_COMPILER_EXECUTOR_1",
+  "Revision": "344b1a9a2a002ce9db9fcc003b4b3d82936a2b25",
+  "Run": "47775659639",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "OfficialImagePinned": true,
+  "ParentCanaryReadable": true,
+  "ParentCanaryEnvironmentPresent": true,
+  "ParentDescriptorCanaryReadable": true,
+  "RealCredentialsUsed": false,
+  "AuthenticationRepeated": false,
+  "AuthenticatedExecutorModified": false,
+  "ActualAlgorithmWorkerExecuted": false,
+  "OnStartExecuted": false,
+  "CredentialIsolationCertified": false,
+  "AccountAuthorityExtended": false,
+  "NativeBacktestPasses": 0,
+  "NativeOptimizationPasses": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ResultScope": "OFFLINE_NET10_COMPILER_ONLY_NOT_ALGORITHM_RUNTIME",
+  "Net10SdkObserved": true,
+  "ObservedCompilerRuntime": "10.0.9",
+  "PositiveControlFileVisible": true,
+  "PositiveControlEnvironmentVisible": true,
+  "PositiveControlLoopbackVisible": true,
+  "ConfinedFileDenied": true,
+  "ConfinedEnvironmentDenied": true,
+  "ConfinedLoopbackDenied": true,
+  "ConfinedDescriptorDenied": true,
+  "ConfinedUnixSocketPathDenied": true,
+  "OfflineProductAlgoBuilt": true,
+  "NativeSourceExact": true,
+  "AlgoSha256": "4ec0bfc99d048b1bf3f3085cef12876e9c02455ee8355f55732808e1ad88a4e5",
+  "Net10ProductAndCoreVerified": true,
+  "ContainersRemoved": true,
+  "PrivateFixtureRemoved": true,
+  "Stages": [
+    {
+      "Stage": "sdk-version",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "--version",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "sdk-inventory",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "--list-sdks",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "runtime-inventory",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "--list-runtimes",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "positive-compiler-control",
+      "ExitCode": 0,
+      "Network": "host",
+      "Operation": "msbuild",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "confined-compiler-control",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "msbuild",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "public-package-restore",
+      "ExitCode": 0,
+      "Network": "bridge",
+      "Operation": "restore",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "offline-product-build",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "build",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "official-product-metadata",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "metadata",
+      "RealCredentials": false
+    }
+  ],
+  "FailedCriteria": [],
+  "OfflineCompilerScopePassed": true
+}
