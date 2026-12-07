@@ -37,7 +37,7 @@ internal static partial class IntegratedEconomicReplay
             immediate=-NativeExecutableEconomics.EstimateNet(current,current,g.Side,units,bracket.Entry,
                 g.Side>0?current.Bid:current.Ask,current.LiquidationSlippagePerSide??0m);
         }
-        bool selected=NEligible(market,g.Side)&&risk.HasValue&&forecast.Lower>0m;
+        bool selected=NEligible(market,g.Side)&&risk.HasValue&&forecast.DecisionValue>0m;
         var realized=actual is null?null:JRealize(actual,g.Side,g.Target,g.Risk);
         return new(phase,h,mode,state.Symbol,at,state,forecast,priorNet,current.MarginPerUnit*units,risk,immediate,
             selected,!risk.HasValue?"INVALID_CURRENT_BRACKET":selected?"CONDITIONAL_SELECTED":"WAIT_EXPECTED_VALUE",

@@ -1,3 +1,4 @@
+#if !MXM_OPERATIONAL_RECOVERY
 using System;
 using System.Linq;
 using System.Text.Json;
@@ -34,3 +35,4 @@ public partial class MxmCloud
         if(status!=_lastExecutionExposure){Print("MXM native execution exposure review (observation only): "+status);_lastExecutionExposure=status;}
     }
 }
+#endif

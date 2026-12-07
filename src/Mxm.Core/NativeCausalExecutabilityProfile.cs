@@ -23,14 +23,14 @@ public sealed class NativeCausalExecutabilityProfile
     public NativeExecutabilityEvidence At(long decisionAt,long commitmentUntil,bool freshNow)
     {
         if(commitmentUntil<=decisionAt)throw new ArgumentException("EXECUTABILITY_COMMITMENT_CLOCK");
-        long? interruption=null;long latest=0;int repeated=0;
+        long? interruption=null;long latest=0;int repeated=0;bool complete=true;
         // Only earlier observations of the same recurring grid phase are read.
         // Missing raw support is labeled support loss, never a proven holiday.
         for(long future=decisionAt+cadence;future<=commitmentUntil+2*cadence;future+=cadence)
         {
             var past=(phases.GetValueOrDefault((future%Week)/cadence)??Array.Empty<NativeExecutableClockObservation>())
                 .Where(x=>x.At<decisionAt).TakeLast(2).ToArray();
-            if(past.Length!=2)continue;
+            if(past.Length!=2){complete=false;continue;}
             latest=Math.Max(latest,past[^1].At);
             if(past.All(x=>!x.FreshBidAskSupported)){interruption=future;repeated=2;break;}
         }
@@ -38,6 +38,6 @@ public sealed class NativeCausalExecutabilityProfile
         // evaluated horizon. It is not proof of continuous future executability.
         long close=interruption??checked(commitmentUntil+3*cadence);
         return new(symbol,latest==0?decisionAt:latest,decisionAt,freshNow,close,cadence,cadence,
-            sourceIdentity+"/PAST_SUPPORT/"+repeated,false,true){EvidenceKind="CAUSAL_OBSERVED_SUPPORT_MODEL"};
+            sourceIdentity+"/PAST_SUPPORT/"+repeated,false,complete){EvidenceKind="CAUSAL_OBSERVED_SUPPORT_MODEL"};
     }
 }

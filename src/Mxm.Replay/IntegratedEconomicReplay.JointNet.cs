@@ -11,6 +11,8 @@ internal static partial class IntegratedEconomicReplay
         int MatureRows,int MatureDays,long LatestEvidenceAt)
     {
         public decimal Lower=>Net-Uncertainty;
+        public decimal? ExpectedIntentValue {get;init;}
+        public decimal DecisionValue=>ExpectedIntentValue??Lower;
         public bool EndpointOnly {get;init;}
     }
     sealed record NRow(string Phase,int H,string Model,string Symbol,long At,NativePartialPriceState State,
