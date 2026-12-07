@@ -85,7 +85,7 @@ def main():
         # and confined controls. No Robot or OnStart is loaded by this task.
         probe=r'''<Project>
 <UsingTask TaskName="MxmOfflineCanary" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
-<Task><Reference Include="RUNTIME_DIR/System.Net.Sockets.dll"/><Reference Include="RUNTIME_DIR/System.Net.Primitives.dll"/><Using Namespace="System"/><Using Namespace="System.IO"/><Using Namespace="System.Net.Sockets"/>
+<Task><Using Namespace="System"/><Using Namespace="System.IO"/><Using Namespace="System.Net.Sockets"/>
 <Code Type="Fragment" Language="cs"><![CDATA[
 bool file=File.Exists("/parent-private/password.pwd");
 bool environment=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET")!=null;
