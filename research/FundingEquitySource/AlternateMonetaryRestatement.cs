@@ -104,7 +104,7 @@ internal static partial class IntegratedEconomicReplay
                 RecoveredConditionalModelEquity=recovered,RemainingUnknown=b.OriginalUnknownCount-recovered,AllExact=exact,AllFresh=fresh,
                 IncludesClosedOrOtherConditionalMark=conditional,ClocksWithAnyNewSourceConflict=conflicts,PriorSupportedMarkChanged=priorChanged,
                 MinimumRecoveredEquity=minimum,OriginalKnownSampledPeak=b.KnownSampledPeak,
-                MaximumKnownSampledPeak=b.KnownSampledPeak is decimal p?Math.Max(p,sampledPeak):sampledPeak,
+                MaximumKnownSampledPeak=b.KnownSampledPeak is decimal knownPeak?Math.Max(knownPeak,sampledPeak):sampledPeak,
                 DrawdownOnRecoveredSubsequenceFromInitialCapital=lower,GlobalDrawdownCertified=false,Reasons=reasons});
         }
         FrozenSourceNeed(usedOld.Count==old.Count&&priorMarks==1175&&allPositions==22321,"EQ_ALTERNATE_PRIOR_ROSTER");

@@ -1,7 +1,7 @@
-name: OWNER frozen equity registry cause
+name: OWNER alternate conditional monetary equity
 on:
   pull_request:
-    paths: ['research/FundingEquitySource/**','research/owner_eq_alternate_monetary_restatement.py','ops/eq-alternate-monetary-restatement-20261207.json','ops/eq-alternate-monetary-restatement-20261207-envelope.json','.github/workflows/owner-eq-alternate-monetary-restatement.yml']
+    paths: ['research/FundingEquitySource/**','research/owner_eq_alternate_monetary_restatement.py','ops/eq-alternate-monetary-restatement-20261207.json','.github/workflows/owner-eq-alternate-monetary-restatement.yml']
   push:
     branches: [main]
     paths: ['ops/eq-alternate-monetary-restatement-20261207.json','ops/eq-alternate-monetary-restatement-20261207-envelope.json']
@@ -24,7 +24,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq -e ops/eq-alternate-monetary-restatement-20261207.json -e ops/eq-alternate-monetary-restatement-20261207-envelope.json; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq -e ops/eq-alternate-monetary-restatement-20261207.json; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
