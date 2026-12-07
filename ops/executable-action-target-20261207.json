@@ -1,0 +1,34 @@
+{
+  "Study": "OWNER_EXECUTABLE_ACTION_TARGET_1",
+  "AuthorityMain": "11536d01c8660d83486077d72eac2ac75b8c0740",
+  "ProblemRegister": "docs/OWNER_PROBLEM_CLOSURE_REGISTER.md",
+  "Hypothesis": "Replace observed-close diagnostic monetary targets with action-specific later-entry/native-stop/later-quote outcomes in shared C#; compare prior, local and relational information on fixed causal geometry recipes.",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Geometry": "Nine Q25/Q50/Q75 target-risk recipes per side, derived only from prior matured RAW168 price paths; same recipe grid across information models; individual eligibility, no instrument exclusion.",
+  "Execution": "Existing conditional NRunBooks lifecycle; later original grid entry with revalidation, observed Trade-side stop and later executable quote; grid target and registered diagnostic H1/H2 horizon only.",
+  "LabelSupport": "Individual action identity, minimum24 rows/five mature days; incomplete native protection paths and unresolved funding remain unknown; no historical policy outcomes relabeled as HOLD.",
+  "Models": [
+    "ACTION_PRIOR",
+    "ACTION_LOCAL",
+    "ACTION_RELATIONAL"
+  ],
+  "Costs": [
+    0,
+    2
+  ],
+  "ForecastCostScenario": 2,
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "Comparison": "Original conserved portfolio references not replayed; native errors and diagnostic-definition bridge on identical supported labels; three separate EUR300 books per cost and source.",
+  "Outcomes": "All positive and negative outcomes conserved; no retrospective winner, optimization or independent confirmation claim.",
+  "AllPeriodsPreviouslyExposed": true,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "FullStatelessProductCertified": false,
+  "OperationalQualification": false
+}

@@ -1,3 +1,5 @@
+if(args is ["--executable-action-proof"])return IntegratedEconomicReplay.ExecutableActionProof();
+if(args is ["--executable-action-study",var actionManifest,var actionOutput])return IntegratedEconomicReplay.RunExecutableActionStudy(actionManifest,actionOutput);
 if(args is ["--monetary-funding-transfer",var fundingManifest,var fundingOutput])return IntegratedEconomicReplay.RunMonetaryFundingTransfer(fundingManifest,fundingOutput);
 if(args is ["--monetary-transfer-proof"])return IntegratedEconomicReplay.MonetaryTransferProof();
 if(args is ["--monetary-transfer",var transferManifest,var transferOutput])return IntegratedEconomicReplay.RunMonetaryTransfer(transferManifest,transferOutput);
