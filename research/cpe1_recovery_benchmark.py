@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from .cpe1_recovery_execute import run_replay_process
+from .native_framework_recovery import prepare_framework
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = "cf6d830ee8c8c9866332af3cd96ac9f7ac22987d"
@@ -37,6 +38,7 @@ def archive_baseline(folder):
     folder.mkdir()
     run(["tar", "-xf", str(tar), "-C", str(folder)])
     tar.unlink()
+    prepare_framework(folder)
 
 
 def fixture(path, clocks):

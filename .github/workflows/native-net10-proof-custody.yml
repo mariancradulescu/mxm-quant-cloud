@@ -1,0 +1,52 @@
+name: Conserve verified .NET10 foundation receipts without replay
+on:
+  push:
+    branches: ['development/native-execution-and-utility-20261207']
+    paths: ['.github/workflows/native-net10-proof-custody.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  conserve:
+    if: github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: 47877185903
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/net10-foundation-proof
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          run-id: 47877182366
+          name: active-net10-framework-identity
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/net10-foundation-proof/mandatory-verify
+      - name: Conserve public receipts and identities; exclude executable binaries
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,shutil
+          from pathlib import Path
+          source=Path(os.environ["RUNNER_TEMP"])/"net10-foundation-proof"
+          target=Path("evidence/native-net10-foundation");target.mkdir(parents=True)
+          rows=[]
+          for file in sorted(source.rglob("*")):
+              if not file.is_file() or file.suffix not in (".json",".txt",".csproj"):continue
+              relative=file.relative_to(source)
+              output=target/relative;output.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(file,output)
+              rows.append({"File":str(relative),"Bytes":output.stat().st_size,"Sha256":hashlib.sha256(output.read_bytes()).hexdigest()})
+          if not rows or not list(target.rglob("receipt.json")):raise ValueError("NET10_PUBLIC_RECEIPTS_REQUIRED")
+          compiled=json.loads((target/"native-framework-net10-active/receipt.json").read_text())["Revision"]
+          mandatory=json.loads((target/"mandatory-verify/receipt.json").read_text())["Revision"]
+          if compiled!=mandatory:raise ValueError("NET10_COMPILED_REVISION_MISMATCH")
+          (target/"custody.json").write_text(json.dumps({"CompiledRevision":compiled,"TestedPullRequestHead":"c8851982b7fcf9bc6789b43bcc8fc350265fa98d","ImplementationMain":"f7d2ef62da5f8ba7a0190b1b6d5df17656f38fe8","OfficialRun":47877185903,"VerifyRun":47877182366,"CustodyRevision":os.environ["GITHUB_SHA"],"Files":rows,"OriginalPoliciesReplayed":0,"Orders":0,"SourceBrokerRequests":0,"CloudActivated":False,"OperationalQualification":False},indent=2)+"\n")
+          PY
+          (cd evidence/native-net10-foundation && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/native-net10-foundation-$GITHUB_RUN_ID"
+          git add -f evidence/native-net10-foundation
+          git commit -m 'Conserve actual default native .NET10 assemblies, bundle metadata and official SDK/container receipts'
+          git push origin "HEAD:refs/heads/evidence/native-net10-foundation-$GITHUB_RUN_ID"

@@ -104,10 +104,8 @@ public sealed partial class NativeFundedLedger
     decimal Floating(LedgerPosition p,LedgerQuote q)
     {
         if(p.MonetaryDomain!="MODEL_REPLAY")throw new InvalidOperationException("BROKER_FLOATING_AND_EXIT_COST_EVIDENCE_NOT_SUPPLIED");
-        decimal liquidation=NativeExecutableEconomics.ExitPrice(p.Side>0?q.Bid:q.Ask,p.Side,
-            q.LiquidationSlippagePerSide??p.SlippagePerSide);
-        return ConvertQuote(q,p.Side*p.Units*(liquidation-(p.EntryPrice??throw new InvalidOperationException("ENTRY_BASIS_UNKNOWN"))))-
-            Fee(q,p.Units,-p.Side);
+        return NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,
+            p.EntryPrice??throw new InvalidOperationException("ENTRY_BASIS_UNKNOWN"),p.SlippagePerSide);
     }
     decimal Equity(Dictionary<string,LedgerQuote> quotes,long at)=>state.CashEur+
         state.Positions.Values.Sum(p=>Floating(p,Quote(quotes,p.Symbol,at)));

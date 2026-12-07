@@ -1,0 +1,27 @@
+name: Native execution exposure and causal utility component validation
+on:
+  push:
+    branches: ['development/native-execution-and-utility-20261207']
+    paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs','research/JointNetCapital/**','tests/Mxm.Checks/NativeExecutionControlChecks.cs','src/Mxm.Cloud/MxmCloud.ExecutionExposure.cs','.github/workflows/native-execution-control-candidate.yml']
+  pull_request:
+    paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs','research/JointNetCapital/**','tests/Mxm.Checks/NativeExecutionControlChecks.cs','src/Mxm.Cloud/MxmCloud.ExecutionExposure.cs','.github/workflows/native-execution-control-candidate.yml']
+permissions:
+  contents: read
+concurrency:
+  group: native-execution-control-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-components:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet run --project tests/Mxm.Checks -c Release
+      - run: dotnet build src/Mxm.Cloud -c Release
+      - run: dotnet build research/JointNetCapital -c Release
+      - run: dotnet research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll --executable-action-proof

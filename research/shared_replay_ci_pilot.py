@@ -5,6 +5,7 @@ from datetime import datetime
 ROOT=Path(__file__).resolve().parents[1]
 MANIFEST=ROOT/"research/shared_replay_ci_pilot_v1.json"
 BASE="825f063cd52d162e87d83ece4de10ac56a43a19d"
+NET10="f7d2ef62da5f8ba7a0190b1b6d5df17656f38fe8"
 PILOT={".github/workflows/owner-shared-replay-pr.yml","research/shared_replay_ci_pilot_v1.json","research/shared_replay_ci_pilot.py"}
 BUILD="dotnet build src/Mxm.Replay -c Release"
 PIP="python -m pip install -r research/requirements.txt"
@@ -20,7 +21,9 @@ def load():
         assert blob==row["OriginalBlob"]
         m=re.search(r"  pull_request:\n    paths: \[([^\n]+)\]\n",old)
         assert m and re.findall(r"'([^']+)'",m[1])==row["Paths"]
-        assert (ROOT/row["Path"]).read_text()==old[:m.start()]+old[m.end():]
+        # Original blob, triggers and commands remain verified above/below.
+        # Active workflow bytes are pinned separately to the protected migration.
+        assert (ROOT/row["Path"]).read_text()==git("show",NET10+":"+row["Path"]), "MIGRATED_WORKFLOW_CHANGED:"+row["Path"]
         tech=old.split("\n  technical:\n")[1]
         tech=re.split(r"\n  [a-zA-Z_][\w-]*:\n",tech)[0]
         assert [x[13:] for x in tech.splitlines() if x.startswith("      - run: ")]==row["Commands"]

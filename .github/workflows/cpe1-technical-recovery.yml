@@ -43,13 +43,15 @@ jobs:
       - name: Fetch only the exact frozen baseline required by the parity oracle
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin cf6d830ee8c8c9866332af3cd96ac9f7ac22987d
+          git fetch --no-tags --depth=1 origin cf6d830ee8c8c9866332af3cd96ac9f7ac22987d f7d2ef62da5f8ba7a0190b1b6d5df17656f38fe8
           git cat-file -e 'cf6d830ee8c8c9866332af3cd96ac9f7ac22987d^{commit}'
       - name: Verify frozen protocol and original marker
         run: |
           git diff --exit-code cf6d830ee8c8c9866332af3cd96ac9f7ac22987d HEAD -- \
             research/CPE1_FROZEN_CAUSAL_FINANCED_PAYOFF_CYCLE_20261124.md \
-            ops/cpe1-one-original-exposed-economics-20261124.txt \
+            ops/cpe1-one-original-exposed-economics-20261124.txt
+          # Exact protected migration revision changes SDK and job scope only.
+          git diff --exit-code f7d2ef62da5f8ba7a0190b1b6d5df17656f38fe8 HEAD -- \
             .github/workflows/cpe1-one-native-funded-cycle.yml
       - name: Run native accounting and recovery checks
         run: dotnet run --project tests/Mxm.Checks -c Release
