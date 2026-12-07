@@ -1,0 +1,3 @@
+{"Pid":1,"Type":"System.IO.IOException","Message":"Software caused connection abort","Stack":"   at System.IO.Pipes.PipeStream.ReadCore(Span\u00601 buffer)"}
+{"Pid":1,"Type":"System.IO.IOException","Message":"Software caused connection abort","Stack":"   at System.IO.Pipes.PipeStream.ReadCore(Span\u00601 buffer)"}
+{"Pid":1,"Type":"System.IO.IOException","Message":"Software caused connection abort","Stack":"   at System.IO.Pipes.PipeStream.ReadCore(Span\u00601 buffer)"}

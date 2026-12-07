@@ -1,0 +1,11 @@
+cTrader CLI
+[2026-12-07 11:24:55 +00:00] build /work/cli-source/CliCompileOnlyProbe.csproj
+
+{
+  "projectPath": "/work/cli-source/CliCompileOnlyProbe.csproj",
+  "success": true,
+  "errorCode": null,
+  "errors": [],
+  "warnings": []
+}
+
