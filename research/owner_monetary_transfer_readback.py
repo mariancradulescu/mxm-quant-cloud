@@ -1,6 +1,7 @@
 """Read conserved results only: chronological equity union, paired capital attribution and support scope."""
 import hashlib,json,os,urllib.request
-from decimal import Decimal as D
+from decimal import Decimal as D,getcontext
+getcontext().prec=80
 from pathlib import Path
 from .merge_eur_scenarios import read
 from .bounded_exact_json import write
@@ -31,8 +32,8 @@ def money(a):return sum((x["NetEur"] for x in a),D(0))
 def compare(a,b,name):
     x={key(f):f for f in a["Closed"]};y={key(f):f for f in b["Closed"]};both=set(x)&set(y)
     return dict(Comparison=name,CommonOrigins=len(both),OnlyFirst=len(set(x)-set(y)),OnlySecond=len(set(y)-set(x)),
-        CommonNetDifference=sum((y[k]["NetEur"]-x[k]["NetEur"] for k in both),D(0)),
-        FirstOnlyNet=money(x[k] for k in set(x)-set(y)),SecondOnlyNet=money(y[k] for k in set(y)-set(x)),
+        CommonNetDifference=sum((y[k]["NetEur"]-x[k]["NetEur"] for k in sorted(both)),D(0)),
+        FirstOnlyNet=money(x[k] for k in sorted(set(x)-set(y))),SecondOnlyNet=money(y[k] for k in sorted(set(y)-set(x))),
         TotalNetDifference=money(y.values())-money(x.values()),
         NewFinancedOriginsArePortfolioConsequences=True,RejectedCounterfactualOutcomesInvented=False,
         CashPropagationIncluded=True,DecompositionNotAdditiveIndependentExperiments=True)
@@ -106,6 +107,23 @@ def main():
         funding_result=dict(Summary=fs,TargetedDebtReconciliation=debt,
             PriorVersusContext=compare(fbooks["NET_PRIOR_RAW_FUND_SOURCE_SUPPORTED"],fbooks["NET_CONTEXT_RAW_FUND_SOURCE_SUPPORTED"],"CONTEXT_MINUS_PRIOR_WITH_SUPPORTED_FUNDING"),
             FundingEvidenceEffects=[compare(books[name],fbooks[name+"_FUND_SOURCE_SUPPORTED"],name+"_SUPPORTED_FUNDING_MINUS_BASE") for name in ("NET_PRIOR_RAW","NET_CONTEXT_RAW")])
+        restatements=[]
+        for name in ("NET_PRIOR_RAW","NET_CONTEXT_RAW"):
+            book=books[name];delta=D(0)
+            for item in debt:
+                if not item["Id"].startswith(name+"/"):continue
+                need(item["AfterSignedFunding"] is not None,"FROZEN_FUNDING_RESTATEMENT_UNKNOWN")
+                full=item["AfterSignedFunding"]
+                if full<0:full*=2
+                delta+=full-item["PreviouslyBooked"]
+            need(not book["Unresolved"] and book["Curve"][-1]["Held"]==book["Curve"][-1]["Pending"]==0,"FROZEN_ACCOUNTING_FLAT_ONLY")
+            restatements.append(dict(Policy=name,Cost=2,SignedFundingDelta=delta,
+                FrozenBookedNet=money(book["Closed"]),RestatedClosedNet=money(book["Closed"])+delta,
+                RestatedCash=book["Curve"][-1]["CashEur"]+delta,
+                OriginalClosedTrades=len(book["Closed"]),AccountingOnlyNoAdmissionReopened=True,
+                OriginalPolicyStoppedOnUnknownFunding=True,GeneralizationNotCertified=True,
+                OriginalArtifactUnmodified=True,PolicyReplays=0))
+        funding_result["FrozenAccountingRestatements"]=restatements
         funded_dimensions=[]
         roster=fetch(commit,base+"EARLIER_13W_EXPOSED/decision-roster.json")
         roster_index={(r["Model"],r["At"],r["Symbol"],r["H"]):r for r in roster}
