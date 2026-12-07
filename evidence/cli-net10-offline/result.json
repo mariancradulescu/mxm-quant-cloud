@@ -1,0 +1,61 @@
+{
+  "Study": "CLI_NET10_OFFLINE_COMPILER_EXECUTOR_1",
+  "Revision": "3981fa1787d9227b15b1179cb2aead94cd032295",
+  "Run": "47773601319",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "OfficialImagePinned": true,
+  "ParentCanaryReadable": true,
+  "ParentCanaryEnvironmentPresent": true,
+  "RealCredentialsUsed": false,
+  "AuthenticationRepeated": false,
+  "AuthenticatedExecutorModified": false,
+  "ActualAlgorithmWorkerExecuted": false,
+  "OnStartExecuted": false,
+  "CredentialIsolationCertified": false,
+  "AccountAuthorityExtended": false,
+  "NativeBacktestPasses": 0,
+  "NativeOptimizationPasses": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ResultScope": "OFFLINE_NET10_COMPILER_ONLY_NOT_ALGORITHM_RUNTIME",
+  "Net10SdkObserved": true,
+  "ContainersRemoved": true,
+  "PrivateFixtureRemoved": true,
+  "Stages": [
+    {
+      "Stage": "sdk-version",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "--version",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "sdk-inventory",
+      "ExitCode": 0,
+      "Network": "none",
+      "Operation": "--list-sdks",
+      "RealCredentials": false
+    },
+    {
+      "Stage": "positive-compiler-control",
+      "ExitCode": 1,
+      "Network": "host",
+      "Operation": "msbuild",
+      "RealCredentials": false
+    }
+  ],
+  "FailedCriteria": [
+    "PositiveControlFileVisible",
+    "PositiveControlEnvironmentVisible",
+    "PositiveControlLoopbackVisible",
+    "ConfinedFileDenied",
+    "ConfinedEnvironmentDenied",
+    "ConfinedLoopbackDenied",
+    "ConfinedDescriptorDenied",
+    "ConfinedUnixSocketPathDenied",
+    "OfflineProductAlgoBuilt",
+    "NativeSourceExact",
+    "Net10ProductAndCoreVerified"
+  ],
+  "OfflineCompilerScopePassed": false
+}
