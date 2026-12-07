@@ -1,0 +1,120 @@
+name: OWNER pre-admission joint path geometry and matched cost bridge
+on:
+  pull_request:
+    paths: ['src/Mxm.Replay/IntegratedEconomicReplay.JointOrigin.cs','research/GlobalInnovation/Program.cs','research/owner_joint_origin_geometry.py','ops/joint-origin-geometry-20261207.json','.github/workflows/owner-joint-origin-geometry.yml']
+  push:
+    branches: [main]
+    paths: ['ops/joint-origin-geometry-20261207.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/joint-origin-geometry-20261207.json; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: |
+          set -euo pipefail
+          sdkroot="$RUNNER_TEMP/information-sdk10"
+          mkdir -p "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable","allowPrerelease":false}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          test "$(dotnet --version)" = 10.0.404
+          dotnet build "$GITHUB_WORKSPACE/research/GlobalInnovation" -c Release -p:MxmTargetFramework=net10.0
+          dotnet "$GITHUB_WORKSPACE/research/GlobalInnovation/bin/Release/net10.0/Mxm.Replay.dll" --joint-origin-proof
+          cd "$GITHUB_WORKSPACE"
+          python3 -m pip install -r research/requirements.txt
+          python3 -m research.owner_joint_origin_geometry check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: joint-origin-geometry-replay-net10
+          path: research/GlobalInnovation/bin/Release/net10.0/
+          retention-days: 90
+  evaluate:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 60
+    outputs:
+      proof_artifact: ${{ steps.proof.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: joint-origin-geometry-replay-net10
+          path: research/GlobalInnovation/bin/Release/net10.0/
+      - run: python -m pip install -r research/requirements.txt
+      - name: Restore original source without new broker calls
+        run: python -m research.owner_joint_origin_geometry prepare --work "$RUNNER_TEMP/information-private"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - name: Native information evaluation without credentials
+        run: |
+          status=0
+          python -m research.owner_joint_origin_geometry evaluate --work "$RUNNER_TEMP/information-private" || status=$?
+          if [ -f evidence/joint-origin-geometry/summary.json ]; then
+            git rev-parse HEAD > evidence/joint-origin-geometry/revision.txt
+            (cd evidence/joint-origin-geometry && sha256sum *.json *.txt > SHA256SUMS)
+          fi
+          exit "$status"
+      - id: proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('evidence/joint-origin-geometry/SHA256SUMS') != ''
+        with:
+          name: joint-origin-geometry
+          path: evidence/joint-origin-geometry/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/information-private"
+  conserve:
+    needs: evaluate
+    if: always() && needs.evaluate.outputs.proof_artifact != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: joint-origin-geometry
+          path: evidence/joint-origin-geometry
+      - run: |
+          set -euo pipefail
+          target=evidence/joint-origin-geometry
+          (cd "$target" && sha256sum -c SHA256SUMS)
+          test "$(cat "$target/revision.txt")" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/joint-origin-geometry-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve joint path and matched monetary results including negative findings'
+          git push origin "HEAD:refs/heads/$branch"

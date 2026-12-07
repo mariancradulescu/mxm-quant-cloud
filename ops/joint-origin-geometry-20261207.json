@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_JOINT_ORIGIN_GEOMETRY_1",
+  "PriorRun": 47760156955,
+  "PriorSummaryBlob": "8321a0245a955d3a59f00c5539fccd174b7049cd",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Horizons": [
+    1,
+    2
+  ],
+  "TrainingMaturedMax": 168,
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "GeometryQuantiles": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "QuoteMaxAgeMs": 30000,
+  "NoLaterSelection": true,
+  "AllPeriodsAlreadyExposed": true,
+  "Orders": 0,
+  "CloudActivated": false
+}
