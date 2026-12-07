@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_EQ_CONVERSION_DEPENDENCY_1",
+  "PriorRun": 47755600848,
+  "PriorCommit": "41aee5fd841878fc65a91e136db57e3cc31925aa",
+  "SummaryBlob": "c98b69ab9cd3b95f5e55d7debeba65b865aaef4f",
+  "ReceiptBlob": "eb2c7617744c12939247c3faa7f01423150160bf",
+  "ManifestSha256": "b9de7c534ed4ce76c2b60c7dead9c8467663fb74ee7a4787b988dfde69c5bb07",
+  "WitnessSha256": "f280b4e3c2ce86d8cb570b9ade39a71f35be9b587280be8ca9c8422ef579a670",
+  "OriginalUnknown": 17830,
+  "PriorConditional": 3086,
+  "Remaining": 14744,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "GlobalDrawdownCertified": false
+}
