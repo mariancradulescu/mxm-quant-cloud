@@ -9,7 +9,7 @@ public sealed record NativeRestartPendingEvidence(string Id,string Symbol,int Si
     decimal WitnessedOpeningUnits,decimal? HistoricalRequestedUnits,string Status);
 public sealed record NativeRestartExposureReport(string Status,NativeRestartHeldEvidence[] Held,
     NativeRestartPendingEvidence[] Pending,string[] AmbiguousRequestIdentities,decimal? JointMarginEstimateEur,
-    bool CurrentCashAndEquityIdentity,bool AllHeldVolumeArithmeticMatched,bool AllPendingIdentityObserved,
+    bool CurrentEquityAndFreeMarginIdentity,bool AllHeldVolumeArithmeticMatched,bool AllPendingIdentityObserved,
     bool LifetimeHistoryCertified=false,bool GlobalDrawdownCertified=false,bool OrdersEnabled=false,bool MayRepeatRequest=false);
 
 public static class NativeRestartExposureReconciliation
@@ -51,7 +51,7 @@ public static class NativeRestartExposureReconciliation
                 x.SubmittedAt==p.SubmittedAt&&x.Requested>0m&&x.Filled is null or >=0m)
                 &&deals.All(x=>x.Symbol==p.Symbol&&x.Side==p.Side&&x.Impact=="Opening"&&x.Units>0m&&x.Price is >0m&&
                     x.At>=p.SubmittedAt&&x.At<=s.At);
-            var order=orders.SingleOrDefault();decimal filled=deals.Sum(x=>x.Units);
+            var order=orders.Length==1?orders[0]:null;decimal filled=deals.Sum(x=>x.Units);
             // Do not assume the API's current pending volume denotes an
             // original request or residual without separate native evidence.
             bool terminal=order is not null&&(order.Status.Equals("Filled",StringComparison.OrdinalIgnoreCase)||
