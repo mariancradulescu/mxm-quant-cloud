@@ -116,7 +116,7 @@ public static class NativeProspectiveSessionAdmission
         decimal floatingDrawdown=Math.Max(0m,peak-equity);
         // Risk includes the already incurred floating loss and the marginal
         // predeclared scenario, without claiming a guaranteed broker stop.
-        if(floatingDrawdown+risk>peak*.30m)
+        if(floatingDrawdown+risk>=peak*.30m)
             return Deny("COMMON_FLOATING_DRAWDOWN_BUDGET_EXCEEDED",closing,crosses);
         return new(true,crosses?"OVERNIGHT_GAP_EXPLICITLY_UNDERWRITTEN":
             "PROTECTIVE_DEADLINE_WITHIN_OPEN_SESSION",

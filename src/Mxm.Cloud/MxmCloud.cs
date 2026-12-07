@@ -429,6 +429,7 @@ public partial class MxmCloud : Robot
             // Independent native current marks, never inferred from the monetary
             // book or used to certify missing lifetime history/Cloud persistence.
             long riskAt=Stamp(Server.TimeInUtc);
+            ObserveExecutionExposure(riskAt);
             var riskPositions=positions.Select(p=>new PositionRiskMark(p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,
                 (decimal)p.VolumeInUnits,(decimal)p.NetProfit)).ToArray();
             decimal riskCash=(decimal)Account.Balance,riskEquity=(decimal)Account.Equity,riskMargin=(decimal)Account.Margin,
