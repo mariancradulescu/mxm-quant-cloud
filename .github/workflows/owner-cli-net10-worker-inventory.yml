@@ -1,0 +1,54 @@
+name: OWNER credential-free static NET10 algorithm worker identity
+on:
+  pull_request:
+    paths: ['research/cli_net10_worker_inventory.py','research/test_cli_net10_worker_inventory.py','.github/workflows/owner-cli-net10-worker-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  worker-inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: python -m unittest research.test_cli_net10_worker_inventory -v
+      - run: dotnet build research/NativeFrameworkInspector -c Release
+      - name: Identify official algorithm worker without starting any container or algorithm
+        run: python -m research.cli_net10_worker_inventory
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: cli-net10-worker-inventory
+          path: evidence/cli-net10-worker-inventory/
+          retention-days: 90
+  conserve:
+    needs: worker-inventory
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-net10-worker-inventory
+          path: evidence/cli-net10-worker-inventory
+      - run: |
+          set -euo pipefail
+          target=evidence/cli-net10-worker-inventory
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/cli-net10-worker-inventory-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve official worker static identity with no algorithm execution'
+          git push origin "HEAD:refs/heads/$branch"

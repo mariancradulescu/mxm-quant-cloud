@@ -161,9 +161,11 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("NET_UNTRANSMITTED_EXPIRY_HAS_NO_EXECUTION_COST_OR_CASH_EFFECT");
         return 0;
     }
-    public static int RunJointNet(string planPath,string sourcePath,string output)
+    public static int RunJointNet(string planPath,string sourcePath,string output,string? frozenEvidenceDirectory=null)
     {
         var watch=Stopwatch.StartNew();
+        bool attribution=frozenEvidenceDirectory is not null;
+        var selectionAudit=new List<NSelectionAudit>();
         var p=JsonSerializer.Deserialize<PavMarketPlan>(File.ReadAllBytes(planPath),Json)!;
         EerInput input;using(var stream=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(stream,Json)!;
         if(p.Study!=InformationStudy||p.Start!=input.Start||p.End!=input.End||p.SourceProtocolSha256!=input.ProtocolSha256||
@@ -220,6 +222,10 @@ internal static partial class IntegratedEconomicReplay
                         ("NET_CONTEXT",net),("NET_PRODUCTIVITY",productivity),
                         ("NET_DIRECTION_ONLY",NEstimate(cw,monetary,JEstimate(cw,net.Geometry.Side,price.Target,price.Risk),at)),
                         ("NET_GEOMETRY_ONLY",NEstimate(cw,monetary,JEstimate(cw,price.Side,net.Geometry.Target,net.Geometry.Risk),at))};
+                    if(attribution)
+                    {
+                        controls=NAttributionControls(cw,pw,monetary,grid,estimates,price,margin,at,phase,h,x.Symbol,selectionAudit);
+                    }
                     var actual=JReadPath(panel,bars,x,h);var future=monetary.GetValueOrDefault(x.Origin);
                     foreach(var (mode,f) in controls)
                     {
@@ -240,7 +246,7 @@ internal static partial class IntegratedEconomicReplay
                             catch(ArgumentException){Count(phase+"/H"+h+"/CURRENT_BRACKET_UNSUPPORTED");}
                         }
                         bool priceGate=g.PredictedMean*10000m*x.Scale/x.Anchor>10000m*(current.Ask-current.Bid)/x.Anchor;
-                        bool select=risk.HasValue&&(mode is "MATCHED_PRICE_CONTEXT" or "MATCHED_PRICE_PRIOR" or "ENDPOINT_PRIOR"?priceGate:f.Lower>0m);
+                        bool select=risk.HasValue&&(NPricePolicy(mode)||mode=="MATCHED_PRICE_PRIOR"?priceGate:f.Lower>0m);
                         var realized=actual is null?null:JRealize(actual,g.Side,g.Target,g.Risk,f.EndpointOnly);
                         JMoney? m0=realized is null?null:future?.Money.Values[(g.Side,realized.Step,0)];
                         JMoney? m2=realized is null?null:future?.Money.Values[(g.Side,realized.Step,2)];
@@ -253,10 +259,10 @@ internal static partial class IntegratedEconomicReplay
             Console.WriteLine("JOINT_NET_SYMBOL_COMPLETE "+local.Symbol);
         }
         foreach(var group in rows.GroupBy(x=>(x.Phase,x.H,x.Symbol,x.At)))
-            if(group.Count()!=8||group.Select(x=>x.Money2 is null).Distinct().Count()!=1||
+            if(group.Count()!=(attribution?11:8)||group.Select(x=>x.Money2 is null).Distinct().Count()!=1||
                 group.Any(x=>x.Forecast.LatestEvidenceAt>=x.At))
                 throw new InvalidDataException("NET_COMMON_CAUSAL_SUPPORT");
-        var pairs=rows.GroupBy(x=>(x.Phase,x.H)).Select(group=>{
+        var pairs=(attribution?Array.Empty<NRow>():rows.ToArray()).GroupBy(x=>(x.Phase,x.H)).Select(group=>{
             var all=group.GroupBy(x=>(x.Symbol,x.At)).ToArray();
             var known=all.Where(x=>x.All(r=>r.Money2 is not null)).ToArray();
             decimal? Avg(Func<IGrouping<(string Symbol,long At),NRow>,decimal> f)=>known.Length==0?null:
@@ -286,6 +292,7 @@ internal static partial class IntegratedEconomicReplay
         }).ToArray();
         var reports=rows.GroupBy(x=>(x.Phase,x.H,x.Model)).Select(g=>new{g.Key.Phase,g.Key.H,g.Key.Model,Metrics=NMetrics(g.ToArray())}).ToArray();
         var outdir=Path.GetDirectoryName(Path.GetFullPath(output))!;Directory.CreateDirectory(outdir);
+        if(attribution)return NFinishAttribution(input,evidence,rows.ToArray(),selectionAudit.ToArray(),frozenEvidenceDirectory!,planPath,sourcePath,output,watch,coverage);
         File.WriteAllBytes(Path.Combine(outdir,"decision-roster.json"),JsonSerializer.SerializeToUtf8Bytes(rows.Select(x=>new{
             x.Phase,x.H,x.Model,x.Symbol,x.At,x.Selected,x.SelectionStatus,x.Margin,x.BracketRisk,x.ReservedRisk,x.ImmediateCost,
             ExpectedNet=x.Forecast.Net,x.Forecast.Uncertainty,x.Forecast.LatestEvidenceAt,x.Forecast.MatureRows,x.Forecast.MatureDays,
