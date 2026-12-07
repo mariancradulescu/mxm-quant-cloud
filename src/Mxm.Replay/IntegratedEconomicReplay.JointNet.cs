@@ -11,6 +11,7 @@ internal static partial class IntegratedEconomicReplay
         int MatureRows,int MatureDays,long LatestEvidenceAt)
     {
         public decimal Lower=>Net-Uncertainty;
+        public bool EndpointOnly {get;init;}
     }
     sealed record NRow(string Phase,int H,string Model,string Symbol,long At,NativePartialPriceState State,
         NForecast Forecast,decimal PriorNetSameTarget,decimal? Margin,decimal? BracketRisk,decimal? ImmediateCost,
@@ -42,11 +43,11 @@ internal static partial class IntegratedEconomicReplay
     }
     // Historical cost components have already matured before the new decision.
     // These are conditional empirical EUR forecasts, never future tariffs/FX/fills.
-    static NForecast NEstimate(JWeighted[] weights,Dictionary<long,NHistory> history,JGeometry geometry,long at)
+    static NForecast NEstimate(JWeighted[] weights,Dictionary<long,NHistory> history,JGeometry geometry,long at,bool endpoint=false)
     {
         var rows=weights.Select(w=>{
             var h=history[w.Path.State.Origin];
-            var y=JRealize(w.Path,geometry.Side,geometry.Target,geometry.Risk);
+            var y=JRealize(w.Path,geometry.Side,geometry.Target,geometry.Risk,endpoint);
             long available=w.Path.AvailableAt+EurOffset;
             if(available>=at)throw new InvalidDataException("NET_FUTURE_COST_OR_OUTCOME_IN_FIT");
             return (w.Weight,Available:available,Money:h.Money.Values[(geometry.Side,y.Step,2)]);
@@ -58,7 +59,7 @@ internal static partial class IntegratedEconomicReplay
         decimal uncertainty=days.Length<2?0m:(decimal)Math.Sqrt((double)(days.Sum(x=>JSq(x-dm))/(days.Length*(days.Length-1m))));
         return new(geometry,Avg(x=>x.Gross),Avg(x=>x.Spread),Avg(x=>x.Slippage),Avg(x=>x.Conversion),
             Avg(x=>x.Commission),Avg(x=>x.Funding),mean,uncertainty,Avg(x=>Math.Max(0m,-x.Net)),
-            rows.Max(x=>Math.Max(0m,-x.Money.Net)),rows.Length,days.Length,rows.Max(x=>x.Available));
+            rows.Max(x=>Math.Max(0m,-x.Money.Net)),rows.Length,days.Length,rows.Max(x=>x.Available)){EndpointOnly=endpoint};
     }
     static JGeometry[] NGrid(JWeighted[] w)
     {
@@ -180,6 +181,8 @@ internal static partial class IntegratedEconomicReplay
                     var net=NBest(estimates,margin);var sameDirection=NBest(estimates.Where(f=>f.Geometry.Side==price.Side),margin);
                     var productivity=NBest(estimates,margin,true);
                     var controls=new[]{
+                        ("ENDPOINT_PRIOR",NEstimate(cw,monetary,JChoose(pw,true),at,true)),
+                        ("MATCHED_PRICE_PRIOR",NEstimate(cw,monetary,JChoose(pw,false),at)),
                         ("MATCHED_PRICE_CONTEXT",NEstimate(cw,monetary,price,at)),
                         ("NET_FIXED_PRICE_DIRECTION",sameDirection),
                         ("NET_CONTEXT",net),("NET_PRODUCTIVITY",productivity),
@@ -205,11 +208,11 @@ internal static partial class IntegratedEconomicReplay
                             catch(ArgumentException){Count(phase+"/H"+h+"/CURRENT_BRACKET_UNSUPPORTED");}
                         }
                         bool priceGate=g.PredictedMean*10000m*x.Scale/x.Anchor>10000m*(current.Ask-current.Bid)/x.Anchor;
-                        bool select=risk.HasValue&&(mode=="MATCHED_PRICE_CONTEXT"?priceGate:f.Lower>0m);
-                        var realized=actual is null?null:JRealize(actual,g.Side,g.Target,g.Risk);
+                        bool select=risk.HasValue&&(mode is "MATCHED_PRICE_CONTEXT" or "MATCHED_PRICE_PRIOR" or "ENDPOINT_PRIOR"?priceGate:f.Lower>0m);
+                        var realized=actual is null?null:JRealize(actual,g.Side,g.Target,g.Risk,f.EndpointOnly);
                         JMoney? m0=realized is null?null:future?.Money.Values[(g.Side,realized.Step,0)];
                         JMoney? m2=realized is null?null:future?.Money.Values[(g.Side,realized.Step,2)];
-                        rows.Add(new(phase,h,mode,x.Symbol,at,x,f,NEstimate(pw,monetary,g,at).Net,margin,risk,immediate,
+                        rows.Add(new(phase,h,mode,x.Symbol,at,x,f,NEstimate(pw,monetary,g,at,f.EndpointOnly).Net,margin,risk,immediate,
                             select,!risk.HasValue?"INVALID_CURRENT_BRACKET":select?"CONDITIONAL_SELECTED":"WAIT_EXPECTED_VALUE_OR_PRICE_GATE",
                             realized,m0,m2));
                     }
@@ -218,7 +221,7 @@ internal static partial class IntegratedEconomicReplay
             Console.WriteLine("JOINT_NET_SYMBOL_COMPLETE "+local.Symbol);
         }
         foreach(var group in rows.GroupBy(x=>(x.Phase,x.H,x.Symbol,x.At)))
-            if(group.Count()!=6||group.Select(x=>x.Money2 is null).Distinct().Count()!=1||
+            if(group.Count()!=8||group.Select(x=>x.Money2 is null).Distinct().Count()!=1||
                 group.Any(x=>x.Forecast.LatestEvidenceAt>=x.At))
                 throw new InvalidDataException("NET_COMMON_CAUSAL_SUPPORT");
         var pairs=rows.GroupBy(x=>(x.Phase,x.H)).Select(group=>{

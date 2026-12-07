@@ -22,7 +22,7 @@ internal static partial class IntegratedEconomicReplay
         long first=rows.Min(x=>x.At),last=input.End-1;
         var markets=input.Markets.ToDictionary(x=>x.Market.Name,StringComparer.Ordinal);
         string digest=input.EvidenceManifestSha256;
-        foreach(string mode in new[]{"MATCHED_PRICE_CONTEXT","NET_CONTEXT","NET_PRODUCTIVITY"})
+        foreach(string mode in new[]{"ENDPOINT_PRIOR","MATCHED_PRICE_CONTEXT","NET_CONTEXT","NET_PRODUCTIVITY"})
         foreach(int cost in new[]{0,2})
         {
             var ledger=new NativeFundedLedger(0);
@@ -98,8 +98,8 @@ internal static partial class IntegratedEconomicReplay
                     if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
                     decimal px=side>0?q.Bid:q.Ask;
-                    bool stop=side>0?px<=plan.Stop:px>=plan.Stop;
-                    bool target=side>0?px>=plan.Target:px<=plan.Target;
+                    bool stop=!plan.Row.Forecast.EndpointOnly&&(side>0?px<=plan.Stop:px>=plan.Stop);
+                    bool target=!plan.Row.Forecast.EndpointOnly&&(side>0?px>=plan.Target:px<=plan.Target);
                     bool horizon=at>=plan.Row.State.Origin+plan.Row.H*InfoHour+EurOffset;
                     if(!stop&&!target&&!horizon)continue;
                     Event(at,"REQUEST_CLOSE",plan,new[]{q},reason:stop?"OBSERVED_QUOTE_ADVERSE":target?
@@ -131,7 +131,7 @@ internal static partial class IntegratedEconomicReplay
                         decimal pending=PendingMargin(marks,plan.Id),fee=NativeFundedLedger.Fee(q,plan.Units,r.Forecast.Geometry.Side);
                         bool feasible=geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
                             risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
-                            (mode=="MATCHED_PRICE_CONTEXT"||adjusted>0m);
+                            (mode is "MATCHED_PRICE_CONTEXT" or "ENDPOINT_PRIOR"||adjusted>0m);
                         if(feasible)
                         {
                             Event(at,"OPEN_FILL",plan,new[]{q},px,fee,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
@@ -150,7 +150,7 @@ internal static partial class IntegratedEconomicReplay
                 if(!fundingKnown||summary.LiquidationEquityEur is null)unknownEquityClocks++;
                 if(candidates.TryGetValue(at,out var offered))
                 {
-                    var ordered=offered.OrderByDescending(r=>mode=="MATCHED_PRICE_CONTEXT"?r.Forecast.Geometry.PredictedMean/r.Forecast.Geometry.ExpectedBars:
+                    var ordered=offered.OrderByDescending(r=>mode is "MATCHED_PRICE_CONTEXT" or "ENDPOINT_PRIOR"?r.Forecast.Geometry.PredictedMean/r.Forecast.Geometry.ExpectedBars:
                         mode=="NET_PRODUCTIVITY"?r.Forecast.Lower/((r.Margin!.Value+r.Forecast.ObservedWorstLoss)*r.Forecast.Geometry.ExpectedBars):r.Forecast.Lower)
                         .ThenBy(r=>r.Symbol,StringComparer.Ordinal).ThenBy(r=>r.H).ToArray();
                     Count("CLOCK_WITH_COMPETING_OPPORTUNITIES");

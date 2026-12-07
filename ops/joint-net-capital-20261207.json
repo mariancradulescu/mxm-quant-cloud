@@ -23,5 +23,15 @@
   "AllPeriodsAlreadyExposed": true,
   "IndependentConfirmation": false,
   "Orders": 0,
-  "CloudActivated": false
+  "CloudActivated": false,
+  "Controls": [
+    "ENDPOINT_PRIOR",
+    "MATCHED_PRICE_PRIOR",
+    "MATCHED_PRICE_CONTEXT",
+    "NET_FIXED_PRICE_DIRECTION",
+    "NET_CONTEXT",
+    "NET_PRODUCTIVITY",
+    "NET_DIRECTION_ONLY",
+    "NET_GEOMETRY_ONLY"
+  ]
 }
