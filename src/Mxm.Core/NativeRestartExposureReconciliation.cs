@@ -24,6 +24,7 @@ public sealed record NativeRestartExposureReport(string Status,NativeRestartHeld
     public bool ObservedCashArithmeticMatched {get;init;}
     public string? AccountBinding {get;init;}
     public long SnapshotAt {get;init;}
+    public string? SnapshotIdentitySha256 {get;init;}
 }
 public enum NativeDealExecutionKind { Executed, NonExecuted, ContradictoryOrUnknown }
 
@@ -50,7 +51,10 @@ public static class NativeRecoveryDealExecution
 
 public sealed record NativeRestartDecisionGate(string Decision,string[] Reasons,bool ProtectionReviewRequired,
     bool CurrentExposureObserved,bool CurrentMonetaryIdentity,bool HistoricalPendingLinkSupported,
-    bool CanConsiderNewExposure=false,bool OrdersEnabled=false,bool MayRepeatRequest=false);
+    bool CanConsiderNewExposure=false,bool OrdersEnabled=false,bool MayRepeatRequest=false)
+{
+    public string? SnapshotIdentitySha256 {get;init;}
+};
 
 public static class NativeRestartExposureReconciliation
 {
@@ -131,12 +135,17 @@ public static class NativeRestartExposureReconciliation
         return new(status0,held.ToArray(),pending.ToArray(),ambiguous,margin,money,heldMatched,pendingObserved)
             {NonExecutedDealFacts=s.Deals.Count(x=>NativeRecoveryDealExecution.Classify(x)==NativeDealExecutionKind.NonExecuted),
              ContradictoryOrUnknownDealFacts=contradictions,AllPendingHistoricalLinksSupported=pending.All(x=>x.HistoricalOrderLinkSupported),
-             ObservedCashArithmeticMatched=acquired.ObservedCashArithmeticMatched,AccountBinding=s.AccountBinding,SnapshotAt=s.At};
+             ObservedCashArithmeticMatched=acquired.ObservedCashArithmeticMatched,AccountBinding=s.AccountBinding,SnapshotAt=s.At,SnapshotIdentitySha256=NativeAutonomousRecovery.SnapshotIdentitySha256(s)};
     }
     public static NativeRestartDecisionGate DecisionGate(NativeRecoverySnapshot account,NativeRestartExposureReport? exposure)
     {
         var reasons=new List<string>();
-        bool bound=exposure is not null&&exposure.AccountBinding==account.AccountBinding&&exposure.SnapshotAt==account.At;
+        string? snapshot=null;
+        try{snapshot=NativeAutonomousRecovery.SnapshotIdentitySha256(account);}
+        catch(Exception ex) when(ex is not OutOfMemoryException){reasons.Add("SNAPSHOT_CANONICAL_IDENTITY_INVALID");}
+        bool bound=snapshot is not null&&exposure is not null&&exposure.AccountBinding==account.AccountBinding&&
+            exposure.SnapshotAt==account.At&&exposure.SnapshotIdentitySha256==snapshot;
+        if(!bound)reasons.Add("RECONCILIATION_SNAPSHOT_IDENTITY_MISMATCH");
         bool current=bound&&exposure!.AllHeldVolumeArithmeticMatched&&exposure.AllPendingIdentityObserved&&
             exposure.AmbiguousRequestIdentities.Length==0&&exposure.ContradictoryOrUnknownDealFacts==0;
         bool money=bound&&exposure!.CurrentEquityAndFreeMarginIdentity;
@@ -155,6 +164,6 @@ public static class NativeRestartExposureReconciliation
         var interruption=NativeInterruptionRisk.Assess(account);
         bool review=account.Positions.Length>0&&(!current||!money||interruption.Unprotected.Length>0)||
             account.Pending.Length>0||account.EquityEur<=0m||account.FreeMarginEur<=0m;
-        return new("WAIT",reasons.ToArray(),review,current,money,pending);
+        return new("WAIT",reasons.ToArray(),review,current,money,pending){SnapshotIdentitySha256=snapshot};
     }
 }

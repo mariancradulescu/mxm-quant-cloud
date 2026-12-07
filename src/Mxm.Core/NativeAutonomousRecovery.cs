@@ -66,6 +66,14 @@ public static class NativeAutonomousRecovery
         duplicates+=rows.Length-groups.Length;
         return groups.OrderBy(g=>g.Key,StringComparer.Ordinal).Select(g=>g.First()).ToArray();
     }
+    // Full canonical acquired snapshot: money, held/pending, history and exact
+    // observed server protections, including observation clocks. Inventory()
+    // remains the separate two-read stability check, not a monetary identity.
+    public static string SnapshotIdentitySha256(NativeRecoverySnapshot snapshot)
+    {
+        var canonical=Canonical(snapshot,out _);
+        return Hash(JsonSerializer.Serialize(new{Version="NATIVE_RECOVERY_SNAPSHOT_1",Snapshot=canonical}));
+    }
     static string Inventory(NativeRecoverySnapshot s)=>JsonSerializer.Serialize(new{s.AccountBinding,s.Currency,
         Positions=s.Positions.Select(p=>new{p.Id,p.Symbol,p.Side,p.Units,p.EntryAt,p.EntryPrice,p.StopLoss,p.TakeProfit,p.Label,p.Comment}),
         s.Pending,s.Orders,s.Deals,s.Settlements,s.Cashflows,
@@ -96,7 +104,7 @@ public static class NativeAutonomousRecovery
             var review=now.Positions.Where(p=>p.StopLoss is null||now.EquityEur<=0m||now.FreeMarginEur<=0m).Select(p=>p.Id).ToArray();
             string status=!stable?"RETRY_NATIVE_INVENTORY_CHANGED":
                 !equity||!free?"RETRY_NATIVE_MONETARY_IDENTITY":"CURRENT_NATIVE_FACTS_REBUILT_HISTORY_AND_PEAK_UNPROVEN";
-            return new(status,now,stable,equity,free,cash,duplicates,missingLinks,pending,review,Hash(identity));
+            return new(status,now,stable,equity,free,cash,duplicates,missingLinks,pending,review,SnapshotIdentitySha256(now));
         }
         catch(Exception ex) when(ex is not OutOfMemoryException)
         {
