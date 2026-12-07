@@ -4,7 +4,11 @@ namespace Mxm.Core;
 
 public sealed record NativeAutonomousCandidate(string Identity,string Symbol,string Family,int Side,long DecisionAt,
     decimal Stop,decimal Target,decimal MinimumUnits,decimal MarginEstimateEur,decimal PlannedRiskEur,
-    decimal PlannedRewardEur,decimal ImmediateRoundTripEur,string Status);
+    decimal PlannedRewardEur,decimal ImmediateRoundTripEur,string Status)
+{
+    public string RestartDecision {get;init;}="WAIT";
+    public bool CanConsiderNewExposure {get;init;}
+}
 public sealed record NativeAutonomousGeometryConfiguration(decimal TargetRanges,string Provenance)
 {
     public static NativeAutonomousGeometryConfiguration ResearchIllustration=>new(2.5m,"INHERITED_UNQUALIFIED_RESEARCH_GEOMETRY_NOT_UNIVERSAL_POLICY");
@@ -23,6 +27,7 @@ public sealed record NativeAutonomousEconomicReport(long At,int Markets,int Read
     public NativeBrokerMonetaryStatistics? NativeExecutedLearning {get;init;}
     public NativeInnovationForecast[] ReconstructedPriceModels {get;init;}=Array.Empty<NativeInnovationForecast>();
     public NativeAutonomousGeometryConfiguration? GeometryConfiguration {get;init;}
+    public NativeRestartDecisionGate? RestartGate {get;init;}
 }
 
 // Progressive reuse of the existing economic source and execution accounting.
@@ -31,11 +36,12 @@ public sealed record NativeAutonomousEconomicReport(long At,int Markets,int Read
 public static class NativeAutonomousEconomicContext
 {
     static string Hash(object x)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(x))).ToLowerInvariant();
-    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame,NativeAutonomousGeometryConfiguration? geometry=null)
+    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame,NativeAutonomousGeometryConfiguration? geometry=null,NativeRestartExposureReport? exposure=null)
     {
         if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
            frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
             throw new ArgumentException("AUTONOMOUS_ECONOMIC_SNAPSHOT_NOT_CAUSAL");
+        var gate=NativeRestartExposureReconciliation.DecisionGate(account,exposure);
         geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
         if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
         var models=(frame.ContextualH1Sources??Array.Empty<NativeSourceSeries>()).SelectMany(m=>
@@ -57,7 +63,8 @@ public static class NativeAutonomousEconomicContext
                 candidates.Add(new(Hash(new {Version="NATIVE_COMMON_GEOMETRY_1",account.AccountBinding,
                     m.Symbol,g.Family,g.Side,g.DecisionBar,g.Stop,g.Target,Units=u}),m.Symbol,g.Family,g.Side,
                     g.DecisionBar,g.Stop,g.Target,u,m.Quote.MarginPerUnit*u,bracket.RiskEur,bracket.RewardEur,immediate,
-                    "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN"));
+                    "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN")
+                    {RestartDecision=gate.Decision,CanConsiderNewExposure=gate.CanConsiderNewExposure});
             }
         }
         var values=account.Positions.Select(p=>
@@ -84,6 +91,6 @@ public static class NativeAutonomousEconomicContext
                 .ThenBy(x=>x.Side).ToArray(),values,NativeInterruptionRisk.Assess(account),new[]{
                 "LIFETIME_FLOATING_EQUITY_PEAK","ORIGINAL_UNCONFIRMED_INTENTS","ORIGINAL_MONETARY_ADAPTIVE_STATE",
                 "EXPECTED_REMAINING_POSITION_VALUE","FUTURE_FUNDING_AND_EXECUTION","GLOBAL_DRAWDOWN_CERTIFICATION"})
-            {NativeExecutedLearning=NativeBrokerMonetaryLearning.Rebuild(account),ReconstructedPriceModels=models,GeometryConfiguration=geometry};
+            {NativeExecutedLearning=NativeBrokerMonetaryLearning.Rebuild(account),ReconstructedPriceModels=models,GeometryConfiguration=geometry,RestartGate=gate};
     }
 }
