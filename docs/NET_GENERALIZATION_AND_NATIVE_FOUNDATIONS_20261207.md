@@ -43,3 +43,14 @@ Sesiunea algoritmului, OnStart, izolarea completă a acreditărilor și califica
 Primul studiu nativ:635.36963 secunde/3752361984 bytes maxim rezident; corecția țintită cu prognoze conservate:44.604142 secunde/5769506816 bytes. Sunt studii diferite, nu un benchmark direct. Verificarea streaming preia exact cele cinci revizii martor necesare și păstrează toate testele, diff-urile și verificările byte-for-byte, fără clonarea istoricului tuturor evidențelor.
 
 Toate prioritățile permanente rămân active. Niciun rezultat nu autorizează promovarea: ZERO LIVE/DEMO, ordine, Cloud, contacte externe, solicitări broker noi, cheltuieli suplimentare, calculator OWNER sau dezvoltare locală ChatGPT/Work. Produsul final rămâne un singur cBot nativ C# și un singur .algo, cu protecțiile OWNER neschimbate.
+
+
+## Reconciliere cronologică și puntea țintei
+
+[Readback autentic #47818013330](https://github.com/mariancradulescu/mxm-quant-cloud/blob/9a0051c3748b6c2917fbf6ee168d76322c923762/evidence/monetary-transfer-readback/summary.json), fără replay: martorul equity original ajunge de la7663 cunoscute/58 necunoscute la7707/14. DD eșantionat rămâne11.116521%, cu aceeași pereche vârf–minim. Limitele Peak_upper/Equity_lower și DD global rămân necunoscute.
+
+În contextul anterior finanțat integral, BRUT mediu0.076674 EUR/tranzacție și fricțiune modelată0.271917 EUR/tranzacție produc NET mediu−0.195243 EUR. Informația contextuală și grila sa adaugă+2.671167 EUR față de prior, păstrând ambele cărți negative. Pe99 origini comune delta este+18.543218 EUR; contribuțiile celor31 numai prior și43 numai context se păstrează separat, cu propagarea capitalului.
+
+Puntea targeturilor pe suport comparabil: prior104 tranzacții, diagnostic+56.746226 EUR vs native−6.438147 EUR,26 fără target comparabil; context115,+7.475434 EUR vs+1.034345 EUR,27 fără target comparabil. Tranzacțiile fără target diagnostic rămân în contabilitatea integrală. Diferența definiției targetului și captarea economică necesită dezvoltare; profitul ori MSE pe o subpopulație nu certifică predictorul sau politica integrală. Cele două subpopulații și targeturi nu se compară prin MSE ca și cum ar fi identice.
+
+H1 are doar2 vectori monetari diagnostici distincți; H2 are12–18 în faza anterioară și18 ulterior. Regula robustă modifică141/2694 și103/2706 geometrii H2 fără schimbarea direcției. Suportul Kish minim19.713565 observații/4.924948 zile arată limita pragurilor nominale. Nu se interpretează drept validare independentă ori avantaj economic calificat.
