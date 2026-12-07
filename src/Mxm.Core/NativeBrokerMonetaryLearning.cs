@@ -27,15 +27,16 @@ public static class NativeBrokerMonetaryLearning
         var episodes=new List<NativeBrokerMonetaryEpisode>();var unknown=new List<string>();
         var byPosition=s.Deals.GroupBy(x=>x.PositionId,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
         var byOrder=s.Orders.GroupBy(x=>x.Id,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
-        var filledByOrder=s.Deals.GroupBy(x=>x.OrderId,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.Sum(x=>x.Units),StringComparer.Ordinal);
+        var filledByOrder=s.Deals.GroupBy(x=>x.OrderId,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.Where(NativeRecoveryDealExecution.Executed).Sum(x=>x.Units),StringComparer.Ordinal);
         var held=s.Positions.Select(x=>x.Id).ToHashSet(StringComparer.Ordinal);
         foreach(var group in s.Settlements.GroupBy(x=>x.PositionId,StringComparer.Ordinal).OrderBy(x=>x.Key,StringComparer.Ordinal))
         {
-            var settlements=group.ToArray();var facts=byPosition.GetValueOrDefault(group.Key)??Array.Empty<NativeRecoveryDeal>();
+            var settlements=group.ToArray();var linkedFacts=byPosition.GetValueOrDefault(group.Key)??Array.Empty<NativeRecoveryDeal>();
+            var facts=linkedFacts.Where(NativeRecoveryDealExecution.Executed).ToArray();
             var opened=facts.Where(x=>x.Impact=="Opening").ToArray();
             var closed=facts.Where(x=>x.Impact=="Closing").ToArray();
             var families=opened.Select(x=>Family(x.Comment)).Distinct().ToArray();
-            bool linked=settlements.Select(x=>x.DealId).Distinct().Count()==settlements.Length&&
+            bool linked=!linkedFacts.Any(NativeRecoveryDealExecution.Contradictory)&&settlements.Select(x=>x.DealId).Distinct().Count()==settlements.Length&&
                 facts.Select(x=>x.Id).Distinct().Count()==facts.Length&&
                 !held.Contains(group.Key)&&opened.Length>0&&closed.Length>0&&facts.Length==opened.Length+closed.Length&&
                 facts.All(x=>x.Units>0&&x.Price is >0&&x.At>0&&x.At<s.At&&(x.Side is -1 or 1))&&
@@ -47,7 +48,8 @@ public static class NativeBrokerMonetaryLearning
                     Math.Abs(x.GrossEur+x.CommissionsEur+x.SwapEur-x.NetEur)<=.00000001m)&&
                 facts.All(d=>byOrder.TryGetValue(d.OrderId,out var orders)&&orders.Length==1&&
                     orders[0] is { } o&&o.Symbol==d.Symbol&&o.PositionId==d.PositionId&&
-                    o.Filled is decimal fill&&fill>0&&fill<=o.Requested&&filledByOrder.GetValueOrDefault(o.Id)==fill);
+                    o.Filled is decimal fill&&fill>0&&fill<=o.Requested&&filledByOrder.GetValueOrDefault(o.Id)==fill&&
+                    !s.Deals.Any(x=>x.OrderId==o.Id&&NativeRecoveryDealExecution.Contradictory(x)));
             if(!linked){unknown.Add(group.Key);continue;}
             episodes.Add(new(group.Key,opened[0].Symbol,families[0]!,opened[0].Side,opened.Min(x=>x.At),
                 closed.Max(x=>x.At),opened.Sum(x=>x.Units),settlements.Sum(x=>x.GrossEur),

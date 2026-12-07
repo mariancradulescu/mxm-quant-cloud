@@ -30,5 +30,37 @@ internal static class NativeRestartExposureReconciliationChecks
         var unknownMargin=NativeRestartExposureReconciliation.Assess(A(s with {Pending=new[]{q with {EstimatedMarginEur=null}}}));
         check(unknownMargin.JointMarginEstimateEur is null,"missing pending margin remains unknown");
         check(NativeRestartExposureReconciliation.Assess(A(s) with {CurrentInventoryStable=false}).Status=="RETRY_NATIVE_SOURCE","unstable inventory cannot supply restart reconciliation");
+        check(first.Pending[0].CurrentServerExposureObserved&&!first.Pending[0].HistoricalOrderLinkSupported&&
+            !first.Pending[0].OriginalIntentReconstructed&&!first.Pending[0].ResidualVolumeReconciled&&!first.AllPendingHistoricalLinksSupported,
+            "active server pending is observed but historical intent and residual not inferred");
+        var partiallyFilled=d1 with {Status="PartiallyFilled"};
+        check(NativeRestartExposureReconciliation.Assess(A(s with {Deals=new[]{partiallyFilled,d2}})).AllHeldVolumeArithmeticMatched,
+            "official partial filled deal volume is counted once");
+        foreach(string status in new[]{"Rejected","Error","Missed","InternallyRejected"})
+        {
+            var failed=d1 with {Id="failed-"+status,Status=status,Units=0m,Price=null,Impact=null};
+            var report=NativeRestartExposureReconciliation.Assess(A(s with {Deals=new[]{d1,d2,failed}}));
+            check(report.AllHeldVolumeArithmeticMatched&&report.Held[0].OpeningUnits==100m&&report.NonExecutedDealFacts==1&&report.ContradictoryOrUnknownDealFacts==0,
+                "documented nonexecuted attempt contributes no volume "+status);
+            var contradiction=NativeRestartExposureReconciliation.Assess(A(s with {Deals=new[]{d1 with {Status=status},d2}}));
+            check(!contradiction.AllHeldVolumeArithmeticMatched&&contradiction.Held[0].OpeningUnits==0m&&contradiction.ContradictoryOrUnknownDealFacts==1,
+                "nonexecution status with positive price/volume/impact fails closed "+status);
+        }
+        check(!NativeRestartExposureReconciliation.Assess(A(s with {Deals=new[]{d1 with {Status="UnknownFutureStatus"},d2}})).AllHeldVolumeArithmeticMatched,
+            "unrecognized status does not invent an execution");
+        var link=new NativeRecoveryOrder("O2","GBPUSD","P2",-1,30m,10m,20,"PartiallyFilled",q.Label,"");
+        var pd=new NativeRecoveryDeal("PD","O2","P2","GBPUSD",-1,10m,1m,25,"Opening","PartiallyFilled",q.Label,"");
+        var linked=NativeRestartExposureReconciliation.Assess(A(s with {Orders=new[]{link},Deals=new[]{d1,d2,pd}}));
+        check(linked.AllPendingHistoricalLinksSupported&&linked.Pending[0].WitnessedOpeningUnits==10m&&!linked.Pending[0].ResidualVolumeReconciled,
+            "supported historical pending link does not prove original intent or current residual semantics");
+        var gate=NativeRestartExposureReconciliation.DecisionGate(s,first);
+        check(gate.Decision=="WAIT"&&!gate.OrdersEnabled&&!gate.CanConsiderNewExposure&&!gate.MayRepeatRequest&&
+            gate.ProtectionReviewRequired&&!gate.HistoricalPendingLinkSupported,"actual recovery report constrains observation-only decision gate");
+        var economic=NativeAutonomousEconomicContext.Rebuild(s,new Ucp1Frame(s.At,Array.Empty<Ucp1MarketFrame>()),exposure:first);
+        check(economic.RestartGate is {Decision:"WAIT",CanConsiderNewExposure:false,OrdersEnabled:false}&&!economic.OrdersEnabled,
+            "shared economic report consumes actual restart gate instead of standalone log");
+        check(NativeRestartExposureReconciliation.DecisionGate(s with {At=s.At+1},first).Reasons.Contains("EXPOSURE_LINKS_UNKNOWN_OR_CONTRADICTORY"),
+            "gate does not reuse reconciliation from stale snapshot");
+
     }
 }

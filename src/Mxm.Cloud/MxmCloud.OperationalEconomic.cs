@@ -209,7 +209,7 @@ public sealed partial class MxmCloud
         }
         catch(Exception e){MarketDiagnostic(name,"INFORMATIONAL_H1_"+e.GetType().Name+":"+e.Message,at);return new(name,assetClass,Array.Empty<NativeClosedMarketBar>());}
     }
-    void ObserveEconomic(NativeRecoverySnapshot account,bool changed)
+    void ObserveEconomic(NativeRecoverySnapshot account,bool changed,NativeRestartExposureReport exposure)
     {
         long at=Stamp(Server.TimeInUtc);
         var forced=account.Positions.Select(x=>x.Symbol).Concat(account.Pending.Select(x=>x.Symbol)).Append(SymbolName)
@@ -228,8 +228,10 @@ public sealed partial class MxmCloud
             _modelHistoryDirty=false;_modelHour=at/3600000L;_modelRoster=roster;
         }
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources});
+        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources},exposure:exposure);
         watch.Stop();
+        if(changed&&report.RestartGate is { } gate)Print("Restart decision {0}; blockers {1}; protection review {2}; order authority {3}.",
+            gate.Decision,string.Join("|",gate.Reasons),gate.ProtectionReviewRequired,gate.OrdersEnabled);
         if(changed)Print("Economic model CPU ms {0}, native price models {1}, diagnostic lanes {2}; conditional forecasts; no order authority.",
             watch.Elapsed.TotalMilliseconds,report.ReconstructedPriceModels.Length,_marketDiagnostics.Count);
         if(changed)Print("Shared Core economic observation: universe {0}, markets {1}, ready windows {2}, geometries {3}, held {4}, pending {5}, history reads {6}, history age ms {7}; expected value/peak unproven; orders disabled.",
