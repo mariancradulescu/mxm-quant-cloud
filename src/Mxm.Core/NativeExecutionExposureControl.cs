@@ -43,9 +43,29 @@ public sealed record NativeResidualExposureAlternative(string Action,decimal Res
     public long DecisionAt {get;init;}
     public bool IndividualCounterfactualSupported {get;init;}
     public bool HistoricalPolicyContinuationOnly {get;init;}
+    // Explicit, as-of evidence for the comparison; absent is unknown, not false.
+    public decimal? ClosedUnits {get;init;}
+    public decimal? ReferenceLiquidationEquity {get;init;}
+    public bool? FinanciallyFeasible {get;init;}
+    public bool? ExecutionFeasible {get;init;}
+    public string FeasibilityEvidenceIdentity {get;init;}="";
+    public long FeasibilityKnownAt {get;init;}
+    public bool ResidualRiskFromCurrentLiquidation {get;init;}
 }
+public sealed record NativeRemainingActionAssessment(decimal ResidualUnits,string Action,
+    string ContractStatus,string FinancialStatus,string ExecutionStatus,string ProtectionStatus,
+    string EconomicStatus,decimal? Value);
 public sealed record NativeExposureManagement(string Action,decimal ResidualUnits,string Reason,
-    decimal? RemainingValue,bool EconomicDominanceDemonstrated,bool BrokerActionTransmitted=false);
+    decimal? RemainingValue,bool EconomicDominanceDemonstrated,bool BrokerActionTransmitted=false)
+{
+    public bool ProtectiveActionRequired {get;init;}
+    public bool ComparableSubsetSuperiority {get;init;}
+    public bool ContractVolumeDomainComplete {get;init;}
+    public decimal? ContractVolumeAlternatives {get;init;}
+    public int SupportedAlternatives {get;init;}
+    public int ProvenExcludedAlternatives {get;init;}
+    public NativeRemainingActionAssessment[] Assessments {get;init;}=Array.Empty<NativeRemainingActionAssessment>();
+}
 
 public static class NativeExecutionExposureControl
 {
@@ -85,35 +105,94 @@ public static class NativeExecutionExposureControl
             throw new ArgumentException("MANAGEMENT_HELD_VOLUME_IDENTITY");
         bool supported=Underwrite(p,held,execution,commitmentUntil,held.Identity).Eligible;
         var valid=new List<(NativeResidualExposureAlternative A,decimal Value)>();
+        var assessments=new List<NativeRemainingActionAssessment>();
+        var excluded=new HashSet<decimal>();
+        var duplicateVolumes=alternatives.GroupBy(a=>a.ResidualUnits).Where(g=>g.Count()!=1)
+            .Select(g=>g.Key).ToHashSet();
+        bool OnGrid(decimal units)=>units>=minimumUnits&&units/unitStep==decimal.Truncate(units/unitStep);
+        bool originalContract=OnGrid(held.Units);
+        decimal minSteps=decimal.Ceiling(minimumUnits/unitStep);
+        decimal? domain=originalContract?2m+Math.Max(0m,held.Units/unitStep-2m*minSteps+1m):null;
+        bool portfolioIdentity=p.HeldAndPending.Count(x=>x.Identity==held.Identity)==1&&
+            p.HeldAndPending.Any(x=>x==held);
+        bool referenceKnown=portfolioIdentity&&p.LiquidationSupported&&p.LiquidationEquity.HasValue;
+        bool calendar=CalendarKnown(execution,p.At,held.Symbol);
         foreach(var a in alternatives)
         {
-            if(a.PositionIdentity!=held.Identity||a.OriginalUnits!=held.Units||a.DecisionAt!=p.At||
-                string.IsNullOrWhiteSpace(a.ComparisonKey)||!a.IndividualCounterfactualSupported||a.HistoricalPolicyContinuationOnly)
-                continue;
-            if(a.LatestMatureEvidenceAt>=p.At||a.LatestMatureEvidenceAt<=0||
-                a.RemainingExpectedNet is not decimal net||a.CompetingCapitalValue is not decimal competing||
-                a.FutureCost is not decimal costs||a.FutureFundingDebit is not decimal funding||
-                costs<0m||competing<0m||a.ResidualUnits<0m||a.ResidualUnits>held.Units)continue;
-            bool volume=a.ResidualUnits==0m||a.ResidualUnits>=minimumUnits&&
-                a.ResidualUnits/unitStep==decimal.Truncate(a.ResidualUnits/unitStep);
-            if(!volume)continue;
             string action=a.ResidualUnits==0m?"CLOSE":a.ResidualUnits==held.Units?"HOLD":"REDUCE";
-            if(a.Action!=action)continue;
-            if(a.ResidualUnits>0m&&(a.ResidualRisk is not { } residual||residual.Units!=a.ResidualUnits||
-                !Underwrite(p,residual,execution,commitmentUntil,held.Identity).Eligible))continue;
-            // ExpectedRemainingNet already includes future costs and funding.
-            // Those components are explicit for audit, not deducted a second time.
-            valid.Add((a,net-competing));
+            string contract="UNKNOWN",financial="UNKNOWN",executable="UNKNOWN",protection="UNKNOWN",economic="UNKNOWN";
+            decimal? value=null;
+            bool identity=a.PositionIdentity==held.Identity&&a.OriginalUnits==held.Units&&a.DecisionAt==p.At&&
+                a.ClosedUnits==held.Units-a.ResidualUnits&&a.Action==action;
+            bool volume=originalContract&&a.ResidualUnits>=0m&&a.ResidualUnits<=held.Units&&
+                (a.ResidualUnits==0m||OnGrid(a.ResidualUnits))&&
+                (a.ClosedUnits==0m||a.ClosedUnits is decimal closed&&OnGrid(closed));
+            if(!identity)contract="IDENTITY_UNSUPPORTED";
+            else if(!volume)contract="INFEASIBLE";
+            else
+            {
+                contract="FEASIBLE";
+                bool evidence=referenceKnown&&a.ReferenceLiquidationEquity==p.LiquidationEquity&&
+                    !string.IsNullOrWhiteSpace(a.FeasibilityEvidenceIdentity)&&a.FeasibilityKnownAt>0&&a.FeasibilityKnownAt<=p.At;
+                if(evidence&&!duplicateVolumes.Contains(a.ResidualUnits))
+                {
+                    if(a.FinanciallyFeasible.HasValue)financial=a.FinanciallyFeasible.Value?"FEASIBLE":"INFEASIBLE";
+                    if(calendar&&(!execution!.OpenNow||a.ExecutionFeasible==false))executable="INFEASIBLE";
+                    else if(calendar&&a.ExecutionFeasible==true)executable="FEASIBLE";
+                    if(a.ResidualUnits==0m&&a.ResidualRisk is null)
+                        protection="NO_RESIDUAL_AFTER_SUPPORTED_CLOSE";
+                    else if(a.ResidualUnits>0m&&a.ResidualRisk is { } residual&&
+                        residual.Identity==held.Identity&&residual.Symbol==held.Symbol&&!residual.Pending&&
+                        residual.Units==a.ResidualUnits&&a.ResidualRiskFromCurrentLiquidation)
+                    {
+                        var risk=Underwrite(p,residual,execution,commitmentUntil,held.Identity);
+                        protection=risk.Eligible?"ADMISSIBLE":
+                            risk.Reason=="STRICT_COMMON_DRAWDOWN_BUDGET_EXCEEDED"?"INADMISSIBLE":"UNKNOWN";
+                    }
+                    // Unknown support is not exclusion. A proven constraint can exclude
+                    // this action without pretending to know its economic outcome.
+                    if(financial=="INFEASIBLE"||executable=="INFEASIBLE"||protection=="INADMISSIBLE")
+                    {
+                        excluded.Add(a.ResidualUnits);
+                        economic="EXCLUDED_BY_SUPPORTED_CONSTRAINT";
+                    }
+                    else if(financial=="FEASIBLE"&&executable=="FEASIBLE"&&
+                        (protection=="ADMISSIBLE"||protection=="NO_RESIDUAL_AFTER_SUPPORTED_CLOSE")&&
+                        !string.IsNullOrWhiteSpace(a.ComparisonKey)&&a.IndividualCounterfactualSupported&&
+                        !a.HistoricalPolicyContinuationOnly&&a.LatestMatureEvidenceAt>0&&a.LatestMatureEvidenceAt<p.At&&
+                        a.RemainingExpectedNet is decimal net&&a.CompetingCapitalValue is decimal competing&&
+                        a.FutureCost is >=0m&&a.FutureFundingDebit.HasValue&&competing>=0m)
+                    {
+                        // RemainingExpectedNet already includes future costs and funding.
+                        value=net-competing;
+                        valid.Add((a,value.Value));
+                        economic="SUPPORTED_CONDITIONAL_VALUE";
+                    }
+                }
+            }
+            assessments.Add(new(a.ResidualUnits,a.Action,contract,financial,executable,protection,economic,value));
         }
-        if(valid.Select(x=>x.A.ComparisonKey).Distinct(StringComparer.Ordinal).Count()>1)
-            valid.Clear(); // incompatible remaining-value targets cannot establish dominance
+        bool compatible=valid.Select(x=>x.A.ComparisonKey).Distinct(StringComparer.Ordinal).Count()<=1;
+        if(!compatible)valid.Clear();
+        bool complete=compatible&&domain.HasValue&&valid.Count+excluded.Count==domain.Value;
+        NativeExposureManagement Describe(NativeExposureManagement result,bool superior=false)=>result with {
+            ProtectiveActionRequired=!supported,ComparableSubsetSuperiority=superior,
+            ContractVolumeDomainComplete=complete,ContractVolumeAlternatives=domain,
+            SupportedAlternatives=valid.Count,ProvenExcludedAlternatives=excluded.Count,Assessments=assessments.ToArray()};
         if(valid.Count>0)
         {
-            var best=valid.OrderByDescending(x=>x.Value).ThenBy(x=>x.A.ResidualUnits).First();
-            return new(best.A.Action,best.A.ResidualUnits,"MATURE_COMPATIBLE_REMAINING_ACTION_VALUE",
-                best.Value,true);
+            var ordered=valid.OrderByDescending(x=>x.Value).ThenBy(x=>x.A.ResidualUnits).ToArray();
+            var best=ordered[0];
+            bool superior=ordered.Length>1&&best.Value>ordered[1].Value;
+            // Do not allow an unproven retention decision to displace protection.
+            if(!supported&&best.A.Action=="HOLD")
+                return Describe(new("CLOSE",0m,"UNSUPPORTED_RETENTION_OR_COMMON_LOSS_BUDGET",null,false));
+            return Describe(new(best.A.Action,best.A.ResidualUnits,
+                complete&&superior?"MATURE_COMPLETE_CONTRACT_VOLUME_COMPARISON":
+                valid.Count==1?"SINGLE_SUPPORTED_REMAINING_ACTION":"MATURE_SUPPORTED_SUBSET_REMAINING_ACTION",
+                best.Value,complete&&superior),superior);
         }
-        if(!supported)return new("CLOSE",0m,"UNSUPPORTED_RETENTION_OR_COMMON_LOSS_BUDGET",null,false);
-        return new("HOLD",held.Units,"REMAINING_ECONOMIC_COMPARISON_UNSUPPORTED",null,false);
+        if(!supported)return Describe(new("CLOSE",0m,"UNSUPPORTED_RETENTION_OR_COMMON_LOSS_BUDGET",null,false));
+        return Describe(new("HOLD",held.Units,"REMAINING_ECONOMIC_COMPARISON_UNSUPPORTED",null,false));
     }
 }
