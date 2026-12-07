@@ -1,3 +1,5 @@
+if(args is ["--remaining-action-label-proof"])return IntegratedEconomicReplay.RemainingActionLabelProof();
+if(args is ["--remaining-action-source-labels",var labelManifest,var labelOutput])return IntegratedEconomicReplay.RunRemainingActionSourceLabels(labelManifest,labelOutput);
 if(args is ["--native-execution-utility-study",var controlManifest,var controlOutput])return IntegratedEconomicReplay.RunExecutionUtilityStudy(controlManifest,controlOutput);
 if(args is ["--executable-action-frozen-readback",var frozenActionPath,var frozenActionOutput])return IntegratedEconomicReplay.RunExecutableActionFrozenReadback(frozenActionPath,frozenActionOutput);
 if(args is ["--executable-action-proof"])return IntegratedEconomicReplay.ExecutableActionProof();
