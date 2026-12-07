@@ -3,6 +3,8 @@ No new quote calculation, source replay, price publication or broker request."""
 import argparse,gzip,json,os,re
 from bisect import bisect_left,bisect_right
 from collections import defaultdict,Counter
+from decimal import Decimal, InvalidOperation
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from .decode import need
 from .merge_eur_scenarios import read
@@ -71,6 +73,13 @@ def restore(work):
         x=p[label];verified_download(x["Artifact"],x["Run"],x["ArchiveSha256"],work/folder)
     public,_=derive_recipient(key);(work/"recipient.pem").write_bytes(public)
 
+def exact_price(v):
+    need(not isinstance(v,bool) and isinstance(v,(str,int,Decimal)),"EQ_PRICE_TYPE")
+    try: p=Decimal(v)
+    except (InvalidOperation,ValueError): raise ValueError("EQ_PRICE_DECIMAL")
+    need(p.is_finite() and p>0,"EQ_PRICE_DOMAIN")
+    return p
+
 def scan_alternative(path,demands,expected):
     # All rows counted, only demanded symbol/side and genuinely covered
     # clocks retained. Never extend beyond the proof's SearchThrough.
@@ -86,12 +95,12 @@ def scan_alternative(path,demands,expected):
                     if k not in clocks:continue
                     w=x["Witness"];at=w["At"];end=w["SearchThrough"];start=w["SearchFrom"]
                     need(w["Status"]=="AUTHENTIC_LATEST_PREFIX" and w["PrefixNewestFirst"] and w["LeadingTimestampComplete"] and
-                        0<=start<=at<=end and end-at<=MAXAGE and w["Price"]>0 and re.fullmatch(r"[0-9a-fA-F]{64}",x["EvidenceSha256"]),
+                        0<=start<=at<=end and end-at<=MAXAGE and exact_price(w["Price"])>0 and re.fullmatch(r"[0-9a-fA-F]{64}",x["EvidenceSha256"]),
                         "EQ_PROVENANCE_ALTERNATIVE_PREFIX")
                     a=clocks[k];lo=bisect_left(a,at);hi=bisect_right(a,end)
                     for t in a[lo:hi]:
                         key=(*k,t);old=matches.get(key)
-                        if old is not None and (old["Witness"]["At"],old["Witness"]["Price"])!=(at,w["Price"]):
+                        if old is not None and (old["Witness"]["At"],exact_price(old["Witness"]["Price"]))!=(at,exact_price(w["Price"])):
                             conflicts.add(key)
                         if old is None or end==t:matches[key]=x
                 fields["Rows"]=count
@@ -220,6 +229,14 @@ def evaluate(work):
         GlobalDrawdownCertified=False,IndependentConfirmation=False))
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","restore","evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
-    if v.stage=="check":check()
+    if v.stage=="check":
+        check()
+        with TemporaryDirectory() as d:
+            p=Path(d)/"registry.json"
+            def row(price,at,end):
+                return {"Symbol":"X","Side":"BID","EvidenceSha256":"a"*64,"Witness":{"Status":"AUTHENTIC_LATEST_PREFIX","PrefixNewestFirst":True,"LeadingTimestampComplete":True,"SearchFrom":0,"At":at,"SearchThrough":end,"Price":price}}
+            p.write_text(json.dumps({"Rows":[row("1.20",10,20),row("1.200",10,21),row("1.30",19,21)]}))
+            m,c,n=scan_alternative(p,{("X","BID"):{9,10,18,19,21,22}},3)
+            need(set(m)=={("X","BID",10),("X","BID",18)} and c=={("X","BID",19),("X","BID",21)} and n==3,"EQ_DECIMAL_PREFIX_TEST")
     elif v.stage=="restore":restore(v.work)
     else:evaluate(v.work)
