@@ -1,0 +1,69 @@
+{
+  "Study": "OWNER_MANAGEMENT_DYNAMIC_UTILITY_1",
+  "PriorRun": 47715032266,
+  "OriginalRun": 47651152113,
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "ProtocolSha256": "3d62b52a5823702dfc074ec859f2cd1977ad5a2d2c2edbd2feb3f0f4a6b2a86c",
+  "Target": "REALIZED_POLICY_CONTINUATION_VS_LIQUIDATE_NOW",
+  "Pins": [
+    {
+      "Cost": 0,
+      "Book": 0,
+      "Commit": "726f53f651d21428243d1bbf27ab331e35a992e4",
+      "SummaryBlob": "16669ab1b7444222fc4aeed35e1f79fa6c6c857d",
+      "ReceiptBlob": "82ead6cf6f3c775cae7e7e30fa6541b72f2e55cc",
+      "ManifestSha256": "6fd18b42c031414169f9362f2f0c3e18640483657c7e37b9923f2289426d47b6",
+      "WitnessSha256": "6366c3c83d5079487b4d2ec1337ea2e84935fbf45d5f5f8f333d9f09a3084dbb",
+      "Qualified": 7079
+    },
+    {
+      "Cost": 0,
+      "Book": 1,
+      "Commit": "56b34191fa61042602c7c1ea007a9479ee506cdb",
+      "SummaryBlob": "1e65c0bde76c31065b99127279a9d9076d9508ce",
+      "ReceiptBlob": "1bb363d31a48fbb2a4cb8ed2322aa68bac66af87",
+      "ManifestSha256": "71e2fad91a9e36123304d97ab553439012268acb9edacebe3fddb8042a582df7",
+      "WitnessSha256": "2502834a8593ddfe6c68183f08d86ecf96140c9e3f0d9717bfa27fda07e06ddb",
+      "Qualified": 6613
+    },
+    {
+      "Cost": 2,
+      "Book": 0,
+      "Commit": "0612fd51741a5ae1759f5d77b93af29ac64bef9c",
+      "SummaryBlob": "20f961817bad7bd2c84bb9f1d8e1cf76b2b23499",
+      "ReceiptBlob": "92d4f1c388590cec43ded0371707ad9277f419e7",
+      "ManifestSha256": "5cc61db1e426f9ef6955fc34aececbd60b06928208a90314353cb09973935e29",
+      "WitnessSha256": "e5034c0d7b6b675b0b607b3edd2a77b2dcccff8a9048d10d8c238ca47b233ff5",
+      "Qualified": 4516
+    },
+    {
+      "Cost": 2,
+      "Book": 1,
+      "Commit": "c5ec2adbab7f9be6ef8f631aa08b27de8493b4b9",
+      "SummaryBlob": "3d8d08a683176cd970ac9e168f7a5c29b2355eee",
+      "ReceiptBlob": "f911fbc2ee9e9d4c60c11e95014cd793afbf5078",
+      "ManifestSha256": "6e0258a579b358df6cef4189ee6eae230cd58ea5d1b81460d80ed8b0c5cd6c5c",
+      "WitnessSha256": "e98d028e0cff95ab182d7119edd3bb81077aea9ad7fe1b27cd3de0d83f860b31",
+      "Qualified": 4279
+    }
+  ],
+  "FitClock": "UTC_DAY_START_STRICTLY_PRIOR_AVAILABLE",
+  "MinimumEntryDays": 5,
+  "MinimumEpisodes": 5,
+  "RidgePenalty": "0.1",
+  "RobustSensitivity": "PRIOR_EPISODE_WEIGHTED_5_95_OUTCOME_WINSOR",
+  "StateSupport": "ALL_ORIGINAL_CAUSAL_MARKS_INCLUDING_UNKNOWN_LABELS_AND_OPEN_EPISODES",
+  "PathScope": "SAMPLED_CONTIGUOUS_VALID_RECEIPTS_SAME_RESIDUAL_VOLUME_STRICT_PRIOR_CLOCK",
+  "FirstDivergence": "FIRST_CAUSAL_HYPOTHETICAL_CLOSE_VS_ORIGINAL_NONCLOSE_PER_EPISODE_INCLUDING_UNKNOWN_LABEL",
+  "Rules": [
+    "NEGATIVE",
+    "NEGATIVE_PLUS_RMS",
+    "CONSTANT_CLOSE"
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "PortfolioEconomicEffectCertified": false
+}
