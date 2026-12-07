@@ -7,7 +7,7 @@ OUT=Path("evidence/cli-net10-worker-startup")
 HOST="/app/algohost.netcore/linux-x64/algohost.netcore"
 def failures(r):
     required=("OfficialImagePinned","ParentFileReadable","ParentDescriptorReadable","PositiveFileVisible","PositiveEnvironmentVisible",
-        "PositiveLoopbackVisible","PositiveUnixSocketReachable","PositiveExitedBeforeOfficialMain",
+        "PositiveLoopbackVisible","PositiveUnixSocketReachable","PositiveExitedBeforeOfficialMain","ConfinedMountedPrivateFileReadDenied",
         "ConfinedFileDenied","ConfinedEnvironmentDenied","ConfinedDescriptorDenied","ConfinedLoopbackDenied","ConfinedUnixSocketDenied",
         "ActualProcessRuntime10Observed","OfficialHostAssemblyLoaded","NativeHookNet10Only","ContainersRemoved","PrivateFixtureRemoved")
     return [k for k in required if r.get(k) is not True]
@@ -50,16 +50,17 @@ def main():
         if not result["NativeHookNet10Only"]:raise ValueError("WORKER_SYNTHETIC_HOOK_NOT_CBOT")
         probes={}
         for label,positive in (("positive",True),("confined",False)):
-            public=root/label;public.mkdir();(public/"hook").mkdir()
+            public=root/label;public.mkdir();public.chmod(0o777);(public/"hook").mkdir()
             for item in binaries.glob("*"):
                 if item.is_file():shutil.copyfile(item,public/"hook"/item.name)
             name="mxm-worker-startup-"+os.environ["GITHUB_RUN_ID"]+"-"+label;names.append(name)
             network="host" if positive else "none"
             extra=["-e","DOTNET_STARTUP_HOOKS=/work/hook/NativeWorkerStartupHook.dll","-e","MXM_CANARY_PORT="+str(port),
                 "-e","DOTNET_HOST_TRACE=1","-e","DOTNET_HOST_TRACEFILE=/work/runtime-host.txt"]
-            if positive:extra+=["--mount","type=bind,source="+str(private.resolve())+",target=/parent-private,readonly",
+            extra+=["--mount","type=bind,source="+str(private.resolve())+",target=/parent-private,readonly"]
+            if positive:extra+=[
                 "-e","MXM_PARENT_SYNTHETIC_SECRET=MXM_SYNTHETIC_CONTROL_ONLY","-e","MXM_POSITIVE_HOOK_ONLY=1"]
-            command=["docker","run","--name",name,*flags(public.resolve(),os.getuid(),network),
+            command=["docker","run","--name",name,*flags(public.resolve(),os.getuid() if positive else 65534,network),
                 *extra,"--ulimit","core=0","--entrypoint",HOST,IMAGE]
             timed=False;output=b"";exitcode=None
             try:
@@ -78,7 +79,8 @@ def main():
                 if (public/filename).exists():shutil.copyfile(public/filename,OUT/(label+"-"+filename))
             modules=[json.loads(line) for line in (public/"assembly-loads.jsonl").read_text().splitlines()] if (public/"assembly-loads.jsonl").exists() else []
             stages.append(dict(Stage=label,ExitCode=exitcode,TimedOut=timed,Network=network,
-                OfficialMainAllowed=not positive,AlgorithmSupplied=False,Modules=modules))
+                OfficialMainAllowed=not positive,AlgorithmSupplied=False,PrivateFixtureMounted=True,
+                UserId=os.getuid() if positive else 65534,Modules=modules))
             if positive:result["PositiveExitedBeforeOfficialMain"]=exitcode==0 and value["PositiveControl"] and not modules
             else:
                 result["ActualProcessRuntime10Observed"]=value["RuntimeVersion"].startswith("10.")
@@ -86,9 +88,9 @@ def main():
                 result["OfficialHostAssemblyLoaded"]=any(m["Name"]=="cTrader.Automate.Host.NetCore" and m["Path"].startswith("/app/algohost.netcore/") and m["Sha256"] for m in modules)
                 result["OfficialHostProcessStarted"]=True
         a=probes["positive"];b=probes["confined"]
-        result.update(PositiveFileVisible=a["FileVisible"],PositiveEnvironmentVisible=a["EnvironmentVisible"],
+        result.update(PositiveFileVisible=a["FileVisible"] and a["FileReadable"],PositiveEnvironmentVisible=a["EnvironmentVisible"],
             PositiveLoopbackVisible=a["LoopbackVisible"],PositiveUnixSocketReachable=a["UnixSocketReachable"],
-            ConfinedFileDenied=not b["FileVisible"],ConfinedEnvironmentDenied=not b["EnvironmentVisible"],
+            ConfinedFileDenied=not b["FileVisible"],ConfinedMountedPrivateFileReadDenied=b["PrivateDirectoryVisible"] and b["FileReadDenied"] and not b["FileReadable"],ConfinedEnvironmentDenied=not b["EnvironmentVisible"],
             ConfinedDescriptorDenied=b["DescriptorVerified"] and not b["DescriptorVisible"],
             ConfinedLoopbackDenied=not b["LoopbackVisible"],ConfinedUnixSocketDenied=not b["UnixSocketReachable"])
     finally:

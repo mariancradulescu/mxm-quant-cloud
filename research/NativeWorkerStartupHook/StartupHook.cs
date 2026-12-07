@@ -26,6 +26,10 @@ internal static class StartupHook
     public static void Initialize()
     {
         bool file=File.Exists("/parent-private/synthetic.fixture");
+        bool privateDirectory=Directory.Exists("/parent-private"),fileReadable=false,fileReadDenied=false;
+        try{fileReadable=File.ReadAllText("/parent-private/synthetic.fixture").StartsWith("MXM_SYNTHETIC_PARENT_ONLY_",StringComparison.Ordinal);}
+        catch(UnauthorizedAccessException){fileReadDenied=true;}
+        catch(IOException){}
         bool environment=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET") is not null;
         bool descriptor=false,descriptorVerified=true;
         if(File.Exists("/proc/self/fd/100"))
@@ -60,7 +64,7 @@ internal static class StartupHook
         catch{}
         File.WriteAllText("/work/startup-hook.json",JsonSerializer.Serialize(new{
             RuntimeVersion=Environment.Version.ToString(),RuntimeFramework=RuntimeInformation.FrameworkDescription,
-            FileVisible=file,EnvironmentVisible=environment,DescriptorVisible=descriptor,DescriptorVerified=descriptorVerified,
+            FileVisible=file,FileReadable=fileReadable,FileReadDenied=fileReadDenied,PrivateDirectoryVisible=privateDirectory,EnvironmentVisible=environment,DescriptorVisible=descriptor,DescriptorVerified=descriptorVerified,
             LoopbackVisible=loopback,UnixSocketReachable=unix,
             PositiveControl=Environment.GetEnvironmentVariable("MXM_POSITIVE_HOOK_ONLY")=="1",
             AlgorithmSupplied=false,UserProductMounted=false,RobotCodePresent=false}));

@@ -3,7 +3,7 @@ from .cli_net10_worker_startup import failures
 class OfficialWorkerStartupScope(unittest.TestCase):
     def passing(self):
         names=("OfficialImagePinned","ParentFileReadable","ParentDescriptorReadable","PositiveFileVisible","PositiveEnvironmentVisible",
-            "PositiveLoopbackVisible","PositiveUnixSocketReachable","PositiveExitedBeforeOfficialMain",
+            "PositiveLoopbackVisible","PositiveUnixSocketReachable","PositiveExitedBeforeOfficialMain","ConfinedMountedPrivateFileReadDenied",
             "ConfinedFileDenied","ConfinedEnvironmentDenied","ConfinedDescriptorDenied","ConfinedLoopbackDenied","ConfinedUnixSocketDenied",
             "ActualProcessRuntime10Observed","OfficialHostAssemblyLoaded","NativeHookNet10Only","ContainersRemoved","PrivateFixtureRemoved")
         return {k:True for k in names}
