@@ -19,7 +19,7 @@ def allowed(args):
     # This executor has no route to run/backtest/optimize/auth/account commands.
     return bool(args) and args[0] in ("--version","--list-sdks","--list-runtimes","restore","build","msbuild","metadata")
 def criteria(r):
-    required=("OfficialImagePinned","Net10SdkObserved","ParentCanaryReadable","ParentCanaryEnvironmentPresent",
+    required=("OfficialImagePinned","Net10SdkObserved","ParentCanaryReadable","ParentCanaryEnvironmentPresent","ParentDescriptorCanaryReadable",
         "PositiveControlFileVisible","PositiveControlEnvironmentVisible","PositiveControlLoopbackVisible",
         "ConfinedFileDenied","ConfinedEnvironmentDenied","ConfinedLoopbackDenied","ConfinedDescriptorDenied",
         "ConfinedUnixSocketPathDenied","OfflineProductAlgoBuilt","NativeSourceExact","Net10ProductAndCoreVerified",
@@ -32,11 +32,15 @@ def main():
     root=Path(tempfile.mkdtemp(prefix="mxm-net10-offline-",dir=os.environ["RUNNER_TEMP"]))
     public=root/"public";public.mkdir();private=root/"parent-private";private.mkdir(mode=0o700)
     canary=private/"password.pwd";canary.write_text("MXM_SYNTHETIC_PARENT_ONLY_"+os.urandom(16).hex());canary.chmod(0o600)
+    descriptor=os.open(canary,os.O_RDONLY)
+    if descriptor!=100:os.dup2(descriptor,100);os.close(descriptor)
+    os.set_inheritable(100,True)
+    descriptor_readable=bool(os.read(100,1));os.lseek(100,0,os.SEEK_SET)
     envkey="MXM_PARENT_SYNTHETIC_SECRET";os.environ[envkey]="MXM_SYNTHETIC_NOT_A_CREDENTIAL"
     uid=os.getuid();names=[];trace=[]
     result=dict(Study="CLI_NET10_OFFLINE_COMPILER_EXECUTOR_1",Revision=os.environ.get("GITHUB_SHA"),Run=os.environ.get("GITHUB_RUN_ID"),
         OfficialImage=IMAGE,OfficialImagePinned=True,ParentCanaryReadable=bool(canary.read_text()),
-        ParentCanaryEnvironmentPresent=bool(os.environ.get(envkey)),RealCredentialsUsed=False,AuthenticationRepeated=False,
+        ParentCanaryEnvironmentPresent=bool(os.environ.get(envkey)),ParentDescriptorCanaryReadable=descriptor_readable,RealCredentialsUsed=False,AuthenticationRepeated=False,
         AuthenticatedExecutorModified=False,ActualAlgorithmWorkerExecuted=False,OnStartExecuted=False,
         CredentialIsolationCertified=False,AccountAuthorityExtended=False,NativeBacktestPasses=0,NativeOptimizationPasses=0,
         Orders=0,CloudActivated=False,ResultScope="OFFLINE_NET10_COMPILER_ONLY_NOT_ALGORITHM_RUNTIME")
@@ -72,7 +76,7 @@ def main():
         if not result["Net10SdkObserved"]:raise ValueError("NET10_ACTUAL_SDK_REQUIRED")
         call("sdk-inventory",["--list-sdks"])
         runtimes=call("runtime-inventory",["--list-runtimes"]).stdout.decode().splitlines()
-        matches=[re.fullmatch(r"Microsoft.NETCore.App (10\\.\\S+) \\[(.+)\\]",line) for line in runtimes]
+        matches=[re.fullmatch(r"Microsoft.NETCore.App (10\.\S+) \[(.+)\]",line) for line in runtimes]
         matches=[m for m in matches if m is not None]
         if len(matches)!=1:raise ValueError("NET10_RUNTIME_IDENTITY_REQUIRED")
         runtime=matches[0].group(2)+"/"+matches[0].group(1)
@@ -128,6 +132,7 @@ File.WriteAllText("/work/probe-result.json","{\"FileVisible\":"+file.ToString().
     finally:
         stopped.set();server.close();unix.close();thread.join(timeout=1)
         os.environ.pop(envkey,None)
+        os.close(100)
         from .cli_security_contracts import remove_and_verify
         removed=True
         for name in names:
