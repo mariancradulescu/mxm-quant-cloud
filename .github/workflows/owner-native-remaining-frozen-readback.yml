@@ -1,0 +1,51 @@
+name: OWNER native remaining-action frozen monetary readback
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativeRemainingActionAuthority.cs'
+      - 'tests/Mxm.Checks/NativeRemainingFrozenReadback.cs'
+      - '.github/workflows/owner-native-remaining-frozen-readback.yml'
+permissions:
+  contents: read
+jobs:
+  frozen-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Recover immutable existing GitHub evidence only
+        run: |
+          set -euo pipefail
+          frozen=c567ee491a321b7c730650254f45aecb0aa03f82
+          git fetch --no-tags --depth=1 origin "$frozen"
+          mkdir -p "$RUNNER_TEMP/frozen"
+          git archive "$frozen" evidence/native-execution-utility | tar -xf - -C "$RUNNER_TEMP/frozen"
+          cd "$RUNNER_TEMP/frozen/evidence/native-execution-utility"
+          sha256sum -c SHA256SUMS > "$RUNNER_TEMP/frozen-readback-hashes.txt"
+      - name: Read back CSharp monetary identity without strategy execution
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/remaining-readback"
+          dotnet run --project tests/Mxm.Checks -c Release -- --remaining-frozen-readback "$RUNNER_TEMP/frozen/evidence/native-execution-utility" "$out"
+          cp "$RUNNER_TEMP/frozen-readback-hashes.txt" "$out/source-hashes.txt"
+          git rev-parse HEAD > "$out/revision.txt"
+          (cd "$out" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          python3 - "$out/summary.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1]))
+          b=p["Books"]
+          assert len(b)==24
+          print("BOOKS",len(b),"CLOSED",sum(x["Closed"] for x in b),"SUPPORTED",sum(x["Supported"] for x in b),"UNKNOWN",sum(x["Unknown"] for x in b),"NET_MISMATCHES",sum(x["NetMismatches"] for x in b))
+          for row in b:
+              print(row["Source"],row["Policy"],"S"+str(row["Cost"]),row["Closed"],row["Supported"],row["Unknown"],row["NetMismatches"],row["MaximumAbsoluteNetDelta"])
+          assert all(x["NetMismatches"]==0 for x in b)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('tests/Mxm.Checks/NativeRemainingFrozenReadback.cs') != ''
+        with:
+          name: native-remaining-frozen-readback
+          path: ${{ runner.temp }}/remaining-readback/
+          retention-days: 90
