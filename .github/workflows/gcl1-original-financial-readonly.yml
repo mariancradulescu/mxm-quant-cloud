@@ -17,7 +17,8 @@ permissions:
   actions: read
 jobs:
   verify-frozen-gcl1:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -49,7 +50,8 @@ jobs:
           fi
   derive-gcl1-recipient:
     needs: verify-frozen-gcl1
-    if: ${{ (needs.verify-frozen-gcl1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.verify-frozen-gcl1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -73,7 +75,8 @@ jobs:
           if-no-files-found: error
   gcl1-original-bidask-readonly:
     needs: [verify-frozen-gcl1, derive-gcl1-recipient]
-    if: ${{ (needs.verify-frozen-gcl1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.verify-frozen-gcl1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-gcl1-original-43week-readonly-finance-once
@@ -112,7 +115,8 @@ jobs:
           if-no-files-found: error
   gcl1-protected-finance:
     needs: [verify-frozen-gcl1, gcl1-original-bidask-readonly]
-    if: ${{ (needs.verify-frozen-gcl1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.verify-frozen-gcl1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 55

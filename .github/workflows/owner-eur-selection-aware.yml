@@ -19,7 +19,8 @@ permissions:
   actions: read
 jobs:
   technical:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -34,7 +35,8 @@ jobs:
       - run: python -m unittest research.test_merge_eur_scenarios research.test_owner_eur_checkpoint research.test_merge_eur_adaptive
   evidence:
     needs: technical
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -287,7 +289,8 @@ jobs:
           if-no-files-found: error
           retention-days: 90
   combine:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: [technical, evidence]
     runs-on: ubuntu-24.04
     timeout-minutes: 110

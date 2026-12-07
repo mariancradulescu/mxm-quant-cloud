@@ -17,7 +17,8 @@ permissions:
   actions: read
 jobs:
   validate-native-and-frozen-protocol:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     outputs:
@@ -57,7 +58,8 @@ jobs:
           fi
   protected-original-source-to-new-native-research:
     needs: validate-native-and-frozen-protocol
-    if: ${{ (needs.validate-native-and-frozen-protocol.outputs.owner_once == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.validate-native-and-frozen-protocol.outputs.owner_once == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     environment: mxm-r3-custody-v1

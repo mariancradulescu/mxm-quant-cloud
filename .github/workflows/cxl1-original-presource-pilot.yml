@@ -16,7 +16,8 @@ permissions:
 
 jobs:
   validate-cxl1-source-only:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -48,7 +49,8 @@ jobs:
           fi
   public-custody-recipient:
     needs: validate-cxl1-source-only
-    if: ${{ (needs.validate-cxl1-source-only.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.validate-cxl1-source-only.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -71,7 +73,8 @@ jobs:
           if-no-files-found: error
   protected-original-pilot-source-only:
     needs: [validate-cxl1-source-only, public-custody-recipient]
-    if: ${{ (needs.validate-cxl1-source-only.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.validate-cxl1-source-only.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-cxl1-50clock-source-no-economics-once

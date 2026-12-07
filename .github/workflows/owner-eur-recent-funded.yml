@@ -20,7 +20,8 @@ permissions:
   actions: read
 jobs:
   technical:
-    if: ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.id == 45716198383 && github.event.workflow_run.head_sha == 'bd7d403a2da0469472b2984252be91db7bedc2bd')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.id == 45716198383 && github.event.workflow_run.head_sha == 'bd7d403a2da0469472b2984252be91db7bedc2bd')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     outputs:
       source_summary_sha256: ${{ steps.binding.outputs.source_summary_sha256 }}
@@ -103,7 +104,8 @@ jobs:
       - run: dotnet run --project tests/Mxm.Checks -c Release
   evidence:
     needs: technical
-    if: ${{ (needs.technical.outputs.source_summary_sha256 != '') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.technical.outputs.source_summary_sha256 != '') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 350
@@ -381,7 +383,8 @@ jobs:
           if-no-files-found: error
           retention-days: 90
   combine:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: evidence
     runs-on: ubuntu-24.04
     steps:

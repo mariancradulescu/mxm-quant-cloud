@@ -10,7 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   fence-original:
-    if: ${{ (github.actor == 'mariancradulescu' && github.run_attempt == '1' && github.event.before == '4ce7184d793a6fb015180e5d04968dc2baf5cd47' && github.event.head_commit.message == 'WFG1_FORCE_CANCEL_CONTROL_43096900076') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (github.actor == 'mariancradulescu' && github.run_attempt == '1' && github.event.before == '4ce7184d793a6fb015180e5d04968dc2baf5cd47' && github.event.head_commit.message == 'WFG1_FORCE_CANCEL_CONTROL_43096900076') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     permissions:
       contents: read
       actions: write
@@ -29,7 +30,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
   protected-recovery:
     needs: fence-original
-    if: ${{ (github.run_attempt == '1' && needs.fence-original.outputs.original_conclusion != '') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (github.run_attempt == '1' && needs.fence-original.outputs.original_conclusion != '') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     permissions:
       contents: read
       actions: read

@@ -18,7 +18,8 @@ permissions:
   actions: read
 jobs:
   verify:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -66,7 +67,8 @@ jobs:
           fi
   one-authentic-original-economic:
     needs: verify
-    if: ${{ (needs.verify.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.verify.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: mxm-rvc1-one-original-300eur-frozen-common-book

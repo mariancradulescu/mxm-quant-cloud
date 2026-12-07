@@ -12,7 +12,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   admit:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -44,7 +43,7 @@ jobs:
           if-no-files-found: error
   dummy-authentication:
     needs: admit
-    if: ${{ (needs.admit.outputs.authorized == 'true' && needs.admit.outputs.operation == 'DUMMY_AUTHENTICATE_ONLY') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: needs.admit.outputs.authorized == 'true' && needs.admit.outputs.operation == 'DUMMY_AUTHENTICATE_ONLY'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -69,7 +68,7 @@ jobs:
           if-no-files-found: warn
   authenticate:
     needs: admit
-    if: ${{ (needs.admit.outputs.authorized == 'true' && needs.admit.outputs.operation == 'AUTHENTICATE_ONLY') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: needs.admit.outputs.authorized == 'true' && needs.admit.outputs.operation == 'AUTHENTICATE_ONLY'
     environment:
       name: mxm-r3-ctrader-cli-v1
       url: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -107,7 +106,7 @@ jobs:
           if-no-files-found: warn
   conserve-result:
     needs: [admit, dummy-authentication, authenticate]
-    if: ${{ (always() && needs.admit.outputs.authorized == 'true' && (needs.dummy-authentication.result == 'success' || needs.dummy-authentication.result == 'failure' || needs.authenticate.result == 'success' || needs.authenticate.result == 'failure')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: always() && needs.admit.outputs.authorized == 'true' && (needs.dummy-authentication.result == 'success' || needs.dummy-authentication.result == 'failure' || needs.authenticate.result == 'success' || needs.authenticate.result == 'failure')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:

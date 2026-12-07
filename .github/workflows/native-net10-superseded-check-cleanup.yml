@@ -19,7 +19,7 @@ jobs:
           python3 - <<'PY'
           import concurrent.futures,json,os,urllib.request
           repo="mariancradulescu/mxm-quant-cloud"
-          revisions=["ef4dcd36d1da3e074d9b2e34c509dff8b7cb1ec6","dd4b75dee8856f4e06b225a72a91c50bfdae300e","042382eb54fe28da06f54ca7610fe88dd8eaf484"]
+          revisions=["ef4dcd36d1da3e074d9b2e34c509dff8b7cb1ec6","dd4b75dee8856f4e06b225a72a91c50bfdae300e","042382eb54fe28da06f54ca7610fe88dd8eaf484","d3d97806fdd6901bfcb98b980554822c15feb7d7"]
           root="https://api.github.com/repos/"+repo
           headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}
           runs=[]

@@ -15,7 +15,8 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -35,7 +36,8 @@ jobs:
           cmp /tmp/oei1-protocol-frozen.md research/OEI1_FROZEN_INTEGRATED_3PHASE_20261118.md
   custody-recipient:
     needs: verify
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && github.event.head_commit.message == 'OWNER_OEI1_INTEGRATED_3PHASE_ONCE') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && github.event.head_commit.message == 'OWNER_OEI1_INTEGRATED_3PHASE_ONCE') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -57,7 +59,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   original-pepperstone-integrated:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: custody-recipient
     environment: mxm-r3-pepperstone-v1
     concurrency:

@@ -21,7 +21,8 @@ permissions:
   actions: read
 jobs:
   verify-native:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       authorized: ${{ steps.owner.outputs.authorized }}
@@ -66,7 +67,8 @@ jobs:
           fi
   authenticated-general-economics:
     needs: verify-native
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.verify-native.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.verify-native.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: mxm-general-state-protected-once-20261122

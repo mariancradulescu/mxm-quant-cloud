@@ -18,7 +18,8 @@ permissions:
   actions: read
 jobs:
   preflight:
-    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
+    if: >-
+      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -73,7 +74,8 @@ jobs:
           fi
   recipient:
     needs: preflight
-    if: ${{ (needs.preflight.outputs.authorized == 'true' || needs.preflight.outputs.funding_point == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.preflight.outputs.authorized == 'true' || needs.preflight.outputs.funding_point == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -97,7 +99,8 @@ jobs:
           if-no-files-found: error
   collect:
     needs: [preflight,recipient]
-    if: ${{ (needs.preflight.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.preflight.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -142,7 +145,8 @@ jobs:
   original-source-economic-readback:
     # New use of original sealed 45134137836, not a new broker collection.
     needs: preflight
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && (github.event.head_commit.message == 'OWNER_P05_ORIGINAL_READBACK_COST_FRONTIER_20261123' || github.event.head_commit.message == 'OWNER_P05_ORIGINAL_READBACK_RECOVERY_20261123' || github.event.head_commit.message == 'OWNER_P05_ORIGINAL_READBACK_FINAL_20261123')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && (github.event.head_commit.message == 'OWNER_P05_ORIGINAL_READBACK_COST_FRONTIER_20261123' || github.event.head_commit.message == 'OWNER_P05_ORIGINAL_READBACK_RECOVERY_20261123' || github.event.head_commit.message == 'OWNER_P05_ORIGINAL_READBACK_FINAL_20261123')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     permissions:
       contents: read
@@ -225,7 +229,8 @@ jobs:
 
   funding-point-source:
     needs: [preflight,recipient]
-    if: ${{ (needs.preflight.outputs.funding_point == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
+    if: >-
+      ${{ (needs.preflight.outputs.funding_point == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
