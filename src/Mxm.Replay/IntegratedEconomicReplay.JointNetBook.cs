@@ -16,6 +16,8 @@ internal static partial class IntegratedEconomicReplay
         public long OpenAt,FundingThrough,CloseRequestedAt;
         public decimal BookedFunding;
         public decimal Stop,Target;
+        public bool NativeStop;
+        public long NativeTriggerAt;
     }
     static bool NFundingReady(IEnumerable<NPlan> plans,int closedDebts,long at)
         =>closedDebts==0&&plans.All(x=>x.OpenAt==0||x.FundingThrough==at);
@@ -23,7 +25,7 @@ internal static partial class IntegratedEconomicReplay
         =>plans.Where(x=>x.OpenAt>0&&x.CloseRequestedAt>0&&x.CloseRequestedAt<at&&marks.ContainsKey(x.Row.Symbol)).ToArray();
     // A distinct, conditional alternative-policy experiment on the existing
     // authoritative native cash/held/pending ledger. No broker or Cloud call.
-    static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null)
+    static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null)
     {
         var result=new List<object>();
         if(rows.Length==0)return new{Policies=result,NoCausalMonetaryForecasts=true};
@@ -41,6 +43,10 @@ internal static partial class IntegratedEconomicReplay
             var candidates=rows.Where(x=>x.Model==mode&&x.Selected).GroupBy(x=>x.At).ToDictionary(g=>g.Key,g=>g.ToArray());
             var clocks=input.Tapes.SelectMany(t=>t.Quotes.Select(q=>q.At))
                 .Where(t=>t>=first&&t<=last).Concat(candidates.Keys).Distinct().OrderBy(t=>t).ToArray();
+            var gridClocks=clocks.ToHashSet();var agenda=new SortedSet<long>(clocks);
+            var triggers=new Dictionary<long,List<(string Id,EerProtectionTape.ThresholdEvidence Evidence)>>();
+            var nativeFills=new Dictionary<long,HashSet<string>>();
+            var nativeReceipts=new List<object>();
             var counts=new Dictionary<string,long>();
             void Count(string s)=>counts[s]=counts.GetValueOrDefault(s)+1;
             long sequence=0,previous=first;
@@ -62,8 +68,28 @@ internal static partial class IntegratedEconomicReplay
             decimal PendingMargin(Dictionary<string,LedgerQuote> marks,string? except=null)
                 =>plans.Values.Where(x=>x.OpenAt==0&&x.Id!=except)
                     .Sum(x=>marks.TryGetValue(x.Row.Symbol,out var q)?x.Units*q.MarginPerUnit:x.Row.Margin??0m);
-            foreach(long at in clocks)
+            long NextGrid(long at)
             {
+                int i=Array.BinarySearch(clocks,at);
+                i=i>=0?i+1:~i;
+                return i<clocks.Length?clocks[i]:last;
+            }
+            void ScheduleNativeFill(NPlan p,long from,long until)
+            {
+                foreach(long fillAt in nativeTape!.ObservedQuoteClocks(p.Row.Symbol,from,until))
+                {
+                    if(SCurrent(evidence,nativeTape,markets[p.Row.Symbol],fillAt,cost,p.Row.Forecast.Geometry.Side,out _) is null)continue;
+                    if(!nativeFills.TryGetValue(fillAt,out var ids))nativeFills.Add(fillAt,ids=new());
+                    ids.Add(p.Id);agenda.Add(fillAt);break;
+                }
+            }
+            while(agenda.Count>0)
+            {
+                long at=agenda.Min;agenda.Remove(at);bool onGrid=gridClocks.Contains(at);
+                var triggered=triggers.GetValueOrDefault(at)??new();
+                bool nativeClock=triggered.Any(t=>plans.TryGetValue(t.Id,out var p)&&p.OpenAt>0&&!p.NativeStop)||
+                    (nativeFills.GetValueOrDefault(at)?.Any(id=>plans.ContainsKey(id))??false);
+                if(!onGrid&&!nativeClock)continue;
                 decimal dt=(at-previous)/3600000m;previous=at;
                 var before=ledger.Summary();
                 if(before.UsedMarginEur is decimal used)marginHours+=used*dt;
@@ -71,7 +97,7 @@ internal static partial class IntegratedEconomicReplay
                 pendingHours+=plans.Values.Where(x=>x.OpenAt==0).Sum(x=>x.Row.Margin??0m)*dt;
                 var relevant=plans.Values.Select(x=>x.Row.Symbol)
                     .Concat(candidates.GetValueOrDefault(at)?.Select(x=>x.Symbol)??Array.Empty<string>()).Distinct().ToArray();
-                var marks=relevant.Select(name=>NCurrent(evidence,markets[name],at,cost)).OfType<LedgerQuote>()
+                var marks=relevant.Select(name=>onGrid&&!(nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false)?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,-1,out _)).OfType<LedgerQuote>()
                     .ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
                 Event(at,"MARK",null,marks.Values.ToArray());
                 // Settle only demonstrable accrued funding. Unknown accrual
@@ -109,29 +135,45 @@ internal static partial class IntegratedEconomicReplay
                 }
                 bool fundingKnown=NFundingReady(plans.Values,fundingDebts.Count,at);
                 if(!fundingKnown)unknownFundingClocks++;
+                // The raw quote event simulator schedules execution evidence only.
+                // No future tick/price/cost is passed into forecasts or admission.
+                foreach(var t in triggered)
+                {
+                    if(!plans.TryGetValue(t.Id,out var protectedPlan)||protectedPlan.OpenAt==0||protectedPlan.NativeStop)continue;
+                    Event(at,"MODEL_NATIVE_STOP_TRIGGER",protectedPlan,Array.Empty<LedgerQuote>(),
+                        reason:NativeUnifiedPortfolioEngine.NativeStopModelReason);
+                    protectedPlan.NativeStop=true;protectedPlan.NativeTriggerAt=at;protectedPlan.CloseRequestedAt=at;
+                    Count("OBSERVED_NATIVE_STOP_TRIGGER");
+                    if(!t.Evidence.CoverageComplete)Count("NATIVE_STOP_EARLIER_SIDE_COVERAGE_INCOMPLETE");
+                    if(t.Evidence.AmbiguousTimestamp)Count("NATIVE_STOP_TIMESTAMP_ORDER_UNKNOWN");
+                    nativeReceipts.Add(new{protectedPlan.Id,Kind="NATIVE_STOP_TRIGGER",At=at,t.Evidence.Low,t.Evidence.High,
+                        t.Evidence.CoverageComplete,t.Evidence.AmbiguousTimestamp,protectedPlan.Stop,
+                        ExactStopFillAssumed=false});
+                    ScheduleNativeFill(protectedPlan,at+1,NextGrid(at));
+                }
                 // Existing close requests remain held and consume risk/margin.
-                foreach(var plan in NReadyCloses(plans.Values,marks,at))
+                foreach(var plan in NReadyCloses(plans.Values,marks,at).Where(x=>onGrid||x.NativeStop))
                 {
                     if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
                     decimal slip=q.LiquidationSlippagePerSide??0m;
                     decimal px=NativeExecutableEconomics.ExitPrice(side>0?q.Bid:q.Ask,side,slip);
                     Event(at,"CLOSE_FILL",plan,new[]{q},px,NativeFundedLedger.Fee(q,plan.Units,-side),
-                        reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",exitSlip:slip);
+                        reason:plan.NativeStop?NativeUnifiedPortfolioEngine.NativeStopModelReason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",exitSlip:slip);
                     if(plan.FundingThrough!=at)
                     {
                         fundingDebts.Add(plan.Id,(plan,at));Count("CLOSE_EXECUTED_WITH_FUNDING_UNRECONCILED");
                     }
                     fills.Add(new{plan.Id,Kind="CLOSE_FILL",At=at,Price=px,Side=side,plan.Units,
                         plan.Stop,plan.Target,plan.ReservedRisk,RequestedAt=plan.CloseRequestedAt,
-                        Quote=q,FundingReconciled=plan.FundingThrough==at});
+                        Quote=q,FundingReconciled=plan.FundingThrough==at,plan.NativeStop,plan.NativeTriggerAt});
                     var closed=ledger.ClosedFragments().Last(x=>x.PositionId==plan.Id);
                     if(-closed.NetEur>plan.ReservedRisk){overruns++;overrunEur+=-closed.NetEur-plan.ReservedRisk;}
                     plans.Remove(plan.Id);Count("CLOSE_FILL");
                 }
                 // Quote sampling and instruction latency are explicit. A
                 // threshold crossing is not an intrabar SL/TP execution.
-                foreach(var plan in plans.Values.Where(x=>x.OpenAt>0&&x.CloseRequestedAt==0).ToArray())
+                foreach(var plan in plans.Values.Where(x=>onGrid&&x.OpenAt>0&&x.CloseRequestedAt==0).ToArray())
                 {
                     if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
@@ -140,13 +182,14 @@ internal static partial class IntegratedEconomicReplay
                     bool target=!plan.Row.Forecast.EndpointOnly&&(side>0?px>=plan.Target:px<=plan.Target);
                     bool horizon=at>=plan.Row.State.Origin+plan.Row.H*InfoHour+EurOffset;
                     if(!stop&&!target&&!horizon)continue;
-                    Event(at,"REQUEST_CLOSE",plan,new[]{q},reason:stop?"OBSERVED_QUOTE_ADVERSE":target?
-                        "OBSERVED_QUOTE_FAVORABLE":"REGISTERED_DIAGNOSTIC_HORIZON");
+                    string closeReason=stop?"OBSERVED_QUOTE_ADVERSE":target?"OBSERVED_QUOTE_FAVORABLE":"REGISTERED_DIAGNOSTIC_HORIZON";
+                    if(nativeTape is not null)closeReason="MODEL_UNTRANSMITTED_"+closeReason;
+                    Event(at,"REQUEST_CLOSE",plan,new[]{q},reason:closeReason);
                     plan.CloseRequestedAt=at;Count(stop?"STOP_REQUEST":target?"TARGET_REQUEST":"DIAGNOSTIC_HORIZON_REQUEST");
                 }
                 // Revalidate all physical resources at a later actual source
                 // quote. No use of future support when creating an open intent.
-                foreach(var plan in plans.Values.Where(x=>x.OpenAt==0&&x.Row.At<at).OrderBy(x=>x.Row.At).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray())
+                foreach(var plan in plans.Values.Where(x=>onGrid&&x.OpenAt==0&&x.Row.At<at).OrderBy(x=>x.Row.At).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray())
                 {
                     var r=plan.Row;long expires=r.State.Origin+r.H*InfoHour+EurOffset;
                     bool cancel=at>=expires;
@@ -174,6 +217,7 @@ internal static partial class IntegratedEconomicReplay
                         {
                             Event(at,"OPEN_FILL",plan,new[]{q},px,fee,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
                             plan.ReservedRisk=fillReserve;plan.OpenAt=at;plan.FundingThrough=at;Count("OPEN_FILL_REVALIDATED");
+
                             fills.Add(new{plan.Id,Kind="OPEN_FILL",At=at,Price=px,Side=r.Forecast.Geometry.Side,plan.Units,
                                 plan.Stop,plan.Target,plan.ReservedRisk,RequestedAt=r.At,Quote=q});
                         }
@@ -191,11 +235,15 @@ internal static partial class IntegratedEconomicReplay
                 if(candidates.TryGetValue(at,out var offered))
                 {
                     var ordered=offered.OrderByDescending(r=>NPricePolicy(mode)?r.Forecast.Geometry.PredictedMean/r.Forecast.Geometry.ExpectedBars:
-                        mode=="NET_PRODUCTIVITY"?r.Forecast.Lower/((r.Margin!.Value+r.Forecast.ObservedWorstLoss)*r.Forecast.Geometry.ExpectedBars):r.Forecast.Lower)
+                        mode.StartsWith("NET_PRODUCTIVITY",StringComparison.Ordinal)?r.Forecast.Lower/((r.Margin!.Value+r.Forecast.ObservedWorstLoss)*r.Forecast.Geometry.ExpectedBars):r.Forecast.Lower)
                         .ThenBy(r=>r.Symbol,StringComparer.Ordinal).ThenBy(r=>r.H).ToArray();
                     Count("CLOCK_WITH_COMPETING_OPPORTUNITIES");
+                    int rank=0;
                     foreach(var r in ordered)
                     {
+                        rank++;
+                        var allocationBefore=ledger.Summary(at);
+                        decimal pendingBefore=PendingMargin(marks),riskBefore=plans.Values.Sum(x=>x.ReservedRisk);
                         string why="CONDITIONAL_ADMITTED";bool admit=true;
                         if(plans.Values.Any(x=>x.Row.Symbol==r.Symbol)){admit=false;why="HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED";}
                         else if(!fundingKnown||summary.LiquidationEquityEur is null||summary.FreeMarginEur is null)
@@ -222,7 +270,22 @@ internal static partial class IntegratedEconomicReplay
                         }
                         else Count(why);
                         decisions.Add(new{r.At,r.Symbol,r.H,Admitted=admit,Reason=why,ExpectedNet=r.Forecast.Net,
-                            r.Margin,r.ReservedRisk,ExistingHeld=plans.Values.Count(x=>x.OpenAt>0),ExistingPending=plans.Values.Count(x=>x.OpenAt==0)});
+                            r.Margin,r.ReservedRisk,Rank=rank,ConcurrentOffered=ordered.Length,
+                            FreeMarginBefore=allocationBefore.FreeMarginEur,ConditionalEquityBefore=fundingKnown?allocationBefore.LiquidationEquityEur:null,
+                            PendingMarginBefore=pendingBefore,RiskBefore=riskBefore,ExistingHeld=plans.Values.Count(x=>x.OpenAt>0),ExistingPending=plans.Values.Count(x=>x.OpenAt==0)});
+                    }
+                }
+                if(nativeTape is not null&&onGrid)
+                {
+                    long next=NextGrid(at);
+                    foreach(var p in plans.Values.Where(p=>p.OpenAt>0&&!p.Row.Forecast.EndpointOnly))
+                    {
+                        if(p.NativeStop){ScheduleNativeFill(p,at+1,next);continue;}
+                        var observed=nativeTape.FirstSideThreshold(p.Row.Symbol,p.Row.Forecast.Geometry.Side>0,
+                            p.Row.Forecast.Geometry.Side>0,p.Stop,at+1,next);
+                        if(observed is null)continue;
+                        if(!triggers.TryGetValue(observed.At,out var list))triggers.Add(observed.At,list=new());
+                        list.Add((p.Id,observed));agenda.Add(observed.At);
                     }
                 }
                 summary=ledger.Summary(at);
@@ -241,7 +304,7 @@ internal static partial class IntegratedEconomicReplay
 
             string details="book-"+mode+"-S"+cost+".json";
             File.WriteAllBytes(Path.Combine(outputDirectory,details),JsonSerializer.SerializeToUtf8Bytes(new{
-                Policy=mode,Cost=cost,Curve=curve,Decisions=decisions,Closed=fragments,Fills=fills,
+                Policy=mode,Cost=cost,Curve=curve,Decisions=decisions,Closed=fragments,Fills=fills,NativeProtectionReceipts=nativeReceipts,
                 FundingDebts=fundingDebts.Values.Select(d=>new{d.Plan.Id,d.Plan.OpenAt,d.ClosedAt,d.Plan.FundingThrough,d.Plan.BookedFunding}),
                 FundingReconciliationReceipts=fundingReceipts,
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough})},Json));
@@ -270,7 +333,8 @@ internal static partial class IntegratedEconomicReplay
                 RiskOverrunCount=overruns,RiskOverrunEur=overrunEur,Counts=counts,
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough}),
                 SingleCashHeldPendingLedger=true,FutureSupportUsedForAdmission=false,FinancingUnknownNeverZero=true,
-                DiagnosticQuotePolicyOnly=true,RealStopOrTargetExecutionCertified=false,
+                DiagnosticQuotePolicyOnly=true,ConservedNativeStopEventsEnabled=nativeTape is not null,
+                NativeStopDoesNotAssumeExactFill=true,InformationFrequencyUnchanged=true,RealStopOrTargetExecutionCertified=false,
                 EmpiricalLossReserveNotGuaranteedBound=true,ContinuousDrawdownCertified=false,
                 Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false});
         }
