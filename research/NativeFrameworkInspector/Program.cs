@@ -5,6 +5,12 @@ using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+if(args is ["--entry-contract",var contractOutput,var bootstrap])
+{
+    WorkerEntryContract.Write(contractOutput,bootstrap);
+    return;
+}
+
 // Diagnostic only. Read actual PE metadata without executing product code.
 // No vendor writer, patch, authentication or cBot instance is used here.
 static object Inspect(string path) => InspectBytes(File.ReadAllBytes(path),Path.GetFileName(path));
