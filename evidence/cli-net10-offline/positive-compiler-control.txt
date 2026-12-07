@@ -1,0 +1,23 @@
+
+Welcome to .NET 10.0!
+---------------------
+SDK Version: 10.0.301
+
+----------------
+Installed an ASP.NET Core HTTPS development certificate.
+To trust the certificate, run 'dotnet dev-certs https --trust'
+Learn about HTTPS: https://aka.ms/dotnet-https
+
+----------------
+Write your first app: https://aka.ms/dotnet-hello-world
+Find out what's new: https://aka.ms/dotnet-whats-new
+Explore documentation: https://aka.ms/dotnet-docs
+Report issues and find source on GitHub: https://github.com/dotnet/core
+Use 'dotnet --help' to see available commands or visit: https://aka.ms/dotnet-cli
+--------------------------------------------------------------------------------------
+An issue was encountered verifying workloads. For more information, run "dotnet workload update".
+/tmp/MSBuildTempQw1xVP/tmp34ad612ef99d425c80d4f723a84d3b83.tmp(41,41): error CS0433: The type 'TcpClient' exists in both 'System.Net.Sockets, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' and 'netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51' [/work/probe.proj]
+/tmp/MSBuildTempQw1xVP/tmp34ad612ef99d425c80d4f723a84d3b83.tmp(41,60): error CS0012: The type 'ValueTask' is defined in an assembly that is not referenced. You must add a reference to assembly 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a'. [/work/probe.proj]
+/tmp/MSBuildTempQw1xVP/tmp34ad612ef99d425c80d4f723a84d3b83.tmp(41,60): error CS0012: The type 'Task' is defined in an assembly that is not referenced. You must add a reference to assembly 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a'. [/work/probe.proj]
+/work/probe.proj(11,51): error : The source file for this compilation can be found at: "/tmp/MSBuildTempQw1xVP/tmp34ad612ef99d425c80d4f723a84d3b83.tmp"
+/work/probe.proj(11,51): error MSB4036: The "MxmOfflineCanary" task was not found. Check the following: 1.) The name of the task in the project file is the same as the name of the task class. 2.) The task class is "public" and implements the Microsoft.Build.Framework.ITask interface. 3.) The task is correctly declared with <UsingTask> in the project file, or in the *.tasks files located in the "/usr/share/dotnet/sdk/10.0.301" directory.
