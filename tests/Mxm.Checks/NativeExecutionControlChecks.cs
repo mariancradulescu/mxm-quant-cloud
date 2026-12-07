@@ -20,6 +20,18 @@ public static class NativeExecutionControlChecks
         check(!NativeExecutionExposureControl.Underwrite(p,tiny,execution with {SessionClosesAt=at+4*hour},at+hour).Eligible,"held plus pending plus candidate equal to EUR90 is rejected at strict thirty percent");
         check(NativeExecutionExposureControl.Underwrite(p,tiny with {StopAndCostLoss=14m},execution with {SessionClosesAt=at+4*hour},at+hour).Eligible,"empirical all-in loss and bracket are alternatives, with no double counting");
         check(!NativeExecutionExposureControl.Underwrite(p with {PeakSupported=false},tiny,execution,at+hour).Eligible,"unsupported lifetime peak does not create certified risk headroom");
+        var duplicateBudget=p with {HeldAndPending=p.HeldAndPending.Concat(new[]{p.HeldAndPending[0]}).ToArray()};
+        check(NativeExecutionExposureControl.Underwrite(duplicateBudget,p.HeldAndPending[0],
+            execution with {Symbol="EURUSD",SessionClosesAt=at+4*hour},at+hour,"held").Reason=="HELD_PENDING_IDENTITY_AMBIGUOUS",
+            "replacement cannot hide duplicated held exposure");
+        var fillBudget=new NativePortfolioLossBudget(at,300m,300m,new[]{
+            tiny with {StopAndCostLoss=10m,EmpiricalAllInLoss=10m},
+            p.HeldAndPending[0] with {StopAndCostLoss=75m,EmpiricalAllInLoss=70m}},true,true);
+        check(NativeExecutionExposureControl.Underwrite(fillBudget,fillBudget.HeldAndPending[0],
+            execution with {SessionClosesAt=at+4*hour},at+hour,tiny.Identity).Eligible&&
+            !NativeExecutionExposureControl.Underwrite(fillBudget,fillBudget.HeldAndPending[0] with {StopAndCostLoss=15m},
+            execution with {SessionClosesAt=at+4*hour},at+hour,tiny.Identity).Eligible,
+            "a newly revalidated fill reserve can reject an otherwise admitted pending intention");
         var held=new NativeExposureLoss("owned","XAUUSD",false,4m,80m,60m,0m,0m,false,at-1);
         var budget=new NativePortfolioLossBudget(at,300m,300m,new[]{held,new NativeExposureLoss("other","EURUSD",true,1m,20m,18m,0m,0m,false,at-1)},true,true);
         var alternatives=new[]{
@@ -27,9 +39,50 @@ public static class NativeExecutionControlChecks
             new NativeResidualExposureAlternative("REDUCE",3m,held with {Units=3m,StopAndCostLoss=60m,EmpiricalAllInLoss=45m},5m,0m,1m,0m,at-1),
             new NativeResidualExposureAlternative("CLOSE",0m,null,0m,0m,0m,0m,at-1)}
             .Select(x=>x with {PositionIdentity=held.Identity,ComparisonKey="SYNTHETIC_OWN_ACTION_REMAINING_TARGET",
-                OriginalUnits=held.Units,DecisionAt=at,IndividualCounterfactualSupported=true}).ToArray();
+                OriginalUnits=held.Units,DecisionAt=at,IndividualCounterfactualSupported=true,
+                ClosedUnits=held.Units-x.ResidualUnits,ReferenceLiquidationEquity=300m,
+                FinanciallyFeasible=true,ExecutionFeasible=true,FeasibilityEvidenceIdentity="SYNTHETIC_ASOF",
+                FeasibilityKnownAt=at-1,ResidualRiskFromCurrentLiquidation=true}).ToArray();
         var reduced=NativeExecutionExposureControl.Manage(budget,held,execution with {SessionClosesAt=at+4*hour},at+hour,1m,1m,alternatives);
-        check(reduced.Action=="REDUCE"&&reduced.ResidualUnits==3m&&reduced.EconomicDominanceDemonstrated,"exact admissible residual alternative reduces the aggregate budget without a universal volume multiplier");
+        check(reduced.Action=="REDUCE"&&reduced.ResidualUnits==3m&&!reduced.EconomicDominanceDemonstrated&&
+            reduced.ComparableSubsetSuperiority&&!reduced.ContractVolumeDomainComplete&&reduced.ProtectiveActionRequired,
+            "incomplete REDUCE lattice supports subset comparison but not economic dominance");
+        var open=execution with {SessionClosesAt=at+4*hour};
+        NativeExposureManagement Decide(NativeResidualExposureAlternative[] a)=>
+            NativeExecutionExposureControl.Manage(budget,held,open,at+hour,1m,1m,a);
+        var onlyClose=Decide(new[]{alternatives[2]});
+        check(onlyClose.Action=="CLOSE"&&!onlyClose.EconomicDominanceDemonstrated&&onlyClose.ProtectiveActionRequired,
+            "single CLOSE cannot prove economic dominance; protection is independent");
+        var supportedHeld=held with {StopAndCostLoss=30m,EmpiricalAllInLoss=20m};
+        var supportedBudget=budget with {HeldAndPending=new[]{supportedHeld,budget.HeldAndPending[1]}};
+        var onlyHold=NativeExecutionExposureControl.Manage(supportedBudget,supportedHeld,open,at+hour,1m,1m,
+            new[]{alternatives[0] with {ResidualRisk=supportedHeld}});
+        check(onlyHold.Action=="HOLD"&&!onlyHold.EconomicDominanceDemonstrated&&!onlyHold.ProtectiveActionRequired,
+            "single HOLD has no economic competitor");
+        NativeResidualExposureAlternative Reduce(decimal units,decimal net)=>alternatives[1] with {
+            ResidualUnits=units,ClosedUnits=held.Units-units,RemainingExpectedNet=net,
+            ResidualRisk=held with {Units=units,StopAndCostLoss=units*20m,EmpiricalAllInLoss=units*15m}};
+        var complete=alternatives.Concat(new[]{Reduce(1m,1m),Reduce(2m,2m)}).ToArray();
+        var full=Decide(complete);
+        check(full.Action=="REDUCE"&&full.ResidualUnits==3m&&full.EconomicDominanceDemonstrated&&
+            full.ContractVolumeDomainComplete&&full.ProvenExcludedAlternatives==1,
+            "complete conditional contract-volume domain supports strict comparison with proved risk exclusion");
+        check(!Decide(complete.Select(x=>x.ResidualUnits==2m?x with {RemainingExpectedNet=null}:x).ToArray()).EconomicDominanceDemonstrated,
+            "unknown economic outcome remains in the domain, not an inferior outcome");
+        check(!Decide(complete.Select(x=>x.ResidualUnits==2m?x with {ComparisonKey="OTHER_TARGET"}:x).ToArray()).EconomicDominanceDemonstrated,
+            "incompatible targets cannot establish dominance");
+        check(!Decide(complete.Select(x=>x.ResidualUnits==2m?x with {ResidualRisk=x.ResidualRisk! with {Identity="foreign"}}:x).ToArray()).EconomicDominanceDemonstrated,
+            "foreign residual risk cannot be used for a funded position");
+        check(!Decide(complete.Select(x=>x.ResidualUnits==2m?x with {ClosedUnits=1m}:x).ToArray()).EconomicDominanceDemonstrated,
+            "closed plus residual units must reconcile");
+        check(!Decide(complete.Concat(new[]{complete[1]}).ToArray()).EconomicDominanceDemonstrated,
+            "duplicate action-volume evidence cannot count as complete coverage");
+        check(!Decide(complete.Select(x=>x.ResidualUnits==2m?x with {RemainingExpectedNet=5m}:x).ToArray()).EconomicDominanceDemonstrated,
+            "a tie is not strict economic superiority");
+        check(Decide(complete.Select(x=>x.ResidualUnits==2m?x with {FinanciallyFeasible=false,RemainingExpectedNet=null}:x).ToArray()).EconomicDominanceDemonstrated,
+            "a supported financial exclusion differs from an unknown economic outcome");
+        check(!Decide(complete.Select(x=>x.ResidualUnits==2m?x with {FinanciallyFeasible=null}:x).ToArray()).EconomicDominanceDemonstrated,
+            "unknown financial feasibility cannot be treated as exclusion");
         var wrong=alternatives.Select(x=>x with {PositionIdentity="another-position"}).ToArray();
         check(!NativeExecutionExposureControl.Manage(budget,held,execution,at+hour,1m,1m,wrong).EconomicDominanceDemonstrated,
             "remaining-value labels from another position cannot authorize management");
@@ -78,6 +131,19 @@ public static class NativeExecutionControlChecks
         check(utility.FillProbability==.5m&&utility.ConditionalBias==-7m&&utility.ConditionalExpectedNet==-2m&&utility.IntentionExpectedNet==-1m,
             "positive prediction with adverse matured calibration and supported refusals yields negative intention value");
         check(!utility.IsCertifiedStatisticalBound,"residual uncertainty is diagnostic, not a certified statistical lower bound");
+        check(utility.DistinctIntentionOrigins==24&&utility.DistinctExecutedOrigins==12&&
+            utility.ExecutedMaturityDays==12&&utility.ExecutedEffectiveSampleSize==12m&&
+            utility.ConditionalSupportMeetsRequestedMinima==false&&utility.MeanLossGivenLoss==2m&&
+            utility.MeanGainGivenWin is null&&utility.ObservedConditionalExpectancy==-2m,
+            "execution support and conditional monetary moments are not inflated by refusals");
+        var refusals=feedback.Select(x=>x with {Executed=false,SupportedRefusal=true,ActualNet=0m}).ToArray();
+        var fillOnly=NativeActionDecisionUtility.EstimateFillProbability(refusals,"target",decision,5m);
+        check(fillOnly is {FillProbability:0m,Executed:0,Refused:24}&&
+            NativeActionDecisionUtility.Estimate(refusals,"target",decision,5m) is null,
+            "zero observed fills gives a fill-rate observation, not an invented conditional payoff");
+        var sameOrigin=feedback.Select(x=>x with {Origin=1L}).ToArray();
+        check(NativeActionDecisionUtility.EstimateFillProbability(sameOrigin,"target",decision,5m) is null,
+            "many different intent identities at one origin do not meet distinct-origin support");
         check(NativeActionDecisionUtility.Estimate(feedback.Reverse(),"target",decision,5m)==utility,"utility reconstructs identically without prior RAM or input order");
         check(NativeActionDecisionUtility.Estimate(feedback.Select(x=>x with {AvailableAt=decision}),"target",decision,5m) is null,"utility feedback uses strict maturity");
         var mark=new LedgerQuote("X",at,99m,101m,.9m,1m,.2m,.1m,1m){LiquidationSlippagePerSide=.5m,SellFeePerUnit=.3m};

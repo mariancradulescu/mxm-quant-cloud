@@ -156,20 +156,20 @@ internal static partial class IntegratedEconomicReplay
                 bool fundingKnown=NFundingReady(plans.Values,fundingDebts.Count,at);
                 long Commitment(NPlan p)=>Math.Max(at+EurStep,p.Row.State.Origin+p.Row.H*InfoHour+EurOffset);
                 NativeExecutabilityEvidence Execution(NPlan p)=>executionProfiles[p.Row.Symbol].At(at,Commitment(p),marks.ContainsKey(p.Row.Symbol));
-                NativeExposureLoss Loss(NPlan p)
+                NativeExposureLoss Loss(NPlan p,decimal? revalidatedReserve=null)
                 {
                     var e=Execution(p);bool crosses=e.LastPlannedRequestAt is not long request||Commitment(p)>=request;
-                    return new(p.Id,p.Row.Symbol,p.OpenAt==0,p.Units,p.ReservedRisk,p.Row.Forecast.ObservedWorstLoss,
+                    return new(p.Id,p.Row.Symbol,p.OpenAt==0,p.Units,revalidatedReserve??p.ReservedRisk,p.Row.Forecast.ObservedWorstLoss,
                         crosses?null:0m,0m,crosses,at);
                 }
                 NativePortfolioLossBudget Budget()
                 {
                     var s=ledger.Summary(at);
                     return new(at,fundingKnown?s.LiquidationEquityEur:null,s.ObservedPeakEur,
-                        plans.Values.Select(Loss).ToArray(),fundingKnown&&s.LiquidationEquityEur.HasValue,true);
+                        plans.Values.Select(x=>Loss(x)).ToArray(),fundingKnown&&s.LiquidationEquityEur.HasValue,true);
                 }
-                NativeExposureVerdict Control(NPlan p,bool replacing)=>
-                    NativeExecutionExposureControl.Underwrite(Budget(),Loss(p),Execution(p),Commitment(p),replacing?p.Id:null);
+                NativeExposureVerdict Control(NPlan p,bool replacing,decimal? revalidatedReserve=null)=>
+                    NativeExecutionExposureControl.Underwrite(Budget(),Loss(p,revalidatedReserve),Execution(p),Commitment(p),replacing?p.Id:null);
                 if(!fundingKnown)unknownFundingClocks++;
                 // The raw quote event simulator schedules execution evidence only.
                 // No future tick/price/cost is passed into forecasts or admission.
@@ -261,7 +261,7 @@ internal static partial class IntegratedEconomicReplay
                         decimal pending=PendingMargin(marks,plan.Id),fee=NativeFundedLedger.Fee(q,plan.Units,r.Forecast.Geometry.Side);
                         bool feasible=NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)&&geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
                             risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
-                            (NPricePolicy(mode)||adjusted>0m)&&(!executionControl||Control(plan,true).Eligible);
+                            (NPricePolicy(mode)||adjusted>0m)&&(!executionControl||Control(plan,true,fillReserve).Eligible);
                         if(feasible)
                         {
                             Event(at,"OPEN_FILL",plan,new[]{q},px,fee,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
