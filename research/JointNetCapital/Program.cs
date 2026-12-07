@@ -1,3 +1,5 @@
+if(args is ["--monetary-transfer-proof"])return IntegratedEconomicReplay.MonetaryTransferProof();
+if(args is ["--monetary-transfer",var transferManifest,var transferOutput])return IntegratedEconomicReplay.RunMonetaryTransfer(transferManifest,transferOutput);
 if(args is ["--monetary-support-proof"])return IntegratedEconomicReplay.MonetarySupportProof();
 if(args is ["--monetary-support-audit",var supportManifest,var supportOutput])return IntegratedEconomicReplay.RunMonetarySupportAudit(supportManifest,supportOutput);
 if(args is ["--joint-net-proof"])return IntegratedEconomicReplay.JointNetProof();
