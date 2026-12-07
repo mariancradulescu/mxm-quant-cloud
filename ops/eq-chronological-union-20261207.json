@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_EQ_CHRONOLOGICAL_UNION_1",
+  "PriorRun": 47758195831,
+  "PriorCommit": "2ee3346c4c5e3313f87523a9cd44cc334528e7f6",
+  "SummaryBlob": "7840052308caa1503fa9852a29d6fccc0f5a32ae",
+  "ReceiptBlob": "6624323bb9a9cf04eb1b7a9cc5e47a44f7be6633",
+  "ManifestSha256": "89b9c49261495d0492285ea8605b1c60ac4f9f7e3cc180eb9ae2a7099c52edbe",
+  "WitnessSha256": "232a125d23a79d9aafce5de3ccf713990c7d33ad97c7482ca7b52c312271d319",
+  "OriginalUnknown": 17830,
+  "ConditionalRecovered": 16670,
+  "Remaining": 1160,
+  "Orders": 0,
+  "CloudActivated": false,
+  "GlobalDrawdownCertified": false
+}
