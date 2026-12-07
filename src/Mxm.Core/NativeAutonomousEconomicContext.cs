@@ -28,6 +28,9 @@ public sealed record NativeAutonomousEconomicReport(long At,int Markets,int Read
     public NativeInnovationForecast[] ReconstructedPriceModels {get;init;}=Array.Empty<NativeInnovationForecast>();
     public NativeAutonomousGeometryConfiguration? GeometryConfiguration {get;init;}
     public NativeRestartDecisionGate? RestartGate {get;init;}
+    public string SnapshotIdentitySha256 {get;init;}="";
+    public string EconomicContextIdentitySha256 {get;init;}="";
+    public string DecisionIdentitySha256 {get;init;}="";
 }
 
 // Progressive reuse of the existing economic source and execution accounting.
@@ -41,9 +44,15 @@ public static class NativeAutonomousEconomicContext
         if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
            frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
             throw new ArgumentException("AUTONOMOUS_ECONOMIC_SNAPSHOT_NOT_CAUSAL");
+        // Market acquisition order has no economic semantics. Canonicalize it
+        // before binding the exact frame, preserving existing restart parity.
+        frame=frame with {Markets=frame.Markets.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray(),
+            ContextualH1Sources=frame.ContextualH1Sources?.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray()};
         var gate=NativeRestartExposureReconciliation.DecisionGate(account,exposure);
         geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
         if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
+        string snapshot=NativeAutonomousRecovery.SnapshotIdentitySha256(account);
+        string context=Hash(new{Version="NATIVE_ECONOMIC_CONTEXT_1",Snapshot=snapshot,Frame=frame,Geometry=geometry,Reconciliation=exposure});
         var models=(frame.ContextualH1Sources??Array.Empty<NativeSourceSeries>()).SelectMany(m=>
             (string.IsNullOrWhiteSpace(m.AssetClass)?new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock}:
                 new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock,NativeReconstructibleInnovation.RankTransition}).Select(source=>
@@ -85,12 +94,14 @@ public static class NativeAutonomousEconomicContext
              MeanUncertaintyEur=forecast is null||m is null?null:p.Units*forecast.MeanUncertainty*m.Quote.EurDebit,
              ForecastThrough=forecast?.Through};
         }).ToArray();
-        return new(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
+        var result=new NativeAutonomousEconomicReport(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
             NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored).ToArray(),
             candidates.OrderBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Family,StringComparer.Ordinal)
                 .ThenBy(x=>x.Side).ToArray(),values,NativeInterruptionRisk.Assess(account),new[]{
                 "LIFETIME_FLOATING_EQUITY_PEAK","ORIGINAL_UNCONFIRMED_INTENTS","ORIGINAL_MONETARY_ADAPTIVE_STATE",
                 "EXPECTED_REMAINING_POSITION_VALUE","FUTURE_FUNDING_AND_EXECUTION","GLOBAL_DRAWDOWN_CERTIFICATION"})
-            {NativeExecutedLearning=NativeBrokerMonetaryLearning.Rebuild(account),ReconstructedPriceModels=models,GeometryConfiguration=geometry,RestartGate=gate};
+            {NativeExecutedLearning=NativeBrokerMonetaryLearning.Rebuild(account),ReconstructedPriceModels=models,GeometryConfiguration=geometry,RestartGate=gate,
+             SnapshotIdentitySha256=snapshot,EconomicContextIdentitySha256=context};
+        return result with {DecisionIdentitySha256=Hash(new{Version="NATIVE_ECONOMIC_DECISION_1",Result=result})};
     }
 }
