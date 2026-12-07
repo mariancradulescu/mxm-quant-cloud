@@ -68,7 +68,7 @@ internal static class ManagementDistributionAttribution
         {
             if(win.O.Episode==loss.O.Episode)continue;
             decimal w=win.W*loss.W;pairs+=w;
-            concordance+=w*(win.O.Distribution.P>loss.O.Distribution.P?1m:win.O.Distribution.P==loss.O.Distribution.P?.5m:0m);
+            concordance+=w*(win.O.Distribution.P>loss.O.Distribution.P?1m:win.O.Distribution.P==loss.O.Distribution.P ? 0.5m : 0m);
         }
         return new{Queries=all.Length,Known=known.Length,Unknown=all.Length-known.Length,
             Episodes=a.Select(x=>x.O.Episode).Distinct().Count(),Days=a.Select(x=>x.O.At/Day).Distinct().Count(),
