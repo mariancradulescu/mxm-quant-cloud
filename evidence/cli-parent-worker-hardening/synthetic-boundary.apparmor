@@ -1,0 +1,23 @@
+profile mxm-cli-parent-47809401739 flags=(attach_disconnected) {
+ file,
+ network,
+ unix,
+ signal,
+ capability,
+ /usr/share/dotnet/** ix,
+ /usr/bin/** ix,
+ /bin/** ix,
+ /lib*/** ix,
+ /usr/lib/** ix,
+ /app/algohost.netcore/linux-x64/algohost.netcore px -> &mxm-cli-worker-47809401739,
+}
+profile mxm-cli-worker-47809401739 flags=(attach_disconnected) {
+ file,
+ network,
+ unix,
+ signal,
+ capability,
+ /** ix,
+ deny /parent-private/** rwklm,
+ deny ptrace (read,trace),
+}

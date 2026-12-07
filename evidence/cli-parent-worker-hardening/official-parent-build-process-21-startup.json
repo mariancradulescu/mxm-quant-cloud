@@ -1,0 +1,1 @@
+{"Pid":21,"ProcessPath":"/app/algohost.netcore/linux-x64/algohost.netcore","Runtime":".NET 10.0.9","RuntimeVersion":"10.0.9","EnvironmentSyntheticVisible":true,"PrivateSyntheticReadable":true,"PrivateSyntheticDenied":false,"WorkerProcess":true,"AppArmorProfile":"docker-default (enforce)","AlgorithmExecutionAllowed":false,"AccountContextSupplied":false,"InstrumentationOnly":true}
