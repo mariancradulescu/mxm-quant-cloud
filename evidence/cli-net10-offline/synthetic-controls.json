@@ -1,0 +1,16 @@
+{
+  "Positive": {
+    "FileVisible": true,
+    "EnvironmentVisible": true,
+    "DescriptorVisible": true,
+    "UnixSocketPathVisible": true,
+    "LoopbackVisible": true
+  },
+  "Confined": {
+    "FileVisible": false,
+    "EnvironmentVisible": false,
+    "DescriptorVisible": true,
+    "UnixSocketPathVisible": false,
+    "LoopbackVisible": false
+  }
+}
