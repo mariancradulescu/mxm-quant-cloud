@@ -86,7 +86,7 @@ internal static partial class IntegratedEconomicReplay
                     decimal slip=q.LiquidationSlippagePerSide??0m;
                     decimal px=NativeExecutableEconomics.ExitPrice(side>0?q.Bid:q.Ask,side,slip);
                     Event(at,"CLOSE_FILL",plan,new[]{q},px,NativeFundedLedger.Fee(q,plan.Units,-side),
-                        reason="LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",exitSlip:slip);
+                        reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",exitSlip:slip);
                     var closed=ledger.ClosedFragments().Last(x=>x.PositionId==plan.Id);
                     if(-closed.NetEur>plan.ReservedRisk){overruns++;overrunEur+=-closed.NetEur-plan.ReservedRisk;}
                     plans.Remove(plan.Id);Count("CLOSE_FILL");
