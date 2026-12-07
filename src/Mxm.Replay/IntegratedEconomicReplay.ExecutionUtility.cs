@@ -67,7 +67,7 @@ internal static partial class IntegratedEconomicReplay
             var fills=book.RootElement.GetProperty("Fills").EnumerateArray().ToArray();
             var opens=fills.Where(x=>x.GetProperty("Kind").GetString()=="OPEN_FILL").ToArray();
             var closes=fills.Where(x=>x.GetProperty("Kind").GetString()=="CLOSE_FILL").ToDictionary(x=>x.GetProperty("Id").GetString()!,x=>x.GetProperty("At").GetInt64());
-            var rows=new List<object>();int unknown=0,recovered=0;decimal? peak=300m,drawdown=0m;
+            var rows=new List<object>();int unknown=0,recovered=0;decimal peak=300m,drawdown=0m;
             foreach(var point in book.RootElement.GetProperty("Curve").EnumerateArray())
             {
                 long at=point.GetProperty("At").GetInt64();
@@ -94,8 +94,8 @@ internal static partial class IntegratedEconomicReplay
                 }
                 if(equity is decimal current)
                 {
-                    peak=Math.Max(peak!.Value,current);
-                    drawdown=Math.Max(drawdown!.Value,(peak-current)/peak);
+                    peak=Math.Max(peak,current);
+                    drawdown=Math.Max(drawdown,(peak-current)/peak);
                 }
             }
             File.WriteAllBytes(Path.Combine(outputDirectory,"frozen-equity-"+model+"-S"+cost+".json"),JsonSerializer.SerializeToUtf8Bytes(rows,Json));

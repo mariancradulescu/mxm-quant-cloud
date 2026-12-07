@@ -47,6 +47,13 @@ public static class NativeExecutionControlChecks
         check(!utility.IsCertifiedStatisticalBound,"residual uncertainty is diagnostic, not a certified statistical lower bound");
         check(NativeActionDecisionUtility.Estimate(feedback.Reverse(),"target",decision,5m)==utility,"utility reconstructs identically without prior RAM or input order");
         check(NativeActionDecisionUtility.Estimate(feedback.Select(x=>x with {AvailableAt=decision}),"target",decision,5m) is null,"utility feedback uses strict maturity");
+        var mark=new LedgerQuote("X",at,99m,101m,.9m,1m,.2m,.1m,1m){LiquidationSlippagePerSide=.5m,SellFeePerUnit=.3m};
+        check(NativeExecutableEconomics.LiquidationIncremental(mark,1,2m,100m)==-3.6m,
+            "incremental long liquidation is negative EUR3.6 after sell fee, without another entry-fee debit");
+        check(NativeExecutableEconomics.LiquidationIncremental(mark,-1,2m,100m)==-3.4m,
+            "incremental short liquidation uses ASK, adverse signed FX and buy exit commission");
+        check(NativeExecutableEconomics.LiquidationIncremental(mark,1,2m,95m)==5.7m,
+            "positive floating conversion uses credit FX and only future liquidation fee");
         bool duplicate=false;try{NativeActionDecisionUtility.Estimate(feedback.Concat(new[]{feedback[0]}),"target",decision,5m);}catch(ArgumentException){duplicate=true;}
         check(duplicate,"duplicated action identity never increases utility support");
     }

@@ -84,5 +84,8 @@ public static class NativeProspectiveSessionAdmissionChecks
             ExplicitSessionGapAcceptance=true,AdditionalGapLossReserveEur=25m,
             BrokerSideStopAcknowledged=true
         }).StopFillCertified==false,"server-side stop acknowledgement never certifies execution through gaps");
+        check(!NativeProspectiveSessionAdmission.Assess(e with {
+            ExplicitSessionGapAcceptance=true,AdditionalGapLossReserveEur=50m
+        }).Admit,"exactly thirty percent is not admitted under the strict OWNER limit");
     }
 }

@@ -30,7 +30,7 @@ public partial class MxmCloud
             return new {Position=held.Identity,execution.OpenNow,execution.SessionClosesAt,
                 verdict.Action,verdict.Reason,verdict.EconomicDominanceDemonstrated};
         }).ToArray();
-        string status=JsonSerializer.Serialize(new{Positions=rows,Pending=pending.Length,
+        string status=JsonSerializer.Serialize(new{Positions=rows.Select(x=>new{x.Position,x.OpenNow,SessionClosesSecond=x.SessionClosesAt/1000L,x.Action,x.Reason,x.EconomicDominanceDemonstrated}).ToArray(),Pending=pending.Length,
             PeakKnown=false,LossComponentsPriced=false,OrdersTransmitted=0});
         if(status!=_lastExecutionExposure){Print("MXM native execution exposure review (observation only): "+status);_lastExecutionExposure=status;}
     }
