@@ -10,6 +10,15 @@ public partial class MxmCloud
     string _lastExecutionExposure="";
     void ObserveExecutionExposure(long at)
     {
+        try{ObserveExecutionExposureCore(at);}
+        catch(Exception)
+        {
+            const string missing="EXECUTION_EXPOSURE_REVIEW_UNAVAILABLE";
+            if(_lastExecutionExposure!=missing){Print("MXM "+missing+"; native account risk observation continues.");_lastExecutionExposure=missing;}
+        }
+    }
+    void ObserveExecutionExposureCore(long at)
+    {
         // Current native surfaces are observed at their real clock. No historical
         // date is assigned and no order, cancellation or modification is sent.
         var positions=Positions.ToArray();var pending=PendingOrders.ToArray();

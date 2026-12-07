@@ -32,7 +32,7 @@
   "MinimumRows": 24,
   "MinimumDays": 5,
   "MaximumFeedbackOrigins": 168,
-  "OriginalPredictorsRefitted": 0,
+  "OriginalMonetaryPredictorsRefitted": 0,
   "OriginalPoliciesReplayed": 0,
   "AllPeriodsPreviouslyExposed": true,
   "IndependentConfirmation": false,

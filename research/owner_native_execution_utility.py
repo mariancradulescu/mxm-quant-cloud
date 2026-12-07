@@ -14,7 +14,7 @@ def check():
     need(p["Study"]=="OWNER_NATIVE_EXECUTION_UTILITY_1" and p["FrozenCommit"]==FROZEN and
         p["Models"]==["ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"] and p["Policies"]==["RISK","UTILITY_RISK"] and
         p["Costs"]==[0,2] and p["MinimumRows"]==24 and p["MinimumDays"]==5 and p["MaximumFeedbackOrigins"]==168 and
-        p["OriginalPredictorsRefitted"]==p["OriginalPoliciesReplayed"]==p["Orders"]==p["SourceBrokerRequests"]==0 and
+        p["OriginalMonetaryPredictorsRefitted"]==p["OriginalPoliciesReplayed"]==p["Orders"]==p["SourceBrokerRequests"]==0 and
         p["AllPeriodsPreviouslyExposed"] and not p["IndependentConfirmation"] and not p["CloudActivated"],"CONTROL_SCOPE")
     return p
 def prepare(work):
@@ -41,7 +41,7 @@ def evaluate(work):
         "--native-execution-utility-study",str(work/"control-manifest.json"),str(OUT/"summary.json")],check=True)
     p=read(OUT/"summary.json")
     need(p["Study"]=="OWNER_NATIVE_EXECUTION_UTILITY_1" and p["ManifestSha256"]==sha(work/"control-manifest.json") and
-        p["OriginalPoliciesReplayed"]==p["OriginalPredictorsRefitted"]==p["Orders"]==p["SourceBrokerRequests"]==0 and
+        p["OriginalPoliciesReplayed"]==p["OriginalMonetaryPredictorsRefitted"]==p["Orders"]==p["SourceBrokerRequests"]==0 and
         not p["CloudActivated"] and not p["IndependentConfirmation"],"CONTROL_RESULT")
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("stage",choices=["check","prepare","evaluate"]);p.add_argument("--work",type=Path);a=p.parse_args()

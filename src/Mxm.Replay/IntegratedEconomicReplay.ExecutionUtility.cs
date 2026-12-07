@@ -236,7 +236,7 @@ internal static partial class IntegratedEconomicReplay
         }
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=manifest.Study,ManifestSha256=FactorialFileSha(manifestPath),
             Sources=results,OriginalFrozenCommit="57dd8ca7f1be35a3801573f6fbb0428b465e495d",
-            OriginalPoliciesReplayed=0,OriginalPredictorsRefitted=0,NewPoliciesPreviouslyExposedSources=true,
+            OriginalPoliciesReplayed=0,OriginalMonetaryPredictorsRefitted=0,FrozenPriceGeometryRecipeReconstructedFromPast=true,NewPoliciesPreviouslyExposedSources=true,
             ExecutabilityForecastUsesOnlyPastRawQuoteSupport=true,OfficialHistoricalCalendarCertified=false,
             ManagementProtectiveExposureControlImplemented=true,CompleteEconomicManagementCounterfactualsCertified=false,
             UtilityLearnsConditionalResidualAndSupportedFillProbability=true,UncertaintyIsCertifiedStatisticalBound=false,
