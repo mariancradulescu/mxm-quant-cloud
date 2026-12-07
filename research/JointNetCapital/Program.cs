@@ -1,3 +1,4 @@
+if(args is ["--monetary-funding-transfer",var fundingManifest,var fundingOutput])return IntegratedEconomicReplay.RunMonetaryFundingTransfer(fundingManifest,fundingOutput);
 if(args is ["--monetary-transfer-proof"])return IntegratedEconomicReplay.MonetaryTransferProof();
 if(args is ["--monetary-transfer",var transferManifest,var transferOutput])return IntegratedEconomicReplay.RunMonetaryTransfer(transferManifest,transferOutput);
 if(args is ["--monetary-support-proof"])return IntegratedEconomicReplay.MonetarySupportProof();
