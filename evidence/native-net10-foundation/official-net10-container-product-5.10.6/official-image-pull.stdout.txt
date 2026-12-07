@@ -1,0 +1,103 @@
+5.10.6: Pulling from spotware/ctrader-console
+ca2678b20700: Pulling fs layer
+4e885a3022cc: Pulling fs layer
+af8318b721d5: Pulling fs layer
+d9e12ea80ef4: Pulling fs layer
+b389a53ad968: Pulling fs layer
+2bcd256027d0: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+5e8cf6c285a1: Pulling fs layer
+080cb53fb553: Pulling fs layer
+24c9f9c5e845: Pulling fs layer
+a4271acfc991: Pulling fs layer
+d7cc0aaa83c4: Pulling fs layer
+dee10446767a: Pulling fs layer
+9b733ddbbe50: Pulling fs layer
+dac8abc81595: Pulling fs layer
+7d298fbbc584: Pulling fs layer
+c775b6242139: Pulling fs layer
+a4433326e029: Pulling fs layer
+ab37b5987541: Pulling fs layer
+660c7e088c3a: Pulling fs layer
+f77a4f75729c: Pulling fs layer
+d7cc0aaa83c4: Waiting
+dee10446767a: Waiting
+9b733ddbbe50: Waiting
+dac8abc81595: Waiting
+7d298fbbc584: Waiting
+c775b6242139: Waiting
+a4433326e029: Waiting
+ab37b5987541: Waiting
+660c7e088c3a: Waiting
+f77a4f75729c: Waiting
+d9e12ea80ef4: Waiting
+4f4fb700ef54: Waiting
+b389a53ad968: Waiting
+5e8cf6c285a1: Waiting
+080cb53fb553: Waiting
+2bcd256027d0: Waiting
+24c9f9c5e845: Waiting
+a4271acfc991: Waiting
+af8318b721d5: Verifying Checksum
+af8318b721d5: Download complete
+4e885a3022cc: Verifying Checksum
+4e885a3022cc: Download complete
+ca2678b20700: Verifying Checksum
+ca2678b20700: Download complete
+b389a53ad968: Verifying Checksum
+b389a53ad968: Download complete
+d9e12ea80ef4: Verifying Checksum
+d9e12ea80ef4: Download complete
+2bcd256027d0: Verifying Checksum
+2bcd256027d0: Download complete
+4f4fb700ef54: Download complete
+080cb53fb553: Verifying Checksum
+080cb53fb553: Download complete
+5e8cf6c285a1: Verifying Checksum
+5e8cf6c285a1: Download complete
+ca2678b20700: Pull complete
+24c9f9c5e845: Verifying Checksum
+24c9f9c5e845: Download complete
+a4271acfc991: Download complete
+d7cc0aaa83c4: Verifying Checksum
+d7cc0aaa83c4: Download complete
+4e885a3022cc: Pull complete
+af8318b721d5: Pull complete
+dee10446767a: Verifying Checksum
+dee10446767a: Download complete
+d9e12ea80ef4: Pull complete
+b389a53ad968: Pull complete
+2bcd256027d0: Pull complete
+4f4fb700ef54: Pull complete
+5e8cf6c285a1: Pull complete
+080cb53fb553: Pull complete
+9b733ddbbe50: Verifying Checksum
+9b733ddbbe50: Download complete
+dac8abc81595: Verifying Checksum
+dac8abc81595: Download complete
+24c9f9c5e845: Pull complete
+a4271acfc991: Pull complete
+d7cc0aaa83c4: Pull complete
+dee10446767a: Pull complete
+c775b6242139: Verifying Checksum
+c775b6242139: Download complete
+9b733ddbbe50: Pull complete
+dac8abc81595: Pull complete
+ab37b5987541: Verifying Checksum
+ab37b5987541: Download complete
+a4433326e029: Verifying Checksum
+a4433326e029: Download complete
+660c7e088c3a: Verifying Checksum
+660c7e088c3a: Download complete
+f77a4f75729c: Verifying Checksum
+f77a4f75729c: Download complete
+7d298fbbc584: Download complete
+7d298fbbc584: Pull complete
+c775b6242139: Pull complete
+a4433326e029: Pull complete
+ab37b5987541: Pull complete
+660c7e088c3a: Pull complete
+f77a4f75729c: Pull complete
+Digest: sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad
+Status: Downloaded newer image for ghcr.io/spotware/ctrader-console:5.10.6
+ghcr.io/spotware/ctrader-console:5.10.6

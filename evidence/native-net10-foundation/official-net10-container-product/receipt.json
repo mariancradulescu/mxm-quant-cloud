@@ -1,0 +1,232 @@
+{
+  "Study": "OFFICIAL_NET10_CONTAINER_PRODUCT_1",
+  "RequestedImage": "ghcr.io/spotware/ctrader-console:5.10.1",
+  "ExpectedImageDigest": "sha256:285484fad431e0ffa4ca96662e82ea66cead93c97cf0e3c46006e80cab4734ba",
+  "RequiredBuildRoute": "embedded",
+  "ActualRevision": "442f39d6b90ca0751564f57698b5601bcd00aa89",
+  "ActualRun": "47877185903",
+  "VendorFilesPatched": false,
+  "Authenticated": false,
+  "AlgoInstanceStarted": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "EconomicQualification": false,
+  "CloudRuntimeCompatibilityCertified": false,
+  "BacktestExecuted": false,
+  "OptimizationExecuted": false,
+  "GetFitnessInvokedByOfficialOptimizer": false,
+  "ResolvedImage": "ghcr.io/spotware/ctrader-console@sha256:285484fad431e0ffa4ca96662e82ea66cead93c97cf0e3c46006e80cab4734ba",
+  "ImageId": "sha256:012d69330ad10a4e7e397f6b70b4eabf63050eebfcdd756a06d6d7481cb994d2",
+  "Architecture": "amd64",
+  "OwnProjectFrameworkMaterialization": [
+    {
+      "Project": "src/Mxm.Core/Mxm.Core.csproj",
+      "BeforeSha256": "024b699c569bb8978ce85bf2e343600fcbc2ac8503f09b3fd9ff5ebdd5522f76",
+      "AfterSha256": "a381b29fcfdb710424eb5f0fcfc4f1a85bbf9a17dc2ff413d53f6380e89b7e91"
+    },
+    {
+      "Project": "src/Mxm.Cloud/Mxm.Cloud.csproj",
+      "BeforeSha256": "6cce082880ad27c483d480c91e683c82e84fc99eb6f58e751241a80338c19cd5",
+      "AfterSha256": "e7bfed5cee9f27fb127fc20a2447d5986514115e19b234d45d92f5a0916f6334"
+    },
+    {
+      "Project": "src/Mxm.Replay/Mxm.Replay.csproj",
+      "BeforeSha256": "11809b91f742668b96f0a75e1d8828e26cd335c87c81ca18725e4d08b50ddb32",
+      "AfterSha256": "4ddf0934c1dd41e044f174784290e2ab538e18b48ade866a4ff0b29c6b5f194b"
+    }
+  ],
+  "CreateExitCode": 0,
+  "MinimalBuildExitCode": 0,
+  "LibraryBuildExitCode": 0,
+  "CompleteProductBuildExitCode": 0,
+  "GeneratedAlgos": [
+    {
+      "Path": "vendor-calgo/Sources/Robots/MxmContainerNet10.algo",
+      "Sha256": "c463699f0861f37d981e4f8c28f11802bf1b6ee5177c08594509522e0e2073ef"
+    },
+    {
+      "Path": "vendor-calgo/Sources/Robots/MxmContainerLibraryNet10.algo",
+      "Sha256": "dee3bfaf6454548d3cb7cdbab764aeb332e693a64e95c5fdedc94cdd1f66abe6"
+    },
+    {
+      "Path": "vendor-calgo/Sources/Robots/Mxm.Cloud.algo",
+      "Sha256": "2c15eb255f99350fc650f836815065b513448fed602395d3c4bd0cf10c92d20d"
+    }
+  ],
+  "SdkAlgoMetadata": [
+    {
+      "File": "library-net10-TECHNICAL-UNQUALIFIED.algo",
+      "AlgoSha256": "beb3bb8b2db105687d522441a0faae90e8052f26f0b38be3f05c5d81caf5263a",
+      "MetadataExitCode": 0,
+      "Net10Mentioned": false
+    },
+    {
+      "File": "minimal-net10-TECHNICAL-UNQUALIFIED.algo",
+      "AlgoSha256": "11988d5db586b0c075a4a6a319775bd3a5055215dea3545362cef8ea0a211e4d",
+      "MetadataExitCode": 0,
+      "Net10Mentioned": false
+    },
+    {
+      "File": "product-net10-TECHNICAL-UNQUALIFIED.algo",
+      "AlgoSha256": "828c660187c25b8defdfb157005a54c3cbafbdbcc7d6a49d1b0a000cdd15770a",
+      "MetadataExitCode": 0,
+      "Net10Mentioned": false
+    }
+  ],
+  "EmbeddedNet10NativeAssembliesExact": [
+    {
+      "File": "library-net10-TECHNICAL-UNQUALIFIED.algo",
+      "ExactRuntimeAssemblies": [
+        "Library.dll",
+        "MxmNet10Library.dll"
+      ]
+    },
+    {
+      "File": "minimal-net10-TECHNICAL-UNQUALIFIED.algo",
+      "ExactRuntimeAssemblies": [
+        "MxmNet10Minimal.dll"
+      ]
+    },
+    {
+      "File": "product-net10-TECHNICAL-UNQUALIFIED.algo",
+      "ExactRuntimeAssemblies": [
+        "Mxm.Cloud.dll",
+        "Mxm.Core.dll"
+      ]
+    }
+  ],
+  "CliGeneratedBundleFrameworksVerified": true,
+  "OperationPrerequisites": [
+    {
+      "Operation": "backtest",
+      "ExitCode": 1,
+      "ObservedErrors": [
+        "Error: Should be specified parameter: --pwd-file"
+      ],
+      "AuthenticationPrerequisiteObserved": true
+    },
+    {
+      "Operation": "grid",
+      "ExitCode": 1,
+      "ObservedErrors": [
+        "Error: Should be specified parameter: --pwd-file"
+      ],
+      "AuthenticationPrerequisiteObserved": true
+    },
+    {
+      "Operation": "genetic-fitness",
+      "ExitCode": 1,
+      "ObservedErrors": [
+        "Error: Should be specified parameter: --pwd-file"
+      ],
+      "AuthenticationPrerequisiteObserved": true
+    }
+  ],
+  "Stages": [
+    {
+      "Stage": "official-image-pull",
+      "ExitCode": 0,
+      "ElapsedSeconds": 11.148312532000006
+    },
+    {
+      "Stage": "official-image-inspect",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.013386718999996106
+    },
+    {
+      "Stage": "container-version",
+      "ExitCode": 0,
+      "ElapsedSeconds": 4.392420166000008
+    },
+    {
+      "Stage": "container-help",
+      "ExitCode": 0,
+      "ElapsedSeconds": 1.2888030000000015
+    },
+    {
+      "Stage": "container-commands",
+      "ExitCode": 0,
+      "ElapsedSeconds": 1.2075265279999883
+    },
+    {
+      "Stage": "container-dotnet-info",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.23840554000000225
+    },
+    {
+      "Stage": "container-dotnet-list-sdks",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.1279708229999983
+    },
+    {
+      "Stage": "container-dotnet-list-runtimes",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.1393462629999931
+    },
+    {
+      "Stage": "container-reference-packs",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.12406904499999882
+    },
+    {
+      "Stage": "container-create",
+      "ExitCode": 0,
+      "ElapsedSeconds": 1.342010665999993
+    },
+    {
+      "Stage": "container-minimal-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 2.959923850000024
+    },
+    {
+      "Stage": "container-library-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 3.0144226409999817
+    },
+    {
+      "Stage": "container-complete-product-build",
+      "ExitCode": 0,
+      "ElapsedSeconds": 14.120766180999993
+    },
+    {
+      "Stage": "container-library-net10-metadata",
+      "ExitCode": 0,
+      "ElapsedSeconds": 1.4330312379999839
+    },
+    {
+      "Stage": "container-minimal-net10-metadata",
+      "ExitCode": 0,
+      "ElapsedSeconds": 1.416651198000011
+    },
+    {
+      "Stage": "container-product-net10-metadata",
+      "ExitCode": 0,
+      "ElapsedSeconds": 1.4327472709999824
+    },
+    {
+      "Stage": "container-embedded-runtime-inspection",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.39828809199997295
+    },
+    {
+      "Stage": "container-cli-runtime-inspection",
+      "ExitCode": 0,
+      "ElapsedSeconds": 0.3921588540000016
+    },
+    {
+      "Stage": "unauthenticated-backtest",
+      "ExitCode": 1,
+      "ElapsedSeconds": 1.3763540470000066
+    },
+    {
+      "Stage": "unauthenticated-grid",
+      "ExitCode": 1,
+      "ElapsedSeconds": 1.3873347970000225
+    },
+    {
+      "Stage": "unauthenticated-genetic-fitness",
+      "ExitCode": 1,
+      "ElapsedSeconds": 1.3934106580000218
+    }
+  ]
+}

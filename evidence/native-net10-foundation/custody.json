@@ -1,0 +1,759 @@
+{
+  "CompiledRevision": "c8851982b7fcf9bc6789b43bcc8fc350265fa98d",
+  "ImplementationMain": "f7d2ef62da5f8ba7a0190b1b6d5df17656f38fe8",
+  "OfficialRun": 47877185903,
+  "VerifyRun": 47877182366,
+  "CustodyRevision": "e8fcf0b485a37c43582ecdaa9f97aece722c10b0",
+  "Files": [
+    {
+      "File": "mandatory-verify/actual-assemblies.json",
+      "Bytes": 5201,
+      "Sha256": "004d771f93b8dbd1b4c48a3cfa99d4138ce418649f3f929cdc7dafaa34bde0ad"
+    },
+    {
+      "File": "mandatory-verify/bundle-frameworks.json",
+      "Bytes": 3164,
+      "Sha256": "d3a310ce5ebbd149192303b608c08ae4935ce2b20a5851b117f86edf7da421af"
+    },
+    {
+      "File": "mandatory-verify/bundle-readback/NativeFrameworkInspector.deps.json",
+      "Bytes": 444,
+      "Sha256": "a0368304176b28795ab428db6019da3b04a999f22c682f239443b121a692f294"
+    },
+    {
+      "File": "mandatory-verify/bundle-readback/NativeFrameworkInspector.runtimeconfig.json",
+      "Bytes": 330,
+      "Sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f"
+    },
+    {
+      "File": "mandatory-verify/bundle-readback/bundle.json",
+      "Bytes": 3164,
+      "Sha256": "d3a310ce5ebbd149192303b608c08ae4935ce2b20a5851b117f86edf7da421af"
+    },
+    {
+      "File": "mandatory-verify/negative-framework-guard.txt",
+      "Bytes": 352,
+      "Sha256": "ce40d8336d0f5fd8431f8faf9db18df6596ba0887413c3e0e95d6c62891b8652"
+    },
+    {
+      "File": "mandatory-verify/receipt.json",
+      "Bytes": 5793,
+      "Sha256": "7acc0e9af7710c468e296a87d2a5def72497b95f97ea960c367faee1fc309a97"
+    },
+    {
+      "File": "native-framework-net10-active/actual-assemblies.json",
+      "Bytes": 31245,
+      "Sha256": "02b55000d57021bb5505cd46c7c7cea2564dbe6aa379b44047ab30fc10401f20"
+    },
+    {
+      "File": "native-framework-net10-active/bundle-frameworks.json",
+      "Bytes": 3164,
+      "Sha256": "702a2bb2a1e95d16f0e1018fb696a3bad2040dbf230d82a79c5e70213979e0cb"
+    },
+    {
+      "File": "native-framework-net10-active/bundle-readback/NativeFrameworkInspector.deps.json",
+      "Bytes": 444,
+      "Sha256": "a0368304176b28795ab428db6019da3b04a999f22c682f239443b121a692f294"
+    },
+    {
+      "File": "native-framework-net10-active/bundle-readback/NativeFrameworkInspector.runtimeconfig.json",
+      "Bytes": 330,
+      "Sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f"
+    },
+    {
+      "File": "native-framework-net10-active/bundle-readback/bundle.json",
+      "Bytes": 3164,
+      "Sha256": "702a2bb2a1e95d16f0e1018fb696a3bad2040dbf230d82a79c5e70213979e0cb"
+    },
+    {
+      "File": "native-framework-net10-active/negative-framework-guard.txt",
+      "Bytes": 352,
+      "Sha256": "ce40d8336d0f5fd8431f8faf9db18df6596ba0887413c3e0e95d6c62891b8652"
+    },
+    {
+      "File": "native-framework-net10-active/receipt.json",
+      "Bytes": 31836,
+      "Sha256": "c6f35e6fc6e109b2dd4ef216bfbf817305f1e8a6e0449a09a518873473d06fb6"
+    },
+    {
+      "File": "official-net10-container-product/cli-embedded-frameworks.json",
+      "Bytes": 4928,
+      "Sha256": "117d2a910a2435a659583b10c8c1e73a95c7e9d2e68b244a2977913c77efa61c"
+    },
+    {
+      "File": "official-net10-container-product/container-cli-runtime-inspection.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-cli-runtime-inspection.stdout.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-commands.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-commands.stdout.txt",
+      "Bytes": 5150,
+      "Sha256": "eecc0a9e0def9f865fa4d3e6ef7d52aad1d59e28ecba6ea3533ab3b80bbf0a28"
+    },
+    {
+      "File": "official-net10-container-product/container-complete-product-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-complete-product-build.stdout.txt",
+      "Bytes": 473794,
+      "Sha256": "6ef0783bc23c94b6ac3944930ad9cba71d6c506396e754819ee86135693f6eb1"
+    },
+    {
+      "File": "official-net10-container-product/container-create.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-create.stdout.txt",
+      "Bytes": 599,
+      "Sha256": "1a0aa2d5763eb4d414683931c64069ad3b286e20d89bbede4eb7e4ec318641c1"
+    },
+    {
+      "File": "official-net10-container-product/container-dotnet-info.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-dotnet-info.stdout.txt",
+      "Bytes": 1118,
+      "Sha256": "fc5e6ef00c213cb1603ed5a3af50a8fa27418c37a16aabb962d60c0a7b9ad32b"
+    },
+    {
+      "File": "official-net10-container-product/container-dotnet-list-runtimes.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-dotnet-list-runtimes.stdout.txt",
+      "Bytes": 78,
+      "Sha256": "e62126744eb548c9dba11ab8a31ea65a2663a667621cf774ee31b5d141ee6901"
+    },
+    {
+      "File": "official-net10-container-product/container-dotnet-list-sdks.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-dotnet-list-sdks.stdout.txt",
+      "Bytes": 33,
+      "Sha256": "5f16a999aec6cd4b3f14373ec7bf99d5ddb0356a70afd814573dddc3900eea44"
+    },
+    {
+      "File": "official-net10-container-product/container-embedded-runtime-inspection.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-embedded-runtime-inspection.stdout.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-help.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-help.stdout.txt",
+      "Bytes": 19629,
+      "Sha256": "57d6ce55fe477b23fac0f35e6200c3e26ca89865ad5644cf813feb94185966c2"
+    },
+    {
+      "File": "official-net10-container-product/container-library-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-library-build.stdout.txt",
+      "Bytes": 9964,
+      "Sha256": "c48e31a1eefca22d7213ca6e1a1fcad95671d2aacb3533510b73a1bed120701b"
+    },
+    {
+      "File": "official-net10-container-product/container-library-net10-metadata.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-library-net10-metadata.stdout.txt",
+      "Bytes": 341,
+      "Sha256": "4c12ee4d81e7a0936ec5424c37ff61122b04a46ab71e06fbe714a182c16180ac"
+    },
+    {
+      "File": "official-net10-container-product/container-minimal-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-minimal-build.stdout.txt",
+      "Bytes": 9492,
+      "Sha256": "85ed8b703e65c682075e820aa31395425492135ab6bcd25657c81758ba5f4ff8"
+    },
+    {
+      "File": "official-net10-container-product/container-minimal-net10-metadata.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-minimal-net10-metadata.stdout.txt",
+      "Bytes": 341,
+      "Sha256": "305ecbea6a6d274cef62dce4317f709d76fdedd9b8fc1a5d64ec9ac43cb750fc"
+    },
+    {
+      "File": "official-net10-container-product/container-product-net10-metadata.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-product-net10-metadata.stdout.txt",
+      "Bytes": 3944,
+      "Sha256": "fa7c9b1be163ed716e4cebc0694992732546476d4c48dcca80d246756f13e9d7"
+    },
+    {
+      "File": "official-net10-container-product/container-reference-packs.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-reference-packs.stdout.txt",
+      "Bytes": 241,
+      "Sha256": "e7387105e68f5c1669a64253acc421ab79d191719ba4b1114ac5298a587871d6"
+    },
+    {
+      "File": "official-net10-container-product/container-version.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/container-version.stdout.txt",
+      "Bytes": 35,
+      "Sha256": "fe272b071e3a15c3e2308f6163d85397867b246b3402209ace9542bb7a8526da"
+    },
+    {
+      "File": "official-net10-container-product/embedded-frameworks.json",
+      "Bytes": 5162,
+      "Sha256": "6ae5dfbf925ffce84a36fb77962d51daf9839b4bd6a86b4fd6f1a57e2e246074"
+    },
+    {
+      "File": "official-net10-container-product/materialized-cli-projects/Mxm.Cloud.csproj",
+      "Bytes": 952,
+      "Sha256": "e7bfed5cee9f27fb127fc20a2447d5986514115e19b234d45d92f5a0916f6334"
+    },
+    {
+      "File": "official-net10-container-product/materialized-cli-projects/Mxm.Core.csproj",
+      "Bytes": 205,
+      "Sha256": "a381b29fcfdb710424eb5f0fcfc4f1a85bbf9a17dc2ff413d53f6380e89b7e91"
+    },
+    {
+      "File": "official-net10-container-product/materialized-cli-projects/Mxm.Replay.csproj",
+      "Bytes": 487,
+      "Sha256": "4ddf0934c1dd41e044f174784290e2ab538e18b48ade866a4ff0b29c6b5f194b"
+    },
+    {
+      "File": "official-net10-container-product/official-image-inspect.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/official-image-inspect.stdout.txt",
+      "Bytes": 6278,
+      "Sha256": "1a8b152214defa701d7302b11fa4da204eb9ca1a738fa2fb844f0c103c081968"
+    },
+    {
+      "File": "official-net10-container-product/official-image-pull.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/official-image-pull.stdout.txt",
+      "Bytes": 3109,
+      "Sha256": "12d92f6cc95980d2492f71e0a6c238393996acfefc7046af73152006c1864609"
+    },
+    {
+      "File": "official-net10-container-product/receipt.json",
+      "Bytes": 6784,
+      "Sha256": "72a391802fe787c4552b0feef97b43674ba8592618d77bd9e7ad6bd1f32885f2"
+    },
+    {
+      "File": "official-net10-container-product/unauthenticated-backtest.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/unauthenticated-backtest.stdout.txt",
+      "Bytes": 3088,
+      "Sha256": "ca5dc9a6ac6309872a1384c884f2d7ac02a84391bd375ae2dd3ce4ae662b353a"
+    },
+    {
+      "File": "official-net10-container-product/unauthenticated-genetic-fitness.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/unauthenticated-genetic-fitness.stdout.txt",
+      "Bytes": 3151,
+      "Sha256": "1c845ae16689ca410ec20c047692ef41a57242d41bba8777f8d06fc7c04dd058"
+    },
+    {
+      "File": "official-net10-container-product/unauthenticated-grid.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product/unauthenticated-grid.stdout.txt",
+      "Bytes": 3196,
+      "Sha256": "2ea39d2cebf581734cda7232603e262b025157fdc1b9198376c295eb7750d267"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-commands.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-commands.stdout.txt",
+      "Bytes": 5150,
+      "Sha256": "eecc0a9e0def9f865fa4d3e6ef7d52aad1d59e28ecba6ea3533ab3b80bbf0a28"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-complete-product-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-complete-product-build.stdout.txt",
+      "Bytes": 268964,
+      "Sha256": "730692500622739ae06fb16d13df73365e3220fd1bfe71f43fc9453bf98286ff"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-create.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-create.stdout.txt",
+      "Bytes": 599,
+      "Sha256": "270ef75fda8dec7285b384d124f3d28b69612d71574b8ab3cf10adb90dac25ae"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-dotnet-info.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-dotnet-info.stdout.txt",
+      "Bytes": 1118,
+      "Sha256": "fc5e6ef00c213cb1603ed5a3af50a8fa27418c37a16aabb962d60c0a7b9ad32b"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-dotnet-list-runtimes.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-dotnet-list-runtimes.stdout.txt",
+      "Bytes": 78,
+      "Sha256": "e62126744eb548c9dba11ab8a31ea65a2663a667621cf774ee31b5d141ee6901"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-dotnet-list-sdks.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-dotnet-list-sdks.stdout.txt",
+      "Bytes": 33,
+      "Sha256": "5f16a999aec6cd4b3f14373ec7bf99d5ddb0356a70afd814573dddc3900eea44"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-embedded-runtime-inspection.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-embedded-runtime-inspection.stdout.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-help.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-help.stdout.txt",
+      "Bytes": 19629,
+      "Sha256": "57d6ce55fe477b23fac0f35e6200c3e26ca89865ad5644cf813feb94185966c2"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-library-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-library-build.stdout.txt",
+      "Bytes": 1049,
+      "Sha256": "2b857872b84944b5ecf1677b2b82af23c445dc9450909e47f1983b07b427f2ea"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-library-net10-metadata.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-library-net10-metadata.stdout.txt",
+      "Bytes": 341,
+      "Sha256": "4c12ee4d81e7a0936ec5424c37ff61122b04a46ab71e06fbe714a182c16180ac"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-minimal-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-minimal-build.stdout.txt",
+      "Bytes": 571,
+      "Sha256": "a2e277f7130b4d8d8f5c2019941ae00879b379b3811d86b85ff1d0563720b526"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-minimal-net10-metadata.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-minimal-net10-metadata.stdout.txt",
+      "Bytes": 341,
+      "Sha256": "305ecbea6a6d274cef62dce4317f709d76fdedd9b8fc1a5d64ec9ac43cb750fc"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-product-net10-metadata.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-product-net10-metadata.stdout.txt",
+      "Bytes": 3944,
+      "Sha256": "fa7c9b1be163ed716e4cebc0694992732546476d4c48dcca80d246756f13e9d7"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-reference-packs.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-reference-packs.stdout.txt",
+      "Bytes": 241,
+      "Sha256": "e7387105e68f5c1669a64253acc421ab79d191719ba4b1114ac5298a587871d6"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-0-build.stderr.txt",
+      "Bytes": 1046,
+      "Sha256": "5f3356f0d141369d6b8da64f7074c281ff3a25108f5c7df86096f0716a0955a0"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-0-build.stdout.txt",
+      "Bytes": 460,
+      "Sha256": "11674a2ead9803099dc6d1e1564fee551f5ed8c826c0744e721510fcc0c4a698"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-1-build.stderr.txt",
+      "Bytes": 1046,
+      "Sha256": "5f3356f0d141369d6b8da64f7074c281ff3a25108f5c7df86096f0716a0955a0"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-1-build.stdout.txt",
+      "Bytes": 722,
+      "Sha256": "16fa6fdec4b433ee55424da11730d28e972fa097f661e322bcecb435184d5e5e"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-2-build.stderr.txt",
+      "Bytes": 1046,
+      "Sha256": "5f3356f0d141369d6b8da64f7074c281ff3a25108f5c7df86096f0716a0955a0"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-2-build.stdout.txt",
+      "Bytes": 586,
+      "Sha256": "d222176be6cc833ba64448f4f13c32d3f40ed15111fa21d293ca75378b9bc990"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-actual-assemblies.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-actual-assemblies.stdout.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-embedded-assemblies.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-embedded-assemblies.stdout.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-embedded.json",
+      "Bytes": 5138,
+      "Sha256": "1e7bc373d9887f8e75cf6728f55c8237c590b58e7364051562ea360101a4c597"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-sdk-frameworks.json",
+      "Bytes": 3788,
+      "Sha256": "cdc22cb43c7b67077b5aefddf0a42bb6cdefde5c47cea5e8a7513e1ed8fe9f76"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-version.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/container-version.stdout.txt",
+      "Bytes": 35,
+      "Sha256": "6c24923b20357e824554f5de7184bf533773da51f588cf0175f050c45671ab43"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/embedded-frameworks.json",
+      "Bytes": 5162,
+      "Sha256": "6ae5dfbf925ffce84a36fb77962d51daf9839b4bd6a86b4fd6f1a57e2e246074"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/materialized-cli-projects/Mxm.Cloud.csproj",
+      "Bytes": 952,
+      "Sha256": "e7bfed5cee9f27fb127fc20a2447d5986514115e19b234d45d92f5a0916f6334"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/materialized-cli-projects/Mxm.Core.csproj",
+      "Bytes": 205,
+      "Sha256": "a381b29fcfdb710424eb5f0fcfc4f1a85bbf9a17dc2ff413d53f6380e89b7e91"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/materialized-cli-projects/Mxm.Replay.csproj",
+      "Bytes": 487,
+      "Sha256": "4ddf0934c1dd41e044f174784290e2ab538e18b48ade866a4ff0b29c6b5f194b"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/official-image-inspect.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/official-image-inspect.stdout.txt",
+      "Bytes": 6278,
+      "Sha256": "f7ba43a2f37844b85581dedf1b9560765d808464d5611af3e1e3bc685619f9db"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/official-image-pull.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/official-image-pull.stdout.txt",
+      "Bytes": 3142,
+      "Sha256": "323423ed1c47fc2ed52b23a57599febab24576bdc04f5871a00a5232782c7430"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/receipt.json",
+      "Bytes": 7308,
+      "Sha256": "a767b5ef64957bffa8fbd4127168a43a6283a4f9812b8ec1f39c6f432a81849a"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/unauthenticated-backtest.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/unauthenticated-backtest.stdout.txt",
+      "Bytes": 3088,
+      "Sha256": "ca5dc9a6ac6309872a1384c884f2d7ac02a84391bd375ae2dd3ce4ae662b353a"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/unauthenticated-genetic-fitness.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/unauthenticated-genetic-fitness.stdout.txt",
+      "Bytes": 3151,
+      "Sha256": "1c845ae16689ca410ec20c047692ef41a57242d41bba8777f8d06fc7c04dd058"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/unauthenticated-grid.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-container-product-5.10.6/unauthenticated-grid.stdout.txt",
+      "Bytes": 3196,
+      "Sha256": "2ea39d2cebf581734cda7232603e262b025157fdc1b9198376c295eb7750d267"
+    },
+    {
+      "File": "official-net10-sdk-product/actual-framework-inspection.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/actual-framework-inspection.stdout.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/actual-frameworks.json",
+      "Bytes": 4478,
+      "Sha256": "471729b3424eaeca09d9cb63825f79ad32eef01622818922ba66d7829d116067"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-info.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-info.stdout.txt",
+      "Bytes": 3002,
+      "Sha256": "ed6a092814afb09e5c29be782b12384ce41f6c1878e8321f1782950407a0bd6e"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-runtimes.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-runtimes.stdout.txt",
+      "Bytes": 1458,
+      "Sha256": "a751db93db6321a589b84951a30d1a2a9782016ea1c8b927511f020e791dcb9c"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-sdks.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-sdks.stdout.txt",
+      "Bytes": 389,
+      "Sha256": "d283097e6bbf07d3c319b53ea2bd2057944c97801f551b37df40ce2a13e87239"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-version.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/dotnet-version.stdout.txt",
+      "Bytes": 9,
+      "Sha256": "c479e77cb703fe4dac97ec3e3ebbeb4968c95c716d53abad60b516b6866ca49d"
+    },
+    {
+      "File": "official-net10-sdk-product/evaluated-sdk-properties.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/evaluated-sdk-properties.stdout.txt",
+      "Bytes": 249,
+      "Sha256": "5e3c8617799371e46f5315f376c544cfc2fe5c410435287ee6f5d31beed01bb2"
+    },
+    {
+      "File": "official-net10-sdk-product/inspector-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/inspector-build.stdout.txt",
+      "Bytes": 415,
+      "Sha256": "f635595cc1a56c5df32944b615e5c91b8f006304ba42edc8fde92c591997b005"
+    },
+    {
+      "File": "official-net10-sdk-product/library-net10-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/library-net10-build.stdout.txt",
+      "Bytes": 626,
+      "Sha256": "a87641889af38602d85d87d005b1111115c179fba03fc885ab80f31a2b7e1582"
+    },
+    {
+      "File": "official-net10-sdk-product/library-net10-sdk-metadata.json",
+      "Bytes": 1035,
+      "Sha256": "33067afdf89bf48e814f31716f55c24c9e0aba397f47642ab4386bbb12c20b8a"
+    },
+    {
+      "File": "official-net10-sdk-product/minimal-net10-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/minimal-net10-build.stdout.txt",
+      "Bytes": 427,
+      "Sha256": "2edc79aeb38190eccd1821a67e365983dc026e6c80218b88987fc2194202408f"
+    },
+    {
+      "File": "official-net10-sdk-product/minimal-net10-sdk-metadata.json",
+      "Bytes": 1035,
+      "Sha256": "6ac2cdaf159133dcb2d8df2888fb32aec54bf8abb15a8303276a3020d05e317d"
+    },
+    {
+      "File": "official-net10-sdk-product/native-framework-inspector/NativeFrameworkInspector.deps.json",
+      "Bytes": 444,
+      "Sha256": "a0368304176b28795ab428db6019da3b04a999f22c682f239443b121a692f294"
+    },
+    {
+      "File": "official-net10-sdk-product/native-framework-inspector/NativeFrameworkInspector.runtimeconfig.json",
+      "Bytes": 330,
+      "Sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f"
+    },
+    {
+      "File": "official-net10-sdk-product/native-source-manifest.json",
+      "Bytes": 37645,
+      "Sha256": "7304e2e5337ad23d6a391ba1d65f1063bb2b066f506f10d81783cb6c92aec3f4"
+    },
+    {
+      "File": "official-net10-sdk-product/product-net10-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/product-net10-build.stdout.txt",
+      "Bytes": 611,
+      "Sha256": "d844d6453fe9649fd928a48db382ef319b9ef5869caaab27afaa4f21e68ba105"
+    },
+    {
+      "File": "official-net10-sdk-product/product-net10-sdk-metadata.json",
+      "Bytes": 7980,
+      "Sha256": "3e1940fba89a794d133131e54bd9c0a9a841ac420a123ea85f72266e67ace1af"
+    },
+    {
+      "File": "official-net10-sdk-product/receipt.json",
+      "Bytes": 3768,
+      "Sha256": "c452865dc65d1d858c53f12312463ed2f66105634775e73a6b3dd42e2957588c"
+    },
+    {
+      "File": "official-net10-sdk-product/replay-net10-build.stderr.txt",
+      "Bytes": 0,
+      "Sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "File": "official-net10-sdk-product/replay-net10-build.stdout.txt",
+      "Bytes": 467,
+      "Sha256": "b34b252b1fecf20074996f5723f10b92ec6fb6d8477149a0fcfa69a4b6659850"
+    }
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "OperationalQualification": false
+}

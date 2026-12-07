@@ -1,0 +1,1267 @@
+{
+  "Assemblies": [
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "2bd46eb5f7b83e8bd69fcbf30ed7c0af67e3374d9a0394c2228ead806ec069bb",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.MemoryMappedFiles",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.RegularExpressions",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Runtime.InteropServices",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "15eb07b3914e0459348799f380e692d9581905545e3f2c920bdbbfdc11c507e8",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "7b25b74a6f2928d14341bce3b44b9656b767fe28b6633dcf660516ffce008e9d",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "4812c2d1f149ad786e7432ac54ae1854b096e0211b5ac9bce4740455a50a351a",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "0ff2449351e8c20185d82f94aabd05feffae6506a19e13799c61d9d678beb5a1",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "216aede9bd6383407b8eedceeacf238e1aa31e2a163dad74b71b70cd279c7b91",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.MemoryMappedFiles",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.RegularExpressions",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Runtime.InteropServices",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "4e1f897f6affb2c2c5ce515d764920b3f340c6387ffad665cbd5161c67fea56f",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.MemoryMappedFiles",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.RegularExpressions",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Runtime.InteropServices",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "InnovationProof.dll",
+      "Sha256": "98ac5646f6fd163d2452d285b6d301f50a24995ee528a301b55633b454a5608c",
+      "Name": "InnovationProof",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "53db95b59d4bc881365f8f216b41dd34c11c7e6c9dd66fb056a1f8c3705da394",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.MemoryMappedFiles",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.RegularExpressions",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Runtime.InteropServices",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeAcquisitionProof.dll",
+      "Sha256": "1636852fd9bb122e6af0a42bf100dc776c1f75a62f1dfccc6263dedd8600ddd0",
+      "Name": "NativeAcquisitionProof",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeAdaptiveRegional.dll",
+      "Sha256": "90e1a8f83512c3b404de5ffe9a35ef8c50bd5452bf9dda6c188171ecb4b89776",
+      "Name": "NativeAdaptiveRegional",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeCausalRegionalAllocation.dll",
+      "Sha256": "9f7951523f03363eb70affbce6e35576e2ad04aa8d17e5a0c5b856375c65d973",
+      "Name": "NativeCausalRegionalAllocation",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeCliParentObserver.dll",
+      "Sha256": "4c2589d1e950a33935de51653c13ddc1a3bd45ffe07329fc13fcae64cfbdeb3a",
+      "Name": "NativeCliParentObserver",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Threading",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeColdLedgerProof.dll",
+      "Sha256": "7a36707e2500fcb614926a3d5d18c931e5a6f923656b81979f517f7305cb35cc",
+      "Name": "NativeColdLedgerProof",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeFrameworkInspector.dll",
+      "Sha256": "7291e4894f2610cbac417f7e1bf32155339a7b23730cdc6d8bee767672dd2973",
+      "Name": "NativeFrameworkInspector",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Reflection.Metadata",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Runtime.Loader",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Reflection.Primitives",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeFundingSettlement.dll",
+      "Sha256": "fc893e19581cb56ffa92069e3f45efe0f45bed806ce5c8a9df6ec2bbc35fd962",
+      "Name": "NativeFundingSettlement",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativePav1FundingRecovery.dll",
+      "Sha256": "617d14ac4add83b714ed98ca3522dc7bababa6fccf082c5716b895fc1db4098b",
+      "Name": "NativePav1FundingRecovery",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeProtectionProof.dll",
+      "Sha256": "375c60f2566bc7d9f23d5aedbcb1c2bb96e68fe5906223f778a087fedb3a7472",
+      "Name": "NativeProtectionProof",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeRegionalMonetary.dll",
+      "Sha256": "fe7fea7a1a3ab17bf884e7634e206bf5c5d4e29170c33bda863febd12588c7bf",
+      "Name": "NativeRegionalMonetary",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeSessionTransmission.dll",
+      "Sha256": "af87fccff74845372608e21597146562b9311030d454bc64c184d644c510218f",
+      "Name": "NativeSessionTransmission",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeTypedMetadata.dll",
+      "Sha256": "6fa377aa50b7478a5d8d96fe664eee17f5da27c55865cd744e7e43e31d70f9c2",
+      "Name": "NativeTypedMetadata",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "NativeWorkerStartupHook.dll",
+      "Sha256": "25b77587ea416c98bfa45da7936e10cb30224ad89ecad3ba44dbfaa72e206b7a",
+      "Name": "NativeWorkerStartupHook",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Net.Sockets",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Threading",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Net.Primitives",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "RiskDecimalOracle.dll",
+      "Sha256": "77d40c0837ed623ee1198902942ea6a18a928d3a6d0cf548d977501970ed2e60",
+      "Name": "RiskDecimalOracle",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "RuntimeIsolationProbe.dll",
+      "Sha256": "819083cefc5659acfc9c1297f0b1d191e7466f6320a45e6919d2e96bbec6c033",
+      "Name": "RuntimeIsolationProbe",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Net.Sockets",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Net.Primitives",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Cloud.dll",
+      "Sha256": "ed80b2456588292c49a59d21a9c3369c656b54ed51da9ee00b54693daa964a96",
+      "Name": "Mxm.Cloud",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Core.dll",
+      "Sha256": "a73a5cf65cfe57d33770632d3ea2de18984cfcd2bbd9a10cc4bead76b8ee5127",
+      "Name": "Mxm.Core",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections.Concurrent",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Threading",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.PathResearch.dll",
+      "Sha256": "646ee79d28bde1cf0bf3045ec310478c2039cad13679d84c253818f7d738fc47",
+      "Name": "Mxm.PathResearch",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Replay.dll",
+      "Sha256": "51fc3e08dc6eb86deebd72c6182fe0ad74d6dfaafa921678c073ff83a2395c00",
+      "Name": "Mxm.Replay",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.MemoryMappedFiles",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.RegularExpressions",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Runtime.InteropServices",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Checks.dll",
+      "Sha256": "e912f0c18fb810024685983b6e2a3b3f6e6faa815bf219d802d2ac83ba15c6ad",
+      "Name": "Mxm.Checks",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.EconomicBenchmark.dll",
+      "Sha256": "ddf07b35bde83f70282d700664d83aa4c73eabebb2b44ee6d684adef1a51df15",
+      "Name": "Mxm.EconomicBenchmark",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Diagnostics.Process",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        }
+      ]
+    }
+  ],
+  "ProductCodeExecuted": false
+}

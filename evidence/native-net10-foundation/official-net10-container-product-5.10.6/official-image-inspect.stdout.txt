@@ -1,0 +1,88 @@
+[
+    {
+        "Id": "sha256:1e8a87691cc4555b793797dd6c35829df65b2b5102965489b8061db7cd43214a",
+        "RepoTags": [
+            "ghcr.io/spotware/ctrader-console:5.10.6"
+        ],
+        "RepoDigests": [
+            "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad"
+        ],
+        "Parent": "",
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-11-06T12:40:02.514504228Z",
+        "DockerVersion": "",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "APP_UID=1654",
+                "ASPNETCORE_HTTP_PORTS=8080",
+                "DOTNET_RUNNING_IN_CONTAINER=true",
+                "DOTNET_VERSION=10.0.9",
+                "DOTNET_ROOT=/usr/share/dotnet"
+            ],
+            "Cmd": null,
+            "Image": "",
+            "Volumes": null,
+            "WorkingDir": "/app",
+            "Entrypoint": [
+                "/usr/local/bin/ctrader-cli-entrypoint"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "org.opencontainers.image.version": "24.04"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 891997953,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/var/lib/docker/overlay2/bf8cc64a97de8ae57218cc6c2fe2b6a83e23139a60fd5ca1a29113e8ec3e44ae/diff:/var/lib/docker/overlay2/e2cc04a6ba18980b457a8563b7e3e09c2825aefb2ba2d089facbb8d526f49ea2/diff:/var/lib/docker/overlay2/1fb60861fbf2f83d23e352590116f9570c59ec3f2d7843f5d3353da3a820c561/diff:/var/lib/docker/overlay2/9f29a2d146fef7d3abaa00861f473a35eec547d922767fed3cbd707af39a7357/diff:/var/lib/docker/overlay2/35563192edfadc87b4600efef47af897ed5f38385d39739baddadf10ae9c16ca/diff:/var/lib/docker/overlay2/b6e6a8f231a72664a5c54c1d382411b9dbd59266e082bfbd22078a5a96afeb1f/diff:/var/lib/docker/overlay2/e5894904d63b16fff4a138a34b23496f846c47816f4bc064feecf4b79d06f814/diff:/var/lib/docker/overlay2/ecee75885469e54378735b14e17af0602428d149d6b763b4e502ace148d5721e/diff:/var/lib/docker/overlay2/7eda2069eeebef79badcf3504a23fed0e4c6238560d7d1ef7f499eadb327c532/diff:/var/lib/docker/overlay2/1fa31009b1e6dd294c6337e1c317279e088121567f34fef1040e4e11c55f9d17/diff:/var/lib/docker/overlay2/f3bb10df083123fccb2c3340c76c6de3a51c85e1eb3792d1db8e591fc3cf93f4/diff:/var/lib/docker/overlay2/ac3e25be71d54e8a9dbfa793092638b67388624183e33fa4897424401b6aafb8/diff:/var/lib/docker/overlay2/40f3c956cf3a6c47dd341b3739595ab7330d89e7c90fe5bd50149f4b96f01f2d/diff:/var/lib/docker/overlay2/b8c602fc9bd2942b788496d4e7989824b561be74b41cacc6542a84a82205b979/diff:/var/lib/docker/overlay2/32e446303f2d8a030f94261a2e33711b6d0e6eb8fb91718b7959fd7048199754/diff:/var/lib/docker/overlay2/cbf0a35d2ef67a8e23342f2674cf8e0c2694b1cae90bbe16a83c1c9a05c6621f/diff:/var/lib/docker/overlay2/69d547c39b62b0e3da7d158ac4654b1938fdb09f3bda5243a6bc482e3eef547b/diff:/var/lib/docker/overlay2/0f0475d143129b47b01a94307fb683501973563840fa7afea3e94fdeafc3e9ec/diff:/var/lib/docker/overlay2/57140ca2390e8ed03e14417a97c5a3b96bfc61eb98a7d01ff63357d2169419b9/diff:/var/lib/docker/overlay2/ec75bba9a4b956f0263eade540856d632c0ddb48c5d32074845ec8ce3c97f23a/diff:/var/lib/docker/overlay2/056fb1b9db5effcf0e6e8f966d452ef6f423e8975fb30f1c2103e482e5c6e713/diff",
+                "MergedDir": "/var/lib/docker/overlay2/cb2c10b2b5d30931c2244aa3ae45bfe9c40d140b64472bb4b3accc9b1165b212/merged",
+                "UpperDir": "/var/lib/docker/overlay2/cb2c10b2b5d30931c2244aa3ae45bfe9c40d140b64472bb4b3accc9b1165b212/diff",
+                "WorkDir": "/var/lib/docker/overlay2/cb2c10b2b5d30931c2244aa3ae45bfe9c40d140b64472bb4b3accc9b1165b212/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:f103cd120fdd6cbc7f3d0e1d5bfb3e16290c32ead7b822d15c34460ecdf64b29",
+                "sha256:851d6ee9f216e151cb7126794fe385f7a89200fabf79b263b1f80038c384ce81",
+                "sha256:089d4f5ccf4332fadce91712df8fe2f4058c6bb24b14b6bca7f6b2102aae0fb0",
+                "sha256:79c1bc55bfdab48a9cd0de01d5c7ebd6f40cca85fccc646131cc1e020cd01a3b",
+                "sha256:86065b3ae4fdaa307bcd70814a81fc894656fe291324f91500fcbcb0c4e40312",
+                "sha256:62592b482771938cd97ac0b81a7d4c6170aa1267dc2e0b60eec1ae7ab5c6e4f5",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+                "sha256:2adafa36d421585e9f7b827e488c4d67ee6a2318a71322f3087a795080693bf9",
+                "sha256:e9e2a25d16b2544014c45c87f5fe2099360cec4bf907c434e17b311c05a35e1b",
+                "sha256:951b9fe186b3553c60d2a79aabe019151aa6a9e223a3ac0633a5780850da5855",
+                "sha256:77c0461704577a40ffc8a35069d925333ffea554ef7f6f1cd536fa44c21f6689",
+                "sha256:8d99cd328302b447521047387d665956210a8339df2094da5f39311949a76ad5",
+                "sha256:3f08a3fef10f8bd69fbb78391505b6af0f54f2c04d90e0b195e037cf0f01ecd7",
+                "sha256:2579554745b66d9e75e0df00b0495b820deb2dc9506a7658f70ee8ab1a3441a7",
+                "sha256:d8122fc7ff444aafc633a2f0f1fd7892f8dd52320b6f76b89d0a0c7dcf4e5f62",
+                "sha256:d6eca981b1861c18e4ba103817c81b07ce92fd18c2bcd0f51cd69faf09727beb",
+                "sha256:f34e9ee970a71598b6599fadbb74dc7913f1a0cfa3a44c953aeca9d7b83692e3",
+                "sha256:a217b4ec06936c250d4c29e4da77d6146229177857d17c7dbd5649058895315a",
+                "sha256:68be000ae74847d4d3af1a4d169b236ac1dcbf8d6709f9434f69ce5d7a4c4d1d",
+                "sha256:09b3626a5634630eb1f9765e342d6d674a4af413c9f81cad698e29589d1c1851",
+                "sha256:7441b877c5d09602619420555897ce89f064eb470f3a1137c6d3291497f1a7f2",
+                "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "0001-01-01T00:00:00Z"
+        }
+    }
+]

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AlgoBuild>true</AlgoBuild>
+    <AlgoPublish>true</AlgoPublish>
+    <IncludeSource>false</IncludeSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="cTrader.Automate" Version="1.0.21" />
+    <ProjectReference Include="../Mxm.Core/Mxm.Core.csproj" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(MxmOperationalRecovery)' == 'true'">
+    <DefineConstants>$(DefineConstants);MXM_OPERATIONAL_RECOVERY</DefineConstants>
+    <AlgoPublish>false</AlgoPublish>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(MxmOperationalRecovery)' == 'true'">
+    <Compile Remove="MxmCloud.cs;MxmCloud.EurResearch.cs;MxmCloud.ClosedMarketBars.cs;MxmCloud.CommonBookFitness.cs;NativeCloudResearchParityAdapter.cs;NativeUnifiedCloudParityAdapter.cs" />
+  </ItemGroup>
+</Project>

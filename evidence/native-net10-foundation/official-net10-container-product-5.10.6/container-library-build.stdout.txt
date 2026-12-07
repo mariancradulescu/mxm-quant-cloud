@@ -1,0 +1,29 @@
+cTrader CLI
+[2026-12-07 17:20:53 +00:00] build /work/MxmContainerLibraryNet10/MxmContainerLibraryNet10.csproj
+
+{
+  "projectPath": "/work/MxmContainerLibraryNet10/MxmContainerLibraryNet10.csproj",
+  "success": false,
+  "errorCode": null,
+  "errors": [
+    {
+      "file": "/work/MxmContainerLibraryNet10/Library/Library.cs",
+      "line": 1,
+      "column": 95,
+      "code": "CS0234",
+      "text": "The type or namespace name 'TimeProvider' does not exist in the namespace 'System' (are you missing an assembly reference?)"
+    }
+  ],
+  "warnings": [
+    {
+      "file": "/work/MxmContainerLibraryNet10/MxmContainerLibraryNet10.cs",
+      "line": 1,
+      "column": 258,
+      "code": "CS0436",
+      "text": "The type 'NativeLibrary' in '/work/MxmContainerLibraryNet10/Library/Library.cs' conflicts with the imported type 'NativeLibrary' in 'Library, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. Using the type defined in '/work/MxmContainerLibraryNet10/Library/Library.cs'."
+    }
+  ]
+}
+
+Error: Build failed with 1 compiler error(s).
+

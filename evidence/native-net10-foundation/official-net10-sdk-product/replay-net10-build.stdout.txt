@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  Restored /home/runner/work/_temp/net10-sdk/product/src/Mxm.Replay/Mxm.Replay.csproj (in 76 ms).
+  1 of 2 projects are up-to-date for restore.
+  Mxm.Core -> /home/runner/work/_temp/net10-sdk/product/src/Mxm.Core/bin/Release/net10.0/Mxm.Core.dll
+  Mxm.Replay -> /home/runner/work/_temp/net10-sdk/product/src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:09.96
