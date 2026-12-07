@@ -443,6 +443,15 @@ public sealed partial class NativeFundedLedger
             state.HistoryEvidenceIncomplete,state.EventChainHash);
     }
     internal LedgerPosition[] PositionSnapshot()=>state.Positions.Values.ToArray();
+    // Read-only, no checkpoint serialization or new market observation. The
+    // authoritative ledger supplies the held fragment, not a caller copy.
+    public NativeRemainingMoneyState? RemainingMoneyState(string positionId,long at,decimal minimumUnits,decimal unitStep)
+    {
+        if(at!=state.Clock||!state.Positions.TryGetValue(positionId,out var p)||
+            p.MonetaryDomain!="MODEL_REPLAY"||!state.Quotes.TryGetValue(p.Symbol,out var mark)||mark.At!=at)
+            return null;
+        return new(p,mark,at,at,state.EventChainHash,minimumUnits,unitStep);
+    }
     public LedgerClosedFragment[] ClosedFragments()=>state.Closed.ToArray();
     public LedgerClosedFundingSettlement[] ClosedFundingSettlements()=>
         state.ClosedFunding?.ToArray()??Array.Empty<LedgerClosedFundingSettlement>();
