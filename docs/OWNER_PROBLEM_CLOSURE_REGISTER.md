@@ -310,3 +310,61 @@ Domeniu LONG demonstrat în sursa curentă: AML.GB, ShortAllowed=false, TradingM
 Protocolul corectat ops/executable-action-native-maturity-20261207.json este fixat înaintea rezultatelor sale. Cele șase cărți V1 sunt numai comparatoare înghețate și se restatează prin readback exact; nu se execută din nou politica V1. V2 reprezintă mecanismul de maturizare remediat, cu efecte propagate prin noua politică și capital comun în fiecare alternativă. Sursa anterioară nu fusese încă evaluată în V1. Toate rezultatele și defectele V1 se păstrează. Dovezile pe fiecare sursă se scriu înaintea validării finale, astfel încât un eșec ulterior să nu șteargă seriile comune calculate.
 
 Nicio problemă fundamentală dintre cele26 nu este declarată integral închisă prin această corecție. FUND typed–legacy integral, depășirile de risc, DD global, MANAGEMENT contrafactual, AUTO complet, worker/OnStart, cele12 luni independente și promovarea economică/operațională rămân la criteriile lor.
+
+
+## Rezultatul autentic al remedierii native de maturizare — 2026-12-07
+
+**Stare executivă:** PR875 și876 integrate protejat. Main de implementare8be60fb5606d032859c39a72a51932ded12d874f; Verify main47836333837 SUCCESS. PR876:18/18 verificări reușite,21 martori .NET10 reușiți. OWNER_SPEC rămâne03fee95eb7cf43ebd8232c27c54773b586ea9041 și tabelul inițial păstrează26 probleme.
+
+[Evaluarea corectată47836333797](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47836333797): **3/3 SUCCESS**, inclusiv custodia. Artefact16068209429, ZIP176941566 bytes, SHA256ce81971d4674a4ddbdc0bbdd6b0f6f260a886a58360162c5d74fdcc583535c59. [Dovezi complete](https://github.com/mariancradulescu/mxm-quant-cloud/tree/57dd8ca7f1be35a3801573f6fbb0428b465e495d/evidence/executable-action-native-maturity), [summary.json](https://github.com/mariancradulescu/mxm-quant-cloud/blob/57dd8ca7f1be35a3801573f6fbb0428b465e495d/evidence/executable-action-native-maturity/summary.json), indexuri per sursă și SHA256SUMS.1247.2846014 secunde native,5163778048 bytes maxim rezident. Nu este benchmark comparabil cu studii diferite și nu certifică resursele cBotului în Cloud.
+
+### Cauză → implementare → validare → efect
+
+Dependența de JPath viitor a fost eliminată din generarea țintei de acțiune și din feedback. Starea și grila prețului folosesc exclusiv trecutul; rezultatul economic are propria maturizare după execuție, protecții și finanțare. Modelul PRIOR nu cere caracteristicile LOCAL/RELATIONAL. Afinitatea și măștile informaționale sunt acum în Core comun. Predicatul de ieșire și decontarea folosesc același nucleu C# în noua cale Replay și adaptorul de paritate Cloud. Integrarea în robotul operațional autonom nu este certificată prin această probă.
+
+Curent:31229 prognoze și31229 ținte conservate; anterior34474/34474. Tranzacțiile fără traseu monetar/protecție completă rămân în portofoliu, cu eticheta incompletă explicită, fără zero imputat. Paritate țintă–tranzacție S2: curent417 comparații susținute exacte din427 apariții finanțate,10 fără suport complet; anterior319/333,14 fără suport complet. Zero neconcordanțe în domeniul testat, aceleași momente de intrare și ieșire și NET, toleranță numerică1e-14 EUR. Aparițiile între cărți alternative nu sunt tranzacții independente.
+
+Reconstrucția deterministă a componentei predictive din prefix maturizat a reprodus exact: curent PRIOR192/LOCAL166/RELATIONAL192; anterior624/288/360. Aceasta nu demonstrează reconstrucția portofoliului held/pending, riscului, vârfului equity sau identităților tuturor deciziilor după pierderea stării.
+
+### Portofolii alternative autentice, capital unic EUR300 în fiecare
+
+Toate cele12 cărți sunt terminal flat, held0/pending0, finanțare modelată reconciliată și zero datorii închise. Nu se însumează alternativele. Tarifele istorice și fill-urile broker reale nu sunt certificate.
+
+| Sursă / politică | BRUT S0 EUR | NET S0 EUR | BRUT S2 EUR | NET S2 EUR | Tranzacții S2 | DD maxim eșantionat S2 | Equity necunoscute S2 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Curent PRIOR | +223.490996 | +201.835571 | −67.134955 | **−104.000991** |101| **34.666997%** |648|
+| Curent LOCAL | +286.474399 | +269.857628 | +286.756747 | **+241.802686** |154|18.414364%|657|
+| Curent RELATIONAL | +261.194122 | +237.850647 | +269.332039 | **+208.052351** |172|25.844179%|668|
+| Anterior PRIOR | −43.536339 | −53.500119 | −29.056453 | **−55.092291** |95|29.039401%|10|
+| Anterior LOCAL | −67.489354 | −81.026127 | −36.392186 | **−84.181844** |238|29.744586%|259|
+| Anterior RELATIONAL |0|0|0|**0**|0|0%|0|
+
+**Generalizarea NET nu este demonstrată.** LOCAL produce BRUT/NET pozitiv curent, dar BRUT și NET negative anterior, inclusiv S0. Cauza nu poate fi atribuită exclusiv fricțiunii. RELATIONAL anterior nu selectează acțiuni; zero tranzacții nu reprezintă avantaj sau HARD21 îndeplinit. PRIOR curent S2 încalcă limita chiar pe traseul eșantionat și este neeligibil. Lipsa certificării DD nu poate relativiza depășirea demonstrată.
+
+### Informație și decizie, distincte de profit
+
+Comparația marginală refăce modelul PRIOR pe exact aceleași origini de antrenare, țintă maturizată, geometrie și ponderare pe zile înaintea afinității. În segmentul ulterior curent, LOCAL îmbunătățește MSE cu0.610167 H1 și2.520729 H2, pe17261/19597 perechi de origini–geometrii;36/36 decizii de semn al limitei inferioare sunt schimbate. Anterior ulterior: îmbunătățiri MSE0.014138/0.032351,63/160 schimbări de decizie, însă portofoliul LOCAL rămâne negativ. Perechile geometrice nu sunt independente. Valorile izolate de decizie din raport nu sunt profit de portofoliu și nu sunt însumate cu NET. Relaționalul nu aduce o contribuție predictivă uniform pozitivă; comparația brută a MSE între modele cu suport individual diferit este nelegitimă.
+
+Remedierea schimbă cohorta și ordinea feedbackului, geometria aleasă, selecția și capitalul ulterior. Nu este o atribuire exclusivă a informației contextuale sau o demonstrație că simpla schimbare a țintei creează avantaj. Referințele vechi +240.032037/+226.758621 și −30.395673/−27.724506 rămân intacte.
+
+### V1, eșecul și rezultatele pozitive păstrate
+
+[Readback V1](https://github.com/mariancradulescu/mxm-quant-cloud/blob/57dd8ca7f1be35a3801573f6fbb0428b465e495d/evidence/executable-action-native-maturity/v1-frozen-readback.json), fără replay:31070 prognoze,30377 ținte conservate,15 apariții finanțate fără țintă din cauza JPath;527 comparații monetare susținute exacte. Cărțile V1 S2 rămân PRIOR+260.223044, LOCAL+388.882035, RELATIONAL+244.960033 EUR. Cele șase politici V1 nu au fost relansate. V2 este politica de învățare corectată, nu refacerea aceleiași politici.
+
+Profitul favorabil V1 nu justifică păstrarea dependenței artificiale de OHLC viitor. V2 este matematic mai coerentă în domeniul demonstrat, dar **nu crește uniform BRUT/NET și nu generalizează**. Nu este promovată pe baza cărții favorabile LOCAL. Seriile probabilistice comune V1 rămase în RAM la abort nu sunt declarate conservate; sunt reconstructibile din sursa originală.
+
+### RISK-01 / EQ-01 și limitele concrete
+
+Curent S2: PRIOR3 depășiri ale rezervei, sumă17.942461 EUR; LOCAL2/sumă0.974346; RELATIONAL4/sumă0.822063. Anterior S2: PRIOR0; LOCAL5/sumă1.487994; RELATIONAL0. Nicio majorare arbitrară de multiplicatori sau reducere universală a volumului nu este introdusă pentru a ascunde rezultatul.
+
+Episodul material ACTION_PRIOR/S2/1795208415000/XAUUSD/H1: intrare2026-11-20T21:05:15Z, închidere2026-11-22T23:01:00.723Z, rezerva la fill15.527136 EUR, NET−32.724463 EUR. Stop3542.052865, primul ASK advers conservat3560.75 la23:01:00.521Z, fill modelat3561.10 după202ms. Paritatea individuală a acestui episod este exactă și traseul de protecție este susținut. Nu este vechea întârziere de controller de15 minute și nu există suport pentru fill la stop. Riscul de discontinuitate și retenția peste închiderea sesiunii cer integrarea informației calendarului/executabilității și a valorii rămase în admitere și MANAGEMENT; fără interdicție universală de zi/oră sau time-exit universal. Stopul nu garantează limita DD.
+
+Momentele necunoscute din cărțile noi sunt populații proprii. Nu se însumează cu cele44 recuperări din58 originale sau cu populațiile vechi1160/17830. Equity_lower și Peak_upper nu sunt demonstrate. Nici LOCAL18.414364%, nici RELATIONAL25.844179% eșantionate nu certifică DD global sub30%.
+
+### Criterii îndeplinite și fundații care rămân deschise
+
+**Îndeplinite în domeniul demonstrat:** defectul neutru LONG/SHORT remediat și domeniul AML.GB identificat; identificare nativă a acțiunii/țintei; decontare C# comună; maturizare independentă de eticheta pieței viitoare; măști/afinitate în Core; paritate monetară autentică pe cazurile susținute; feedback cauzal și reconstrucție a componentei; efecte predictive, de geometrie/selecție și economice măsurate; toate rezultate și eșecuri conservate.
+
+**Nicio închidere integrală suplimentară a unei probleme fundamentale dintre cele26.** FUND-01/02: typed–legacy integral, held/REDUCE/restart/reconciliere; RISK-01: retenție și risc de gap, reziduuri, protecții fără garanție de fill; EQ-01: limite și întregul traseu; LEARN-01/02: întregul feedback la admitere/fill și utilitatea robustă; LEARN-03/ECON-03: contrafactuale individuale HOLD/REDUCE/CLOSE și valoare rămasă; AUTO-01: întregul stateless held/pending/risc/capital/vârf/identități; CLI-01: worker operațional/OnStart/izolare; PRODUCT-01: integrare operațională și paritate integrală. Inteligența relațională, avantajul BRUT/NET recurent, productivitatea și cele12 luni autentice independente rămân necalificate.
+
+ZERO ordine LIVE/DEMO, ZERO activare Cloud, ZERO autentificare repetată/extinsă, ZERO solicitări broker noi, contacte externe, cheltuieli suplimentare, calculator OWNER sau dezvoltare locală/Work. Nicio promoție economică sau operațională. Toate mandatele, prioritățile și direcțiile rămân active.
