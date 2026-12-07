@@ -1,0 +1,61 @@
+using System;
+using System.Linq;
+using Mxm.Core;
+public static class NativeRemainingActionMoneyChecks
+{
+    public static void Run(Action<bool,string> check)
+    {
+        const long at=1000000;
+        LedgerQuote Q(long time,decimal bid,decimal ask)=>new("X",time,bid,ask,1m,1m,.1m,1m,2m)
+            {LiquidationSlippagePerSide=0m};
+        var held=new LedgerPosition("held","X",1,4m,100m,100L,2m,2m,0m,Q(100,99m,100m),-3m);
+        var state=new NativeRemainingMoneyState(held,Q(at,98m,99m),at,at,"SYNTHETIC_CURRENT_FRAME",1m,1m);
+        // Current liquidation is -9; lifetime net is -14 with already booked entry fee and funding.
+        var adverse=new NativeLifetimeAdverseEvidence("held","X",1,4m,-20m,at-1,"SYNTHETIC_SAME_BASIS",true);
+        var risk=NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(state,adverse);
+        check(risk is {CurrentLifetimeNetEur:-14m,AdditionalDownsideEur:6m,IsCertifiedLossBound:false},
+            "loss already in liquidation equity is not reserved twice");
+        var profitState=state with {CurrentMark=Q(at,110m,111m)};
+        check(NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(profitState,adverse) is
+            {CurrentLifetimeNetEur:34m,AdditionalDownsideEur:54m},"floating profit giveback is part of residual downside");
+        check(NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(state,adverse with {Units=2m}) is null&&
+            NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(state,adverse with {SameHeldFragmentAndCompleteMonetaryBasis=false}) is null,
+            "original reserve with incompatible fragment or unverified cost basis cannot be rebased");
+        NativeRemainingActionPath Path(string id,decimal weight,decimal close,decimal residual,LedgerQuote? closeQ,LedgerQuote? exitQ,
+            decimal? funding=0m,decimal? competing=0m)=>new(id,"held","SYNTHETIC_REMAINING_TARGET",
+                "SYNTHETIC_PAST_PATH",10L,20L,weight,close,residual,closeQ,exitQ,funding,0m,competing,true,true);
+        var closeNow=Path("close",1m,4m,0m,Q(at,98m,99m),null);
+        var close=NativeRemainingActionEconomics.Evaluate(state,new[]{closeNow});
+        check(close is {Action:"CLOSE",ExpectedIncrementalNet:0m,CurrentLiquidationIncrement:-9m},
+            "immediate whole-position modeled liquidation is the zero incremental reference");
+        var holdUp=Path("up",1m,0m,4m,null,Q(at+100,104m,105m),-2m,1m);
+        var holdDown=Path("down",1m,0m,4m,null,Q(at+100,96m,97m),-2m,1m);
+        var hold=NativeRemainingActionEconomics.Evaluate(state,new[]{holdUp,holdDown});
+        // Up=+22, down=-10 relative to liquidation now; mean +6, opportunity cost 1.
+        check(hold is {Action:"HOLD",ExpectedIncrementalNet:6m,ExpectedUtility:5m,
+            PositiveProbability:.5m,NegativeProbability:.5m,MeanGainGivenWin:22m,MeanLossGivenLoss:10m,
+            ConditionalRewardRisk:2.2m,NetProfitFactor:2.2m,WorstProjectedIncrementalLoss:10m},
+            "complete conditional HOLD distribution includes future funding and competing capital value");
+        var reduce=Path("reduce",1m,2m,2m,Q(at,98m,99m),Q(at+100,104m,105m),-1m,.5m);
+        var partial=NativeRemainingActionEconomics.Evaluate(state,new[]{reduce});
+        // Immediate -5; remaining +7; future funding -1; reference -9 -> +10.
+        check(partial is {Action:"REDUCE",ClosedUnits:2m,ResidualUnits:2m,ExpectedIncrementalNet:10m,
+            ExpectedUtility:9.5m,ExpectedExitCommissions:2m},
+            "REDUCE prices both exit fee floors against one whole-position liquidation reference");
+        check(NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {FutureSignedFunding=null}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {CompetingCapitalValue=null}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {AvailableAt=at}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {HistoricalPolicyContinuationOnly=true}}) is null,
+            "unknown funding/capital and noncausal or historical-policy-only paths remain unsupported");
+        check(NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {ResidualUnits=1m}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {ResidualExitProjection=Q(at,104m,105m)}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {ResidualExitProjection=Q(at+100,104m,105m) with {LiquidationSlippagePerSide=null}}}) is null,
+            "unreconciled volumes, incomplete path chronology and missing execution cost are rejected");
+        var reversed=NativeRemainingActionEconomics.Evaluate(state,new[]{holdDown,holdUp});
+        check(reversed is not null&&hold is not null&&reversed.ExpectedIncrementalNet==hold.ExpectedIncrementalNet&&
+            reversed.Distribution.SequenceEqual(hold.Distribution),"remaining-action money is stateless and input-order invariant");
+        bool duplicate=false;try{NativeRemainingActionEconomics.Evaluate(state,new[]{holdUp,holdUp});}
+        catch(ArgumentException){duplicate=true;}
+        check(duplicate,"duplicate monetary scenario cannot inflate distribution support");
+    }
+}
