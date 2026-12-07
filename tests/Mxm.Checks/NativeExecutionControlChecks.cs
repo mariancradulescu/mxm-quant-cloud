@@ -25,9 +25,17 @@ public static class NativeExecutionControlChecks
         var alternatives=new[]{
             new NativeResidualExposureAlternative("HOLD",4m,held,10m,0m,1m,0m,at-1),
             new NativeResidualExposureAlternative("REDUCE",3m,held with {Units=3m,StopAndCostLoss=60m,EmpiricalAllInLoss=45m},5m,0m,1m,0m,at-1),
-            new NativeResidualExposureAlternative("CLOSE",0m,null,0m,0m,0m,0m,at-1)};
+            new NativeResidualExposureAlternative("CLOSE",0m,null,0m,0m,0m,0m,at-1)}
+            .Select(x=>x with {PositionIdentity=held.Identity,ComparisonKey="SYNTHETIC_OWN_ACTION_REMAINING_TARGET",
+                OriginalUnits=held.Units,DecisionAt=at,IndividualCounterfactualSupported=true}).ToArray();
         var reduced=NativeExecutionExposureControl.Manage(budget,held,execution with {SessionClosesAt=at+4*hour},at+hour,1m,1m,alternatives);
         check(reduced.Action=="REDUCE"&&reduced.ResidualUnits==3m&&reduced.EconomicDominanceDemonstrated,"exact admissible residual alternative reduces the aggregate budget without a universal volume multiplier");
+        var wrong=alternatives.Select(x=>x with {PositionIdentity="another-position"}).ToArray();
+        check(!NativeExecutionExposureControl.Manage(budget,held,execution,at+hour,1m,1m,wrong).EconomicDominanceDemonstrated,
+            "remaining-value labels from another position cannot authorize management");
+        var historical=alternatives.Select(x=>x with {HistoricalPolicyContinuationOnly=true}).ToArray();
+        check(!NativeExecutionExposureControl.Manage(budget,held,execution,at+hour,1m,1m,historical).EconomicDominanceDemonstrated,
+            "historical policy continuation is not counterfactual HOLD or REDUCE");
         var future=alternatives.Select(x=>x with {LatestMatureEvidenceAt=at}).ToArray();
         check(!NativeExecutionExposureControl.Manage(budget,held,execution,at+hour,1m,1m,future).EconomicDominanceDemonstrated,"unmatured remaining-action labels cannot establish economic dominance");
         var clocks=Enumerable.Range(1,2).SelectMany(w=>Enumerable.Range(0,30).Select(i=>

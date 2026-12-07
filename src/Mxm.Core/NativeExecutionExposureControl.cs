@@ -35,7 +35,15 @@ public sealed record NativeExposureVerdict(bool Eligible,string Reason,decimal? 
     bool ContinuousDrawdownCertified=false);
 public sealed record NativeResidualExposureAlternative(string Action,decimal ResidualUnits,
     NativeExposureLoss? ResidualRisk,decimal? RemainingExpectedNet,decimal? CompetingCapitalValue,
-    decimal? FutureCost,decimal? FutureFundingDebit,long LatestMatureEvidenceAt);
+    decimal? FutureCost,decimal? FutureFundingDebit,long LatestMatureEvidenceAt)
+{
+    public string PositionIdentity {get;init;}="";
+    public string ComparisonKey {get;init;}="";
+    public decimal OriginalUnits {get;init;}
+    public long DecisionAt {get;init;}
+    public bool IndividualCounterfactualSupported {get;init;}
+    public bool HistoricalPolicyContinuationOnly {get;init;}
+}
 public sealed record NativeExposureManagement(string Action,decimal ResidualUnits,string Reason,
     decimal? RemainingValue,bool EconomicDominanceDemonstrated,bool BrokerActionTransmitted=false);
 
@@ -79,6 +87,9 @@ public static class NativeExecutionExposureControl
         var valid=new List<(NativeResidualExposureAlternative A,decimal Value)>();
         foreach(var a in alternatives)
         {
+            if(a.PositionIdentity!=held.Identity||a.OriginalUnits!=held.Units||a.DecisionAt!=p.At||
+                string.IsNullOrWhiteSpace(a.ComparisonKey)||!a.IndividualCounterfactualSupported||a.HistoricalPolicyContinuationOnly)
+                continue;
             if(a.LatestMatureEvidenceAt>=p.At||a.LatestMatureEvidenceAt<=0||
                 a.RemainingExpectedNet is not decimal net||a.CompetingCapitalValue is not decimal competing||
                 a.FutureCost is not decimal costs||a.FutureFundingDebit is not decimal funding||
@@ -94,6 +105,8 @@ public static class NativeExecutionExposureControl
             // Those components are explicit for audit, not deducted a second time.
             valid.Add((a,net-competing));
         }
+        if(valid.Select(x=>x.A.ComparisonKey).Distinct(StringComparer.Ordinal).Count()>1)
+            valid.Clear(); // incompatible remaining-value targets cannot establish dominance
         if(valid.Count>0)
         {
             var best=valid.OrderByDescending(x=>x.Value).ThenBy(x=>x.A.ResidualUnits).First();
