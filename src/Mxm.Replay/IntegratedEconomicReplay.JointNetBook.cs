@@ -216,7 +216,7 @@ internal static partial class IntegratedEconomicReplay
                         var action=NativeExecutionExposureControl.Manage(Budget(),Loss(plan),Execution(plan),Commitment(plan),
                             contract.MinimumUnits,contract.VolumeStepUnits,Array.Empty<NativeResidualExposureAlternative>());
                         if(action.Action!="CLOSE")continue;
-                        Event(at,"REQUEST_CLOSE",plan,new[]{marks[plan.Row.Symbol]},reason:action.Reason);
+                        Event(at,"REQUEST_CLOSE",plan,new[]{marks[plan.Row.Symbol]},reason:NativeActionTargets.ModelCloseRequestReason(action.Reason,nativeTape is not null));
                         plan.CloseRequestedAt=at;Count("EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST");
                         managementReceipts.Add(new{plan.Id,At=at,action.Action,action.Reason,action.EconomicDominanceDemonstrated,
                             Execution=Execution(plan),Loss=Loss(plan),Budget=Budget().Headroom});
@@ -232,7 +232,7 @@ internal static partial class IntegratedEconomicReplay
                         plan.Row.Forecast.EndpointOnly,at,plan.Row.State.Origin+plan.Row.H*InfoHour+EurOffset);
                     if(closeReason is null)continue;
                     bool stop=closeReason=="OBSERVED_QUOTE_ADVERSE",target=closeReason=="OBSERVED_QUOTE_FAVORABLE";
-                    if(nativeTape is not null)closeReason="MODEL_UNTRANSMITTED_"+closeReason;
+                    closeReason=NativeActionTargets.ModelCloseRequestReason(closeReason,nativeTape is not null);
                     Event(at,"REQUEST_CLOSE",plan,new[]{q},reason:closeReason);
                     plan.CloseRequestedAt=at;Count(stop?"STOP_REQUEST":target?"TARGET_REQUEST":"DIAGNOSTIC_HORIZON_REQUEST");
                 }
@@ -368,7 +368,7 @@ internal static partial class IntegratedEconomicReplay
                 FundingDebts=fundingDebts.Values.Select(d=>new{d.Plan.Id,d.Plan.OpenAt,d.ClosedAt,d.Plan.FundingThrough,d.Plan.BookedFunding}),
                 FundingReconciliationReceipts=fundingReceipts,
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough})},Json));
-            result.Add(new{Policy=mode,Cost=cost,InitialCapitalEur=OwnerRiskAuthority.InitialCapitalEur,Summary=end,DetailsFile=details,
+            var policyReceipt=new{Policy=mode,Cost=cost,InitialCapitalEur=OwnerRiskAuthority.InitialCapitalEur,Summary=end,DetailsFile=details,
                 ClosedGross=fragments.Sum(x=>x.GrossEur),ClosedSpread=fragments.Sum(x=>x.SpreadEur??0m),
                 ClosedSlippage=fragments.Sum(x=>x.SlippageEur??0m),ClosedConversion=fragments.Sum(x=>x.ConversionEur??0m),
                 ClosedCommission=fragments.Sum(x=>x.CommissionsEur),ClosedFundingDebit=fragments.Sum(x=>x.FinancingEur),
@@ -396,7 +396,11 @@ internal static partial class IntegratedEconomicReplay
                 DiagnosticQuotePolicyOnly=true,ConservedNativeStopEventsEnabled=nativeTape is not null,
                 NativeStopDoesNotAssumeExactFill=true,InformationFrequencyUnchanged=true,RealStopOrTargetExecutionCertified=false,
                 EmpiricalLossReserveNotGuaranteedBound=true,ExecutionControlEnabled=executionControl,ExecutionProfileUsesOnlyPastRawQuoteSupport=executionControl,OfficialHistoricalCalendarCertified=false,ContinuousDrawdownCertified=false,
-                Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false});
+                Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false};
+            result.Add(policyReceipt);
+            if(executionControl)File.WriteAllBytes(Path.Combine(outputDirectory,"policy-complete-"+mode+"-S"+cost+".json"),
+                JsonSerializer.SerializeToUtf8Bytes(new{Policy=policyReceipt,DetailsSha256=FactorialFileSha(Path.Combine(outputDirectory,details)),
+                    ProtocolDigest=digest,CompletedWithoutError=true},Json));
         }
         return new{Policies=result,AlternativePoliciesNotAdditive=true,NoCapitalResetBetweenExposedPhases=true};
     }

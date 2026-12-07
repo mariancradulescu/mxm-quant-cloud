@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_NATIVE_EXECUTION_UTILITY_1",
+  "PriorRun": 47883303021,
+  "PriorPartialCommit": "21786479c9b6f47a19b0252c0fae2d6a6dfc8f46",
+  "Cause": "Protective risk CLOSE lacked the MODEL_UNTRANSMITTED_ identity; the unchanged ledger correctly rejected a later native stop replacing an ambiguous request.",
+  "Fix": "One common Core model-close identity normalizer used by both protective and quote-policy requests. Preserve the ledger rejection of a transmitted/ambiguous request. Integration regression includes stop supersession, cash and restart.",
+  "PriorCompletedPolicies": 0,
+  "ReusePriorCurrentUtilityAndEquity": true,
+  "ChangesEconomicProtocol": false,
+  "OriginalPoliciesReplayed": 0,
+  "NewBrokerRequests": 0,
+  "AuthenticationRepeated": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "NoRetuning": true,
+  "IndependentConfirmation": false
+}

@@ -4,7 +4,7 @@ on:
     paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','src/Mxm.Replay/IntegratedEconomicReplay.EurProtection.cs','research/JointNetCapital/**','research/owner_native_execution_utility.py','ops/native-execution-utility-20261207.json','.github/workflows/owner-native-execution-utility.yml']
   push:
     branches: [main]
-    paths: ['ops/native-execution-utility-20261207.json']
+    paths: ['ops/native-execution-utility-20261207.json','ops/native-execution-stop-intent-recovery-20261207.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/native-execution-utility-20261207\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/(native-execution-utility-20261207|native-execution-stop-intent-recovery-20261207)\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"

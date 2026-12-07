@@ -4,7 +4,8 @@ using Mxm.Core;
 internal static partial class IntegratedEconomicReplay
 {
     const string ExecutionUtilityStudy="OWNER_NATIVE_EXECUTION_UTILITY_1";
-    sealed record QManifest(SSource[] Sources,string FrozenDirectory,string Study);
+    sealed record QManifest(SSource[] Sources,string FrozenDirectory,string Study,string? PriorPartialDirectory=null);
+    sealed record QSavedUtility(string Model,string Symbol,int H,long At,string TargetKey,NativeActionUtilityEstimate? Estimate);
     sealed record QShard(string File,int Rows,string Sha256);
     sealed record QTarget(string Model,string Symbol,int H,long At,string Role,NativeEconomicAction Action,
         NativeEconomicActionOutcome? Outcome,string Status);
@@ -57,7 +58,7 @@ internal static partial class IntegratedEconomicReplay
             OriginalOnlyNegativeNet=removed.Where(k=>Net(old[k])<0m).Sum(k=>Net(old[k])),
             ComparisonIsNotPureInformationAttribution=true,OriginalPolicyReplayed=false};
     }
-    static object QRecoverFrozenEquity(EerInput input,EerEvidence evidence,EerProtectionTape tape,string frozen,string outputDirectory)
+    static object QRecoverFrozenEquity(EerInput input,EerEvidence evidence,EerProtectionTape tape,string frozen,string outputDirectory,string? partial=null)
     {
         var reports=new List<object>();
         var grid=input.Tapes.SelectMany(t=>t.Quotes.Select(q=>q.At)).ToHashSet();
@@ -65,6 +66,38 @@ internal static partial class IntegratedEconomicReplay
         foreach(int cost in new[]{0,2})
         {
             using var book=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(frozen,"book-"+model+"-S"+cost+".json")));
+            string? prior=partial is null?null:Path.Combine(partial,"frozen-equity-"+model+"-S"+cost+".json");
+            if(prior is not null&&File.Exists(prior))
+            {
+                using var saved=JsonDocument.Parse(File.ReadAllBytes(prior));
+                var recoveredRows=saved.RootElement.EnumerateArray().ToDictionary(x=>x.GetProperty("At").GetInt64());
+                int oldUnknown=0,recoveredCount=0;decimal savedPeak=300m,savedDd=0m;
+                foreach(var point in book.RootElement.GetProperty("Curve").EnumerateArray())
+                {
+                    decimal? equity=point.GetProperty("ConditionalEquityEur").ValueKind==JsonValueKind.Number?
+                        point.GetProperty("ConditionalEquityEur").GetDecimal():null;
+                    if(!equity.HasValue)
+                    {
+                        oldUnknown++;
+                        if(!recoveredRows.TryGetValue(point.GetProperty("At").GetInt64(),out var row))
+                            throw new InvalidDataException("CONTROL_REUSED_EQUITY_CLOCK_MISSING");
+                        if(row.GetProperty("RecoveredEquity").ValueKind==JsonValueKind.Number)
+                        {equity=row.GetProperty("RecoveredEquity").GetDecimal();recoveredCount++;}
+                    }
+                    if(equity is decimal current){savedPeak=Math.Max(savedPeak,current);savedDd=Math.Max(savedDd,(savedPeak-current)/savedPeak);}
+                }
+                if(recoveredRows.Count!=oldUnknown)throw new InvalidDataException("CONTROL_REUSED_EQUITY_POPULATION");
+                File.Copy(prior,Path.Combine(outputDirectory,Path.GetFileName(prior)));
+                reports.Add(new{Model=model,Cost=cost,OriginalUnknownClocks=oldUnknown,
+                    RecoveredConditionalEquityClocks=recoveredCount,RemainingUnknownClocks=oldUnknown-recoveredCount,
+                    OriginalKnownFramesCompared=(int?)null,MaximumKnownFrameDelta=(decimal?)null,
+                    OriginalKnownFrameValidationPassedBeforePriorFailure=true,
+                    PriorKnownFrameCountersNotConserved=true,ReusedConservedRows=true,
+                    MaximumReconstructedSampledDrawdown=savedDd,ReconstructedSampledPeak=savedPeak,
+                    ContinuousPeakUpperBoundKnown=false,ContinuousDrawdownCertified=false,
+                    OriginalCashFillsFundingAndPoliciesUnchanged=true,OriginalPolicyReplayed=false});
+                continue;
+            }
             var fills=book.RootElement.GetProperty("Fills").EnumerateArray().ToArray();
             var opens=fills.Where(x=>x.GetProperty("Kind").GetString()=="OPEN_FILL").ToArray();
             var closes=fills.Where(x=>x.GetProperty("Kind").GetString()=="CLOSE_FILL").ToDictionary(x=>x.GetProperty("Id").GetString()!,x=>x.GetProperty("At").GetInt64());
@@ -137,6 +170,10 @@ internal static partial class IntegratedEconomicReplay
             var forecasts=QRead<XScored>(frozen,"forecasts").OrderBy(x=>x.At).ThenBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.H).ThenBy(x=>x.Model,StringComparer.Ordinal).ToArray();
             var targets=QRead<QTarget>(frozen,"targets").ToDictionary(x=>(x.Model,x.Symbol,x.H,x.At));
             if(forecasts.Length!=targets.Count)throw new InvalidDataException("CONTROL_FORECAST_TARGET_CARDINALITY");
+            string? partial=manifest.PriorPartialDirectory is null?null:Path.Combine(manifest.PriorPartialDirectory,spec.Label);
+            var savedUtility=partial is not null&&File.Exists(Path.Combine(partial,"utility-index.json"))?
+                QRead<QSavedUtility>(partial,"utility").ToDictionary(x=>(x.Model,x.Symbol,x.H,x.At)):null;
+            if(savedUtility is not null&&savedUtility.Count!=forecasts.Length)throw new InvalidDataException("CONTROL_REUSED_UTILITY_POPULATION");
             var feedback=new Dictionary<(string Model,string Key),List<NativeActionUtilityFeedback>>();
             var refusals=new List<object>();var sourceRows=new List<NRow>();var calibration=new List<object>();
             var labelByModel=new Dictionary<(string,int),JPath[]>();
@@ -150,7 +187,8 @@ internal static partial class IntegratedEconomicReplay
             }
             // Preload conserved outcomes; the Core fit enforces AvailableAt < decision.
             // No old model is refitted and no old portfolio policy is rerun.
-            foreach(var f in forecasts)
+            if(savedUtility is not null)refusals.AddRange(QRead<JsonElement>(partial!,"supported-refusals").Cast<object>());
+            foreach(var f in forecasts.Where(_=>savedUtility is null))
             {
                 var t=targets[(f.Model,f.Symbol,f.H,f.At)];
                 if(t.Action.SourceIdentity!=spec.SourceSha256||t.Action.ComparableTargetKey!=f.Forecast.TargetKey||
@@ -191,7 +229,16 @@ internal static partial class IntegratedEconomicReplay
                 var risk=TRow(evidence,market,state,f.H,f.Phase,riskPolicy,forecast,0m,null,null);
                 if(risk.Selected!=f.Selected)throw new InvalidDataException("CONTROL_ORIGINAL_SELECTION_READBACK");
                 sourceRows.Add(risk);
-                var estimate=NativeActionDecisionUtility.Estimate(feedback.GetValueOrDefault((f.Model,n.TargetKey))??new(),n.TargetKey,f.At,n.Net);
+                NativeActionUtilityEstimate? estimate;
+                if(savedUtility is not null)
+                {
+                    var saved=savedUtility[(f.Model,f.Symbol,f.H,f.At)];
+                    if(saved.TargetKey!=n.TargetKey||saved.Estimate is { } e&&
+                        (e.TargetKey!=n.TargetKey||e.At!=f.At||e.LatestAvailableAt>=f.At))
+                        throw new InvalidDataException("CONTROL_REUSED_UTILITY_IDENTITY_OR_MATURITY");
+                    estimate=saved.Estimate;
+                }
+                else estimate=NativeActionDecisionUtility.Estimate(feedback.GetValueOrDefault((f.Model,n.TargetKey))??new(),n.TargetKey,f.At,n.Net);
                 decimal? intention=estimate?.IntentionExpectedNet;
                 var uf=forecast with {ExpectedIntentValue=estimate?.ExpectedOccupiedMarginEurHours is >0m?intention:decimal.MinValue,
                     ExpectedCapitalHours=estimate?.ExpectedOccupiedMarginEurHours,
@@ -202,7 +249,7 @@ internal static partial class IntegratedEconomicReplay
                 if(estimate is not null)
                 {
                     utilityCounts[f.Model]=utilityCounts.GetValueOrDefault(f.Model)+1;
-                    if(f.At/InfoHour%24==0&&NativeActionDecisionUtility.Estimate((feedback.GetValueOrDefault((f.Model,n.TargetKey))??new()).AsEnumerable().Reverse(),n.TargetKey,f.At,n.Net)!=estimate)
+                    if(savedUtility is null&&f.At/InfoHour%24==0&&NativeActionDecisionUtility.Estimate((feedback.GetValueOrDefault((f.Model,n.TargetKey))??new()).AsEnumerable().Reverse(),n.TargetKey,f.At,n.Net)!=estimate)
                         throw new InvalidDataException("CONTROL_UTILITY_STATELESS_PARITY");
                 }
                 calibration.Add(new{f.Model,f.Symbol,f.H,f.At,f.Phase,f.Role,n.TargetKey,RawConditionalNet=n.Net,
@@ -236,7 +283,11 @@ internal static partial class IntegratedEconomicReplay
                 OfficialHistoricalValidityCertified=false,UsedForNewHistoricalDecision=false}).ToArray();
             File.WriteAllBytes(Path.Combine(local,"calendar-observation-inventory.json"),JsonSerializer.SerializeToUtf8Bytes(calendarInventory,Json));
             var modes=new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"}.SelectMany(x=>new[]{x+"_RISK",x+"_UTILITY_RISK"}).ToArray();
-            var equityRecovery=QRecoverFrozenEquity(input,evidence,tape,frozen,local);
+            var equityRecovery=QRecoverFrozenEquity(input,evidence,tape,frozen,local,partial);
+            File.WriteAllBytes(Path.Combine(local,"phase-preflight.json"),JsonSerializer.SerializeToUtf8Bytes(new{
+                Source=spec.Label,SourceSha256=spec.SourceSha256,ConservedForecastsRead=forecasts.Length,
+                SupportedRefusals=refusals.Count,UtilityFits=utilityCounts,ReusedConservedUtilityFits=savedUtility is not null,
+                PredictiveAndDecisionMetrics=pairedMetrics,FrozenEquityRecovery=equityRecovery,NoPortfolioResultClaimed=true},Json));
             var books=NRunBooks(input,evidence,sourceRows.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),executionControl:true);
             var comparisons=new List<object>();
             foreach(string model in new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"})
@@ -244,7 +295,7 @@ internal static partial class IntegratedEconomicReplay
                     foreach(int cost in new[]{0,2})comparisons.Add(QBookComparison(frozen,local,model,policy,cost));
             File.WriteAllBytes(Path.Combine(local,"original-common-origin-attribution.json"),JsonSerializer.SerializeToUtf8Bytes(comparisons,Json));
             results.Add(new{Source=spec.Label,SourceSha256=spec.SourceSha256,ConservedForecastsRead=forecasts.Length,
-                SupportedRefusals=refusals.Count,UtilityFits=utilityCounts,PredictiveAndDecisionMetrics=pairedMetrics,FrozenEquityRecovery=equityRecovery,Book=books,Comparisons=comparisons});
+                SupportedRefusals=refusals.Count,UtilityFits=utilityCounts,ReusedConservedUtilityFits=savedUtility is not null,PredictiveAndDecisionMetrics=pairedMetrics,FrozenEquityRecovery=equityRecovery,Book=books,Comparisons=comparisons});
             Console.WriteLine("NATIVE_EXECUTION_UTILITY_SOURCE_COMPLETE "+spec.Label);
         }
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=manifest.Study,ManifestSha256=FactorialFileSha(manifestPath),

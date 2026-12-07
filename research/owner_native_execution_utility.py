@@ -28,9 +28,29 @@ def prepare(work):
     root=frozen/"evidence/executable-action-native-maturity"
     subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=root,stdout=subprocess.DEVNULL,check=True)
     need(read(root/"summary.json")["Study"]=="OWNER_EXECUTABLE_ACTION_NATIVE_MATURITY_2","CONTROL_FROZEN_STUDY")
-    write(work/"control-manifest.json",dict(Sources=manifest["Sources"],FrozenDirectory=str(root.resolve()),Study="OWNER_NATIVE_EXECUTION_UTILITY_1"))
+    partial=None
+    recovery=Path("ops/native-execution-stop-intent-recovery-20261207.json")
+    if recovery.exists():
+        r=read(recovery)
+        need(r["PriorPartialCommit"]=="21786479c9b6f47a19b0252c0fae2d6a6dfc8f46" and r["OriginalPoliciesReplayed"]==0 and
+             r["PriorCompletedPolicies"]==0 and not r["ChangesEconomicProtocol"],"CONTROL_RECOVERY_SCOPE")
+        subprocess.run(["git","fetch","--no-tags","--depth=1","origin",r["PriorPartialCommit"]],check=True)
+        recovered=work/"prior-native-partial";recovered.mkdir()
+        archive=work/"partial.tar"
+        with archive.open("wb") as stream:subprocess.run(["git","archive",r["PriorPartialCommit"],"evidence/native-execution-utility"],stdout=stream,check=True)
+        subprocess.run(["tar","-xf",str(archive),"-C",str(recovered)],check=True);archive.unlink()
+        partial=recovered/"evidence/native-execution-utility"
+        subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=partial,stdout=subprocess.DEVNULL,check=True)
+        need((partial/"registration.json").read_bytes()==REG.read_bytes(),"CONTROL_RECOVERY_PROTOCOL_IDENTICAL")
+        old_sources=read(partial/"provenance.json")["Sources"]
+        need({s["Label"]:s["SourceSha256"] for s in old_sources}==
+             {s["Label"]:s["SourceSha256"] for s in manifest["Sources"]},"CONTROL_RECOVERY_SOURCE_IDENTICAL")
+        need(not list(partial.rglob("book-*.json")) and not list(partial.rglob("policy-complete-*.json")),
+             "CONTROL_RECOVERY_COMPLETED_POLICIES_MUST_NOT_REPLAY")
+    write(work/"control-manifest.json",dict(Sources=manifest["Sources"],FrozenDirectory=str(root.resolve()),
+        Study="OWNER_NATIVE_EXECUTION_UTILITY_1",PriorPartialDirectory=None if partial is None else str(partial.resolve())))
     write(work/"control-provenance.json",dict(Sources=manifest["Sources"],OriginalSource=read(work/"action-provenance.json"),
-        FrozenCommit=FROZEN,FrozenManifestSha256=sha(root/"SHA256SUMS"),OriginalPoliciesReplayed=0,SourceBrokerRequests=0))
+        FrozenCommit=FROZEN,FrozenManifestSha256=sha(root/"SHA256SUMS"),PriorPartialCommit=None if partial is None else "21786479c9b6f47a19b0252c0fae2d6a6dfc8f46",OriginalPoliciesReplayed=0,SourceBrokerRequests=0))
 def evaluate(work):
     check()
     need(not any(k in os.environ for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_CLI_PASSWORD")),"CONTROL_CREDENTIAL_FREE")
