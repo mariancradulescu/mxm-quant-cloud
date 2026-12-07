@@ -33,14 +33,14 @@ internal static partial class IntegratedEconomicReplay
         status=q is null?"FRESH_BID_ASK_PAIR_MISSING":"SUPPORTED";
         return q;
     }
-    static LedgerQuote? SCurrent(EerEvidence evidence,EerProtectionTape? tape,EerMarket market,long at,int cost,int side,out string status)
+    static LedgerQuote? SCurrent(EerEvidence evidence,EerProtectionTape? tape,EerMarket market,long at,int cost,int side,out string status,bool valuationOnly=false)
     {
         status="DATED_TERMS_MISSING";
         if(market.Market.DatedDevelopment is not { } terms)return null;
         if(terms.Contract.ObservedAtUtcMs>at){status="TERMS_NOT_AVAILABLE_AT_DECISION";return null;}
-        if(terms.TradingMode!=0){status="TRADING_MODE_NOT_FULL";return null;}
-        if(market.Market.EnabledAtCapture!=true){status=market.Market.EnabledAtCapture is null?"ENABLED_STATUS_UNKNOWN":"SYMBOL_DISABLED";return null;}
-        if(side<0&&!terms.ShortAllowed){status="SHORT_NOT_ALLOWED";return null;}
+        if(!valuationOnly&&terms.TradingMode!=0){status="TRADING_MODE_NOT_FULL";return null;}
+        if(!valuationOnly&&market.Market.EnabledAtCapture!=true){status=market.Market.EnabledAtCapture is null?"ENABLED_STATUS_UNKNOWN":"SYMBOL_DISABLED";return null;}
+        if(!valuationOnly&&side<0&&!terms.ShortAllowed){status="SHORT_NOT_ALLOWED";return null;}
         var raw=SQuote(evidence,tape,market.Market.Name,at,out status);if(raw is null)return null;
         var c=terms.Contract;decimal units=c.MinimumUnits;
         if(units<=0m){status="MINIMUM_UNITS_INVALID";return null;}

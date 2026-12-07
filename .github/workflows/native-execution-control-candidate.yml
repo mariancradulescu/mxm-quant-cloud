@@ -2,9 +2,9 @@ name: Native execution exposure and causal utility component validation
 on:
   push:
     branches: ['development/native-execution-and-utility-20261207']
-    paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','tests/Mxm.Checks/NativeExecutionControlChecks.cs','src/Mxm.Cloud/MxmCloud.ExecutionExposure.cs','.github/workflows/native-execution-control-candidate.yml']
+    paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs','research/JointNetCapital/**','tests/Mxm.Checks/NativeExecutionControlChecks.cs','src/Mxm.Cloud/MxmCloud.ExecutionExposure.cs','.github/workflows/native-execution-control-candidate.yml']
   pull_request:
-    paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','tests/Mxm.Checks/NativeExecutionControlChecks.cs','src/Mxm.Cloud/MxmCloud.ExecutionExposure.cs','.github/workflows/native-execution-control-candidate.yml']
+    paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs','research/JointNetCapital/**','tests/Mxm.Checks/NativeExecutionControlChecks.cs','src/Mxm.Cloud/MxmCloud.ExecutionExposure.cs','.github/workflows/native-execution-control-candidate.yml']
 permissions:
   contents: read
 jobs:

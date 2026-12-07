@@ -66,6 +66,7 @@ internal static partial class IntegratedEconomicReplay
             var curve=new List<object>();
             var decisions=new List<object>();
             var managementReceipts=new List<object>();
+            var valuationRecoveries=new List<object>();
             void Event(long at,string kind,NPlan? plan,LedgerQuote[] quotes,decimal price=0m,decimal fee=0m,
                 decimal signedFunding=0m,string reason="CONDITIONAL_JOINT_NET_RESEARCH",decimal? exitSlip=null)
             {
@@ -108,8 +109,16 @@ internal static partial class IntegratedEconomicReplay
                 pendingHours+=plans.Values.Where(x=>x.OpenAt==0).Sum(x=>x.Row.Margin??0m)*dt;
                 var relevant=plans.Values.Select(x=>x.Row.Symbol)
                     .Concat(candidates.GetValueOrDefault(at)?.Select(x=>x.Symbol)??Array.Empty<string>()).Distinct().ToArray();
-                var marks=relevant.Select(name=>onGrid&&!(nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false)?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _)).OfType<LedgerQuote>()
-                    .ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
+                var marks=relevant.Select(name=>{
+                    var q=onGrid&&!(nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false)
+                        ?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _);
+                    if(q is null&&executionControl&&plans.Values.Any(p=>p.OpenAt>0&&p.Row.Symbol==name))
+                    {
+                        q=SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _,valuationOnly:true);
+                        if(q is not null){Count("SUPPORTED_HELD_MARK_RECOVERED_FROM_RAW_PREFIX");valuationRecoveries.Add(new{At=at,Symbol=name,Quote=q,NewAdmissionPermission=false});}
+                    }
+                    return q;
+                }).OfType<LedgerQuote>().ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
                 Event(at,"MARK",null,marks.Values.ToArray());
                 // Settle only demonstrable accrued funding. Unknown accrual
                 // blocks new risk and monetary certification, never exposure reduction.
@@ -354,7 +363,7 @@ internal static partial class IntegratedEconomicReplay
 
             string details="book-"+mode+"-S"+cost+".json";
             File.WriteAllBytes(Path.Combine(outputDirectory,details),JsonSerializer.SerializeToUtf8Bytes(new{
-                Policy=mode,Cost=cost,Curve=curve,Decisions=decisions,Closed=fragments,Fills=fills,NativeProtectionReceipts=nativeReceipts,NativeManagementReceipts=managementReceipts,ExecutionControlEnabled=executionControl,
+                Policy=mode,Cost=cost,Curve=curve,Decisions=decisions,Closed=fragments,Fills=fills,NativeProtectionReceipts=nativeReceipts,NativeManagementReceipts=managementReceipts,HeldValuationRecoveries=valuationRecoveries,ExecutionControlEnabled=executionControl,
                 FundingDebts=fundingDebts.Values.Select(d=>new{d.Plan.Id,d.Plan.OpenAt,d.ClosedAt,d.Plan.FundingThrough,d.Plan.BookedFunding}),
                 FundingReconciliationReceipts=fundingReceipts,
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough})},Json));

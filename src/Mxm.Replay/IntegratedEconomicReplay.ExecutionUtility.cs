@@ -57,6 +57,56 @@ internal static partial class IntegratedEconomicReplay
             OriginalOnlyNegativeNet=removed.Where(k=>Net(old[k])<0m).Sum(k=>Net(old[k])),
             ComparisonIsNotPureInformationAttribution=true,OriginalPolicyReplayed=false};
     }
+    static object QRecoverFrozenEquity(EerInput input,EerEvidence evidence,EerProtectionTape tape,string frozen,string outputDirectory)
+    {
+        var reports=new List<object>();
+        foreach(string model in new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"})
+        foreach(int cost in new[]{0,2})
+        {
+            using var book=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(frozen,"book-"+model+"-S"+cost+".json")));
+            var fills=book.RootElement.GetProperty("Fills").EnumerateArray().ToArray();
+            var opens=fills.Where(x=>x.GetProperty("Kind").GetString()=="OPEN_FILL").ToArray();
+            var closes=fills.Where(x=>x.GetProperty("Kind").GetString()=="CLOSE_FILL").ToDictionary(x=>x.GetProperty("Id").GetString()!,x=>x.GetProperty("At").GetInt64());
+            var rows=new List<object>();int unknown=0,recovered=0;decimal? peak=300m,drawdown=0m;
+            foreach(var point in book.RootElement.GetProperty("Curve").EnumerateArray())
+            {
+                long at=point.GetProperty("At").GetInt64();
+                decimal? equity=point.GetProperty("ConditionalEquityEur").ValueKind==JsonValueKind.Number?
+                    point.GetProperty("ConditionalEquityEur").GetDecimal():null;
+                if(equity is null)
+                {
+                    unknown++;bool funding=point.GetProperty("FundingKnown").GetBoolean();
+                    var held=opens.Where(x=>x.GetProperty("At").GetInt64()<=at&&
+                        (!closes.TryGetValue(x.GetProperty("Id").GetString()!,out long close)||close>at)).ToArray();
+                    var marks=new List<object>();decimal floating=0m;bool complete=true;
+                    foreach(var p in held)
+                    {
+                        string id=p.GetProperty("Id").GetString()!;var origin=NPositionOrigin(id);
+                        var market=input.Markets.Single(m=>m.Market.Name==origin.Symbol);
+                        var q=SCurrent(evidence,tape,market,at,cost,0,out string status,valuationOnly:true);
+                        decimal? value=q is null?null:NativeExecutableEconomics.LiquidationIncremental(q,p.GetProperty("Side").GetInt32(),
+                            p.GetProperty("Units").GetDecimal(),p.GetProperty("Price").GetDecimal());
+                        if(value is decimal v)floating+=v;else complete=false;
+                        marks.Add(new{Id=id,Symbol=origin.Symbol,Value=value,Status=status});
+                    }
+                    if(funding&&complete){equity=point.GetProperty("CashEur").GetDecimal()+floating;recovered++;}
+                    rows.Add(new{At=at,Held=held.Length,FundingKnown=funding,AllMarksSupported=complete,RecoveredEquity=equity,Marks=marks});
+                }
+                if(equity is decimal current)
+                {
+                    peak=Math.Max(peak!.Value,current);
+                    drawdown=Math.Max(drawdown!.Value,(peak-current)/peak);
+                }
+            }
+            File.WriteAllBytes(Path.Combine(outputDirectory,"frozen-equity-"+model+"-S"+cost+".json"),JsonSerializer.SerializeToUtf8Bytes(rows,Json));
+            reports.Add(new{Model=model,Cost=cost,OriginalUnknownClocks=unknown,RecoveredConditionalEquityClocks=recovered,
+                RemainingUnknownClocks=unknown-recovered,MaximumReconstructedSampledDrawdown=drawdown,
+                ReconstructedSampledPeak=peak,ContinuousPeakUpperBoundKnown=false,ContinuousDrawdownCertified=false,
+                OriginalCashFillsFundingAndPoliciesUnchanged=true,OriginalPolicyReplayed=false});
+        }
+        return reports;
+    }
+
     public static int RunExecutionUtilityStudy(string manifestPath,string output)
     {
         var watch=Stopwatch.StartNew();
@@ -167,6 +217,7 @@ internal static partial class IntegratedEconomicReplay
                 OfficialHistoricalValidityCertified=false,UsedForNewHistoricalDecision=false}).ToArray();
             File.WriteAllBytes(Path.Combine(local,"calendar-observation-inventory.json"),JsonSerializer.SerializeToUtf8Bytes(calendarInventory,Json));
             var modes=new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"}.SelectMany(x=>new[]{x+"_RISK",x+"_UTILITY_RISK"}).ToArray();
+            var equityRecovery=QRecoverFrozenEquity(input,evidence,tape,frozen,local);
             var books=NRunBooks(input,evidence,sourceRows.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),executionControl:true);
             var comparisons=new List<object>();
             foreach(string model in new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"})
@@ -174,7 +225,7 @@ internal static partial class IntegratedEconomicReplay
                     foreach(int cost in new[]{0,2})comparisons.Add(QBookComparison(frozen,local,model,policy,cost));
             File.WriteAllBytes(Path.Combine(local,"original-common-origin-attribution.json"),JsonSerializer.SerializeToUtf8Bytes(comparisons,Json));
             results.Add(new{Source=spec.Label,SourceSha256=spec.SourceSha256,ConservedForecastsRead=forecasts.Length,
-                SupportedRefusals=refusals.Count,UtilityFits=utilityCounts,PredictiveAndDecisionMetrics=pairedMetrics,Book=books,Comparisons=comparisons});
+                SupportedRefusals=refusals.Count,UtilityFits=utilityCounts,PredictiveAndDecisionMetrics=pairedMetrics,FrozenEquityRecovery=equityRecovery,Book=books,Comparisons=comparisons});
             Console.WriteLine("NATIVE_EXECUTION_UTILITY_SOURCE_COMPLETE "+spec.Label);
         }
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=manifest.Study,ManifestSha256=FactorialFileSha(manifestPath),

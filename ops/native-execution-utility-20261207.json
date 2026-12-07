@@ -41,5 +41,6 @@
   "OperationalQualification": false,
   "Orders": 0,
   "SourceBrokerRequests": 0,
-  "CloudActivated": false
+  "CloudActivated": false,
+  "EquityIntervention": "Recover exact fresh held bid/ask and conversion prefixes without new-entry eligibility gates. Restate the original six V2 books' unknown equity populations using conserved cash, original held identities and the shared native incremental liquidation formula. Never count entry fees or posted funding twice; unknown funding remains unknown; no global-DD certificate."
 }

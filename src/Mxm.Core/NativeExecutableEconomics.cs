@@ -26,6 +26,16 @@ public static class NativeExecutableEconomics
             NativeFundedLedger.Fee(entryQuote,units,side)-NativeFundedLedger.Fee(exitQuote,units,-side);
     }
 
+    // Incremental to cash: entry fees and posted financing are already booked.
+    public static decimal LiquidationIncremental(LedgerQuote mark,int side,decimal units,decimal entryPrice,decimal fallbackSlippage=0m)
+    {
+        if(side is not (1 or -1)||units<=0m||entryPrice<=0m||mark.Bid<=0m||mark.Ask<mark.Bid||
+            mark.EurCredit<=0m||mark.EurDebit<mark.EurCredit||fallbackSlippage<0m)
+            throw new ArgumentException("LIQUIDATION_INCREMENTAL_IDENTITY");
+        decimal exit=ExitPrice(side>0?mark.Bid:mark.Ask,side,mark.LiquidationSlippagePerSide??fallbackSlippage);
+        return NativeFundedLedger.ConvertQuote(mark,side*units*(exit-entryPrice))-NativeFundedLedger.Fee(mark,units,-side);
+    }
+
     public static NativeExecutableBracket Bracket(LedgerQuote quote, int side, decimal units,
         decimal stop, decimal target, decimal entrySlippage, decimal exitSlippage)
     {
