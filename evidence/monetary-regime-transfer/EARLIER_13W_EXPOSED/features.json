@@ -1,0 +1,212 @@
+[
+  {
+    "Symbol": "EURUSD",
+    "Bars": 1800,
+    "OwnStates": 1784,
+    "FullStates": 1617,
+    "MissingColumns": [
+      {
+        "Column": 0,
+        "Missing": 0
+      },
+      {
+        "Column": 1,
+        "Missing": 167
+      },
+      {
+        "Column": 2,
+        "Missing": 167
+      },
+      {
+        "Column": 3,
+        "Missing": 92
+      },
+      {
+        "Column": 4,
+        "Missing": 92
+      }
+    ],
+    "OwnPriceGateChangesUnusedFeaturesOnly": true,
+    "UnknownFeaturesImputed": false
+  },
+  {
+    "Symbol": "GBPUSD",
+    "Bars": 1800,
+    "OwnStates": 1784,
+    "FullStates": 1617,
+    "MissingColumns": [
+      {
+        "Column": 0,
+        "Missing": 0
+      },
+      {
+        "Column": 1,
+        "Missing": 167
+      },
+      {
+        "Column": 2,
+        "Missing": 167
+      },
+      {
+        "Column": 3,
+        "Missing": 92
+      },
+      {
+        "Column": 4,
+        "Missing": 92
+      }
+    ],
+    "OwnPriceGateChangesUnusedFeaturesOnly": true,
+    "UnknownFeaturesImputed": false
+  },
+  {
+    "Symbol": "XAUUSD",
+    "Bars": 1723,
+    "OwnStates": 1647,
+    "FullStates": 821,
+    "MissingColumns": [
+      {
+        "Column": 0,
+        "Missing": 0
+      },
+      {
+        "Column": 1,
+        "Missing": 826
+      },
+      {
+        "Column": 2,
+        "Missing": 826
+      },
+      {
+        "Column": 3,
+        "Missing": 451
+      },
+      {
+        "Column": 4,
+        "Missing": 451
+      }
+    ],
+    "OwnPriceGateChangesUnusedFeaturesOnly": true,
+    "UnknownFeaturesImputed": false
+  },
+  {
+    "Symbol": "SpotBrent",
+    "Bars": 1602,
+    "OwnStates": 1526,
+    "FullStates": 700,
+    "MissingColumns": [
+      {
+        "Column": 0,
+        "Missing": 0
+      },
+      {
+        "Column": 1,
+        "Missing": 826
+      },
+      {
+        "Column": 2,
+        "Missing": 826
+      },
+      {
+        "Column": 3,
+        "Missing": 451
+      },
+      {
+        "Column": 4,
+        "Missing": 451
+      }
+    ],
+    "OwnPriceGateChangesUnusedFeaturesOnly": true,
+    "UnknownFeaturesImputed": false
+  },
+  {
+    "Symbol": "US500",
+    "Bars": 1721,
+    "OwnStates": 1645,
+    "FullStates": 819,
+    "MissingColumns": [
+      {
+        "Column": 0,
+        "Missing": 0
+      },
+      {
+        "Column": 1,
+        "Missing": 826
+      },
+      {
+        "Column": 2,
+        "Missing": 826
+      },
+      {
+        "Column": 3,
+        "Missing": 451
+      },
+      {
+        "Column": 4,
+        "Missing": 451
+      }
+    ],
+    "OwnPriceGateChangesUnusedFeaturesOnly": true,
+    "UnknownFeaturesImputed": false
+  },
+  {
+    "Symbol": "AAPL.US",
+    "Bars": 518,
+    "OwnStates": 444,
+    "FullStates": 0,
+    "MissingColumns": [
+      {
+        "Column": 0,
+        "Missing": 0
+      },
+      {
+        "Column": 1,
+        "Missing": 444
+      },
+      {
+        "Column": 2,
+        "Missing": 444
+      },
+      {
+        "Column": 3,
+        "Missing": 444
+      },
+      {
+        "Column": 4,
+        "Missing": 444
+      }
+    ],
+    "OwnPriceGateChangesUnusedFeaturesOnly": true,
+    "UnknownFeaturesImputed": false
+  },
+  {
+    "Symbol": "AUDUSD",
+    "Bars": 1800,
+    "OwnStates": 1784,
+    "FullStates": 1617,
+    "MissingColumns": [
+      {
+        "Column": 0,
+        "Missing": 0
+      },
+      {
+        "Column": 1,
+        "Missing": 167
+      },
+      {
+        "Column": 2,
+        "Missing": 167
+      },
+      {
+        "Column": 3,
+        "Missing": 92
+      },
+      {
+        "Column": 4,
+        "Missing": 92
+      }
+    ],
+    "OwnPriceGateChangesUnusedFeaturesOnly": true,
+    "UnknownFeaturesImputed": false
+  }
+]
