@@ -1,0 +1,21 @@
+cTrader CLI
+[2026-12-07 10:56:50 +00:00] build /work/cli-source/CliCompileOnlyProbe.csproj
+
+{
+  "projectPath": "/work/cli-source/CliCompileOnlyProbe.csproj",
+  "success": false,
+  "errorCode": null,
+  "errors": [
+    {
+      "file": null,
+      "line": -1,
+      "column": -1,
+      "code": "CT0006",
+      "text": "Unable to publish algo file after several attempts."
+    }
+  ],
+  "warnings": []
+}
+
+Error: Build failed with 1 compiler error(s).
+

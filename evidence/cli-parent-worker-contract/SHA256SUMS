@@ -1,0 +1,15 @@
+921c8a515e236e8f041a5dcc761aa5a8942551b0d169694ce3636a13f4bab12a  ./official-commands-process-1-assemblies.jsonl
+acc7df0d2a67c244fa1e388ec95c8ce64b6477b24bacd208c9beb8339e9b8520  ./official-commands-process-1-startup.json
+eecc0a9e0def9f865fa4d3e6ef7d52aad1d59e28ecba6ea3533ab3b80bbf0a28  ./official-commands.txt
+39e634773db6acf261a8c9617e90a1a989528e8fb487ecd2309c1e0aebceb5fb  ./official-metadata-process-1-assemblies.jsonl
+acc7df0d2a67c244fa1e388ec95c8ce64b6477b24bacd208c9beb8339e9b8520  ./official-metadata-process-1-startup.json
+5216e59a344c371958b6361101688da58d8dc69d16cc5663adeec49dbf40d864  ./official-metadata.txt
+37664f732ab1c88a23eff3db033a292fde740035924365f48c1230a4fca37d17  ./official-parent-build-process-1-assemblies.jsonl
+acc7df0d2a67c244fa1e388ec95c8ce64b6477b24bacd208c9beb8339e9b8520  ./official-parent-build-process-1-startup.json
+0d866e529c1cdf8ac1e267674571f482b88669ba8bb2d484495a8353b783f94f  ./official-parent-build-process-20-assemblies.jsonl
+956fb0e42304964893baddbafe723c8581364ffeced2cc531db1421214ad8673  ./official-parent-build-process-20-startup.json
+f9b2e991a12299c08246fca16ebf48f90e4463e12dc408c7cded4e00e2929f2b  ./official-parent-build.txt
+4bb2e7858b879686872de02d20a9bdd88b242d1ea071b1cd3e9e0976c26e5552  ./public-package-restore.txt
+88f299c37b8050cd16523888788e853a556583e3b02cb29b031172f21b2c9b0e  ./result.json
+24c6bbc09b5304c0839f7c151671d0150b39b3da8e5becdb138d68f521517a44  ./revision.txt
+e3506e762d91a1cb2d13938db42981fea9a2dc23e1fd3b5e54c0ab94ca54d38f  ./sdk-fixture-build.txt

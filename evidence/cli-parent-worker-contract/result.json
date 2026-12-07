@@ -1,0 +1,1337 @@
+{
+  "Study": "CLI_NET10_PARENT_WORKER_COMPILE_METADATA_CONTRACT_1",
+  "Revision": "b7b012ef4e238cc51abaf8eb33f3bf61f9a8fadd",
+  "Run": "47805048995",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "RealCredentialsUsed": false,
+  "AuthenticationRepeated": false,
+  "AuthV7Changed": false,
+  "AccountContextSupplied": false,
+  "AlgorithmExecutionSessionStarted": false,
+  "ActualAlgorithmWorkerExecuted": false,
+  "OnStartExecuted": false,
+  "CredentialIsolationCertified": false,
+  "OperationalQualification": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "ParentAndChildSyntheticVisibilityIsDiagnosticOnly": true,
+  "ProbeSourceSha256": "dab1b0ab7d27f2cc11462f14133a30cba38bc82c9c428c2fda451127857da669",
+  "InputAlgoSha256": "1e7ea790e54e46a3406479976b882fd6b0477a8467fadc3a45846af2b708d74a",
+  "ObservedProcesses": [
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "ProcessPath": "/usr/share/dotnet/dotnet",
+      "Runtime": ".NET 10.0.9",
+      "RuntimeVersion": "10.0.9",
+      "EnvironmentSyntheticVisible": true,
+      "PrivateSyntheticReadable": true,
+      "PrivateSyntheticDenied": false,
+      "AlgorithmExecutionAllowed": false,
+      "AccountContextSupplied": false,
+      "InstrumentationOnly": true
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "ProcessPath": "/usr/share/dotnet/dotnet",
+      "Runtime": ".NET 10.0.9",
+      "RuntimeVersion": "10.0.9",
+      "EnvironmentSyntheticVisible": true,
+      "PrivateSyntheticReadable": true,
+      "PrivateSyntheticDenied": false,
+      "AlgorithmExecutionAllowed": false,
+      "AccountContextSupplied": false,
+      "InstrumentationOnly": true
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "ProcessPath": "/usr/share/dotnet/dotnet",
+      "Runtime": ".NET 10.0.9",
+      "RuntimeVersion": "10.0.9",
+      "EnvironmentSyntheticVisible": true,
+      "PrivateSyntheticReadable": true,
+      "PrivateSyntheticDenied": false,
+      "AlgorithmExecutionAllowed": false,
+      "AccountContextSupplied": false,
+      "InstrumentationOnly": true
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "ProcessPath": "/app/algohost.netcore/linux-x64/algohost.netcore",
+      "Runtime": ".NET 10.0.9",
+      "RuntimeVersion": "10.0.9",
+      "EnvironmentSyntheticVisible": true,
+      "PrivateSyntheticReadable": true,
+      "PrivateSyntheticDenied": false,
+      "AlgorithmExecutionAllowed": false,
+      "AccountContextSupplied": false,
+      "InstrumentationOnly": true
+    }
+  ],
+  "ObservedOfficialAssemblies": [
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "ctrader-cli",
+      "Path": "/app/ctrader-cli.dll",
+      "Sha256": "c19c3f274cffc7c31a21a58623603c0e1e14932f674b1e10dc4162e0e5fd68db"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Framework.Extension",
+      "Path": "/app/Core.Framework.Extension.dll",
+      "Sha256": "fd1bac01339e53d026cd430f33208591b3bae0f301d63d2acac65f8a6aad62d1"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "NLog",
+      "Path": "/app/NLog.dll",
+      "Sha256": "ec95f29aac6d7c40bcf5cca90b0853df1012019b7150f249a2e019c90eb3de55"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Console.Infrastructure",
+      "Path": "/app/cTrader.Console.Infrastructure.dll",
+      "Sha256": "1368b7ff4d410b71867041782b131ea7d15600a35ae6578fd24e4f1088291ea2"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Common.Domain",
+      "Path": "/app/Common.Domain.dll",
+      "Sha256": "eb28260a60aa28306f4af67044a4452ec8afdc14febce8fbfa259a7f741501ed"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.cBraltar",
+      "Path": "/app/Core.cBraltar.dll",
+      "Sha256": "2ea42c2d9d31a9e0fb1caa387f481258eb7cb3eb173b9b301b24591a86e415be"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Autofac",
+      "Path": "/app/Autofac.dll",
+      "Sha256": "50557059fce40aba6adc9e0532ce869950ab662fbf45bab93928565924d28104"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Configuration",
+      "Path": "/app/Core.Configuration.dll",
+      "Sha256": "1431ab782d2c1c39c365f8ecf5d293d0fa11c80234d3aa49482069bf61188064"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.GuiSettings",
+      "Path": "/app/Core.GuiSettings.dll",
+      "Sha256": "a72257727a8ccf08d71a186ec95e1e7cf47beb4e61cdde0d35f06a44137e4156"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Common.Connection",
+      "Path": "/app/Common.Connection.dll",
+      "Sha256": "4a396f1b1fd89cb3e0e23a1f18662d9bc42103274bfa5e7a455be61b5cb66aef"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Domain",
+      "Path": "/app/cTrader.Domain.dll",
+      "Sha256": "c75309ade7801c11a787a0ad50a383c683eb3c9616f894d4586fb458137155f5"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.Connection",
+      "Path": "/app/cTrader.Infrastructure.Connection.dll",
+      "Sha256": "486c698b5852de1888e5ea8ec2e52fc1621d853f52c18cb340a1508bfa1e8ebf"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.GuiSettings",
+      "Path": "/app/cTrader.Infrastructure.GuiSettings.dll",
+      "Sha256": "a0166ec00a5fba04262f4bdbe6cffe04147cdb55df2646cf503e9bc0effacf68"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.Server",
+      "Path": "/app/cTrader.Infrastructure.Server.dll",
+      "Sha256": "9086da9ff8b27cd406ef935bb615fddb68e45a9504714081714b61c11ca29a9c"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure",
+      "Path": "/app/cTrader.Infrastructure.dll",
+      "Sha256": "cfcfca7b4486c593e5e8b3f2339cbfc7629406fae6eb773bc5c88071771e58b0"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Domain.Shared",
+      "Path": "/app/cTrader.Automate.Domain.Shared.dll",
+      "Sha256": "a4351548c696709dcaaf50943123619b1cdd99ca797bdedcb0bb5ab7cadf3da5"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Domain",
+      "Path": "/app/cTrader.Automate.Domain.dll",
+      "Sha256": "a49d9f6125566fdd803e20780d210752cbd4b204859272ee1c847b7a7993687e"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Common",
+      "Path": "/app/cTrader.Automate.Infrastructure.Common.dll",
+      "Sha256": "be82a45eac76283c4f494b67067db90c29feccef83c74ad4c8a4f33e59827675"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.InProc",
+      "Path": "/app/cTrader.Automate.Infrastructure.InProc.dll",
+      "Sha256": "c7a285e841addedc3ab9483143dc04ab57848f85b23e61b50fdf74407a982555"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Chart.Infrastructure",
+      "Path": "/app/cTrader.Chart.Infrastructure.dll",
+      "Sha256": "b2f7461907aa40debb1b251839ec4d662c9eccd78f8cf2a79da2803e98b91bcb"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Automate",
+      "Path": "/app/cTrader.Automate.dll",
+      "Sha256": "1961c6ddcaeeda13afc88efc82d8b7897c8d122d0dc0ac9f3416992dd5aba659"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Linux",
+      "Path": "/app/cTrader.Automate.Infrastructure.Linux.dll",
+      "Sha256": "7882d4a2b1c967a19e378a590607cbf7700631924840b561dc8c38ea5d3224ff"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Mapper",
+      "Path": "/app/Core.Mapper.dll",
+      "Sha256": "3dfe72071c538517c01eaa2783e9616aa0a0fc8cba7d20f87780e6505243c973"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Chart.Domain",
+      "Path": "/app/cTrader.Chart.Domain.dll",
+      "Sha256": "04ee6dde46150e329415179bf3e9b122a72365aab0370a0f981b204b2e081d67"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Domain.Primitives",
+      "Path": "/app/Core.Domain.Primitives.dll",
+      "Sha256": "3b66e415c6001fdc13262694c9266486fb291c2d6be4223193aa921c5165f926"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Console.Infrastructure.Linux",
+      "Path": "/app/cTrader.Console.Infrastructure.Linux.dll",
+      "Sha256": "9aaca84e1b6f578e2e2e7775969421b30e93db43033938a9aedd9f49fd6ed043"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Memento",
+      "Path": "/app/cTrader.Memento.dll",
+      "Sha256": "631ab71a767e14457daecaf85726b0bd43f17d21ebe12363709e3641a4d83384"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Common",
+      "Path": "/app/Core.Connection.Protobuf.Common.dll",
+      "Sha256": "9bcbcb7836b308208b5389332b31317455d98b36b6b5fd4c2d50bdd635f667e5"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Server",
+      "Path": "/app/Core.Connection.Protobuf.Server.dll",
+      "Sha256": "2463a4c465107008cae3c88598f54811e1c7751179e273dfc408f6af99cfe7ef"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "protobuf-net.Core",
+      "Path": "/app/protobuf-net.Core.dll",
+      "Sha256": "b889a5b6c29e8e1f6410e787c47378496a39c2d42798b330804111d11bab623c"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.AlgoFormat",
+      "Path": "/app/Core.AlgoFormat.dll",
+      "Sha256": "314e72bc0b0a3e448bf05d8771e208e09eb460d4fdad918657c15cd04252b0a5"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Newtonsoft.Json",
+      "Path": "/app/Newtonsoft.Json.dll",
+      "Sha256": "22c649f75fce5be7c7ccda8880473b634ef69ecf33f5d1ab8ad892caf47d5a07"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "System.Runtime.Serialization.Formatters",
+      "Path": "/app/System.Runtime.Serialization.Formatters.dll",
+      "Sha256": "2a0ae525bc35684c80a8e898c61e3daf37ae2cefb74b875605d5aa493d0da1c9"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Social",
+      "Path": "/app/Core.Connection.Protobuf.Social.dll",
+      "Sha256": "f3c64595850d72ed0c6f2916728165070d6a3d3b3ca2c08202de79bb7e8de676"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.CId",
+      "Path": "/app/Core.Connection.Protobuf.CId.dll",
+      "Sha256": "13fecc5c8e9e09acb6ad06f555db8d56fdea374192831aa1e9d4378545a23edb"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Autofac.Extension",
+      "Path": "/app/Core.Autofac.Extension.dll",
+      "Sha256": "52988fce8fd3d3f31cd226a6012f465b6aa891425e9ffb8d562effa48703c37e"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Shared",
+      "Path": "/app/cTrader.Automate.Infrastructure.Shared.dll",
+      "Sha256": "64d12e59aee48d9fe8ce78ab45675bd651716deb4ea56dd68b4b61c647dc4369"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Diagnostics",
+      "Path": "/app/Core.Diagnostics.dll",
+      "Sha256": "fd05870033f6896697dcce88310c9f1b7a1a182212cee3e4660af314b06f4bea"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "cTrader.Console.Interactive",
+      "Path": "/app/cTrader.Console.Interactive.dll",
+      "Sha256": "e0b4b1ccd6aaba0e1532863cd8e2b507a6292bd233d750fb003dca1852c0a981"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "FluentValidation",
+      "Path": "/app/FluentValidation.dll",
+      "Sha256": "35f96b21029c7d8c5e563ad5630f803f5fb19d9269ebb5aaf4be55b1de42afff"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.AlgoFormat.Reader",
+      "Path": "/app/Core.AlgoFormat.Reader.dll",
+      "Sha256": "ed5ed33c61a177f15d8050ed40b8299cfcef927b6c23d40f298a1f00048f78a3"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Microsoft.Web.WebView2.Core",
+      "Path": "/app/Microsoft.Web.WebView2.Core.dll",
+      "Sha256": "11e88b2ca921e5c88f64567f11bd83cbc396c10365d40972f3359fcc7965d197"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.JavaMirror",
+      "Path": "/app/Core.Connection.Protobuf.JavaMirror.dll",
+      "Sha256": "9cbd9324c9f96127acf8f0e42a724bc2d0a7bb99130285b4c4af689ce8936ed0"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.DataStore",
+      "Path": "/app/Core.Connection.Protobuf.DataStore.dll",
+      "Sha256": "23a7fb354c4c87d22f0b38ac7f2cb0f9aa694a2857a42f99a9eb2a01269f519d"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "Common.Domain.LocalizedStrings",
+      "Path": "/app/Common.Domain.LocalizedStrings.dll",
+      "Sha256": "eae683104f42531e498f195b20bdc4c1ddf677933e51027a97f7c9b2ae9aef6c"
+    },
+    {
+      "Stage": "official-commands",
+      "Pid": 1,
+      "Name": "System.Reactive",
+      "Path": "/app/System.Reactive.dll",
+      "Sha256": "2b6c31dfb1fc6019a42a007ed0e5e00574de6ea0c47fed0ca282bf3bb2771b0c"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "ctrader-cli",
+      "Path": "/app/ctrader-cli.dll",
+      "Sha256": "c19c3f274cffc7c31a21a58623603c0e1e14932f674b1e10dc4162e0e5fd68db"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Framework.Extension",
+      "Path": "/app/Core.Framework.Extension.dll",
+      "Sha256": "fd1bac01339e53d026cd430f33208591b3bae0f301d63d2acac65f8a6aad62d1"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "NLog",
+      "Path": "/app/NLog.dll",
+      "Sha256": "ec95f29aac6d7c40bcf5cca90b0853df1012019b7150f249a2e019c90eb3de55"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Console.Infrastructure",
+      "Path": "/app/cTrader.Console.Infrastructure.dll",
+      "Sha256": "1368b7ff4d410b71867041782b131ea7d15600a35ae6578fd24e4f1088291ea2"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Common.Domain",
+      "Path": "/app/Common.Domain.dll",
+      "Sha256": "eb28260a60aa28306f4af67044a4452ec8afdc14febce8fbfa259a7f741501ed"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.cBraltar",
+      "Path": "/app/Core.cBraltar.dll",
+      "Sha256": "2ea42c2d9d31a9e0fb1caa387f481258eb7cb3eb173b9b301b24591a86e415be"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Autofac",
+      "Path": "/app/Autofac.dll",
+      "Sha256": "50557059fce40aba6adc9e0532ce869950ab662fbf45bab93928565924d28104"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Configuration",
+      "Path": "/app/Core.Configuration.dll",
+      "Sha256": "1431ab782d2c1c39c365f8ecf5d293d0fa11c80234d3aa49482069bf61188064"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.GuiSettings",
+      "Path": "/app/Core.GuiSettings.dll",
+      "Sha256": "a72257727a8ccf08d71a186ec95e1e7cf47beb4e61cdde0d35f06a44137e4156"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Common.Connection",
+      "Path": "/app/Common.Connection.dll",
+      "Sha256": "4a396f1b1fd89cb3e0e23a1f18662d9bc42103274bfa5e7a455be61b5cb66aef"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Domain",
+      "Path": "/app/cTrader.Domain.dll",
+      "Sha256": "c75309ade7801c11a787a0ad50a383c683eb3c9616f894d4586fb458137155f5"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.Connection",
+      "Path": "/app/cTrader.Infrastructure.Connection.dll",
+      "Sha256": "486c698b5852de1888e5ea8ec2e52fc1621d853f52c18cb340a1508bfa1e8ebf"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.GuiSettings",
+      "Path": "/app/cTrader.Infrastructure.GuiSettings.dll",
+      "Sha256": "a0166ec00a5fba04262f4bdbe6cffe04147cdb55df2646cf503e9bc0effacf68"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.Server",
+      "Path": "/app/cTrader.Infrastructure.Server.dll",
+      "Sha256": "9086da9ff8b27cd406ef935bb615fddb68e45a9504714081714b61c11ca29a9c"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure",
+      "Path": "/app/cTrader.Infrastructure.dll",
+      "Sha256": "cfcfca7b4486c593e5e8b3f2339cbfc7629406fae6eb773bc5c88071771e58b0"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Domain.Shared",
+      "Path": "/app/cTrader.Automate.Domain.Shared.dll",
+      "Sha256": "a4351548c696709dcaaf50943123619b1cdd99ca797bdedcb0bb5ab7cadf3da5"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Domain",
+      "Path": "/app/cTrader.Automate.Domain.dll",
+      "Sha256": "a49d9f6125566fdd803e20780d210752cbd4b204859272ee1c847b7a7993687e"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Common",
+      "Path": "/app/cTrader.Automate.Infrastructure.Common.dll",
+      "Sha256": "be82a45eac76283c4f494b67067db90c29feccef83c74ad4c8a4f33e59827675"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.InProc",
+      "Path": "/app/cTrader.Automate.Infrastructure.InProc.dll",
+      "Sha256": "c7a285e841addedc3ab9483143dc04ab57848f85b23e61b50fdf74407a982555"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Chart.Infrastructure",
+      "Path": "/app/cTrader.Chart.Infrastructure.dll",
+      "Sha256": "b2f7461907aa40debb1b251839ec4d662c9eccd78f8cf2a79da2803e98b91bcb"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Automate",
+      "Path": "/app/cTrader.Automate.dll",
+      "Sha256": "1961c6ddcaeeda13afc88efc82d8b7897c8d122d0dc0ac9f3416992dd5aba659"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Linux",
+      "Path": "/app/cTrader.Automate.Infrastructure.Linux.dll",
+      "Sha256": "7882d4a2b1c967a19e378a590607cbf7700631924840b561dc8c38ea5d3224ff"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Mapper",
+      "Path": "/app/Core.Mapper.dll",
+      "Sha256": "3dfe72071c538517c01eaa2783e9616aa0a0fc8cba7d20f87780e6505243c973"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Chart.Domain",
+      "Path": "/app/cTrader.Chart.Domain.dll",
+      "Sha256": "04ee6dde46150e329415179bf3e9b122a72365aab0370a0f981b204b2e081d67"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Domain.Primitives",
+      "Path": "/app/Core.Domain.Primitives.dll",
+      "Sha256": "3b66e415c6001fdc13262694c9266486fb291c2d6be4223193aa921c5165f926"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Console.Infrastructure.Linux",
+      "Path": "/app/cTrader.Console.Infrastructure.Linux.dll",
+      "Sha256": "9aaca84e1b6f578e2e2e7775969421b30e93db43033938a9aedd9f49fd6ed043"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Memento",
+      "Path": "/app/cTrader.Memento.dll",
+      "Sha256": "631ab71a767e14457daecaf85726b0bd43f17d21ebe12363709e3641a4d83384"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Common",
+      "Path": "/app/Core.Connection.Protobuf.Common.dll",
+      "Sha256": "9bcbcb7836b308208b5389332b31317455d98b36b6b5fd4c2d50bdd635f667e5"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Server",
+      "Path": "/app/Core.Connection.Protobuf.Server.dll",
+      "Sha256": "2463a4c465107008cae3c88598f54811e1c7751179e273dfc408f6af99cfe7ef"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "protobuf-net.Core",
+      "Path": "/app/protobuf-net.Core.dll",
+      "Sha256": "b889a5b6c29e8e1f6410e787c47378496a39c2d42798b330804111d11bab623c"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.AlgoFormat",
+      "Path": "/app/Core.AlgoFormat.dll",
+      "Sha256": "314e72bc0b0a3e448bf05d8771e208e09eb460d4fdad918657c15cd04252b0a5"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Newtonsoft.Json",
+      "Path": "/app/Newtonsoft.Json.dll",
+      "Sha256": "22c649f75fce5be7c7ccda8880473b634ef69ecf33f5d1ab8ad892caf47d5a07"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "System.Runtime.Serialization.Formatters",
+      "Path": "/app/System.Runtime.Serialization.Formatters.dll",
+      "Sha256": "2a0ae525bc35684c80a8e898c61e3daf37ae2cefb74b875605d5aa493d0da1c9"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Social",
+      "Path": "/app/Core.Connection.Protobuf.Social.dll",
+      "Sha256": "f3c64595850d72ed0c6f2916728165070d6a3d3b3ca2c08202de79bb7e8de676"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.CId",
+      "Path": "/app/Core.Connection.Protobuf.CId.dll",
+      "Sha256": "13fecc5c8e9e09acb6ad06f555db8d56fdea374192831aa1e9d4378545a23edb"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Autofac.Extension",
+      "Path": "/app/Core.Autofac.Extension.dll",
+      "Sha256": "52988fce8fd3d3f31cd226a6012f465b6aa891425e9ffb8d562effa48703c37e"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Shared",
+      "Path": "/app/cTrader.Automate.Infrastructure.Shared.dll",
+      "Sha256": "64d12e59aee48d9fe8ce78ab45675bd651716deb4ea56dd68b4b61c647dc4369"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Diagnostics",
+      "Path": "/app/Core.Diagnostics.dll",
+      "Sha256": "fd05870033f6896697dcce88310c9f1b7a1a182212cee3e4660af314b06f4bea"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "cTrader.Console.Interactive",
+      "Path": "/app/cTrader.Console.Interactive.dll",
+      "Sha256": "e0b4b1ccd6aaba0e1532863cd8e2b507a6292bd233d750fb003dca1852c0a981"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "FluentValidation",
+      "Path": "/app/FluentValidation.dll",
+      "Sha256": "35f96b21029c7d8c5e563ad5630f803f5fb19d9269ebb5aaf4be55b1de42afff"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.AlgoFormat.Reader",
+      "Path": "/app/Core.AlgoFormat.Reader.dll",
+      "Sha256": "ed5ed33c61a177f15d8050ed40b8299cfcef927b6c23d40f298a1f00048f78a3"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Microsoft.Web.WebView2.Core",
+      "Path": "/app/Microsoft.Web.WebView2.Core.dll",
+      "Sha256": "11e88b2ca921e5c88f64567f11bd83cbc396c10365d40972f3359fcc7965d197"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.JavaMirror",
+      "Path": "/app/Core.Connection.Protobuf.JavaMirror.dll",
+      "Sha256": "9cbd9324c9f96127acf8f0e42a724bc2d0a7bb99130285b4c4af689ce8936ed0"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.DataStore",
+      "Path": "/app/Core.Connection.Protobuf.DataStore.dll",
+      "Sha256": "23a7fb354c4c87d22f0b38ac7f2cb0f9aa694a2857a42f99a9eb2a01269f519d"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "Common.Domain.LocalizedStrings",
+      "Path": "/app/Common.Domain.LocalizedStrings.dll",
+      "Sha256": "eae683104f42531e498f195b20bdc4c1ddf677933e51027a97f7c9b2ae9aef6c"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "System.Reactive",
+      "Path": "/app/System.Reactive.dll",
+      "Sha256": "2b6c31dfb1fc6019a42a007ed0e5e00574de6ea0c47fed0ca282bf3bb2771b0c"
+    },
+    {
+      "Stage": "official-metadata",
+      "Pid": 1,
+      "Name": "ICSharpCode.SharpZipLib",
+      "Path": "/app/ICSharpCode.SharpZipLib.dll",
+      "Sha256": "d35291416c0b7dec5232486b26406f4d02da190ca8237b53542d20f24135eac7"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "ctrader-cli",
+      "Path": "/app/ctrader-cli.dll",
+      "Sha256": "c19c3f274cffc7c31a21a58623603c0e1e14932f674b1e10dc4162e0e5fd68db"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Framework.Extension",
+      "Path": "/app/Core.Framework.Extension.dll",
+      "Sha256": "fd1bac01339e53d026cd430f33208591b3bae0f301d63d2acac65f8a6aad62d1"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "NLog",
+      "Path": "/app/NLog.dll",
+      "Sha256": "ec95f29aac6d7c40bcf5cca90b0853df1012019b7150f249a2e019c90eb3de55"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Console.Infrastructure",
+      "Path": "/app/cTrader.Console.Infrastructure.dll",
+      "Sha256": "1368b7ff4d410b71867041782b131ea7d15600a35ae6578fd24e4f1088291ea2"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Common.Domain",
+      "Path": "/app/Common.Domain.dll",
+      "Sha256": "eb28260a60aa28306f4af67044a4452ec8afdc14febce8fbfa259a7f741501ed"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.cBraltar",
+      "Path": "/app/Core.cBraltar.dll",
+      "Sha256": "2ea42c2d9d31a9e0fb1caa387f481258eb7cb3eb173b9b301b24591a86e415be"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Autofac",
+      "Path": "/app/Autofac.dll",
+      "Sha256": "50557059fce40aba6adc9e0532ce869950ab662fbf45bab93928565924d28104"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Configuration",
+      "Path": "/app/Core.Configuration.dll",
+      "Sha256": "1431ab782d2c1c39c365f8ecf5d293d0fa11c80234d3aa49482069bf61188064"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.GuiSettings",
+      "Path": "/app/Core.GuiSettings.dll",
+      "Sha256": "a72257727a8ccf08d71a186ec95e1e7cf47beb4e61cdde0d35f06a44137e4156"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Common.Connection",
+      "Path": "/app/Common.Connection.dll",
+      "Sha256": "4a396f1b1fd89cb3e0e23a1f18662d9bc42103274bfa5e7a455be61b5cb66aef"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Domain",
+      "Path": "/app/cTrader.Domain.dll",
+      "Sha256": "c75309ade7801c11a787a0ad50a383c683eb3c9616f894d4586fb458137155f5"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.Connection",
+      "Path": "/app/cTrader.Infrastructure.Connection.dll",
+      "Sha256": "486c698b5852de1888e5ea8ec2e52fc1621d853f52c18cb340a1508bfa1e8ebf"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.GuiSettings",
+      "Path": "/app/cTrader.Infrastructure.GuiSettings.dll",
+      "Sha256": "a0166ec00a5fba04262f4bdbe6cffe04147cdb55df2646cf503e9bc0effacf68"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure.Server",
+      "Path": "/app/cTrader.Infrastructure.Server.dll",
+      "Sha256": "9086da9ff8b27cd406ef935bb615fddb68e45a9504714081714b61c11ca29a9c"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Infrastructure",
+      "Path": "/app/cTrader.Infrastructure.dll",
+      "Sha256": "cfcfca7b4486c593e5e8b3f2339cbfc7629406fae6eb773bc5c88071771e58b0"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Domain.Shared",
+      "Path": "/app/cTrader.Automate.Domain.Shared.dll",
+      "Sha256": "a4351548c696709dcaaf50943123619b1cdd99ca797bdedcb0bb5ab7cadf3da5"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Domain",
+      "Path": "/app/cTrader.Automate.Domain.dll",
+      "Sha256": "a49d9f6125566fdd803e20780d210752cbd4b204859272ee1c847b7a7993687e"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Common",
+      "Path": "/app/cTrader.Automate.Infrastructure.Common.dll",
+      "Sha256": "be82a45eac76283c4f494b67067db90c29feccef83c74ad4c8a4f33e59827675"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.InProc",
+      "Path": "/app/cTrader.Automate.Infrastructure.InProc.dll",
+      "Sha256": "c7a285e841addedc3ab9483143dc04ab57848f85b23e61b50fdf74407a982555"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Chart.Infrastructure",
+      "Path": "/app/cTrader.Chart.Infrastructure.dll",
+      "Sha256": "b2f7461907aa40debb1b251839ec4d662c9eccd78f8cf2a79da2803e98b91bcb"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Automate",
+      "Path": "/app/cTrader.Automate.dll",
+      "Sha256": "1961c6ddcaeeda13afc88efc82d8b7897c8d122d0dc0ac9f3416992dd5aba659"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Linux",
+      "Path": "/app/cTrader.Automate.Infrastructure.Linux.dll",
+      "Sha256": "7882d4a2b1c967a19e378a590607cbf7700631924840b561dc8c38ea5d3224ff"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Mapper",
+      "Path": "/app/Core.Mapper.dll",
+      "Sha256": "3dfe72071c538517c01eaa2783e9616aa0a0fc8cba7d20f87780e6505243c973"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Chart.Domain",
+      "Path": "/app/cTrader.Chart.Domain.dll",
+      "Sha256": "04ee6dde46150e329415179bf3e9b122a72365aab0370a0f981b204b2e081d67"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Domain.Primitives",
+      "Path": "/app/Core.Domain.Primitives.dll",
+      "Sha256": "3b66e415c6001fdc13262694c9266486fb291c2d6be4223193aa921c5165f926"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Console.Infrastructure.Linux",
+      "Path": "/app/cTrader.Console.Infrastructure.Linux.dll",
+      "Sha256": "9aaca84e1b6f578e2e2e7775969421b30e93db43033938a9aedd9f49fd6ed043"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Memento",
+      "Path": "/app/cTrader.Memento.dll",
+      "Sha256": "631ab71a767e14457daecaf85726b0bd43f17d21ebe12363709e3641a4d83384"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Common",
+      "Path": "/app/Core.Connection.Protobuf.Common.dll",
+      "Sha256": "9bcbcb7836b308208b5389332b31317455d98b36b6b5fd4c2d50bdd635f667e5"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Server",
+      "Path": "/app/Core.Connection.Protobuf.Server.dll",
+      "Sha256": "2463a4c465107008cae3c88598f54811e1c7751179e273dfc408f6af99cfe7ef"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "protobuf-net.Core",
+      "Path": "/app/protobuf-net.Core.dll",
+      "Sha256": "b889a5b6c29e8e1f6410e787c47378496a39c2d42798b330804111d11bab623c"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.AlgoFormat",
+      "Path": "/app/Core.AlgoFormat.dll",
+      "Sha256": "314e72bc0b0a3e448bf05d8771e208e09eb460d4fdad918657c15cd04252b0a5"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Newtonsoft.Json",
+      "Path": "/app/Newtonsoft.Json.dll",
+      "Sha256": "22c649f75fce5be7c7ccda8880473b634ef69ecf33f5d1ab8ad892caf47d5a07"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "System.Runtime.Serialization.Formatters",
+      "Path": "/app/System.Runtime.Serialization.Formatters.dll",
+      "Sha256": "2a0ae525bc35684c80a8e898c61e3daf37ae2cefb74b875605d5aa493d0da1c9"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.Social",
+      "Path": "/app/Core.Connection.Protobuf.Social.dll",
+      "Sha256": "f3c64595850d72ed0c6f2916728165070d6a3d3b3ca2c08202de79bb7e8de676"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.CId",
+      "Path": "/app/Core.Connection.Protobuf.CId.dll",
+      "Sha256": "13fecc5c8e9e09acb6ad06f555db8d56fdea374192831aa1e9d4378545a23edb"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Autofac.Extension",
+      "Path": "/app/Core.Autofac.Extension.dll",
+      "Sha256": "52988fce8fd3d3f31cd226a6012f465b6aa891425e9ffb8d562effa48703c37e"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Automate.Infrastructure.Shared",
+      "Path": "/app/cTrader.Automate.Infrastructure.Shared.dll",
+      "Sha256": "64d12e59aee48d9fe8ce78ab45675bd651716deb4ea56dd68b4b61c647dc4369"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Diagnostics",
+      "Path": "/app/Core.Diagnostics.dll",
+      "Sha256": "fd05870033f6896697dcce88310c9f1b7a1a182212cee3e4660af314b06f4bea"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "cTrader.Console.Interactive",
+      "Path": "/app/cTrader.Console.Interactive.dll",
+      "Sha256": "e0b4b1ccd6aaba0e1532863cd8e2b507a6292bd233d750fb003dca1852c0a981"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "FluentValidation",
+      "Path": "/app/FluentValidation.dll",
+      "Sha256": "35f96b21029c7d8c5e563ad5630f803f5fb19d9269ebb5aaf4be55b1de42afff"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.AlgoFormat.Reader",
+      "Path": "/app/Core.AlgoFormat.Reader.dll",
+      "Sha256": "ed5ed33c61a177f15d8050ed40b8299cfcef927b6c23d40f298a1f00048f78a3"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Microsoft.Web.WebView2.Core",
+      "Path": "/app/Microsoft.Web.WebView2.Core.dll",
+      "Sha256": "11e88b2ca921e5c88f64567f11bd83cbc396c10365d40972f3359fcc7965d197"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.JavaMirror",
+      "Path": "/app/Core.Connection.Protobuf.JavaMirror.dll",
+      "Sha256": "9cbd9324c9f96127acf8f0e42a724bc2d0a7bb99130285b4c4af689ce8936ed0"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Core.Connection.Protobuf.DataStore",
+      "Path": "/app/Core.Connection.Protobuf.DataStore.dll",
+      "Sha256": "23a7fb354c4c87d22f0b38ac7f2cb0f9aa694a2857a42f99a9eb2a01269f519d"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "Common.Domain.LocalizedStrings",
+      "Path": "/app/Common.Domain.LocalizedStrings.dll",
+      "Sha256": "eae683104f42531e498f195b20bdc4c1ddf677933e51027a97f7c9b2ae9aef6c"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "System.Reactive",
+      "Path": "/app/System.Reactive.dll",
+      "Sha256": "2b6c31dfb1fc6019a42a007ed0e5e00574de6ea0c47fed0ca282bf3bb2771b0c"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 1,
+      "Name": "protobuf-net",
+      "Path": "/app/protobuf-net.dll",
+      "Sha256": "72373bfd3038aa7485e4f89438ebdf652de94093d65c96bd4a16a367279e1520"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "algohost.netcore",
+      "Path": "/app/algohost.netcore/linux-x64/algohost.netcore.dll",
+      "Sha256": "39e0762fe6ab8113de04dbf9ffa0490cc731bdd78e436384f6e3f47be154c553"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "cTrader.Automate.Host.NetCore",
+      "Path": "/app/algohost.netcore/cTrader.Automate.Host.NetCore.dll",
+      "Sha256": "391334ccd5c64e90b307d66578ef4e5534f1ffcb2865fb8d958c00561d32fe3f"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "cTrader.Automate.Domain.Shared",
+      "Path": "/app/algohost.netcore/cTrader.Automate.Domain.Shared.dll",
+      "Sha256": "a4351548c696709dcaaf50943123619b1cdd99ca797bdedcb0bb5ab7cadf3da5"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "cTrader.Automate.Host.NetCore.Linux",
+      "Path": "/app/algohost.netcore/cTrader.Automate.Host.NetCore.Linux.dll",
+      "Sha256": "a92ba0bed59e5ed08a14fe84b679925a8ad4eff942dbcd1e039c961c00d22674"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "cTrader.Automate.Host",
+      "Path": "/app/algohost.netcore/cTrader.Automate.Host.dll",
+      "Sha256": "65a04833b186176c8e2075e7c1d03fa27ca3e4e3d1cc32017b17bdb81b692f1d"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.Diagnostics",
+      "Path": "/app/algohost.netcore/Core.Diagnostics.dll",
+      "Sha256": "fd05870033f6896697dcce88310c9f1b7a1a182212cee3e4660af314b06f4bea"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "NLog",
+      "Path": "/app/algohost.netcore/NLog.dll",
+      "Sha256": "ec95f29aac6d7c40bcf5cca90b0853df1012019b7150f249a2e019c90eb3de55"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.Framework.Extension",
+      "Path": "/app/algohost.netcore/Core.Framework.Extension.dll",
+      "Sha256": "fd1bac01339e53d026cd430f33208591b3bae0f301d63d2acac65f8a6aad62d1"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.Domain.Primitives",
+      "Path": "/app/algohost.netcore/Core.Domain.Primitives.dll",
+      "Sha256": "3b66e415c6001fdc13262694c9266486fb291c2d6be4223193aa921c5165f926"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Common.Domain",
+      "Path": "/app/algohost.netcore/Common.Domain.dll",
+      "Sha256": "eb28260a60aa28306f4af67044a4452ec8afdc14febce8fbfa259a7f741501ed"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Autofac",
+      "Path": "/app/algohost.netcore/Autofac.dll",
+      "Sha256": "50557059fce40aba6adc9e0532ce869950ab662fbf45bab93928565924d28104"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.cBraltar",
+      "Path": "/app/algohost.netcore/Core.cBraltar.dll",
+      "Sha256": "2ea42c2d9d31a9e0fb1caa387f481258eb7cb3eb173b9b301b24591a86e415be"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Python.Runtime",
+      "Path": "/app/algohost.netcore/Python.Runtime.dll",
+      "Sha256": "3b1d6aea5b65991ab9b84398cb548ef1dd6e3eb9aa10650288fd78355d6035b8"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "protobuf-net",
+      "Path": "/app/algohost.netcore/protobuf-net.dll",
+      "Sha256": "72373bfd3038aa7485e4f89438ebdf652de94093d65c96bd4a16a367279e1520"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "protobuf-net.Core",
+      "Path": "/app/algohost.netcore/protobuf-net.Core.dll",
+      "Sha256": "b889a5b6c29e8e1f6410e787c47378496a39c2d42798b330804111d11bab623c"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.AlgoFormat",
+      "Path": "/app/algohost.netcore/Core.AlgoFormat.dll",
+      "Sha256": "314e72bc0b0a3e448bf05d8771e208e09eb460d4fdad918657c15cd04252b0a5"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "cTrader.Automate.Build",
+      "Path": "/app/algohost.netcore/cTrader.Automate.Build.dll",
+      "Sha256": "1a8237cc198678d49f3c46cbeaf1a179828f0d08d09ea65cac661550a1c5a1d5"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "cTrader.Automate.Infrastructure.Shared",
+      "Path": "/app/algohost.netcore/cTrader.Automate.Infrastructure.Shared.dll",
+      "Sha256": "64d12e59aee48d9fe8ce78ab45675bd651716deb4ea56dd68b4b61c647dc4369"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "cTrader.Automate.Build.Simplified",
+      "Path": "/app/algohost.netcore/cTrader.Automate.Build.Simplified.dll",
+      "Sha256": "a90768b5b14d14de412ad76ce99c5d2529e9c0371739130c622e1f6a0d9fad2e"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.AlgoFormat.Reader",
+      "Path": "/app/algohost.netcore/Core.AlgoFormat.Reader.dll",
+      "Sha256": "ed5ed33c61a177f15d8050ed40b8299cfcef927b6c23d40f298a1f00048f78a3"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Newtonsoft.Json",
+      "Path": "/app/algohost.netcore/Newtonsoft.Json.dll",
+      "Sha256": "22c649f75fce5be7c7ccda8880473b634ef69ecf33f5d1ab8ad892caf47d5a07"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.Autofac.Extension",
+      "Path": "/app/algohost.netcore/Core.Autofac.Extension.dll",
+      "Sha256": "52988fce8fd3d3f31cd226a6012f465b6aa891425e9ffb8d562effa48703c37e"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Microsoft.CodeAnalysis.Workspaces",
+      "Path": "/app/algohost.netcore/Microsoft.CodeAnalysis.Workspaces.dll",
+      "Sha256": "0feeb128689c6c757b3278dbe62b775c0fd90f88665b999b7785e2a314585d8d"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Microsoft.CodeAnalysis",
+      "Path": "/app/algohost.netcore/Microsoft.CodeAnalysis.dll",
+      "Sha256": "9deaf3dc80d8fbc86ac1cf94ce2fb21d51e7347918b21a7a6cb04db9eb66ec33"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Microsoft.CodeAnalysis.CSharp.Workspaces",
+      "Path": "/app/algohost.netcore/Microsoft.CodeAnalysis.CSharp.Workspaces.dll",
+      "Sha256": "0d8b576ea599f6b6b5d215c2047f4dc8cff214508b701175f4973234871231f3"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "System.Composition.TypedParts",
+      "Path": "/app/algohost.netcore/System.Composition.TypedParts.dll",
+      "Sha256": "2c609bed3bbd2be810471e31e36b12cb321a50fc2541e8f29c1f59c8cf869c41"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "System.Composition.Hosting",
+      "Path": "/app/algohost.netcore/System.Composition.Hosting.dll",
+      "Sha256": "7a26e95e0f75e803adb555ecfd02bca59a533a4855db6c861a3defb619dce813"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "System.Composition.Runtime",
+      "Path": "/app/algohost.netcore/System.Composition.Runtime.dll",
+      "Sha256": "c419e3d51f9eefb1f6fc0fb7ccf9b5ac5cc4b75fa75131d4af0c74252914eb10"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "System.Composition.AttributedModel",
+      "Path": "/app/algohost.netcore/System.Composition.AttributedModel.dll",
+      "Sha256": "e506dff4ea24163c90b6cac81c8f959efc316308da635e62adf17f610f93333c"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Microsoft.CodeAnalysis.CSharp",
+      "Path": "/app/algohost.netcore/Microsoft.CodeAnalysis.CSharp.dll",
+      "Sha256": "863f1d6127da218402a4d4a90b8be80802b063182f9dd2bf622d1ce159b09ca2"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.AlgoFormat.Compose.Reflection",
+      "Path": "/app/algohost.netcore/Core.AlgoFormat.Compose.Reflection.dll",
+      "Sha256": "79cc20e239622dcb4a67cfd8e3ea815b8abfa57e4d0137e50ff86d3c16fb3567"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "System.Reflection.MetadataLoadContext",
+      "Path": "/app/algohost.netcore/System.Reflection.MetadataLoadContext.dll",
+      "Sha256": "4a269d4add6adf9769d70881fa98aa7f1fd80c555dfe6fa8f038a03db34af027"
+    },
+    {
+      "Stage": "official-parent-build",
+      "Pid": 20,
+      "Name": "Core.AlgoFormat.Writer",
+      "Path": "/app/algohost.netcore/Core.AlgoFormat.Writer.dll",
+      "Sha256": "49165f440a4fdaa7b85071a24f74ef803e17efaec6cefdf5b7131ae9bd7065fd"
+    }
+  ],
+  "OfficialMetadataCompleted": true,
+  "OfficialParentBuildExitCode": 1,
+  "CompilerWorkersObserved": 1,
+  "WorkerClr10Observed": true,
+  "AnyWorkerSeesSyntheticEnvironment": true,
+  "AnyWorkerReadsPrivateSynthetic": true,
+  "PublicPackagePreparationSeparated": true,
+  "BuildAndMetadataOnly": true,
+  "CliGeneratedTechnicalAlgos": [],
+  "CompilerParentWorkerChannelDemonstrated": false,
+  "ContainersRemoved": true,
+  "PrivateFixtureRemoved": true,
+  "Stages": [
+    {
+      "Stage": "public-package-restore",
+      "Operation": "restore",
+      "ParentCli": false,
+      "Network": "bridge",
+      "ExitCode": 0
+    },
+    {
+      "Stage": "sdk-fixture-build",
+      "Operation": "build",
+      "ParentCli": false,
+      "Network": "none",
+      "ExitCode": 0
+    },
+    {
+      "Stage": "official-commands",
+      "Operation": "--commands",
+      "ParentCli": true,
+      "Network": "none",
+      "ExitCode": 0
+    },
+    {
+      "Stage": "official-metadata",
+      "Operation": "metadata",
+      "ParentCli": true,
+      "Network": "none",
+      "ExitCode": 0
+    },
+    {
+      "Stage": "official-parent-build",
+      "Operation": "build",
+      "ParentCli": true,
+      "Network": "none",
+      "ExitCode": 1
+    }
+  ]
+}
