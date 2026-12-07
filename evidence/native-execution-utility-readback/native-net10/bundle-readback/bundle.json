@@ -1,0 +1,113 @@
+{
+  "Bundles": [
+    {
+      "File": "Mxm.Cloud.algo",
+      "AlgoSha256": "d50f61fbd76ab47a9caa307f94481ae1d1de068b0b1a14580e95da10473d2d3b",
+      "Framework": "net10.0",
+      "Assemblies": [
+        {
+          "File": "Mxm.Cloud.dll",
+          "Sha256": "29ced01ceaae59b328501d096bac78a629cc64b398ae1962a5564b016bf56284",
+          "Name": "Mxm.Cloud",
+          "Version": "1.0.0.0",
+          "TargetFramework": ".NETCoreApp,Version=v10.0",
+          "References": [
+            {
+              "Name": "System.Runtime",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "Mxm.Core",
+              "Version": "1.0.0.0"
+            },
+            {
+              "Name": "System.Collections",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "cAlgo.API",
+              "Version": "1.0.0.0"
+            },
+            {
+              "Name": "System.IO.Compression",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Linq",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Text.Json",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Security.Cryptography",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Memory",
+              "Version": "10.0.0.0"
+            }
+          ]
+        },
+        {
+          "File": "Mxm.Core.dll",
+          "Sha256": "01ca97162271d08a6e7b35b483ad46137022dca081f656df08e34abf898db394",
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0",
+          "TargetFramework": ".NETCoreApp,Version=v10.0",
+          "References": [
+            {
+              "Name": "System.Runtime",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Collections",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Linq",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Text.Json",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Collections.Concurrent",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.IO.Compression",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Security.Cryptography",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Memory",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Console",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Threading",
+              "Version": "10.0.0.0"
+            },
+            {
+              "Name": "System.Linq.Parallel",
+              "Version": "10.0.0.0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "ProviderReaderSha256": "ed5ed33c61a177f15d8050ed40b8299cfcef927b6c23d40f298a1f00048f78a3",
+  "PublicProviderReaderOnly": true,
+  "ProductCodeExecuted": false,
+  "VendorFilesPatched": false
+}

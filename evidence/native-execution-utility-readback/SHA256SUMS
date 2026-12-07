@@ -1,0 +1,9 @@
+ab2b4bf43ff873174b254e795345ddc0c4c58d760979150291a7098ac067c127  ./native-net10/actual-assemblies.json
+fabb7df1154c5db17e4e023229f8d69d2ed91f2c6ecc155dde33f756e6c5486e  ./native-net10/bundle-frameworks.json
+a0368304176b28795ab428db6019da3b04a999f22c682f239443b121a692f294  ./native-net10/bundle-readback/NativeFrameworkInspector.deps.json
+9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f  ./native-net10/bundle-readback/NativeFrameworkInspector.runtimeconfig.json
+fabb7df1154c5db17e4e023229f8d69d2ed91f2c6ecc155dde33f756e6c5486e  ./native-net10/bundle-readback/bundle.json
+ce40d8336d0f5fd8431f8faf9db18df6596ba0887413c3e0e95d6c62891b8652  ./native-net10/negative-framework-guard.txt
+a063fd6f45d1981cae0f1798ae35bf89d08400c156406505083121eddf16d561  ./native-net10/receipt.json
+64bc4eb8ecfa9648c49480832a01ec7b952be936de6db1433ce50ff4bcda60cd  ./native-net10/source-binding.json
+a3b750e64700096760ac4a859cc293e4b99dfba1467d9bfffaeabdbaee9ba74d  ./readback-revision.txt
