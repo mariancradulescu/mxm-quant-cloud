@@ -29,7 +29,9 @@ def verify(build_all,out):
             if re.match(r"(6|8)\.0",value.strip("'\" ")):raise ValueError("ACTIVE_WORKFLOW_OLD_SDK "+str(p))
     historical={"research/native_framework_parity.py","research/native_framework_phase_profile.py","research/ctrader_net8_probe.py"}
     normalization={"research/migrate_active_net10.py","research/verify_framework_path_only.py","research/verify_owner_policy.py"}
-    forbidden=re.compile(r"bin/Release/net[68]\\.0|<TargetFramework>net[68]\\.0|MxmTargetFramework=net[68]\\.0|target\\.text\\s*=\\s*['\\\"]net[68]\\.0")
+    forbidden=re.compile(r"""bin/Release/net[68]\.0|<TargetFramework>net[68]\.0|MxmTargetFramework=net[68]\.0|target\.text\s*=\s*['"]net[68]\.0""")
+    examples=["bin/Release/net8.0","<TargetFramework>net6.0","MxmTargetFramework=net8.0",'target.text="net6.0"']
+    if not all(forbidden.search(x) for x in examples):raise ValueError("SCRIPT_FRAMEWORK_NEGATIVE_GUARD")
     for p in (ROOT/"research").rglob("*.py"):
         rel=p.relative_to(ROOT).as_posix()
         if rel in historical or rel in normalization or p.name=="verify_active_net10.py":continue
