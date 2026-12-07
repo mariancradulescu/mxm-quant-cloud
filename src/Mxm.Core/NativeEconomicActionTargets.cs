@@ -15,12 +15,8 @@ public sealed record NativeEconomicAction(string Symbol,long Origin,long Decisio
 {
     public const string Schema="NATIVE_EXECUTABLE_ACTION_1";
     public string GeometryRecipe {get;init;}="FIXED_RANGES";
-    public string ComparableTargetKey=>NativeActionTargets.Hash(new {Schema,Symbol,Side,Units,
-        GeometryRecipe,RiskRanges=GeometryRecipe=="FIXED_RANGES"?(decimal?)(Side*(Anchor-Stop)/Scale):null,
-        TargetRanges=GeometryRecipe=="FIXED_RANGES"?(decimal?)(Side*(Target-Anchor)/Scale):null,
-        HorizonMs=DiagnosticHorizonAt-DecisionAt,CostScenario,ExecutionRecipe});
-    public string Identity=>NativeActionTargets.Hash(new {Schema,Symbol,Origin,DecisionAt,Side,Units,Anchor,Scale,
-        Stop,Target,DiagnosticHorizonAt,CostScenario,ExecutionRecipe,GeometryRecipe,SourceIdentity});
+    public string ComparableTargetKey=>NativeActionTargets.KeysFor(this).Target;
+    public string Identity=>NativeActionTargets.KeysFor(this).Identity;
 }
 
 public sealed record NativeEconomicActionOutcome(NativeEconomicAction Action,long OpenedAt,long CloseRequestedAt,
@@ -38,6 +34,17 @@ public sealed record NativeEconomicActionOutcome(NativeEconomicAction Action,lon
 // A diagnostic horizon is optional and belongs to a registered action recipe.
 public static class NativeActionTargets
 {
+    internal sealed record ActionKeys(string Identity,string Target);
+    // Reference-keyed cache is optional within-run acceleration. A record clone
+    // has a new reference; no identity from its predecessor can leak into it.
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NativeEconomicAction,ActionKeys> keys=new();
+    internal static ActionKeys KeysFor(NativeEconomicAction a)=>keys.GetValue(a,action=>
+        new(Hash(new {NativeEconomicAction.Schema,action.Symbol,action.Origin,action.DecisionAt,action.Side,action.Units,action.Anchor,action.Scale,
+                action.Stop,action.Target,action.DiagnosticHorizonAt,action.CostScenario,action.ExecutionRecipe,action.GeometryRecipe,action.SourceIdentity}),
+            Hash(new {NativeEconomicAction.Schema,action.Symbol,action.Side,action.Units,action.GeometryRecipe,
+                RiskRanges=action.GeometryRecipe=="FIXED_RANGES"?(decimal?)(action.Side*(action.Anchor-action.Stop)/action.Scale):null,
+                TargetRanges=action.GeometryRecipe=="FIXED_RANGES"?(decimal?)(action.Side*(action.Target-action.Anchor)/action.Scale):null,
+                HorizonMs=action.DiagnosticHorizonAt-action.DecisionAt,action.CostScenario,action.ExecutionRecipe})));
     public static string Hash(object value)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(value))).ToLowerInvariant();
     public static bool Valid(NativeEconomicAction a)=>!string.IsNullOrWhiteSpace(a.Symbol)&&a.Origin>0&&
         a.DecisionAt>a.Origin&&(a.Side is 1 or -1)&&a.Units>0m&&a.Anchor>0m&&a.Scale>0m&&

@@ -35,6 +35,20 @@ internal static partial class IntegratedEconomicReplay
     sealed record XInformation(string Source,string Phase,string Model,string Symbol,long At,int H,string Role,int Side,
         int Rows,int Days,decimal ForecastNet,decimal PriorSameSupportNet,decimal Probability,decimal PriorProbability,
         decimal Lower,decimal PriorLower,decimal? ActualNet,long? AvailableAt);
+    static void XWriteShards<T>(string directory,string prefix,IEnumerable<T> values)
+    {
+        Directory.CreateDirectory(directory);
+        var index=new List<object>();int part=0;
+        foreach(var rows in values.Chunk(1024))
+        {
+            string name=prefix+"-"+(part++).ToString("D4")+".json";
+            string path=Path.Combine(directory,name);
+            File.WriteAllBytes(path,JsonSerializer.SerializeToUtf8Bytes(rows,Json));
+            if(new FileInfo(path).Length>16*1024*1024)throw new InvalidDataException("ACTION_EVIDENCE_SHARD_OVERSIZE");
+            index.Add(new{File=name,Rows=rows.Length,Sha256=FactorialFileSha(path)});
+        }
+        File.WriteAllBytes(Path.Combine(directory,prefix+"-index.json"),JsonSerializer.SerializeToUtf8Bytes(index,Json));
+    }
     static XGeometry[] XGrid(JWeighted[] history)
     {
         decimal[] quantiles={.25m,.5m,.75m};
@@ -289,8 +303,8 @@ internal static partial class IntegratedEconomicReplay
             }
             string local=Path.Combine(dir,spec.Label);Directory.CreateDirectory(local);
             File.WriteAllBytes(Path.Combine(local,"eligibility.json"),JsonSerializer.SerializeToUtf8Bytes(eligibility,Json));
-            File.WriteAllBytes(Path.Combine(local,"targets.json"),JsonSerializer.SerializeToUtf8Bytes(targets,Json));
-            File.WriteAllBytes(Path.Combine(local,"support.json"),JsonSerializer.SerializeToUtf8Bytes(support,Json));
+            XWriteShards(local,"targets",targets);
+            XWriteShards(local,"support",support);
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,models,tape,funding,FactorialFileSha(manifestPath));
             var targetIndex=targets.Select(x=>JsonSerializer.SerializeToElement(x,Json))
                 .ToDictionary(x=>(Model:x.GetProperty("Model").GetString()!,Symbol:x.GetProperty("Symbol").GetString()!,
@@ -337,7 +351,7 @@ internal static partial class IntegratedEconomicReplay
         {
             string local=Path.Combine(dir,group.Key.Source);Directory.CreateDirectory(local);
             string name="paired-information-"+TTextSha(group.Key.Symbol)[..12]+".json";
-            File.WriteAllBytes(Path.Combine(local,name),JsonSerializer.SerializeToUtf8Bytes(group.ToArray(),Json));
+            XWriteShards(local,name[..^5],group);
         }
         var metrics=scored.GroupBy(s=>(s.Source,s.Phase,s.Model,s.H)).Select(group=>{
             var a=group.Where(s=>s.ActualNet.HasValue).ToArray();
@@ -353,7 +367,7 @@ internal static partial class IntegratedEconomicReplay
                 ZeroAgainstNativeTargetMse=paired.Length==0?(decimal?)null:paired.Average(s=>JSq(s.ActualNet!.Value)),
                 DefinitionBridgeIsNotOriginalDiagnosticForecastError=true};
         }).ToArray();
-        File.WriteAllBytes(Path.Combine(dir,"forecasts.json"),JsonSerializer.SerializeToUtf8Bytes(scored,Json));
+        XWriteShards(dir,"forecasts",scored);
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=ActionStudy,ManifestSha256=FactorialFileSha(manifestPath),
             Sources=results,Metrics=metrics,MarginalInformation=marginal,Models=models,MinimumRows=24,MinimumDays=5,
             CommonNativeActionIdentity=true,StatelessTargetLearningKernel=true,FullStatelessProductCertified=false,
