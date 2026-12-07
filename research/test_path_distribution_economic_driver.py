@@ -21,7 +21,7 @@ class RegisteredNativeDriver(unittest.TestCase):
      SourceProtocolSha256='a'*64,EvidenceManifestSha256='b'*64,Start=start,SelectionFrom=start+day,EvaluationFrom=start+2*day,
      End=start+3*day,Stresses=[0,.5,1],OriginalInstruments=names,Variants=variants(count))
     (root/'source.json').write_text(exact_json(source));(root/'plan.json').write_text(exact_json(plan))
-    process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-path-distribution',
+    process=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-path-distribution',
      str(root/'plan.json'),str(root/'source.json'),str(root/'report'),str(root/'tapes'),'0','-'],capture_output=True,text=True)
     self.assertEqual(process.returncode,0,process.stderr[-2500:])
     report=json.loads((root/'report/result.json').read_bytes());self.assertEqual(report['SharedPortfolioEvaluations'],5)
@@ -30,7 +30,7 @@ class RegisteredNativeDriver(unittest.TestCase):
     (root/'empty-registry.json').write_text('{"Rows":[]}')
     (root/'demand.json').write_text(exact_json([dict(Symbol=names[0],At=start+3600000,Studies=['NET_HORIZON'])]))
     residual=root/'residual.json'
-    result=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-held-residual-plan',
+    result=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-held-residual-plan',
      str(root/'source.json'),str(root/'tapes'),str(root/'demand.json'),str(root/'empty-registry.json'),str(residual)],capture_output=True,text=True)
     self.assertEqual(result.returncode,0,result.stderr[-2500:])
     assessment=json.loads(residual.read_bytes());self.assertEqual(assessment['ResolvedBefore'],0)

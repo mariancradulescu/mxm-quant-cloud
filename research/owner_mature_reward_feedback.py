@@ -87,7 +87,7 @@ def evaluate(work,out):
             Complete=sum(e['Complete'] for e in x['Episodes'])) for x in books]))
     inp=work/'input.json';write(inp,dict(Study=STUDY,Scenarios=scenarios))
     dest=out/'feedback.json'
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll',
         '--mature-reward-feedback',str(inp),str(dest)],check=True)
     d=read(dest)
     need(d['Study']==STUDY and d['OutcomeAvailableStrictlyBeforeDecision'] and d['DistinctStageFeedback'] and

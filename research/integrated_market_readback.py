@@ -379,7 +379,7 @@ def funded_history_coverage():
         with source.open("w") as handle:
             json.dump(verified, handle, separators=(",", ":"))
         input_sha = hashlib_file(source)
-        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                         "--closed-market-context-audit", str(source), str(report)], check=True)
     (output / "receipt.json").write_text(json.dumps({
         "SourceRun": receipt["RunId"], "ProtocolSha256": receipt["ProtocolSha256"],
@@ -418,7 +418,7 @@ def main():
         source = Path(directory) / "verified-input.json"
         source.write_text(json.dumps({"Start": START, "End": END, "SourceRun": receipt["RunId"],
             "ProtocolSha256": receipt["ProtocolSha256"], "Markets": markets}, separators=(",", ":")))
-        result = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        result = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                                  "--integrated-original", str(source), str(OUTPUT)], check=False)
         need(result.returncode == 0 and REPORT.is_file(), "INTEGRATED_NATIVE_EVALUATION_FAILED")
     (OUTPUT / "receipt.json").write_text(json.dumps({

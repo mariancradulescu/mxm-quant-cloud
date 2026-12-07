@@ -21,7 +21,7 @@ class FeasibilityPriority(unittest.TestCase):
           SourceProtocolSha256=src['ProtocolSha256'],EvidenceManifestSha256=src['EvidenceManifestSha256'],
           OriginalInstruments=[],Stresses=[0],Variants=[])
         (root/'plan.json').write_text(exact_json(plan))
-        run=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-selection-feasibility',
+        run=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-selection-feasibility',
           str(root/'plan.json'),str(root/'source.json'),str(root/'feasibility.json'),str(root/'verified-protection')],capture_output=True,text=True)
         self.assertEqual(run.returncode,0,run.stderr[-3000:])
         report=read(root/'feasibility.json')

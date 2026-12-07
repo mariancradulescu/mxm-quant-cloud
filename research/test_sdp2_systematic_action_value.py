@@ -58,10 +58,10 @@ class Checks(unittest.TestCase):
             with tempfile.TemporaryDirectory() as td:
                 a=Path(td)/'in.json';b=Path(td)/'out.json'
                 a.write_text(json.dumps([dict(model=exported,x=x[i].tolist(),expected=before[i].tolist()) for i in range(8)]))
-                subprocess.run([executable,'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(a),str(b),'--sdp2-parity'],check=True)
+                subprocess.run([executable,'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(a),str(b),'--sdp2-parity'],check=True)
                 self.assertTrue(json.loads(b.read_text())['Passed'])
                 a.write_text(json.dumps([w]))
-                subprocess.run([executable,'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(a),str(b),'--sdp2-feature-parity'],check=True)
+                subprocess.run([executable,'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(a),str(b),'--sdp2-feature-parity'],check=True)
                 np.testing.assert_allclose(json.loads(b.read_text())[0],f[0],rtol=1e-12,atol=1e-12)
 
 
@@ -85,7 +85,7 @@ class Checks(unittest.TestCase):
         label=s.payoff(dict(t=start,s='TEST',due=start+s.M5+s.H,scaleReturn=.001),prices,costs,terms)
         with tempfile.TemporaryDirectory() as td:
             a=Path(td)/'in.json';b=Path(td)/'out.json';a.write_text(json.dumps(payload))
-            subprocess.run([executable,'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(a),str(b),'--sdp2-native'],check=True)
+            subprocess.run([executable,'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(a),str(b),'--sdp2-native'],check=True)
             report=json.loads(b.read_text());full=report['FULL']
             self.assertEqual(full['Final']['CompleteRoundTrips'],1)
             self.assertGreater(full['Final']['ClosedNetEur'],0)

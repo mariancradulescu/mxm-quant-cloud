@@ -34,7 +34,7 @@ def main():
             "Start": START, "End": END, "SourceRun": source["RunId"], "ProtocolSha256": PROTOCOL_SHA,
             "ManagementIntervalMs": 30_000, "Markets": markets,
         }, separators=(",", ":")))
-        result = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        result = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                                  "--integrated-coherent", str(verified), str(OUTPUT)], check=False)
         report = OUTPUT / "economic.json"
         need(result.returncode == 0 and report.is_file(), "INTEGRATED_LIFECYCLE_NATIVE_EVALUATION_FAILED")

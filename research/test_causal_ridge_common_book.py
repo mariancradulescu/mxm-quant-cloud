@@ -3,7 +3,7 @@ import datetime,hashlib,json,math,struct,subprocess,tempfile,unittest
 from pathlib import Path
 from .owner_causal_ridge_common_book import check
 DAY=86400000
-DLL='src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll'
+DLL='src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll'
 def fixture(days=50):
     start=int(datetime.datetime(2025,11,1,tzinfo=datetime.timezone.utc).timestamp())*1000;markets=[]
     for s in range(3):
@@ -30,7 +30,7 @@ class RidgeMonetary(unittest.TestCase):
                 (tape/(prefix+'-'+side+'-eer1.ticks')).write_bytes(struct.pack('<qq',when,raw))
                 (tape/(prefix+'-'+side+'-eer1.coverage')).write_bytes(struct.pack('<qq',when,at))
             def run():
-                subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll','--owner-protection-grid-quotes',str(source),str(tape),str(output)],check=True)
+                subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll','--owner-protection-grid-quotes',str(source),str(tape),str(output)],check=True)
                 return json.loads(output.read_text())
             result=run();rows={r['Symbol']:r['Quotes'] for r in result['Rows']}
             self.assertEqual(len(rows[name]),1);self.assertEqual(rows['NO_QUOTES'],[])

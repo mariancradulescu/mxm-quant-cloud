@@ -5,7 +5,7 @@ from .intraday_net import native
 class NeighbourNativeChecks(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists():raise unittest.SkipTest('native required')
+        if not Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists():raise unittest.SkipTest('native required')
         start=1735689600000
         bars={}
         for symbol,base,delta in [('USDJPY',15000000,2000),('USDCAD',130000,20),('EURUSD',110000,20)]:

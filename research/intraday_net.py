@@ -31,7 +31,7 @@ def native(bundle,mode):
         inp=Path(tmp)/'in.json';out=Path(tmp)/'out.json'
         inp.write_text(json.dumps(bundle,sort_keys=True));inp.chmod(0o600)
         env={k:v for k,v in os.environ.items() if not k.startswith(('R3_','CTRADER_','MXM_V4_'))}
-        r=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(inp),str(out),mode],
+        r=subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(inp),str(out),mode],
                          env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         need(r.returncode==0 and out.exists(),'INTRADAY_NATIVE_FAILED')
         return json.loads(out.read_text())

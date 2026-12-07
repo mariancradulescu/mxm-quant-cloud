@@ -11,7 +11,7 @@ class PeerCausality(unittest.TestCase):
    for truncate in (False,True):
     source=Path(root)/('input'+str(truncate)+'.json');out=Path(root)/('result'+str(truncate)+'.json')
     source.write_text(json.dumps([dict(Symbol='SYNTHETIC_'+str(i),AssetClass='SYNTHETIC',Bars=bars(4 if truncate and i==4 else 5,10+i)) for i in range(5)]))
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--distribution-causal',str(source),str(out)],check=True,capture_output=True)
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--distribution-causal',str(source),str(out)],check=True,capture_output=True)
     results.append(json.loads(out.read_bytes()))
    full,truncated=results
    self.assertGreater(full['Labels'],truncated['Labels'])

@@ -34,7 +34,7 @@ def assess():
         raise ValueError("COLD_SOURCE_BUNDLE_NOT_AUTHENTICATED")
     env={k:v for k,v in os.environ.items() if not k.startswith(
         ("R3_","CTRADER_","MXM_V4_"))}
-    executable="src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+    executable="src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
     with tempfile.TemporaryDirectory(prefix="mxm-cold-source-") as tmp:
         source=Path(tmp)/"source.json"
         source.write_text(json.dumps(payload,sort_keys=True))

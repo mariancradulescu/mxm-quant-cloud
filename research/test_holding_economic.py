@@ -19,7 +19,7 @@ class SourceAsOf(unittest.TestCase):
         self.assertLessEqual(12*len(clocks(p))+57,p['maxEvidenceRequests'])
         self.assertTrue(all(max(c['calibrationDays'])<min(c['replayDays']) for c in p['cohorts']))
 
-@unittest.skipUnless(shutil.which('dotnet') and Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists(),'native replay required')
+@unittest.skipUnless(shutil.which('dotnet') and Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists(),'native replay required')
 class HoldingEconomics(unittest.TestCase):
     def fixture(self):
         p=json.loads(Path('research/portfolio_holding_protocol.json').read_text());p['universe']=['EURUSD','GBPUSD']

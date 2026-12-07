@@ -97,7 +97,7 @@ def evaluate(work):
     derived_digest=sha(view/'manifest.json')
     write(OUT/'derived-series-receipt.json',dict(OriginalManifestSha256=proof['OverlayManifestSha256'],DerivedManifestSha256=derived_digest,
         Rows=derivation,OriginalSeriesPreserved=True,SourceBrokerRequests=0))
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--estate-context-blend',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--estate-context-blend',
         str(view),str(OUT/'information.json')],check=True)
     result=read(OUT/'information.json')
     need(result['Study']==STUDY and result['ManifestSha256']==derived_digest and

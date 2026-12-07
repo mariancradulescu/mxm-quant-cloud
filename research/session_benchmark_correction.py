@@ -40,7 +40,7 @@ def main():
                                    SourceCiphertextSha256=cipher_sha, SourceSha256=plain_sha)
         del key
         output = Path(folder) / "result.json"
-        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll", *files,
+        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll", *files,
                         str(output), "--native-session-benchmark-correction"], check=True, timeout=180)
         report = json.loads(output.read_bytes())
     if any(report[f"{name}SourceSha256"] != value["SourceSha256"] for name, value in originals.items()):

@@ -29,7 +29,7 @@ class MRF1NativeSynthetic(unittest.TestCase):
             a=Path(td)/"feature.json";b=Path(td)/"out.json"
             a.write_text(json.dumps(payload))
             proc=subprocess.run([os.environ["MRF1_DOTNET"],
-                "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+                "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                 str(a),str(b),"--mrf1-feature-parity"],
                 capture_output=True,text=True)
             self.assertEqual(proc.returncode,0,proc.stderr[-1000:])
@@ -59,7 +59,7 @@ class MRF1NativeSynthetic(unittest.TestCase):
             a=Path(td)/"input.json";b=Path(td)/"out.json"
             a.write_text(json.dumps(inp))
             proc=subprocess.run([os.environ["MRF1_DOTNET"],
-                "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+                "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                 str(a),str(b),"--native-mrf1"],
                 capture_output=True,text=True)
             self.assertEqual(proc.returncode,0,proc.stderr[-1500:])

@@ -9,7 +9,7 @@ from pathlib import Path
 
 OWNER_AUTHORIZATION = Path("ops/cpe1-recovery-1-owner-authorization.json")
 OUTPUT = Path("cpe1-recovery-public")
-REPLAY = Path("src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll")
+REPLAY = Path("src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll")
 RECOVERY = "CPE1_TECHNICAL_RECOVERY_1"
 NATIVE_TIMEOUT_SECONDS = 8400
 NATIVE_STAGES = {

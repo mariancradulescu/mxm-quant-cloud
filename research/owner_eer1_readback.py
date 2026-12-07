@@ -249,7 +249,7 @@ def main(recovery=False, diagnosis=None, development=None, tick_protection=False
         env={k:v for k,v in os.environ.items() if k!="R3_CUSTODY_PRIVATE_KEY_PEM"}
         if development is not None:
             protocol, report=development
-            args=["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll","--owner-eur-historical-study",
+            args=["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll","--owner-eur-historical-study",
                 str(protocol),str(path),str(report)]
             if tick_protection:
                 args.append(str(protection))
@@ -259,10 +259,10 @@ def main(recovery=False, diagnosis=None, development=None, tick_protection=False
             original, report=diagnosis
             need(src.digest(original.read_bytes())=="b8239d32b80c5b6a87722ebb6e07de0a2455cea52e4b2dde460a52be38f4a9e2",
                  "EER1_DIAGNOSIS_ORIGINAL_ECONOMIC_HASH")
-            subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll","--owner-eer1-closed-diagnosis",
+            subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll","--owner-eer1-closed-diagnosis",
                 str(path),str(original),str(report)],check=True,env=env)
             return
-        subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll","--owner-eer1-extended",
+        subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll","--owner-eer1-extended",
             str(path),str(OUT/"economic.json"),str(OUT)],check=True,env=env)
         (OUT/"receipt.json").write_bytes(src.canonical(dict(inputSha256=src.digest(path.read_bytes()),
             engineRevision=engine_revision,recoveryRevision=os.environ["GITHUB_SHA"] if recovery else None,

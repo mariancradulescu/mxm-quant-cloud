@@ -70,7 +70,7 @@ def evaluate(work):
         Models=['MATCHED_LOCAL','LOCAL_AND_LEADER'],RegisteredInformationRows=168,MinimumTrainingDays=3,
         MinimumTrainingLabels=12,Ridge='.01',ClosedBarTargetsNotExecutedFills=True,OriginalPoliciesReplayed=0,
         SourceBrokerRequests=0,ExposedDevelopmentOnly=True,IndependentConfirmation=False,Orders=0,CloudActivated=False))
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll',
         '--relational-forward-life',str(source),str(OUT/'information.json')],check=True)
     result=read(OUT/'information.json')
     need(result['Study']==STUDY and result['SourceSha256']==sha(source) and len(result['Results'])==168 and

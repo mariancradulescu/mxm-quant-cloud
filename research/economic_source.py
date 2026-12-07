@@ -176,7 +176,7 @@ def run(output):
             env={k:v for k,v in os.environ.items() if not k.startswith(
                 ("R3_","CTRADER_","MXM_V4_"))}
             result=subprocess.run(["dotnet",
-                "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+                "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                 str(inp),str(receipt),"--economic-source"],
                 stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,env=env)
             need(result.returncode==0 and receipt.exists(),

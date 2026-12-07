@@ -69,7 +69,7 @@ def main():
             json.dump(dict(Start=integrated.START, End=integrated.END, SourceRun=INTEGRATED_RUN,
                            ProtocolSha256=extra["ProtocolSha256"], Markets=markets),
                       file, separators=(",", ":"))
-        rc = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        rc = subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                              "--closed-market-context-audit", str(path), str(report)], check=False).returncode
     need(rc == 0 and report.is_file(), "CLOSED_CONTEXT_NATIVE_CENSUS_FAILED")
     (AUDIT / "receipt.json").write_text(json.dumps({

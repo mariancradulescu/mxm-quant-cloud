@@ -30,7 +30,7 @@ def main():
         if raw!=old and rel not in FILES:raise ValueError('undeclared original Core change: '+rel)
         manifest.append(dict(Path=rel,OriginalSha256=hashlib.sha256(old).hexdigest(),BuildSha256=hashlib.sha256(raw).hexdigest(),
             Identical=raw==old,DeclaredCheckpointIoChange=rel in FILES))
-    dll=work/'src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'
+    dll=work/'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'
     (out/'streaming-source-manifest.json').write_text(json.dumps(dict(OriginalEconomicRevision=previous.ORIGIN,
         PreviousIoRevision=os.environ['MXM_ORIGINAL_IO_PATCH_REVISION'],StreamingPatchBase=BASE,
         ActualRevision=os.environ['GITHUB_SHA'],IoPatchRevision=IO_PATCH_REVISION,PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,

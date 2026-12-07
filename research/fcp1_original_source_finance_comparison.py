@@ -223,7 +223,7 @@ def main():
             need(old_hash=="64350a59aad0c3e272b935d96a9ce1f274f4b26ea7e984b8ad884c4148f5da5d",
                  "FCP1_ORIGINAL_SCP1_A1_NATIVE_REPORT_HASH_MISMATCH")
             output=OUT/"fcp1-native-financed-first-score-eur300.json"
-            result=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+            result=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                 str(original_input),str(original_report),str(output),
                 "--fcp1-financed-original-source-exploratory"],
                 capture_output=True,text=True,timeout=5100)

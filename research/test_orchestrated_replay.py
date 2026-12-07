@@ -4,7 +4,7 @@ from decimal import Decimal as D
 from .funded_replay import FundedReplay, Quote, Contract, Decision, IncompleteEvidence
 from .orchestrated_replay import allocate
 
-DLL=Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll')
+DLL=Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll')
 
 @unittest.skipUnless(shutil.which('dotnet') and DLL.exists(), 'native replay build required')
 class NativeOrchestratedReplay(unittest.TestCase):

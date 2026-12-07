@@ -211,7 +211,7 @@ def run_native(contracts, archives):
         report = path / "result.json"
         environment = dict(os.environ)
         environment.pop("R3_CUSTODY_PRIVATE_KEY_PEM", None)
-        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                         str(inputs), str(report), "--owner-source-history-use"], env=environment,
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         return json.loads(report.read_text())

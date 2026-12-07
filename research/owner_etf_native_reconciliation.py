@@ -71,7 +71,7 @@ def evaluate(work):
             series.append(dict(Symbol=symbol,Timeframe=tf,Bars=merged))
             reconciliation.append(dict(Symbol=symbol,Timeframe=tf,InputM5Sha256=item['Sha256'],IncompleteM5Buckets=incomplete,**report))
     source=work/'context.json';write(source,dict(Study=STUDY,From=start,End=end,Series=series))
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll','--etf-native-context',str(source),str(OUT/'information.json')],check=True)
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll','--etf-native-context',str(source),str(OUT/'information.json')],check=True)
     result=read(OUT/'information.json')
     need(result['Study']==STUDY and result['InputSha256']==sha(source) and result['PriceInformationOnly'] and
         not result['PortfolioEvaluated'] and not result['Selection'] and result['Orders']==0 and not result['CloudActivated'],'ETF_NATIVE_INFORMATION_SCOPE')

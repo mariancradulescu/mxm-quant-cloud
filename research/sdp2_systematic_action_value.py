@@ -293,7 +293,7 @@ def main():
     report,offers,parity=evaluate(rows,prices,costs,terms)
     report.update(study='SDP2',sourceAudit=audits,protocolSha256=sha256(PROTOCOL.read_bytes()).hexdigest(),sourceBars=sum(map(len,bars.values())),sourceCensus=census,universe=sorted(bars),independentConfirmation=False,qualified=False,orders=0,executionRunId=os.environ.get('GITHUB_RUN_ID'))
     Path('sdp2-original-predictive.json').write_text(json.dumps(report,sort_keys=True,allow_nan=False)+'\n')
-    executable=os.environ.get('SDP2_DOTNET','dotnet');dll='src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll'
+    executable=os.environ.get('SDP2_DOTNET','dotnet');dll='src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'
     with tempfile.TemporaryDirectory(prefix='sdp2-private-') as folder:
         a=Path(folder)/'in.json';z=Path(folder)/'out.json'
         a.write_text(json.dumps(parity,allow_nan=False));a.chmod(0o600)

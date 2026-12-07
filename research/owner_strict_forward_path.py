@@ -24,7 +24,7 @@ def evaluate(work):
         PathHorizonsMinutes=[15,60,180],HistoryObservations=72,AdaptiveLossDays=30,
         EntryProxy='FIRST_BAR_OPEN_STRICTLY_AFTER_DECISION',TargetIsActualFill=False,
         RelativePeerFeatureUsed=False,SourceBrokerRequests=0,Orders=0,CloudActivated=False,IndependentConfirmation=False))
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll',
         '--strict-forward-path',str(view),str(OUT/'information.json')],check=True)
     d=read(OUT/'information.json')
     need(d['Study']==STUDY and d['ManifestSha256']==digest and d['EvaluatedMarkets']==len(paired) and

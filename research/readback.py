@@ -22,7 +22,7 @@ def main():
         source=Path(folder)/"source.json"; source.write_text(json.dumps(bundle,sort_keys=True)); source.chmod(0o600)
         output=Path(folder)/"receipt.json"
         clean_env={k:v for k,v in os.environ.items() if not k.startswith(("R3_", "CTRADER_", "MXM_V4_"))}
-        result=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",str(source),str(output)],env=clean_env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        result=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",str(source),str(output)],env=clean_env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         if result.returncode!=0: raise ValueError("CSHARP_READBACK_FAILED")
         if json.loads(output.read_text())!=original: raise ValueError("CSHARP_RECEIPT_MISMATCH")
     Path("readback.public.json").write_text(json.dumps({"status":"NEW_SOURCE_V2_CUSTODY_AND_CSHARP_READBACK_VERIFIED","ciphertextSha256":receipt["ciphertextSha256"],"economicQualification":False}))

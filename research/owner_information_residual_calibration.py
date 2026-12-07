@@ -31,7 +31,7 @@ def evaluate(work):
     write(OUT/'registration.json',dict(Study=STUDY,ProtocolSha256=sha(PROTOCOL),OriginObservationsSha256=sha(origins),
         ActualRunId=os.environ['GITHUB_RUN_ID'],ActualRevision=os.environ['GITHUB_SHA'],Parent=receipt,
         ExposedDevelopmentOnly=True,SourceBrokerRequests=0,Orders=0,CloudActivated=False))
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll',
         '--information-residual-calibration',str(origins),str(OUT/'information.json')],check=True)
     d=read(OUT/'information.json');rows=d['Results'];need(d['Study']==STUDY and len(rows)==336 and
         d['OriginObservationsSha256']==p['OriginObservationsSha256'] and d['PriceInformationOnly'] and

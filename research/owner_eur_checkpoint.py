@@ -14,7 +14,7 @@ from .custody import seal, unseal
 
 
 PROTOCOL = "research/eur_contextual_net_1.json"
-REPLAY = "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+REPLAY = "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
 KEY = "R3_CUSTODY_PRIVATE_KEY_PEM"
 
 

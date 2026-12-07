@@ -166,7 +166,7 @@ def main():
         oldClosedStudiesRerun=False)
     save(result)
     dotnet=os.environ.get("MRF1_DOTNET","dotnet")
-    dll="src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+    dll="src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
     with tempfile.TemporaryDirectory(prefix="mrf1-f1-finance-recovery-") as td:
         infile=Path(td)/"finance.json";outfile=Path(td)/"native.json"
         for scenario in ("central","adverse"):

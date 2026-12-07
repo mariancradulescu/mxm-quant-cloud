@@ -19,7 +19,7 @@ class SourceSynchronization(unittest.TestCase):
         for d in p['replayDays']:
             self.assertLess(day_clock(d)-p['preDecisionQuoteSeconds']*1000+11000,day_clock(d))
 
-@unittest.skipUnless(shutil.which('dotnet') and Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists(),'native replay required')
+@unittest.skipUnless(shutil.which('dotnet') and Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists(),'native replay required')
 class IntegratedConditionalLedger(unittest.TestCase):
     def fixture(self):
         p=protocol();p['universe']=['EURUSD','GBPUSD'];p['calibrationDays']=p['calibrationDays'][:4];p['replayDays']=p['replayDays'][1:3]

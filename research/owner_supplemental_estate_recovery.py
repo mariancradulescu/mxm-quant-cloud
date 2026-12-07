@@ -141,7 +141,7 @@ def evaluate(work):
     p=check();receipt=read(OUT/'source-receipt.json')
     need(sha(work/'source.json')==receipt['SourceSha256'],'SUPPLEMENTAL_NATIVE_INPUT_SHA')
     result=OUT/'prr1-lifecycle-result.json'
-    subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll',str(work/'source.json'),str(result),'--native-prr1-lifecycle-recovery'],check=True)
+    subprocess.run(['dotnet','src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll',str(work/'source.json'),str(result),'--native-prr1-lifecycle-recovery'],check=True)
     r=read(result)
     need(r['Study']==p['NativeStudy'] and r['SourceSha256']==receipt['SourceSha256'] and
         r['CommonBookEvaluations']==20 and r['Orders']==0 and not r['CloudActivated'] and

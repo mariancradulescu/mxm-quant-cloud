@@ -60,7 +60,7 @@ def main():
         inp.write_bytes(raw)
         inp.chmod(0o600)
         del tape, raw
-        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        subprocess.run(["dotnet", "src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                         str(inp), str(out), "--native-etp1"],
                        stdin=subprocess.DEVNULL, check=True, timeout=1000)
         _need(out.is_file(), "NATIVE_RESULT_ABSENT")

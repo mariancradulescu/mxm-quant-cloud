@@ -30,7 +30,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - name: Verify frozen protocol ancestry, closed-study identity and shared Core behavior
         run: |
           git merge-base --is-ancestor e3d0c98f29578eaa29741f7e5c7e1564bb48fe96 HEAD
@@ -74,7 +74,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.404'
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'

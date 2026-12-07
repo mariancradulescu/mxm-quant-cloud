@@ -59,7 +59,7 @@ def main():
         input_hash=integrated.hashlib_file(materialized)
         env={k:v for k,v in os.environ.items() if k!="R3_CUSTODY_PRIVATE_KEY_PEM"}
         print("CONDITIONAL_PILOT_PREFLIGHT_AND_NATIVE_EUR",len(markets),flush=True)
-        subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
             "--owner-eur-conditional-continuity-pilot",str(materialized),str(result),
             str(calibration),str(SOURCE/"rollover-values.json")],check=True,env=env)
     (OUT/"receipt.json").write_text(json.dumps(dict(ProtocolSha256=protocol_hash,InputSha256=input_hash,

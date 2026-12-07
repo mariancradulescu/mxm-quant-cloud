@@ -29,7 +29,7 @@ def run():
         inp.chmod(0o600)
         env={k:v for k,v in os.environ.items() if not k.startswith(
             ("R3_","CTRADER_","MXM_V4_"))}
-        dll="src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll"
+        dll="src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll"
         for result_path,mode in ((check,"--economic-source"),(output,"--economic-screen")):
             p=subprocess.run(["dotnet",dll,str(inp),str(result_path),mode],
                              env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)

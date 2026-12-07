@@ -677,7 +677,7 @@ def use(matrix_only=False,reconcile_published=False):
         source_path.write_bytes(source.canonical(inputs))
         result_path=work/"result.json"
         environment={k:v for k,v in os.environ.items() if k!="R3_CUSTODY_PRIVATE_KEY_PEM"}
-        subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                         str(source_path),str(result_path),"--owner-official-eur"],env=environment,check=True)
         output=json.loads(result_path.read_text())
         output.update(public,officialEvidence=inventory)

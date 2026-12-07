@@ -214,7 +214,7 @@ def main():
             original_input.write_text(json.dumps(payload,separators=(",",":")))
             original_input.chmod(0o600)
             output=OUT/"scp1-economic-scores-and-common-eur300-books.json"
-            result=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+            result=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                 str(original_input),str(output),"--scp1-a1-original-scored-economics"],
                 capture_output=True,text=True,timeout=5100)
             need(result.returncode==0,

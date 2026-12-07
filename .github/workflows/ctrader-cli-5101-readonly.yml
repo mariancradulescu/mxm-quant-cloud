@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           test -f src/Mxm.Cloud/Mxm.Cloud.csproj
-          grep -F '<TargetFramework>net6.0</TargetFramework>' src/Mxm.Cloud/Mxm.Cloud.csproj
+          grep -F '<TargetFramework>net10.0</TargetFramework>' src/Mxm.Cloud/Mxm.Cloud.csproj
           CNAME="mxm-ctrader-cli-${GITHUB_RUN_ID}"
           docker run --name "$CNAME" \
             --mount type=bind,source="${GITHUB_WORKSPACE}",target=/root/cAlgo/Sources/Robots/MxmQuant \

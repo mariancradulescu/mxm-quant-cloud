@@ -58,7 +58,7 @@ def prepare(work):
 
 def evaluate(work):
     check();path=prepare(work)
-    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net8.0/Mxm.PathResearch.dll',
+    subprocess.run(['dotnet','src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll',
         '--causal-information-value',str(path),str(OUT/'information.json')],check=True)
     result=read(OUT/'information.json');rows=result['Results'];waiting=result['WaitingPairs']
     need(result['Study']==STUDY and result['SourceSha256']==sha(path) and len(rows)==384 and len(waiting)==72 and

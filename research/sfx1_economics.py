@@ -91,7 +91,7 @@ def native_parity(frames):
     with tempfile.TemporaryDirectory(prefix="sfx-native-") as d:
         i=Path(d)/"in.json";o=Path(d)/"out.json"
         i.write_text(json.dumps(frames))
-        run=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll",
+        run=subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll",
                             str(i),str(o),"--sfx1-native-signs"],
                            capture_output=True,text=True,timeout=180)
         need(run.returncode==0 and o.exists(),"NATIVE_PARITY_COMMAND_FAILED")

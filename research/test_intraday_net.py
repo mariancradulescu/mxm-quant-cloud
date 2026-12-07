@@ -24,7 +24,7 @@ class IntradayNetChecks(unittest.TestCase):
         from pathlib import Path
         import json
         from .intraday_net import native
-        if not Path('src/Mxm.Replay/bin/Release/net8.0/Mxm.Replay.dll').exists():
+        if not Path('src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll').exists():
             self.skipTest('native build required')
         start=1767578400000  # 2026-01-05 02 UTC
         rows=[{'t':start+i*900000,'o':110000,'h':110500 if i==15 else 110100,
