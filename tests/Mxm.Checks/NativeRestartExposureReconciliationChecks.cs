@@ -6,7 +6,7 @@ internal static class NativeRestartExposureReconciliationChecks
     {
         string label="MXM/"+new string('a',64);
         var p=new NativeRecoveryPosition("P","EURUSD",1,60m,10,1m,2m,8m,.9m,null,label,"");
-        var q=new NativeRecoveryPending("O2","GBPUSD",-1,20m,20,1m,4m,1.1m,null,"MXM/"+new string('b',64),"");
+        var q=new NativeRecoveryPending("O2","GBPUSD",-1,20m,1m,20,4m,1.1m,null,"MXM/"+new string('b',64),"");
         var d1=new NativeRecoveryDeal("D1","O1","P","EURUSD",1,100m,1m,10,"Opening","Filled",label,"");
         var d2=new NativeRecoveryDeal("D2","O3","P","EURUSD",-1,40m,1m,30,"Closing","Filled",label,"");
         var s=new NativeRecoverySnapshot("A","EUR",40,300m,302m,8m,294m,0m,new[]{p},new[]{q},
