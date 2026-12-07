@@ -41,6 +41,16 @@ internal static partial class IntegratedEconomicReplay
         }
         catch(ArgumentException){return null;}
     }
+    static decimal NClusterStandardError((decimal Mean,decimal Weight)[] days)
+    {
+        if(days.Length<2)return 0m;
+        if(days.Any(d=>d.Weight<=0m))throw new InvalidDataException("NET_CLUSTER_WEIGHT");
+        decimal mass=days.Sum(d=>d.Weight);
+        decimal mean=days.Sum(d=>d.Weight*d.Mean)/mass;
+        decimal squares=days.Sum(d=>JSq(d.Weight/mass));
+        decimal variance=days.Sum(d=>d.Weight/mass*JSq(d.Mean-mean))/(1m-squares);
+        return (decimal)Math.Sqrt((double)(variance*squares));
+    }
     // Historical cost components have already matured before the new decision.
     // These are conditional empirical EUR forecasts, never future tariffs/FX/fills.
     static NForecast NEstimate(JWeighted[] weights,Dictionary<long,NHistory> history,JGeometry geometry,long at,bool endpoint=false)
@@ -54,9 +64,9 @@ internal static partial class IntegratedEconomicReplay
         }).ToArray();
         decimal mass=rows.Sum(x=>x.Weight);
         decimal Avg(Func<JMoney,decimal> f)=>rows.Sum(x=>x.Weight*f(x.Money))/mass;
-        var days=rows.GroupBy(x=>x.Available/InfoDay).Select(g=>g.Sum(x=>x.Weight*x.Money.Net)/g.Sum(x=>x.Weight)).ToArray();
-        decimal mean=Avg(x=>x.Net),dm=days.Average();
-        decimal uncertainty=days.Length<2?0m:(decimal)Math.Sqrt((double)(days.Sum(x=>JSq(x-dm))/(days.Length*(days.Length-1m))));
+        var days=rows.GroupBy(x=>x.Available/InfoDay).Select(g=>(Mean:g.Sum(x=>x.Weight*x.Money.Net)/g.Sum(x=>x.Weight),
+            Weight:g.Sum(x=>x.Weight))).ToArray();
+        decimal mean=Avg(x=>x.Net),uncertainty=NClusterStandardError(days);
         return new(geometry,Avg(x=>x.Gross),Avg(x=>x.Spread),Avg(x=>x.Slippage),Avg(x=>x.Conversion),
             Avg(x=>x.Commission),Avg(x=>x.Funding),mean,uncertainty,Avg(x=>Math.Max(0m,-x.Net)),
             rows.Max(x=>Math.Max(0m,-x.Money.Net)),rows.Length,days.Length,rows.Max(x=>x.Available)){EndpointOnly=endpoint};
@@ -121,6 +131,10 @@ internal static partial class IntegratedEconomicReplay
         foreach(decimal t in new[]{.1m,1m})foreach(decimal r in new[]{.1m,1m})
             if(JRealize(p,1,t,r).Value!=.2m||JRealize(p,1,t,r).Step!=1)
                 throw new InvalidDataException("NET_H1_NO_GEOMETRY_EXIT_EFFECT");
+        if(NClusterStandardError(new[]{(0m,1m),(2m,1m)})!=1m||
+            Math.Abs(JSq(NClusterStandardError(new[]{(0m,1m),(2m,3m)}))-1.25m)>1e-12m||
+            NClusterStandardError(new[]{(0m,1m),(2m,3m)})!=NClusterStandardError(new[]{(0m,10m),(2m,30m)}))
+            throw new InvalidDataException("NET_CLUSTER_WEIGHTED_MEAN_AND_EFFECTIVE_SAMPLE_LITERAL");
         var g=JEstimate(new[]{new JWeighted(p,1m)},1,1m,1m);
         var high=new NForecast(g,10m,1m,1m,0m,0m,0m,8m,1m,1m,2m,24,5,199);
         var grossOnly=high with {Gross=20m,Commission=15m,Net=3m};
@@ -275,7 +289,7 @@ internal static partial class IntegratedEconomicReplay
             NativeSeconds=watch.Elapsed.TotalSeconds,PeakWorkingSetBytes=Process.GetCurrentProcess().PeakWorkingSet64,SourceRange=new{input.Start,input.End,p.SelectionFrom,p.EvaluationFrom},
             ForecastCostSource="SAME_SYMBOL_MATURE_PRIOR_CONDITIONAL_MONEY_ONLY_NO_FUTURE_COST_OR_FX",
             Objective="EXPECTED_NET_MINUS_DAY_CLUSTER_STANDARD_ERROR_AND_SEPARATE_CAPITAL_TIME_PRODUCTIVITY_CONTROL",
-            PriorCostModelNotHistoricalTariffCertificate=true,HistoricalWorstLossNotBound=true,
+            PriorCostModelNotHistoricalTariffCertificate=true,HistoricalWorstLossNotBound=true,ClusterUncertaintyNotCalibratedConfidenceBound=true,
             DiagnosticHorizonNotUniversalExit=true,ClosedBarPredictiveDecision=true,
             AllPeriodsAlreadyExposed=true,IndependentConfirmation=false,GlobalDrawdownCertified=false,
             OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false},Json));
