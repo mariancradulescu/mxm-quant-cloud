@@ -88,50 +88,36 @@ internal static partial class IntegratedEconomicReplay
             if(a.Side*(bracket.Entry-a.Stop)<=0m||a.Side*(a.Target-bracket.Entry)<=0m||bracket.RiskEur<=0m)
                 return(null,"CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL");
             long request=0;string reason="";LedgerQuote? exit=null;bool native=false;
+            var recordKey=(entry.At,a.Side);
+            if(!records.TryGetValue(recordKey,out var index))
+                records.Add(recordKey,index=tape.ActionAdverseRecords(a.Symbol,a.Side,entry.At+1,
+                    Math.Min(input.End-1,horizon+6*InfoHour)));
+            int lo=0,hi=index.Length;
+            while(lo<hi){int mid=lo+(hi-lo)/2;if(NativeExecutableEconomics.TradeStopReached(a.Side,index[mid].Price,a.Stop))hi=mid;else lo=mid+1;}
+            var firstTouch=lo<index.Length?index[lo]:null;
             for(int i=next+1;i<clocks.Length;i++)
             {
                 long through=clocks[i];var grid=Quote(through,a.CostScenario);
-                if(request>0)
+                if(!native&&firstTouch is not null&&firstTouch.At<=through)
                 {
-                    if(native)
-                        foreach(long stamp in tape.ObservedQuoteClocks(a.Symbol,Math.Max(request+1,clocks[i-1]+1),through))
-                            if(Quote(stamp,a.CostScenario,true) is { } raw){exit=raw;break;}
-                    if(exit is not null)break;
-                    if(grid is not null){exit=grid;break;}
-                    continue;
+                    request=firstTouch.At;reason="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE";native=true;
                 }
-                if(request==0)
+                if(native)
                 {
-                    var key=(entry.At,a.Side);
-                    if(!records.TryGetValue(key,out var index))
-                        records.Add(key,index=tape.ActionAdverseRecords(a.Symbol,a.Side,entry.At+1,
-                            Math.Min(input.End-1,horizon+6*InfoHour)));
-                    // Record extrema are monotone, so one binary search identifies the first observed stop.
-                    int lo=0,hi=index.Length;
-                    while(lo<hi){int mid=lo+(hi-lo)/2;if(NativeExecutableEconomics.TradeStopReached(a.Side,index[mid].Price,a.Stop))hi=mid;else lo=mid+1;}
-                    var touch=lo<index.Length?index[lo]:null;
-                    if(touch is not null&&touch.At<=through)
-                    {
-                        request=touch.At;reason="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE";native=true;
-                        foreach(long at in tape.ObservedQuoteClocks(a.Symbol,request+1,through))
-                            if(Quote(at,a.CostScenario,true) is { } q){exit=q;break;}
-                        if(exit is not null)break;
-                    }
-                    else if(grid is not null)
-                    {
-                        var r=NativeActionTargets.CloseReason(a.Side,a.Side>0?grid.Bid:grid.Ask,a.Stop,a.Target,false,through,horizon);
-                        if(r is not null){request=through;reason=r;}
-                    }
-                }
-                else if(native)
-                {
-                    foreach(long at in tape.ObservedQuoteClocks(a.Symbol,Math.Max(request+1,clocks[i-1]+1),through))
-                        if(Quote(at,a.CostScenario,true) is { } q){exit=q;break;}
+                    long from=Math.Max(request+1,clocks[i-1]+1);
+                    foreach(long stamp in tape.ObservedQuoteClocks(a.Symbol,from,through))
+                        if(Quote(stamp,a.CostScenario,true) is { } raw){exit=raw;break;}
                     if(exit is not null)break;
+                }
+                if(request>0&&request<through&&grid is not null){exit=grid;break;}
+                if(request==0&&grid is not null)
+                {
+                    var r=NativeActionTargets.CloseReason(a.Side,a.Side>0?grid.Bid:grid.Ask,a.Stop,a.Target,false,through,horizon);
+                    if(r is not null){request=through;reason=r;}
                 }
             }
             if(exit is null)return(null,"NO_SUPPORTED_LATER_EXIT");
-            bool complete=tape.ActionSideCoverage(a.Symbol,a.Side,entry.At+1,native?request:Math.Min(request,exit.At));
+            bool complete=tape.ActionSideCoverage(a.Symbol,a.Side,entry.At+1,native?request:exit.At);
             var terms=market.Market.DatedDevelopment!;
             var fkey=(entry.At,exit.At,a.Side);
             if(!funds.TryGetValue(fkey,out var signed))
@@ -181,7 +167,7 @@ internal static partial class IntegratedEconomicReplay
                     .OfType<NativePartialPriceState>().OrderBy(x=>x.Origin).ToArray();
                 var simulator=new XSimulator(input,market,evidence,funding,tape,clock);
                 eligibility.Add(new {Symbol=symbol,terms.ShortAllowed,terms.TradingMode,market.Market.EnabledAtCapture,
-                    LongAllowed=NEligible(market,1),ShortAllowed=NEligible(market,-1),
+                    CanEnterLong=NEligible(market,1),CanEnterShort=NEligible(market,-1),
                     LegacyNeutralGateExcludedEligibleLong=!terms.ShortAllowed&&NEligible(market,1),
                     LocalStates=states.Length,CompleteLocalStates=states.Count(s=>s.Features.Take(5).All(f=>f.HasValue)),
                     NeutralMoneyFrames=states.Count(s=>NCurrent(evidence,market,s.Origin+EurOffset,2) is not null)});
@@ -283,6 +269,32 @@ internal static partial class IntegratedEconomicReplay
             File.WriteAllBytes(Path.Combine(local,"targets.json"),JsonSerializer.SerializeToUtf8Bytes(targets,Json));
             File.WriteAllBytes(Path.Combine(local,"support.json"),JsonSerializer.SerializeToUtf8Bytes(support,Json));
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,models,tape,funding,FactorialFileSha(manifestPath));
+            var targetIndex=targets.Select(x=>JsonSerializer.SerializeToElement(x,Json))
+                .ToDictionary(x=>(Model:x.GetProperty("Model").GetString()!,Symbol:x.GetProperty("Symbol").GetString()!,
+                    H:x.GetProperty("H").GetInt32(),At:x.GetProperty("At").GetInt64()));
+            var parity=new List<object>();
+            foreach(string model in models)
+            {
+                string file=Path.Combine(local,"book-"+model+"-S2.json");
+                if(!File.Exists(file))continue;
+                using var book=JsonDocument.Parse(File.ReadAllBytes(file));
+                foreach(var fragment in book.RootElement.GetProperty("Closed").EnumerateArray())
+                {
+                    string id=fragment.GetProperty("PositionId").GetString()!;var origin=NPositionOrigin(id);
+                    if(!targetIndex.TryGetValue((model,origin.Symbol,origin.H,origin.At),out var t))throw new InvalidDataException("ACTION_FINANCED_TARGET_IDENTITY_MISSING");
+                    var y=t.GetProperty("Outcome");
+                    if(y.ValueKind==JsonValueKind.Null){parity.Add(new{PositionId=id,Tested=false,Status=t.GetProperty("Status").GetString()});continue;}
+                    bool sameEntry=y.GetProperty("OpenedAt").GetInt64()==fragment.GetProperty("OpenedAt").GetInt64();
+                    bool complete=y.GetProperty("ProtectionPathComplete").GetBoolean()&&y.GetProperty("FundingComplete").GetBoolean();
+                    decimal? delta=complete?fragment.GetProperty("NetEur").GetDecimal()-y.GetProperty("Net").GetDecimal():null;
+                    bool sameClose=y.GetProperty("ClosedAt").GetInt64()==fragment.GetProperty("ClosedAt").GetInt64();
+                    parity.Add(new{PositionId=id,Tested=complete,SameEntry=sameEntry,SameClose=sameClose,DeltaNet=delta,
+                        ActionIdentity=y.GetProperty("Action").GetProperty("Identity").GetString()});
+                    if(complete&&(!sameEntry||!sameClose||Math.Abs(delta!.Value)>1e-14m))
+                        throw new InvalidDataException("ACTION_INDIVIDUAL_TARGET_FUNDED_PORTFOLIO_PARITY/"+id+"/"+delta);
+                }
+            }
+            File.WriteAllBytes(Path.Combine(local,"native-target-portfolio-parity.json"),JsonSerializer.SerializeToUtf8Bytes(parity,Json));
             results.Add(new{Source=spec.Label,SourceSha256=spec.SourceSha256,Coverage=coverage,IdentityInventory=identities,
                 Eligibility=eligibility,Book=books,AllPeriodsPreviouslyExposed=true,IndependentConfirmation=false});
         }
