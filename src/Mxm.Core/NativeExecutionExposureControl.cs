@@ -87,9 +87,18 @@ public static class NativeExecutionExposureControl
         if(candidate.RetentionCrossesInterruption&&candidate.AdditionalInterruptionLoss is null)
             return No("INTERRUPTION_DOWNSIDE_UNPRICED");
         if(candidate.Total is not decimal own)return No("CANDIDATE_LOSS_COMPONENT_UNPRICED");
+        // Validate identity before replacing anything; filtering first could
+        // hide duplicated commitments and artificially reduce aggregate risk.
+        if(string.IsNullOrWhiteSpace(candidate.Identity)||p.HeldAndPending.Any(x=>string.IsNullOrWhiteSpace(x.Identity))||
+            p.HeldAndPending.Select(x=>x.Identity).Distinct(StringComparer.Ordinal).Count()!=p.HeldAndPending.Length)
+            return No("HELD_PENDING_IDENTITY_AMBIGUOUS");
+        var matching=p.HeldAndPending.Where(x=>x.Identity==candidate.Identity).ToArray();
+        if(replacingIdentity is null?matching.Length!=0:
+            replacingIdentity!=candidate.Identity||matching.Length!=1||
+            matching[0].Symbol!=candidate.Symbol||matching[0].Pending!=candidate.Pending)
+            return No("HELD_PENDING_REPLACEMENT_IDENTITY_INVALID");
         var existing=p.HeldAndPending.Where(x=>x.Identity!=replacingIdentity).ToArray();
-        if(existing.Select(x=>x.Identity).Distinct(StringComparer.Ordinal).Count()!=existing.Length||
-            existing.Any(x=>x.KnownAt>p.At||x.KnownAt<=0||x.Units<=0m||x.Total is null))
+        if(existing.Any(x=>x.KnownAt>p.At||x.KnownAt<=0||x.Units<=0m||x.Total is null))
             return No("HELD_PENDING_AGGREGATE_UNPRICED");
         decimal total=existing.Sum(x=>x.Total!.Value)+own;
         if(p.Headroom is not decimal room||room<=0m)return No("COMMON_LIQUIDATION_OR_PEAK_UNSUPPORTED",total);
