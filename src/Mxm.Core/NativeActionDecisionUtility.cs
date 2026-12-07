@@ -28,7 +28,8 @@ public static class NativeActionDecisionUtility
         string targetKey,long at,decimal currentConditionalNet,int minimumOrigins=24,int minimumDays=5)
     {
         if(minimumOrigins<2||minimumDays<2)throw new ArgumentException("UTILITY_SUPPORT_MINIMA");
-        var rows=prefix.Where(x=>x.TargetKey==targetKey&&x.MatureAt(at))
+        var rows=prefix.Where(x=>x.TargetKey==targetKey&&x.MatureAt(at)&&
+            (x.ForecastNet>0m)==(currentConditionalNet>0m))
             .OrderBy(x=>x.Origin).ThenBy(x=>x.ActionIdentity,StringComparer.Ordinal).ToArray();
         // Duplicates are a domain error, never extra statistical support.
         if(rows.GroupBy(x=>x.ActionIdentity,StringComparer.Ordinal).Any(g=>g.Count()!=1))
