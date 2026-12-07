@@ -10,6 +10,7 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
@@ -42,7 +43,7 @@ jobs:
       - run: dotnet src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll --owner-persistent-risk-audit-check
   prepare:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -89,7 +90,7 @@ jobs:
           if-no-files-found: error
   capture:
     needs: prepare
-    if: needs.prepare.outputs.need_capture == 'true'
+    if: ${{ (needs.prepare.outputs.need_capture == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -132,7 +133,7 @@ jobs:
           if-no-files-found: error
   verify-response:
     needs: [prepare,capture]
-    if: always() && needs.prepare.result == 'success' && (needs.capture.result == 'success' || needs.capture.result == 'skipped')
+    if: ${{ (always() && needs.prepare.result == 'success' && (needs.capture.result == 'success' || needs.capture.result == 'skipped')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 90

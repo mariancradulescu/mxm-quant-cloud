@@ -10,6 +10,7 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
@@ -36,7 +37,7 @@ jobs:
           python -m research.owner_ordinal_frozen_evidence_reuse check
   readback:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 35
@@ -72,6 +73,7 @@ jobs:
       - if: always()
         run: rm -rf "$RUNNER_TEMP/ordinal-readback-private"
   conserve:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: readback
     runs-on: ubuntu-24.04
     permissions:

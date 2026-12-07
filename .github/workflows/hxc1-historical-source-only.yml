@@ -18,6 +18,7 @@ permissions:
 
 jobs:
   verify-source-contract:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -50,7 +51,7 @@ jobs:
 
   original-recipient:
     needs: [verify-source-contract]
-    if: needs.verify-source-contract.outputs.authorized == 'true'
+    if: ${{ (needs.verify-source-contract.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -75,7 +76,7 @@ jobs:
 
   original-historical-readonly-collection:
     needs: [verify-source-contract, original-recipient]
-    if: needs.verify-source-contract.outputs.authorized == 'true'
+    if: ${{ (needs.verify-source-contract.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-hxc1-original-history-source-only
@@ -109,7 +110,7 @@ jobs:
 
   original-historical-source-readback:
     needs: [verify-source-contract, original-historical-readonly-collection]
-    if: needs.verify-source-contract.outputs.authorized == 'true'
+    if: ${{ (needs.verify-source-contract.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 45

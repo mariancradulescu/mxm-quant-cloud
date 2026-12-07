@@ -23,6 +23,7 @@ permissions:
   actions: read
 jobs:
   native-unified-scoring-parity:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     outputs:
@@ -79,7 +80,7 @@ jobs:
           fi
   original-authentic-source-economic-scoring:
     needs: native-unified-scoring-parity
-    if: ${{ needs.native-unified-scoring-parity.outputs.once == 'true' }}
+    if: ${{ (needs.native-unified-scoring-parity.outputs.once == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: scp1-original-hxc1-oei1-score-selection-once

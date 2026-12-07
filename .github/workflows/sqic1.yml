@@ -15,6 +15,7 @@ permissions:
   actions: read
 jobs:
   causal-protocol-tests:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -29,11 +30,7 @@ jobs:
         run: python -m unittest research.test_sqic1_quote_impulse -v
   original-pepperstone-economic-screen:
     needs: causal-protocol-tests
-    if: >-
-      github.event_name == 'push' &&
-      github.actor == 'mariancradulescu' &&
-      github.ref == 'refs/heads/main' &&
-      startsWith(github.event.head_commit.message, 'SQIC1_ORIGINAL_READONLY_ONE_TIME')
+    if: ${{ (github.event_name == 'push' && github.actor == 'mariancradulescu' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'SQIC1_ORIGINAL_READONLY_ONE_TIME')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 75

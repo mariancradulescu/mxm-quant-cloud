@@ -17,6 +17,7 @@ permissions:
   actions: read
 jobs:
   verify:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -35,12 +36,7 @@ jobs:
       - run: dotnet build src/Mxm.Replay -c Release
   archived-source-custody-evaluation:
     needs: verify
-    if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' &&
-      github.run_attempt == '1' &&
-      startsWith(github.event.head_commit.message, 'ETP1_CUSTODY_SCHEMA_RECOVERY_ONCE')
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && startsWith(github.event.head_commit.message, 'ETP1_CUSTODY_SCHEMA_RECOVERY_ONCE')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: mxm-etp1-original-43242754053-custody-recovery

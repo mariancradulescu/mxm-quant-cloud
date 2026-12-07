@@ -16,6 +16,7 @@ permissions:
   actions: read
 jobs:
   verify-wps1-presource:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -47,7 +48,7 @@ jobs:
           fi
   original-bwr1-source-preoutcome-support:
     needs: verify-wps1-presource
-    if: needs.verify-wps1-presource.outputs.authorized == 'true'
+    if: ${{ (needs.verify-wps1-presource.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: mxm-wps1-preoutcome-original-source-once

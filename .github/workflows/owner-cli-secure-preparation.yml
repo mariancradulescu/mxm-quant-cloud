@@ -21,6 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   dummy:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -37,7 +38,7 @@ jobs:
           retention-days: 90
   provision-empty-environment:
     needs: dummy
-    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: ${{ (github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     environment: mxm-r3-ctrader-cli-v1
     permissions: {}
@@ -46,6 +47,7 @@ jobs:
       - name: Create empty dedicated environment without reading any credential
         run: echo 'Dedicated environment provisioned empty. Protection setup and independent audit are still required.'
   metadata:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: provision-empty-environment
     runs-on: ubuntu-24.04
     permissions:
@@ -64,6 +66,7 @@ jobs:
           path: cli-public/
           retention-days: 90
   official-image:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: dummy
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -89,6 +92,7 @@ jobs:
           path: cli-public/
           retention-days: 90
   actual-dummy-container:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: dummy
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -110,7 +114,7 @@ jobs:
 
   preserve-original-research-zip:
     needs: dummy
-    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: ${{ (github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

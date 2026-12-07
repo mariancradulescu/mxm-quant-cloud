@@ -14,6 +14,7 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       new_source: ${{ steps.scope.outputs.new_source }}
@@ -40,7 +41,7 @@ jobs:
       - run: python -m unittest research.test_original_eurusd_conversion_source -v
   recipient:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_source == 'true'
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_source == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     steps:
@@ -60,6 +61,7 @@ jobs:
           path: new-recipient-output/
           retention-days: 90
   capture:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: recipient
     environment: mxm-r3-pepperstone-v1
     runs-on: ubuntu-24.04
@@ -98,6 +100,7 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
   verify:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: capture
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04

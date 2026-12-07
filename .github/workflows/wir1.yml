@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   verify:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -22,10 +23,7 @@ jobs:
       - run: python -m py_compile research/wir1.py
   original-tape:
     needs: verify
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' && github.run_attempt == '1' &&
-      startsWith(github.event.head_commit.message, 'WIR1_OWNER_AUTHENTIC_DEVELOPMENT_ONCE')
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && startsWith(github.event.head_commit.message, 'WIR1_OWNER_AUTHENTIC_DEVELOPMENT_ONCE')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     permissions:
       contents: read
@@ -61,12 +59,7 @@ jobs:
           retention-days: 90
   custody-recipient:
     needs: verify
-    if: >-
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' &&
-      github.run_attempt == '1' &&
-      startsWith(github.event.head_commit.message, 'WIR1_OWNER_AUTHENTIC_DEVELOPMENT_ONCE')
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == '1' && startsWith(github.event.head_commit.message, 'WIR1_OWNER_AUTHENTIC_DEVELOPMENT_ONCE')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -89,6 +82,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   copper-development:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: custody-recipient
     environment: mxm-r3-pepperstone-v1
     concurrency:

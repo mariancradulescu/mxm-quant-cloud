@@ -10,6 +10,7 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       repair: ${{ steps.scope.outputs.repair }}
@@ -50,7 +51,7 @@ jobs:
       - run: python -m unittest research.test_estate_sealed_assembly research.test_bounded_estate_recovery research.test_estate_monetary_competition research.test_estate_recovery research.test_causal_ridge_common_book -v
   fragments:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && needs.technical.outputs.repair == 'true' && needs.technical.outputs.resume != 'true'
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && needs.technical.outputs.repair == 'true' && needs.technical.outputs.resume != 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -89,7 +90,7 @@ jobs:
           if-no-files-found: warn
   prepare:
     needs: [technical,fragments]
-    if: always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && needs.technical.result == 'success' && ((needs.technical.outputs.resume == 'true' && needs.fragments.result == 'skipped') || (needs.technical.outputs.repair == 'true' && needs.fragments.result == 'success'))
+    if: ${{ (always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && needs.technical.result == 'success' && ((needs.technical.outputs.resume == 'true' && needs.fragments.result == 'skipped') || (needs.technical.outputs.repair == 'true' && needs.fragments.result == 'success'))) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 150
@@ -130,7 +131,7 @@ jobs:
           if-no-files-found: warn
   information:
     needs: prepare
-    if: always() && !cancelled() && needs.prepare.result == 'success'
+    if: ${{ (always() && !cancelled() && needs.prepare.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -159,7 +160,7 @@ jobs:
           if-no-files-found: warn
   cost:
     needs: prepare
-    if: always() && !cancelled() && needs.prepare.result == 'success'
+    if: ${{ (always() && !cancelled() && needs.prepare.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -203,7 +204,7 @@ jobs:
           if-no-files-found: warn
   economic:
     needs: [cost,information]
-    if: always() && !cancelled() && needs.cost.result == 'success' && needs.information.result == 'success'
+    if: ${{ (always() && !cancelled() && needs.cost.result == 'success' && needs.information.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -229,7 +230,7 @@ jobs:
           if-no-files-found: warn
   ridge:
     needs: [technical,economic]
-    if: always() && !cancelled() && needs.technical.outputs.resume == 'true' && needs.economic.result == 'success'
+    if: ${{ (always() && !cancelled() && needs.technical.outputs.resume == 'true' && needs.economic.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 300

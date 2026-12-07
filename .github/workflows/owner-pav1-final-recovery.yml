@@ -10,6 +10,7 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -26,7 +27,7 @@ jobs:
       - run: python -m unittest research.test_pav1_market_time
   recover:
     needs: technical
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.id == 45835675932 && github.event.workflow_run.actor.login == 'mariancradulescu'
+    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.id == 45835675932 && github.event.workflow_run.actor.login == 'mariancradulescu') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 90

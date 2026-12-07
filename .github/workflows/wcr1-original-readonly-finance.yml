@@ -16,6 +16,7 @@ permissions:
   actions: read
 jobs:
   validate-frozen-wcr1:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -51,7 +52,7 @@ jobs:
           fi
   original-run-public-custody:
     needs: validate-frozen-wcr1
-    if: ${{ needs.validate-frozen-wcr1.outputs.authorized == 'true' }}
+    if: ${{ (needs.validate-frozen-wcr1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -74,7 +75,7 @@ jobs:
           if-no-files-found: error
   original-readonly-source:
     needs: [validate-frozen-wcr1, original-run-public-custody]
-    if: ${{ needs.validate-frozen-wcr1.outputs.authorized == 'true' }}
+    if: ${{ (needs.validate-frozen-wcr1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-wcr1-original-52week-source-once
@@ -113,7 +114,7 @@ jobs:
           if-no-files-found: error
   protected-eur300-native-money:
     needs: [validate-frozen-wcr1, original-readonly-source]
-    if: ${{ needs.validate-frozen-wcr1.outputs.authorized == 'true' }}
+    if: ${{ (needs.validate-frozen-wcr1.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 90

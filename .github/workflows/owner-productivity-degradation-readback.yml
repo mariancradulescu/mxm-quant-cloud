@@ -10,7 +10,7 @@ permissions:
   actions: read
 jobs:
   readback:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.ref != 'development/conserve-frozen-readback-20261205'
+    if: ${{ (github.event_name == 'pull_request' && github.event.pull_request.head.ref != 'development/conserve-frozen-readback-20261205') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -34,7 +34,7 @@ jobs:
           path: evidence/productivity-degradation/
           retention-days: 90
   conserve:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

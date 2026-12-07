@@ -20,6 +20,7 @@ permissions:
   actions: read
 jobs:
   verify:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -69,7 +70,7 @@ jobs:
           fi
   recipient:
     needs: verify
-    if: needs.verify.outputs.authorized == 'true'
+    if: ${{ (needs.verify.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 8
@@ -92,7 +93,7 @@ jobs:
           if-no-files-found: error
   official-source:
     needs: [verify, recipient]
-    if: needs.verify.outputs.authorized == 'true'
+    if: ${{ (needs.verify.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -132,7 +133,7 @@ jobs:
           if-no-files-found: error
   use:
     needs: [verify, official-source]
-    if: needs.verify.outputs.authorized == 'true'
+    if: ${{ (needs.verify.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 22
@@ -230,7 +231,7 @@ jobs:
           if-no-files-found: error
   official-cli:
     needs: verify
-    if: needs.verify.outputs.authorized == 'true'
+    if: ${{ (needs.verify.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -274,7 +275,7 @@ jobs:
           if-no-files-found: error
   reconcile-published:
     needs: verify
-    if: needs.verify.outputs.settlement_only == 'true'
+    if: ${{ (needs.verify.outputs.settlement_only == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 12

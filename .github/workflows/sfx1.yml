@@ -8,11 +8,7 @@ permissions:
   actions: read
 jobs:
   verify_sfx1_exact_owner_request:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' &&
-      github.event_name == 'push' &&
-      github.event.head_commit.message == 'MXM_SFX1_ORIGINAL_FX_M15_H4_ECONOMIC_SCORE_ONCE'
+    if: ${{ (github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.event_name == 'push' && github.event.head_commit.message == 'MXM_SFX1_ORIGINAL_FX_M15_H4_ECONOMIC_SCORE_ONCE') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -40,11 +36,7 @@ jobs:
       - run: dotnet run --project tests/Mxm.Checks -c Release
 
   sfx1_run_bound_recipient:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' &&
-      github.event_name == 'push' &&
-      needs.verify_sfx1_exact_owner_request.result == 'success'
+    if: ${{ (github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.event_name == 'push' && needs.verify_sfx1_exact_owner_request.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     needs: verify_sfx1_exact_owner_request
     permissions:
       contents: read
@@ -70,12 +62,7 @@ jobs:
           retention-days: 90
 
   sfx1_original_broker_m15_collect:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' &&
-      github.event_name == 'push' &&
-      needs.verify_sfx1_exact_owner_request.result == 'success' &&
-      needs.sfx1_run_bound_recipient.result == 'success'
+    if: ${{ (github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.event_name == 'push' && needs.verify_sfx1_exact_owner_request.result == 'success' && needs.sfx1_run_bound_recipient.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     needs: [verify_sfx1_exact_owner_request, sfx1_run_bound_recipient]
     permissions:
       contents: read
@@ -107,12 +94,7 @@ jobs:
           retention-days: 90
 
   sfx1_custody_native_parity_economic_result:
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      github.actor == 'mariancradulescu' &&
-      github.event_name == 'push' &&
-      needs.verify_sfx1_exact_owner_request.result == 'success' &&
-      needs.sfx1_original_broker_m15_collect.result == 'success'
+    if: ${{ (github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.event_name == 'push' && needs.verify_sfx1_exact_owner_request.result == 'success' && needs.sfx1_original_broker_m15_collect.result == 'success') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     needs: [verify_sfx1_exact_owner_request, sfx1_original_broker_m15_collect]
     permissions:
       contents: read

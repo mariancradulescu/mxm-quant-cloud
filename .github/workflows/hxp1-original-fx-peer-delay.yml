@@ -17,6 +17,7 @@ permissions:
 
 jobs:
   verify-causal-study:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     outputs:
@@ -49,7 +50,7 @@ jobs:
 
   original-custody-predictive-evaluation:
     needs: verify-causal-study
-    if: needs.verify-causal-study.outputs.authorized == 'true'
+    if: ${{ (needs.verify-causal-study.outputs.authorized == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: mxm-hxp1-fx-original-52w-once

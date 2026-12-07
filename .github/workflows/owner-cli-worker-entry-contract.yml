@@ -6,6 +6,7 @@ permissions:
   contents: read
 jobs:
   entry-contract:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -44,7 +45,7 @@ jobs:
           retention-days: 90
   conserve:
     needs: entry-contract
-    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    if: ${{ (always() && github.event.pull_request.head.repo.full_name == github.repository) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

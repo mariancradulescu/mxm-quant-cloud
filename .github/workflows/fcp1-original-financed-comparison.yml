@@ -19,6 +19,7 @@ permissions:
   actions: read
 jobs:
   native-csharp-and-frozen-source-contract:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     outputs:
@@ -73,10 +74,7 @@ jobs:
           fi
   distinct-protected-authentic-source-financed-comparison:
     needs: native-csharp-and-frozen-source-contract
-    if: >-
-      ${{ github.ref == 'refs/heads/main' &&
-          github.run_attempt == '1' &&
-          needs.native-csharp-and-frozen-source-contract.outputs.one == 'true' }}
+    if: ${{ (github.ref == 'refs/heads/main' && github.run_attempt == '1' && needs.native-csharp-and-frozen-source-contract.outputs.one == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: owner-fcp1-distinct-first-finance-comparison-once

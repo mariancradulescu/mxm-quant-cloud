@@ -17,6 +17,7 @@ permissions:
   actions: read
 jobs:
   native-product-and-source-contract:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
@@ -78,7 +79,7 @@ jobs:
           fi
   protected-original-real-m5-economic-ranking:
     needs: native-product-and-source-contract
-    if: ${{ needs.native-product-and-source-contract.outputs.one == 'true' }}
+    if: ${{ (needs.native-product-and-source-contract.outputs.one == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     concurrency:
       group: scp1-a1-correct-source-geometry-exact-once

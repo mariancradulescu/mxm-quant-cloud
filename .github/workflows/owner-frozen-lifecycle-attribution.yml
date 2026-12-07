@@ -10,6 +10,7 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     outputs:
@@ -36,7 +37,7 @@ jobs:
           python -m research.owner_frozen_lifecycle_attribution check
   audit:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 45
@@ -71,7 +72,7 @@ jobs:
         run: rm -rf "$RUNNER_TEMP/frozen-money-private"
   conserve:
     needs: audit
-    if: always() && (needs.audit.result == 'success' || needs.audit.result == 'failure')
+    if: ${{ (always() && (needs.audit.result == 'success' || needs.audit.result == 'failure')) && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write

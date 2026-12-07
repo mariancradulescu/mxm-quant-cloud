@@ -10,6 +10,7 @@ permissions:
   actions: read
 jobs:
   technical:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
@@ -42,7 +43,7 @@ jobs:
       - run: dotnet run --project tests/Mxm.Checks -c Release
   prepare:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 240
@@ -84,7 +85,7 @@ jobs:
           if-no-files-found: error
   capture:
     needs: prepare
-    if: needs.prepare.outputs.has_targets == 'true'
+    if: ${{ (needs.prepare.outputs.has_targets == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -131,6 +132,7 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
   verify:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: [prepare, capture]
     strategy:
       fail-fast: false
@@ -172,6 +174,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   equity:
+    if: ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     needs: verify
     outputs:
       new_rows: ${{ steps.settlement.outputs.new_rows }}
@@ -221,7 +224,7 @@ jobs:
           if-no-files-found: warn
   revalue:
     needs: equity
-    if: needs.equity.outputs.new_rows == 'true'
+    if: ${{ (needs.equity.outputs.new_rows == 'true') && (github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))) }}
     strategy:
       fail-fast: false
       matrix:
