@@ -213,8 +213,13 @@ internal static partial class IntegratedEconomicReplay
                     {
                         if(!marks.ContainsKey(plan.Row.Symbol))continue;
                         var contract=markets[plan.Row.Symbol].Market.DatedDevelopment!.Contract;
-                        var action=NativeExecutionExposureControl.Manage(Budget(),Loss(plan),Execution(plan),Commitment(plan),
-                            contract.MinimumUnits,contract.VolumeStepUnits,Array.Empty<NativeResidualExposureAlternative>());
+                        // Shared funded-ledger authority; the previous study does
+                        // not supply independent remaining-action paths or a
+                        // common residual-risk basis. Keep its protective behavior.
+                        var review=NativeRemainingActionAuthority.Decide(ledger,Budget(),Loss(plan),Execution(plan),Commitment(plan),
+                            contract.MinimumUnits,contract.VolumeStepUnits,Array.Empty<NativeRemainingActionProposal>(),
+                            allHeldLossesUseCurrentLiquidation:false);
+                        var action=review.Decision;
                         if(action.Action!="CLOSE")continue;
                         Event(at,"REQUEST_CLOSE",plan,new[]{marks[plan.Row.Symbol]},reason:NativeActionTargets.ModelCloseRequestReason(action.Reason,nativeTape is not null));
                         plan.CloseRequestedAt=at;Count("EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST");
