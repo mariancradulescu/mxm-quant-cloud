@@ -74,7 +74,7 @@ internal static partial class IntegratedEconomicReplay
     {
         readonly EerInput input;readonly EerMarket market;readonly EerEvidence source,funding;readonly EerProtectionTape tape;
         readonly long[] clocks;readonly Dictionary<(long,int,bool),LedgerQuote?> quotes=new();
-        readonly Dictionary<(long,int),XTouch[]> records=new();
+        readonly Dictionary<(long,int,long),XTouch[]> records=new();
         readonly Dictionary<(long,long,int),decimal?> funds=new();
         public XSimulator(EerInput input,EerMarket market,EerEvidence source,EerEvidence funding,EerProtectionTape tape,long[] clocks)
         {this.input=input;this.market=market;this.source=source;this.funding=funding;this.tape=tape;this.clocks=clocks;}
@@ -106,10 +106,17 @@ internal static partial class IntegratedEconomicReplay
             if(a.Side*(bracket.Entry-a.Stop)<=0m||a.Side*(a.Target-bracket.Entry)<=0m||bracket.RiskEur<=0m)
                 return(null,"CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL");
             long request=0;string reason="";LedgerQuote? exit=null;bool native=false;
-            var recordKey=(entry.At,a.Side);
+            var recordKey=(entry.At,a.Side,horizon);
             if(!records.TryGetValue(recordKey,out var index))
-                records.Add(recordKey,index=tape.ActionAdverseRecords(a.Symbol,a.Side,entry.At+1,
-                    Math.Min(input.End-1,horizon+6*InfoHour)));
+            {
+                // A market closure or missing monetary frame can defer a queued exit.
+                // Bound the stop scan by the first two supported later grid quotes,
+                // never by an arbitrary elapsed-hours assumption.
+                long until=input.End-1;int supported=0;
+                for(int j=After(horizon-1);j<clocks.Length;j++)
+                    if(Quote(clocks[j],a.CostScenario) is not null&&++supported==2){until=clocks[j];break;}
+                records.Add(recordKey,index=tape.ActionAdverseRecords(a.Symbol,a.Side,entry.At+1,until));
+            }
             int lo=0,hi=index.Length;
             while(lo<hi){int mid=lo+(hi-lo)/2;if(NativeExecutableEconomics.TradeStopReached(a.Side,index[mid].Price,a.Stop))hi=mid;else lo=mid+1;}
             var firstTouch=lo<index.Length?index[lo]:null;
