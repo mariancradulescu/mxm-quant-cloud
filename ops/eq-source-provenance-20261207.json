@@ -1,0 +1,36 @@
+{
+  "Study": "OWNER_EQ_ACQUISITION_PROVENANCE_1",
+  "PriorRun": 47713334172,
+  "PriorCommit": "75976d08d00ac25cd358d9459867037dea2dc41e",
+  "SummaryBlob": "571fc8df9d72a0209afa34af2ad9dee26cfc2449",
+  "ReceiptBlob": "e1baa143595b0bf51fb64a5609a6bd1aa004e776",
+  "ManifestSha256": "91414d1af5f9e971112f9b3e678a5252579b850795c60bd75201513f45094511",
+  "WitnessSha256": "5ee53c6324562e9bdbdadb983107b62f56353ea4ae610bac895e60c03b052219",
+  "OriginalPublic": {
+    "Run": 44824462289,
+    "Artifact": 14681397091,
+    "ArchiveSha256": "06c0181ba732c8fcf70ffe554d532522daa2e5af6e83336baad665028aeae5ed"
+  },
+  "AcquisitionRecovery": {
+    "Run": 44910122403,
+    "Artifact": 14709905618,
+    "ArchiveSha256": "de2b998117180e9e364be5d9e7d81851449db4ab0a8dc8dee3e94244fa885f64"
+  },
+  "AlternativeRegistry": {
+    "Run": 45983234609,
+    "Artifact": 15193665248,
+    "ArchiveSha256": "bc2135886c49dd8504c75141bad1f2794756f7dad145bb5663e593e66d9352e3",
+    "ProvenPrefixes": 3068616
+  },
+  "UnknownEquity": 17830,
+  "PositionAppearances": 22321,
+  "MissingMarks": 21146,
+  "SourceSha256": "6aff5270b394a4599ef64bd8531f861c5d540438dd93289046155ebd5810245d",
+  "ProtocolSha256": "3d62b52a5823702dfc074ec859f2cd1977ad5a2d2c2edbd2feb3f0f4a6b2a86c",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "EquityRestated": 0,
+  "GlobalDrawdownCertified": false
+}
