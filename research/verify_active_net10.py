@@ -75,7 +75,7 @@ def verify(build_all,out):
             if p.suffix in (".dll",".json"):shutil.copyfile(p,staging/p.name)
         shutil.copyfile(algos[0],staging/"Mxm.Cloud.algo")
         call(["docker","pull",IMAGE])
-        call(["docker","run","--rm","--network","none","--read-only","--cap-drop","ALL",
+        call(["docker","run","--rm","--user",str(os.getuid())+":"+str(os.getgid()),"-e","DOTNET_CLI_HOME=/tmp/framework-reader","--network","none","--read-only","--cap-drop","ALL",
             "--security-opt","no-new-privileges","--tmpfs","/tmp:rw,noexec,nosuid",
             "--mount","type=bind,source="+str(staging.resolve())+",target=/work",
             "--entrypoint","dotnet",IMAGE,"/work/NativeFrameworkInspector.dll","--bundle","/work/bundle.json","/app","/work/Mxm.Cloud.algo"])
