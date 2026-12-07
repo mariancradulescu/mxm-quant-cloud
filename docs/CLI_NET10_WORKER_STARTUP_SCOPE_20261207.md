@@ -1,0 +1,13 @@
+# CLI-01: executor distinct de pornire a hostului, fără cBot
+
+Această probă continuă identitatea binară și contractul entrypoint conservate. Imaginea oficială fixată nu este modificată. Bootstrapul verificat încarcă `cTrader.Automate.Host.NetCore.dll` și apelează `Endpoint.Run`.
+
+Se folosește mecanismul oficial .NET [startup hook](https://github.com/dotnet/runtime/blob/main/docs/design/features/host-startup-hook.md), citit la blob `d8ea28766e572b1d348eba1eb085e639b493fffe`. Hook-ul sintetic net10 este un tip intern fără namespace, cu `public static void Initialize()`. Nu este Robot/cBot, nu referă cAlgo.API sau Core și nu modifică încărcarea ansamblurilor vendor.
+
+Controlul pozitiv citește numai canarul sintetic explicit montat, mediul sintetic și socketurile canar. El execută Environment.Exit înainte de Main oficial, astfel încât rețeaua host folosită pentru control nu ajunge la Endpoint.Run. Procesul confinat folosește rețea none, UID non-root, filesystem read-only, capabilități eliminate, no-new-privileges, limite de proces/memorie/CPU și numai director public de probe. Nu primește cont, acreditări, produs, .algo sau parametri de algoritm. În acest proces hook-ul verifică inaccesibilitatea fișierului, mediului, descriptorului și socketurilor părintelui, observă versiunea CLR efectivă și încărcarea hostului oficial.
+
+Scopul este pornirea procesului oficial și limitele sintetice în acel proces, nu sesiunea de execuție a unui algoritm. Lipsa canalului CLI părinte poate produce terminare sau așteptare; se conservă exit code, timeout și toate mesajele. Trecerea probei nu este certificat pentru autentificare, credențiale reale, OnStart, ordine, backtest, optimizare sau Cloud. `CredentialIsolationCertified=false`, `AlgorithmExecutionSessionStarted=false`, `ActualAlgorithmWorkerExecuted=false` și `OnStartExecuted=false` rămân explicite. AUTHENTICATE_ONLY v7 este neschimbat, autentificarea nu se repetă și nicio autoritate către cBot nu este extinsă.
+
+Dovezile obligatorii disting compilator10, bootstrap PE6, CLR10 efectiv și ansamblul host încărcat. Un rezultat absent/ambiguu este eșec al domeniului declarat, nu incompatibilitate permanentă a platformei. Nu se introduc acreditări reale în acest executor.
+
+Control suplimentar al filesystem-ului comun: fixture-ul privat sintetic este montat read-only și în procesul confinat, cu owner diferit și modurile 0700/0600. Workerul UID65534 trebuie să observe directorul și să primească UnauthorizedAccessException la citirea fișierului. Directorul public de ieșire este separat. Aceasta verifică refuzul citirii unui fișier prezent, fără a-l confunda cu absența mount-ului. Primul rezultat mai îngust rămâne conservat; nu era certificat pentru această amenințare suplimentară.
