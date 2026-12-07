@@ -150,6 +150,8 @@ static void EvaluateEvents(string input,string id,string output)
     File.WriteAllBytes(output+".private",JsonSerializer.SerializeToUtf8Bytes(new{Events=events.Select(x=>new{x.Event,x.Row.Action,x.Row.Label}),Forecasts=forecasts}));
 }
 if(args is ["--check"]){Check();EventCheck();return;}
+if(args is ["--distribution-check"]){ManagementDistributionAttribution.Check();return;}
+if(args is ["--distribution-witness",var distributionInput,var distributionId,var distributionOutput]){ManagementDistributionAttribution.Run(distributionInput,distributionId,distributionOutput);return;}
 if(args is ["--event-witness",var input,var id,var output]){EvaluateEvents(input,id,output);return;}
 if(args.Length!=4)throw new ArgumentException("DYNAMIC_ARGS");
 try
