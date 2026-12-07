@@ -1,0 +1,27 @@
+{
+  "Study": "OWNER_JOINT_NET_CAPITAL_1",
+  "PriorRun": 47767263752,
+  "PriorSummaryBlob": "ae868033cb4391a83311d92c4472faf342b45e81",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "TrainingMaturedMax": 168,
+  "GeometryQuantiles": [
+    0.25,
+    0.5,
+    0.75
+  ],
+  "Objective": "EXPECTED_NET_MINUS_DAY_CLUSTER_STANDARD_ERROR",
+  "CostForecast": "SAME_SYMBOL_MATURE_PRIOR_CONDITIONAL_MONEY",
+  "CapitalControl": "EXPECTED_NET_LOWER_PER_MARGIN_PLUS_EMPIRICAL_LOSS_RESERVE_PER_EXPECTED_HOUR",
+  "CommonBook": "NATIVE_FUNDED_LEDGER_EUR300_HELD_PENDING_REVALIDATION",
+  "Execution": "LATER_SAVED_QUOTE_CONDITIONAL_FILL_NO_INTRABAR_ORDER_OR_SL_TP_EXECUTION",
+  "DiagnosticHorizons": [
+    1,
+    2
+  ],
+  "AllPeriodsAlreadyExposed": true,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

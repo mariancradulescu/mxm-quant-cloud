@@ -1,0 +1,228 @@
+using Mxm.Core;
+using System.Text.Json;
+
+internal static partial class IntegratedEconomicReplay
+{
+    sealed class NPlan
+    {
+        public NRow Row=null!;
+        public string Id="";
+        public decimal Units;
+        public decimal PlannedSlip;
+        public decimal ReservedRisk;
+        public long OpenAt,FundingThrough,CloseRequestedAt;
+        public decimal Stop,Target;
+    }
+    // A distinct, conditional alternative-policy experiment on the existing
+    // authoritative native cash/held/pending ledger. No broker or Cloud call.
+    static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory)
+    {
+        var result=new List<object>();
+        if(rows.Length==0)return new{Policies=result,NoCausalMonetaryForecasts=true};
+        long first=rows.Min(x=>x.At),last=input.End-1;
+        var markets=input.Markets.ToDictionary(x=>x.Market.Name,StringComparer.Ordinal);
+        string digest=input.EvidenceManifestSha256;
+        foreach(string mode in new[]{"MATCHED_PRICE_CONTEXT","NET_CONTEXT","NET_PRODUCTIVITY"})
+        foreach(int cost in new[]{0,2})
+        {
+            var ledger=new NativeFundedLedger(0);
+            var plans=new Dictionary<string,NPlan>(StringComparer.Ordinal);
+            var candidates=rows.Where(x=>x.Model==mode&&x.Selected).GroupBy(x=>x.At).ToDictionary(g=>g.Key,g=>g.ToArray());
+            var clocks=input.Tapes.SelectMany(t=>t.Quotes.Select(q=>q.At))
+                .Where(t=>t>=first&&t<=last).Concat(candidates.Keys).Distinct().OrderBy(t=>t).ToArray();
+            var counts=new Dictionary<string,long>();
+            void Count(string s)=>counts[s]=counts.GetValueOrDefault(s)+1;
+            long sequence=0,previous=first;
+            decimal marginHours=0m,riskHours=0m,pendingHours=0m;
+            int unknownEquityClocks=0,unknownFundingClocks=0,overruns=0;
+            decimal overrunEur=0m;
+            var curve=new List<object>();
+            var decisions=new List<object>();
+            void Event(long at,string kind,NPlan? plan,LedgerQuote[] quotes,decimal price=0m,decimal fee=0m,
+                decimal signedFunding=0m,string reason="CONDITIONAL_JOINT_NET_RESEARCH",decimal? exitSlip=null)
+            {
+                var r=plan?.Row;
+                ledger.Apply(new LedgerEvent(mode+"/S"+cost+"/"+(++sequence),at,kind,plan?.Id??"",r?.Symbol??"",
+                    r?.Forecast.Geometry.Side??0,plan?.Units??0m,price,fee,
+                    quotes.FirstOrDefault(q=>q.Symbol==r?.Symbol)?.MarginPerUnit??0m,plan?.PlannedSlip??0m,
+                    r?.Forecast.LatestEvidenceAt??at,r?.Forecast.LatestEvidenceAt??at,1,reason,digest,quotes,signedFunding)
+                    {ObservedExitSlippagePerSide=exitSlip});
+            }
+            decimal PendingMargin(Dictionary<string,LedgerQuote> marks,string? except=null)
+                =>plans.Values.Where(x=>x.OpenAt==0&&x.Id!=except)
+                    .Sum(x=>marks.TryGetValue(x.Row.Symbol,out var q)?x.Units*q.MarginPerUnit:x.Row.Margin??0m);
+            foreach(long at in clocks)
+            {
+                decimal dt=(at-previous)/3600000m;previous=at;
+                var before=ledger.Summary();
+                if(before.UsedMarginEur is decimal used)marginHours+=used*dt;
+                riskHours+=plans.Values.Sum(x=>x.ReservedRisk)*dt;
+                pendingHours+=plans.Values.Where(x=>x.OpenAt==0).Sum(x=>x.Row.Margin??0m)*dt;
+                var relevant=plans.Values.Select(x=>x.Row.Symbol)
+                    .Concat(candidates.GetValueOrDefault(at)?.Select(x=>x.Symbol)??Array.Empty<string>()).Distinct().ToArray();
+                var marks=relevant.Select(name=>NCurrent(evidence,markets[name],at,cost)).OfType<LedgerQuote>()
+                    .ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
+                Event(at,"MARK",null,marks.Values.ToArray());
+                // Settle only demonstrable accrued funding. Unknown accrual
+                // blocks new risk and close settlement; it is never booked zero.
+                foreach(var plan in plans.Values.Where(x=>x.OpenAt>0).ToArray())
+                {
+                    if(at<=plan.FundingThrough)continue;
+                    var terms=markets[plan.Row.Symbol].Market.DatedDevelopment!;
+                    decimal? funding=Financing(terms,plan.FundingThrough,at,plan.Row.Forecast.Geometry.Side,plan.Units,
+                        t=>evidence.Charge(plan.Row.Symbol,terms.Contract.QuoteAsset,t),plan.OpenAt);
+                    if(funding is not decimal amount){Count("FUNDING_UNRESOLVED");continue;}
+                    if(amount<0m)amount*=1m+cost/2m;
+                    Event(at,"FINANCING",plan,Array.Empty<LedgerQuote>(),signedFunding:amount);
+                    plan.FundingThrough=at;
+                }
+                bool fundingKnown=plans.Values.All(x=>x.OpenAt==0||x.FundingThrough==at);
+                if(!fundingKnown)unknownFundingClocks++;
+                // Existing close requests remain held and consume risk/margin.
+                foreach(var plan in plans.Values.Where(x=>x.OpenAt>0&&x.CloseRequestedAt>0&&x.CloseRequestedAt<at).ToArray())
+                {
+                    if(!fundingKnown||!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
+                    int side=plan.Row.Forecast.Geometry.Side;
+                    decimal slip=q.LiquidationSlippagePerSide??0m;
+                    decimal px=NativeExecutableEconomics.ExitPrice(side>0?q.Bid:q.Ask,side,slip);
+                    Event(at,"CLOSE_FILL",plan,new[]{q},px,NativeFundedLedger.Fee(q,plan.Units,-side),
+                        reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",exitSlip:slip);
+                    var closed=ledger.ClosedFragments().Last(x=>x.PositionId==plan.Id);
+                    if(-closed.NetEur>plan.ReservedRisk){overruns++;overrunEur+=-closed.NetEur-plan.ReservedRisk;}
+                    plans.Remove(plan.Id);Count("CLOSE_FILL");
+                }
+                // Quote sampling and instruction latency are explicit. A
+                // threshold crossing is not an intrabar SL/TP execution.
+                foreach(var plan in plans.Values.Where(x=>x.OpenAt>0&&x.CloseRequestedAt==0).ToArray())
+                {
+                    if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
+                    int side=plan.Row.Forecast.Geometry.Side;
+                    decimal px=side>0?q.Bid:q.Ask;
+                    bool stop=side>0?px<=plan.Stop:px>=plan.Stop;
+                    bool target=side>0?px>=plan.Target:px<=plan.Target;
+                    bool horizon=at>=plan.Row.State.Origin+plan.Row.H*InfoHour+EurOffset;
+                    if(!stop&&!target&&!horizon)continue;
+                    Event(at,"REQUEST_CLOSE",plan,new[]{q},reason:stop?"OBSERVED_QUOTE_ADVERSE":target?
+                        "OBSERVED_QUOTE_FAVORABLE":"REGISTERED_DIAGNOSTIC_HORIZON");
+                    plan.CloseRequestedAt=at;Count(stop?"STOP_REQUEST":target?"TARGET_REQUEST":"DIAGNOSTIC_HORIZON_REQUEST");
+                }
+                // Revalidate all physical resources at a later actual source
+                // quote. No use of future support when creating an open intent.
+                foreach(var plan in plans.Values.Where(x=>x.OpenAt==0&&x.Row.At<at).OrderBy(x=>x.Row.At).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray())
+                {
+                    var r=plan.Row;long expires=r.State.Origin+r.H*InfoHour+EurOffset;
+                    bool cancel=at>=expires;
+                    string reason=cancel?"STALE_UNTRANSMITTED_OPEN":"";
+                    if(!cancel&&marks.TryGetValue(r.Symbol,out var q))
+                    {
+                        var s=ledger.Summary(at);
+                        decimal px=NativeExecutableEconomics.EntryPrice(q,r.Forecast.Geometry.Side,plan.PlannedSlip);
+                        decimal immediate=-NativeExecutableEconomics.EstimateNet(q,q,r.Forecast.Geometry.Side,plan.Units,px,
+                            r.Forecast.Geometry.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??0m);
+                        decimal adjusted=r.Forecast.Lower-Math.Max(0m,immediate-(r.ImmediateCost??immediate));
+                        decimal? equity=fundingKnown?s.LiquidationEquityEur:null;
+                        decimal headroom=equity.HasValue?equity.Value-.70m*s.ObservedPeakEur:0m;
+                        var fillBracket=NativeExecutableEconomics.Bracket(q,r.Forecast.Geometry.Side,plan.Units,plan.Stop,plan.Target,
+                            plan.PlannedSlip,q.LiquidationSlippagePerSide??0m);
+                        decimal fillReserve=Math.Max(r.Forecast.ObservedWorstLoss,fillBracket.RiskEur);
+                        bool geometryValid=r.Forecast.Geometry.Side*(px-plan.Stop)>0m&&
+                            r.Forecast.Geometry.Side*(plan.Target-px)>0m&&fillBracket.RiskEur>0m;
+                        decimal risk=plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.ReservedRisk)+fillReserve;
+                        decimal pending=PendingMargin(marks,plan.Id),fee=NativeFundedLedger.Fee(q,plan.Units,r.Forecast.Geometry.Side);
+                        bool feasible=geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
+                            risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
+                            (mode=="MATCHED_PRICE_CONTEXT"||adjusted>0m);
+                        if(feasible)
+                        {
+                            Event(at,"OPEN_FILL",plan,new[]{q},px,fee,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
+                            plan.ReservedRisk=fillReserve;plan.OpenAt=at;plan.FundingThrough=at;Count("OPEN_FILL_REVALIDATED");
+                        }
+                        else{cancel=true;reason="FILL_REVALIDATION_DECLINED";}
+                    }
+                    if(cancel)
+                    {
+                        Event(at,"MODEL_OPEN_INTENT_EXPIRED",plan,Array.Empty<LedgerQuote>(),
+                            reason:"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");
+                        plans.Remove(plan.Id);Count(reason);
+                    }
+                }
+                var summary=ledger.Summary(at);
+                if(!fundingKnown||summary.LiquidationEquityEur is null)unknownEquityClocks++;
+                if(candidates.TryGetValue(at,out var offered))
+                {
+                    var ordered=offered.OrderByDescending(r=>mode=="MATCHED_PRICE_CONTEXT"?r.Forecast.Geometry.PredictedMean/r.Forecast.Geometry.ExpectedBars:
+                        mode=="NET_PRODUCTIVITY"?r.Forecast.Lower/((r.Margin!.Value+r.Forecast.ObservedWorstLoss)*r.Forecast.Geometry.ExpectedBars):r.Forecast.Lower)
+                        .ThenBy(r=>r.Symbol,StringComparer.Ordinal).ThenBy(r=>r.H).ToArray();
+                    Count("CLOCK_WITH_COMPETING_OPPORTUNITIES");
+                    foreach(var r in ordered)
+                    {
+                        string why="CONDITIONAL_ADMITTED";bool admit=true;
+                        if(plans.Values.Any(x=>x.Row.Symbol==r.Symbol)){admit=false;why="HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED";}
+                        else if(!fundingKnown||summary.LiquidationEquityEur is null||summary.FreeMarginEur is null)
+                        {admit=false;why="COMMON_CURRENT_EQUITY_OR_FUNDING_UNKNOWN";}
+                        else if(!marks.TryGetValue(r.Symbol,out var ignored)){admit=false;why="CURRENT_MONETARY_FRAME_UNKNOWN";}
+                        else
+                        {
+                            decimal pending=PendingMargin(marks);
+                            decimal headroom=summary.LiquidationEquityEur.Value-.70m*summary.ObservedPeakEur;
+                            if(summary.MaximumSampledDrawdown>=.30m||plans.Values.Sum(x=>x.ReservedRisk)+r.ReservedRisk>=headroom)
+                            {admit=false;why="COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER";}
+                            else if(r.Margin!.Value+(r.ImmediateCost??0m)>=summary.FreeMarginEur.Value-pending)
+                            {admit=false;why="COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT";}
+                        }
+                        if(admit)
+                        {
+                            var q=marks[r.Symbol];var g=r.Forecast.Geometry;
+                            var plan=new NPlan{Row=r,Id=mode+"/S"+cost+"/"+r.At+"/"+r.Symbol+"/H"+r.H,
+                                Units=markets[r.Symbol].Market.DatedDevelopment!.Contract.MinimumUnits,
+                                PlannedSlip=q.LiquidationSlippagePerSide??0m,ReservedRisk=r.ReservedRisk,
+                                Stop=r.State.Anchor-g.Side*g.Risk*r.State.Scale,Target=r.State.Anchor+g.Side*g.Target*r.State.Scale};
+                            Event(at,"REQUEST_OPEN",plan,new[]{q},reason:"NATIVE_CONDITIONAL_SELECTION");
+                            plans.Add(plan.Id,plan);Count("REQUEST_OPEN");
+                        }
+                        else Count(why);
+                        decisions.Add(new{r.At,r.Symbol,r.H,Admitted=admit,Reason=why,ExpectedNet=r.Forecast.Net,
+                            r.Margin,r.ReservedRisk,ExistingHeld=plans.Values.Count(x=>x.OpenAt>0),ExistingPending=plans.Values.Count(x=>x.OpenAt==0)});
+                    }
+                }
+                summary=ledger.Summary(at);
+                curve.Add(new{At=at,summary.CashEur,ConditionalEquityEur=fundingKnown?summary.LiquidationEquityEur:null,
+                    summary.UsedMarginEur,PendingMargin=PendingMargin(marks),RiskReserved=plans.Values.Sum(x=>x.ReservedRisk),
+                    Held=plans.Values.Count(x=>x.OpenAt>0),Pending=plans.Values.Count(x=>x.OpenAt==0),
+                    FundingKnown=fundingKnown,summary.MaximumSampledDrawdown});
+            }
+            var end=ledger.Summary(last);
+            var fragments=ledger.ClosedFragments();
+
+            string details="book-"+mode+"-S"+cost+".json";
+            File.WriteAllBytes(Path.Combine(outputDirectory,details),JsonSerializer.SerializeToUtf8Bytes(new{
+                Policy=mode,Cost=cost,Curve=curve,Decisions=decisions,Closed=fragments,
+                Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough})},Json));
+            result.Add(new{Policy=mode,Cost=cost,InitialCapitalEur=OwnerRiskAuthority.InitialCapitalEur,Summary=end,DetailsFile=details,
+                ClosedGross=fragments.Sum(x=>x.GrossEur),ClosedSpread=fragments.Sum(x=>x.SpreadEur??0m),
+                ClosedSlippage=fragments.Sum(x=>x.SlippageEur??0m),ClosedConversion=fragments.Sum(x=>x.ConversionEur??0m),
+                ClosedCommission=fragments.Sum(x=>x.CommissionsEur),ClosedFundingDebit=fragments.Sum(x=>x.FinancingEur),
+                ClosedNet=fragments.Sum(x=>x.NetEur),
+                ObservedIsoWeeks=clocks.GroupBy(t=>Week(t)).Select(g=>new{Week=g.Key,
+                    CompleteCalendarSpan=g.Max()-g.Min()>=6*InfoDay,
+                    RoundTrips=fragments.Count(f=>f.CompletesRoundTrip&&Week(f.ClosedAt)==g.Key),
+                    Gross=fragments.Where(f=>Week(f.ClosedAt)==g.Key).Sum(f=>f.GrossEur),
+                    Net=fragments.Where(f=>Week(f.ClosedAt)==g.Key).Sum(f=>f.NetEur),
+                    Meets21WithoutForcing=fragments.Count(f=>f.CompletesRoundTrip&&Week(f.ClosedAt)==g.Key)>=OwnerRiskAuthority.MinimumSystemRoundTripsPerEligibleWeek,
+                    CoverageAndIndependentQualificationCertified=false}),
+                MarginEurHours=marginHours,RiskEurHours=riskHours,PendingMarginEurHours=pendingHours,
+                NetPerMarginEurHour=marginHours==0m||unknownEquityClocks>0||end.OpenPositions>0||end.PendingIntents>0?
+                    (decimal?)null:fragments.Sum(x=>x.NetEur)/marginHours,
+                ObservedClosedNetPerKnownMarginEurHour=marginHours==0m?(decimal?)null:fragments.Sum(x=>x.NetEur)/marginHours,
+                CapitalTimeDenominatorComplete=unknownEquityClocks==0&&end.OpenPositions==0&&end.PendingIntents==0,
+                UnknownEquityClocks=unknownEquityClocks,UnknownFundingClocks=unknownFundingClocks,
+                RiskOverrunCount=overruns,RiskOverrunEur=overrunEur,Counts=counts,
+                Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough}),
+                SingleCashHeldPendingLedger=true,FutureSupportUsedForAdmission=false,FinancingUnknownNeverZero=true,
+                DiagnosticQuotePolicyOnly=true,RealStopOrTargetExecutionCertified=false,
+                EmpiricalLossReserveNotGuaranteedBound=true,ContinuousDrawdownCertified=false,
+                Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false});
+        }
+        return new{Policies=result,AlternativePoliciesNotAdditive=true,NoCapitalResetBetweenExposedPhases=true};
+    }
+}
