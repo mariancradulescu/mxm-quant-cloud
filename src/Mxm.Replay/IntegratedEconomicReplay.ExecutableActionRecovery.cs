@@ -87,6 +87,8 @@ internal static partial class IntegratedEconomicReplay
             MarginalInformationAndProbabilitySeriesNotConservedBeforeOriginalAbort=true,
             LostSeriesReconstructibleFromOriginalSource=true,OriginalPolicyReplayed=false,OriginalBytesChanged=false,
             Orders=0,SourceBrokerRequests=0,CloudActivated=false,IndependentConfirmation=false},Json));
+        Console.WriteLine("ACTION_FROZEN_READBACK "+JsonSerializer.Serialize(new{Books=books,
+            MissingNativeTargets=missing,ParityAppearances=parity.Count,Forecasts=support.Count,Targets=targets.Count},Json));
         return 0;
     }
 }

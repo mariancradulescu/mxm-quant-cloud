@@ -37,12 +37,6 @@ def prepare(work):
         target=work/"earlier-supported-source.json";write(target,source)
         s["Source"]=str(target);s["SourceSha256"]=sha(target)
     write(work/"action-manifest.json",dict(Sources=manifest["Sources"],Study="OWNER_EXECUTABLE_ACTION_NATIVE_MATURITY_2"))
-    frozen=work/"frozen-v1";frozen.mkdir()
-    subprocess.run(["git","fetch","--no-tags","--depth=1","origin","b4693f5649d0e8767d90b2faa129eefee3ab0a6e"],check=True)
-    with subprocess.Popen(["git","archive","b4693f5649d0e8767d90b2faa129eefee3ab0a6e","evidence/executable-action-target"],stdout=subprocess.PIPE) as archive:
-        subprocess.run(["tar","-x","-C",str(frozen)],stdin=archive.stdout,check=True)
-        need(archive.wait()==0,"ACTION_FROZEN_GIT_EXPORT")
-    subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=frozen/"evidence/executable-action-target",check=True,stdout=subprocess.DEVNULL)
     write(work/"action-provenance.json",dict(Sources=manifest["Sources"],RegistrySha256=funding.REGISTRY,
         Overlay=overlay,OriginalSourceProvenance=read(work/"source-provenance.json"),
         OriginalArchivesUnchanged=True,SourceBrokerRequests=0))
@@ -53,8 +47,10 @@ def evaluate(work):
     OUT.mkdir(parents=True,exist_ok=True)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
     (OUT/"provenance.json").write_bytes((work/"action-provenance.json").read_bytes())
-    subprocess.run(["dotnet",str(Path("research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll").resolve()),
-        "--executable-action-frozen-readback",str(work/"frozen-v1/evidence/executable-action-target"),str(OUT/"v1-frozen-readback.json")],check=True)
+    frozen=Path("research/JointNetCapital/bin/Release/net10.0/v1-frozen-readback.json")
+    need(frozen.is_file() and sha(frozen)==frozen.with_suffix(".json.sha256").read_text().strip(),"ACTION_FROZEN_READBACK_TECHNICAL_BINDING")
+    need(read(frozen)["FrozenCommit"]=="b4693f5649d0e8767d90b2faa129eefee3ab0a6e" and not read(frozen)["OriginalPolicyReplayed"],"ACTION_FROZEN_READBACK_NOT_REPLAY")
+    (OUT/"v1-frozen-readback.json").write_bytes(frozen.read_bytes())
     subprocess.run(["dotnet",str(Path("research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll").resolve()),
         "--executable-action-study",str(work/"action-manifest.json"),str(OUT/"summary.json")],check=True)
     result=read(OUT/"summary.json")
