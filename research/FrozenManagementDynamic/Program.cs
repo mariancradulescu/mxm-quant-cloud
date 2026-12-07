@@ -86,7 +86,71 @@ static void Check()
     Need(First(new[]{sample,sample with{Sequence=2,At=2,Outcome=-3m}},"NEGATIVE").Single().Outcome is null,"DYNAMIC_FIRST_UNKNOWN_NOT_REPLACED");
     Console.WriteLine("MANAGEMENT_DYNAMIC_NATIVE_LITERAL_OK");
 }
-if(args is ["--check"]){Check();return;}
+static void EventCheck()
+{
+    var prefix=new NativeManagementForecastEventPrefix();
+    NativeManagementDynamicState S(long seq,long at,long? prev,decimal? mean,decimal units=1m,string method="M")
+        =>new(new("B","X",seq,at,0,units,2m,1m,1m,1m,mean.HasValue?method:null,mean.HasValue?"T":null,3600000,mean,null),
+            prev.HasValue?1m:null,prev.HasValue?0m:null,prev.HasValue?1m:null,prev.HasValue?0m:null,null,null,prev);
+    Need(prefix.Observe(S(1,10,null,2m)) is null,"EVENT_FIRST");
+    Need(prefix.Observe(S(2,20,10,null)) is null,"EVENT_NO_IMPUTATION");
+    var e=prefix.Observe(S(3,30,20,3m));
+    Need(e?.PreviousForecastAt==10&&e.PreviousForecastSequence==1&&e.State.OriginalMeanChange==1m,"EVENT_SPARSE_PAIR");
+    Need(prefix.Observe(S(4,40,null,4m)) is null,"EVENT_GAP");
+    Need(prefix.Observe(S(5,50,40,5m,2m)) is null,"EVENT_VOLUME");
+    Need(prefix.Observe(S(6,60,50,6m,2m,"OTHER")) is null,"EVENT_METHOD");
+    Need(prefix.Observe(S(7,70,60,7m,2m,"OTHER"))?.State.OriginalMeanChange==1m,"EVENT_RESTART");
+}
+static void EvaluateEvents(string input,string id,string output)
+{
+    var timer=Stopwatch.StartNew();
+    using var file=File.OpenRead(input);using var doc=JsonDocument.Parse(file);
+    var rows=doc.RootElement.GetProperty("States").Deserialize<Row[]>()!;
+    Need(rows.Length>0&&rows.Select(x=>x.State.Mark.Sequence).Distinct().Count()==rows.Length&&
+        rows.Select(x=>x.State.Mark.Book).Distinct().Count()==1,"EVENT_INPUT_ROSTER");
+    var prefix=new NativeManagementForecastEventPrefix();
+    var events=new List<(NativeManagementForecastEvent Event,Row Row)>();
+    foreach(var row in rows.OrderBy(x=>x.State.Mark.Sequence))
+    {
+        if(prefix.Observe(row.State) is { } e)events.Add((e,row));
+    }
+    var samples=events.Where(x=>x.Row.Label?.RemainingNetVsLiquidateEur is not null).Select(x=>new NativeManagementDynamicSample(
+        x.Event.State,x.Row.Label!.AvailableAt,x.Row.Label.RemainingNetVsLiquidateEur!.Value,x.Row.Label.Target,x.Row.Label.FundingScope!)).ToArray();
+    var modes=new[]{"ZERO"}.Concat(NativeManagementDynamicEstimator.ForecastModes).ToArray();
+    var forecasts=new List<ForecastRow>();int unsupported=0;
+    foreach(var group in events.GroupBy(x=>x.Event.State.Mark.At/86400000L).OrderBy(g=>g.Key))
+    {
+        var cutoff=group.Key*86400000L;
+        var model=NativeManagementDynamicEstimator.Fit(rows[0].State.Mark.Book,cutoff,samples);
+        foreach(var x in group)
+        {
+            var state=x.Event.State;var m=state.Mark;
+            var estimates=modes.Select(mode=>(Mode:mode,Fit:model.Estimate(state,mode))).ToArray();
+            if(estimates.Any(f=>f.Fit is null)){unsupported++;continue;}
+            foreach(var f in estimates)
+            {
+                Need(f.Fit!.LatestAvailableAt<cutoff&&cutoff<=m.At,"EVENT_MATURITY");
+                forecasts.Add(new(m.Sequence,m.Episode,m.At,x.Row.Action,f.Mode,f.Fit,x.Row.Label?.RemainingNetVsLiquidateEur,m.Margin,m.Risk));
+            }
+        }
+    }
+    var report=new{Id=id,CausalMarks=rows.Length,Qualified=rows.Count(x=>x.Label?.RemainingNetVsLiquidateEur is not null),
+        OriginalForecastLevels=rows.Count(x=>x.State.Mark.OriginalMean.HasValue),ComparableEvents=events.Count,KnownEvents=samples.Length,
+        DistinctEventEpisodes=events.Select(x=>x.Event.State.Mark.Episode).Distinct().Count(),
+        UnspecifiedHorizonEvents=events.Count(x=>x.Event.State.Mark.Horizon is null),
+        EventGaps=events.GroupBy(x=>x.Event.State.Mark.At-x.Event.PreviousForecastAt).Select(g=>new{Milliseconds=g.Key,N=g.Count()}).OrderBy(g=>g.Milliseconds).ToArray(),
+        UnsupportedEvents=unsupported,SupportedEvents=forecasts.Count/modes.Length,
+        Coverage=events.GroupBy(x=>Phase(x.Event.State.Mark.At)).Select(g=>new{Phase=g.Key,N=g.Count(),Known=g.Count(x=>x.Row.Label?.RemainingNetVsLiquidateEur is not null)}).ToArray(),
+        Comparisons=forecasts.GroupBy(x=>(x.Mode,Phase(x.At))).Select(g=>new{Mode=g.Key.Mode,Phase=g.Key.Item2,Queries=g.Count(),Metrics=Score(g)}).ToArray(),
+        FirstDivergence=forecasts.GroupBy(x=>x.Mode).SelectMany(g=>new[]{"NEGATIVE","NEGATIVE_PLUS_RMS"}.Select(rule=>new{Mode=g.Key,Metrics=Utility(g,rule)}))
+          .Append(new{Mode="CONSTANT_CLOSE",Metrics=Utility(forecasts.Where(x=>x.Mode=="ZERO"),"ALWAYS_CLOSE")}).ToArray(),
+        ElapsedMilliseconds=timer.ElapsedMilliseconds,OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,
+        PolicyUnchanged=true,IndependentConfirmation=false,PortfolioEconomicEffectCertified=false};
+    File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(report));
+    File.WriteAllBytes(output+".private",JsonSerializer.SerializeToUtf8Bytes(new{Events=events.Select(x=>new{x.Event,x.Row.Action,x.Row.Label}),Forecasts=forecasts}));
+}
+if(args is ["--check"]){Check();EventCheck();return;}
+if(args is ["--event-witness",var input,var id,var output]){EvaluateEvents(input,id,output);return;}
 if(args.Length!=4)throw new ArgumentException("DYNAMIC_ARGS");
 try
 {
