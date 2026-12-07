@@ -1,0 +1,551 @@
+[
+  {
+    "Symbol": "AAPL.US",
+    "TermsAcquiredAt": 1795156111554,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AAPL.US-24",
+    "TermsAcquiredAt": 1795690872230,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AAXJ.US",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "ACWI.US",
+    "TermsAcquiredAt": 1795690872230,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "ADM.GB",
+    "TermsAcquiredAt": 1795767747791,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AIXAd.DE",
+    "TermsAcquiredAt": 1795753241223,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AMD.US",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AML.GB",
+    "TermsAcquiredAt": 1795850634148,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AT1d.DE",
+    "TermsAcquiredAt": 1795758888515,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AUDJPY",
+    "TermsAcquiredAt": 1795767747791,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AUDUSD",
+    "TermsAcquiredAt": 1795730913515,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "AUS200",
+    "TermsAcquiredAt": 1795762334094,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "BRF.US",
+    "TermsAcquiredAt": 1795730913515,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "BTCUSD",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "CADJPY",
+    "TermsAcquiredAt": 1795850634148,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "CN50",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "Coffee",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "Copper",
+    "TermsAcquiredAt": 1795699722141,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "Corn",
+    "TermsAcquiredAt": 1795730913515,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "Cotton",
+    "TermsAcquiredAt": 1795646908690,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "DOTUSD",
+    "TermsAcquiredAt": 1795699722141,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "EIDO.US",
+    "TermsAcquiredAt": 1795753241223,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "ETHUSD",
+    "TermsAcquiredAt": 1795646908690,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "EURJPY",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "EURUSD",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "EURX",
+    "TermsAcquiredAt": 1795850634148,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "FXPO.GB",
+    "TermsAcquiredAt": 1795808535881,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "GBPJPY",
+    "TermsAcquiredAt": 1795758888515,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "GBPUSD",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "GER40",
+    "TermsAcquiredAt": 1795767747791,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "GER40-F",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "GOOG.US-24",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "Gasoline",
+    "TermsAcquiredAt": 1795722764865,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "HK50",
+    "TermsAcquiredAt": 1795730913515,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "HK50-F",
+    "TermsAcquiredAt": 1795690872230,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "III.GB",
+    "TermsAcquiredAt": 1795762334094,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "JPN225",
+    "TermsAcquiredAt": 1795758888515,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "JPN225-F",
+    "TermsAcquiredAt": 1795722764865,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "KR200-PERP",
+    "TermsAcquiredAt": 1795808535881,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "LTCUSD",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "NAS100",
+    "TermsAcquiredAt": 1795850634148,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "NZDUSD",
+    "TermsAcquiredAt": 1795808535881,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "NatGas",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "SNAP.US-24",
+    "TermsAcquiredAt": 1795722764865,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "SpotBrent",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "SpotCrude",
+    "TermsAcquiredAt": 1795646908690,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "Sugar",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "TRUMPUSD",
+    "TermsAcquiredAt": 1795730913515,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "UK100",
+    "TermsAcquiredAt": 1795808535881,
+    "CalendarStatus": "PARTIALLY_SUPPORTED_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "US500",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "USDCAD",
+    "TermsAcquiredAt": 1795762334094,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "USDCHF",
+    "TermsAcquiredAt": 1795753241223,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "USDJPY",
+    "TermsAcquiredAt": 1795690872230,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "USDX",
+    "TermsAcquiredAt": 1795699722141,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "USDX-F",
+    "TermsAcquiredAt": 1795758888515,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "USTN2YR-F",
+    "TermsAcquiredAt": 1795762334094,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "WTOIL-PERP",
+    "TermsAcquiredAt": 1795767747791,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "XAGUSD",
+    "TermsAcquiredAt": 1795646908690,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "XAUUSD",
+    "TermsAcquiredAt": 1795585541063,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "XAUUSD-F",
+    "TermsAcquiredAt": 1795753241223,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1786319999999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  },
+  {
+    "Symbol": "XPDUSD",
+    "TermsAcquiredAt": 1795699722141,
+    "CalendarStatus": "CONDITIONAL_OFFICIAL_SNAPSHOT",
+    "ModeledContractClock": 1792972799999,
+    "CalendarObservationPrecedesPeriod": false,
+    "OfficialHistoricalValidityCertified": false,
+    "UsedForNewHistoricalDecision": false
+  }
+]
