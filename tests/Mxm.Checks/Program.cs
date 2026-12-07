@@ -1,4 +1,9 @@
 using Mxm.Core;
+if(args is ["--remaining-frozen-readback",var frozenRoot,var remainingOutput])
+{
+    NativeRemainingFrozenReadback.Run(frozenRoot,remainingOutput);
+    return;
+}
 if(args is ["--streaming-checkpoint-benchmark",var streamingPath])
 {
     System.IO.File.WriteAllText(streamingPath,System.Text.Json.JsonSerializer.Serialize(NativeStreamingCheckpointChecks.Benchmark()));

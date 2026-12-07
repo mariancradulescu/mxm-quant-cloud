@@ -15,6 +15,9 @@ public static class NativeRemainingActionMoneyChecks
         var risk=NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(state,adverse);
         check(risk is {CurrentLifetimeNetEur:-14m,AdditionalDownsideEur:6m,IsCertifiedLossBound:false},
             "loss already in liquidation equity is not reserved twice");
+        var conversionState=state with {Position=held with {EntryConversionRemaining=1m}};
+        check(NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(conversionState,adverse) is
+            {CurrentLifetimeNetEur:-15m,AdditionalDownsideEur:5m},"booked entry conversion is also sunk in lifetime rebasing");
         var profitState=state with {CurrentMark=Q(at,110m,111m)};
         check(NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(profitState,adverse) is
             {CurrentLifetimeNetEur:34m,AdditionalDownsideEur:54m},"floating profit giveback is part of residual downside");
@@ -57,5 +60,35 @@ public static class NativeRemainingActionMoneyChecks
         bool duplicate=false;try{NativeRemainingActionEconomics.Evaluate(state,new[]{holdUp,holdUp});}
         catch(ArgumentException){duplicate=true;}
         check(duplicate,"duplicate monetary scenario cannot inflate distribution support");
+
+        // Exercise the same ledger-to-decision authority called by Replay.
+        LedgerEvent Fact(string id,long t,string kind,LedgerQuote quote,decimal price=0m,decimal fee=0m)=>
+            new(id,t,kind,"held","X",1,4m,price,fee,2m,0m,t-1,t-1,1,"SYNTHETIC",new string('0',64),new[]{quote});
+        var ledger=new NativeFundedLedger(0);
+        ledger.Apply(Fact("request",100,"REQUEST_OPEN",Q(100,99m,100m)));
+        ledger.Apply(Fact("fill",101,"OPEN_FILL",Q(101,99m,100m),100m,1m));
+        // MARK is the authoritative ledger valuation event.
+        ledger.Apply(new LedgerEvent("mark",at,"MARK","", "",0,0m,0m,0m,0m,0m,at,at,0,"SYNTHETIC",
+            new string('0',64),new[]{Q(at,98m,99m)}));
+        var riskHeld=new NativeExposureLoss("held","X",false,4m,40m,30m,0m,0m,false,at);
+        var budget=new NativePortfolioLossBudget(at,ledger.Summary(at).LiquidationEquityEur,300m,new[]{riskHeld},true,true);
+        var execution=new NativeExecutabilityEvidence("X",at,at,true,at+10000,1L,1L,"SYNTHETIC",true,true);
+        NativeRemainingActionProposal Proposal(decimal units,NativeRemainingActionPath[] paths,NativeExposureLoss? risk)=>
+            new(units,paths,risk,true,true,"SYNTHETIC_ASOF",at,true,true);
+        var closePaths=new[]{closeNow with {PathIdentity="up"},closeNow with {PathIdentity="down"}};
+        var proposals=new[]{Proposal(0m,closePaths,null),Proposal(4m,new[]{holdUp,holdDown},riskHeld)};
+        var decision=NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,proposals,true);
+        check(decision.Decision.Action=="HOLD"&&decision.Decision.ComparableSubsetSuperiority&&
+            !decision.Decision.EconomicDominanceDemonstrated&&decision.MatchedScenarioSupport&&decision.Distributions.Length==2,
+            "ledger authority selects supported remaining utility, without certifying missing REDUCE volumes");
+        var mismatched=proposals.Select(p=>p.ResidualUnits==0m?p with {Paths=p.Paths.Take(1).ToArray()}:p).ToArray();
+        check(!NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,mismatched,true).MatchedScenarioSupport,
+            "unmatched scenarios do not become economic comparisons");
+        check(NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,proposals,false).Distributions.Length==0,
+            "mixed portfolio risk basis cannot authorize economic management");
+        var restored=NativeFundedLedger.Restore(ledger.Checkpoint());
+        var recovered=NativeRemainingActionAuthority.Decide(restored,budget,riskHeld,execution,at+100,1m,1m,proposals,true);
+        check(recovered.Decision.Action==decision.Decision.Action&&recovered.Decision.RemainingValue==decision.Decision.RemainingValue,
+            "ledger authority reconstructs without prior RAM");
     }
 }
