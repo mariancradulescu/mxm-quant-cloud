@@ -70,7 +70,7 @@ def main():
         call("official-commands",["--commands"],parent=True,required=False)
         call("official-metadata",["metadata","/work/"+str(algos[0].relative_to(public))],parent=True)
         build_rc=call("official-parent-build",["build","/work/cli-source/CliCompileOnlyProbe.csproj"],parent=True,required=False)
-        profile_file.write_text("profile "+profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> "+child_profile+",\n}\nprofile "+child_profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny /parent-private/** rwklm,\n deny ptrace (read,trace),\n}\n")
+        profile_file.write_text("profile "+profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> &"+child_profile+",\n}\nprofile "+child_profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny /parent-private/** rwklm,\n deny ptrace (read,trace),\n}\n")
         subprocess.run(["sudo","apparmor_parser","-r",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30)
         profile_loaded=True
         (OUT/"synthetic-boundary.apparmor").write_bytes(profile_file.read_bytes())
