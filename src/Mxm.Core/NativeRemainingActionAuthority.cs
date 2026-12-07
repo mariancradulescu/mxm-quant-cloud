@@ -1,0 +1,87 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace Mxm.Core;
+
+// Alternative feasibility and residual loss must come from the same
+// portfolio clock. An execution recipe must include its transition downside
+// until the close/reduction is filled; nothing is released on a request.
+public sealed record NativeRemainingActionProposal(decimal ResidualUnits,
+    NativeRemainingActionPath[] Paths,NativeExposureLoss? ResidualRisk,
+    bool? FinanciallyFeasible,bool? ExecutionFeasible,string EvidenceIdentity,long KnownAt,
+    bool ResidualRiskFromCurrentLiquidation,bool TransitionRiskIncluded);
+public sealed record NativeRemainingAuthorityDecision(NativeExposureManagement Decision,
+    NativeRemainingValueDistribution[] Distributions,string MonetaryStatus,
+    bool MatchedScenarioSupport,bool BrokerActionTransmitted=false);
+
+public static class NativeRemainingActionAuthority
+{
+    public static NativeRemainingAuthorityDecision Decide(NativeFundedLedger ledger,
+        NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
+        long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
+        bool allHeldLossesUseCurrentLiquidation)
+    {
+        NativeRemainingAuthorityDecision Fallback(string status)=>new(
+            NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,
+                Array.Empty<NativeResidualExposureAlternative>()),
+            Array.Empty<NativeRemainingValueDistribution>(),status,false);
+        var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
+        if(state is null||state.Position.Symbol!=held.Symbol||state.Position.Units!=held.Units||
+            !budget.LiquidationSupported||budget.LiquidationEquity is not decimal reference||
+            ledger.Summary(budget.At).LiquidationEquityEur!=reference)
+            return Fallback("LEDGER_LIQUIDATION_REFERENCE_UNSUPPORTED");
+        if(!allHeldLossesUseCurrentLiquidation)return Fallback("PORTFOLIO_RESIDUAL_RISK_BASIS_UNSUPPORTED");
+        if(proposals.Select(p=>p.ResidualUnits).Distinct().Count()!=proposals.Length)
+            return Fallback("DUPLICATE_CONTRACT_ALTERNATIVE");
+        var evaluated=new List<(NativeRemainingActionProposal Proposal,NativeRemainingValueDistribution Value)>();
+        foreach(var proposal in proposals)
+        {
+            if(proposal.KnownAt<=0||proposal.KnownAt>budget.At||string.IsNullOrWhiteSpace(proposal.EvidenceIdentity))
+                continue;
+            var value=NativeRemainingActionEconomics.Evaluate(state,proposal.Paths);
+            if(value is not null&&value.ResidualUnits==proposal.ResidualUnits)
+                evaluated.Add((proposal,value));
+        }
+        // Match scenario identities and weights across alternatives; different
+        // origin support is not evidence that one action is economically worse.
+        var supported=evaluated.ToArray();
+        bool matched=supported.Length>0&&supported.Select(x=>x.Value.ComparisonKey).Distinct(StringComparer.Ordinal).Count()==1;
+        if(matched)
+        {
+            var first=supported[0].Proposal.Paths.OrderBy(x=>x.PathIdentity,StringComparer.Ordinal)
+                .Select(x=>(x.PathIdentity,x.SourceOrigin,x.EvidenceIdentity,x.Weight)).ToArray();
+            matched=supported.All(x=>x.Proposal.Paths.OrderBy(y=>y.PathIdentity,StringComparer.Ordinal)
+                .Select(y=>(y.PathIdentity,y.SourceOrigin,y.EvidenceIdentity,y.Weight)).SequenceEqual(first));
+        }
+        var alternatives=new List<NativeResidualExposureAlternative>();
+        foreach(var p in proposals)
+        {
+            var item=supported.FirstOrDefault(x=>x.Proposal==p).Value;
+            // Do not infer exclusion from absent path evidence. In particular
+            // a CLOSE request still needs its execution/transition evidence.
+            bool transition=p.TransitionRiskIncluded;
+            var risk=p.ResidualRisk;
+            bool riskSupported=p.ResidualUnits==0m?risk is null:
+                risk is not null&&p.ResidualRiskFromCurrentLiquidation&&risk.Total.HasValue&&
+                (item is null||risk.Total.Value>=item.WorstProjectedIncrementalLoss);
+            bool evaluatedMoney=matched&&item is not null&&transition&&riskSupported;
+            string action=p.ResidualUnits==0m?"CLOSE":p.ResidualUnits==held.Units?"HOLD":"REDUCE";
+            alternatives.Add(new(action,p.ResidualUnits,risk,
+                evaluatedMoney?item!.ExpectedIncrementalNet:null,
+                evaluatedMoney?item!.ExpectedCompetingCapitalValue:null,
+                evaluatedMoney?item!.ExpectedExitCommissions+item.ExpectedAdditionalDebit:null,
+                evaluatedMoney?-item!.ExpectedFutureSignedFunding:null,item?.LatestAvailableAt??0L)
+            {
+                PositionIdentity=held.Identity,OriginalUnits=held.Units,ClosedUnits=held.Units-p.ResidualUnits,
+                DecisionAt=budget.At,ReferenceLiquidationEquity=reference,
+                ComparisonKey=item?.ComparisonKey??"",FeasibilityEvidenceIdentity=p.EvidenceIdentity,
+                FeasibilityKnownAt=p.KnownAt,FinanciallyFeasible=p.FinanciallyFeasible,
+                ExecutionFeasible=transition?p.ExecutionFeasible:null,ResidualRiskFromCurrentLiquidation=riskSupported,
+                IndividualCounterfactualSupported=evaluatedMoney
+            });
+        }
+        var result=NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,alternatives.ToArray());
+        return new(result,supported.Select(x=>x.Value).ToArray(),
+            matched?"MATCHED_CONDITIONAL_MONEY":"REMAINING_COMPARISON_UNSUPPORTED",matched);
+    }
+}
