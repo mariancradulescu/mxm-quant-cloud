@@ -2,6 +2,7 @@
 No vendor patching. The modified files are MXM source in this repository only.
 """
 import hashlib,json,os,subprocess
+from .native_framework_recovery import prepare_framework
 from pathlib import Path
 ORIGIN='792e74eeb043dccb2f5f33bf7ebb224fac86a7ac'
 BASE='eb57c69fa76901f597b32dc294970b781875d257'
@@ -43,7 +44,8 @@ def main():
             Identical=raw==old,DeclaredIoOrInspectionChange=rel in expected))
     out=Path('original-native-build-public');out.mkdir()
     (out/'source.patch').write_bytes(patch)
-    subprocess.run(['dotnet','build',str(work/'src/Mxm.Replay'),'--configuration','Release','--nologo','-p:TargetFramework=net10.0'],check=True,cwd=work)
+    (out/'framework-migration.json').write_text(json.dumps(prepare_framework(work),indent=2)+'\n')
+    subprocess.run(['dotnet','build',str(work/'src/Mxm.Replay'),'--configuration','Release','--nologo'],check=True,cwd=work)
     dll=work/'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'
     (out/'source-manifest.json').write_text(json.dumps(dict(OriginalEconomicRevision=ORIGIN,AdapterPatchBase=BASE,
         AdapterPatchRevision=revision,ActualRecoveryRevision=actual_revision,PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,

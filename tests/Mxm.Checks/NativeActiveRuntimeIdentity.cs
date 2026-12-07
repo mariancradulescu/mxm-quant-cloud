@@ -14,7 +14,7 @@ internal static class NativeActiveRuntimeIdentity
         string? checks=typeof(NativeActiveRuntimeIdentity).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
         if(Environment.Version.Major<10||core!=".NETCoreApp,Version=v10.0"||checks!=core)
             throw new InvalidOperationException("MXM_ACTIVE_RUNTIME_FRAMEWORK_REGRESSION");
-        Console.WriteLine("MXM_ACTIVE_NATIVE_RUNTIME "+JsonSerializer.Serialize(new {
+        Console.Error.WriteLine("MXM_ACTIVE_NATIVE_RUNTIME +JsonSerializer.Serialize(new {
             Runtime=RuntimeInformation.FrameworkDescription,Version=Environment.Version.ToString(),CoreFramework=core,ChecksFramework=checks}));
     }
 }
