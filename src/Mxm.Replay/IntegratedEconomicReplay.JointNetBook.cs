@@ -37,7 +37,7 @@ internal static partial class IntegratedEconomicReplay
             {
                 var history=new List<NativeExecutableClockObservation>();
                 for(long clock=input.Start+EurOffset;clock<input.End;clock+=EurStep)
-                    history.Add(new(clock,JFresh(evidence.At(market.Market.Name,clock),clock)));
+                    history.Add(new(clock,JFresh(SQuote(evidence,nativeTape,market.Market.Name,clock,out _),clock)));
                 executionProfiles.Add(market.Market.Name,new(market.Market.Name,EurStep,history,input.EvidenceManifestSha256));
             }
         string digest=experimentDigest??input.EvidenceManifestSha256;
@@ -395,7 +395,7 @@ internal static partial class IntegratedEconomicReplay
                 SingleCashHeldPendingLedger=true,FutureSupportUsedForAdmission=false,FinancingUnknownNeverZero=true,
                 DiagnosticQuotePolicyOnly=true,ConservedNativeStopEventsEnabled=nativeTape is not null,
                 NativeStopDoesNotAssumeExactFill=true,InformationFrequencyUnchanged=true,RealStopOrTargetExecutionCertified=false,
-                EmpiricalLossReserveNotGuaranteedBound=true,ExecutionControlEnabled=executionControl,ExecutionProfileUsesOnlyPastRawQuoteSupport=true,OfficialHistoricalCalendarCertified=false,ContinuousDrawdownCertified=false,
+                EmpiricalLossReserveNotGuaranteedBound=true,ExecutionControlEnabled=executionControl,ExecutionProfileUsesOnlyPastRawQuoteSupport=executionControl,OfficialHistoricalCalendarCertified=false,ContinuousDrawdownCertified=false,
                 Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false});
         }
         return new{Policies=result,AlternativePoliciesNotAdditive=true,NoCapitalResetBetweenExposedPhases=true};

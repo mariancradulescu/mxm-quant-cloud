@@ -87,7 +87,7 @@ internal static partial class IntegratedEconomicReplay
                         decimal? value=q is null?null:NativeExecutableEconomics.LiquidationIncremental(q,p.GetProperty("Side").GetInt32(),
                             p.GetProperty("Units").GetDecimal(),p.GetProperty("Price").GetDecimal());
                         if(value is decimal v)floating+=v;else complete=false;
-                        marks.Add(new{Id=id,Symbol=origin.Symbol,Value=value,Status=status});
+                        marks.Add(new{Id=id,Symbol=origin.Symbol,Value=value,Status=status,CurrentExecutabilityCertified=false});
                     }
                     if(funding&&complete){equity=point.GetProperty("CashEur").GetDecimal()+floating;recovered++;}
                     rows.Add(new{At=at,Held=held.Length,FundingKnown=funding,AllMarksSupported=complete,RecoveredEquity=equity,Marks=marks});
