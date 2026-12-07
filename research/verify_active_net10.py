@@ -27,6 +27,13 @@ def verify(build_all,out):
         for value in re.findall(r"dotnet-version:\s*['\"]?([^\n]+)",p.read_text()):
             if value.strip()=="|":continue
             if re.match(r"(6|8)\.0",value.strip("'\" ")):raise ValueError("ACTIVE_WORKFLOW_OLD_SDK "+str(p))
+    historical={"research/native_framework_parity.py","research/native_framework_phase_profile.py","research/ctrader_net8_probe.py"}
+    normalization={"research/migrate_active_net10.py","research/verify_framework_path_only.py","research/verify_owner_policy.py"}
+    forbidden=re.compile(r"bin/Release/net[68]\\.0|<TargetFramework>net[68]\\.0|MxmTargetFramework=net[68]\\.0|target\\.text\\s*=\\s*['\\\"]net[68]\\.0")
+    for p in (ROOT/"research").rglob("*.py"):
+        rel=p.relative_to(ROOT).as_posix()
+        if rel in historical or rel in normalization or p.name=="verify_active_net10.py":continue
+        if forbidden.search(p.read_text()):raise ValueError("ACTIVE_SCRIPT_OLD_FRAMEWORK "+rel)
     version=call(["dotnet","--version"]).stdout.strip()
     if not version.startswith("10.0."):raise ValueError("ACTUAL_ACTIVE_SDK_NOT_TEN")
     if build_all:

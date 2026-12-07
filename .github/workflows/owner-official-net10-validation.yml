@@ -13,6 +13,9 @@ on:
       - '.github/workflows/owner-official-net10-validation.yml'
 permissions:
   contents: read
+concurrency:
+  group: mxm-official-net10-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   official-sdk:
     runs-on: ubuntu-24.04
