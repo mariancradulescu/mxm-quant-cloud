@@ -251,7 +251,8 @@ internal static partial class IntegratedEconomicReplay
             ManagementProtectiveExposureControlImplemented=true,CompleteEconomicManagementCounterfactualsCertified=false,
             UtilityLearnsConditionalResidualAndSupportedFillProbability=true,UncertaintyIsCertifiedStatisticalBound=false,
             CapitalTimeOpportunityCostFullyPriced=false,FullStatelessProductCertified=false,ContinuousDrawdownCertified=false,
-            IndependentConfirmation=false,OperationalQualification=false,Orders=0,SourceBrokerRequests=0,CloudActivated=false,
+            IndependentConfirmation=false,OperationalQualification=false,HistoricalTariffCertified=false,ActualFillCertified=false,
+            FullTypedFundingParityCertified=false,Orders=0,SourceBrokerRequests=0,CloudActivated=false,
             NativeSeconds=watch.Elapsed.TotalSeconds,PeakWorkingSetBytes=Process.GetCurrentProcess().PeakWorkingSet64},Json));
         return 0;
     }

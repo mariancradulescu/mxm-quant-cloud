@@ -11,7 +11,7 @@ public sealed record NativeExecutabilityEvidence(string Symbol,long KnownAt,long
 {
     public string EvidenceKind {get;init;}="OFFICIAL_CURRENT_SCHEDULE";
 
-    public long? LastPlannedRequestAt=>SessionClosesAt is long close&&ExitLatencyUpperMs is long latency&&
+    public long? LastPlannedRequestAt=>SessionClosesAt is long close&&ExitRequestBudgetMs is long latency&&
         latency>=0&&ObservationCadenceMs>0 ? close-latency-ObservationCadenceMs:null;
 }
 public sealed record NativeExposureLoss(string Identity,string Symbol,bool Pending,decimal Units,
@@ -61,7 +61,7 @@ public static class NativeExecutionExposureControl
             return No("LOSS_IDENTITY_OR_CLOCK_INVALID");
         if(!CalendarKnown(execution,p.At,candidate.Symbol))return No("OFFICIAL_CALENDAR_NOT_KNOWN_ASOF");
         if(!execution!.OpenNow)return No("MARKET_NOT_EXECUTABLE_NOW");
-        if(execution.LastSafeRequestAt is not long safe)return No("EXECUTION_LATENCY_OR_SESSION_BOUND_UNKNOWN");
+        if(execution.LastPlannedRequestAt is not long safe)return No("EXECUTION_LATENCY_OR_SESSION_BOUND_UNKNOWN");
         bool crossing=commitmentUntil>=safe;
         if(crossing&&!candidate.RetentionCrossesInterruption)return No("RETENTION_INTERRUPTION_NOT_ACCOUNTED");
         if(candidate.RetentionCrossesInterruption&&candidate.AdditionalInterruptionLoss is null)
