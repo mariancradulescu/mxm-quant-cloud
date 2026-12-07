@@ -1,12 +1,12 @@
 """One GitHub-runner migration of active commands. Original Git revisions are retained."""
-import hashlib,json,re,subprocess
+import hashlib,json,re,subprocess,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 # These are explicit historical cross-runtime experiments, never the active product.
 HISTORICAL={"research/native_framework_parity.py","research/native_framework_phase_profile.py","research/ctrader_net8_probe.py"}
 def main():
-    files=subprocess.check_output(["rg","--files","--hidden","-g","*.py","-g","*.yml","-g","*.yaml","-g","*.sh",
-        "research",".github","ops"],cwd=ROOT,text=True).splitlines()
+    command=["rg","--files","--hidden","-g","*.py","-g","*.yml","-g","*.yaml","-g","*.sh","research",".github","ops"] if shutil.which("rg") else ["git","ls-files","research",".github","ops"]
+    files=[x for x in subprocess.check_output(command,cwd=ROOT,text=True).splitlines() if Path(x).suffix in (".py",".yml",".yaml",".sh")]
     rows=[]
     for name in sorted(files):
         if name in HISTORICAL or name=="research/migrate_active_net10.py":continue
