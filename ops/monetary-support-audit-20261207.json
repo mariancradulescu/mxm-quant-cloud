@@ -1,0 +1,27 @@
+{
+  "Study": "OWNER_MONETARY_SUPPORT_AUDIT_1",
+  "RegisteredAgainstMain": "e67e771d4e2ec7abd65dd02bf84072a3365910f9",
+  "CurrentSourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "EarlierSourceSha256": "a3bc3a335d35484a2ee77d0d11e703a181cf2576c5e3c30f46426a0aec9e3119",
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "ConstructionModes": [
+    "RAW168_THEN_COMMON",
+    "COMMON168",
+    "COMMON168_168H",
+    "COMMON168_336H"
+  ],
+  "OriginalRequested": 34477,
+  "OriginalInsufficient": 25493,
+  "OriginalCurrentUnknown": 1765,
+  "OriginalEvaluable": 7219,
+  "AllEconomicPeriodsAlreadyExposed": true,
+  "IndependentConfirmation": false,
+  "NoProtectedConfirmationOutcomesRead": true,
+  "RawFundingAdapterChanged": false,
+  "FutureAvailabilityUsedForDecision": false,
+  "PolicyEvaluations": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

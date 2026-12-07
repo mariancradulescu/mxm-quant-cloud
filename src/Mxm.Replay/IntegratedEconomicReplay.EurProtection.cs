@@ -8,7 +8,7 @@ internal static partial class IntegratedEconomicReplay
         Console.WriteLine("MXM_MAPPED_PROTECTION_PARITY "+System.Text.Json.JsonSerializer.Serialize(EerProtectionTape.StorageParity()));
         return 0;
     }
-    sealed class EerProtectionTape(string directory):IDisposable
+    sealed partial class EerProtectionTape(string directory):IDisposable
     {
         const long QuoteAgeMs=30_000L;
         record struct Tick(long At,long Raw);
