@@ -46,6 +46,31 @@ public static class NativeExecutionControlChecks
             "repeated past support losses anticipate a break without reading a future official calendar");
         var augmented=new NativeCausalExecutabilityProfile("XAUUSD",step,clocks.Concat(new[]{new NativeExecutableClockObservation(at+hour,true)}),"SYNTHETIC_PAST_BIDASK");
         check(augmented.At(at,at+hour,true)==observed,"future quote observations cannot change the executability forecast");
+        // Reproduces the authentic integration failure: risk CLOSE still pending
+        // when an independently observed native stop arrives before its fill.
+        LedgerQuote Quote(long t,decimal bid=100m)=>new("XAUUSD",t,bid,bid+1m,1m,1m,0m,0m,1m){LiquidationSlippagePerSide=0m};
+        LedgerEvent Fact(string id,long t,string kind,string reason,LedgerQuote[] quotes,decimal price=0m)=>
+            new(id,t,kind,"protected","XAUUSD",1,1m,price,0m,1m,0m,t-1,t-1,1,reason,new string('0',64),quotes);
+        var lifecycle=new NativeFundedLedger(0);
+        lifecycle.Apply(Fact("intent",100,"REQUEST_OPEN","SYNTHETIC_CAUSAL_INTENT",new[]{Quote(100)}));
+        lifecycle.Apply(Fact("open",101,"OPEN_FILL","SYNTHETIC_MODELED_FILL",new[]{Quote(101)},101m));
+        string opened=lifecycle.Checkpoint();
+        string protective=NativeActionTargets.ModelCloseRequestReason("UNSUPPORTED_RETENTION_OR_COMMON_LOSS_BUDGET",true);
+        lifecycle.Apply(Fact("reduce-risk",102,"REQUEST_CLOSE",protective,new[]{Quote(102)}));
+        var stop=Fact("native-stop",103,"MODEL_NATIVE_STOP_TRIGGER",NativeUnifiedPortfolioEngine.NativeStopModelReason,Array.Empty<LedgerQuote>());
+        lifecycle.Apply(stop);
+        var restored=NativeFundedLedger.Restore(lifecycle.Checkpoint());
+        var close=Fact("native-fill",104,"CLOSE_FILL",NativeUnifiedPortfolioEngine.NativeStopModelReason,new[]{Quote(104,99m)},99m);
+        lifecycle.Apply(close);restored.Apply(close);
+        check(lifecycle.Summary(104)==restored.Summary(104)&&lifecycle.Summary(104).CashEur==298m&&
+            lifecycle.Summary(104).CompleteRoundTrips==1,"native stop supersedes an untransmitted protective CLOSE and preserves restart/cash parity");
+        var transmitted=NativeFundedLedger.Restore(opened);
+        transmitted.Apply(Fact("real-close",102,"REQUEST_CLOSE","BROKER_TRANSMITTED_REQUEST",new[]{Quote(102)}));
+        bool rejectedTransmitted=false;
+        try{transmitted.Apply(stop);}catch(ArgumentException e){rejectedTransmitted=e.Message=="NATIVE_LEDGER_MODEL_STOP_TRIGGER";}
+        check(rejectedTransmitted,"observed model stop cannot silently supersede a broker-transmitted CLOSE; original ledger protection remains");
+        check(NativeActionTargets.ModelCloseRequestReason(protective,true)==protective,
+            "model close identity normalization is idempotent");
         var feedback=Enumerable.Range(0,24).Select(i=>new NativeActionUtilityFeedback("action-"+i,"target",1L+i*86400000L,2L+i*86400000L,
             5m,i%2==0?-2m:0m,i%2==0,i%2!=0,true,true)).ToArray();
         long decision=30L*86400000L;

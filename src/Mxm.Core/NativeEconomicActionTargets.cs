@@ -52,6 +52,15 @@ public static class NativeActionTargets
         (a.DiagnosticHorizonAt is null||a.DiagnosticHorizonAt>a.DecisionAt)&&a.CostScenario>=0&&
         !string.IsNullOrWhiteSpace(a.GeometryRecipe)&&!string.IsNullOrWhiteSpace(a.ExecutionRecipe)&&!string.IsNullOrWhiteSpace(a.SourceIdentity);
 
+    // An untransmitted model close can be superseded by an observed native stop.
+    // The ledger retains authority to reject real/transmitted request ambiguity.
+    public static string ModelCloseRequestReason(string reason,bool nativeStopEventsEnabled)
+    {
+        if(string.IsNullOrWhiteSpace(reason))throw new ArgumentException("ACTION_CLOSE_INTENT_REASON");
+        return nativeStopEventsEnabled&&!reason.StartsWith("MODEL_UNTRANSMITTED_",StringComparison.Ordinal)
+            ?"MODEL_UNTRANSMITTED_"+reason:reason;
+    }
+
     public static string? CloseReason(int side,decimal executableSide,decimal stop,decimal target,
         bool endpointOnly,long at,long? diagnosticHorizonAt)
     {

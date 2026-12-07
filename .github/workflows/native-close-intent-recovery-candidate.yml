@@ -1,0 +1,21 @@
+name: Native protective close supersession regression
+on:
+  push:
+    branches: ['development/native-close-intent-recovery-20261207']
+    paths: ['src/Mxm.Core/NativeEconomicActionTargets.cs','src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','tests/Mxm.Checks/NativeExecutionControlChecks.cs','.github/workflows/native-close-intent-recovery-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  native-causal-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet run --project tests/Mxm.Checks -c Release
+      - run: dotnet build research/JointNetCapital -c Release
+      - run: dotnet research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll --executable-action-proof
