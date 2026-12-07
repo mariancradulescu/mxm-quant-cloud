@@ -90,7 +90,8 @@ public static class NativeAutonomousRecovery
             bool cash=now.Cashflows.Length>0&&Math.Abs(now.Cashflows.Sum(c=>c.AmountEur)+
                 now.Settlements.Sum(t=>t.NetEur)-now.BalanceEur)<=.01m;
             int missingLinks=now.Orders.Count(o=>o.Filled is null||o.Filled<0m||o.Filled>o.Requested||
-                now.Deals.Where(d=>d.OrderId==o.Id&&d.Price.HasValue&&d.Impact is not null).Sum(d=>d.Units)!=o.Filled);
+                now.Deals.Any(d=>d.OrderId==o.Id&&NativeRecoveryDealExecution.Contradictory(d))||
+                now.Deals.Where(d=>d.OrderId==o.Id&&NativeRecoveryDealExecution.Executed(d)).Sum(d=>d.Units)!=o.Filled);
             decimal? pending=now.Pending.All(p=>p.EstimatedMarginEur is >=0m)?now.Pending.Sum(p=>p.EstimatedMarginEur!.Value):null;
             var review=now.Positions.Where(p=>p.StopLoss is null||now.EquityEur<=0m||now.FreeMarginEur<=0m).Select(p=>p.Id).ToArray();
             string status=!stable?"RETRY_NATIVE_INVENTORY_CHANGED":
@@ -169,6 +170,6 @@ public static class NativeRecoveryOrderIdentity
         string status=orders.Length>1?"MULTIPLE_LABEL_CORRELATED_ORDERS_RECONCILE_ACTION":
             orders.Length==1||positions.Length>0?"BROKER_EFFECT_WITNESSED_DO_NOT_REPEAT":
             "NO_BROKER_EFFECT_WITNESSED_OUTCOME_UNKNOWN_DO_NOT_REPEAT";
-        return new(identity,status,orders,positions,deals.Where(d=>d.Price.HasValue&&d.Impact=="Opening").Sum(d=>d.Units),orders.Length>1);
+        return new(identity,status,orders,positions,deals.Where(d=>NativeRecoveryDealExecution.Executed(d)&&d.Impact=="Opening").Sum(d=>d.Units),orders.Length>1);
     }
 }

@@ -6,11 +6,51 @@ namespace Mxm.Core;
 public sealed record NativeRestartHeldEvidence(string Id,string Symbol,int Side,decimal ObservedUnits,
     decimal OpeningUnits,decimal ClosingUnits,decimal? ReconstructedUnits,string Status);
 public sealed record NativeRestartPendingEvidence(string Id,string Symbol,int Side,decimal ObservedUnits,
-    decimal WitnessedOpeningUnits,decimal? HistoricalRequestedUnits,string Status);
+    decimal WitnessedOpeningUnits,decimal? HistoricalRequestedUnits,string Status)
+{
+    public bool CurrentServerExposureObserved {get;init;}
+    public bool HistoricalOrderLinkSupported {get;init;}
+    public bool OriginalIntentReconstructed {get;init;}
+    public bool ResidualVolumeReconciled {get;init;}
+}
 public sealed record NativeRestartExposureReport(string Status,NativeRestartHeldEvidence[] Held,
     NativeRestartPendingEvidence[] Pending,string[] AmbiguousRequestIdentities,decimal? JointMarginEstimateEur,
     bool CurrentEquityAndFreeMarginIdentity,bool AllHeldVolumeArithmeticMatched,bool AllPendingIdentityObserved,
-    bool LifetimeHistoryCertified=false,bool GlobalDrawdownCertified=false,bool OrdersEnabled=false,bool MayRepeatRequest=false);
+    bool LifetimeHistoryCertified=false,bool GlobalDrawdownCertified=false,bool OrdersEnabled=false,bool MayRepeatRequest=false)
+{
+    public int NonExecutedDealFacts {get;init;}
+    public int ContradictoryOrUnknownDealFacts {get;init;}
+    public bool AllPendingHistoricalLinksSupported {get;init;}
+    public bool ObservedCashArithmeticMatched {get;init;}
+    public string? AccountBinding {get;init;}
+    public long SnapshotAt {get;init;}
+}
+public enum NativeDealExecutionKind { Executed, NonExecuted, ContradictoryOrUnknown }
+
+// Official cTrader Algo DealStatus / Deal.VolumeInUnits / Deal.ExecutionPrice:
+// Filled and PartiallyFilled may supply executed volume; other documented
+// statuses have no execution. A status/price/impact/volume contradiction is
+// not silently dropped or turned into a successful historical fill.
+public static class NativeRecoveryDealExecution
+{
+    public static NativeDealExecutionKind Classify(NativeRecoveryDeal d)
+    {
+        if(d.Status is "Filled" or "PartiallyFilled")
+            return d.Units>0m&&d.Price is >0m&&d.Impact is ("Opening" or "Closing")&&
+                d.At>0&&d.Side is (-1 or 1)&&!string.IsNullOrWhiteSpace(d.OrderId)&&!string.IsNullOrWhiteSpace(d.PositionId)
+                ?NativeDealExecutionKind.Executed:NativeDealExecutionKind.ContradictoryOrUnknown;
+        if(d.Status is "Rejected" or "Error" or "Missed" or "InternallyRejected")
+            return d.Units==0m&&d.Price is null&&d.Impact is null
+                ?NativeDealExecutionKind.NonExecuted:NativeDealExecutionKind.ContradictoryOrUnknown;
+        return NativeDealExecutionKind.ContradictoryOrUnknown;
+    }
+    public static bool Executed(NativeRecoveryDeal d)=>Classify(d)==NativeDealExecutionKind.Executed;
+    public static bool Contradictory(NativeRecoveryDeal d)=>Classify(d)==NativeDealExecutionKind.ContradictoryOrUnknown;
+}
+
+public sealed record NativeRestartDecisionGate(string Decision,string[] Reasons,bool ProtectionReviewRequired,
+    bool CurrentExposureObserved,bool CurrentMonetaryIdentity,bool HistoricalPendingLinkSupported,
+    bool CanConsiderNewExposure=false,bool OrdersEnabled=false,bool MayRepeatRequest=false);
 
 public static class NativeRestartExposureReconciliation
 {
@@ -24,11 +64,12 @@ public static class NativeRestartExposureReconciliation
         var held=new List<NativeRestartHeldEvidence>();var pending=new List<NativeRestartPendingEvidence>();
         foreach(var p in s.Positions.OrderBy(x=>x.Id,StringComparer.Ordinal))
         {
-            var deals=s.Deals.Where(x=>x.PositionId==p.Id).OrderBy(x=>x.At).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+            var linked=s.Deals.Where(x=>x.PositionId==p.Id).ToArray();
+            var deals=linked.Where(NativeRecoveryDealExecution.Executed).OrderBy(x=>x.At).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
             var opening=deals.Where(x=>x.Impact=="Opening").ToArray();
             var closing=deals.Where(x=>x.Impact=="Closing").ToArray();
             decimal op=opening.Sum(x=>x.Units),cl=closing.Sum(x=>x.Units);
-            bool valid=deals.All(x=>x.Symbol==p.Symbol&&x.At>=p.EntryAt&&x.At<=s.At&&x.Units>0m&&x.Price is >0m&&
+            bool valid=!linked.Any(NativeRecoveryDealExecution.Contradictory)&&deals.All(x=>x.Symbol==p.Symbol&&x.At>=p.EntryAt&&x.At<=s.At&&x.Units>0m&&x.Price is >0m&&
                 (x.Impact=="Opening"&&x.Side==p.Side||x.Impact=="Closing"&&x.Side==-p.Side));
             // Same timestamp partial deals have no proved order. Only check
             // net cumulative units at each distinct completed timestamp.
@@ -46,8 +87,9 @@ public static class NativeRestartExposureReconciliation
         foreach(var p in s.Pending.OrderBy(x=>x.Id,StringComparer.Ordinal))
         {
             var orders=s.Orders.Where(x=>x.Id==p.Id).ToArray();
-            var deals=s.Deals.Where(x=>x.OrderId==p.Id).ToArray();
-            bool valid=orders.Length<=1&&orders.All(x=>x.Symbol==p.Symbol&&x.Side==p.Side&&x.Label==p.Label&&
+            var linked=s.Deals.Where(x=>x.OrderId==p.Id).ToArray();
+            var deals=linked.Where(NativeRecoveryDealExecution.Executed).ToArray();
+            bool valid=!linked.Any(NativeRecoveryDealExecution.Contradictory)&&orders.Length<=1&&orders.All(x=>x.Symbol==p.Symbol&&x.Side==p.Side&&x.Label==p.Label&&
                 x.SubmittedAt==p.SubmittedAt&&x.Requested>0m&&x.Filled is null or >=0m)
                 &&deals.All(x=>x.Symbol==p.Symbol&&x.Side==p.Side&&x.Impact=="Opening"&&x.Units>0m&&x.Price is >0m&&
                     x.At>=p.SubmittedAt&&x.At<=s.At);
@@ -60,7 +102,10 @@ public static class NativeRestartExposureReconciliation
             string status=!valid||terminal||order is not null&&(filled>order.Requested||order.Filled.HasValue&&order.Filled.Value!=filled)
                 ?"CONTRADICTORY_OR_INCOMPLETE_PENDING_LINK":
                 "ACTIVE_SERVER_PENDING_OBSERVED_NO_PREFILL_VETO_OR_RESUBMISSION";
-            pending.Add(new(p.Id,p.Symbol,p.Side,p.Units,filled,order?.Requested,status));
+            bool linkSupported=valid&&!terminal&&order is not null&&order.Filled.HasValue&&order.Filled.Value==filled&&filled<=order.Requested;
+            pending.Add(new(p.Id,p.Symbol,p.Side,p.Units,filled,order?.Requested,status)
+                {CurrentServerExposureObserved=true,HistoricalOrderLinkSupported=linkSupported,
+                    OriginalIntentReconstructed=false,ResidualVolumeReconciled=false});
         }
         var labels=s.Positions.Select(x=>x.Label).Concat(s.Pending.Select(x=>x.Label))
             .Concat(s.Orders.Select(x=>x.Label)).Concat(s.Deals.Select(x=>x.Label)).Where(LabelIdentity).Distinct(StringComparer.Ordinal);
@@ -69,19 +114,47 @@ public static class NativeRestartExposureReconciliation
             // Multiple *opening* orders for one creation request are ambiguous.
             // Closing orders are deliberately not counted as duplicate openings.
             var ids=s.Pending.Where(p=>p.Label==x).Select(p=>p.Id)
-                .Concat(s.Deals.Where(d=>d.Label==x&&d.Impact=="Opening").Select(d=>d.OrderId))
+                .Concat(s.Deals.Where(d=>d.Label==x&&d.Impact=="Opening"&&NativeRecoveryDealExecution.Executed(d)).Select(d=>d.OrderId))
                 .Distinct(StringComparer.Ordinal).ToArray();
             var symbols=s.Positions.Where(p=>p.Label==x).Select(p=>(p.Symbol,p.Side))
                 .Concat(s.Pending.Where(p=>p.Label==x).Select(p=>(p.Symbol,p.Side)))
-                .Concat(s.Deals.Where(d=>d.Label==x&&d.Impact=="Opening").Select(d=>(d.Symbol,d.Side))).Distinct().ToArray();
+                .Concat(s.Deals.Where(d=>d.Label==x&&d.Impact=="Opening"&&NativeRecoveryDealExecution.Executed(d)).Select(d=>(d.Symbol,d.Side))).Distinct().ToArray();
             return ids.Length>1||symbols.Length>1||observed.MoreThanOneLabelCorrelatedOrder&&ids.Length==0;
         }).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
         bool heldMatched=held.All(x=>x.Status=="OBSERVED_DEAL_VOLUME_MATCHED_HISTORY_COMPLETENESS_UNPROVEN");
         bool pendingObserved=pending.All(x=>x.Status=="ACTIVE_SERVER_PENDING_OBSERVED_NO_PREFILL_VETO_OR_RESUBMISSION");
         bool money=acquired.CurrentEquityIdentity&&acquired.CurrentFreeMarginIdentity;
         decimal? margin=s.Pending.All(x=>x.EstimatedMarginEur is >=0m)?s.MarginEur+s.Pending.Sum(x=>x.EstimatedMarginEur!.Value):null;
-        string status0=!money?"RETRY_CURRENT_MONETARY_IDENTITY":!heldMatched||!pendingObserved||ambiguous.Length>0?
+        int contradictions=s.Deals.Count(NativeRecoveryDealExecution.Contradictory);
+        string status0=!money?"RETRY_CURRENT_MONETARY_IDENTITY":!heldMatched||!pendingObserved||ambiguous.Length>0||contradictions>0?
             "EXPOSURE_LINKS_REQUIRE_RECONCILIATION_NO_REPEAT":"CURRENT_EXPOSURE_OBSERVED_HISTORY_PEAK_AND_ADAPTATION_UNPROVEN";
-        return new(status0,held.ToArray(),pending.ToArray(),ambiguous,margin,money,heldMatched,pendingObserved);
+        return new(status0,held.ToArray(),pending.ToArray(),ambiguous,margin,money,heldMatched,pendingObserved)
+            {NonExecutedDealFacts=s.Deals.Count(x=>NativeRecoveryDealExecution.Classify(x)==NativeDealExecutionKind.NonExecuted),
+             ContradictoryOrUnknownDealFacts=contradictions,AllPendingHistoricalLinksSupported=pending.All(x=>x.HistoricalOrderLinkSupported),
+             ObservedCashArithmeticMatched=acquired.ObservedCashArithmeticMatched,AccountBinding=s.AccountBinding,SnapshotAt=s.At};
+    }
+    public static NativeRestartDecisionGate DecisionGate(NativeRecoverySnapshot account,NativeRestartExposureReport? exposure)
+    {
+        var reasons=new List<string>();
+        bool bound=exposure is not null&&exposure.AccountBinding==account.AccountBinding&&exposure.SnapshotAt==account.At;
+        bool current=bound&&exposure!.AllHeldVolumeArithmeticMatched&&exposure.AllPendingIdentityObserved&&
+            exposure.AmbiguousRequestIdentities.Length==0&&exposure.ContradictoryOrUnknownDealFacts==0;
+        bool money=bound&&exposure!.CurrentEquityAndFreeMarginIdentity;
+        bool pending=bound&&exposure!.AllPendingHistoricalLinksSupported;
+        if(!current)reasons.Add("EXPOSURE_LINKS_UNKNOWN_OR_CONTRADICTORY");
+        if(!money)reasons.Add("CURRENT_EQUITY_OR_FREE_MARGIN_UNPROVEN");
+        if(!bound||!exposure!.ObservedCashArithmeticMatched)reasons.Add("OBSERVED_CASH_ARITHMETIC_UNPROVEN");
+        if(!pending)reasons.Add("PENDING_HISTORICAL_LINK_UNPROVEN");
+        if(account.Pending.Length>0)reasons.Add("PENDING_ORIGINAL_INTENT_RESIDUAL_AND_PREFILL_REVALIDATION_UNPROVEN");
+        if(!bound||!exposure!.JointMarginEstimateEur.HasValue)reasons.Add("JOINT_MARGIN_ESTIMATE_UNKNOWN");
+        // Current arithmetic never restores lifetime capital/peak or original
+        // adaptive decisions. Keep these hard blockers until a separate,
+        // positively qualified reconstruction is integrated.
+        reasons.Add("LIFETIME_CAPITAL_PEAK_AND_GLOBAL_DRAWDOWN_UNPROVEN");
+        reasons.Add("ORIGINAL_ADAPTIVE_STATE_AND_UNCONFIRMED_INTENTS_UNPROVEN");
+        var interruption=NativeInterruptionRisk.Assess(account);
+        bool review=account.Positions.Length>0&&(!current||!money||interruption.Unprotected.Length>0)||
+            account.Pending.Length>0||account.EquityEur<=0m||account.FreeMarginEur<=0m;
+        return new("WAIT",reasons.ToArray(),review,current,money,pending);
     }
 }
