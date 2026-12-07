@@ -1,0 +1,64 @@
+[
+  {
+    "Id": "NET_PRIOR_RAW/S2/1786129215000/US500/H2",
+    "OpenedAt": 1786129515000,
+    "ClosedAt": 1786313115000,
+    "BeforeSignedFunding": null,
+    "AfterSignedFunding": -0.35,
+    "ChargeQuotes": [
+      {
+        "At": 1786140000000,
+        "Old": {
+          "Bid": null,
+          "QuoteToEur": null
+        },
+        "Supported": {
+          "Bid": 7751.30000,
+          "QuoteToEur": {
+            "CreditToEur": 0.8652165637058955856650919725,
+            "DebitToEur": 0.8652390222799048237075492105,
+            "RouteSymbols": [
+              "EURUSD"
+            ]
+          }
+        }
+      }
+    ],
+    "PreviouslyBooked": 0,
+    "ZeroAssumed": false
+  },
+  {
+    "Id": "NET_CONTEXT_RAW/S2/1786392015000/US500/H2",
+    "OpenedAt": 1786392315000,
+    "ClosedAt": 1786399515000,
+    "BeforeSignedFunding": null,
+    "AfterSignedFunding": -0.12,
+    "ChargeQuotes": [
+      {
+        "At": 1786399200000,
+        "Old": {
+          "Bid": null,
+          "QuoteToEur": {
+            "CreditToEur": 0.8661758336942399307059333045,
+            "DebitToEur": 0.8665210911233579425323212367,
+            "RouteSymbols": [
+              "EURUSD"
+            ]
+          }
+        },
+        "Supported": {
+          "Bid": 7754.30000,
+          "QuoteToEur": {
+            "CreditToEur": 0.8661758336942399307059333045,
+            "DebitToEur": 0.8665210911233579425323212367,
+            "RouteSymbols": [
+              "EURUSD"
+            ]
+          }
+        }
+      }
+    ],
+    "PreviouslyBooked": 0,
+    "ZeroAssumed": false
+  }
+]

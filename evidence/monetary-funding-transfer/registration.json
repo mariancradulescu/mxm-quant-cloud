@@ -1,0 +1,22 @@
+{
+  "Study": "OWNER_MONETARY_FUNDING_TRANSFER_1",
+  "SourceSha256": "a3bc3a335d35484a2ee77d0d11e703a181cf2576c5e3c30f46426a0aec9e3119",
+  "RegistrySha256": "70b9584c73efa7ddad357a42346287356074c6c341c02e9642a8ae79575a007f",
+  "FrozenForecasts": true,
+  "ForecastsReoptimized": false,
+  "Policies": [
+    "NET_PRIOR_RAW",
+    "NET_CONTEXT_RAW"
+  ],
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "IndependentConfirmation": false,
+  "AllPeriodsAlreadyExposed": true,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "AdmissionAndFillFramesUnchanged": true,
+  "CurrentMonthReplayed": false,
+  "OtherSevenPoliciesNotReplayed": true,
+  "UnknownFundingNeverZero": true
+}
