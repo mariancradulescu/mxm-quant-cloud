@@ -1,0 +1,25 @@
+{
+  "Study": "OWNER_MONETARY_TRANSFER_READBACK_1",
+  "SupportCommit": "2b69979265112ed8deef33c42a850418d2abc6dd",
+  "TransferCommit": "034433f34d95243fc38725b7ea94ccbae92351c1",
+  "SummaryBlob": "f25ea56c0532d0ec537695997de4c2f0c67e8f61",
+  "FundingCommit": "f30de80a69e2e3fcd53592c19f42ec90360ebd1d",
+  "FundingSummaryBlob": "b7a00f4127d8de973bb1a63a790995905c416e0b",
+  "Profiles": [
+    "NET_PRIOR_RAW",
+    "NET_CONTEXT_RAW",
+    "NET_PRIOR_COMMON168",
+    "NET_CONTEXT_COMMON168",
+    "NET_PRIOR_336H",
+    "NET_CONTEXT_336H",
+    "NET_CONTEXT_ROBUST_336H",
+    "NET_PRODUCTIVITY_336H",
+    "NET_PRIOR_OWN_PRICE_336H"
+  ],
+  "PolicyReplays": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "IndependentConfirmation": false,
+  "AllPeriodsAlreadyExposed": true,
+  "GlobalDrawdownCertified": false
+}
