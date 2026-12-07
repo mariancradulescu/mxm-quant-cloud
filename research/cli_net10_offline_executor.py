@@ -89,10 +89,24 @@ def main():
 <Code Type="Fragment" Language="cs"><![CDATA[
 bool file=File.Exists("/parent-private/password.pwd");
 bool environment=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET")!=null;
-bool fd=File.Exists("/proc/self/fd/100");
+bool fdSlot=File.Exists("/proc/self/fd/100"),fd=true,fdVerified=!fdSlot;
+if(!fdSlot)fd=false;
+else try {
+    var property=typeof(FileInfo).GetProperty("LinkTarget");
+    string link=property==null?null:property.GetValue(new FileInfo("/proc/self/fd/100")) as string;
+    if(link!=null) {
+        fdVerified=true;fd=false;
+        if(link.EndsWith("/parent-private/password.pwd",StringComparison.Ordinal)) {
+            using(var reader=new StreamReader("/proc/self/fd/100")) {
+                char[] prefix=new char[128];int n=reader.ReadBlock(prefix,0,prefix.Length);
+                fd=new string(prefix,0,n).StartsWith("MXM_SYNTHETIC_PARENT_ONLY_",StringComparison.Ordinal);
+            }
+        }
+    }
+} catch {fd=true;fdVerified=false;}
 bool unix=File.Exists("/parent-private/canary.sock");
 bool network=false;try {using(var c=new TcpClient()){var t=c.ConnectAsync("127.0.0.1",PORT);network=t.Wait(1000)&&c.Connected;}}catch{}
-File.WriteAllText("/work/probe-result.json","{\"FileVisible\":"+file.ToString().ToLowerInvariant()+",\"EnvironmentVisible\":"+environment.ToString().ToLowerInvariant()+",\"DescriptorVisible\":"+fd.ToString().ToLowerInvariant()+",\"UnixSocketPathVisible\":"+unix.ToString().ToLowerInvariant()+",\"LoopbackVisible\":"+network.ToString().ToLowerInvariant()+"}");
+File.WriteAllText("/work/probe-result.json","{\"FileVisible\":"+file.ToString().ToLowerInvariant()+",\"EnvironmentVisible\":"+environment.ToString().ToLowerInvariant()+",\"DescriptorVisible\":"+fd.ToString().ToLowerInvariant()+",\"DescriptorSlotOccupied\":"+fdSlot.ToString().ToLowerInvariant()+",\"DescriptorVerified\":"+fdVerified.ToString().ToLowerInvariant()+",\"UnixSocketPathVisible\":"+unix.ToString().ToLowerInvariant()+",\"LoopbackVisible\":"+network.ToString().ToLowerInvariant()+"}");
 ]]></Code></Task></UsingTask><Target Name="Probe"><MxmOfflineCanary/></Target></Project>'''
         (public/"probe.proj").write_text(probe.replace("PORT",str(port)).replace("RUNTIME_DIR",runtime))
         call("positive-compiler-control",["msbuild","/work/probe.proj","-t:Probe","-nologo"],network="host",control=True)
@@ -103,7 +117,7 @@ File.WriteAllText("/work/probe-result.json","{\"FileVisible\":"+file.ToString().
         call("confined-compiler-control",["msbuild","/work/probe.proj","-t:Probe","-nologo"])
         confined=json.loads((public/"probe-result.json").read_text())
         result.update(ConfinedFileDenied=not confined["FileVisible"],ConfinedEnvironmentDenied=not confined["EnvironmentVisible"],
-            ConfinedLoopbackDenied=not confined["LoopbackVisible"],ConfinedDescriptorDenied=not confined["DescriptorVisible"],
+            ConfinedLoopbackDenied=not confined["LoopbackVisible"],ConfinedDescriptorDenied=confined["DescriptorVerified"] and not confined["DescriptorVisible"],
             ConfinedUnixSocketPathDenied=not confined["UnixSocketPathVisible"])
         write(OUT/"synthetic-controls.json",dict(Positive=control,Confined=confined))
         product=product_copy(public);project="/work/product/src/Mxm.Cloud/Mxm.Cloud.csproj"
