@@ -1,3 +1,5 @@
+if(args is ["--relative-origin-proof"])return IntegratedEconomicReplay.RelativeOriginProof();
+if(args is ["--relative-origin",var relPlan,var relSource,var relOut])return IntegratedEconomicReplay.RunRelativeOrigin(relPlan,relSource,relOut);
 if(args is ["--information-qualification-proof"])return IntegratedEconomicReplay.InformationQualificationProof();
 if(args is ["--information-qualification",var qualPlan,var qualSource,var qualOut])
     return IntegratedEconomicReplay.RunInformationAmplitudeAttribution(qualPlan,qualSource,qualOut,qualification:true);
