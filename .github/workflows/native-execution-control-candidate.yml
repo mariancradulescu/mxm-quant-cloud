@@ -7,6 +7,9 @@ on:
     paths: ['src/Mxm.Core/NativeExecutionExposureControl.cs','src/Mxm.Core/NativeCausalExecutabilityProfile.cs','src/Mxm.Core/NativeActionDecisionUtility.cs','src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs','research/JointNetCapital/**','tests/Mxm.Checks/NativeExecutionControlChecks.cs','src/Mxm.Cloud/MxmCloud.ExecutionExposure.cs','.github/workflows/native-execution-control-candidate.yml']
 permissions:
   contents: read
+concurrency:
+  group: native-execution-control-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   native-components:
     runs-on: ubuntu-24.04

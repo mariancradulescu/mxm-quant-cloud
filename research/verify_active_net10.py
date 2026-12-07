@@ -27,6 +27,15 @@ def verify(build_all,out):
         for value in re.findall(r"dotnet-version:\s*['\"]?([^\n]+)",p.read_text()):
             if value.strip()=="|":continue
             if re.match(r"(6|8)\.0",value.strip("'\" ")):raise ValueError("ACTIVE_WORKFLOW_OLD_SDK "+str(p))
+    historical={"research/native_framework_parity.py","research/native_framework_phase_profile.py","research/ctrader_net8_probe.py"}
+    normalization={"research/migrate_active_net10.py","research/verify_framework_path_only.py","research/verify_owner_policy.py"}
+    forbidden=re.compile(r"""bin/Release/net[68]\.0|<TargetFramework>net[68]\.0|MxmTargetFramework=net[68]\.0|target\.text\s*=\s*['"]net[68]\.0""")
+    examples=["bin/Release/net8.0","<TargetFramework>net6.0","MxmTargetFramework=net8.0",'target.text="net6.0"']
+    if not all(forbidden.search(x) for x in examples):raise ValueError("SCRIPT_FRAMEWORK_NEGATIVE_GUARD")
+    for p in list((ROOT/"research").rglob("*.py"))+list((ROOT/"research").rglob("*.ps1")):
+        rel=p.relative_to(ROOT).as_posix()
+        if rel in historical or rel in normalization or p.name=="verify_active_net10.py":continue
+        if forbidden.search(p.read_text()):raise ValueError("ACTIVE_SCRIPT_OLD_FRAMEWORK "+rel)
     version=call(["dotnet","--version"]).stdout.strip()
     if not version.startswith("10.0."):raise ValueError("ACTUAL_ACTIVE_SDK_NOT_TEN")
     if build_all:
@@ -37,12 +46,17 @@ def verify(build_all,out):
     call(["dotnet","build",inspector,"-c","Release","-v:minimal"])
     dll=inspector/"bin/Release/net10.0/NativeFrameworkInspector.dll"
     selected=projects if build_all else [ROOT/x for x in ("src/Mxm.Core/Mxm.Core.csproj","src/Mxm.Cloud/Mxm.Cloud.csproj","src/Mxm.Replay/Mxm.Replay.csproj","tests/Mxm.Checks/Mxm.Checks.csproj")]
-    assemblies=[p.parent/"bin/Release/net10.0"/(p.stem+".dll") for p in selected]
+    assemblies=[]
+    for p in selected:
+        resolved=call(["dotnet","msbuild",p,"-p:Configuration=Release","-getProperty:TargetPath","-verbosity:quiet"]).stdout.strip()
+        assembly=Path(resolved)
+        if not assembly.is_absolute() or not assembly.is_file():raise ValueError("ACTUAL_RESOLVED_ASSEMBLY_MISSING "+str(p))
+        assemblies.append(assembly)
     call(["dotnet",dll,"--pe",out/"actual-assemblies.json",*assemblies])
     metadata=json.loads((out/"actual-assemblies.json").read_text())
     if any(a["TargetFramework"]!=EXPECTED for a in metadata["Assemblies"]):raise ValueError("ACTUAL_PE_FRAMEWORK_REGRESSION")
-    for p in selected:
-        runtime=p.parent/"bin/Release/net10.0"/(p.stem+".runtimeconfig.json")
+    for assembly in assemblies:
+        runtime=assembly.with_suffix(".runtimeconfig.json")
         if runtime.exists() and json.loads(runtime.read_text())["runtimeOptions"]["tfm"]!="net10.0":raise ValueError("ACTUAL_RUNTIME_CONFIG_REGRESSION")
     negative=call(["dotnet","msbuild","src/Mxm.Core/Mxm.Core.csproj","-t:MxmRequireNativeFramework","-p:TargetFramework=net8.0","-v:minimal"],False)
     (out/"negative-framework-guard.txt").write_text(negative.stdout)
@@ -61,7 +75,7 @@ def verify(build_all,out):
             if p.suffix in (".dll",".json"):shutil.copyfile(p,staging/p.name)
         shutil.copyfile(algos[0],staging/"Mxm.Cloud.algo")
         call(["docker","pull",IMAGE])
-        call(["docker","run","--rm","--network","none","--read-only","--cap-drop","ALL",
+        call(["docker","run","--rm","--user",str(os.getuid())+":"+str(os.getgid()),"-e","DOTNET_CLI_HOME=/tmp/framework-reader","--network","none","--read-only","--cap-drop","ALL",
             "--security-opt","no-new-privileges","--tmpfs","/tmp:rw,noexec,nosuid",
             "--mount","type=bind,source="+str(staging.resolve())+",target=/work",
             "--entrypoint","dotnet",IMAGE,"/work/NativeFrameworkInspector.dll","--bundle","/work/bundle.json","/app","/work/Mxm.Cloud.algo"])
