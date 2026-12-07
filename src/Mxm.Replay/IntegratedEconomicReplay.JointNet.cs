@@ -175,6 +175,9 @@ internal static partial class IntegratedEconomicReplay
                     decimal units=market.Market.DatedDevelopment!.Contract.MinimumUnits;
                     decimal margin=current.MarginPerUnit*units;
                     var cw=JWeights(prior,x,true);var pw=JWeights(prior,x,false);
+                    if(JQuantile(pw.Select(w=>(w.Path.Up,w.Weight)),.5m)<=0m||
+                        JQuantile(pw.Select(w=>(w.Path.Down,w.Weight)),.5m)<=0m)
+                    {Count(phase+"/H"+h+"/ENDPOINT_REFERENCE_GEOMETRY_UNSUPPORTED");continue;}
                     var grid=NGrid(cw);if(grid.Length==0){Count(phase+"/H"+h+"/GEOMETRY_UNKNOWN");continue;}
                     var price=grid.OrderByDescending(f=>f.PredictedMean).ThenBy(f=>f.Risk).ThenBy(f=>f.Target).ThenByDescending(f=>f.Side).First();
                     var estimates=grid.Select(g=>NEstimate(cw,monetary,g,at)).ToArray();
