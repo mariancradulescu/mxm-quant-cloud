@@ -3,6 +3,8 @@ using System.Text.Json;
 
 internal static partial class IntegratedEconomicReplay
 {
+    static decimal NFactSlippage(string kind,decimal planned)
+        =>kind=="MODEL_OPEN_INTENT_EXPIRED"?0m:planned;
     sealed class NPlan
     {
         public NRow Row=null!;
@@ -44,7 +46,7 @@ internal static partial class IntegratedEconomicReplay
                 var r=plan?.Row;
                 ledger.Apply(new LedgerEvent(mode+"/S"+cost+"/"+(++sequence),at,kind,plan?.Id??"",r?.Symbol??"",
                     r?.Forecast.Geometry.Side??0,plan?.Units??0m,price,fee,
-                    quotes.FirstOrDefault(q=>q.Symbol==r?.Symbol)?.MarginPerUnit??0m,plan?.PlannedSlip??0m,
+                    quotes.FirstOrDefault(q=>q.Symbol==r?.Symbol)?.MarginPerUnit??0m,NFactSlippage(kind,plan?.PlannedSlip??0m),
                     r?.Forecast.LatestEvidenceAt??at,r?.Forecast.LatestEvidenceAt??at,1,reason,digest,quotes,signedFunding)
                     {ObservedExitSlippagePerSide=exitSlip});
             }

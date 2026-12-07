@@ -144,6 +144,21 @@ internal static partial class IntegratedEconomicReplay
         try{NEstimate(new[]{new JWeighted(p,1m)},new(){{100,new(p,money)}},g,200+EurOffset);}
         catch(InvalidDataException){rejected=true;}
         if(!rejected)throw new InvalidDataException("NET_COST_MATURITY_BOUNDARY");
+
+        var nl=new NativeFundedLedger(0);
+        var nq=new LedgerQuote("X",100,1m,1.1m,1m,1m,0m,0m,1m);
+        var request=new LedgerEvent("request",100,"REQUEST_OPEN","P","X",1,1m,0m,0m,1m,.1m,
+            99,99,1,"NATIVE_CONDITIONAL_SELECTION",new string('f',64),new[]{nq});
+        nl.Apply(request);
+        var malformed=request with {EventId="bad-expiry",At=101,Kind="MODEL_OPEN_INTENT_EXPIRED",
+            MarginPerUnit=0m,Quotes=Array.Empty<LedgerQuote>(),Reason="MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED"};
+        bool refused=false;
+        try{nl.Apply(malformed);}catch(ArgumentException){refused=true;}
+        if(!refused||nl.Summary().PendingIntents!=1)throw new InvalidDataException("NET_EXPIRY_GUARD_RETAINED");
+        nl.Apply(malformed with {EventId="correct-expiry",SlippagePerSide=NFactSlippage(malformed.Kind,request.SlippagePerSide)});
+        if(nl.Summary().PendingIntents!=0||nl.Summary().CashEur!=300m||nl.Summary().CompleteRoundTrips!=0||
+            NFactSlippage("OPEN_FILL",request.SlippagePerSide)!=.1m)
+            throw new InvalidDataException("NET_UNTRANSMITTED_EXPIRY_HAS_NO_EXECUTION_COST_OR_CASH_EFFECT");
         return 0;
     }
     public static int RunJointNet(string planPath,string sourcePath,string output)
@@ -276,6 +291,10 @@ internal static partial class IntegratedEconomicReplay
             ExpectedNet=x.Forecast.Net,x.Forecast.Uncertainty,x.Forecast.LatestEvidenceAt,x.Forecast.MatureRows,x.Forecast.MatureDays,
             Side=x.Forecast.Geometry.Side,ExpectedBars=x.Forecast.Geometry.ExpectedBars,ActualStep=x.Actual?.Step,
             ActualNetS0=x.Money0?.Net,ActualNetS2=x.Money2?.Net}),Json));
+        File.WriteAllBytes(Path.Combine(outdir,"opportunity-summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{
+            Study=JointNetStudy,SourceSha256=FactorialFileSha(sourcePath),ProtocolSha256=FactorialFileSha(planPath),
+            Reports=reports,PairedAttribution=pairs,Coverage=coverage,OpportunityStageCompleted=true,
+            PortfolioStageCompleted=false,IndependentConfirmation=false,Orders=0,CloudActivated=false},Json));
         var book=NRunBooks(input,evidence,rows.ToArray(),outdir);
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=JointNetStudy,SourceSha256=FactorialFileSha(sourcePath),
             ProtocolSha256=FactorialFileSha(planPath),PriorStudyReexecuted=false,RelativeInvestigationReexecuted=false,

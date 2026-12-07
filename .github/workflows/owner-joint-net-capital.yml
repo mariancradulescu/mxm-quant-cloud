@@ -1,10 +1,10 @@
 name: OWNER causal NET geometry and native common EUR300 alternatives
 on:
   pull_request:
-    paths: ['src/Mxm.Replay/IntegratedEconomicReplay.JointNet.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','research/JointNetCapital/**','research/owner_joint_net_capital.py','ops/joint-net-capital-20261207.json','.github/workflows/owner-joint-net-capital.yml']
+    paths: ['src/Mxm.Replay/IntegratedEconomicReplay.JointNet.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','research/JointNetCapital/**','research/owner_joint_net_capital.py','ops/joint-net-capital-20261207.json','ops/joint-net-capital-execution-recovery-20261207.json','.github/workflows/owner-joint-net-capital.yml']
   push:
     branches: [main]
-    paths: ['ops/joint-net-capital-20261207.json']
+    paths: ['ops/joint-net-capital-20261207.json','ops/joint-net-capital-execution-recovery-20261207.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/joint-net-capital-20261207.json; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/joint-net-capital-(20261207|execution-recovery-20261207)\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -80,7 +80,7 @@ jobs:
         run: |
           status=0
           python -m research.owner_joint_net_capital evaluate --work "$RUNNER_TEMP/information-private" || status=$?
-          if [ -f evidence/joint-net-capital/summary.json ]; then
+          if [ -f evidence/joint-net-capital/summary.json ] || [ -f evidence/joint-net-capital/opportunity-summary.json ]; then
             git rev-parse HEAD > evidence/joint-net-capital/revision.txt
             (cd evidence/joint-net-capital && sha256sum *.json *.txt > SHA256SUMS)
           fi
