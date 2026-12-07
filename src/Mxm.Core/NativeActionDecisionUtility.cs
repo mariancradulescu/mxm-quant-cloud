@@ -10,6 +10,7 @@ public sealed record NativeActionUtilityFeedback(string ActionIdentity,string Ta
     long AvailableAt,decimal ForecastNet,decimal? ActualNet,bool Executed,bool SupportedRefusal,
     bool CompleteProtection,bool CompleteFunding)
 {
+    public decimal? OccupiedMarginEurHours {get;init;}
     public bool MatureAt(long at)=>Origin>0&&Origin<AvailableAt&&AvailableAt<at&&
         !string.IsNullOrWhiteSpace(ActionIdentity)&&!string.IsNullOrWhiteSpace(TargetKey)&&
         (Executed&&!SupportedRefusal&&CompleteProtection&&CompleteFunding&&ActualNet.HasValue||
@@ -19,7 +20,7 @@ public sealed record NativeActionUtilityEstimate(string TargetKey,long At,int In
     int Executed,int Refused,long LatestAvailableAt,decimal FillProbability,decimal ConditionalBias,
     decimal ConditionalExpectedNet,decimal IntentionExpectedNet,decimal? PositiveProbability,
     decimal? MeanGain,decimal? MeanLoss,decimal? WorstObservedLoss,
-    decimal? DayResidualStandardError,bool IsCertifiedStatisticalBound=false);
+    decimal? DayResidualStandardError,bool IsCertifiedStatisticalBound=false,decimal? ExpectedOccupiedMarginEurHours=null);
 
 public static class NativeActionDecisionUtility
 {
@@ -36,7 +37,8 @@ public static class NativeActionDecisionUtility
         var days=rows.GroupBy(x=>x.AvailableAt/86_400_000L).ToArray();
         if(rows.Length<minimumOrigins||days.Length<minimumDays)return null;
         decimal total=days.Length;
-        decimal Weight(NativeActionUtilityFeedback r)=>1m/days.Single(g=>g.Key==r.AvailableAt/86_400_000L).Count();
+        var dayCounts=days.ToDictionary(g=>g.Key,g=>g.Count());
+        decimal Weight(NativeActionUtilityFeedback r)=>1m/dayCounts[r.AvailableAt/86_400_000L];
         var fills=rows.Where(x=>x.Executed).ToArray();
         decimal filled=fills.Sum(Weight),p=filled/total;
         decimal bias=filled==0m?0m:fills.Sum(x=>Weight(x)*(x.ActualNet!.Value-x.ForecastNet))/filled;
@@ -48,6 +50,7 @@ public static class NativeActionDecisionUtility
             (residualDays.Length*(residualDays.Length-1m))));
         return new(targetKey,at,rows.Length,days.Length,fills.Length,rows.Length-fills.Length,rows.Max(x=>x.AvailableAt),
             p,bias,conditional,p*conditional,Prob(),Part(true),Part(false),
-            fills.Length==0?null:Math.Max(0m,-fills.Min(x=>x.ActualNet!.Value)),se);
+            fills.Length==0?null:Math.Max(0m,-fills.Min(x=>x.ActualNet!.Value)),se,false,
+            rows.All(x=>x.OccupiedMarginEurHours is >=0m)?rows.Sum(x=>Weight(x)*x.OccupiedMarginEurHours!.Value)/total:null);
     }
 }

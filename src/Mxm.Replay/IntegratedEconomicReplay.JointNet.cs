@@ -12,6 +12,7 @@ internal static partial class IntegratedEconomicReplay
     {
         public decimal Lower=>Net-Uncertainty;
         public decimal? ExpectedIntentValue {get;init;}
+        public decimal? ExpectedCapitalHours {get;init;}
         public decimal DecisionValue=>ExpectedIntentValue??Lower;
         public bool EndpointOnly {get;init;}
     }

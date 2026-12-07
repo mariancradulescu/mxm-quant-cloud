@@ -284,6 +284,7 @@ internal static partial class IntegratedEconomicReplay
                 if(candidates.TryGetValue(at,out var offered))
                 {
                     var ordered=offered.OrderByDescending(r=>NPricePolicy(mode)?r.Forecast.Geometry.PredictedMean/r.Forecast.Geometry.ExpectedBars:
+                        mode.Contains("_UTILITY_RISK",StringComparison.Ordinal)?r.Forecast.DecisionValue/r.Forecast.ExpectedCapitalHours!.Value:
                         mode.StartsWith("NET_PRODUCTIVITY",StringComparison.Ordinal)?r.Forecast.DecisionValue/((r.Margin!.Value+r.Forecast.ObservedWorstLoss)*r.Forecast.Geometry.ExpectedBars):r.Forecast.DecisionValue)
                         .ThenBy(r=>r.Symbol,StringComparer.Ordinal).ThenBy(r=>r.H).ToArray();
                     Count("CLOCK_WITH_COMPETING_OPPORTUNITIES");

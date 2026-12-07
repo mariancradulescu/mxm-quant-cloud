@@ -42,5 +42,6 @@
   "Orders": 0,
   "SourceBrokerRequests": 0,
   "CloudActivated": false,
-  "EquityIntervention": "Recover exact fresh held bid/ask and conversion prefixes without new-entry eligibility gates. Restate the original six V2 books' unknown equity populations using conserved cash, original held identities and the shared native incremental liquidation formula. Never count entry fees or posted funding twice; unknown funding remains unknown; no global-DD certificate."
+  "EquityIntervention": "Recover exact fresh held bid/ask and conversion prefixes without new-entry eligibility gates. Restate the original six V2 books' unknown equity populations using conserved cash, original held identities and the shared native incremental liquidation formula. Never count entry fees or posted funding twice; unknown funding remains unknown; no global-DD certificate.",
+  "CapitalRanking": "For the utility policy, rank positive expected intention NET per expected occupied margin EUR-hour. Historical occupancy includes the reconstructed pending interval plus held margin-time, or the supported refusal interval. It is not a certified price of competing opportunities; unpriced occupancy cannot rank a new utility intention."
 }

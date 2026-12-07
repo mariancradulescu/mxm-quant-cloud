@@ -148,12 +148,16 @@ internal static partial class IntegratedEconomicReplay
                     throw new InvalidDataException("CONTROL_FROZEN_ECONOMIC_IDENTITY");
                 NativeActionUtilityFeedback? row=null;
                 if(t.Outcome is {Net:{ } net,ProtectionPathComplete:true,FundingComplete:true} y)
-                    row=new(t.Action.Identity,t.Action.ComparableTargetKey,t.Action.DecisionAt,y.AvailableAt,f.Forecast.Net,net,true,false,true,true);
+                    row=new(t.Action.Identity,t.Action.ComparableTargetKey,t.Action.DecisionAt,y.AvailableAt,f.Forecast.Net,net,true,false,true,true) {
+                        OccupiedMarginEurHours=y.MarginEurHours+(NCurrent(evidence,markets[f.Symbol],f.At,2)!.MarginPerUnit*t.Action.Units)*
+                            (y.OpenedAt-t.Action.DecisionAt)/3600000m};
                 else if(QSupportedRefusal(t,input,evidence,markets[f.Symbol],clocks) is long refused)
                 {
-                    row=new(t.Action.Identity,t.Action.ComparableTargetKey,t.Action.DecisionAt,refused,f.Forecast.Net,0m,false,true,true,true);
+                    row=new(t.Action.Identity,t.Action.ComparableTargetKey,t.Action.DecisionAt,refused,f.Forecast.Net,0m,false,true,true,true) {
+                        OccupiedMarginEurHours=(NCurrent(evidence,markets[f.Symbol],f.At,2)!.MarginPerUnit*t.Action.Units)*
+                            (refused-t.Action.DecisionAt)/3600000m};
                     refusals.Add(new{f.Model,f.Symbol,f.H,f.At,AvailableAt=refused,ActionIdentity=t.Action.Identity,
-                        Reason=t.Status,ExecutionCashNet=0m,PendingCapitalTimeIsNotZeroCertified=true});
+                        Reason=t.Status,ExecutionCashNet=0m,PendingCapitalOpportunityCostUnpriced=true});
                 }
                 if(row is null)continue;
                 if(!feedback.TryGetValue((f.Model,row.TargetKey),out var list))feedback.Add((f.Model,row.TargetKey),list=new());
@@ -176,7 +180,9 @@ internal static partial class IntegratedEconomicReplay
                 sourceRows.Add(risk);
                 var estimate=NativeActionDecisionUtility.Estimate(feedback.GetValueOrDefault((f.Model,n.TargetKey))??new(),n.TargetKey,f.At,n.Net);
                 decimal? intention=estimate?.IntentionExpectedNet;
-                var uf=forecast with {ExpectedIntentValue=intention??decimal.MinValue,
+                var uf=forecast with {ExpectedIntentValue=estimate?.ExpectedOccupiedMarginEurHours is >0m?intention:decimal.MinValue,
+                    ExpectedCapitalHours=estimate?.ExpectedOccupiedMarginEurHours,
+                    LatestEvidenceAt=Math.Max(forecast.LatestEvidenceAt,estimate?.LatestAvailableAt??0L),
                     ObservedWorstLoss=Math.Max(forecast.ObservedWorstLoss,estimate?.WorstObservedLoss??0m)};
                 var utility=TRow(evidence,market,state,f.H,f.Phase,utilityPolicy,uf,0m,null,null);
                 sourceRows.Add(utility);
