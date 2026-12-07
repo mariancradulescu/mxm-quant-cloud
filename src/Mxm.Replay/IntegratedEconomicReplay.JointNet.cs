@@ -99,9 +99,9 @@ internal static partial class IntegratedEconomicReplay
             DayBalancedNetPerAvailable=uniformDay,SymbolBalancedNetPerAvailable=symbols.Length==0?(decimal?)null:symbols.Average(x=>x.Mean),
             RawNetPerSelected=selected.Length==0?(decimal?)null:selected.Average(x=>x.Money2!.Net),
             S0WeightedNetPerAvailable=a.Length==0?(decimal?)null:W(x=>x.Selected?x.Money0!.Net:0m),
-            WeightedSpread=W(x=>x.Selected?x.Money2!.Spread:0m),WeightedSlippage=W(x=>x.Selected?x.Money2!.Slippage:0m),
-            WeightedConversion=W(x=>x.Selected?x.Money2!.Conversion:0m),WeightedCommission=W(x=>x.Selected?x.Money2!.Commission:0m),
-            WeightedFundingSigned=W(x=>x.Selected?x.Money2!.Funding:0m),
+            WeightedSpread=a.Length==0?(decimal?)null:W(x=>x.Selected?x.Money2!.Spread:0m),WeightedSlippage=a.Length==0?(decimal?)null:W(x=>x.Selected?x.Money2!.Slippage:0m),
+            WeightedConversion=a.Length==0?(decimal?)null:W(x=>x.Selected?x.Money2!.Conversion:0m),WeightedCommission=a.Length==0?(decimal?)null:W(x=>x.Selected?x.Money2!.Commission:0m),
+            WeightedFundingSigned=a.Length==0?(decimal?)null:W(x=>x.Selected?x.Money2!.Funding:0m),
             Top10PositiveShare=positive==0m?(decimal?)null:top.Sum(x=>Math.Max(0m,x.Money2!.Net))/positive,
             PositiveAboveReservedRiskShare=positive==0m?(decimal?)null:selected.Where(x=>x.Money2!.Net>x.ReservedRisk).Sum(x=>x.Money2!.Net)/positive,
             CurrentMinimumMarginMean=all.Where(x=>x.Margin.HasValue).Select(x=>x.Margin!.Value).DefaultIfEmpty().Average(),
@@ -224,7 +224,7 @@ internal static partial class IntegratedEconomicReplay
         var pairs=rows.GroupBy(x=>(x.Phase,x.H)).Select(group=>{
             var all=group.GroupBy(x=>(x.Symbol,x.At)).ToArray();
             var known=all.Where(x=>x.All(r=>r.Money2 is not null)).ToArray();
-            decimal Avg(Func<IGrouping<(string Symbol,long At),NRow>,decimal> f)=>known.Length==0?0m:
+            decimal? Avg(Func<IGrouping<(string Symbol,long At),NRow>,decimal> f)=>known.Length==0?null:
                 JAvg(known,g=>g.Key.At,g=>g.Key.Symbol,f);
             decimal Money(IGrouping<(string Symbol,long At),NRow> g,string name)=>g.Single(x=>x.Model==name).Money2!.Net;
             return new{group.Key.Phase,group.Key.H,Common=all.Length,MoneySupport=known.Length,
@@ -254,7 +254,7 @@ internal static partial class IntegratedEconomicReplay
                 SavedQuoteRows=input.Tapes.SingleOrDefault(t=>t.Name==m.Market.Name)?.Quotes.Length??0,
                 CompleteTwoSidedPathRows=input.Tapes.SingleOrDefault(t=>t.Name==m.Market.Name)?.Quotes.Count(q=>q.Path?.Complete==true)??0,
                 PredictiveFrequencySeparatedFromExecutionGranularity=true,IntrabarOrderInferred=false}),
-            NativeSeconds=watch.Elapsed.TotalSeconds,SourceRange=new{input.Start,input.End,p.SelectionFrom,p.EvaluationFrom},
+            NativeSeconds=watch.Elapsed.TotalSeconds,PeakWorkingSetBytes=Process.GetCurrentProcess().PeakWorkingSet64,SourceRange=new{input.Start,input.End,p.SelectionFrom,p.EvaluationFrom},
             ForecastCostSource="SAME_SYMBOL_MATURE_PRIOR_CONDITIONAL_MONEY_ONLY_NO_FUTURE_COST_OR_FX",
             Objective="EXPECTED_NET_MINUS_DAY_CLUSTER_STANDARD_ERROR_AND_SEPARATE_CAPITAL_TIME_PRODUCTIVITY_CONTROL",
             PriorCostModelNotHistoricalTariffCertificate=true,HistoricalWorstLossNotBound=true,
