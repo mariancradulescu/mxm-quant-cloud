@@ -1,0 +1,22 @@
+[
+  {
+    "File": "paired-information-36ae8256d393-0000.json",
+    "Rows": 1024,
+    "Sha256": "aad10414dbc330db8a8f01183695f325b1b07c9c665dabbedf704b417bac12d3"
+  },
+  {
+    "File": "paired-information-36ae8256d393-0001.json",
+    "Rows": 1024,
+    "Sha256": "f9d8e09055c642131b4c278f8bc656c72c103993667fab4a8ccbfd3b7057333a"
+  },
+  {
+    "File": "paired-information-36ae8256d393-0002.json",
+    "Rows": 1024,
+    "Sha256": "9dec46802208eb35c54939793d84bbca51efe65eb6349976d50813a1247cdd40"
+  },
+  {
+    "File": "paired-information-36ae8256d393-0003.json",
+    "Rows": 66,
+    "Sha256": "0fd483dc67fecc7847f51042b3e118e4feaa18d020f35e436ea37fce54a25dc0"
+  }
+]

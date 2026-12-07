@@ -1,0 +1,172 @@
+[
+  {
+    "File": "forecasts-0000.json",
+    "Rows": 1024,
+    "Sha256": "3bae0c7cef349841ed8015a8fa44cddb8b8ea205799d2975a467b1aa4bf5e2cf"
+  },
+  {
+    "File": "forecasts-0001.json",
+    "Rows": 1024,
+    "Sha256": "dac3866d9e21768a014680a0db49890b40d3cc9341dc2f445c21e1b520b41d18"
+  },
+  {
+    "File": "forecasts-0002.json",
+    "Rows": 1024,
+    "Sha256": "12e4cc7a9948e5e01f2e38419023bf4faab11747a24b857c63faec1d378cfa20"
+  },
+  {
+    "File": "forecasts-0003.json",
+    "Rows": 1024,
+    "Sha256": "df9b11ca8347e8b31a391a24eb28a789dd4e21380ef0c2eab313ed8acc598bdd"
+  },
+  {
+    "File": "forecasts-0004.json",
+    "Rows": 1024,
+    "Sha256": "85137caaa7b53ef20e790ca62467bfcce86100e761784b7ac0c72c9d7276fc3d"
+  },
+  {
+    "File": "forecasts-0005.json",
+    "Rows": 1024,
+    "Sha256": "b8dc0dd459f4bea8459fe1884f51648505c08c25c05e7f30b2d7859704864375"
+  },
+  {
+    "File": "forecasts-0006.json",
+    "Rows": 1024,
+    "Sha256": "dd1f18edd1f0c81530227212744855ae3e6cad2e1dbaf4263d3f431f3202d5ce"
+  },
+  {
+    "File": "forecasts-0007.json",
+    "Rows": 1024,
+    "Sha256": "4cf1c4bcfd48338e0fa02c33791042295845b4af22675b1422e791d99a5c54ff"
+  },
+  {
+    "File": "forecasts-0008.json",
+    "Rows": 1024,
+    "Sha256": "250daab0d3197467e9b03d8cbdea948670dd6f50f72121d001b075c822f40738"
+  },
+  {
+    "File": "forecasts-0009.json",
+    "Rows": 1024,
+    "Sha256": "6669563872dbede387e44debbebd9ee43683c04ab7c83d8d90e80e79f829fc22"
+  },
+  {
+    "File": "forecasts-0010.json",
+    "Rows": 1024,
+    "Sha256": "bcc5c5c10f82b8f0f50afabc4f99c02465dc786563478092698835a84b1d487c"
+  },
+  {
+    "File": "forecasts-0011.json",
+    "Rows": 1024,
+    "Sha256": "4bd8b03c0563263eccc235aa9688f5ce0ab7234e7e64673e99ae2e9d7a3d576c"
+  },
+  {
+    "File": "forecasts-0012.json",
+    "Rows": 1024,
+    "Sha256": "a5fc4ce83167a0cc8884f3f9d6ece263d19ae0526a957abc723a5ebc65daead0"
+  },
+  {
+    "File": "forecasts-0013.json",
+    "Rows": 1024,
+    "Sha256": "51f385186cedd57773042ba86eb6c9f3ba713c48625a9def4a8d469d2d260644"
+  },
+  {
+    "File": "forecasts-0014.json",
+    "Rows": 1024,
+    "Sha256": "b2b8f3b801b26ac26f9bcdca93fd5eb9cf8833d301d57a0647559d0710fbba52"
+  },
+  {
+    "File": "forecasts-0015.json",
+    "Rows": 1024,
+    "Sha256": "ca096a6fd008806899095a28a367ee40af44c6d7d068bfb92da428d791f81cf6"
+  },
+  {
+    "File": "forecasts-0016.json",
+    "Rows": 1024,
+    "Sha256": "4fcea80b8ecebc286c8e2ae8628f47e2897bdca042ec34513d4011b75e3161db"
+  },
+  {
+    "File": "forecasts-0017.json",
+    "Rows": 1024,
+    "Sha256": "2648c28e563b1c9375525cbd543903d8b268dbd5558408a89d426bc884ded563"
+  },
+  {
+    "File": "forecasts-0018.json",
+    "Rows": 1024,
+    "Sha256": "c06ceba1d92be4966784b0f8d8e85610e51dc1f314f6f9a479092bc12a569004"
+  },
+  {
+    "File": "forecasts-0019.json",
+    "Rows": 1024,
+    "Sha256": "7dc0ce3cbc47385ca4153912dc499015e6a76c4ad6319e589c4a9c73c63b4579"
+  },
+  {
+    "File": "forecasts-0020.json",
+    "Rows": 1024,
+    "Sha256": "110f673d9fd6ec0cfc2b032eaf60ca6c4d08686fe10b78efb7ccae8498d68382"
+  },
+  {
+    "File": "forecasts-0021.json",
+    "Rows": 1024,
+    "Sha256": "632a1d888e64a1228261f703ca35e8009dc42cebf49990ac997da8bacba91f9b"
+  },
+  {
+    "File": "forecasts-0022.json",
+    "Rows": 1024,
+    "Sha256": "ba3ea9b2344020a67304bd6e181df5eb313ffc6754643a54869ca75e232005c1"
+  },
+  {
+    "File": "forecasts-0023.json",
+    "Rows": 1024,
+    "Sha256": "0af9ef270d2667e8f00f3eb7307ab3422d3b8fe6753221a39d11a2fe981ecf5b"
+  },
+  {
+    "File": "forecasts-0024.json",
+    "Rows": 1024,
+    "Sha256": "f9e3ffc835bc6bff2f77d77221ed4a12db9a7821fa3378b0077a345dde9e51a5"
+  },
+  {
+    "File": "forecasts-0025.json",
+    "Rows": 1024,
+    "Sha256": "a62e66fabcf4e6b17e68b4a4602290089910ed1db8e6817a1033db0632cead13"
+  },
+  {
+    "File": "forecasts-0026.json",
+    "Rows": 1024,
+    "Sha256": "b0ace445177eb2f29cc9b0c5f2463fd511f59236a2833483f90e525913bf18cd"
+  },
+  {
+    "File": "forecasts-0027.json",
+    "Rows": 1024,
+    "Sha256": "95d4e608a05b3f82b7376d6c9a26ce7efcc853fa18a47de63ddf41fa0821bbad"
+  },
+  {
+    "File": "forecasts-0028.json",
+    "Rows": 1024,
+    "Sha256": "a32507f697b73e66ffa971c036f0aee8ab5d91a7db8943135fcea1e7da37c3df"
+  },
+  {
+    "File": "forecasts-0029.json",
+    "Rows": 1024,
+    "Sha256": "b30bba0a05f5278dbbbff8786402ef760a4706b6426732f09f0274fd2ab97a35"
+  },
+  {
+    "File": "forecasts-0030.json",
+    "Rows": 1024,
+    "Sha256": "f85c0902f1ae07eef8ec11c765c08c8f11a996aaca56774c196c25ad468653a7"
+  },
+  {
+    "File": "forecasts-0031.json",
+    "Rows": 1024,
+    "Sha256": "b274dbb10a49e1c7e96cd290ee682d996b3950cf65987f38d76e5d25fe107c2f"
+  },
+  {
+    "File": "forecasts-0032.json",
+    "Rows": 1024,
+    "Sha256": "eed3aaf9777384e655c60bed0d5a05138459f38c9448d6ebbb6e6973011bac63"
+  },
+  {
+    "File": "forecasts-0033.json",
+    "Rows": 682,
+    "Sha256": "27f918233dc92e871671ba9f83c235fecd952c992df0e303d74108afb011f96f"
+  }
+]

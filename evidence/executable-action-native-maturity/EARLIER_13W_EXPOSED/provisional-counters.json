@@ -1,0 +1,166 @@
+{
+  "Source": "EARLIER_13W_EXPOSED",
+  "Coverage": {
+    "EURUSD/TARGET/CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL": 7782,
+    "EURUSD/TARGET/SUPPORTED_CONDITIONAL_EXECUTED_ACTION": 45293,
+    "EURUSD/TARGET/DECISION_MONEY_UNKNOWN": 2376,
+    "EURUSD/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED": 702,
+    "ACTION_PRIOR/EVALUABLE": 16126,
+    "ACTION_PRIOR/AUTHENTIC_STATELESS_FORECAST_PARITY": 624,
+    "ACTION_LOCAL/CURRENT_USED_FEATURE_ABSENT": 5326,
+    "ACTION_RELATIONAL/EVALUABLE": 7548,
+    "ACTION_RELATIONAL/AUTHENTIC_STATELESS_FORECAST_PARITY": 360,
+    "ACTION_LOCAL/EVALUABLE": 10800,
+    "ACTION_RELATIONAL/CURRENT_USED_FEATURE_ABSENT": 8578,
+    "ACTION_LOCAL/AUTHENTIC_STATELESS_FORECAST_PARITY": 288,
+    "EURUSD/TARGET/PROTECTION_PATH_INCOMPLETE": 205,
+    "ACTION_LOCAL/SELECTED": 899,
+    "GBPUSD/TARGET/SUPPORTED_CONDITIONAL_EXECUTED_ACTION": 45030,
+    "GBPUSD/TARGET/CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL": 8073,
+    "GBPUSD/TARGET/DECISION_MONEY_UNKNOWN": 2376,
+    "GBPUSD/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED": 702,
+    "GBPUSD/TARGET/PROTECTION_PATH_INCOMPLETE": 177,
+    "ACTION_PRIOR/SELECTED": 855,
+    "XAUUSD/TARGET/CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL": 6039,
+    "XAUUSD/TARGET/SUPPORTED_CONDITIONAL_EXECUTED_ACTION": 41548,
+    "XAUUSD/TARGET/PROTECTION_PATH_INCOMPLETE": 1481,
+    "XAUUSD/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED": 3510,
+    "XAUUSD/TARGET/DECISION_MONEY_UNKNOWN": 2340,
+    "SpotBrent/TARGET/CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL": 6795,
+    "SpotBrent/TARGET/SUPPORTED_CONDITIONAL_EXECUTED_ACTION": 37077,
+    "SpotBrent/TARGET/PROTECTION_PATH_INCOMPLETE": 1344,
+    "SpotBrent/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED": 3510,
+    "SpotBrent/TARGET/DECISION_MONEY_UNKNOWN": 2412,
+    "US500/TARGET/CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL": 6849,
+    "US500/TARGET/SUPPORTED_CONDITIONAL_EXECUTED_ACTION": 40492,
+    "US500/TARGET/PROTECTION_PATH_INCOMPLETE": 1655,
+    "US500/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED": 3510,
+    "US500/TARGET/DECISION_MONEY_UNKNOWN": 2340,
+    "AAPL.US/TARGET/CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL": 1368,
+    "AAPL.US/TARGET/SUPPORTED_CONDITIONAL_EXECUTED_ACTION": 9590,
+    "AAPL.US/TARGET/PROTECTION_PATH_INCOMPLETE": 559,
+    "AAPL.US/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED": 3456,
+    "AAPL.US/TARGET/DECISION_MONEY_UNKNOWN": 2304,
+    "AAPL.US/TARGET/NO_SUPPORTED_LATER_EXIT": 3,
+    "AUDUSD/TARGET/CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL": 7686,
+    "AUDUSD/TARGET/SUPPORTED_CONDITIONAL_EXECUTED_ACTION": 45380,
+    "AUDUSD/TARGET/DECISION_MONEY_UNKNOWN": 2376,
+    "AUDUSD/PRICE_TARGET_MISSING_NATIVE_ACTION_RETAINED": 702,
+    "AUDUSD/TARGET/PROTECTION_PATH_INCOMPLETE": 214
+  },
+  "IdentityInventory": [
+    {
+      "Symbol": "EURUSD",
+      "H": 1,
+      "Rows": 27828,
+      "Supported": 21501,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "EURUSD",
+      "H": 2,
+      "Rows": 27828,
+      "Supported": 23792,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "GBPUSD",
+      "H": 1,
+      "Rows": 27828,
+      "Supported": 21466,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "GBPUSD",
+      "H": 2,
+      "Rows": 27828,
+      "Supported": 23564,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "XAUUSD",
+      "H": 1,
+      "Rows": 25704,
+      "Supported": 20140,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "Rows": 25704,
+      "Supported": 21408,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "SpotBrent",
+      "H": 1,
+      "Rows": 23814,
+      "Supported": 18011,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "SpotBrent",
+      "H": 2,
+      "Rows": 23814,
+      "Supported": 19066,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "US500",
+      "H": 1,
+      "Rows": 25668,
+      "Supported": 19497,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "US500",
+      "H": 2,
+      "Rows": 25668,
+      "Supported": 20995,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "AAPL.US",
+      "H": 1,
+      "Rows": 6912,
+      "Supported": 4746,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "AAPL.US",
+      "H": 2,
+      "Rows": 6912,
+      "Supported": 4844,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "AUDUSD",
+      "H": 1,
+      "Rows": 27828,
+      "Supported": 21674,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    },
+    {
+      "Symbol": "AUDUSD",
+      "H": 2,
+      "Rows": 27828,
+      "Supported": 23706,
+      "GeometryRoles": 18,
+      "PriorUnusedFeatureGateRemoved": true
+    }
+  ],
+  "PolicyBooksPendingValidation": true
+}

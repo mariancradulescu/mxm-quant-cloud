@@ -1,0 +1,4667 @@
+{
+  "Study": "OWNER_EXECUTABLE_ACTION_FROZEN_READBACK_1",
+  "FrozenCommit": "b4693f5649d0e8767d90b2faa129eefee3ab0a6e",
+  "Books": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Policy": "ACTION_LOCAL",
+      "Cost": 0,
+      "File": "book-ACTION_LOCAL-S0.json",
+      "Sha256": "cb26ca77652b5a35233339abd1997a8e0f370ee257ce948aca546261afc265b3",
+      "Trades": 168,
+      "Gross": 456.80473667107889467845290050,
+      "BookedClosedNet": 435.03164319580231878759017677,
+      "BookedCash": 735.03164319580231878759017682,
+      "FullyReconciledClosedNet": 435.03164319580231878759017677,
+      "FullyReconciledCash": 735.03164319580231878759017682,
+      "Unresolved": 0,
+      "FundingDebts": 0,
+      "UnknownEquityClocks": 1233,
+      "MaximumSampledDrawdown": 0.1469867387564078430933340498,
+      "ContinuousDrawdownCertified": false,
+      "OriginalPolicyReplayed": false
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Policy": "ACTION_LOCAL",
+      "Cost": 2,
+      "File": "book-ACTION_LOCAL-S2.json",
+      "Sha256": "2ccde952d134cad72a2a088ab35016da14681516e3362122dda13b21c952b64e",
+      "Trades": 165,
+      "Gross": 451.38454880387067923557877572,
+      "BookedClosedNet": 388.88203465568979413068494059,
+      "BookedCash": 688.88203465568979413068494060,
+      "FullyReconciledClosedNet": 388.88203465568979413068494059,
+      "FullyReconciledCash": 688.88203465568979413068494060,
+      "Unresolved": 0,
+      "FundingDebts": 0,
+      "UnknownEquityClocks": 1233,
+      "MaximumSampledDrawdown": 0.1704454059075547183517847491,
+      "ContinuousDrawdownCertified": false,
+      "OriginalPolicyReplayed": false
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Policy": "ACTION_PRIOR",
+      "Cost": 0,
+      "File": "book-ACTION_PRIOR-S0.json",
+      "Sha256": "b7c07fd8ab7226bfc6330a5abe67910ba12e64f6831693fd7376f698ba287051",
+      "Trades": 195,
+      "Gross": 347.78336641549884216773736382,
+      "BookedClosedNet": 322.52543366831739131547924882,
+      "BookedCash": 622.52543366831739131547924873,
+      "FullyReconciledClosedNet": 322.52543366831739131547924882,
+      "FullyReconciledCash": 622.52543366831739131547924873,
+      "Unresolved": 0,
+      "FundingDebts": 0,
+      "UnknownEquityClocks": 635,
+      "MaximumSampledDrawdown": 0.152032398537488661761361129,
+      "ContinuousDrawdownCertified": false,
+      "OriginalPolicyReplayed": false
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Policy": "ACTION_PRIOR",
+      "Cost": 2,
+      "File": "book-ACTION_PRIOR-S2.json",
+      "Sha256": "2499b739d02a34c8ff2a9c4bbd37b6ffe6003226897f3f0e5e58d6e814b5dd04",
+      "Trades": 187,
+      "Gross": 325.36457721652765830951582088,
+      "BookedClosedNet": 260.22304393012008893601349185,
+      "BookedCash": 560.22304393012008893601349184,
+      "FullyReconciledClosedNet": 260.22304393012008893601349185,
+      "FullyReconciledCash": 560.22304393012008893601349184,
+      "Unresolved": 0,
+      "FundingDebts": 0,
+      "UnknownEquityClocks": 635,
+      "MaximumSampledDrawdown": 0.1713306074719959324332146486,
+      "ContinuousDrawdownCertified": false,
+      "OriginalPolicyReplayed": false
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Policy": "ACTION_RELATIONAL",
+      "Cost": 0,
+      "File": "book-ACTION_RELATIONAL-S0.json",
+      "Sha256": "074840ddaa79440c2ed2995f653ce973be39759431086e612c05d7ede0df1b1d",
+      "Trades": 200,
+      "Gross": 329.91343886604898924814554736,
+      "BookedClosedNet": 303.71740649728023732254248565,
+      "BookedCash": 603.71740649728023732254248552,
+      "FullyReconciledClosedNet": 303.71740649728023732254248565,
+      "FullyReconciledCash": 603.71740649728023732254248552,
+      "Unresolved": 0,
+      "FundingDebts": 0,
+      "UnknownEquityClocks": 622,
+      "MaximumSampledDrawdown": 0.1751062157175247216536866296,
+      "ContinuousDrawdownCertified": false,
+      "OriginalPolicyReplayed": false
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Policy": "ACTION_RELATIONAL",
+      "Cost": 2,
+      "File": "book-ACTION_RELATIONAL-S2.json",
+      "Sha256": "253d9b11216f3f5c5808bdcffe42be2db694dc31618ed4b7f801a8c18987783b",
+      "Trades": 196,
+      "Gross": 313.84504102641954669747596462,
+      "BookedClosedNet": 244.96003320820208726785109557,
+      "BookedCash": 544.96003320820208726785109559,
+      "FullyReconciledClosedNet": 244.96003320820208726785109557,
+      "FullyReconciledCash": 544.96003320820208726785109559,
+      "Unresolved": 0,
+      "FundingDebts": 0,
+      "UnknownEquityClocks": 611,
+      "MaximumSampledDrawdown": 0.2126298062462641633852725485,
+      "ContinuousDrawdownCertified": false,
+      "OriginalPolicyReplayed": false
+    }
+  ],
+  "MissingNativeTargets": [
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793826015000/XAUUSD/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1793826015000,
+      "ClosedAt": 1793826609090,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": -3.7046568824909354203509084746,
+      "ForecastNet": 0.8408570051367096899406390227,
+      "Role": "CAUSAL_RAW168_PRICE_Q25_Q25",
+      "CurrentAction": "d78f689970486ec275284a30afcab85cdc69691fb01ecd36b0a91fd2e7ab2191",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793998815000/US500/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "US500",
+      "H": 2,
+      "At": 1793998815000,
+      "ClosedAt": 1794179115000,
+      "ClosedBeforeDiagnosticHorizon": false,
+      "BookedNet": 0.0261497038233710285406569736,
+      "ForecastNet": 0.3569701135352211192025781545,
+      "Role": "CAUSAL_RAW168_PRICE_Q75_Q25",
+      "CurrentAction": "9ecf78007282569fa6028201c8c394872875610971e2058bef6a1b8f1a827b4e",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794344415000/US500/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "US500",
+      "H": 2,
+      "At": 1794344415000,
+      "ClosedAt": 1794344715468,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": -0.1164582362848030959974200022,
+      "ForecastNet": 0.3790947538715199250030282403,
+      "Role": "CAUSAL_RAW168_PRICE_Q75_Q25",
+      "CurrentAction": "f1583f54743a2d058cdfd0c90d2924da9de18cd2bf10a201d64784ef2f252427",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794517215000/XAUUSD/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1794517215000,
+      "ClosedAt": 1794525015000,
+      "ClosedBeforeDiagnosticHorizon": false,
+      "BookedNet": -2.6142230750871903749595976008,
+      "ForecastNet": 2.3975484675286402651721886355,
+      "Role": "CAUSAL_RAW168_PRICE_Q25_Q75",
+      "CurrentAction": "57b325435f1766f708c9f30f9f1c4771f8b4955a0bb4b8c92de29feb04e007cf",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794603615000/XAUUSD/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1794603615000,
+      "ClosedAt": 1794604515000,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": 3.0027229201314523897023449175,
+      "ForecastNet": 3.0366711749120543857487437997,
+      "Role": "CAUSAL_RAW168_PRICE_Q50_Q75",
+      "CurrentAction": "24fe30bdda268be0bc30cd79cd932098916bd6f3b932ae83977d1b39da12d555",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795122015000/XAUUSD/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1795122015000,
+      "ClosedAt": 1795124115000,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": 27.649921786014687851838337752,
+      "ForecastNet": 4.8842084418434644565840860738,
+      "Role": "CAUSAL_RAW168_PRICE_Q75_Q75",
+      "CurrentAction": "6f0e4ff0956570a99961dea85390f3fb8708d2512d2e2470a7e07138e5ce0e12",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795467615000/XAUUSD/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1795467615000,
+      "ClosedAt": 1795475415000,
+      "ClosedBeforeDiagnosticHorizon": false,
+      "BookedNet": -1.8428359014189313472662786832,
+      "ForecastNet": 5.8523840176588029973298895399,
+      "Role": "CAUSAL_RAW168_PRICE_Q50_Q75",
+      "CurrentAction": "a1b4b67de9ef9536c8f02dff196fe0dc97601a4a44382ca92ba4b6e3cf70fa3d",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795554015000/US500/H2",
+      "model": "ACTION_LOCAL",
+      "Symbol": "US500",
+      "H": 2,
+      "At": 1795554015000,
+      "ClosedAt": 1795561515000,
+      "ClosedBeforeDiagnosticHorizon": false,
+      "BookedNet": -1.2927030577245858571115814055,
+      "ForecastNet": 0.4799627146705950359707346572,
+      "Role": "CAUSAL_RAW168_PRICE_Q25_Q25",
+      "CurrentAction": "4634141740a3b77061d450ba294ce5bf3e907e68e24d43a252ac3605d1ed09ba",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793739615000/XAUUSD/H2",
+      "model": "ACTION_PRIOR",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1793739615000,
+      "ClosedAt": 1793739979219,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": -1.3939903184853898429957170484,
+      "ForecastNet": 0.7562137349398270915064844681,
+      "Role": "CAUSAL_RAW168_PRICE_Q50_Q25",
+      "CurrentAction": "70574ec7a1db62638107f0a8aae8b3b77d2a6a40823ab13aaec505ac8c224d2b",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795122015000/XAUUSD/H2",
+      "model": "ACTION_PRIOR",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1795122015000,
+      "ClosedAt": 1795124115000,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": 27.649921786014687851838337752,
+      "ForecastNet": 3.6131968260204055166492370447,
+      "Role": "CAUSAL_RAW168_PRICE_Q75_Q75",
+      "CurrentAction": "6f0e4ff0956570a99961dea85390f3fb8708d2512d2e2470a7e07138e5ce0e12",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795467615000/XAUUSD/H2",
+      "model": "ACTION_PRIOR",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1795467615000,
+      "ClosedAt": 1795475415000,
+      "ClosedBeforeDiagnosticHorizon": false,
+      "BookedNet": -1.8428359014189313472662786832,
+      "ForecastNet": 3.3326768036952764462452783923,
+      "Role": "CAUSAL_RAW168_PRICE_Q50_Q75",
+      "CurrentAction": "a1b4b67de9ef9536c8f02dff196fe0dc97601a4a44382ca92ba4b6e3cf70fa3d",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795554015000/US500/H2",
+      "model": "ACTION_PRIOR",
+      "Symbol": "US500",
+      "H": 2,
+      "At": 1795554015000,
+      "ClosedAt": 1795561515000,
+      "ClosedBeforeDiagnosticHorizon": false,
+      "BookedNet": -1.2927030577245858571115814055,
+      "ForecastNet": 0.2951909548907256731030574849,
+      "Role": "CAUSAL_RAW168_PRICE_Q50_Q75",
+      "CurrentAction": "77775388f50d5550570dbcd369545063b8bbf91b6652a094cb36d72ba25c0c20",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793739615000/XAUUSD/H2",
+      "model": "ACTION_RELATIONAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1793739615000,
+      "ClosedAt": 1793739979219,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": -1.3939903184853898429957170484,
+      "ForecastNet": 0.7741242549695250383857583569,
+      "Role": "CAUSAL_RAW168_PRICE_Q50_Q25",
+      "CurrentAction": "70574ec7a1db62638107f0a8aae8b3b77d2a6a40823ab13aaec505ac8c224d2b",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795122015000/XAUUSD/H2",
+      "model": "ACTION_RELATIONAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1795122015000,
+      "ClosedAt": 1795124115000,
+      "ClosedBeforeDiagnosticHorizon": true,
+      "BookedNet": 27.649921786014687851838337752,
+      "ForecastNet": 3.4595030445760612236719246359,
+      "Role": "CAUSAL_RAW168_PRICE_Q75_Q75",
+      "CurrentAction": "6f0e4ff0956570a99961dea85390f3fb8708d2512d2e2470a7e07138e5ce0e12",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795467615000/XAUUSD/H2",
+      "model": "ACTION_RELATIONAL",
+      "Symbol": "XAUUSD",
+      "H": 2,
+      "At": 1795467615000,
+      "ClosedAt": 1795475415000,
+      "ClosedBeforeDiagnosticHorizon": false,
+      "BookedNet": -1.8428359014189313472662786832,
+      "ForecastNet": 3.4525999151623892666506281514,
+      "Role": "CAUSAL_RAW168_PRICE_Q50_Q75",
+      "CurrentAction": "a1b4b67de9ef9536c8f02dff196fe0dc97601a4a44382ca92ba4b6e3cf70fa3d",
+      "Cause": "V1_REPORT_AND_LEARNING_PATH_COUPLED_TO_UNNEEDED_FUTURE_OHLC",
+      "PositionRetainedInFullPortfolio": true
+    }
+  ],
+  "TargetPortfolioParity": [
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793325615000/BTCUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793379615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793383215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793390415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793620815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793624415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793646015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793649615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793653215000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793707215000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793707215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793710815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793710815000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793718015000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793721615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793728815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793732415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793736015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793739615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793793615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793797215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793800815000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793800815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793800815000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793804415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793808015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793808015000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793811615000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793811615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793811615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793818815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793818815000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793826015000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793880015000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793883615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793887215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793887215000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793890815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793898015000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793901615000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793905215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793912415000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793908815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793970015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793973615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793973615000/SpotCrude/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1793995215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794225615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794232815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794229215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794236415000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794250815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794312015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794312015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794319215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794319215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794326415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794322815000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794322815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794330015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794333615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794330015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794337215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794340815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794340815000/XAUUSD/H2",
+      "Tested": false,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": null,
+      "Matched": false
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794398415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794405615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794409215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794420015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794430815000/US500/H1",
+      "Tested": false,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": null,
+      "Matched": false
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794427215000/XAUUSD/H2",
+      "Tested": false,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": null,
+      "Matched": false
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794427215000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794484815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794484815000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794488415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794492015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794492015000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794499215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794502815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794510015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794513615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794571215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794571215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794574815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794574815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794578415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794578415000/SpotBrent/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794578415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794589215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794592815000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794600015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794600015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794830415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794834015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794837615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794841215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794844815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794855615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794916815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794920415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794927615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794924015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794931215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794931215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794938415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794942015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794942015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1794945615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795003215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795006815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795010415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795017615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795021215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795024815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795032015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795064415000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795089615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795100415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795104015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795114815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795176015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795176015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795183215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795186815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795186815000/XAGUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795186815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795190415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795190415000/XAGUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795190415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795201215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795201215000/XAGUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795201215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795204815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795435215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795435215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795438815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795438815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795442415000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795442415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795446015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795453215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795456815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795456815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795464015000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795467615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795521615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795521615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795525215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795525215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795528815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795528815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795532415000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795536015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795536015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795546815000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795550415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_LOCAL/S2/1795546815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793354415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793358015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793361615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793376015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793379615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793390415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793584815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793599215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793602815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793606415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793610015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793613615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793617215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793620815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793624415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793646015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793649615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793653215000/XAUUSD/H1",
+      "Tested": false,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": null,
+      "Matched": false
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793674815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793678415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793682015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793689215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793692815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793696415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793700015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793710815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793714415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793721615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793725215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793728815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793732415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793736015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793754015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793757615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793768415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793772015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793775615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793808015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793811615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793847615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793858415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793872815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793883615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793887215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793890815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793894415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793926815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793930415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1793937615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794196815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794200415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794207615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794211215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794218415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794243615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794247215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794254415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794283215000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794286815000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794290415000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794301215000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794304815000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794366015000/SpotBrent/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794423615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794427215000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794430815000/US500/H1",
+      "Tested": false,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": null,
+      "Matched": false
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794452415000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794456015000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794456015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794456015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794459615000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794459615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794466815000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794470415000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794474015000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794474015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794477615000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794506415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794510015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794538815000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794542415000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794549615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794560415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794574815000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794571215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794578415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794582015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794585615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794592815000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794596415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794790815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794790815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794794415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794801615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794808815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794819615000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794819615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794830415000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794844815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794855615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794877215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794880815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794884415000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794891615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794898815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794906015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794909615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794913215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794916815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794924015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794931215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794942015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794963615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794974415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794985215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794992415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1794996015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795006815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795010415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795021215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795032015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795050015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795053615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795060815000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795057215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795064415000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795068015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795078815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795089615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795100415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795104015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795111215000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795114815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795136415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795143615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795154415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795168815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795165215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795172415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795176015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795183215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795186815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795186815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795190415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795190415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795201215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795201215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795204815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795395615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795399215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795402815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795410015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795413615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795428015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795431615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795438815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795438815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795442415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795442415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795453215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795449615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795456815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795467615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795482015000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795485615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795482015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795492815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795492815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795503615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795507215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795503615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795510815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795514415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795518015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795518015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795525215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795528815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795528815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795532415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795539615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795536015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795543215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_PRIOR/S2/1795546815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793354415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793358015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793361615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793372415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793379615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793390415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793584815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793599215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793602815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793606415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793610015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793617215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793620815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793624415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793628015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793631615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793649615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793653215000/XAUUSD/H1",
+      "Tested": false,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": null,
+      "Matched": false
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793674815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793678415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793682015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793689215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793692815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793696415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793700015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793710815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793714415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793721615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793728815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793732415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793754015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793757615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793768415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793772015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793775615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793782815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793808015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793811615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793826015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793847615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793862015000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793865615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793869215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793872815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793883615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793887215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793890815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793894415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793926815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793948415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793952015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1793955615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794196815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794200415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794211215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794218415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794232815000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794243615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794247215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794254415000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794286815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794290415000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794301215000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794304815000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794326415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794330015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794333615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794373215000/SpotBrent/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794423615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794452415000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794456015000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794456015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794459615000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794459615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794470415000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794470415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794470415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794474015000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794474015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794477615000/SpotCrude/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794499215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794502815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794531615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794538815000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794542415000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794549615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794560415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794571215000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794571215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794578415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794582015000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794578415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794585615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794589215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794592815000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794596415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794790815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794794415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794794415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794805215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794812415000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794808815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794816015000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794819615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794830415000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794841215000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794844815000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794844815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794855615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794877215000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794877215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794880815000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794880815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794891615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794898815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794906015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794909615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794913215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794916815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794924015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794931215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794942015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794963615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794974415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794985215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794992415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1794996015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795006815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795010415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795021215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795032015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795050015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795053615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795057215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795064415000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795068015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795078815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795089615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795100415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795104015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795111215000/EURUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795114815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795136415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795143615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795154415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795165215000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795168815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795168815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795172415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795172415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795183215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795186815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795183215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795190415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795194015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795201215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795201215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795204815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795395615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795399215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795402815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795410015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795413615000/XAUUSD/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795428015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795431615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795438815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795438815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795442415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795442415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795453215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795449615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795456815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795467615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795482015000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795485615000/US500/H1",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795482015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795492815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795492815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795503615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795507215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795503615000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795510815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795514415000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795518015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795518015000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795525215000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795528815000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795528815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795532415000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795539615000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795536015000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795543215000/US500/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    },
+    {
+      "PositionId": "ACTION_RELATIONAL/S2/1795546815000/XAUUSD/H2",
+      "Tested": true,
+      "SameEntry": true,
+      "SameExit": true,
+      "DeltaNet": 0.0000000000000000000000000000,
+      "Matched": true
+    }
+  ],
+  "SupportedNativePredictionMetrics": [
+    {
+      "Model": "ACTION_PRIOR",
+      "H": 1,
+      "Rows": 4155,
+      "NativeTargetMse": 147.09164194417635701530755635,
+      "IncompleteTargetsNotImputed": true
+    },
+    {
+      "Model": "ACTION_RELATIONAL",
+      "H": 1,
+      "Rows": 4191,
+      "NativeTargetMse": 126.21660077430364313179597716,
+      "IncompleteTargetsNotImputed": true
+    },
+    {
+      "Model": "ACTION_PRIOR",
+      "H": 2,
+      "Rows": 4502,
+      "NativeTargetMse": 238.40700577225804242660850709,
+      "IncompleteTargetsNotImputed": true
+    },
+    {
+      "Model": "ACTION_RELATIONAL",
+      "H": 2,
+      "Rows": 4484,
+      "NativeTargetMse": 234.66046858479525834579552395,
+      "IncompleteTargetsNotImputed": true
+    },
+    {
+      "Model": "ACTION_LOCAL",
+      "H": 1,
+      "Rows": 2592,
+      "NativeTargetMse": 138.9785192376320288234169592,
+      "IncompleteTargetsNotImputed": true
+    },
+    {
+      "Model": "ACTION_LOCAL",
+      "H": 2,
+      "Rows": 2809,
+      "NativeTargetMse": 181.90930385863504834828392926,
+      "IncompleteTargetsNotImputed": true
+    }
+  ],
+  "ForecastsConserved": 31070,
+  "TargetsConserved": 30377,
+  "MarginalInformationAndProbabilitySeriesNotConservedBeforeOriginalAbort": true,
+  "LostSeriesReconstructibleFromOriginalSource": true,
+  "OriginalPolicyReplayed": false,
+  "OriginalBytesChanged": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
