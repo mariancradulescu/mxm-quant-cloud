@@ -117,3 +117,38 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve independent remaining-action conditional labels and unsupported states'
           git push origin "HEAD:refs/heads/$branch"
+  conserve_prior_readback:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-remaining-frozen-readback
+          run-id: 47947759706
+          github-token: ${{ github.token }}
+          path: evidence/native-remaining-frozen-readback
+      - name: Conserve completed readback without rerunning it
+        run: |
+          set -euo pipefail
+          target=evidence/native-remaining-frozen-readback
+          (cd "$target" && sha256sum -c SHA256SUMS)
+          test "$(cat "$target/revision.txt")" = 346b35bed3f14fd3b532825631e2d1c4fe8ab431
+          python3 - "$target/summary.json" <<'PY'
+          import json,sys
+          p=json.load(open(sys.argv[1])); b=p["Books"]
+          assert len(b)==24 and sum(x["Closed"] for x in b)==3711
+          assert sum(x["Supported"] for x in b)==3711 and sum(x["NetMismatches"] for x in b)==0
+          assert p["OriginalPoliciesReplayed"]==p["OriginalPredictorsRefitted"]==p["Orders"]==p["SourceBrokerRequests"]==0
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/native-remaining-frozen-readback-47947759706"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve completed native remaining monetary readback without reexecution'
+          git push origin "HEAD:refs/heads/$branch"
