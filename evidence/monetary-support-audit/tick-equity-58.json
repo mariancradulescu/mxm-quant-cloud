@@ -1,0 +1,2091 @@
+{
+  "Population": 58,
+  "AllHeldMarkClocks": 44,
+  "ConditionallyReconciledEquity": 44,
+  "Rows": [
+    {
+      "At": 1793916315000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793916315000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793916615000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793916615000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793916915000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793916915000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793917215000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793917215000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793917515000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793917515000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793917815000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793917815000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793918115000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793918115000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793918415000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793918415000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793918715000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793918715000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793919015000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793919015000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1793919315000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1793912415000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1793919315000,
+            "Status": "MISSING_BOTH_CLOSED_PREFIXES",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 312.92170533110910282675352874,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794953115000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794953115000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "3c27855ce0d9d2a87571d04365ba5f734b7d3fc5874dcf901c761fae4740ce57",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794953115000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.908983483770099897284866334,
+              "EurDebit": 0.9093471796597222853713319208,
+              "ExitFeePerUnit": 0.0636543025761805599759932344,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33574663493721116747761098,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794953415000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794953415000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "da1ab401bcffccd7e4ec52b6c96ba4e321a7cbce4b511ff67b3635e0c8f41690",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794953415000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.9091487640122553253388852018,
+              "EurDebit": 0.9093223729676644964172698505,
+              "ExitFeePerUnit": 0.0636525661077365147492088896,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33584462137083943384615616,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794953715000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794953715000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "af5f788656c14bef28b7247467cae803876b21c0d3ed53d30d9af75ff93c3ffc",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794953715000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.9091487640122553253388852018,
+              "EurDebit": 0.9093223729676644964172698505,
+              "ExitFeePerUnit": 0.0636525661077365147492088896,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33584462137083943384615616,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794954015000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794954015000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "6c394ad49810fea22d1bccbbb5975379b33d6335dbf1b59bfbe5dcb761efcc28",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794954015000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.909157029602152883846097898,
+              "EurDebit": 0.9093141043710728997117474289,
+              "ExitFeePerUnit": 0.0636519873059751029798223200,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33587728232737624083296973,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794954315000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794954315000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "733dc330b1699ca60c85de6f6806917da73413eb8fca500bc318f1a75d7c842d",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794954315000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.9091487640122553253388852018,
+              "EurDebit": 0.9093141043710728997117474289,
+              "ExitFeePerUnit": 0.0636519873059751029798223200,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33587728232737624083296973,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794954615000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794954615000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "ab34a93c50387bb5c89ac842a62fe8c1a47aad1c879a2e226c9b167149703a65",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794954615000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.909157029602152883846097898,
+              "EurDebit": 0.9093058359248549657191699856,
+              "ExitFeePerUnit": 0.0636514085147398476003418990,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33590994268993708010365063,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794954915000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794954915000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "0e67a533091204d0043be35ec928d2e9feb94de90658e020edc30bc638d2bd39",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794954915000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.909157029602152883846097898,
+              "EurDebit": 0.9093141043710728997117474289,
+              "ExitFeePerUnit": 0.0636519873059751029798223200,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33587728232737624083296973,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794955215000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794955215000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "ae36e180e734526dcfc8897212bf2b3c1e9661108398681472350e4d0dbdb7fe",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794955215000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.9091735612328393490317301573,
+              "EurDebit": 0.9094133374560071298005656551,
+              "ExitFeePerUnit": 0.0636589336219204990860395958,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33548531164188603198213773,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794955515000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794955515000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "54df97a6736269f376819fd7403d1c3c03dbb824a279e034c86315180e59ecd9",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794955515000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.9091487640122553253388852018,
+              "EurDebit": 0.9093058359248549657191699856,
+              "ExitFeePerUnit": 0.0636514085147398476003418990,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33590994268993708010365063,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794955815000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794955815000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "eb571ddc22b01e3f88e58dcff67ef528ebae852b38fb28415ee2dcd93cd0a8bc",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794955815000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.9091735612328393490317301573,
+              "EurDebit": 0.9093141043710728997117474289,
+              "ExitFeePerUnit": 0.0636519873059751029798223200,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33587728232737624083296973,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794956115000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794956115000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "830fd5966a30cbd068a9af090a994ebef051ce15a34da2b6a5dd189dbea48d6b",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794956115000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.909132233283331060502750125,
+              "EurDebit": 0.909281031488402120443365431,
+              "ExitFeePerUnit": 0.0636496722041881484310355802,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33600792021392581894307862,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1794956415000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1794945615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1794956415000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1794952739884,
+            "AskAt": 1794952739884,
+            "EvidenceSha256": "82550f8efe86d7abec751b7d81adc00681b2d130ea8ea30e878477435206172e",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1794956415000,
+              "Bid": 3848.97,
+              "Ask": 3849.14,
+              "EurCredit": 0.9092396937680711389136404139,
+              "EurDebit": 0.9092727636436378184727854662,
+              "ExitFeePerUnit": 0.0636490934550546472930949826,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 318.33604057820074481172686948,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 321.92766799459311419469437207,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795039515000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795039515000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "9d7878d3e5a72db770f456ae6c60626ac1fa0dade2f3b25307495d8f3503d171",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795039515000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9110704166325015260429478594,
+              "EurDebit": 0.9115188638828880563683265425,
+              "ExitFeePerUnit": 0.0638063204718021639457828580,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66111050781979764650807130,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795039815000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795039815000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "589599040c112ab3ca1f60c00c2e7491dcf95802072356708ef0b58c487f10b8",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795039815000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9109708216045840051743142667,
+              "EurDebit": 0.9113028897414633701803468419,
+              "ExitFeePerUnit": 0.0637912022819024359126242790,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112562600969737454122988,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795040115000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795040115000,
+            "Status": "MISSING_QUOTE_CONVERSION",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": "USD",
+            "OfficialRouteSymbols": [
+              "EURUSD"
+            ],
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795040415000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795040415000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "3ead18fb7f01306455e3d984823f352d3356735e639b669d800e93511ddf4474",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795040415000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9109957183201238954176915368,
+              "EurDebit": 0.9113278046113186913332725781,
+              "ExitFeePerUnit": 0.0637929463227923083933290804,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112388196880750206052508,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795040715000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795040715000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "c4d8b94cd85d06e269fd0324cb30fc9495792d6f8396673b047d37f42e8a059d",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795040715000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9109957183201238954176915368,
+              "EurDebit": 0.9113194995033308727706846743,
+              "ExitFeePerUnit": 0.0637923649652331610939479272,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112446332636664935990623,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795041015000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795041015000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "c91767c831c2bf257fbd4a851a791050b04f9319694ea8ac0c410c29df7ce86b",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795041015000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9110123168865243058086145325,
+              "EurDebit": 0.9113444152814231554389034704,
+              "ExitFeePerUnit": 0.0637941090696996208807232430,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112271922190018957313092,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795041315000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795041315000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "b548a10235318c9cea0be618b23497427536492d36404729351fca242759286b",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795041315000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9110538159489081020015852336,
+              "EurDebit": 0.9113527208435480784127881014,
+              "ExitFeePerUnit": 0.0637946904590483654888951670,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112213783255144496495899,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795041615000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795041615000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "587152f8f1ff2b7a095f45aa5af2bbda7b879c543e8e0c09b303935d84193bb8",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795041615000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9110455158339710651944171131,
+              "EurDebit": 0.9113610265570603138727375463,
+              "ExitFeePerUnit": 0.0637952718589942219710916282,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112155643260558848276253,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795041915000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795041915000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "f62b16dcf8a37a6e562b2d1a734863218e005a8ab4389278d259b76283263904",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795041915000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.911037215870268300460073794,
+              "EurDebit": 0.9113444152814231554389034704,
+              "ExitFeePerUnit": 0.0637941090696996208807232430,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112271922190018957313092,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795042215000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795042215000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "8bb0a78543cd9b67d86bcc0bc7a711d5aeb7c64ae7633e52c6180b604dfeb3b2",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795042215000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.911037215870268300460073794,
+              "EurDebit": 0.9113194995033308727706846743,
+              "ExitFeePerUnit": 0.0637923649652331610939479272,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112446332636664935990623,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795042515000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795042515000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "44ee6c318cb26a79541230e068379e036eb3b2f7406d9d49f1ac636829876c15",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795042515000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9109957183201238954176915368,
+              "EurDebit": 0.9113361098706814060093503085,
+              "ExitFeePerUnit": 0.0637935276909476984206545216,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66112330060065211203319964,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795042815000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795032015000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795042815000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795039139780,
+            "AskAt": 1795039139780,
+            "EvidenceSha256": "496b559f274197e78fc182ac0facee6dc4a7367269f4e494a6bdb22c02277f6f",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795042815000,
+              "Bid": 3725.09,
+              "Ask": 3725.26,
+              "EurCredit": 0.9111202223133342444535556467,
+              "EurDebit": 0.911128523789565756145561893,
+              "ExitFeePerUnit": 0.0637789966652696029301893326,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 356.66113783162633020752366483,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 356.72491682829159981045385416,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795471515000,
+      "Held": 2,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795464015000/AUDUSD/H2",
+          "Mark": {
+            "Symbol": "AUDUSD",
+            "At": 1795471515000,
+            "Status": "AUTHENTIC_FRESH_PAIR",
+            "BidAt": 1795471507436,
+            "AskAt": 1795471507436,
+            "EvidenceSha256": "3233a321c3b065c8cbbaade375d8a3bb74197545c8da204f6a53b24c9919780a",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "AUDUSD",
+              "At": 1795471515000,
+              "Bid": 0.66253,
+              "Ask": 0.66289,
+              "EurCredit": 0.9166827086140674128463914785,
+              "EurDebit": 0.9177679882525697503671071953,
+              "ExitFeePerUnit": 0.0000550660792951541850220264,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 0.03026,
+              "LiquidationSlippagePerSide": 0.00036
+            }
+          }
+        },
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795471515000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "5eee43ab4ea59404b4bb458fa9339126832d9b9123daf5d4439cebe712d92bc6",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795471515000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9166827086140674128463914785,
+              "EurDebit": 0.9177679882525697503671071953,
+              "ExitFeePerUnit": 0.0642437591776798825256975036,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.62114489105826890210840344,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 485.54845766638866537787932852,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795471815000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795471815000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "68d3ae0c227b7f06daa5b506e4a5881e83ab5aa7cd1d73465108f83634240240",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795471815000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9171198767390885662664966938,
+              "EurDebit": 0.9174985320023487962419260129,
+              "ExitFeePerUnit": 0.0642248972401644157369348210,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43821104278326314652289865,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795472115000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795472115000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "ad1e10cad9fc0476a3f7c0132cdf0006dce9b2c64f289b5cf3720e70edc1d7a5",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795472115000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9172797152763763782127722028,
+              "EurDebit": 0.9175406241111325203923403709,
+              "ExitFeePerUnit": 0.0642278436877792764274638260,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43815421843640511891983927,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795472415000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795472415000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "fcfe61c258c5633b8996dc61b594bd9e86748bee37da2d1b3d997953e85c05b3",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795472415000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9171282879049121391100187094,
+              "EurDebit": 0.9173891105912572817760653181,
+              "ExitFeePerUnit": 0.0642172377413880097243245722,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43835876168823669105181059,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795472715000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795472715000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "564c7230809094adc7f9153e11938c8cf4bb81e4ac047cec55bf595be060f0cc",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795472715000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9171114657275445257616610723,
+              "EurDebit": 0.9173975266962680268613995817,
+              "ExitFeePerUnit": 0.0642178268687387618802979708,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43834739994647218518660933,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795473015000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795473015000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "1bfc72bbbf07cf905caae3add2bb824ed501ee8af7b48a46cbc7351b81eb075a",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795473015000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9170946441672780630961115187,
+              "EurDebit": 0.9174564437553327155793278714,
+              "ExitFeePerUnit": 0.0642219510628732900905529510,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43826786191673485541740614,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795473315000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795473315000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "fab198a6663eef5faf7f5c6cb108706973f1efe8f02388ffad873d5bed2ce880",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795473315000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9170273640965446408920842198,
+              "EurDebit": 0.9172881293743177669537778512,
+              "ExitFeePerUnit": 0.0642101690562022436867644496,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43849508633110503606189867,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795473615000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795473615000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "e64a036bfd7566537e34fd60620824bf8c2518210987859cfe5dc735acb86a63",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795473615000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9171366992250194891548585317,
+              "EurDebit": 0.9172965436266236148822191238,
+              "ExitFeePerUnit": 0.0642107580538636530417553386,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43848372709049214135850295,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795473915000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795473915000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "6cf46cabd4d0de80d8b58d819c2454b64cc7d3740cb779280e1c3d621ee1dcb5",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795473915000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9171366992250194891548585317,
+              "EurDebit": 0.9172965436266236148822191238,
+              "ExitFeePerUnit": 0.0642107580538636530417553386,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43848372709049214135850295,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795474215000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795474215000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "e1cf8edf777a59dab3bcc9e6d965ffaccc7fb967ae3acafde36ce7b1c0029d06",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795474215000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9170862336185471519887014976,
+              "EurDebit": 0.9173722788444778775674956654,
+              "ExitFeePerUnit": 0.0642160595191134514297246966,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43838148454638888673337962,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795474515000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795474515000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "8c34b2ceaebcd86c32cd0e354084e99eb1e0720970cc76d63427128f29d0d5fd",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795474515000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9169937277629021017496240326,
+              "EurDebit": 0.9173133725943456803713284532,
+              "ExitFeePerUnit": 0.0642119360816041976259929918,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43846100798406735294820536,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795474815000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795467615000/XAUUSD/H2",
+          "Mark": {
+            "Symbol": "XAUUSD",
+            "At": 1795474815000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795471139816,
+            "AskAt": 1795471139816,
+            "EvidenceSha256": "82913d52fca810177a9f8a8258fcd0bdff1103e7845fbeb24811db578c8f5bfe",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "XAUUSD",
+              "At": 1795474815000,
+              "Bid": 3635.53,
+              "Ask": 3635.7,
+              "EurCredit": 0.9169180550334216631059682196,
+              "EurDebit": 0.9169937277629021017496240326,
+              "ExitFeePerUnit": 0.0641895609434031471224736822,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 161.34,
+              "LiquidationSlippagePerSide": 0.17
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 483.43889252850651618408750633,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 484.67683406098643402144949877,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795557915000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795557915000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "df1b13ce0bc2e4449165dc756073f61d79e52e02d793826fb2b0b77916e0658b",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795557915000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9117100032821560118157616425,
+              "EurDebit": 0.9121590805436468120040135,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21791576243002163239243002,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795558215000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795558215000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "f330965d952d3d0470780bf21141d7f74df45a13389e6566f4c24f49e4826189",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795558215000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9119178544396720743395434939,
+              "EurDebit": 0.9122422915526363802225871191,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21790328077867319715964397,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795558515000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795558515000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "f00310dd149875f9bba51d0bce36670fa2b9043efeb6d80eb08af344417a4ffa",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795558515000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9119760697479298143216721993,
+              "EurDebit": 0.9121840422523648371295392558,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21791201817371392862360115,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795558815000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795558815000,
+            "Status": "MISSING_QUOTE_CONVERSION",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": "USD",
+            "OfficialRouteSymbols": [
+              "EURUSD"
+            ],
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795559115000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795559115000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "d92056182bee5cf755bd0603feefbcc95a1923622246b2b549584bfef91dfb60",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795559115000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9119843868272975166665146693,
+              "EurDebit": 0.9122090053273005911114354521,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21790827371247356552631672,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795559415000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795559415000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "c561f2fc679a8b9d57edf63f09116f10d114a1eb3c8bbd7c88b25c468de8655b",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795559415000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9118679615191720238909405918,
+              "EurDebit": 0.9121590805436468120040135,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21791576243002163239243002,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795559715000,
+      "Held": 1,
+      "AllHeldMarksSupported": false,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795559715000,
+            "Status": "MISSING_QUOTE_CONVERSION",
+            "BidAt": null,
+            "AskAt": null,
+            "EvidenceSha256": null,
+            "RequiredAsset": "USD",
+            "OfficialRouteSymbols": [
+              "EURUSD"
+            ],
+            "Quote": null
+          }
+        }
+      ],
+      "ConditionalEquity": null,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795560015000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795560015000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "70a81ec5a0940ceec52239157c2b1b2d076c256dcf1f39da8de8f7510a31f0c8",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795560015000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9117848187827672669250056987,
+              "EurDebit": 0.9120010214411440140812957711,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21793947129539705208083767,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795560315000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795560315000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "ebce29cc1d8bab0a4c5a011ac29c23a36921305c510cc551a388e0c865dfdadd",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795560315000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9118097600116711649281493909,
+              "EurDebit": 0.9120925226654991882376548277,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21792574611174377595738382,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795560615000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795560615000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "19fa81346bd1e964748f9af28960b92efa06e81b9f717f30b6013ca1742b7630",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795560615000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9118263882556761192668915838,
+              "EurDebit": 0.9120675659652867084393611879,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21792948961677564792712786,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    },
+    {
+      "At": 1795560915000,
+      "Held": 1,
+      "AllHeldMarksSupported": true,
+      "Receipts": [
+        {
+          "PositionId": "NET_CONTEXT/S2/1795554015000/US500/H2",
+          "Mark": {
+            "Symbol": "US500",
+            "At": 1795560915000,
+            "Status": "AUTHENTIC_CALENDAR_CONDITIONAL_PAIR",
+            "BidAt": 1795557540049,
+            "AskAt": 1795557540049,
+            "EvidenceSha256": "b15933984e9dcccaf3b47104639e7ee9af2229d442b008fa199eb01e223316c4",
+            "RequiredAsset": null,
+            "OfficialRouteSymbols": null,
+            "Quote": {
+              "Symbol": "US500",
+              "At": 1795560915000,
+              "Bid": 7194.4,
+              "Ask": 7194.8,
+              "EurCredit": 0.9118180740578639749797120479,
+              "EurDebit": 0.9120675659652867084393611879,
+              "ExitFeePerUnit": 0,
+              "ExitFeeFloor": 0,
+              "MarginPerUnit": 326.3,
+              "LiquidationSlippagePerSide": 0.4
+            }
+          }
+        }
+      ],
+      "ConditionalEquity": 541.21792948961677564792712786,
+      "EquityLowerBound": null,
+      "PriorPeakUpperBound": null,
+      "OriginalCash": 541.35473962451156865419303204,
+      "FrozenEntryIdentityVerified": true,
+      "ConditionalMarkNotExecutableFill": true
+    }
+  ],
+  "Original1160Rescanned": false,
+  "NewSource": "ORIGINAL_HASH_BOUND_VERIFIED_PROTECTION_TAPE",
+  "GlobalDrawdownCertified": false
+}

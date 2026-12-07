@@ -1,0 +1,40 @@
+[
+  {
+    "PositionId": "NET_CONTEXT/S2/1795183215000/US500/H2",
+    "OpenedAt": 1795183515000,
+    "ClosedAt": 1795186815000,
+    "Side": -1,
+    "stop": 7155.0209302325581395348837209,
+    "target": 7092.2582733812949640287769784,
+    "Adverse": {
+      "At": 1795185415000,
+      "Low": 7155.5,
+      "High": 7155.5,
+      "CoverageComplete": true,
+      "AmbiguousTimestamp": false
+    },
+    "Favorable": null,
+    "FirstObservedKind": "ADVERSE",
+    "FirstObservedAt": 1795185415000,
+    "FirstLaterExecutableModelQuoteAt": 1795185415348,
+    "LaterQuote": {
+      "Symbol": "US500",
+      "At": 1795185415348,
+      "Bid": 7154.4,
+      "Ask": 7154.9,
+      "EurCredit": 0.9103737084073011971414265556,
+      "EurDebit": 0.9103737084073011971414265556,
+      "ExitFeePerUnit": 0,
+      "ExitFeeFloor": 0,
+      "MarginPerUnit": 326.3,
+      "LiquidationSlippagePerSide": 0.5
+    },
+    "ExecutableModelExit": 7155.4,
+    "OriginalRequestAt": 1795186515000,
+    "OriginalActualExit": 7195.2,
+    "ActualBrokerFillCertified": false,
+    "ExactFillAtThresholdAssumed": false,
+    "MissingEarlierCoverageDoesNotCertifyFirstTouch": true,
+    "SimultaneousIntratimestampOrderInferred": false
+  }
+]

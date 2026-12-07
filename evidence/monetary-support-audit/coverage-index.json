@@ -1,0 +1,373 @@
+[
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "AAPL.US-24",
+    "File": "coverage/CURRENT_EXPOSED-a72a5a8265c7.json",
+    "Rows": 3448,
+    "Sha256": "d39ea0b54aedae0c0581c7e0d84522cf72d549f3309524fd21195a409438d1fb"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "AUDJPY",
+    "File": "coverage/CURRENT_EXPOSED-731e97786b7d.json",
+    "Rows": 13436,
+    "Sha256": "57e0eb531786c764eab329e4f3ae6ee6873675266e3b8def065bfda72c797a9e"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "AUDUSD",
+    "File": "coverage/CURRENT_EXPOSED-af1c64037373.json",
+    "Rows": 13264,
+    "Sha256": "8b5aec00fe0d68126d8ec8de5d5d1f64dc7e25d8ed933b2566f97e5987091df1"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "AUS200",
+    "File": "coverage/CURRENT_EXPOSED-aa3ee17957d9.json",
+    "Rows": 7412,
+    "Sha256": "a72840a3cb30a8b6b4cca497e02e71d5c9d531fc77cab8bc7a3fa2da16131700"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "BTCUSD",
+    "File": "coverage/CURRENT_EXPOSED-fbd7c495fcc8.json",
+    "Rows": 9684,
+    "Sha256": "357fff5f47005e2a7092fc33738cb7968e9ea65dd600cf1c09c20d029a9488d7"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "CADJPY",
+    "File": "coverage/CURRENT_EXPOSED-d2a10f5161d5.json",
+    "Rows": 13436,
+    "Sha256": "64248f40493e7fb4ead92eb4161425c64a1462e5fda8601c544f05820a64cd41"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "CN50",
+    "File": "coverage/CURRENT_EXPOSED-6a6c60a425ff.json",
+    "Rows": 2672,
+    "Sha256": "3a7dd0877720beba036d41a165caaa0e0614010479d35e6c13309b47bc252936"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "Copper",
+    "File": "coverage/CURRENT_EXPOSED-d35b0efe2128.json",
+    "Rows": 6844,
+    "Sha256": "ac629d4e8b803a3a667b4ebf5077682eb6e5c21205784b5d21e26222eb21aa11"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "Corn",
+    "File": "coverage/CURRENT_EXPOSED-540647ba037b.json",
+    "Rows": 4256,
+    "Sha256": "9a2b0e43fdc769cfd01d53fcd97ec20db3ad189e4b648ba414bf9b8c9ceb51ef"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "Cotton",
+    "File": "coverage/CURRENT_EXPOSED-38ba21445431.json",
+    "Rows": 1776,
+    "Sha256": "2f9353324e416d3ef6adf04eb7c2d3b6035b2dfcb7af79dfcd8983d633430557"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "DOTUSD",
+    "File": "coverage/CURRENT_EXPOSED-998a81dc3703.json",
+    "Rows": 20224,
+    "Sha256": "c2c6addc8a661891fbf9194610ab51c9fea3059fe2f658fcc80b8dfca6a1c931"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "ETHUSD",
+    "File": "coverage/CURRENT_EXPOSED-3b3852469b96.json",
+    "Rows": 9684,
+    "Sha256": "cc706446c02f5378c76feba17c2d150922eec6d21c49993e34fa705bc5df4153"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "EURJPY",
+    "File": "coverage/CURRENT_EXPOSED-fd815846b4da.json",
+    "Rows": 6328,
+    "Sha256": "37b88921a24963f1ce0e25cdd848a708d8c51eb8edeb371e44b405528f69c6a7"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "EURUSD",
+    "File": "coverage/CURRENT_EXPOSED-1429febab327.json",
+    "Rows": 13264,
+    "Sha256": "064baf37b6c0a1a0c016b1a9accc1fdb2bbe90105058df347782ea70a33ae5ab"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "EURX",
+    "File": "coverage/CURRENT_EXPOSED-06eb71eeeef6.json",
+    "Rows": 6860,
+    "Sha256": "cd8ad31a9c8574da912f89dbf219d8ca9e03252c843d4736e7acdbc86acc140f"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "GBPJPY",
+    "File": "coverage/CURRENT_EXPOSED-b97c5f1e4fd1.json",
+    "Rows": 13264,
+    "Sha256": "cebddd6aacc0549ae1bbcad513849b863da3bf28cec33258f1625120b531c559"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "GBPUSD",
+    "File": "coverage/CURRENT_EXPOSED-5289edad9436.json",
+    "Rows": 13264,
+    "Sha256": "b018f146ca793d015bf512d77f40b7fc1db6ddbf118e0643ebf52f021c2b0721"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "GER40",
+    "File": "coverage/CURRENT_EXPOSED-51a3d8863696.json",
+    "Rows": 5292,
+    "Sha256": "7896fa3482b81009200b6332a4b3f7c62b19479969fb620c7f306114d31c9373"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "GER40-F",
+    "File": "coverage/CURRENT_EXPOSED-c7c7f5315a10.json",
+    "Rows": 2408,
+    "Sha256": "06b2b15cdc6a78600662c5aca97ae541a2e10184763b2d2b6fb33e29c487694d"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "GOOG.US-24",
+    "File": "coverage/CURRENT_EXPOSED-586d5f1c78aa.json",
+    "Rows": 6048,
+    "Sha256": "1345d08f46f9c45213d6cb9134e532c52c241d05cf2cbfd60f36d8b1c5d55324"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "Gasoline",
+    "File": "coverage/CURRENT_EXPOSED-3023b176e3ba.json",
+    "Rows": 6844,
+    "Sha256": "19528d14c0768230c1a3d2905d292e985b7fa28d55a3affa99bd44fa33fc1833"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "HK50",
+    "File": "coverage/CURRENT_EXPOSED-b16851c765f5.json",
+    "Rows": 3344,
+    "Sha256": "322a4b2ea7d728f16641127b661573810dc1f325430bfddb3ebc42da6ef25347"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "HK50-F",
+    "File": "coverage/CURRENT_EXPOSED-464031b21a98.json",
+    "Rows": 640,
+    "Sha256": "14297317fdef6c9672bae486d1feb822b87e59f73904095c6edea182d5b7280d"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "JPN225",
+    "File": "coverage/CURRENT_EXPOSED-9b6deaec453f.json",
+    "Rows": 6744,
+    "Sha256": "6d39cc2b298aa050389a67a1585f78e64b2ea474f5ea412a72b4712a174ea1b4"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "JPN225-F",
+    "File": "coverage/CURRENT_EXPOSED-c0c72e943a51.json",
+    "Rows": 6860,
+    "Sha256": "b640dd982b1cc54f279d9bf6b2cdffc65c35922fb0645c72248c8238eda36029"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "KR200-PERP",
+    "File": "coverage/CURRENT_EXPOSED-213e7b36bac2.json",
+    "Rows": 19864,
+    "Sha256": "502866f51d76ff75a2f2f379e2727c1fd17c26112a67f596be0a848436031464"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "LTCUSD",
+    "File": "coverage/CURRENT_EXPOSED-758a8f2c5597.json",
+    "Rows": 9684,
+    "Sha256": "bfa82c5a63d86d5033e342bfcda5b3e4cc2689ee5969e18e4bfc2712aab0073b"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "NAS100",
+    "File": "coverage/CURRENT_EXPOSED-770313a8969d.json",
+    "Rows": 6828,
+    "Sha256": "d724c94739cc2c90cd851ca642910039f2985ca4ab7862b8108fca5075ec4052"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "NZDUSD",
+    "File": "coverage/CURRENT_EXPOSED-927b9fc521ac.json",
+    "Rows": 13436,
+    "Sha256": "4d6291d624d6a5ebb6d79964a0dee4fdd182aa78249cd29b97eda863b77fb861"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "NatGas",
+    "File": "coverage/CURRENT_EXPOSED-7d84e1a88358.json",
+    "Rows": 3240,
+    "Sha256": "7f4430faf634a22cbd12318d6eabf68eb2dd29ce465f043db89ae14d4d69165b"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "SNAP.US-24",
+    "File": "coverage/CURRENT_EXPOSED-1f02f668fdfc.json",
+    "Rows": 6996,
+    "Sha256": "fac13db9d168b2b3608587fb9d2f1ee18a03dec8162f71492d9aea28d6cc04eb"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "SpotBrent",
+    "File": "coverage/CURRENT_EXPOSED-9ab36509e3e8.json",
+    "Rows": 2776,
+    "Sha256": "35bd5cc3871dc84c5a1e101c3639834feebcda318d32c3550b93385a73c5155d"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "SpotCrude",
+    "File": "coverage/CURRENT_EXPOSED-78f6313af540.json",
+    "Rows": 3240,
+    "Sha256": "2e365ca03bfd4962c4835d042debb7e0fe95ac954925cb74c3fe32aa45d275ac"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "TRUMPUSD",
+    "File": "coverage/CURRENT_EXPOSED-bc3cc68a68aa.json",
+    "Rows": 16344,
+    "Sha256": "d7fc1824509b10acbee21dbd7f930ef31298d4422559a260422d15f1305f944b"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "UK100",
+    "File": "coverage/CURRENT_EXPOSED-4497c4d13e03.json",
+    "Rows": 5236,
+    "Sha256": "a3a8173356d18fe028171b222a87a94c075654617745e810c280c738e99cc3e4"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "US500",
+    "File": "coverage/CURRENT_EXPOSED-acd49cca6c22.json",
+    "Rows": 6744,
+    "Sha256": "e1ed25f3a741be80b70652f0365a4af52f6920945090f23a598a5dcc7995bc2c"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "USDCAD",
+    "File": "coverage/CURRENT_EXPOSED-80843a9f3a5c.json",
+    "Rows": 13436,
+    "Sha256": "ebf4363cf6ee6ac8d2550084b8ccf372eea5d29e459ac9198161da26cfa4340f"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "USDCHF",
+    "File": "coverage/CURRENT_EXPOSED-6a86d0bcb606.json",
+    "Rows": 13436,
+    "Sha256": "c5f987a2be7bfe39d4b31653187f26ccd8479f04da54a250d832869e4b59073a"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "USDJPY",
+    "File": "coverage/CURRENT_EXPOSED-dde2d2c565ce.json",
+    "Rows": 13264,
+    "Sha256": "b96d08e4845b63a3222ff9471b676c0352391fed65748ff3783fab1f17d78b59"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "USDX",
+    "File": "coverage/CURRENT_EXPOSED-942fd8bca580.json",
+    "Rows": 5868,
+    "Sha256": "6302a1546b019c03e4da027b322d714d04868075c563340d4d1d50813cc0f9e1"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "USDX-F",
+    "File": "coverage/CURRENT_EXPOSED-656e9665a2fd.json",
+    "Rows": 5800,
+    "Sha256": "e02a01e200ef5bb0e30a0c5aa6051e7e399b254a27aebb8279d4ed690271a426"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "USTN2YR-F",
+    "File": "coverage/CURRENT_EXPOSED-2ed3b2115f7f.json",
+    "Rows": 6780,
+    "Sha256": "3c33119c8dfe801799ddea1789b7f9eafeee07b4b5e5e448dab57a51a419b581"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "WTOIL-PERP",
+    "File": "coverage/CURRENT_EXPOSED-84f9b5a284e5.json",
+    "Rows": 20328,
+    "Sha256": "f4969f8116ca0c0db64331ebfe7d9f5b4e7ad7fb5d1b88dc89ce676bb3fe78a6"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "XAGUSD",
+    "File": "coverage/CURRENT_EXPOSED-2adfb3da5515.json",
+    "Rows": 3240,
+    "Sha256": "3436d89373297916954a1313997bc8d1a1fcb3ecf607a592736c12f2415c48fb"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "XAUUSD",
+    "File": "coverage/CURRENT_EXPOSED-b35bc5170545.json",
+    "Rows": 6760,
+    "Sha256": "83f4fec5be70366486bd0e3f6fae2cf34f9085b2a9370c09c5a01174d640ca22"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "XAUUSD-F",
+    "File": "coverage/CURRENT_EXPOSED-e81de21636db.json",
+    "Rows": 6844,
+    "Sha256": "42e9b5a0b97c685169b54d1c2e2bf3f03f1f17e5276d02cfb3a4ab803e3fea14"
+  },
+  {
+    "Source": "CURRENT_EXPOSED",
+    "Symbol": "XPDUSD",
+    "File": "coverage/CURRENT_EXPOSED-d4d991511ffb.json",
+    "Rows": 6844,
+    "Sha256": "d3c6f926d30fff1381dfcb6971f93afd0bbb2e3c5d5ef41042de3cd521b5506e"
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Symbol": "EURUSD",
+    "File": "coverage/EARLIER_13W_EXPOSED-1429febab327.json",
+    "Rows": 11232,
+    "Sha256": "938c6aec8eac93749c75a0e2c394ca8601f3e58bd5c1bc273fc9f481d9a5f5c0"
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Symbol": "GBPUSD",
+    "File": "coverage/EARLIER_13W_EXPOSED-5289edad9436.json",
+    "Rows": 11232,
+    "Sha256": "7128408d1201759a3a22862b78187e8f2541d8eff03de2be8eea63d24c301e03"
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Symbol": "XAUUSD",
+    "File": "coverage/EARLIER_13W_EXPOSED-b35bc5170545.json",
+    "Rows": 5704,
+    "Sha256": "8bab166b5d2bef954a90891e2a9083f26185f3c84069905567ad8ec7564d86aa"
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Symbol": "SpotBrent",
+    "File": "coverage/EARLIER_13W_EXPOSED-9ab36509e3e8.json",
+    "Rows": 4864,
+    "Sha256": "aab47b72a4432e40337ed50b803d7fe548758919813051f3312382d0f998ea4f"
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Symbol": "US500",
+    "File": "coverage/EARLIER_13W_EXPOSED-acd49cca6c22.json",
+    "Rows": 5688,
+    "Sha256": "75f61372bd5d3d0db3e2f55967c249835b78dda44d1279f37d703bcb7772fa3a"
+  },
+  {
+    "Source": "EARLIER_13W_EXPOSED",
+    "Symbol": "AUDUSD",
+    "File": "coverage/EARLIER_13W_EXPOSED-af1c64037373.json",
+    "Rows": 11232,
+    "Sha256": "029dde6ad47f80605f3b97701099900c861538c9c28a11162e15addb51331183"
+  }
+]
