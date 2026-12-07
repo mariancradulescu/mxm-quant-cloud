@@ -83,13 +83,12 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: |
-            6.0.428
             10.0.404
-      - run: python -m research.native_framework_parity --work "$RUNNER_TEMP/native-framework-parity" --out native-framework-parity-public
+      - run: python -m research.verify_active_net10 --build-all --out native-framework-parity-public
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: native-framework-6-10-parity
+          name: native-framework-net10-active
           path: native-framework-parity-public/
           if-no-files-found: error
           retention-days: 90

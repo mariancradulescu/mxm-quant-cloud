@@ -1,0 +1,6 @@
+<Project>
+  <Target Name="MxmRequireNativeFramework" BeforeTargets="PrepareForBuild;CollectPackageReferences;GetTargetFrameworks">
+    <Error Condition="'$(TargetFramework)' != '' and '$(TargetFramework)' != 'net10.0'"
+           Text="MXM_NATIVE_FRAMEWORK_REGRESSION: active product requires the validated net10.0 framework. Historical sources remain in Git; a later framework needs explicit compatibility validation." />
+  </Target>
+</Project>
