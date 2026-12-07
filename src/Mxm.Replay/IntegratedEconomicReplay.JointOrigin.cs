@@ -24,7 +24,7 @@ internal static partial class IntegratedEconomicReplay
     sealed record JRankAudit(string Phase,int H,string Symbol,long At,int CurrentCount,int PreviousCount,int CommonCount,
         decimal OriginalDelta,decimal? CommonDelta,decimal? FixedPriorScaleDelta,decimal CurrentDispersion,decimal PreviousDispersion);
     sealed record JRelativeScored(string Phase,int H,string Model,string Symbol,long At,decimal Mean,decimal Endpoint,decimal ScaleBps,
-        decimal? Spread,decimal? GrossBps,decimal? QuoteBps,decimal? Net0,decimal? Net2);
+        decimal? Spread,decimal? GrossBps,decimal? QuoteBps,JMoney? Money0,JMoney? Money2);
 
     static decimal? JRatio(decimal x,decimal d)=>d==0m?null:x/d;
     static decimal JSq(decimal x)=>x*x;
@@ -219,6 +219,8 @@ internal static partial class IntegratedEconomicReplay
             AmbiguousFirstBar=a.Count(x=>x.Actual.TargetUpper>x.Actual.TargetLower),
             ExpectedObservationBars=Avg(x=>x.Forecast.ExpectedBars),ActualObservationBars=Avg(x=>x.Actual.Step),
             TargetMean=Avg(x=>x.Forecast.Target),RiskMean=Avg(x=>x.Forecast.Risk),PriceOnlyMeanBps=Avg(x=>x.Actual.Value*x.ScaleBps),
+            CurrentQuoteSupport=a.Count(x=>x.SelectedSide.HasValue),CurrentSelected=a.Count(x=>x.SelectedSide.HasValue&&x.SelectedSide!=0),
+            CurrentSelectedWithoutFutureQuote=a.Count(x=>x.SelectedSide.HasValue&&x.SelectedSide!=0&&!x.QuoteGrossBps.HasValue),
             QuoteSupport=q.Length,UnknownQuote=a.Length-q.Length,ConditionalMoneySupport=m.Length,
             BarMatched=QS(x=>x.BarGrossBps!.Value),MidMatched=QS(x=>x.QuoteGrossBps!.Value),
             BidAskMatched=QS(x=>x.QuoteExecutableBps!.Value),SpreadMatched=QS(x=>x.QuoteGrossBps!.Value-x.QuoteExecutableBps!.Value),
@@ -232,15 +234,19 @@ internal static partial class IntegratedEconomicReplay
     {
         decimal Avg(Func<JRelativeScored,decimal> f)=>JAvg(a,x=>x.At,x=>x.Symbol,f);
         var q=a.Where(x=>x.Spread.HasValue&&x.GrossBps.HasValue&&x.QuoteBps.HasValue).ToArray();
-        var m=q.Where(x=>x.Net0.HasValue&&x.Net2.HasValue).ToArray();
+        var m=q.Where(x=>x.Money0 is not null&&x.Money2 is not null).ToArray();
         bool Sel(JRelativeScored x)=>Math.Abs(x.Mean)*x.ScaleBps>x.Spread!.Value;
         object? Q(Func<JRelativeScored,decimal> f,bool filter)=>JSelected(q,x=>x.At,x=>x.Symbol,x=>filter?Sel(x):x.Mean!=0m,f);
+        object? M(Func<JRelativeScored,decimal> f)=>JSelected(m,x=>x.At,x=>x.Symbol,Sel,f);
         return new{N=a.Length,Mse=Avg(x=>JSq(x.Mean-x.Endpoint)),ZeroMse=Avg(x=>JSq(x.Endpoint)),
             QuoteSupport=q.Length,MoneySupport=m.Length,FullBar=Q(x=>Math.Sign(x.Mean)*x.Endpoint*x.ScaleBps,false),
             FullMid=Q(x=>x.GrossBps!.Value,false),FullBidAsk=Q(x=>x.QuoteBps!.Value,false),
             FilteredBar=Q(x=>Math.Sign(x.Mean)*x.Endpoint*x.ScaleBps,true),FilteredMid=Q(x=>x.GrossBps!.Value,true),
             FilteredBidAsk=Q(x=>x.QuoteBps!.Value,true),FilteredSpread=Q(x=>x.GrossBps!.Value-x.QuoteBps!.Value,true),
-            S0Net=JSelected(m,x=>x.At,x=>x.Symbol,Sel,x=>x.Net0!.Value),S2Net=JSelected(m,x=>x.At,x=>x.Symbol,Sel,x=>x.Net2!.Value)};
+            S0Gross=M(x=>x.Money0!.Gross),S0BidAsk=M(x=>x.Money0!.BidAsk),S0Spread=M(x=>x.Money0!.Spread),
+            S0Conversion=M(x=>x.Money0!.Conversion),S0Commission=M(x=>x.Money0!.Commission),S0Funding=M(x=>x.Money0!.Funding),S0Net=M(x=>x.Money0!.Net),
+            S2Gross=M(x=>x.Money2!.Gross),S2BidAsk=M(x=>x.Money2!.BidAsk),S2Spread=M(x=>x.Money2!.Spread),S2Slippage=M(x=>x.Money2!.Slippage),
+            S2Conversion=M(x=>x.Money2!.Conversion),S2Commission=M(x=>x.Money2!.Commission),S2Funding=M(x=>x.Money2!.Funding),S2Net=M(x=>x.Money2!.Net)};
     }
     public static int JointOriginProof()
     {
@@ -324,12 +330,15 @@ internal static partial class IntegratedEconomicReplay
                        JQuantile(ctx.Select(t=>(t.Path.Up,t.Weight)),.75m)<=0m||JQuantile(ctx.Select(t=>(t.Path.Down,t.Weight)),.75m)<=0m||
                        JQuantile(prior.Select(t=>(t.Path.Up,t.Weight)),.5m)<=0m||JQuantile(prior.Select(t=>(t.Path.Down,t.Weight)),.5m)<=0m)
                     {Count(phase,h,"JOINT_GEOMETRY_UNSUPPORTED");continue;}
-                    var forecasts=new[]{("ENDPOINT_PRIOR",JChoose(prior,true)),("JOINT_PRIOR",JChoose(prior,false)),("JOINT_CONTEXT",JChoose(ctx,false))};
+                    var priorGeometry=JChoose(prior,false);
+                    var forecasts=new[]{("ENDPOINT_PRIOR",JChoose(prior,true)),("JOINT_PRIOR",priorGeometry),
+                        ("JOINT_CONTEXT_FIXED_PRIOR_GEOMETRY",JEstimate(ctx,priorGeometry.Side,priorGeometry.Target,priorGeometry.Risk)),("JOINT_CONTEXT",JChoose(ctx,false))};
                     var y=JReadPath(panel,bars,x,h);
                     if(y is null){Count(phase,h,"JOINT_PATH_UNKNOWN");continue;}
                     Count(phase,h,"JOINT_PATH_COMMON");decimal scale=10000m*x.Scale/x.Anchor;
-                    var q=JQuotes(evidence,x.Symbol,at,h);JMoneySet? money=null;decimal? spread=null;
-                    if(q is not null){spread=10000m*(q.Entry.Ask-q.Entry.Bid)/x.Anchor;Count(phase,h,"JOINT_ALL_CLOCK_QUOTES");
+                    var current=evidence.At(x.Symbol,at);decimal? spread=JFresh(current,at)?10000m*(current!.Ask-current.Bid)/x.Anchor:null;
+                    var q=JQuotes(evidence,x.Symbol,at,h);JMoneySet? money=null;
+                    if(q is not null){Count(phase,h,"JOINT_ALL_CLOCK_QUOTES");
                         money=JMoneyBoth(evidence,markets[x.Symbol],q,at,h,out string why);Count(phase,h,"JOINT_MONEY_"+why);}
                     foreach(var (mode,f) in forecasts)
                     {
@@ -364,10 +373,10 @@ internal static partial class IntegratedEconomicReplay
                     JMoneySet? money=allq is null?null:JMoneyBoth(evidence,markets[local.Symbol],allq,at,h,out _);
                     void Add(string mode,RelForecast f)
                     {
-                        int side=Math.Sign(f.Mean);decimal? g=null,ex=null,n0=null,n2=null;
+                        int side=Math.Sign(f.Mean);decimal? g=null,ex=null;JMoney? m0=null,m2=null;
                         if(q is not null){if(side==0){g=0m;ex=0m;}else{var px=JPrice(q,side,1,x.State.Anchor);g=px.Gross;ex=px.Executable;}}
-                        if(money is not null){n0=side==0?0m:money.Values[(side,h,0)].Net;n2=side==0?0m:money.Values[(side,h,2)].Net;}
-                        rel.Add(new(phase,h,mode,local.Symbol,at,f.Mean,endpoint,scale,spread,g,ex,n0,n2));
+                        if(money is not null){m0=side==0?new JMoney(0,0,0,0,0,0,0,0):money.Values[(side,h,0)];m2=side==0?new JMoney(0,0,0,0,0,0,0,0):money.Values[(side,h,2)];}
+                        rel.Add(new(phase,h,mode,local.Symbol,at,f.Mean,endpoint,scale,spread,g,ex,m0,m2));
                     }
                     foreach(var (mode,f) in old)Add(mode,f);
                     if(!common.TryGetValue((x.State.Symbol,x.State.Origin),out var cx))continue;
@@ -382,7 +391,7 @@ internal static partial class IntegratedEconomicReplay
             Console.WriteLine("JOINT_ORIGIN_SYMBOL_COMPLETE "+local.Symbol);
         }
         foreach(var g in results.GroupBy(x=>(x.Phase,x.H,x.Symbol,x.At)))
-            if(g.Count()!=3||g.Select(x=>x.SelectedSide.HasValue).Distinct().Count()!=1||g.Select(x=>x.Money0 is not null).Distinct().Count()!=1)
+            if(g.Count()!=4||g.Select(x=>x.SelectedSide.HasValue).Distinct().Count()!=1||g.Select(x=>x.QuoteGrossBps.HasValue).Distinct().Count()!=1||g.Select(x=>x.Money0 is not null).Distinct().Count()!=1||g.Single(x=>x.Model=="JOINT_PRIOR").Actual!=g.Single(x=>x.Model=="JOINT_CONTEXT_FIXED_PRIOR_GEOMETRY").Actual)
                 throw new InvalidDataException("JOINT_COMMON_SUPPORT");
         foreach(var g in rel.GroupBy(x=>(x.Phase,x.H,x.Symbol,x.At)))if(g.Count() is not (3 or 6))throw new InvalidDataException("JOINT_RELATIVE_COMMON_SUPPORT");
         var reports=results.GroupBy(x=>(x.Phase,x.H,x.Model)).Select(g=>new{g.Key.Phase,g.Key.H,g.Key.Model,Metrics=JReport(g.ToArray()),
@@ -401,12 +410,13 @@ internal static partial class IntegratedEconomicReplay
                 MeanAbsoluteDispersionChange=g.Average(x=>Math.Abs(x.CurrentDispersion-x.PreviousDispersion))};}).ToArray();
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=JointOriginStudy,SourceSha256=FactorialFileSha(sourcePath),ProtocolSha256=FactorialFileSha(planPath),
             RawClosedStates=all.Length,LocalJointStates=all.Count(x=>x.Features.Take(5).All(f=>f.HasValue)),OriginalRelativeStates=origStates.Length,
-            Composition=composition,Joint=reports,RelativeAudit=relativeReports,Coverage=coverage.Select(x=>new{x.Key.Phase,x.Key.H,x.Key.Status,Count=x.Value}),
-            NativeSeconds=watch.Elapsed.TotalSeconds,AllPeriodsAlreadyExposed=true,BeforeAdmission=true,FundedStageIdentityAvailable=false,
+            Composition=composition,Joint=reports.Select(g=>new{g.Phase,g.H,g.Model,g.Metrics}),RelativeAudit=relativeReports.Select(g=>new{g.Phase,g.H,g.Model,g.Metrics}),Coverage=coverage.Select(x=>new{x.Key.Phase,x.Key.H,x.Key.Status,Count=x.Value}),
+            NativeSeconds=watch.Elapsed.TotalSeconds,DetailsFile="detail.json",FixedGeometryForecastComparison=true,SelectionUsesOnlyCurrentQuote=true,AllPeriodsAlreadyExposed=true,BeforeAdmission=true,FundedStageIdentityAvailable=false,
             GeometryGrid="PRIOR_PATH_EXCURSION_QUANTILES_25_50_75_ONLY",DiagnosticHorizonNotUniversalExit=true,
             FirstObservedCloseNotActualFill=true,FirstBarBoundsNotIntrabarOrderOrLossBounds=true,JointPathAssociationPreserved=true,
             ConditionalCostsAtMinimumUnitsNotFundability=true,CurrentSpreadGateNotFullCostGate=true,ParameterSelectedOnLaterEvaluation=false,
             PortfolioEvaluated=false,IndependentConfirmation=false,OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false},Json));
+        File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(output))!,"detail.json"),JsonSerializer.SerializeToUtf8Bytes(new{Joint=reports,RelativeAudit=relativeReports},Json));
         return 0;
     }
 }
