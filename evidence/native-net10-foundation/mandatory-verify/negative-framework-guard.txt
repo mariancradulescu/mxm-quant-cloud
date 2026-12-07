@@ -1,0 +1,1 @@
+/home/runner/work/mxm-quant-cloud/mxm-quant-cloud/Directory.Build.targets(3,5): error : MXM_NATIVE_FRAMEWORK_REGRESSION: active product requires the validated net10.0 framework. Historical sources remain in Git; a later framework needs explicit compatibility validation. [/home/runner/work/mxm-quant-cloud/mxm-quant-cloud/src/Mxm.Core/Mxm.Core.csproj]

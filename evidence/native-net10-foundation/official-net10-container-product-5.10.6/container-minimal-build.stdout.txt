@@ -1,0 +1,21 @@
+cTrader CLI
+[2026-12-07 17:20:50 +00:00] build /work/MxmContainerNet10/MxmContainerNet10.csproj
+
+{
+  "projectPath": "/work/MxmContainerNet10/MxmContainerNet10.csproj",
+  "success": false,
+  "errorCode": null,
+  "errors": [
+    {
+      "file": "/work/MxmContainerNet10/MxmContainerNet10.cs",
+      "line": 1,
+      "column": 251,
+      "code": "CS0234",
+      "text": "The type or namespace name 'TimeProvider' does not exist in the namespace 'System' (are you missing an assembly reference?)"
+    }
+  ],
+  "warnings": []
+}
+
+Error: Build failed with 1 compiler error(s).
+

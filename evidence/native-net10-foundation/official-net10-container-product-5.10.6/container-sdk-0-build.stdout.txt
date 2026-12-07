@@ -1,0 +1,10 @@
+  Determining projects to restore...
+  Restored /work/container-sdk-products/MxmContainerSdkNet10/MxmContainerSdkNet10.csproj (in 777 ms).
+  MxmContainerSdkNet10 -> /work/container-sdk-products/MxmContainerSdkNet10/bin/Release/net10.0/MxmContainerSdkNet10.dll
+  MxmContainerSdkNet10 -> /work/container-sdk-products/MxmContainerSdkNet10/bin/Release/net10.0/container-sdk-products.algo
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.61

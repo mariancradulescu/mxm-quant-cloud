@@ -1,0 +1,12 @@
+  Determining projects to restore...
+  Restored /home/runner/work/_temp/net10-sdk/MxmNet10Library/Library/Library.csproj (in 56 ms).
+  Restored /home/runner/work/_temp/net10-sdk/MxmNet10Library/MxmNet10Library.csproj (in 138 ms).
+  Library -> /home/runner/work/_temp/net10-sdk/MxmNet10Library/Library/bin/Release/net10.0/Library.dll
+  MxmNet10Library -> /home/runner/work/_temp/net10-sdk/MxmNet10Library/bin/Release/net10.0/MxmNet10Library.dll
+  MxmNet10Library -> /home/runner/work/_temp/net10-sdk/MxmNet10Library/bin/Release/net10.0/net10-sdk.algo
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:01.21

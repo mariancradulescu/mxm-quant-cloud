@@ -1,0 +1,21 @@
+dotnet backtest /work/sdk-input/minimal-net10-TECHNICAL-UNQUALIFIED.algo --symbol=EURUSD --period=h1 --start=01/10/2026 --end=02/10/2026 --data-mode=m1 --balance=300
+Error: Should be specified parameter: --pwd-file
+Usage:
+  dotnet                                          - start interactive shell (prompts for cTID + password)
+  dotnet [--ctid=<cTID>] [--password=<...> | --pwd-file=<path>] [--account=<n>] [--broker=<name>] [--environment-variables]
+                                                         - start interactive shell with prefilled credentials
+  dotnet <command> [<args>] [-q] --ctid=<cTID> (--password=<...> | --pwd-file=<path>) [--account=<n>] [--environment-variables]
+                                                         - run a single command non-interactively (-q exits after)
+
+  dotnet (-h | --help)                            - show this usage; inside the interactive shell type `help`
+  dotnet --commands                              - print interactive shell command reference (no login)
+  dotnet --version
+  dotnet periods
+  dotnet accounts --ctid=<cTrader ID> --pwd-file=<path> [--broker=<broker>] [--environment-variables]
+  dotnet symbols --ctid=<cTrader ID> --pwd-file=<path> --account=<number> [--broker=<broker>] [--environment-variables]
+  dotnet metadata <cbot.algo>
+  dotnet create <cbot|indicator|plugin> <name> [<csharp|python>] [-q]
+  dotnet build <project-path> [-q]
+  dotnet run <cbot.algo> [<params.cbotset>] --ctid=<cTrader ID> --pwd-file=<path> --account=<number> [--broker=<broker>] --symbol=<name> --period=<period> [--full-access] [--environment-variables] [--exit-on-stop] [--reconnect-timeout=<value>] [--CustomParameter1=<value>]
+  dotnet backtest <cbot.algo> [<params.cbotset>] --start=<start-time> --end=<end-time> --data-mode=<data-mode> [--data-file=<path>] [--data-dir=<path>] [--balance=<balance>] [--commission=<commission>] [--commission-type=<type>] [--commission-auto] [--spread=<pips>] [--equity-x-axis=<axis>] [--report=<path>] [--report-json=<path>] [--precise-conversion] [--redownload-data] [--mc-method=<method> --mc-output=<path> [--mc-iterations=<count>] [--mc-seed=<seed>] [--mc-starting-equity=<value>] [--mc-ruin-floor=<value>] [--mc-block-size=<count>]] [--full-access] [--exit-on-stop] --ctid=<ctid> --pwd-file=<path> --account=<id> [--broker=<broker>] --symbol=<name> --period=<period> [--CustomParameter1=<value>] [--environment-variables]
+  dotnet optimize <cbot.algo> [<params.cbotset>] --params=<path> --start=<start-time> --end=<end-time> --data-mode=<data-mode> [--data-file=<path>] [--data-dir=<path>] [--balance=<balance>] [--commission=<commission>] [--commission-type=<type>] [--commission-auto] [--spread=<pips>] [--timeframe=<tf[,tf...]>] [--method=<genetic|grid>] [--cores=<count>] [--criteria=<Index:max|min,...>] [--fitness] [--auto-select-best] [--skip-empty-passes] [--optres=<path>] [--passes-dir=<path>] [--precise-conversion] [--redownload-data] [--full-access] [--exit-on-stop] --ctid=<ctid> --pwd-file=<path> --account=<id> [--broker=<broker>] --symbol=<name> [--environment-variables]

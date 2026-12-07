@@ -1,0 +1,180 @@
+cTrader CLI
+[2026-12-07 17:20:52 +00:00] build /work/MxmContainerLibraryNet10/MxmContainerLibraryNet10.csproj
+
+{
+  "projectPath": "/work/MxmContainerLibraryNet10/MxmContainerLibraryNet10.csproj",
+  "success": true,
+  "errorCode": null,
+  "errors": [],
+  "warnings": [
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "/work/MxmContainerLibraryNet10/MxmContainerLibraryNet10.cs",
+      "line": 1,
+      "column": 258,
+      "code": "CS0436",
+      "text": "The type 'NativeLibrary' in '/work/MxmContainerLibraryNet10/Library/Library.cs' conflicts with the imported type 'NativeLibrary' in 'Library, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null'. Using the type defined in '/work/MxmContainerLibraryNet10/Library/Library.cs'."
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    },
+    {
+      "file": "",
+      "line": -1,
+      "column": -1,
+      "code": "CS1701",
+      "text": "Assuming assembly reference 'System.Runtime, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' used by 'cAlgo.API' matches identity 'System.Runtime, Version=10.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a' of 'System.Runtime', you may need to supply runtime policy"
+    }
+  ]
+}
+

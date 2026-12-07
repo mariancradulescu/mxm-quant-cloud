@@ -1,0 +1,14 @@
+cTrader CLI
+[2026-12-07 17:20:48 +00:00] create cbot MxmOfficialNet10Scaffold csharp
+
+{
+  "kind": "cbot",
+  "name": "MxmOfficialNet10Scaffold",
+  "language": "csharp",
+  "projectPath": "/root/cAlgo/Sources/Robots/MxmOfficialNet10Scaffold/",
+  "projectFile": "/root/cAlgo/Sources/Robots/MxmOfficialNet10Scaffold/MxmOfficialNet10Scaffold/MxmOfficialNet10Scaffold.csproj",
+  "mainFile": "/root/cAlgo/Sources/Robots/MxmOfficialNet10Scaffold/MxmOfficialNet10Scaffold/MxmOfficialNet10Scaffold.cs",
+  "expectedAlgoFile": "/root/cAlgo/Sources/Robots/MxmOfficialNet10Scaffold.algo",
+  "status": "created"
+}
+
