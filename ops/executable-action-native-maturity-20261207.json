@@ -1,0 +1,36 @@
+{
+  "Study": "OWNER_EXECUTABLE_ACTION_NATIVE_MATURITY_2",
+  "AuthorityMain": "718fc950fa2427baf17a54a3e32d29cbe212f787",
+  "ProblemRegister": "docs/OWNER_PROBLEM_CLOSURE_REGISTER.md",
+  "Hypothesis": "Remove the future market-path gate from target creation and native action feedback; use each action's strictly matured executable outcome. Same geometry recipes, features, costs, support minima and capital protections; native shared information affinity.",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Geometry": "Nine Q25/Q50/Q75 target-risk recipes per side, derived only from prior matured RAW168 price paths; same recipe grid across information models; individual eligibility, no instrument exclusion.",
+  "Execution": "Existing conditional NRunBooks lifecycle; later original grid entry with revalidation, observed Trade-side stop and later executable quote; grid target and registered diagnostic H1/H2 horizon only.",
+  "LabelSupport": "Individual action identity, minimum24 rows/five mature days; incomplete native protection paths and unresolved funding remain unknown; no historical policy outcomes relabeled as HOLD.",
+  "Models": [
+    "ACTION_PRIOR",
+    "ACTION_LOCAL",
+    "ACTION_RELATIONAL"
+  ],
+  "Costs": [
+    0,
+    2
+  ],
+  "ForecastCostScenario": 2,
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "Comparison": "Read back all six immutable V1 CURRENT books without replay as comparators. V2 is a corrected causal action-learning policy, not retuning; evaluate both existing exposed sources once, including the previously unprocessed earlier source.",
+  "Outcomes": "All positive and negative outcomes conserved; no retrospective winner, optimization or independent confirmation claim.",
+  "AllPeriodsPreviouslyExposed": true,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "FullStatelessProductCertified": false,
+  "OperationalQualification": false,
+  "Cause": "V1 authentic run47828289668 aborted on ACTION_FINANCED_TARGET_IDENTITY_MISSING after all six CURRENT books were completed and conserved. Future diagnostic OHLC is not required for a completed executable action.",
+  "PreviousEvidenceCommit": "b4693f5649d0e8767d90b2faa129eefee3ab0a6e"
+}

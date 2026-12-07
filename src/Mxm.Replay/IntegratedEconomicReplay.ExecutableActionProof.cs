@@ -76,6 +76,23 @@ internal static partial class IntegratedEconomicReplay
         bool duplicate=false;try{NativeEconomicActionLearning.Estimate(samples.Append(samples[0]),a.ComparableTargetKey,decision);}
         catch(ArgumentException){duplicate=true;}
         Require(duplicate,"ACTION_DUPLICATE_ORIGIN_NOT_EXTRA_SUPPORT");
+        Require(NativeEconomicActionInformationWeights.Supports(Array.Empty<decimal?>(),NativeEconomicActionInformation.Prior)&&
+            NativeEconomicActionInformationWeights.Affinity(Array.Empty<decimal?>(),Array.Empty<decimal?>(),NativeEconomicActionInformation.Prior)==1m,
+            "ACTION_NATIVE_PRIOR_HAS_NO_UNUSED_FEATURE_REQUIREMENTS");
+        var localOnly=new decimal?[9]{0m,0m,0m,0m,0m,null,null,null,null};
+        var relationalOnly=new decimal?[9]{0m,null,null,null,null,0m,0m,0m,0m};
+        Require(NativeEconomicActionInformationWeights.Supports(localOnly,NativeEconomicActionInformation.Local)&&
+            !NativeEconomicActionInformationWeights.Supports(localOnly,NativeEconomicActionInformation.Relational)&&
+            NativeEconomicActionInformationWeights.Supports(relationalOnly,NativeEconomicActionInformation.Relational),
+            "ACTION_NATIVE_INFORMATION_MASKS_INDIVIDUAL");
+        var zeros=new decimal?[9]{0m,0m,0m,0m,0m,0m,0m,0m,0m};
+        var ones=new decimal?[9]{1m,1m,1m,1m,1m,1m,1m,1m,1m};
+        Require(NativeEconomicActionInformationWeights.Affinity(zeros,ones,NativeEconomicActionInformation.Local)==
+            1m/(1m+(decimal)Math.Atan(1d)),"ACTION_NATIVE_AFFINITY_LITERAL");
+        // Settlement and maturity require executable action evidence, not an
+        // unrelated future OHLC endpoint or a completed diagnostic JPath.
+        Require(outcome.MatureAt(401)&&outcome.Action.DiagnosticHorizonAt>401,
+            "ACTION_COMPLETED_OUTCOME_MATURES_BEFORE_DIAGNOSTIC_MARKET_HORIZON");
         Console.WriteLine("EXECUTABLE_ACTION_PROOF "+count+" PASS; synthetic, zero orders, zero broker calls");
         return 0;
     }
