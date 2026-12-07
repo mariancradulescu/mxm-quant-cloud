@@ -1,0 +1,3 @@
+[Mon Dec  7 11:17:13 2026] audit: type=1400 audit(1796642233.115:128): apparmor="STATUS" operation="profile_load" profile="unconfined" name="mxm-cli-parent-47808430281" pid=3152 comm="apparmor_parser"
+[Mon Dec  7 11:17:13 2026] audit: type=1400 audit(1796642233.116:129): apparmor="STATUS" operation="profile_load" profile="unconfined" name="mxm-cli-worker-47808430281" pid=3152 comm="apparmor_parser"
+[Mon Dec  7 11:17:14 2026] audit: type=1400 audit(1796642234.328:130): apparmor="DENIED" operation="exec" class="file" info="no new privs" error=-1 profile="mxm-cli-parent-47808430281" name="/app/algohost.netcore/linux-x64/algohost.netcore" pid=3219 comm=2E4E455420545020576F726B6572 requested_mask="x" denied_mask="x" fsuid=1001 ouid=0 target="mxm-cli-worker-47808430281"
