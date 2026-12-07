@@ -25,13 +25,14 @@ internal static partial class IntegratedEconomicReplay
         =>plans.Where(x=>x.OpenAt>0&&x.CloseRequestedAt>0&&x.CloseRequestedAt<at&&marks.ContainsKey(x.Row.Symbol)).ToArray();
     // A distinct, conditional alternative-policy experiment on the existing
     // authoritative native cash/held/pending ledger. No broker or Cloud call.
-    static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null)
+    static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null)
     {
         var result=new List<object>();
         if(rows.Length==0)return new{Policies=result,NoCausalMonetaryForecasts=true};
         long first=rows.Min(x=>x.At),last=input.End-1;
         var markets=input.Markets.ToDictionary(x=>x.Market.Name,StringComparer.Ordinal);
-        string digest=input.EvidenceManifestSha256;
+        string digest=experimentDigest??input.EvidenceManifestSha256;
+        var fundingSource=fundingEvidence??evidence;
         foreach(string mode in requestedModes??new[]{"ENDPOINT_PRIOR","MATCHED_PRICE_CONTEXT","NET_CONTEXT","NET_PRODUCTIVITY"})
         foreach(int cost in new[]{0,2})
         {
@@ -107,7 +108,7 @@ internal static partial class IntegratedEconomicReplay
                     if(at<=plan.FundingThrough)continue;
                     var terms=markets[plan.Row.Symbol].Market.DatedDevelopment!;
                     decimal? funding=Financing(terms,plan.FundingThrough,at,plan.Row.Forecast.Geometry.Side,plan.Units,
-                        t=>evidence.Charge(plan.Row.Symbol,terms.Contract.QuoteAsset,t),plan.OpenAt);
+                        t=>fundingSource.Charge(plan.Row.Symbol,terms.Contract.QuoteAsset,t),plan.OpenAt);
                     if(funding is not decimal amount){Count("FUNDING_UNRESOLVED");continue;}
                     if(amount<0m)amount*=1m+cost/2m;
                     Event(at,"FINANCING",plan,Array.Empty<LedgerQuote>(),signedFunding:amount);
@@ -120,7 +121,7 @@ internal static partial class IntegratedEconomicReplay
                 {
                     var plan=debt.Plan;var terms=markets[plan.Row.Symbol].Market.DatedDevelopment!;
                     decimal? full=Financing(terms,plan.OpenAt,debt.ClosedAt,plan.Row.Forecast.Geometry.Side,plan.Units,
-                        t=>evidence.Charge(plan.Row.Symbol,terms.Contract.QuoteAsset,t),plan.OpenAt);
+                        t=>fundingSource.Charge(plan.Row.Symbol,terms.Contract.QuoteAsset,t),plan.OpenAt);
                     if(full is not decimal amount)continue;
                     if(amount<0m)amount*=1m+cost/2m;
                     decimal delta=amount-plan.BookedFunding;
@@ -316,7 +317,7 @@ internal static partial class IntegratedEconomicReplay
                 FullyReconciledClosedNet=finalFundingKnown?(decimal?)fragments.Sum(x=>x.NetEur):null,
                 FullyReconciledCash=finalFundingKnown?(decimal?)end.CashEur:null,
                 CashAndClosedNetArePartialWhenFundingUnknown=true,FinalFundingKnown=finalFundingKnown,
-                UnresolvedClosedFunding=fundingDebts.Count,GlobalFundingBlocksExposureReduction=false,
+                UnresolvedClosedFunding=fundingDebts.Count,GlobalFundingBlocksExposureReduction=false,SeparateAuthenticFundingEvidence=fundingEvidence is not null,
                 ObservedIsoWeeks=clocks.GroupBy(t=>Week(t)).Select(g=>new{Week=g.Key,
                     CompleteCalendarSpan=g.Max()-g.Min()>=6*InfoDay,
                     RoundTrips=fragments.Count(f=>f.CompletesRoundTrip&&Week(f.ClosedAt)==g.Key),

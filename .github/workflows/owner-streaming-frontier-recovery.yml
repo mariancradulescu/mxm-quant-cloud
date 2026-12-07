@@ -27,8 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           persist-credentials: false
+      - name: Fetch only exact immutable economic and IO witness trees
+        run: |
+          git fetch --no-tags --depth=1 origin 792e74eeb043dccb2f5f33bf7ebb224fac86a7ac eb57c69fa76901f597b32dc294970b781875d257 0d5383bcdc7caefb83257fa7619dd538cb960d42 010f7bb1a2f7f9fa2821e091fc4866d5b2bdf2b3 500cd3eb9f495e3d8e947c09ad9705158ddda558
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
