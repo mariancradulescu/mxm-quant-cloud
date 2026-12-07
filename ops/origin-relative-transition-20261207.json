@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_ORIGIN_RELATIVE_TRANSITION_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Hypothesis": "Cross-sectional class-relative ranks, dispersion and rank transitions contain incremental information beyond local direction/trend/range and symbol historical distributions.",
+  "Horizons": [
+    1,
+    2
+  ],
+  "TrainingMaturedMax": 168,
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "NoLaterSelection": true,
+  "Orders": 0,
+  "CloudActivated": false
+}
