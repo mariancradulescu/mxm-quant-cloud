@@ -1,0 +1,13 @@
+{
+  "Study": "OWNER_JOINT_NET_CAPITAL_1",
+  "FailedRun": 47779220914,
+  "FailedEngineCommit": "770dc9480afcd55ea471ef2391efa9c984121f82",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Cause": "MODEL_OPEN_INTENT_EXPIRED_CARRIED_PLANNED_EXECUTION_SLIPPAGE",
+  "NativeLedgerGuardRetained": true,
+  "PolicyParametersUnchanged": true,
+  "OriginalCompletedEvaluationsReplayed": 0,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
