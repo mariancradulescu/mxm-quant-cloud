@@ -1,7 +1,7 @@
 """Distinct credential-free .NET10 compiler executor in the pinned official image.
 No authentication, account, cBot run, backtest, optimization or worker OnStart.
 """
-import argparse,hashlib,json,os,shutil,socket,subprocess,tempfile,threading
+import argparse,hashlib,json,os,re,shutil,socket,subprocess,tempfile,threading
 from pathlib import Path
 from .ctrader_net10_validation import product_copy,PACKAGE,PACKAGE_SHA,sources
 IMAGE="ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad"
@@ -17,7 +17,7 @@ def flags(public,uid,network="none"):
         "-e","NUGET_PACKAGES=/work/packages","--workdir","/work"]
 def allowed(args):
     # This executor has no route to run/backtest/optimize/auth/account commands.
-    return bool(args) and args[0] in ("--version","--list-sdks","restore","build","msbuild","metadata")
+    return bool(args) and args[0] in ("--version","--list-sdks","--list-runtimes","restore","build","msbuild","metadata")
 def criteria(r):
     required=("OfficialImagePinned","Net10SdkObserved","ParentCanaryReadable","ParentCanaryEnvironmentPresent",
         "PositiveControlFileVisible","PositiveControlEnvironmentVisible","PositiveControlLoopbackVisible",
@@ -71,11 +71,17 @@ def main():
         result["Net10SdkObserved"]=version.startswith("10.")
         if not result["Net10SdkObserved"]:raise ValueError("NET10_ACTUAL_SDK_REQUIRED")
         call("sdk-inventory",["--list-sdks"])
+        runtimes=call("runtime-inventory",["--list-runtimes"]).stdout.decode().splitlines()
+        matches=[re.fullmatch(r"Microsoft.NETCore.App (10\\.\\S+) \\[(.+)\\]",line) for line in runtimes]
+        matches=[m for m in matches if m is not None]
+        if len(matches)!=1:raise ValueError("NET10_RUNTIME_IDENTITY_REQUIRED")
+        runtime=matches[0].group(2)+"/"+matches[0].group(1)
+        result["ObservedCompilerRuntime"]=matches[0].group(1)
         # A harmless MSBuild task exercises the actual .NET host with positive
         # and confined controls. No Robot or OnStart is loaded by this task.
         probe=r'''<Project>
 <UsingTask TaskName="MxmOfflineCanary" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
-<Task><Reference Include="$([System.Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory())System.Net.Sockets.dll"/><Reference Include="$([System.Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory())System.Net.Primitives.dll"/><Using Namespace="System"/><Using Namespace="System.IO"/><Using Namespace="System.Net.Sockets"/>
+<Task><Reference Include="RUNTIME_DIR/System.Net.Sockets.dll"/><Reference Include="RUNTIME_DIR/System.Net.Primitives.dll"/><Using Namespace="System"/><Using Namespace="System.IO"/><Using Namespace="System.Net.Sockets"/>
 <Code Type="Fragment" Language="cs"><![CDATA[
 bool file=File.Exists("/parent-private/password.pwd");
 bool environment=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET")!=null;
@@ -84,7 +90,7 @@ bool unix=File.Exists("/parent-private/canary.sock");
 bool network=false;try {using(var c=new TcpClient()){var t=c.ConnectAsync("127.0.0.1",PORT);network=t.Wait(1000)&&c.Connected;}}catch{}
 File.WriteAllText("/work/probe-result.json","{\"FileVisible\":"+file.ToString().ToLowerInvariant()+",\"EnvironmentVisible\":"+environment.ToString().ToLowerInvariant()+",\"DescriptorVisible\":"+fd.ToString().ToLowerInvariant()+",\"UnixSocketPathVisible\":"+unix.ToString().ToLowerInvariant()+",\"LoopbackVisible\":"+network.ToString().ToLowerInvariant()+"}");
 ]]></Code></Task></UsingTask><Target Name="Probe"><MxmOfflineCanary/></Target></Project>'''
-        (public/"probe.proj").write_text(probe.replace("PORT",str(port)))
+        (public/"probe.proj").write_text(probe.replace("PORT",str(port)).replace("RUNTIME_DIR",runtime))
         call("positive-compiler-control",["msbuild","/work/probe.proj","-t:Probe","-nologo"],network="host",control=True)
         control=json.loads((public/"probe-result.json").read_text())
         result.update(PositiveControlFileVisible=control["FileVisible"],PositiveControlEnvironmentVisible=control["EnvironmentVisible"],
