@@ -1,0 +1,95 @@
+{
+  "Assemblies": [
+    {
+      "File": "Mxm.Cloud.dll",
+      "Sha256": "e06c620bb3dfe50aff383f43cfe8f247589429bed44dd9d4315603c089595a8b",
+      "Name": "Mxm.Cloud",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        }
+      ]
+    },
+    {
+      "File": "Mxm.Core.dll",
+      "Sha256": "cc26f542ba8a17a6f01168ad823fd2372656184a2e2b08f8f2cd9e4b51401b8f",
+      "Name": "Mxm.Core",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v10.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections.Concurrent",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Threading",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        }
+      ]
+    }
+  ],
+  "ProductCodeExecuted": false
+}
