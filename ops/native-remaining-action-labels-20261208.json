@@ -1,0 +1,36 @@
+{
+  "Study": "OWNER_NATIVE_REMAINING_ACTION_SOURCE_LABELS_1",
+  "FrozenCommit": "c567ee491a321b7c730650254f45aecb0aa03f82",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Models": [
+    "ACTION_PRIOR",
+    "ACTION_LOCAL",
+    "ACTION_RELATIONAL"
+  ],
+  "Costs": [
+    0,
+    2
+  ],
+  "Variants": [
+    "RISK",
+    "UTILITY_RISK"
+  ],
+  "DiagnosticHorizonsHours": [
+    1,
+    2
+  ],
+  "ReviewClock": "Every closed H1 origin plus existing EurOffset while position was actually held and no close request was pending. No new portfolio is replayed.",
+  "Comparison": "CLOSE first later supported grid quote, HOLD independent native-stop/grid-target/registered diagnostic-boundary recipe, REDUCE all contractually admissible closed and residual volumes if independently executable. Native stop preempts queued modeled closes. No exact stop fill assumed.",
+  "Funding": "Existing same-source observed funding recipe per actual modeled leg; unknown remains unknown. Capital opportunity price not imputed.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "FullEconomicManagementEffectCertified": false
+}
