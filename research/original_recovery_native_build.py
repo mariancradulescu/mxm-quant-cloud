@@ -43,7 +43,7 @@ def main():
             Identical=raw==old,DeclaredIoOrInspectionChange=rel in expected))
     out=Path('original-native-build-public');out.mkdir()
     (out/'source.patch').write_bytes(patch)
-    subprocess.run(['dotnet','build',str(work/'src/Mxm.Replay'),'--configuration','Release','--nologo'],check=True,cwd=work)
+    subprocess.run(['dotnet','build',str(work/'src/Mxm.Replay'),'--configuration','Release','--nologo','-p:TargetFramework=net10.0'],check=True,cwd=work)
     dll=work/'src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll'
     (out/'source-manifest.json').write_text(json.dumps(dict(OriginalEconomicRevision=ORIGIN,AdapterPatchBase=BASE,
         AdapterPatchRevision=revision,ActualRecoveryRevision=actual_revision,PatchSha256=hashlib.sha256(patch).hexdigest(),Core=manifest,
