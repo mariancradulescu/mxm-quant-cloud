@@ -1,0 +1,377 @@
+{
+  "Study": "CLI_NET10_OFFICIAL_WORKER_STARTUP_SYNTHETIC_1",
+  "Revision": "988bf500f763e62fe536775ee9bd87832d4614b6",
+  "Run": "47795486577",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "OfficialImagePinned": true,
+  "ParentFileReadable": true,
+  "ParentDescriptorReadable": true,
+  "AuthenticationRepeated": false,
+  "AuthV7Changed": false,
+  "RealCredentialsUsed": false,
+  "AccountContextSupplied": false,
+  "AlgorithmInputsProvided": 0,
+  "UserCbotMounted": false,
+  "OnStartExecuted": false,
+  "AlgorithmExecutionSessionStarted": false,
+  "ActualAlgorithmWorkerExecuted": false,
+  "CredentialIsolationCertified": false,
+  "OperationalQualification": false,
+  "NativeBacktestPasses": 0,
+  "NativeOptimizationPasses": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Scope": "OFFICIAL_HOST_PROCESS_STARTUP_AND_SYNTHETIC_IN_PROCESS_BOUNDARIES_NO_CBOT",
+  "NativeHookNet10Only": true,
+  "PositiveExitedBeforeOfficialMain": true,
+  "ActualProcessRuntime10Observed": true,
+  "ObservedOfficialProcessRuntime": "10.0.9",
+  "OfficialHostAssemblyLoaded": true,
+  "OfficialHostProcessStarted": true,
+  "PositiveFileVisible": true,
+  "PositiveEnvironmentVisible": true,
+  "PositiveLoopbackVisible": true,
+  "PositiveUnixSocketReachable": true,
+  "ConfinedFileDenied": true,
+  "ConfinedMountedPrivateFileReadDenied": true,
+  "ConfinedEnvironmentDenied": true,
+  "ConfinedDescriptorDenied": true,
+  "ConfinedLoopbackDenied": true,
+  "ConfinedUnixSocketDenied": true,
+  "ContainersRemoved": true,
+  "PrivateFixtureRemoved": true,
+  "Stages": [
+    {
+      "Stage": "positive",
+      "ExitCode": 0,
+      "TimedOut": false,
+      "Network": "host",
+      "OfficialMainAllowed": false,
+      "AlgorithmSupplied": false,
+      "PrivateFixtureMounted": true,
+      "UserId": 1001,
+      "Modules": []
+    },
+    {
+      "Stage": "confined",
+      "ExitCode": 1,
+      "TimedOut": false,
+      "Network": "none",
+      "OfficialMainAllowed": true,
+      "AlgorithmSupplied": false,
+      "PrivateFixtureMounted": true,
+      "UserId": 65534,
+      "Modules": [
+        {
+          "Name": "System.Security.Cryptography",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Security.Cryptography.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Private.CoreLib",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Private.CoreLib.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "algohost.netcore",
+          "Path": "/app/algohost.netcore/linux-x64/algohost.netcore.dll",
+          "Sha256": "39e0762fe6ab8113de04dbf9ffa0490cc731bdd78e436384f6e3f47be154c553",
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Runtime",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Runtime.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "NativeWorkerStartupHook",
+          "Path": "/work/hook/NativeWorkerStartupHook.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Net.Sockets",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Net.Sockets.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Net.Primitives",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Net.Primitives.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Text.Json",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Text.Json.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Diagnostics.Tracing",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Diagnostics.Tracing.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Runtime.InteropServices",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Runtime.InteropServices.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "Microsoft.Win32.Primitives",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/Microsoft.Win32.Primitives.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Threading.ThreadPool",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Threading.ThreadPool.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Collections",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Collections.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Threading.Thread",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Threading.Thread.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Collections.Concurrent",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Collections.Concurrent.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Memory",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Memory.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Threading",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Threading.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Runtime.Intrinsics",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Runtime.Intrinsics.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Diagnostics.DiagnosticSource",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Diagnostics.DiagnosticSource.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Text.Encoding.Extensions",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Text.Encoding.Extensions.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Text.Encodings.Web",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Text.Encodings.Web.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Numerics.Vectors",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Numerics.Vectors.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Private.Uri",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Private.Uri.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Reflection.Emit.Lightweight",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Reflection.Emit.Lightweight.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Reflection.Primitives",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Reflection.Primitives.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Reflection.Emit.ILGeneration",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Reflection.Emit.ILGeneration.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.IO.Pipelines",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.IO.Pipelines.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "cTrader.Automate.Host.NetCore",
+          "Path": "/app/algohost.netcore/cTrader.Automate.Host.NetCore.dll",
+          "Sha256": "391334ccd5c64e90b307d66578ef4e5534f1ffcb2865fb8d958c00561d32fe3f",
+          "Dynamic": false
+        },
+        {
+          "Name": "cTrader.Automate.Domain.Shared",
+          "Path": "/app/algohost.netcore/cTrader.Automate.Domain.Shared.dll",
+          "Sha256": "a4351548c696709dcaaf50943123619b1cdd99ca797bdedcb0bb5ab7cadf3da5",
+          "Dynamic": false
+        },
+        {
+          "Name": "cTrader.Automate.Host.NetCore.Linux",
+          "Path": "/app/algohost.netcore/cTrader.Automate.Host.NetCore.Linux.dll",
+          "Sha256": "a92ba0bed59e5ed08a14fe84b679925a8ad4eff942dbcd1e039c961c00d22674",
+          "Dynamic": false
+        },
+        {
+          "Name": "cTrader.Automate.Host",
+          "Path": "/app/algohost.netcore/cTrader.Automate.Host.dll",
+          "Sha256": "65a04833b186176c8e2075e7c1d03fa27ca3e4e3d1cc32017b17bdb81b692f1d",
+          "Dynamic": false
+        },
+        {
+          "Name": "Core.Diagnostics",
+          "Path": "/app/algohost.netcore/Core.Diagnostics.dll",
+          "Sha256": "fd05870033f6896697dcce88310c9f1b7a1a182212cee3e4660af314b06f4bea",
+          "Dynamic": false
+        },
+        {
+          "Name": "NLog",
+          "Path": "/app/algohost.netcore/NLog.dll",
+          "Sha256": "ec95f29aac6d7c40bcf5cca90b0853df1012019b7150f249a2e019c90eb3de55",
+          "Dynamic": false
+        },
+        {
+          "Name": "Core.Framework.Extension",
+          "Path": "/app/algohost.netcore/Core.Framework.Extension.dll",
+          "Sha256": "fd1bac01339e53d026cd430f33208591b3bae0f301d63d2acac65f8a6aad62d1",
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Text.Encoding.CodePages",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Text.Encoding.CodePages.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "Core.Domain.Primitives",
+          "Path": "/app/algohost.netcore/Core.Domain.Primitives.dll",
+          "Sha256": "3b66e415c6001fdc13262694c9266486fb291c2d6be4223193aa921c5165f926",
+          "Dynamic": false
+        },
+        {
+          "Name": "Common.Domain",
+          "Path": "/app/algohost.netcore/Common.Domain.dll",
+          "Sha256": "eb28260a60aa28306f4af67044a4452ec8afdc14febce8fbfa259a7f741501ed",
+          "Dynamic": false
+        },
+        {
+          "Name": "System.IO.Pipes",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.IO.Pipes.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "Autofac",
+          "Path": "/app/algohost.netcore/Autofac.dll",
+          "Sha256": "50557059fce40aba6adc9e0532ce869950ab662fbf45bab93928565924d28104",
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Console",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Console.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "netstandard",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/netstandard.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.ComponentModel",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.ComponentModel.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Linq",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Linq.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.ComponentModel.TypeConverter",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.ComponentModel.TypeConverter.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.IO.FileSystem.Watcher",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.IO.FileSystem.Watcher.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.ObjectModel",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.ObjectModel.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "Core.cBraltar",
+          "Path": "/app/algohost.netcore/Core.cBraltar.dll",
+          "Sha256": "2ea42c2d9d31a9e0fb1caa387f481258eb7cb3eb173b9b301b24591a86e415be",
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Diagnostics.StackTrace",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Diagnostics.StackTrace.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Reflection.Metadata",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Reflection.Metadata.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.Collections.Immutable",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.Collections.Immutable.dll",
+          "Sha256": null,
+          "Dynamic": false
+        },
+        {
+          "Name": "System.IO.MemoryMappedFiles",
+          "Path": "/usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9/System.IO.MemoryMappedFiles.dll",
+          "Sha256": null,
+          "Dynamic": false
+        }
+      ]
+    }
+  ],
+  "FailedCriteria": [],
+  "WorkerStartupFixturePassed": true
+}
