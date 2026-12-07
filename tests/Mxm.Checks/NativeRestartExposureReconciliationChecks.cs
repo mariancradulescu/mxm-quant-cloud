@@ -62,5 +62,52 @@ internal static class NativeRestartExposureReconciliationChecks
         check(NativeRestartExposureReconciliation.DecisionGate(s with {At=s.At+1},first).Reasons.Contains("EXPOSURE_LINKS_UNKNOWN_OR_CONTRADICTORY"),
             "gate does not reuse reconciliation from stale snapshot");
 
+        var frame=new Ucp1Frame(s.At,Array.Empty<Ucp1MarketFrame>());
+        check(first.SnapshotIdentitySha256==NativeAutonomousRecovery.SnapshotIdentitySha256(s)&&
+            gate.SnapshotIdentitySha256==first.SnapshotIdentitySha256&&
+            economic.SnapshotIdentitySha256==first.SnapshotIdentitySha256,
+            "acquired full snapshot identity binds reconciliation gate and economic context");
+        var protection=new NativeServerProtection("POSITION","P","EURUSD",1,60m,s.At,.9m,false,null,"Trade",
+            new[]{new NativeProtectionTake(null,1.2m,false)},null,null,null,null,null,true);
+        var protectedSnapshot=s with {ServerProtections=new[]{protection}};
+        var protectedReport=NativeRestartExposureReconciliation.Assess(A(protectedSnapshot));
+        check(!NativeRestartExposureReconciliation.DecisionGate(protectedSnapshot with {
+                ServerProtections=new[]{protection with {Trailing=true}}},protectedReport).CurrentExposureObserved&&
+            !NativeRestartExposureReconciliation.DecisionGate(protectedSnapshot with {
+                ServerProtections=new[]{protection with {At=protection.At+1}}},protectedReport).CurrentExposureObserved,
+            "server protection values and their observation clocks belong to the full snapshot binding");
+        var mutations=new[]{
+            s with {BalanceEur=s.BalanceEur+1m},s with {EquityEur=s.EquityEur+1m},
+            s with {MarginEur=s.MarginEur+1m},s with {FreeMarginEur=s.FreeMarginEur+1m},
+            s with {CreditEur=1m},s with {Currency="USD"},s with {HistoricalSnapshotAt=1},
+            s with {Positions=new[]{p with {Units=61m}}},
+            s with {Positions=new[]{p with {StopLoss=.8m}}},
+            s with {Pending=new[]{q with {Units=21m}}},
+            s with {Pending=new[]{q with {TakeProfit=.8m}}},
+            s with {Deals=new[]{d1 with {Units=101m},d2}},
+            s with {Orders=new[]{link}},s with {Deals=new[]{d1,d2 with {At=31}}}
+        };
+        foreach(var changed in mutations)
+        {
+            var rejected=NativeRestartExposureReconciliation.DecisionGate(changed,first);
+            check(changed.At==s.At&&changed.AccountBinding==s.AccountBinding&&
+                rejected.Reasons.Contains("RECONCILIATION_SNAPSHOT_IDENTITY_MISMATCH")&&
+                !rejected.CurrentExposureObserved&&!rejected.CurrentMonetaryIdentity&&!rejected.OrdersEnabled,
+                "same account and timestamp cannot reuse report across changed monetary inventory protection or history facts");
+        }
+        var reordered=s with {Deals=new[]{d2,d1}};
+        check(NativeAutonomousRecovery.SnapshotIdentitySha256(reordered)==first.SnapshotIdentitySha256&&
+            !NativeRestartExposureReconciliation.DecisionGate(reordered,first).Reasons.Contains("RECONCILIATION_SNAPSHOT_IDENTITY_MISMATCH"),
+            "equivalent canonical snapshot ordering preserves exact identity");
+        var rebuilt=NativeAutonomousEconomicContext.Rebuild(clone,frame,exposure:second);
+        var alternate=NativeAutonomousEconomicContext.Rebuild(s,frame,
+            new NativeAutonomousGeometryConfiguration(3m,"SYNTHETIC_CAUSAL_CONTEXT_ALTERNATIVE"),first);
+        check(economic.EconomicContextIdentitySha256.Length==64&&economic.DecisionIdentitySha256.Length==64&&
+            economic.EconomicContextIdentitySha256==rebuilt.EconomicContextIdentitySha256&&
+            economic.DecisionIdentitySha256==rebuilt.DecisionIdentitySha256&&
+            economic.EconomicContextIdentitySha256!=alternate.EconomicContextIdentitySha256&&
+            economic.DecisionIdentitySha256!=alternate.DecisionIdentitySha256,
+            "stateless exact economic inputs and resulting observation decision have separate reproducible identities");
+
     }
 }
