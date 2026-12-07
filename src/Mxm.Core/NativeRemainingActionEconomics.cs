@@ -48,7 +48,7 @@ public static class NativeRemainingActionEconomics
         return s.DecisionAt>0&&s.KnownAt>0&&s.KnownAt<=s.DecisionAt&&s.CurrentMark.At==s.DecisionAt&&
             !string.IsNullOrWhiteSpace(s.EvidenceIdentity)&&!string.IsNullOrWhiteSpace(p.Id)&&
             p.EntryAt>0&&p.EntryAt<=s.DecisionAt&&p.Side is 1 or -1&&p.EntryPrice is >0m&&
-            p.EntryFeeRemaining>=0m&&s.MinimumUnits>0m&&s.UnitStep>0m&&
+            p.MonetaryDomain=="MODEL_REPLAY"&&p.EntryFeeRemaining>=0m&&p.EntryConversionRemaining>=0m&&s.MinimumUnits>0m&&s.UnitStep>0m&&
             OnGrid(p.Units,s.MinimumUnits,s.UnitStep)&&QuoteValid(s.CurrentMark,p.Symbol);
     }
     static decimal Liquidation(LedgerPosition p,LedgerQuote q,decimal units)=>
@@ -62,9 +62,21 @@ public static class NativeRemainingActionEconomics
         if(!StateValid(s)||e.PositionIdentity!=p.Id||e.Symbol!=p.Symbol||e.Side!=p.Side||e.Units!=p.Units||
             e.KnownAt<=0||e.KnownAt>s.DecisionAt||string.IsNullOrWhiteSpace(e.EvidenceIdentity)||
             !e.SameHeldFragmentAndCompleteMonetaryBasis||e.AdverseAllInNetEur is not decimal adverse)return null;
-        decimal current=Liquidation(p,s.CurrentMark,p.Units)-p.EntryFeeRemaining+p.FinancingRemaining;
-        return new(current,adverse,Math.Max(0m,current-adverse));
+        decimal current=CurrentLifetimeNet(p,s.CurrentMark);
+        return RebaseLifetimeDifference(current,adverse);
     }
+
+    // Cash reconciliation includes the booked entry conversion separately.
+    // These functions are also used by frozen modeled-fact readback.
+    public static decimal CurrentLifetimeNet(LedgerPosition p,LedgerQuote q)
+    {
+        if(p.MonetaryDomain!="MODEL_REPLAY"||p.EntryPrice is not >0m||p.Units<=0m||
+            p.EntryFeeRemaining<0m||p.EntryConversionRemaining<0m||!QuoteValid(q,p.Symbol)||q.At<p.EntryAt)
+            throw new ArgumentException("REMAINING_LIFETIME_MONETARY_BASIS");
+        return Liquidation(p,q,p.Units)-p.EntryFeeRemaining-p.EntryConversionRemaining+p.FinancingRemaining;
+    }
+    public static NativeResidualDownside RebaseLifetimeDifference(decimal currentLifetimeNet,decimal adverseLifetimeNet)
+        =>new(currentLifetimeNet,adverseLifetimeNet,Math.Max(0m,currentLifetimeNet-adverseLifetimeNet));
 
     // The paths are supplied by a causal information model, not manufactured
     // by this function. Their quote clocks are hypothetical execution clocks;
