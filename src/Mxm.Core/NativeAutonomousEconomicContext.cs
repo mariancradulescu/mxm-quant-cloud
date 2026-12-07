@@ -44,6 +44,10 @@ public static class NativeAutonomousEconomicContext
         if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
            frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
             throw new ArgumentException("AUTONOMOUS_ECONOMIC_SNAPSHOT_NOT_CAUSAL");
+        // Market acquisition order has no economic semantics. Canonicalize it
+        // before binding the exact frame, preserving existing restart parity.
+        frame=frame with {Markets=frame.Markets.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray(),
+            ContextualH1Sources=frame.ContextualH1Sources?.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray()};
         var gate=NativeRestartExposureReconciliation.DecisionGate(account,exposure);
         geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
         if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
