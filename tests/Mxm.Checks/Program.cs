@@ -47,6 +47,7 @@ NativeOriginalManagementLearningChecks.Run(Check);
 NativeOriginalArchiveWireChecks.Run(Check);
 NativeStreamingCheckpointChecks.Run(Check);
 NativeCompleteStateLossChecks.Run(Check);
+NativeRestartExposureReconciliationChecks.Run(Check);
 NativeRelationalForwardRewardChecks.Run(Check);
 NativeCausalInformationValueChecks.Run(Check);
 NativeInformationResidualChecks.Run(Check);
