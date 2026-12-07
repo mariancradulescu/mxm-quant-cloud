@@ -1,0 +1,6 @@
+a11f5b4a0a1f2b32a5368d290b38bbf13a57bf7ed56721b9961d04391e36b40c  ./result.json
+7797638e617262442c7804b8025e05d33295d76c10abf0e5167a9feb2096a797  ./revision.txt
+559ee39828655638532473a4b6d3409c1280f7cd1fa7cf76efab0df36237fc44  ./worker-files.json
+2d1f092c0e460dcdce9eed789aaeb0ebfeba38b5587be4f98dd5cbb6181af1a9  ./worker-frameworks.json
+4b0b1be083ed23daa32e799f817919181889cfa5dcd823ca1a9db275bde033df  ./worker-managed-identity.json
+77dbac8667f7c93bc67f53f67dfd7e170b2befa93311928a92719f073cb1886f  ./worker-runtimeconfigs.json

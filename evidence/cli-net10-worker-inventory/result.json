@@ -1,0 +1,45 @@
+{
+  "Study": "CLI_NET10_STATIC_ALGORITHM_WORKER_CLOSURE_1",
+  "Revision": "5a281de0db6cd3275bbdb2232152423fa708f15f",
+  "Run": "47791124536",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "RealCredentialsUsed": false,
+  "AuthenticationRepeated": false,
+  "AuthV7Changed": false,
+  "ContainerStarted": false,
+  "ProductCodeExecuted": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "WorkerRuntimeConfigurations": 1,
+  "AllCandidateWorkerConfigsDeclareNet10": true,
+  "Net10CandidateRuntimeConfigurations": 1,
+  "CandidateWorkerRuntimeDeclarations": [
+    {
+      "Path": "app/algohost.netcore/linux-x64/algohost.netcore.runtimeconfig.json",
+      "Frameworks": [
+        {
+          "Name": "Microsoft.NETCore.App",
+          "Version": "10.0.9"
+        }
+      ]
+    }
+  ],
+  "ActualAlgorithmWorkerExecuted": false,
+  "OnStartExecuted": false,
+  "CredentialIsolationCertified": false,
+  "OperationalQualification": false,
+  "StaticDeclarationIsExecutionProof": false,
+  "OfficialImageDigestVerified": true,
+  "AlgorithmWorkerFiles": 3,
+  "ManagedWorkerAssemblies": 1,
+  "InstalledRuntimeDirectories": [
+    "usr/share/dotnet/shared/Microsoft.NETCore.App/10.0.9"
+  ],
+  "ContainerCreatedButNeverStarted": true,
+  "CredentialsMounted": false,
+  "NextExecutorScope": "AUDIT_DISTINCT_NET10_WORKER_WITH_SYNTHETIC_ONLY_FIXTURES_BEFORE_ANY_REAL_CREDENTIALS",
+  "AlgorithmExecutionAuthorizedByThisInventory": false,
+  "PrivateScratchRemoved": true,
+  "ContainerRemoved": true
+}

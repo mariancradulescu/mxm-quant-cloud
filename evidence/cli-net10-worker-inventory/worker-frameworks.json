@@ -1,0 +1,18 @@
+{
+  "Assemblies": [
+    {
+      "File": "39e0762fe6ab8113de04dbf9ffa0490cc731bdd78e436384f6e3f47be154c553.dll",
+      "Sha256": "39e0762fe6ab8113de04dbf9ffa0490cc731bdd78e436384f6e3f47be154c553",
+      "Name": "algohost.netcore",
+      "Version": "1.0.0.0",
+      "TargetFramework": ".NETCoreApp,Version=v6.0",
+      "References": [
+        {
+          "Name": "System.Runtime",
+          "Version": "6.0.0.0"
+        }
+      ]
+    }
+  ],
+  "ProductCodeExecuted": false
+}
