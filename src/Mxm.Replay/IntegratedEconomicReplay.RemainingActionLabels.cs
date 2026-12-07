@@ -86,6 +86,65 @@ internal static partial class IntegratedEconomicReplay
             close>0m&&first.NativeStop?"SUPPORTED_NATIVE_STOP_PREEMPTION":"SUPPORTED_CONDITIONAL_"+action,label);
     }
 
+    sealed record RPairScore(string Identity,long At,int HorizonHours,decimal ResidualUnits,string Information,
+        NativeRemainingPairEstimate? Estimate,decimal? ActualAdvantage,long? ActualAvailableAt);
+    static (RPairScore[] Scores,object Metrics) RLearn(RDecision[] rows)
+    {
+        var states=new List<(NativeRemainingPairState State,RDecision Row,NativeRemainingPairFeedback? Feedback)>();
+        foreach(var row in rows.Where(r=>r.Status=="ACTION_DOMAIN_EVALUATED"&&r.ClosedBarFeatures is not null))
+        {
+            decimal span=Math.Abs(row.Target-row.Stop);
+            if(span<=0m||row.CurrentExitSide is not decimal now||row.EntryPrice is not decimal entry)continue;
+            var key=NativeActionTargets.Hash(new {Recipe=RemainingLabelStudy,row.Symbol,row.Side,Units=row.OriginalUnits,
+                Minimum=row.MinimumUnits,Step=row.UnitStep,HorizonHours=row.HorizonHours,Cost=row.Cost});
+            var close=row.Actions.FirstOrDefault(x=>x.ResidualUnits==0m)?.Label;
+            foreach(var alternative in row.Actions.Where(x=>x.ResidualUnits>0m))
+            {
+                var id=NativeActionTargets.Hash(new {row.Source,row.Policy,row.Cost,row.PositionIdentity,row.At,row.HorizonHours,alternative.ResidualUnits});
+                var state=new NativeRemainingPairState(id,row.PositionIdentity,key,row.Origin,row.At,row.OriginalUnits,alternative.ResidualUnits,
+                    new[]{row.Side*(now-row.Stop)/span,row.Side*(now-entry)/span,(row.At-row.OpenedAt)/3600000m},row.ClosedBarFeatures!);
+                var feedback=close is not null&&alternative.Label is { } label?
+                    NativeRemainingPairFeedback.FromLabels(state,close,label):null;
+                // The key is reconstructed even when the outcome is unknown.
+                // A supported pair with a different key is an identity defect.
+                if(close is not null&&alternative.Label is not null&&
+                    (close.ComparisonKey!=key||alternative.Label.ComparisonKey!=key))
+                    throw new InvalidDataException("REMAINING_LEARNING_COMPARISON_KEY");
+                states.Add((state,row,feedback));
+            }
+        }
+        var banks=states.Where(x=>x.Feedback is not null).Select(x=>x.Feedback!)
+            .GroupBy(x=>(x.State.ComparisonKey,x.State.AlternativeResidualUnits))
+            .ToDictionary(g=>g.Key,g=>g.ToArray());
+        var scores=new List<RPairScore>();
+        foreach(var item in states)
+        foreach(var mode in new[]{NativeEconomicActionInformation.Local,NativeEconomicActionInformation.Relational})
+        {
+            var key=(item.State.ComparisonKey,item.State.AlternativeResidualUnits);
+            var prior=banks.GetValueOrDefault(key)??Array.Empty<NativeRemainingPairFeedback>();
+            var estimate=NativeRemainingActionLearning.Estimate(prior,item.State,mode);
+            if(estimate is not null&&estimate.LatestAvailableAt>=item.State.DecisionAt)
+                throw new InvalidDataException("REMAINING_LEARNING_FUTURE_OUTCOME");
+            scores.Add(new(item.State.Identity,item.State.DecisionAt,item.Row.HorizonHours,item.State.AlternativeResidualUnits,
+                mode.ToString(),estimate,item.Feedback?.Advantage,item.Feedback?.AvailableAt));
+        }
+        object Metrics(IEnumerable<RPairScore> group)
+        {
+            var g=group.ToArray();var both=g.Where(x=>x.Estimate is not null&&x.ActualAdvantage.HasValue).ToArray();
+            decimal Sq(decimal x)=>x*x;
+            return new{Rows=g.Length,Forecasts=g.Count(x=>x.Estimate is not null),
+                ActualPairKnown=g.Count(x=>x.ActualAdvantage.HasValue),ComparableForecastAndActual=both.Length,
+                MatchedPriorMse=both.Length==0?(decimal?)null:both.Average(x=>Sq(x.Estimate!.MatchedPrior.MeanAdvantage-x.ActualAdvantage!.Value)),
+                ContextualMse=both.Length==0?(decimal?)null:both.Average(x=>Sq(x.Estimate!.Contextual.MeanAdvantage-x.ActualAdvantage!.Value)),
+                DecisionChanges=both.Count(x=>(x.Estimate!.MatchedPrior.MeanAdvantage>0m)!=(x.Estimate.Contextual.MeanAdvantage>0m)),
+                PriorIsolatedAdvantage=both.Where(x=>x.Estimate!.MatchedPrior.MeanAdvantage>0m).Sum(x=>x.ActualAdvantage!.Value),
+                ContextualIsolatedAdvantage=both.Where(x=>x.Estimate!.Contextual.MeanAdvantage>0m).Sum(x=>x.ActualAdvantage!.Value),
+                NotPortfolioProfit=true,MatchedSupport=true,CapitalOpportunityPriceKnown=false};
+        }
+        return (scores.ToArray(),scores.GroupBy(x=>(x.Information,x.HorizonHours))
+            .Select(g=>new{g.Key.Information,g.Key.HorizonHours,Results=Metrics(g)}).ToArray());
+    }
+
     public static int RunRemainingActionSourceLabels(string manifestPath,string output)
     {
         var manifest=JsonSerializer.Deserialize<RManifest>(File.ReadAllBytes(manifestPath),Json)!;
@@ -166,6 +225,9 @@ internal static partial class IntegratedEconomicReplay
                 }
                 string file=spec.Label+"-"+policy+"-S"+cost+".json";
                 File.WriteAllBytes(Path.Combine(output,file),JsonSerializer.SerializeToUtf8Bytes(rows,Json));
+                var learned=RLearn(rows.ToArray());
+                string learningFile=spec.Label+"-"+policy+"-S"+cost+"-prequential.json";
+                File.WriteAllBytes(Path.Combine(output,learningFile),JsonSerializer.SerializeToUtf8Bytes(learned.Scores,Json));
                 var all=rows.SelectMany(x=>x.Actions).ToArray();
                 var paired=rows.Select(x=>(Close:x.Actions.FirstOrDefault(a=>a.ResidualUnits==0m)?.Label,
                     Hold:x.Actions.FirstOrDefault(a=>a.ClosedUnits==0m)?.Label))
@@ -185,7 +247,8 @@ internal static partial class IntegratedEconomicReplay
                     ConditionalCloseBetter=paired.Count(x=>x.Close!.IncrementalNet>x.Hold!.IncrementalNet),
                     ConditionalEqual=paired.Count(x=>x.Close!.IncrementalNet==x.Hold!.IncrementalNet),
                     MeanPairedHoldMinusClose=paired.Length==0?(decimal?)null:paired.Average(x=>x.Hold!.IncrementalNet!.Value-x.Close!.IncrementalNet!.Value),
-                    RowFile=file,NoCounterfactualPortfolioProfitClaimed=true});
+                    RowFile=file,PrequentialFile=learningFile,PrequentialMetrics=learned.Metrics,
+                    NoCounterfactualPortfolioProfitClaimed=true});
             }
         }
         File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{
@@ -204,9 +267,23 @@ internal static partial class IntegratedEconomicReplay
             NativeRemainingObservedSettlement.Settle(s,"R","K",2m,2m,Q(1100,98m),Q(at,104m),0m,funding,"FIRST","REST",complete);
         var label=Label(-1m);
         if(label is not {IncrementalNet:10m,IncrementalPriceAndExitCosts:11m,AvailableAt:1200L}||
-            label.MatureAt(1200L)||!label.MatureAt(1201L)||Label(null)?.IncrementalNet is not null||
+            label.MatureAt(1200L)||!label.MatureAt(1201L)||Label(null) is not {IncrementalNet:null}||
             Label(-1m,1100L) is not null||Label(-1m,1200L,false) is not null)
             throw new InvalidDataException("REMAINING_OBSERVED_LABEL_PROOF");
+        const long day=86400000L;
+        NativeRemainingPairState State(string id,long at,decimal geometry)=>new(id,id,"K",at-1,at,4m,2m,
+            new[]{geometry,0m,0m},new decimal?[]{0m,0m,0m,0m,0m,0m,0m,0m,0m});
+        var first=new NativeRemainingPairFeedback(State("A",day,0m),day+1,0m,2m);
+        var second=new NativeRemainingPairFeedback(State("B",2*day,10m),2*day+1,0m,-2m);
+        var future=new NativeRemainingPairFeedback(State("F",3*day-2,0m),3*day,0m,100m);
+        var current=State("C",3*day,0m);
+        var fit=NativeRemainingActionLearning.Estimate(new[]{first,second,future},current,NativeEconomicActionInformation.Local,2,2);
+        // Equal day mass: one observation per day cannot be reweighted across
+        // days; future and repeated-origin rows never inflate support.
+        if(fit is not {Rows:2,DistinctOrigins:2,Days:2}||fit.LatestAvailableAt>=current.DecisionAt||
+            fit.MatchedPrior.MeanAdvantage!=0m||fit.Contextual.MeanAdvantage!=0m||
+            NativeRemainingActionLearning.Estimate(new[]{second,first},current,NativeEconomicActionInformation.Local,2,2)!=fit)
+            throw new InvalidDataException("REMAINING_PREQUENTIAL_LEARNING_PROOF");
         Console.WriteLine("REMAINING_OBSERVED_LABEL_PROOF PASS; conditional synthetic only");return 0;
     }
 }
