@@ -110,7 +110,12 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
                     Print("Native order identity {0}; witnessed units {1}; repeat disabled.",request.Status,request.WitnessedOpeningFilledUnits);
                 }
             if(snapshot is not null&&report.CurrentInventoryStable&&report.CurrentEquityIdentity&&report.CurrentFreeMarginIdentity)
+            {
+                var exposure=NativeRestartExposureReconciliation.Assess(report);
+                if(changed)Print("Restart exposure {0}; held {1}; pending {2}; ambiguous identities {3}; no orders enabled.",
+                    exposure.Status,exposure.Held.Length,exposure.Pending.Length,exposure.AmbiguousRequestIdentities.Length);
                 ObserveEconomic(snapshot,changed);
+            }
 
         }
         catch(Exception){_dirty=true;Print("Native acquisition temporarily unavailable; timer will retry.");}
