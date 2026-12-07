@@ -368,3 +368,83 @@ Momentele necunoscute din cărțile noi sunt populații proprii. Nu se însumeaz
 **Nicio închidere integrală suplimentară a unei probleme fundamentale dintre cele26.** FUND-01/02: typed–legacy integral, held/REDUCE/restart/reconciliere; RISK-01: retenție și risc de gap, reziduuri, protecții fără garanție de fill; EQ-01: limite și întregul traseu; LEARN-01/02: întregul feedback la admitere/fill și utilitatea robustă; LEARN-03/ECON-03: contrafactuale individuale HOLD/REDUCE/CLOSE și valoare rămasă; AUTO-01: întregul stateless held/pending/risc/capital/vârf/identități; CLI-01: worker operațional/OnStart/izolare; PRODUCT-01: integrare operațională și paritate integrală. Inteligența relațională, avantajul BRUT/NET recurent, productivitatea și cele12 luni autentice independente rămân necalificate.
 
 ZERO ordine LIVE/DEMO, ZERO activare Cloud, ZERO autentificare repetată/extinsă, ZERO solicitări broker noi, contacte externe, cheltuieli suplimentare, calculator OWNER sau dezvoltare locală/Work. Nicio promoție economică sau operațională. Toate mandatele, prioritățile și direcțiile rămân active.
+
+
+## Recuperarea intervenției native .NET10 / risc / utilitate — 2026-12-08
+
+Continuity only; no new experiment. Authority main before recovery: `89ebe4bd3470c200b4651ab26c56b32490057974`. OWNER_SPEC blob `03fee95eb7cf43ebd8232c27c54773b586ea9041`. PR [878](https://github.com/mariancradulescu/mxm-quant-cloud/pull/878), [879](https://github.com/mariancradulescu/mxm-quant-cloud/pull/879), [880](https://github.com/mariancradulescu/mxm-quant-cloud/pull/880) merged. [Verify main](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47888414507) SUCCESS; all five push workflows for that SHA SUCCESS. Original failed run [47883303021](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47883303021) and intermediate evidence `21786479c9b6f47a19b0252c0fae2d6a6dfc8f46` retained. [Completed run 47888414236](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/47888414236) technical/evaluate/conserve 3/3 SUCCESS; [summary](https://github.com/mariancradulescu/mxm-quant-cloud/blob/c567ee491a321b7c730650254f45aecb0aa03f82/evidence/native-execution-utility/summary.json), blob `78f02c6d995ea6829ba8ff01a49e530fd7a8c629`. Economic artifact 16090872270 SHA256 f12434d0876e52dfba1d70b7d2315132f83a9711657ab21762454069063c6d43; Replay artifact 16090472193 SHA256 c168e3fc6be075063b5780914cbad9c1889f43d40308d15fd9055877c943ca74 (GitHub artifact metadata; not an independent ZIP readback here). Native 206.2232185 s, peak working set 5948526592 bytes; no comparable performance/Cloud qualification asserted.
+
+**Framework/CLI/PRODUCT:** active default net10.0, global SDK 10.0.404 latestPatch, downgrade rejection, actual assembly and .algo validation in required verify. PR878 reports 30 projects, separate official CLI/SDK compilation routes; do not infer worker/OnStart, official optimizer Grid/Genetic/GetFitness execution or full Cloud operation. AUTHENTICATE_ONLY v7 unchanged by these interventions per PR878; no new authentication. Historical explicit compatibility evidence retained.
+
+**Cause and remediation:** common native held+pending loss budget, admission/fill revalidation, causal past quote-support forecasting, unpriced loss rejection, protective retention review; utility estimates residual and supported fill probability on matured own intentions, with original geometry/forecast preserved; expected NET per occupied margin-time is ranking, not full opportunity price. Native remaining-action identity and volume checks are not complete economic HOLD/REDUCE/CLOSE learning. Cloud adapter observation-only, peak and loss components unknown, no actual orders. Initial protective CLOSE lacked MODEL_UNTRANSMITTED identity; PR880 normalizes model requests, retains native-stop priority and rejection of transmitted ambiguity. CURRENT fit/refusals/equity rows reused, EARLIER fit first completed. Original policies replayed=0, original predictors refitted=0. No calendar backdating.
+
+### All 24 alternative books (not additive)
+
+Each separate book starts EUR300; no reset between phases. S0/S2 are conditional modeled cost scenarios. DD is sampled, not global. Complete calendar weeks meeting 21 are descriptive, not prospective qualification. All final funding known, unresolved closed funding zero; no historical tariff/fill or full typed funding parity certification.
+
+| Source | Policy | Cost | BRUT EUR | NET EUR | Round trips | Sampled DD % | Unknown equity clocks | Reserve overruns / EUR | Weeks >=21 / full |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| CURRENT_EXPOSED | ACTION_PRIOR_RISK | S0 | -37.695193 | -49.241061 | 102 | 27.129819 | 11 | 1 / 0.317893 | 3/3 |
+| CURRENT_EXPOSED | ACTION_PRIOR_RISK | S2 | -28.442882 | -60.255999 | 104 | 28.115940 | 11 | 1 / 0.273413 | 3/3 |
+| CURRENT_EXPOSED | ACTION_PRIOR_UTILITY_RISK | S0 | 196.893223 | 186.482514 | 149 | 8.980485 | 11 | 0 / 0.000000 | 2/3 |
+| CURRENT_EXPOSED | ACTION_PRIOR_UTILITY_RISK | S2 | 198.328905 | 170.139445 | 150 | 9.534808 | 11 | 0 / 0.000000 | 3/3 |
+| CURRENT_EXPOSED | ACTION_LOCAL_RISK | S0 | 295.444714 | 282.280069 | 127 | 13.593911 | 0 | 1 / 0.292988 | 3/3 |
+| CURRENT_EXPOSED | ACTION_LOCAL_RISK | S2 | 295.727061 | 260.362033 | 126 | 14.896435 | 0 | 1 / 0.256245 | 3/3 |
+| CURRENT_EXPOSED | ACTION_LOCAL_UTILITY_RISK | S0 | 111.052638 | 105.104195 | 49 | 9.256337 | 0 | 0 / 0.000000 | 1/3 |
+| CURRENT_EXPOSED | ACTION_LOCAL_UTILITY_RISK | S2 | 111.061756 | 94.622317 | 50 | 10.838138 | 0 | 0 / 0.000000 | 1/3 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL_RISK | S0 | 241.749532 | 221.953149 | 153 | 23.249672 | 11 | 3 / 0.394833 | 3/3 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL_RISK | S2 | 200.379787 | 151.785252 | 144 | 24.038436 | 11 | 3 / 0.350342 | 3/3 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL_UTILITY_RISK | S0 | 173.908873 | 158.446263 | 175 | 10.840314 | 11 | 1 / 0.050329 | 3/3 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL_UTILITY_RISK | S2 | 172.952972 | 130.167101 | 176 | 12.125930 | 11 | 1 / 0.050297 | 3/3 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR_RISK | S0 | -61.834985 | -67.624414 | 66 | 28.925290 | 0 | 0 / 0.000000 | 1/12 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR_RISK | S2 | -54.073174 | -69.267193 | 63 | 29.066278 | 0 | 0 / 0.000000 | 1/12 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR_UTILITY_RISK | S0 | -27.137790 | -60.043304 | 550 | 29.878938 | 67 | 2 / 0.784169 | 9/12 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR_UTILITY_RISK | S2 | -10.957406 | -71.358081 | 353 | 29.723846 | 64 | 3 / 0.798938 | 6/12 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL_RISK | S0 | -72.812890 | -82.228879 | 181 | 29.651139 | 76 | 3 / 0.809790 | 2/12 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL_RISK | S2 | -64.819862 | -86.542023 | 130 | 29.751656 | 76 | 4 / 0.805890 | 2/12 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL_UTILITY_RISK | S0 | 15.322705 | 0.317011 | 185 | 19.118833 | 0 | 3 / 0.858032 | 3/12 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL_UTILITY_RISK | S2 | 11.761108 | -27.434904 | 178 | 22.893817 | 0 | 4 / 1.155528 | 2/12 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL_RISK | S0 | 0.000000 | 0.000000 | 0 | 0.000000 | 0 | 0 / 0.000000 | 0/12 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL_RISK | S2 | 0.000000 | 0.000000 | 0 | 0.000000 | 0 | 0 / 0.000000 | 0/12 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL_UTILITY_RISK | S0 | 4.388606 | -10.700444 | 255 | 4.387981 | 3 | 1 / 0.073926 | 7/12 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL_UTILITY_RISK | S2 | 2.341318 | -28.673957 | 245 | 9.560955 | 3 | 1 / 0.375347 | 6/12 |
+
+### Origin attribution (S2; conditional, not pure causal attribution)
+
+Delta NET = common-origin NET delta + new-only NET - original-only NET. Positive original-only NET is foregone productive outcome in original trajectory, not guaranteed counterfactual. Changes in selection, retention, funding and capital propagate. Do not select favorable periods or add alternative portfolios.
+
+| Source | Policy | Common / original only / new only | Common NET delta | Original only NET | New only NET | Original only positive NET | Original only negative NET |
+|---|---|---|---:|---:|---:|---:|---:|
+| CURRENT_EXPOSED | ACTION_PRIOR_RISK | 78/23/26 | -6.114869 | -50.186406 | -0.326545 | 27.856989 | -78.043395 |
+| CURRENT_EXPOSED | ACTION_PRIOR_UTILITY_RISK | 10/91/140 | 0.000000 | -109.906218 | 164.234218 | 113.231681 | -223.137900 |
+| CURRENT_EXPOSED | ACTION_LOCAL_RISK | 123/31/3 | 0.000000 | -19.724993 | -1.165646 | 45.260567 | -64.985560 |
+| CURRENT_EXPOSED | ACTION_LOCAL_UTILITY_RISK | 15/139/35 | 0.000000 | 196.406538 | 49.226169 | 401.428056 | -205.021517 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL_RISK | 138/34/6 | -3.815536 | 88.064020 | 35.612458 | 157.864996 | -69.800976 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL_UTILITY_RISK | 32/140/144 | 0.000000 | 26.871521 | -51.013728 | 350.942820 | -324.071299 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR_RISK | 57/38/6 | -0.838047 | -16.640829 | -29.977685 | 57.376818 | -74.017648 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR_UTILITY_RISK | 2/93/351 | 0.000000 | -52.248758 | -68.514548 | 118.423009 | -170.671766 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL_RISK | 125/113/5 | 1.568896 | -30.842630 | -34.771705 | 151.057206 | -181.899836 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL_UTILITY_RISK | 43/195/135 | -0.701379 | -72.696337 | -15.248018 | 241.122115 | -313.818451 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL_RISK | 0/0/0 | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL_UTILITY_RISK | 0/0/245 | 0.000000 | 0.000000 | -28.673957 | 0.000000 | 0.000000 |
+
+LOCAL earlier S2 BRUT -36.392186 to +11.761108, NET -84.181844 to -27.434904; S0 +15.322705 BRUT/+0.317011 NET. Current LOCAL utility+risk loses NET relative to original and risk-only; PRIOR current utility+risk improves materially but prior period remains negative. RELATIONAL earlier no original executions, new utility/risk negative NET. No robust NET or HARD21 promotion. Isolated decision values and MSE differ in sign, not portfolio profits. Current later H1 PRIOR MSE 134.912112 ->112.755435, isolated value -20.066707; LOCAL H2 380.179493 ->368.988695, isolated +154.423469; earlier later H2 PRIOR isolated -270.158692. Original supports: CURRENT 31229 forecasts/7817 supported refusals; EARLIER 34474/6992. Unsupported outcomes remain unknown; no statistical uncertainty bound or full capital-time price.
+
+**RISK-01 / EQ-01:** all 24 sampled DD <30%, residual overruns and unknown clocks remain. Original XAUUSD H1 reserve 15.527136, model NET -32.724463, session gap; PRIOR_RISK common budget rejection and utility alternative altered trajectory (OWNER/AUDITOR witness); not solely interruption predictor. Original unknown equity recovery below, each an alternative book population; zero recoveries, known-frame counters not conserved on reused CURRENT rows. No continuous peak upper bound, global drawdown or missing-data unavailability certificate.
+
+| Source | Model | Cost | Original unknown | Recovered |
+|---|---|---|---:|---:|
+| CURRENT_EXPOSED | ACTION_PRIOR | S0 | 668 | 0 |
+| CURRENT_EXPOSED | ACTION_PRIOR | S2 | 648 | 0 |
+| CURRENT_EXPOSED | ACTION_LOCAL | S0 | 657 | 0 |
+| CURRENT_EXPOSED | ACTION_LOCAL | S2 | 657 | 0 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL | S0 | 668 | 0 |
+| CURRENT_EXPOSED | ACTION_RELATIONAL | S2 | 668 | 0 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR | S0 | 10 | 0 |
+| EARLIER_13W_EXPOSED | ACTION_PRIOR | S2 | 10 | 0 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL | S0 | 273 | 0 |
+| EARLIER_13W_EXPOSED | ACTION_LOCAL | S2 | 259 | 0 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL | S0 | 0 | 0 |
+| EARLIER_13W_EXPOSED | ACTION_RELATIONAL | S2 | 0 | 0 |
+
+**Closure:** no additional whole fundamental problem declared closed. RISK-01/EQ-01 protective/model identity and valuation gating improved, continuous equity/peak and overrun causes remain; FUND-01/02 full typed legacy lifecycle parity open; PRED-01/02/03, PARAM-01, LEARN-01/02/03, ECON-01/02/03/04 remain open for generalization, complete management, economic feedback and opportunity price; AUTO-01 stateless whole-product reconstruction, CLI-01 operational worker/optimizer and PRODUCT-01 full parity remain open; OPT-01/CI-01 official optimization and comparable resource efficiency remain open. Other existing rows and criteria remain unchanged. Preserve all 26 original IDs, historical partial closures and all mandates. No new replay, broker requests, orders, Cloud activation, promotion, credentials or external contacts in this documentation-only recovery. All sources exposed; 12 independent months remain unqualified.
