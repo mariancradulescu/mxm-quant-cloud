@@ -32,7 +32,7 @@ def verify(build_all,out):
     forbidden=re.compile(r"""bin/Release/net[68]\.0|<TargetFramework>net[68]\.0|MxmTargetFramework=net[68]\.0|target\.text\s*=\s*['"]net[68]\.0""")
     examples=["bin/Release/net8.0","<TargetFramework>net6.0","MxmTargetFramework=net8.0",'target.text="net6.0"']
     if not all(forbidden.search(x) for x in examples):raise ValueError("SCRIPT_FRAMEWORK_NEGATIVE_GUARD")
-    for p in (ROOT/"research").rglob("*.py"):
+    for p in list((ROOT/"research").rglob("*.py"))+list((ROOT/"research").rglob("*.ps1")):
         rel=p.relative_to(ROOT).as_posix()
         if rel in historical or rel in normalization or p.name=="verify_active_net10.py":continue
         if forbidden.search(p.read_text()):raise ValueError("ACTIVE_SCRIPT_OLD_FRAMEWORK "+rel)

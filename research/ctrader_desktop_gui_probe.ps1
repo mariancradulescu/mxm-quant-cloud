@@ -70,7 +70,7 @@ try {
     $documents=[Environment]::GetFolderPath('MyDocuments')
     $project=Join-Path $documents 'cAlgo\Sources\Robots\MxmGuiNet8Probe'
     New-Item $project -ItemType Directory -Force | Out-Null
-    $csproj='<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><AlgoPublish>false</AlgoPublish></PropertyGroup><ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21" /></ItemGroup></Project>'
+    $csproj='<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><AlgoPublish>false</AlgoPublish></PropertyGroup><ItemGroup><PackageReference Include="cTrader.Automate" Version="1.0.21" /></ItemGroup></Project>'
     $cs='using cAlgo.API; namespace cAlgo.Robots { [Robot(AccessRights=AccessRights.None)] public class MxmGuiNet8Probe : Robot { protected override void OnStart() { Print(System.TimeProvider.System.GetUtcNow()); } } }'
     $csproj | Set-Content (Join-Path $project 'MxmGuiNet8Probe.csproj') -Encoding UTF8
     $cs | Set-Content (Join-Path $project 'MxmGuiNet8Probe.cs') -Encoding UTF8
@@ -107,7 +107,7 @@ try {
             } else { $receipt.Result='GUI_PROJECT_OBSERVED_BUILD_CONTROL_NOT_AVAILABLE' }
         } else { $receipt.Result='GUI_PROJECT_OR_ACCESSIBLE_DESKTOP_NOT_REACHED' }
     }
-    # The existence of a DLL, csproj label or metadata does not certify net8.
+    # The existence of a DLL, csproj label or metadata does not certify net10.
     # Conserve actual generated files only if an observed Build was invoked.
     $receipt.GeneratedFiles=@()
     if($receipt.GuiBuildInvoked) {
