@@ -1,0 +1,66 @@
+name: OWNER exact causal NET witness readback without policy replay
+on:
+  pull_request:
+    paths: ['research/owner_joint_net_causal_readback.py','research/test_owner_joint_net_causal_readback.py','ops/joint-net-causal-readback-20261207.json','.github/workflows/owner-joint-net-causal-readback.yml']
+  push:
+    branches: [main]
+    paths: ['ops/joint-net-causal-readback-20261207.json']
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      proof: ${{ steps.proof.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          python -m pip install -r research/requirements.txt
+          python -m unittest research.test_owner_joint_net_causal_readback -v
+      - name: Read exact immutable financial witnesses without policy replay
+        if: github.event_name == 'push' && github.run_attempt == 1
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/joint-net-causal-readback-20261207.json; then
+            python -m research.owner_joint_net_causal_readback
+            git rev-parse HEAD > evidence/joint-net-causal-readback/revision.txt
+            (cd evidence/joint-net-causal-readback && sha256sum *.json *.txt > SHA256SUMS)
+          fi
+      - id: proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: hashFiles('evidence/joint-net-causal-readback/SHA256SUMS') != ''
+        with:
+          name: joint-net-causal-readback
+          path: evidence/joint-net-causal-readback/
+          retention-days: 90
+  conserve:
+    needs: readback
+    if: needs.readback.outputs.proof != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: joint-net-causal-readback
+          path: evidence/joint-net-causal-readback
+      - run: |
+          set -euo pipefail
+          (cd evidence/joint-net-causal-readback && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/joint-net-causal-readback/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/joint-net-causal-readback-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/joint-net-causal-readback
+          git commit -m 'Conserve exact NET causal factorial and funded-origin readback'
+          git push origin "HEAD:refs/heads/$branch"
