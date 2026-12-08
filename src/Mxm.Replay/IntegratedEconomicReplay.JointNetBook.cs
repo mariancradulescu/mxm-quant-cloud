@@ -30,7 +30,7 @@ internal static partial class IntegratedEconomicReplay
     static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null,bool executionControl=false,
         Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null,long? registeredStartAt=null,
         Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null,
-        int? combinedSearchWidth=null)
+        int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null)
     {
         var result=new List<object>();
         if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
@@ -49,7 +49,7 @@ internal static partial class IntegratedEconomicReplay
         string digest=experimentDigest??input.EvidenceManifestSha256;
         var fundingSource=fundingEvidence??evidence;
         foreach(string mode in requestedModes??new[]{"ENDPOINT_PRIOR","MATCHED_PRICE_CONTEXT","NET_CONTEXT","NET_PRODUCTIVITY"})
-        foreach(int cost in new[]{0,2})
+        foreach(int cost in requestedCosts??new[]{0,2})
         {
             var ledger=new NativeFundedLedger(0);
             var plans=new Dictionary<string,NPlan>(StringComparer.Ordinal);
@@ -316,7 +316,7 @@ internal static partial class IntegratedEconomicReplay
                 if(!fundingKnown||summary.LiquidationEquityEur is null)unknownEquityClocks++;
                 if(candidates.TryGetValue(at,out var offered))
                 {
-                    var ordered=offered.OrderByDescending(r=>NPricePolicy(mode)?r.Forecast.Geometry.PredictedMean/r.Forecast.Geometry.ExpectedBars:
+                    var ordered=offered.OrderByDescending(r=>diagnosticOrdering is not null?diagnosticOrdering(r):NPricePolicy(mode)?r.Forecast.Geometry.PredictedMean/r.Forecast.Geometry.ExpectedBars:
                         mode.Contains("_UTILITY_RISK",StringComparison.Ordinal)?r.Forecast.DecisionValue/r.Forecast.ExpectedCapitalHours!.Value:
                         mode.StartsWith("NET_PRODUCTIVITY",StringComparison.Ordinal)?r.Forecast.DecisionValue/((r.Margin!.Value+r.Forecast.ObservedWorstLoss)*r.Forecast.Geometry.ExpectedBars):r.Forecast.DecisionValue)
                         .ThenBy(r=>r.Symbol,StringComparer.Ordinal).ThenBy(r=>r.H).ThenBy(r=>r.ProposedUnits).ThenBy(r=>r.Forecast.Geometry.Risk).ThenBy(r=>r.Forecast.Geometry.Target).ToArray();
