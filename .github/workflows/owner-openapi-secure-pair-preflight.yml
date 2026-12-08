@@ -1,0 +1,99 @@
+name: OWNER Open API secure pair writeback preflight (no refresh)
+on:
+  pull_request:
+    paths: ['research/owner_openapi_secure_pair_preflight.py','ops/openapi-secure-pair-writeback-preflight-20261208.json','.github/workflows/owner-openapi-secure-pair-preflight.yml']
+  push:
+    branches: [main]
+    paths: ['ops/openapi-secure-pair-writeback-preflight-20261208.json']
+permissions:
+  contents: read
+concurrency:
+  group: mxm-existing-oauth-read-only
+  cancel-in-progress: false
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    outputs:
+      authorized: ${{ steps.scope.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python -m research.owner_openapi_secure_pair_preflight check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR" = mariancradulescu ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/openapi-secure-pair-writeback-preflight-20261208.json'; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
+  write_preflight:
+    needs: technical
+    if: needs.technical.outputs.authorized == 'true'
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      canary_created: ${{ steps.probe.outputs.canary_created }}
+      writer_kind: ${{ steps.probe.outputs.writer_kind }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: probe
+        run: python -m research.owner_openapi_secure_pair_preflight write
+        env:
+          MXM_DEFAULT_GITHUB_TOKEN: ${{ github.token }}
+          R3_GITHUB_OAUTH_PAIR_WRITER_TOKEN: ${{ secrets.R3_GITHUB_OAUTH_PAIR_WRITER_TOKEN }}
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
+          R3_CTRADER_REFRESH_TOKEN: ${{ secrets.R3_CTRADER_REFRESH_TOKEN }}
+          R3_CTRADER_OAUTH_PAIR_JSON: ${{ secrets.R3_CTRADER_OAUTH_PAIR_JSON }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: oauth-pair-write-preflight-public
+          path: oauth-pair-preflight/write.json
+          retention-days: 90
+  readback:
+    needs: write_preflight
+    if: needs.write_preflight.outputs.canary_created == 'true'
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m research.owner_openapi_secure_pair_preflight readback
+        env:
+          R3_CTRADER_OAUTH_PAIR_PREFLIGHT: ${{ secrets.R3_CTRADER_OAUTH_PAIR_PREFLIGHT }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: oauth-pair-readback-preflight-public
+          path: oauth-pair-preflight/readback.json
+          retention-days: 90
+  cleanup:
+    needs: [write_preflight,readback]
+    if: always() && needs.write_preflight.outputs.canary_created == 'true'
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m research.owner_openapi_secure_pair_preflight cleanup --writer-kind "$WRITER_KIND"
+        env:
+          WRITER_KIND: ${{ needs.write_preflight.outputs.writer_kind }}
+          MXM_DEFAULT_GITHUB_TOKEN: ${{ github.token }}
+          R3_GITHUB_OAUTH_PAIR_WRITER_TOKEN: ${{ secrets.R3_GITHUB_OAUTH_PAIR_WRITER_TOKEN }}
+          R3_CTRADER_OAUTH_PAIR_PREFLIGHT: ${{ secrets.R3_CTRADER_OAUTH_PAIR_PREFLIGHT }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: oauth-pair-cleanup-preflight-public
+          path: oauth-pair-preflight/cleanup.json
+          retention-days: 90
