@@ -1,0 +1,40 @@
+name: OWNER causal stop execution residual risk on conserved books
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativeStopExecutionRisk.cs'
+      - 'tests/Mxm.Checks/NativeStopExecutionRiskChecks.cs'
+      - '.github/workflows/owner-native-stop-residual-risk.yml'
+permissions:
+  contents: read
+jobs:
+  native-stop-risk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Recover immutable original evidence, no strategy run
+        run: |
+          set -euo pipefail
+          frozen=c567ee491a321b7c730650254f45aecb0aa03f82
+          git fetch --no-tags --depth=1 origin "$frozen"
+          mkdir -p "$RUNNER_TEMP/frozen-stop"
+          git archive "$frozen" evidence/native-execution-utility | tar -xf - -C "$RUNNER_TEMP/frozen-stop"
+          (cd "$RUNNER_TEMP/frozen-stop/evidence/native-execution-utility" && sha256sum -c SHA256SUMS > "$RUNNER_TEMP/stop-risk-source-hashes.txt")
+      - name: Causal stop transition monetary attribution and matched prequential risk
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/stop-risk"
+          dotnet run --project tests/Mxm.Checks -c Release -- --native-stop-residual-readback "$RUNNER_TEMP/frozen-stop/evidence/native-execution-utility" "$out"
+          cp "$RUNNER_TEMP/stop-risk-source-hashes.txt" "$out/source-hashes.txt"
+          git rev-parse HEAD > "$out/revision.txt"
+          (cd "$out" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('tests/Mxm.Checks/NativeStopExecutionRiskChecks.cs') != ''
+        with:
+          name: native-stop-residual-risk
+          path: ${{ runner.temp }}/stop-risk/
+          retention-days: 90
