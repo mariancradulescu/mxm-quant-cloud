@@ -4,6 +4,7 @@ using Mxm.Core;
 internal static partial class IntegratedEconomicReplay
 {
     const string CombinedFrozenStudy="OWNER_NATIVE_ADAPTIVE_COMBINED_FROZEN_1";
+    const string InstrumentCalibrationStudy="OWNER_NATIVE_INSTRUMENT_INTENTION_CALIBRATION_1";
     const string ScenarioFactorStudy="OWNER_ADAPTIVE_SCENARIO_CAUSAL_FACTORS_1";
     sealed record VCFManifest(SSource[] Sources,string FrozenDirectory,string Study,int SearchWidth);
     sealed record VCFScore(string Identity,string ComparableTargetKey,string Symbol,int Side,long Origin,decimal Units,
@@ -18,7 +19,8 @@ internal static partial class IntegratedEconomicReplay
     {
         var manifest=JsonSerializer.Deserialize<VCFManifest>(File.ReadAllBytes(manifestPath),Json)!;
         bool factors=manifest.Study==ScenarioFactorStudy;
-        if((manifest.Study!=CombinedFrozenStudy&&!factors)||manifest.Sources.Length!=2||manifest.SearchWidth<1)throw new InvalidDataException("COMBINED_FROZEN_SCOPE");
+        bool calibrate=manifest.Study==InstrumentCalibrationStudy;
+        if((manifest.Study!=CombinedFrozenStudy&&!factors&&!calibrate)||manifest.Sources.Length!=2||manifest.SearchWidth<1)throw new InvalidDataException("COMBINED_FROZEN_SCOPE");
         Directory.CreateDirectory(output);var reports=new List<object>();
         using var baseline=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(manifest.FrozenDirectory,"summary.json")));
         if(baseline.RootElement.GetProperty("Study").GetString()!=AdaptiveDomainStudy)throw new InvalidDataException("COMBINED_BASELINE_STUDY");
@@ -39,6 +41,7 @@ internal static partial class IntegratedEconomicReplay
             string frozen=Path.Combine(manifest.FrozenDirectory,spec.Label);
             string local=Path.Combine(output,spec.Label);Directory.CreateDirectory(local);
             var rows=new List<NRow>();
+            var calibratedRows=new List<NRow>();var calibrationReceipts=new List<object>();
             var modes=new[]{"ADAPTIVE_DOMAIN_MIN_COMBINED_UTILITY_RISK","ADAPTIVE_DOMAIN_VOLUME_COMBINED_UTILITY_RISK"};
             long readScores=0,positiveScores=0;
             var counterparts=new Dictionary<VCFPhysical,VCFCounterpart?>();
@@ -48,16 +51,18 @@ internal static partial class IntegratedEconomicReplay
                 if(market.Market.DatedDevelopment is not { } terms)continue;
                 string symbolDir=Path.Combine(frozen,"symbols",NativeActionTargets.Hash(symbol));
                 if(!File.Exists(Path.Combine(symbolDir,"scores-index.json")))throw new InvalidDataException("COMBINED_SCORE_INDEX");
-                var scores=new List<VCFScore>();
+                var scores=new List<VCFScore>();var allScores=new List<VCFScore>();
+                var corrected=new Dictionary<string,decimal>(StringComparer.Ordinal);
                 var localCounterparts=new Dictionary<VCFPhysical,VCFCounterpart?>();
                 foreach(var j in XFrozenRows(symbolDir,"scores"))
                 {
                     readScores++;
                     bool selected=j.GetProperty("Selected").GetBoolean();
-                    if(selected||factors&&j.GetProperty("CostScenario").GetInt32()==2)
+                    if(selected||calibrate||factors&&j.GetProperty("CostScenario").GetInt32()==2)
                     {
                         var receipt=j.Deserialize<VCFScore>(Json)??throw new InvalidDataException("COMBINED_SCORE");
                         if(selected)scores.Add(receipt);
+                        if(calibrate)allScores.Add(receipt);
                         if(factors&&receipt.CostScenario==2)
                         {
                             var e=receipt.estimate;
@@ -76,6 +81,14 @@ internal static partial class IntegratedEconomicReplay
                     if(!counterparts.TryAdd(key,localCounterparts.GetValueOrDefault(key)))counterparts[key]=null;
                 }
                 positiveScores+=scores.Count;
+                if(calibrate)
+                {
+                    var c=VCFCalibrateSymbol(Path.Combine(manifest.FrozenDirectory,"..","original-adaptive.zip"),
+                        spec.Label,symbol,allScores.ToArray());
+                    corrected=c.SelectedAdjustments;
+                    calibrationReceipts.Add(c.Receipt);
+                    scores=allScores.Where(s=>s.Selected||corrected.ContainsKey(s.Identity)).ToList();
+                }
                 if(scores.Count==0)continue;
                 var bars=market.Market.H1.ToDictionary(b=>b.CloseAt);
                 var states=market.Market.H1.Select(b=>panel.State(symbol,b.CloseAt,b.CloseAt+EurOffset))
@@ -108,7 +121,7 @@ internal static partial class IntegratedEconomicReplay
                             {
                                 var estimate=s.estimate;
                                 if(s.Symbol!=symbol||estimate.TargetKey!=s.ComparableTargetKey||estimate.At!=at||
-                                    estimate.LatestAvailableAt>=at||estimate.LowerIntention<=0m||estimate.OccupiedMarginEurHours<=0m)
+                                    estimate.LatestAvailableAt>=at||(s.Selected&&estimate.LowerIntention<=0m)||estimate.OccupiedMarginEurHours<=0m)
                                     throw new InvalidDataException("COMBINED_FROZEN_FORECAST_IDENTITY");
                                 var matching=grid.Where(g=>g.Geometry.Side==s.Side)
                                     .Select(g=>(Geometry:g,Action:simulator.Action(state,h,g,cost) with {Units=s.Units}))
@@ -126,11 +139,17 @@ internal static partial class IntegratedEconomicReplay
                                 decimal slip=q.LiquidationSlippagePerSide??0m;
                                 var bracket=NativeExecutableEconomics.Bracket(q,a.Side,a.Units,a.Stop,a.Target,slip,slip);
                                 bool geometry=a.Side*(bracket.Entry-a.Stop)>0m&&a.Side*(a.Target-bracket.Entry)>0m&&bracket.RiskEur>0m;
-                                if(!geometry)throw new InvalidDataException("COMBINED_GEOMETRY_REPLAY");
+                                if(!geometry){if(s.Selected)throw new InvalidDataException("COMBINED_GEOMETRY_REPLAY");continue;}
                                 decimal immediate=-NativeExecutableEconomics.EstimateNet(q,q,a.Side,a.Units,bracket.Entry,a.Side>0?q.Bid:q.Ask,slip);
                                 foreach(string mode in modes.Where(mode=>mode==modes[1]||a.Units==terms.Contract.MinimumUnits))
-                                    rows.Add(new NRow(phase,h,mode,symbol,at,state,f,0m,v.ConservativeMarginEur,bracket.RiskEur,immediate,true,
-                                        "CONDITIONAL_SELECTED",null,null,null){ProposedUnits=a.Units,ScenarioCost=cost,VolumeEvidenceIdentity=v.EvidenceIdentity});
+                                {
+                                    var row=new NRow(phase,h,mode,symbol,at,state,f,0m,v.ConservativeMarginEur,bracket.RiskEur,immediate,true,
+                                        "CONDITIONAL_SELECTED",null,null,null){ProposedUnits=a.Units,ScenarioCost=cost,VolumeEvidenceIdentity=v.EvidenceIdentity};
+                                    if(s.Selected)rows.Add(row);
+                                    if(calibrate&&corrected.TryGetValue(s.Identity,out decimal value))
+                                        calibratedRows.Add(row with {Model=mode.Replace("_COMBINED_","_CALIBRATED_"),
+                                            Forecast=f with {ExpectedIntentValue=value}});
+                                }
                             }
                         }
                     }
@@ -179,7 +198,21 @@ internal static partial class IntegratedEconomicReplay
             double preparation=watch.Elapsed.TotalSeconds;
             object books;
             var factorReceipts=new List<object>();
-            if(!factors)
+            if(calibrate)
+            {
+                var variants=calibratedRows.GroupBy(x=>(x.Model,x.ScenarioCost,x.Symbol,x.H,x.At,x.ProposedUnits,x.Forecast.Geometry.Side,
+                    Stop:x.State.Anchor-x.Forecast.Geometry.Side*x.Forecast.Geometry.Risk*x.State.Scale,
+                    Target:x.State.Anchor+x.Forecast.Geometry.Side*x.Forecast.Geometry.Target*x.State.Scale))
+                    .Select(g=>g.OrderByDescending(x=>x.Forecast.DecisionValue/x.Forecast.ExpectedCapitalHours!.Value)
+                        .ThenBy(x=>x.ReservedRisk).ThenBy(x=>x.Forecast.LatestEvidenceAt).First()).ToArray();
+                var names=modes.Select(m=>m.Replace("_COMBINED_","_CALIBRATED_")).ToArray();
+                // Isolate monetary score learning from combined allocation.
+                // Keep the original sequential ordering, all actual charges and risk.
+                books=NRunBooks(input,evidence,variants,local,names,tape,funding,FactorialFileSha(manifestPath),
+                    executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
+                    additionalHeldPriceCostFloor:Held);
+            }
+            else if(!factors)
                 books=NRunBooks(input,evidence,chosen,local,modes,tape,funding,FactorialFileSha(manifestPath),
                     executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
                     additionalHeldPriceCostFloor:Held,combinedSearchWidth:manifest.SearchWidth);
@@ -224,6 +257,7 @@ internal static partial class IntegratedEconomicReplay
                 SourceGeometryReadbackSeconds=preparation,NewBookSeconds=watch.Elapsed.TotalSeconds-preparation,
                 OriginalBooks=old.GetProperty("Books").Clone(),Books=books,ConditionalAdditiveValueProxy=!factors,
                 ScenarioFactorDiagnosticOnly=factors,FactorReceipts=factorReceipts,
+                InstrumentCalibration=calibrate,CalibrationReceipts=calibrationReceipts,CalibratedRecipeAppearances=calibratedRows.Count,
                 DependenceValueCertified=false,GlobalOptimumCertified=false,AllInRiskCertified=false,CompleteEconomicManagementIntegrated=false};
             reports.Add(report);File.WriteAllBytes(Path.Combine(local,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(report,Json));
         }
