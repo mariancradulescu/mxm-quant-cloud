@@ -4,23 +4,25 @@ namespace Mxm.Core;
 // in the existing payoff and financeability guards. Resource efficiency
 // diversifies a bounded search frontier; final objective is NET lower value,
 // never a fixed reward/risk, cost coefficient, or holding-time rule.
-internal static class NativeResourceFrontier
+public static class NativeResourceFrontier
 {
-    internal sealed record ResourceChoice<T>(T[] Items,decimal ValueEur,decimal MarginEur,
+    public sealed record ResourceChoice<T>(T[] Items,decimal ValueEur,decimal MarginEur,
         decimal RiskProxyEur,Dictionary<string,decimal> AlternativeWithoutSymbolEur,int ExploredStates);
     sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk)
     {
         public string Key { get; }=string.Join(",",Indices);
     }
-    internal static ResourceChoice<T> Search<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
+    public static ResourceChoice<T> Search<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
         Func<T,decimal> net,Func<T,decimal> margin,Func<T,decimal> risk,
-        Func<T,IReadOnlyList<T>,bool> feasible,int width,bool forceGeneral=false)
+        Func<T,IReadOnlyList<T>,bool> feasible,int width,bool forceGeneral=false,Func<T,decimal>? capitalHours=null)
     {
         if(width<1)throw new ArgumentOutOfRangeException(nameof(width));
         var values=candidates.Select(net).ToArray();
         var margins=candidates.Select(margin).ToArray();
         var risks=candidates.Select(risk).ToArray();
         var symbols=candidates.Select(symbol).ToArray();
+        var hours=capitalHours is null?null:candidates.Select(capitalHours).ToArray();
+        if(hours is not null&&Enumerable.Range(0,hours.Length).Any(i=>values[i]>0m&&hours[i]<=0m))throw new ArgumentException("RESOURCE_FRONTIER_CAPITAL_HOURS");
         if(margins.Any(x=>x<=0m)||risks.Any(x=>x<=0m))throw new ArgumentException("RESOURCE_FRONTIER_CAPACITY");
         // Exact certificate: with at most one positive symbol every feasible
         // sequence has length <=1. General search cannot discover a longer set.
@@ -69,16 +71,18 @@ internal static class NativeResourceFrontier
             // Do not collapse distinct orderings: feasibility of a next
             // candidate depends on the actual prefix and its correlated risk.
             // Keep the same total width as the registered control.
-            var lanes=new[]{
+            var lanes=new List<State[]>{
                 next.OrderByDescending(s=>s.Value).ThenBy(s=>s.Risk).ThenBy(s=>s.Margin).ThenBy(Key,StringComparer.Ordinal).ToArray(),
                 next.OrderByDescending(s=>s.Value/s.Margin).ThenByDescending(s=>s.Value).ThenBy(Key,StringComparer.Ordinal).ToArray(),
                 next.OrderByDescending(s=>s.Value/s.Risk).ThenByDescending(s=>s.Value).ThenBy(Key,StringComparer.Ordinal).ToArray()};
+            // Optional causal occupancy lane diversifies search only; no second deduction from NET.
+            if(hours is not null)lanes.Add(next.OrderByDescending(s=>s.Value/s.Indices.Sum(i=>hours[i])).ThenByDescending(s=>s.Value).ThenBy(Key,StringComparer.Ordinal).ToArray());
             var chosen=new List<State>();var seen=new HashSet<string>(StringComparer.Ordinal);
-            var cursor=new int[lanes.Length];
+            var cursor=new int[lanes.Count];
             while(chosen.Count<width)
             {
                 bool added=false;
-                for(int lane=0;lane<lanes.Length&&chosen.Count<width;lane++)
+                for(int lane=0;lane<lanes.Count&&chosen.Count<width;lane++)
                 {
                     while(cursor[lane]<lanes[lane].Length)
                     {
