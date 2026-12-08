@@ -1,0 +1,173 @@
+{
+  "AllMemberCrcVerified": true,
+  "AllMemberSha256Verified": true,
+  "AllRemoteBlobSha256Verified": true,
+  "Batch": {
+    "Commit": "f7c232b8cce90e2613d556988b74c2d3a8721006",
+    "Files": 25,
+    "MeasuredPackBytes": 7739120,
+    "Parent": "99ff2c4ced32949bd52d7c48d3185dcd0c5e6e53"
+  },
+  "CloudActivated": false,
+  "Files": [
+    {
+      "Bytes": 8952517,
+      "GitBlob": "07033d6df5b8a27938d1851fc73ebe194a51ace7",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "b66d6818b6cff342734b9fca1c0c5593768b8b78950e9e6c8d346f3bcbaccc46"
+    },
+    {
+      "Bytes": 4656740,
+      "GitBlob": "3a874edd51b6a086ee610a7519b80efaa6fc1901",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "7f8659adf6e2684309a19c8bd4092fb98711b8017f40ecce6fd737648bf56ae4"
+    },
+    {
+      "Bytes": 12771220,
+      "GitBlob": "8cd82d9b79c4a87ed65ee12a2a5342b0b30c5d90",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "36e81cd93667080006c68a9cad8311208389f865f9a1e39bf7bd49d0749f628a"
+    },
+    {
+      "Bytes": 5756074,
+      "GitBlob": "71fb742c084dec519abf0fd3e897bf8ab31e56bb",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "11bbe5d283ba0122e3757ff2d8f77ec70f13dd7ccd85a6895a409700409fd163"
+    },
+    {
+      "Bytes": 5193,
+      "GitBlob": "6931a54cc87170dc44fc6d8c01dbaf6364c30c7b",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "ae10f72e277fb6421e055ee177ee71eaa578f771b4b23e8f8b54e8b01fe29a06"
+    },
+    {
+      "Bytes": 5100,
+      "GitBlob": "d1f1775680021ea07957ec9e2e65f60c0c5122fe",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "af2849b11c4f6d40a8bcbbb93d2fa5c697044840375777e69a9d74e24e936329"
+    },
+    {
+      "Bytes": 5208,
+      "GitBlob": "b3ab2976251875cfa16cfe3e4e2380e80c587d85",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "2db1c26d57a21b590a7d0bcd6bf537a05a016dab441b7b7e5afe14ed8b999cb2"
+    },
+    {
+      "Bytes": 5162,
+      "GitBlob": "083cc7dda22a1f8058b1105815ea99048d5bea0d",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "9ad5b3a4306e546272d6b2ed9d3462254e3c2d8901ebd7ecb03a6a4d3419816c"
+    },
+    {
+      "Bytes": 133664,
+      "GitBlob": "d995280e8e8282278f12c5b531e40a99dd78e8fa",
+      "Path": "evidence/native-instrument-intention-calibration/CURRENT_EXPOSED/summary.json",
+      "Sha256": "a5b10ffabf68f0f8e1ea73907a524d50639afd39aa71e0b1aae6ea3bf54ecade"
+    },
+    {
+      "Bytes": 14358641,
+      "GitBlob": "4c972dee14083700bdc19927fbd3d0d588109090",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "9fbe8850bed50cb6f07cb171089596706153704e6b5aace977707a6ef4845052"
+    },
+    {
+      "Bytes": 7495080,
+      "GitBlob": "6176fb8955964c99fe738f84b0b7a98939fc17f2",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "160a33c7b54905fd30ee8dfe9a53bf1bc986d6c0d6f7792daa5b108029cc56a5"
+    },
+    {
+      "Bytes": 28103673,
+      "GitBlob": "99e4382932b3d59ac08afdbb96db2b8142bf28b8",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "3b130f239472858d3c6f3a0b69f1f975bb8c84c0a35f802da9955e8390650a42"
+    },
+    {
+      "Bytes": 10178711,
+      "GitBlob": "27d668a987442ed7ca8ff922255972163825dec8",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "feb9ac2559cb47bf027715f1cdbcda25aa560b21fe313fe1631e00a7e360de23"
+    },
+    {
+      "Bytes": 7274,
+      "GitBlob": "a6561817989babfcb95b04bd7292d5fa119ed3e5",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "25e09f76011d2372e129154e03f113c7c840c2ef5f34792b64e7271c53e681f2"
+    },
+    {
+      "Bytes": 7227,
+      "GitBlob": "851c1a17219312877a6ee2a07bae1cb87db7143d",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "c6933122332f62dd2000f0abe0642af843823c6a9e8be660cae851eacd000623"
+    },
+    {
+      "Bytes": 7284,
+      "GitBlob": "1338eab557dbc83a9a82f7a15b93f8b370a9ec74",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S0.json",
+      "Sha256": "7499093b83547ae2cc7f7b77237451f45960234a8ef8d54ce9e0738e12d47deb"
+    },
+    {
+      "Bytes": 7173,
+      "GitBlob": "614c84dd2da36b00608d8dc478b6104eac741842",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_CALIBRATED_UTILITY_RISK-S2.json",
+      "Sha256": "06d2fc2cc82e8d56a2a72a72801c7a5e48a8be1e4b49f870fe2154f0543811ba"
+    },
+    {
+      "Bytes": 90037,
+      "GitBlob": "82ebb40b5f5e13fd286be224f29c75b20fd40b20",
+      "Path": "evidence/native-instrument-intention-calibration/EARLIER_13W_EXPOSED/summary.json",
+      "Sha256": "d9d1ec093ed8f80c00887b179271efff585d01b7b5f58d9a2c27f03d83b7e964"
+    },
+    {
+      "Bytes": 2937,
+      "GitBlob": "4355df733ac0ee8af2f93e8ecce2461d70044b4c",
+      "Path": "evidence/native-instrument-intention-calibration/SHA256SUMS",
+      "Sha256": "0f2892ea6baaa730b63e22cd865957b05aceba8b25a33e6bcc797905e1425881"
+    },
+    {
+      "Bytes": 883,
+      "GitBlob": "5f9cd6ba0b699e1c6d7a9a92d5f42bb38fc2d785",
+      "Path": "evidence/native-instrument-intention-calibration/registration.json",
+      "Sha256": "331cb90f67d8b91ddf74d37895e5c750e8fe40375b65bff71b662386350f5c97"
+    },
+    {
+      "Bytes": 41,
+      "GitBlob": "42ae4d892e720215c4a111bd38cfa3373d6c61be",
+      "Path": "evidence/native-instrument-intention-calibration/revision.txt",
+      "Sha256": "79e7f4cffd03c6ee69405229e5d3c4aed9b4d9a746711b4e9a9b2fe655513264"
+    },
+    {
+      "Bytes": 60608,
+      "GitBlob": "f0652f21c1681f1bdfa4b2a77bfda58b46dff0f2",
+      "Path": "evidence/native-instrument-intention-calibration/source-provenance.json",
+      "Sha256": "8ce4c62d91e60e95fff5e142292f1392fe800d27873ce642524bdacd729d7dd2"
+    },
+    {
+      "Bytes": 249053,
+      "GitBlob": "17b7e9581401783c9f4b0d1a739a254cfa3670f2",
+      "Path": "evidence/native-instrument-intention-calibration/summary.json",
+      "Sha256": "11e27421c08869696860e195a5fed0a9ec240fec6aa30087e4148dcbb4c99618"
+    },
+    {
+      "Bytes": 3910787,
+      "GitBlob": "a461592567824e24c542a23c7c1a33c98469c272",
+      "Path": "evidence/native-instrument-intention-calibration/original-archive.zip",
+      "Sha256": "064e7b6a55cddb4b4634cb2c2700a5f367c0f93582886d1c23d6d2b0bdfa2d67"
+    },
+    {
+      "Bytes": 238307,
+      "GitBlob": "2104460f7832cba99b3812c8b75d9056adbe3c71",
+      "Path": "evidence/native-instrument-intention-calibration/instrument-readback.json",
+      "Sha256": "f680c714ad1883dc670bfd4124710248bd7f072eaadc3ee06a0e58d0027639cc"
+    }
+  ],
+  "ManifestMembers": 22,
+  "Orders": 0,
+  "OriginalArtifact": 16164970762,
+  "OriginalMembers": 23,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalRevision": "9c067e851f3e123e5458614ae6b0d4b04d112357",
+  "OriginalRun": 48052194625,
+  "OriginalZipBytes": 3910787,
+  "OriginalZipSha256": "064e7b6a55cddb4b4634cb2c2700a5f367c0f93582886d1c23d6d2b0bdfa2d67"
+}
