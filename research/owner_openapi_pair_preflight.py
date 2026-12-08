@@ -36,11 +36,38 @@ def validate_pair(value,run,phase):
 def verify_canary(value,run,phase,expected):
     validate_pair(value,run,phase)
     need(re.fullmatch(r"[0-9a-f]{64}",expected) is not None and secrets.compare_digest(digest(value),expected),"CANARY_READBACK_MISMATCH")
+def load_app_private_key(raw):
+    need(isinstance(raw,str) and 0<len(raw)<=32768,"GITHUB_APP_KEY_REPRESENTATION_INVALID")
+    # Normalize only recognized encodings of the supplied key; never print any
+    # bytes, excerpts, lengths, fingerprints, or parse exception details.
+    value=raw.strip().lstrip("\ufeff")
+    if value.startswith('"') and value.endswith('"'):
+        try:value=json.loads(value)
+        except Exception:raise SafeError("GITHUB_APP_KEY_JSON_ENCODING_INVALID") from None
+        need(isinstance(value,str),"GITHUB_APP_KEY_JSON_ENCODING_INVALID")
+    value=value.strip().lstrip("\ufeff").replace("\r\n","\n").replace("\r","\n")
+    value=value.replace("\\r\\n","\n").replace("\\n","\n").replace("\\r","\n")
+    candidates=[value.encode("utf-8")]
+    flat=re.fullmatch(r"-----BEGIN (RSA PRIVATE KEY|PRIVATE KEY)-----\s*(.*?)\s*-----END \1-----",value,re.S)
+    if flat:
+        body=re.sub(r"\s+","",flat.group(2))
+        if re.fullmatch(r"[A-Za-z0-9+/]+={0,2}",body):
+            lines="\n".join(body[i:i+64] for i in range(0,len(body),64))
+            candidates.append(("-----BEGIN "+flat.group(1)+"-----\n"+lines+"\n-----END "+flat.group(1)+"-----\n").encode("ascii"))
+    encoded=re.sub(r"\s+","",value)
+    if re.fullmatch(r"[A-Za-z0-9+/]+={0,2}",encoded):
+        try:candidates.append(base64.b64decode(encoded,validate=True))
+        except Exception:pass
+    for data in candidates:
+        for reader in (serialization.load_pem_private_key,serialization.load_der_private_key):
+            try:key=reader(data,password=None)
+            except Exception:continue
+            need(isinstance(key,rsa.RSAPrivateKey) and key.key_size>=2048,"GITHUB_APP_RSA_KEY")
+            return key
+    raise SafeError("GITHUB_APP_KEY_UNREADABLE_AFTER_SAFE_NORMALIZATION")
 def jwt(app_id,pem):
     need(app_id.isdigit() and bool(pem),"GITHUB_APP_CREDENTIAL_NOT_INJECTED")
-    try:key=serialization.load_pem_private_key(pem.encode(),password=None)
-    except Exception:raise SafeError("GITHUB_APP_PRIVATE_KEY_INVALID") from None
-    need(isinstance(key,rsa.RSAPrivateKey) and key.key_size>=2048,"GITHUB_APP_RSA_KEY")
+    key=load_app_private_key(pem)
     now=int(time.time())
     unsigned=encode(canonical(dict(alg="RS256",typ="JWT")))+"."+encode(canonical(dict(iat=now-60,exp=now+480,iss=app_id)))
     return unsigned+"."+encode(key.sign(unsigned.encode(),padding.PKCS1v15(),hashes.SHA256()))
@@ -119,6 +146,9 @@ def context():
     if os.environ.get("GITHUB_EVENT_NAME")=="push":
         marker=Path("research/owner_openapi_pair_preflight_trigger_20261208.json")
         need(json.loads(marker.read_text())=={"purpose":"SYNTHETIC_PAIR_PREFLIGHT_ONLY","appId":6116440,"ownerMandate":"2026-12-08"},"OWNER_SYNTHETIC_TRIGGER")
+        retry=Path("research/owner_openapi_pair_preflight_trigger_20261208_retry1.json")
+        if retry.exists():
+            need(json.loads(retry.read_text())=={"purpose":"SYNTHETIC_PAIR_PREFLIGHT_ONLY","appId":6116440,"ownerMandate":"2026-12-08","priorRun":48075381758,"priorOutcome":"PRIVATE_KEY_PARSE_FAILED_BEFORE_API"},"OWNER_SYNTHETIC_REMEDIATION_TRIGGER")
     run=os.environ.get("GITHUB_RUN_ID","");need(run.isdigit(),"RUN_ID");return run
 def write_phase(phase):
     run=context()
@@ -159,6 +189,18 @@ def check():
         except SafeError:continue
         raise SafeError("CANARY_NEGATIVE_TEST")
     need(permissions_exact({"environments":"write","metadata":"read"}) and not permissions_exact({"environments":"write","metadata":"read","contents":"write"}),"PERMISSION_NEGATIVE_TEST")
+    k=rsa.generate_private_key(public_exponent=65537,key_size=2048)
+    pem=k.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.TraditionalOpenSSL,serialization.NoEncryption()).decode("ascii")
+    pkcs8=k.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()).decode("ascii")
+    der=k.private_bytes(serialization.Encoding.DER,serialization.PrivateFormat.PKCS8,serialization.NoEncryption())
+    for variant in (pem,pkcs8,"\ufeff"+pem,pem.replace("\n","\r\n"),pem.replace("\n","\\n"),json.dumps(pem),
+                    base64.b64encode(pem.encode()).decode(),base64.b64encode(der).decode()," ".join(pem.splitlines())):
+        loaded=load_app_private_key(variant)
+        need(loaded.public_key().public_numbers()==k.public_key().public_numbers(),"KEY_NORMALIZATION_IDENTITY")
+    for variant in ("not-a-key","6116440","",pem.replace("PRIVATE KEY","PUBLIC KEY"),"-----BEGIN RSA PRIVATE KEY-----\ninvalid\n-----END RSA PRIVATE KEY-----"):
+        try:load_app_private_key(variant)
+        except SafeError:continue
+        raise SafeError("KEY_NEGATIVE_TEST")
     print("PAIR_PREFLIGHT_SYNTHETIC_CHECKS_VERIFIED",flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("stage",choices=["check","write1","write2","readback","confirm_cleanup"]);a=p.parse_args()
