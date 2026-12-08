@@ -6,7 +6,12 @@ namespace Mxm.Core;
 // A current cash-incremental liquidation reference for the held fragment only.
 // Entry fees and financing already posted to portfolio cash are not future costs.
 public sealed record NativeRemainingMoneyState(LedgerPosition Position,LedgerQuote CurrentMark,
-    long DecisionAt,long KnownAt,string EvidenceIdentity,decimal MinimumUnits,decimal UnitStep);
+    long DecisionAt,long KnownAt,string EvidenceIdentity,decimal MinimumUnits,decimal UnitStep)
+{
+    // Allocated share of cash already posted through CLOSED_FUNDING_SETTLEMENT.
+    // It is not in the position's on-time FinancingRemaining.
+    public decimal BookedLateFundingAllocatedToHeld {get;init;}
+}
 public sealed record NativeRemainingActionPath(string PathIdentity,string PositionIdentity,string ComparisonKey,
     string EvidenceIdentity,long SourceOrigin,long AvailableAt,decimal Weight,
     decimal ClosedUnits,decimal ResidualUnits,LedgerQuote? CloseProjection,LedgerQuote? ResidualExitProjection,
@@ -62,12 +67,17 @@ public static class NativeRemainingActionEconomics
         if(!StateValid(s)||e.PositionIdentity!=p.Id||e.Symbol!=p.Symbol||e.Side!=p.Side||e.Units!=p.Units||
             e.KnownAt<=0||e.KnownAt>s.DecisionAt||string.IsNullOrWhiteSpace(e.EvidenceIdentity)||
             !e.SameHeldFragmentAndCompleteMonetaryBasis||e.AdverseAllInNetEur is not decimal adverse)return null;
-        decimal current=CurrentLifetimeNet(p,s.CurrentMark);
+        decimal current=CurrentLifetimeNet(s);
         return RebaseLifetimeDifference(current,adverse);
     }
 
     // Cash reconciliation includes the booked entry conversion separately.
     // These functions are also used by frozen modeled-fact readback.
+    public static decimal CurrentLifetimeNet(NativeRemainingMoneyState s)
+    {
+        if(!StateValid(s))throw new ArgumentException("REMAINING_STATE_MONETARY_BASIS");
+        return CurrentLifetimeNet(s.Position,s.CurrentMark)+s.BookedLateFundingAllocatedToHeld;
+    }
     public static decimal CurrentLifetimeNet(LedgerPosition p,LedgerQuote q)
     {
         if(p.MonetaryDomain!="MODEL_REPLAY"||p.EntryPrice is not >0m||p.Units<=0m||

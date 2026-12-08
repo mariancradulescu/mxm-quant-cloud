@@ -18,6 +18,10 @@ public static class NativeRemainingActionMoneyChecks
         var conversionState=state with {Position=held with {EntryConversionRemaining=1m}};
         check(NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(conversionState,adverse) is
             {CurrentLifetimeNetEur:-15m,AdditionalDownsideEur:5m},"booked entry conversion is also sunk in lifetime rebasing");
+        var lateState=state with {BookedLateFundingAllocatedToHeld=-3m};
+        check(NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(lateState,adverse) is
+            {CurrentLifetimeNetEur:-17m,AdditionalDownsideEur:3m},
+            "late held funding allocation changes lifetime basis without another cash debit");
         var profitState=state with {CurrentMark=Q(at,110m,111m)};
         check(NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(profitState,adverse) is
             {CurrentLifetimeNetEur:34m,AdditionalDownsideEur:54m},"floating profit giveback is part of residual downside");
@@ -74,18 +78,29 @@ public static class NativeRemainingActionMoneyChecks
         var budget=new NativePortfolioLossBudget(at,ledger.Summary(at).LiquidationEquityEur,300m,new[]{riskHeld},true,true);
         var execution=new NativeExecutabilityEvidence("X",at,at,true,at+10000,1L,1L,"SYNTHETIC",true,true);
         NativeRemainingActionProposal Proposal(decimal units,NativeRemainingActionPath[] paths,NativeExposureLoss? risk)=>
-            new(units,paths,risk,true,true,"SYNTHETIC_ASOF",at,true,true);
+            new(units,paths,risk,true,true,"SYNTHETIC_ASOF",at,true,true)
+            {Transition=new("held","X",4m,at,at+100L,10m,false,"SYNTHETIC_TRANSITION")};
         var closePaths=new[]{closeNow with {PathIdentity="up"},closeNow with {PathIdentity="down"}};
         var proposals=new[]{Proposal(0m,closePaths,null),Proposal(4m,new[]{holdUp,holdDown},riskHeld)};
         var decision=NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,proposals,true);
         check(decision.Decision.Action=="HOLD"&&decision.Decision.ComparableSubsetSuperiority&&
             !decision.Decision.EconomicDominanceDemonstrated&&decision.MatchedScenarioSupport&&decision.Distributions.Length==2,
             "ledger authority selects supported remaining utility, without certifying missing REDUCE volumes");
+        var unpriced=proposals.Select(p=>p with {Transition=null}).ToArray();
+        check(NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,unpriced,true)
+            .Decision.SupportedAlternatives==0,"boolean transition support alone cannot authorize economic management");
+        var expensive=proposals.Select(p=>p with {Transition=p.Transition! with {AllInAdditionalLossEur=100m}}).ToArray();
+        check(NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,expensive,true)
+            .Decision.SupportedAlternatives==0,"transition cannot release held risk before the close fill");
         var mismatched=proposals.Select(p=>p.ResidualUnits==0m?p with {Paths=p.Paths.Take(1).ToArray()}:p).ToArray();
         check(!NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,mismatched,true).MatchedScenarioSupport,
             "unmatched scenarios do not become economic comparisons");
         check(NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,proposals,false).Distributions.Length==0,
             "mixed portfolio risk basis cannot authorize economic management");
+        var omitted=budget with {HeldAndPending=Array.Empty<NativeExposureLoss>()};
+        check(!ledger.MatchesExposureRoster(omitted)&&
+            NativeRemainingActionAuthority.Decide(ledger,omitted,riskHeld,execution,at+100,1m,1m,proposals,true)
+            .Decision.ProtectiveActionRequired,"an omitted commitment cannot create common capital headroom");
         var restored=NativeFundedLedger.Restore(ledger.Checkpoint());
         var recovered=NativeRemainingActionAuthority.Decide(restored,budget,riskHeld,execution,at+100,1m,1m,proposals,true);
         check(recovered.Decision.Action==decision.Decision.Action&&recovered.Decision.RemainingValue==decision.Decision.RemainingValue,

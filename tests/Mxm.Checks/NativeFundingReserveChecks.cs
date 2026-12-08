@@ -363,6 +363,20 @@ internal static class NativeFundingReserveChecks
             posted.ModelBook.ClosedNetEur==reduced.ModelBook.ClosedNetEur-.2m &&
             posted.FundingCapital?.ReconciledClosedModelNetEur==posted.ModelBook.ClosedNetEur,
             "Late REDUCE debit posts all cash and realizes only the closed share");
+        // Reconstruct from the immutable facts; inspect the held cohort
+        // at the actual posting clock, before the final close request.
+        var heldLedger=new NativeFundedLedger();
+        foreach(var fact in engine.OriginalModelEvents)heldLedger.Apply(fact);
+        var money=heldLedger.RemainingMoneyState(open.PositionId,Clock(5),1m,1m);
+        var restoredMoney=NativeFundedLedger.Restore(heldLedger.Checkpoint())
+            .RemainingMoneyState(open.PositionId,Clock(5),1m,1m);
+        check(money is {BookedLateFundingAllocatedToHeld:-.2m,Position.Units:1m}&&money==restoredMoney&&
+            heldLedger.Summary()==posted.ModelBook,
+            "late funding held share is explicit and reconstructs without changing ledger cash");
+        if(money is not null)
+            check(NativeRemainingActionEconomics.CurrentLifetimeNet(money)==
+                NativeRemainingActionEconomics.CurrentLifetimeNet(money.Position,money.CurrentMark)-.2m,
+                "remaining lifetime basis includes only the still-held late funding share");
         engine=NativeUnifiedPortfolioEngine.Restore(engine.Checkpoint());
         var repeat=engine.Advance(Observation(6,100.11m,offer:null) with {FundingEvidence=new[]{debit}});
         check(repeat.ModelBook.CashEur==posted.ModelBook.CashEur && repeat is {Held:1,Pending:1},

@@ -6,10 +6,16 @@ namespace Mxm.Core;
 // Alternative feasibility and residual loss must come from the same
 // portfolio clock. An execution recipe must include its transition downside
 // until the close/reduction is filled; nothing is released on a request.
+public sealed record NativeTransitionRiskEvidence(string PositionIdentity,string Symbol,decimal OriginalUnits,
+    long KnownAt,long Through,decimal? AllInAdditionalLossEur,bool InterruptionIncluded,string EvidenceIdentity);
+
 public sealed record NativeRemainingActionProposal(decimal ResidualUnits,
     NativeRemainingActionPath[] Paths,NativeExposureLoss? ResidualRisk,
     bool? FinanciallyFeasible,bool? ExecutionFeasible,string EvidenceIdentity,long KnownAt,
-    bool ResidualRiskFromCurrentLiquidation,bool TransitionRiskIncluded);
+    bool ResidualRiskFromCurrentLiquidation,bool TransitionRiskIncluded)
+{
+    public NativeTransitionRiskEvidence? Transition {get;init;}
+}
 public sealed record NativeRemainingAuthorityDecision(NativeExposureManagement Decision,
     NativeRemainingValueDistribution[] Distributions,string MonetaryStatus,
     bool MatchedScenarioSupport,bool BrokerActionTransmitted=false);
@@ -30,6 +36,10 @@ public static class NativeRemainingActionAuthority
             !budget.LiquidationSupported||budget.LiquidationEquity is not decimal reference||
             ledger.Summary(budget.At).LiquidationEquityEur!=reference)
             return Fallback("LEDGER_LIQUIDATION_REFERENCE_UNSUPPORTED");
+        if(!ledger.MatchesExposureRoster(budget))
+            return new(new NativeExposureManagement("CLOSE",0m,"LEDGER_HELD_PENDING_ROSTER_MISMATCH",null,false)
+                {ProtectiveActionRequired=true},Array.Empty<NativeRemainingValueDistribution>(),
+                "LEDGER_HELD_PENDING_ROSTER_MISMATCH",false);
         if(!allHeldLossesUseCurrentLiquidation)return Fallback("PORTFOLIO_RESIDUAL_RISK_BASIS_UNSUPPORTED");
         if(proposals.Select(p=>p.ResidualUnits).Distinct().Count()!=proposals.Length)
             return Fallback("DUPLICATE_CONTRACT_ALTERNATIVE");
@@ -59,7 +69,23 @@ public static class NativeRemainingActionAuthority
             var item=supported.FirstOrDefault(x=>x.Proposal==p).Value;
             // Do not infer exclusion from absent path evidence. In particular
             // a CLOSE request still needs its execution/transition evidence.
-            bool transition=p.TransitionRiskIncluded;
+            // A boolean alone is not a monetary price of the interval before
+            // fill. Keep the entire original exposure in the common book
+            // until confirmation; underwrite the transition at its own clock.
+            var t=p.Transition;
+            bool transition=false;
+            if(p.TransitionRiskIncluded&&t is not null&&t.PositionIdentity==held.Identity&&
+                t.Symbol==held.Symbol&&t.OriginalUnits==held.Units&&t.KnownAt>0&&t.KnownAt<=budget.At&&
+                t.Through>budget.At&&!string.IsNullOrWhiteSpace(t.EvidenceIdentity)&&t.AllInAdditionalLossEur is >=0m&&
+                (p.ResidualUnits==held.Units||p.Paths.All(x=>x.CloseProjection is { } q&&q.At<=t.Through)))
+            {
+                bool crosses=execution?.LastPlannedRequestAt is not long safe||t.Through>=safe;
+                var transitionLoss=new NativeExposureLoss(held.Identity,held.Symbol,false,held.Units,
+                    t.AllInAdditionalLossEur,t.AllInAdditionalLossEur,
+                    crosses&&!t.InterruptionIncluded?null:0m,0m,crosses,t.KnownAt);
+                transition=NativeExecutionExposureControl.Underwrite(budget,transitionLoss,execution,t.Through,held.Identity).Eligible&&
+                    (p.ResidualUnits!=0m||item is null||t.AllInAdditionalLossEur.Value>=item.WorstProjectedIncrementalLoss);
+            }
             var risk=p.ResidualRisk;
             bool riskSupported=p.ResidualUnits==0m?risk is null:
                 risk is not null&&p.ResidualRiskFromCurrentLiquidation&&risk.Total.HasValue&&

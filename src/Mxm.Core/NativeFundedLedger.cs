@@ -450,7 +450,39 @@ public sealed partial class NativeFundedLedger
         if(at!=state.Clock||!state.Positions.TryGetValue(positionId,out var p)||
             p.MonetaryDomain!="MODEL_REPLAY"||!state.Quotes.TryGetValue(p.Symbol,out var mark)||mark.At!=at)
             return null;
-        return new(p,mark,at,at,state.EventChainHash,minimumUnits,unitStep);
+        // Late settlements are already in cash; the held share is not in
+        // Position.FinancingRemaining. Reconstruct the same allocation used
+        // by RebuildSettlementTotals, without mutating positions or cash.
+        decimal late=0m;
+        if(state.ClosedFunding is not null)
+            foreach(var funding in state.ClosedFunding.Where(x=>x.PositionId==positionId))
+            {
+                if(funding.PostedAt>at||funding.AvailableAt>at||funding.Symbol!=p.Symbol||
+                    funding.Side!=p.Side||funding.Units<=0m)return null;
+                decimal closed=ClosedUnitsSince(funding);
+                if(closed<0m||closed+p.Units!=funding.Units)return null;
+                late+=funding.SignedDeltaEur-AllocatedFunding(funding,closed);
+            }
+        // The modeled ledger's explicit entry-slippage fallback is also
+        // used by Floating(); do not silently substitute zero for this mark.
+        mark=mark with {LiquidationSlippagePerSide=mark.LiquidationSlippagePerSide??p.SlippagePerSide};
+        return new(p,mark,at,at,state.EventChainHash,minimumUnits,unitStep)
+            {BookedLateFundingAllocatedToHeld=late};
+    }
+    // Close requests do not create a second position or release existing
+    // exposure. Only unfilled open requests add a separate commitment.
+    public bool MatchesExposureRoster(NativePortfolioLossBudget budget)
+    {
+        if(budget.At!=state.Clock||state.MonetaryDomain!="MODEL_REPLAY"||
+            budget.HeldAndPending.Select(x=>x.Identity).Distinct(StringComparer.Ordinal).Count()!=budget.HeldAndPending.Length)
+            return false;
+        var roster=state.Positions.Values.Select(p=>(Id:p.Id,p.Symbol,Pending:false,p.Units))
+            .Concat(state.Pending.Values.Where(e=>e.Kind=="REQUEST_OPEN")
+                .Select(e=>(Id:e.PositionId,e.Symbol,Pending:true,e.Units)))
+            .OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+        var supplied=budget.HeldAndPending.Select(x=>(Id:x.Identity,x.Symbol,x.Pending,x.Units))
+            .OrderBy(x=>x.Id,StringComparer.Ordinal).ToArray();
+        return roster.SequenceEqual(supplied);
     }
     public LedgerClosedFragment[] ClosedFragments()=>state.Closed.ToArray();
     public LedgerClosedFundingSettlement[] ClosedFundingSettlements()=>
