@@ -450,7 +450,21 @@ public sealed partial class NativeFundedLedger
         if(at!=state.Clock||!state.Positions.TryGetValue(positionId,out var p)||
             p.MonetaryDomain!="MODEL_REPLAY"||!state.Quotes.TryGetValue(p.Symbol,out var mark)||mark.At!=at)
             return null;
-        return new(p,mark,at,at,state.EventChainHash,minimumUnits,unitStep);
+        // Late settlements are already in cash; the held share is not in
+        // Position.FinancingRemaining. Reconstruct the same allocation used
+        // by RebuildSettlementTotals, without mutating positions or cash.
+        decimal late=0m;
+        if(state.ClosedFunding is not null)
+            foreach(var funding in state.ClosedFunding.Where(x=>x.PositionId==positionId))
+            {
+                if(funding.PostedAt>at||funding.AvailableAt>at||funding.Symbol!=p.Symbol||
+                    funding.Side!=p.Side||funding.Units<=0m)return null;
+                decimal closed=ClosedUnitsSince(funding);
+                if(closed<0m||closed+p.Units!=funding.Units)return null;
+                late+=funding.SignedDeltaEur-AllocatedFunding(funding,closed);
+            }
+        return new(p,mark,at,at,state.EventChainHash,minimumUnits,unitStep)
+            {BookedLateFundingAllocatedToHeld=late};
     }
     public LedgerClosedFragment[] ClosedFragments()=>state.Closed.ToArray();
     public LedgerClosedFundingSettlement[] ClosedFundingSettlements()=>
