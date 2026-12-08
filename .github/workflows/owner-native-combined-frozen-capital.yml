@@ -4,7 +4,7 @@ on:
     paths: ['src/Mxm.Core/NativeResourceFrontier.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','src/Mxm.Replay/IntegratedEconomicReplay.AdaptiveCombinedFrozen.cs','research/owner_native_combined_frozen_capital.py','research/JointNetCapital/Program.cs','ops/native-combined-frozen-capital-20261208.json','.github/workflows/owner-native-combined-frozen-capital.yml']
   push:
     branches: [main]
-    paths: ['ops/native-combined-frozen-capital-20261208.json']
+    paths: ['ops/native-combined-frozen-capital-20261208.json','ops/native-combined-frozen-pre-evaluation-recovery-20261208.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/native-combined-frozen-capital-20261208\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/native-combined-frozen-(capital|pre-evaluation-recovery)-20261208\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"

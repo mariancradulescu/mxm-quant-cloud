@@ -43,10 +43,12 @@ def prepare(work):
             out.write_bytes(data)
         print("COMBINED_ORIGINAL_SCORE_AND_STOP_SHARDS_VERIFIED",len(selected),flush=True)
     archive.unlink()
-    source.prepare(work)
-    manifest=read(work/"action-manifest.json")
+    source_work=work/"source-private"
+    need(not source_work.exists(),"COMBINED_SOURCE_DIRECTORY_NOT_FRESH")
+    source.prepare(source_work)
+    manifest=read(source_work/"action-manifest.json")
     write(work/"combined-manifest.json",dict(Sources=manifest["Sources"],FrozenDirectory=str(frozen.resolve()),Study=p["Study"],SearchWidth=p["SearchWidth"]))
-    write(work/"combined-provenance.json",dict(OriginalRun=p["OriginalRun"],OriginalArtifact=p["OriginalArtifact"],OriginalZipSha256=p["OriginalZipSha256"],OriginalMemberCount=p["OriginalMemberCount"],ExtractedVerifiedMembers=len(selected),SourceProvenance=read(work/"action-provenance.json"),OriginalPoliciesReplayed=0,OriginalLabelsRegenerated=0))
+    write(work/"combined-provenance.json",dict(OriginalRun=p["OriginalRun"],OriginalArtifact=p["OriginalArtifact"],OriginalZipSha256=p["OriginalZipSha256"],OriginalMemberCount=p["OriginalMemberCount"],ExtractedVerifiedMembers=len(selected),SourceProvenance=read(source_work/"action-provenance.json"),OriginalPoliciesReplayed=0,OriginalLabelsRegenerated=0))
 def evaluate(work):
     p=check()
     need(not any(k in os.environ for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_CLI_PASSWORD")),"COMBINED_CREDENTIAL_FREE")

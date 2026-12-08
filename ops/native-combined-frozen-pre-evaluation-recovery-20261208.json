@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_NATIVE_ADAPTIVE_COMBINED_FROZEN_1",
+  "RecoveryOfRun": 48037524653,
+  "FailedStep": "Recover immutable positive score evidence and original source",
+  "Failure": "Existing work directory rejected by immutable source restore",
+  "VerifiedScoreAndStopShards": 2785,
+  "OriginalEvaluationStarted": false,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPredictorsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Correction": "Use fresh private child directory for existing source restoration; preserve registration and source identity; no economic policy change."
+}
