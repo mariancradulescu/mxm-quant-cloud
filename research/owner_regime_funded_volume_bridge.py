@@ -20,11 +20,14 @@ def legal(n,m,s):
     return n>=2*(m/s).to_integral_value(rounding=ROUND_CEILING)*s
 def contract_roster(root):
     grids=defaultdict(set)
-    for p in sorted(root.glob("*.json")):
-        if p.name not in ("summary.json","registration.json","custody-receipt.json") and p.name.startswith(("CURRENT_EXPOSED-","EARLIER_13W_EXPOSED-")):
-            for a in load(p):
-                if a["Status"]=="ACTION_DOMAIN_EVALUATED":
-                    grids[(a["Source"],a["Symbol"],a["Cost"])].add((D(a["MinimumUnits"]),D(a["UnitStep"])))
+    for source in ("CURRENT_EXPOSED","EARLIER_13W_EXPOSED"):
+        for model in ("ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"):
+            for variant in ("RISK","UTILITY_RISK"):
+                for cost in (0,2):
+                    for a in load(root/f"{source}-{model}_{variant}-S{cost}.json"):
+                        need(a["Source"]==source and a["Cost"]==cost,"CONTRACT_SOURCE_BINDING")
+                        if a["Status"]=="ACTION_DOMAIN_EVALUATED":
+                            grids[(source,a["Symbol"],cost)].add((D(a["MinimumUnits"]),D(a["UnitStep"])))
     return grids
 def analyze(source,p,book,grids):
     rows=book["Closed"];fills=book["Fills"];decisions=book["Decisions"];curve=book["Curve"]
