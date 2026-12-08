@@ -29,7 +29,8 @@ internal static partial class IntegratedEconomicReplay
     // authoritative native cash/held/pending ledger. No broker or Cloud call.
     static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null,bool executionControl=false,
         Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null,long? registeredStartAt=null,
-        Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null)
+        Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null,
+        int? combinedSearchWidth=null)
     {
         var result=new List<object>();
         if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
@@ -71,6 +72,7 @@ internal static partial class IntegratedEconomicReplay
             var curve=new List<object>();
             var decisions=new List<object>();
             var managementReceipts=new List<object>();
+            var allocationReceipts=new List<object>();
             var valuationRecoveries=new List<object>();
             void Event(long at,string kind,NPlan? plan,LedgerQuote[] quotes,decimal price=0m,decimal fee=0m,
                 decimal signedFunding=0m,string reason="CONDITIONAL_JOINT_NET_RESEARCH",decimal? exitSlip=null)
@@ -319,6 +321,56 @@ internal static partial class IntegratedEconomicReplay
                         mode.StartsWith("NET_PRODUCTIVITY",StringComparison.Ordinal)?r.Forecast.DecisionValue/((r.Margin!.Value+r.Forecast.ObservedWorstLoss)*r.Forecast.Geometry.ExpectedBars):r.Forecast.DecisionValue)
                         .ThenBy(r=>r.Symbol,StringComparer.Ordinal).ThenBy(r=>r.H).ThenBy(r=>r.ProposedUnits).ThenBy(r=>r.Forecast.Geometry.Risk).ThenBy(r=>r.Forecast.Geometry.Target).ToArray();
                     Count("CLOCK_WITH_COMPETING_OPPORTUNITIES");
+                    HashSet<NRow>? jointSelected=null;
+                    if(combinedSearchWidth is int width)
+                    {
+                        if(!executionControl||width<1)throw new InvalidDataException("COMBINED_ALLOCATION_SCOPE");
+                        var choices=new List<(NRow Row,NPlan Plan,decimal MarginCost)>();
+                        decimal pendingBase=PendingMargin(marks);
+                        var budget=Budget();
+                        decimal? free=summary.FreeMarginEur is decimal fm?fm-pendingBase:null;
+                        decimal headroom=summary.LiquidationEquityEur is decimal eq?eq-.70m*summary.ObservedPeakEur:0m;
+                        if(fundingKnown&&free is >0m&&headroom>0m&&summary.MaximumSampledDrawdown<.30m)
+                        {
+                            foreach(var r in ordered)
+                            {
+                                if(r.Forecast.DecisionValue<=0m||r.Forecast.ExpectedCapitalHours is not >0m||
+                                    !NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)||plans.Values.Any(p=>p.Row.Symbol==r.Symbol)||
+                                    !marks.TryGetValue(r.Symbol,out var mark)||!VolumeSupported(r,mark,Units(r))||r.Margin is not >0m)continue;
+                                decimal reserve=r.ReservedRisk;
+                                if(additionalPriceCostFloor is not null)
+                                {
+                                    var g=r.Forecast.Geometry;
+                                    decimal stop=r.State.Anchor-g.Side*g.Risk*r.State.Scale;
+                                    reserve=Math.Max(reserve,additionalPriceCostFloor(r,mark,mark.LiquidationSlippagePerSide??0m,Units(r),stop,cost)??0m);
+                                }
+                                decimal mc=r.Margin.Value+Math.Max(0m,r.ImmediateCost??0m);
+                                var p=new NPlan{Row=r,Id=mode+"/S"+cost+"/"+r.At+"/"+r.Symbol+"/H"+r.H,
+                                    Units=Units(r),ReservedRisk=reserve};
+                                if(reserve<=0m||mc>=free.Value||plans.Values.Sum(x=>x.ExposureReserve)+reserve>=headroom||
+                                    !Control(p,false).Eligible)continue;
+                                choices.Add((r,p,mc));
+                            }
+                        }
+                        bool Fits((NRow Row,NPlan Plan,decimal MarginCost) item,IReadOnlyList<(NRow Row,NPlan Plan,decimal MarginCost)> prefix)
+                        {
+                            if(free is not decimal capacity||prefix.Sum(x=>x.MarginCost)+item.MarginCost>=capacity||
+                                plans.Values.Sum(x=>x.ExposureReserve)+prefix.Sum(x=>x.Plan.ExposureReserve)+item.Plan.ExposureReserve>=headroom)return false;
+                            var preview=budget with {HeldAndPending=budget.HeldAndPending.Concat(prefix.Select(x=>Loss(x.Plan))).ToArray()};
+                            return NativeExecutionExposureControl.Underwrite(preview,Loss(item.Plan),Execution(item.Plan),Commitment(item.Plan)).Eligible;
+                        }
+                        var choice=NativeResourceFrontier.Search(choices,x=>x.Row.Symbol,x=>x.Row.Forecast.DecisionValue,
+                            x=>x.MarginCost,x=>x.Plan.ExposureReserve,Fits,width,capitalHours:x=>x.Row.Forecast.ExpectedCapitalHours!.Value);
+                        jointSelected=choice.Items.Select(x=>x.Row).ToHashSet();
+                        allocationReceipts.Add(new{At=at,Offered=ordered.Length,IndividuallyFeasible=choices.Count,
+                            Selected=choice.Items.Select(x=>new{x.Row.Symbol,x.Row.H,x.Row.ProposedUnits,x.Row.Forecast.DecisionValue,
+                                x.Row.Forecast.ExpectedCapitalHours,x.Plan.ReservedRisk,x.MarginCost,
+                                AlternativeWithoutSymbolEur=choice.AlternativeWithoutSymbolEur[x.Row.Symbol],
+                                MarginalRetainedFrontierValueEur=choice.ValueEur-choice.AlternativeWithoutSymbolEur[x.Row.Symbol]}),
+                            choice.ValueEur,choice.MarginEur,choice.RiskProxyEur,choice.ExploredStates,SearchWidth=width,
+                            ConditionalAdditiveValueProxy=true,DependenceValueCertified=false,GlobalOptimumCertified=false});
+                        ordered=choice.Items.Select(x=>x.Row).Concat(ordered.Where(x=>!jointSelected.Contains(x))).ToArray();
+                    }
                     int rank=0;
                     foreach(var r in ordered)
                     {
@@ -350,6 +402,9 @@ internal static partial class IntegratedEconomicReplay
                             else if(r.Margin!.Value+(r.ImmediateCost??0m)>=summary.FreeMarginEur.Value-pending)
                             {admit=false;why="COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT";}
                         }
+
+                        if(admit&&jointSelected is not null&&!jointSelected.Contains(r))
+                        {admit=false;why="WAIT_COMBINED_ALLOCATION_ALTERNATIVE";}
 
                         if(admit&&executionControl)
                         {
@@ -410,6 +465,8 @@ internal static partial class IntegratedEconomicReplay
                 FundingDebts=fundingDebts.Values.Select(d=>new{d.Plan.Id,d.Plan.OpenAt,d.ClosedAt,d.Plan.FundingThrough,d.Plan.BookedFunding}),
                 FundingReconciliationReceipts=fundingReceipts,
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough})},Json));
+            if(combinedSearchWidth.HasValue)File.WriteAllBytes(Path.Combine(outputDirectory,"allocation-"+mode+"-S"+cost+".json"),
+                JsonSerializer.SerializeToUtf8Bytes(allocationReceipts,Json));
             var policyReceipt=new{Policy=mode,Cost=cost,InitialCapitalEur=OwnerRiskAuthority.InitialCapitalEur,Summary=end,DetailsFile=details,
                 ClosedGross=fragments.Sum(x=>x.GrossEur),ClosedSpread=fragments.Sum(x=>x.SpreadEur??0m),
                 ClosedSlippage=fragments.Sum(x=>x.SlippageEur??0m),ClosedConversion=fragments.Sum(x=>x.ConversionEur??0m),

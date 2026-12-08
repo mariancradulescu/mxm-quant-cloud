@@ -64,6 +64,14 @@ internal static class NativeResourceFrontierChecks
         var ordered=NativeResourceFrontier.Search(new[]{first,second,third},x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Ordered,8);
         check(ordered.ValueEur==12m&&ordered.Items.Select(x=>x.Symbol).SequenceEqual(new[]{"Y","X","Z"}),
             "resource frontier retains distinct feasible sequence orderings");
+        var duration=NativeResourceFrontier.Search(offers,x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Feasible,8,
+            capitalHours:x=>x.Margin*2m);
+        check(duration.ValueEur==10m&&duration.Items.Select(x=>x.Symbol).OrderBy(x=>x).SequenceEqual(new[]{"B","C"}),
+            "shared frontier causal occupancy lane retains feasible combined value");
+        bool invalidHours=false;
+        try{NativeResourceFrontier.Search(offers,x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Feasible,8,capitalHours:_=>0m);}
+        catch(ArgumentException){invalidHours=true;}
+        check(invalidHours,"shared frontier cannot use unpriced capital time as a positive candidate");
         var wait=NativeResourceFrontier.Search(new[]{a,b},x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,(_,__)=>false,8);
         check(wait.Items.Length==0&&wait.ValueEur==0m,"no financeable set selects CASH instead of fabricating released capital");
         var tie=NativeResourceFrontier.Search(new[]{new Offer("T",2m,3m,2m),new Offer("T",2m,1m,1m)},x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,(_,__)=>true,8);
