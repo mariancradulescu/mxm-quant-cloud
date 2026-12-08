@@ -1,0 +1,9 @@
+{
+  "Source": "EARLIER_13W_EXPOSED",
+  "Policy": "ACTION_RELATIONAL_RISK",
+  "Cost": 0,
+  "Rows": [],
+  "Unknown": [],
+  "NoCounterfactualFills": true,
+  "HistoricalOutcomesUsedForDecisions": false
+}
