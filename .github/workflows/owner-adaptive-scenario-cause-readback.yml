@@ -1,0 +1,51 @@
+name: OWNER frozen adaptive S0 S2 economic cause and HARD21 readback
+on:
+  push:
+    branches: ['development/adaptive-scenario-cause-readback-20261208']
+    paths: ['.github/workflows/owner-adaptive-scenario-cause-readback.yml']
+  pull_request:
+    paths: ['research/owner_adaptive_scenario_cause_readback.py','.github/workflows/owner-adaptive-scenario-cause-readback.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m research.owner_adaptive_scenario_cause_readback check
+  readback:
+    needs: technical
+    if: github.event_name == 'push' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Read original verified archive; no economic replay
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m research.owner_adaptive_scenario_cause_readback recover --work "$RUNNER_TEMP/adaptive-cause" --out evidence/adaptive-scenario-cause-readback
+      - name: Conserve readback separately
+        run: |
+          set -euo pipefail
+          target=evidence/adaptive-scenario-cause-readback
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/adaptive-scenario-cause-readback-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve frozen matched economic cause and weekly risk readback'
+          git push origin "HEAD:refs/heads/$branch"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('evidence/adaptive-scenario-cause-readback/*.json') != ''
+        with:
+          name: adaptive-scenario-cause-readback
+          path: evidence/adaptive-scenario-cause-readback/
+          retention-days: 90
