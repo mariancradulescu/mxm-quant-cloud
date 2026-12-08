@@ -26,11 +26,12 @@ internal static partial class IntegratedEconomicReplay
     // A distinct, conditional alternative-policy experiment on the existing
     // authoritative native cash/held/pending ledger. No broker or Cloud call.
     static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null,bool executionControl=false,
-        Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null)
+        Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null,long? registeredStartAt=null)
     {
         var result=new List<object>();
-        if(rows.Length==0)return new{Policies=result,NoCausalMonetaryForecasts=true};
-        long first=rows.Min(x=>x.At),last=input.End-1;
+        if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
+        long first=registeredStartAt??rows.Min(x=>x.At),last=input.End-1;
+        if(first<input.Start||first>last||rows.Any(x=>x.At<first))throw new InvalidDataException("REGISTERED_BOOK_START_IDENTITY");
         var markets=input.Markets.ToDictionary(x=>x.Market.Name,StringComparer.Ordinal);
         var executionProfiles=new Dictionary<string,NativeCausalExecutabilityProfile>(StringComparer.Ordinal);
         if(executionControl)

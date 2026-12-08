@@ -47,15 +47,14 @@ internal static partial class IntegratedEconomicReplay
             {
                 var items=group.OrderBy(x=>x.Forecast.Model,StringComparer.Ordinal).ToArray();
                 var item=items[0];var a=item.Target.Action;var y=item.Target.Outcome;var market=markets[a.Symbol];
-                if(items.Any(x=>x.Target.Action!=a||x.Target.Outcome!=y||x.Target.Status!=item.Target.Status))
-                {
-                    Count("CONFLICTING_ECONOMIC_IDENTITY");identityReceipts.Add(new{Identity=group.Key,Status="CONFLICTING_ECONOMIC_IDENTITY",Appearances=items.Length});
-                    continue;
-                }
-                NativeOpportunityObservation? obs=null;string status="OUTCOME_UNSUPPORTED";
+                // Identity collision is a structural error. Conflicting later outcomes
+                // invalidate feedback ONLY; they never suppress the current candidate.
+                if(items.Any(x=>x.Target.Action!=a))throw new InvalidDataException("POOLED_CAPITAL_ACTION_COLLISION");
+                bool conflicting=items.Any(x=>x.Target.Outcome!=y||x.Target.Status!=item.Target.Status);
+                NativeOpportunityObservation? obs=null;string status=conflicting?"CONFLICTING_LATER_OUTCOME":"OUTCOME_UNSUPPORTED";
                 var decision=NCurrent(evidence,market,a.DecisionAt,2);
                 if(decision is null)throw new InvalidDataException("POOLED_CAPITAL_DECISION_MARK");
-                if(y is {Net:{ },ProtectionPathComplete:true,FundingComplete:true})
+                if(!conflicting&&y is {Net:{ },ProtectionPathComplete:true,FundingComplete:true})
                 {
                     var entry=NCurrent(evidence,market,y.OpenedAt,2);
                     var raw=y.ExitReason=="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"?
@@ -97,7 +96,7 @@ internal static partial class IntegratedEconomicReplay
                     }
                     else status="SOURCE_MONETARY_READBACK_UNRESOLVED";
                 }
-                else if(item.Target.Status=="CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL")
+                else if(!conflicting&&item.Target.Status=="CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL")
                 {
                     var rr=items.Select(x=>refusals.GetValueOrDefault((x.Forecast.Model,x.Forecast.Symbol,x.Forecast.H,x.Forecast.At))).ToArray();
                     var known=rr.OfType<PCRefusal>().ToArray();
@@ -194,15 +193,15 @@ internal static partial class IntegratedEconomicReplay
                     .ThenBy(x=>x.ReservedRisk).ThenBy(x=>x.Forecast.Geometry.Side).ThenBy(x=>x.Forecast.Geometry.Risk)
                     .ThenBy(x=>x.Forecast.Geometry.Target).First()).ToArray();
             var selectedModes=modes.Where(mode=>chosen.Any(x=>x.Model==mode)).ToArray();
-            var books=NRunBooks(input,evidence,chosen,local,selectedModes,tape,funding,FactorialFileSha(manifestPath),
-                executionControl:true,additionalPriceCostFloor:RiskFloor);
+            var books=NRunBooks(input,evidence,chosen,local,modes,tape,funding,FactorialFileSha(manifestPath),
+                executionControl:true,additionalPriceCostFloor:RiskFloor,registeredStartAt:forecasts.Min(x=>x.At));
             var comparisons=new List<object>();
-            foreach(string policy in selectedModes)
+            foreach(string policy in modes)
             foreach(string baseline in new[]{"ACTION_PRIOR_UTILITY_RISK","ACTION_LOCAL_RISK","ACTION_RELATIONAL_UTILITY_RISK"})
             foreach(int cost in new[]{0,2})
                 comparisons.Add(QBookComparison(previous,local,baseline,policy,cost));
             var report=new{Source=spec.Label,SourceSha256=spec.SourceSha256,Appearances=forecasts.Length,
-                DistinctIdentities=joined.Select(x=>x.Target.Action.Identity).Distinct().Count(),ConsistentIdentities=candidates.Count,
+                DistinctIdentities=joined.Select(x=>x.Target.Action.Identity).Distinct().Count(),ConsistentIdentities=candidates.Count(x=>x.EvidenceStatus!="CONFLICTING_LATER_OUTCOME"),
                 SelectedByAny=candidates.Count(x=>x.SelectedByAnyOriginalModel),KnownConditionalExecutions=candidates.Count(x=>x.Observation?.Outcome is not null),
                 KnownUnselectedExecutions=candidates.Count(x=>!x.SelectedByAnyOriginalModel&&x.Observation?.Outcome is not null),
                 KnownRefusals=candidates.Count(x=>x.Observation?.SupportedRefusal==true),RiskWitnesses=witnesses.Count,
