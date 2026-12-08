@@ -529,3 +529,40 @@ PR897 integrat după 31 SUCCESS și 79 SKIPPED; PR898 integrat după sincronizar
 **CI/ECON:** [48037524653](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48037524653) technical SUCCESS, evaluate FAIL înaintea evaluării, 2785 fragmente scor/stop verificate; FileExistsError din restore_source deoarece directorul de lucru fusese creat de extractor. PR899 separă directorul privat proaspăt, fără modificare economică; [recuperare 48038901566](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48038901566) pornită. Nicio evaluare finalizată relansată. Frontiera 32 și valoarea aditivă rămân alternative experimentale, nu rezolvarea completă a alocării.
 
 **ESTATE/AUTO/CLI/PRODUCT:** minimum 12 luni evaluare istorică integrată cu audit independent, generalizare distinctă și date expuse eligibile; nicio revenire la cerința de 12 luni neexpuse. Acoperirea H1 anuală anterioară și probele lunare bid/ask nu constituie acoperirea completă a execuției/finanțării. Nu pretinde extindere a sursei dacă nu a avut loc colectare efectivă. Toate 26 probleme și direcții compatibile rămân active. ZERO ordine LIVE/DEMO, Cloud, promovare, contacte externe și repetare AUTHENTICATE_ONLY.
+
+
+## Actualizare executivă 2026-12-08 — alocare combinată, intervenții S0 și continuare nativă
+
+PR900 MERGED f39352f79eb91ace5b2fa1595cfc1ac948f52fae (19 SUCCESS); PR901 MERGED d2cebe7e71ea17d30a18f2967a87c5cde2a9a6de după sincronizare și 2 SUCCESS; PR903 MERGED 2d87ad2e7b259e3f56f4aa934f46ca16e6ca0ecc (2 SUCCESS,45 SKIPPED). OWNER_SPEC neschimbat. Nu se înlocuiește registrul și niciunul dintre cele 26 ID nu este declarat închis prin aceste rezultate.
+
+**ECON-01/02/04, LEARN/PRED/ID/PARAM:** custodie [48041848075](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48041848075) SUCCESS pentru alocarea combinată [48038901566](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48038901566), artefact 16158478648, 4027737 bytes, SHA256 340623f958d352a6f06e59a7dc82213f62de648b0912de3f37fb867d5f6b902e, CRC31/31, manifest30/30, readback remote exact. Custody blob bdb63825e6dc21da1893577a14f27f6b2413daf1, instrument readback 25f9b318841054adeffd757b307f9b110c4ae218. Conservare completă original + ZIP + readback în acest PR.
+
+| Sursă | Mod | Cost | BRUT EUR | NET EUR | Trips | DD sampled % | XAU NET | Non-XAU BRUT | Non-XAU NET |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Recent | MIN | S0 |338.647312|261.165452|625|24.048159|267.839979|44.388015|-6.674526|
+| Recent | MIN | S2 |354.727979|302.381019|148|14.832857|302.709273|4.758201|-0.328254|
+| Recent | ADAPT | S0 |15.098946|-22.182528|410|29.913871|16.246095|-16.019154|-38.428623|
+| Recent | ADAPT | S2 |493.396437|402.915972|150|23.699901|403.641024|8.557427|-0.725051|
+| Anterior | MIN | S0 |-51.149862|-81.240998|483|29.851551|-71.252406|4.832201|-9.988592|
+| Anterior | MIN | S2 |-58.219567|-69.846460|50|29.462063|-60.654341|-5.357743|-9.192119|
+| Anterior | ADAPT | S0 |-54.074336|-86.692492|268|29.933789|-83.675683|21.754054|-3.016810|
+| Anterior | ADAPT | S2 |-49.025925|-67.508677|49|29.379272|-55.853641|-1.444165|-11.655035|
+
+Cinci non-XAU BRUT pozitiv dar NET negativ, trei BRUT negativ; cauze distincte, nu excludere instrument și nu rezolvare integrală. US500 recent ADAPT S0 71 trips, BRUT -30.462315, NET -34.987552; anterior 138, BRUT +13.718579, NET -2.784126. Alocarea combinată nu este substitut universal al celei secvențiale. Nu selecta retrospectiv portofoliul câștigător.
+
+**Factorial diagnostic:** [48041578897](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48041578897) 2/2 SUCCESS, artefact 16160460271, 4780192 bytes, SHA256 22cb08bad7ff20784e65eb0337e3b34df9b058b9621c468bb61715a23ce47e1f; custodie [48043495963](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48043495963) SUCCESS, readback c79d5ca0af3fddd80e3996f3be6a020a848fed89. Toate intervențiile păstrează contabilitatea S0, capital unic EUR300 pe carte și revalidare; diagnosticul utilizează scoruri S2 cauzale în gate/rank, fără a factura costul S2 sau a pretinde explicație cauzală integrală.
+
+| Sursă/mod | NET S0 referință | GATE | RANK | GATE+RANK |
+|---|---:|---:|---:|---:|
+| Recent MIN |95.187157|382.411648|95.011348|387.048323|
+| Recent ADAPT |-74.309375|325.440388|69.586320|525.620262|
+| Anterior MIN |-80.835560|-72.498303|-71.075829|-72.945397|
+| Anterior ADAPT |-81.464476|-71.644792|-69.653263|-72.040219|
+
+Recent ADAPT delta gate399.749763, rank143.895695, interacțiune56.284179, total599.929636. BOTH BRUT551.505095,162 trips, DD14.877017%,0 overruns,12 equity unknown; XAU522.170677, non-XAU+3.449585. Recent MIN GATE non-XAU+5.754730, BOTH+4.106611; ADAPT GATE+4.684541. Rank-only non-XAU recent MIN -132.916536, ADAPT -104.659996. Anterior toate negative; interacțiune MIN -10.206826, ADAPT -12.206640. Rezultat diagnostic favorabil nu înseamnă mecanism de producție validat sau generalizare. Nicio diversificare forțată.
+
+**RISK/EQ/FUND/MANAGEMENT/HARD21:** alocare combinată 10 depășiri rezervă față de16, 111 apariții equity necunoscute față de112; held current liquidation price/cost unknown pe cele opt cărți 5106/866/2460/834 și3542/497/2051/486. Recent ADAPT S2 DD15.502623% referință ->23.699901% combinat, NET scade; păstrează regresiile. Toate cărțile combinate recent 3/4 săptămâni calendaristice complete; anterior MIN S0 6/12, ADAPT S0 3/12 (regresie), S2 1/12 ambele. Factor recent 3/4, anterior GATE/BOTH 1/12, RANK 6/12. Nu certifică eligibilitate prospectivă. Zero overruns nu certifică risc all-in, gap sau DD continuu. MANAGEMENT replay încă apelează authority cu propuneri vide și bază held necertificată; fără închidere. Necesare căi cauzale comparabile HOLD/REDUCE/CLOSE, cost/funding/FX, valoare concurentă a capitalului, rezervă incrementală comună, tranziție și fill real modelat, fără eliberare la cerere. 
+
+**LEARN/PRED/ID/PARAM:** PR902, revizie sincronizată 9a0c9e77c575496aac33c04327bf99e870cd2ad6, implementare NativeInstrumentIntentionCalibration în Core + Replay, erori NET/BRUT pe marjă conservativă, masă egală origin/day, coeficient prequential 0..1, feedback strict matur și refuz susținut distinct de necunoscut. Reutilizează etichete și scoruri originale, inclusiv nealese, fără reluare portofolii originale. Comparație nouă cu alocare secvențială pentru a separa efectul învățării. Straturi source/symbol/side/horizon/cost, minim două zile pentru varianță, nu prag permanent OWNER. Beneficiu economic încă neconfirmat la înregistrare; nu substituie mecanisme precedente.
+
+**ESTATE/AUTO/CLI/PRODUCT:** PR903 pornește [48044502949](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48044502949) pentru 156 ferestre lunare M15 și o primă tranșă BID/ASK întreagă zi 2024-10-07 pe 13 instrumente, în anul 2024-10-01–2025-10-01; nu reia H1 78605 deja verificat. Buget 64 pagini pe fiecare parte bid/ask/instrument, colectare serială read-only autorizată, conservare criptată, readback exact; la înregistrare activă, nicio valoare nouă încă certificată. Nu este plafon permanent de instrumente/timp, nu certifică execuție anuală sau cost/funding complet. Toate cele 26 ID rămân active. ZERO ordine LIVE/DEMO, Cloud, promovare, contacte externe, replay evaluări finalizate, repetare AUTHENTICATE_ONLY. Nicio calificare economică sau operațională prematură.

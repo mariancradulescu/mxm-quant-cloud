@@ -1,0 +1,221 @@
+{
+  "AllMemberCrcVerified": true,
+  "AllMemberSha256Verified": true,
+  "AllRemoteBlobSha256Verified": true,
+  "Batch": {
+    "Commit": "546fc3d98ab61d51d202f8771b00ef406684c84e",
+    "Files": 33,
+    "MeasuredPackBytes": 9350679,
+    "Parent": "38873f728dd12d2741fe27720aac6e0a36bdc503"
+  },
+  "CloudActivated": false,
+  "Files": [
+    {
+      "Bytes": 4292960,
+      "GitBlob": "38facfdbac44b533c19da3d7043b7591e82d9a2c",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "a7ddcad0b3f35c8b8466d9127dd225152161ac6c3812bc304a302f8e07a6a3c3"
+    },
+    {
+      "Bytes": 4297588,
+      "GitBlob": "3a8d2cd61196d60147fbca2de7534de8337381f8",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "48a34a90212b427e89e2b197c8949215363956f792efdbba8e6b7bd733e9091b"
+    },
+    {
+      "Bytes": 8612988,
+      "GitBlob": "6b24e7f4839df22cb2e2cb9d08416a5ab1fb06c3",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "96693e291892c37f3b97fa190a852e987f8d271add6197e26f9a427b1b231741"
+    },
+    {
+      "Bytes": 5122888,
+      "GitBlob": "b17d3c140c8eb8ffb42be3669e3f45fe38c35ce5",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "12d67b7efecb077d876c179013c341610eec1c7d96591f3dbd46f465079c5046"
+    },
+    {
+      "Bytes": 5139768,
+      "GitBlob": "17016c8044ef700e43e031ccb68bbd49be43ccc1",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "0271a4bfb527eee7a9295bd7ac7b1c341d0cfd1587adcc4a23bd1e131250bb6e"
+    },
+    {
+      "Bytes": 12534011,
+      "GitBlob": "19fbbb3199ec0aebdf268420d169e6c0911a5c4d",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "757b0fef9232c1810034db2617381c8c2c15ea36ce834f33d9b33b3795121767"
+    },
+    {
+      "Bytes": 5052,
+      "GitBlob": "b084fc476bf7cf293c933242b8b4544c9142b884",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "e8fd9335b42fceb3910062d5b75f75b396d02d6d6e5eb1ec6d6670bd24ae4a98"
+    },
+    {
+      "Bytes": 5073,
+      "GitBlob": "361f75b45ded44cc59eb6bfb7c65f06cfea1418f",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "f982640ef4d639544f7bc0de73208ff1c66c6b65eb8fc5f475c93cf5b26922f5"
+    },
+    {
+      "Bytes": 5191,
+      "GitBlob": "2f61fc1bdbf9fa37a903b45c843774ac6044574b",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "7366cc61aa0cd5f6964b096740d702f8931e08382505973e0ed0f4382aa6d7ee"
+    },
+    {
+      "Bytes": 5110,
+      "GitBlob": "ede7ba4146411df9471153fd6e780ceb171563b3",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "578a6540337b17f8b2aa8eac03f41869d14d13e9224ce9f4b867ab9c09d9db8d"
+    },
+    {
+      "Bytes": 5190,
+      "GitBlob": "7ab88af4a33bc65bef834949bb035f40efd5c8fc",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "4be8afb94fbbe63e4148b336f6bc2041cb48167bf0412ab5294f60b8706f5711"
+    },
+    {
+      "Bytes": 5201,
+      "GitBlob": "35df2024214f64b9faee61a502d57711264bf3c7",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "c4d10947d25667d7d51b2f1851251166decac7381e831c0d1ff4fa62bb4ef23e"
+    },
+    {
+      "Bytes": 57383,
+      "GitBlob": "f2016bf5000356d54254bf7e1db74d41b19d3c4b",
+      "Path": "evidence/adaptive-scenario-causal-factors/CURRENT_EXPOSED/summary.json",
+      "Sha256": "77c830ad86f12986d6b10e9cfd3e1d9cabe4f2fd58c571d98b887d05a2b82e12"
+    },
+    {
+      "Bytes": 7626652,
+      "GitBlob": "8b1a8f384c513d5524a04b872a6ce5d378a837e8",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "a901756e952de1162743421c62c2d116e0adb3f9a1959a66e16b17343cf25bf1"
+    },
+    {
+      "Bytes": 7624570,
+      "GitBlob": "2edfbeb08f2e38300b336a6d79da562f05e71db3",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "bfab2c239819f3ade300f0bc0c27a728d752529b2cf1426394264967af6ef4d2"
+    },
+    {
+      "Bytes": 14872686,
+      "GitBlob": "9ba07208c997b0a5f8b2964aae03b75441ceb714",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_MIN_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "f6ba5919b57388d531a1231eae3145a362719da740e81fd9614bd4c17c00622b"
+    },
+    {
+      "Bytes": 10515342,
+      "GitBlob": "cad63fe2f639291869d69c0848f261f1b3df90e7",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "1962b0f4445502f00bfb7b63b702f36ab2475b7142bf12c8b92d5a4233b1076e"
+    },
+    {
+      "Bytes": 10483508,
+      "GitBlob": "7618891a0aa1b763909ab7e9fa617cddadabfabb",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "aab73e6559f9154151678c1986b47f132823c57eacf6a34c94b03bff4ce68d3e"
+    },
+    {
+      "Bytes": 30069509,
+      "GitBlob": "bc121356e6284775cd18b4e84cc4f91fbe6800ee",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/book-ADAPTIVE_DOMAIN_VOLUME_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "fa4b31207f0deb99d1b2e5f151c9ec2363c06440ceb247d19b59f8fdfcebf673"
+    },
+    {
+      "Bytes": 7151,
+      "GitBlob": "6109035224969de7b383ebb8e16e5294614eb011",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "b8f32a3f66daa1e2d1c9efad6d650adb0e85281328e27670ddea20373fc93304"
+    },
+    {
+      "Bytes": 7145,
+      "GitBlob": "bca3f42d0c3fa63a4e262a913efc0f7fb1baee72",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "bf13f2c195ca0e3bca184fc18290af562a3cff497a0ccb22454cd49ac55f92e8"
+    },
+    {
+      "Bytes": 7192,
+      "GitBlob": "9c71f3da09cd5476dd75e3323341b5f28a621f64",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_MIN_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "363bb5656b5d0b54db57431e26cd93173a19d7fd46b9f6fa10416b6eb505b161"
+    },
+    {
+      "Bytes": 7219,
+      "GitBlob": "ae810a88296f081e34cc6bc531baf58fbe322d5b",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_GATE_AND_RANK_S0_UTILITY_RISK-S0.json",
+      "Sha256": "c2d709324b2cef4466db0f7c05221295d32868b4851ab759549d2481f3e8af9e"
+    },
+    {
+      "Bytes": 7173,
+      "GitBlob": "66995d9a7dd5564e49b549fb9aa722ecfc14faa8",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_GATE_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "a4033c651d15c88db3c26ef9febe1b8b38ac4256e019da05f7da8484647c92da"
+    },
+    {
+      "Bytes": 7289,
+      "GitBlob": "6141850a6dc242c02990c6dab12c35c4c929dec4",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/policy-complete-ADAPTIVE_DOMAIN_VOLUME_RANK_ONLY_S0_UTILITY_RISK-S0.json",
+      "Sha256": "e907c60aab3628e6df9e267684abfd78c6cb39c5fa4bf861e24ef1be509ca4c5"
+    },
+    {
+      "Bytes": 80498,
+      "GitBlob": "775694fe3254d48eac3a76f6285860ef0301e1cb",
+      "Path": "evidence/adaptive-scenario-causal-factors/EARLIER_13W_EXPOSED/summary.json",
+      "Sha256": "5dd84da6a9c73df37e1a66b2031cf26e8ce79c0d01501f77d0907defa0049111"
+    },
+    {
+      "Bytes": 4217,
+      "GitBlob": "60bd959c7b590cc71ea3d75a78bd5304212a0724",
+      "Path": "evidence/adaptive-scenario-causal-factors/SHA256SUMS",
+      "Sha256": "c28fdd12e1c4fa4fe375bb4954b87143dbb0d10fdd74c2a89284a1284060b320"
+    },
+    {
+      "Bytes": 909,
+      "GitBlob": "500cbcc86f605805d0d9496bb13b37585efd86b1",
+      "Path": "evidence/adaptive-scenario-causal-factors/registration.json",
+      "Sha256": "8134e703a945e5d43a3fc61394c7602fb0342878641ad82661512e5941296045"
+    },
+    {
+      "Bytes": 41,
+      "GitBlob": "f79a55581943ff533a55911f912f42b61d8d0fcf",
+      "Path": "evidence/adaptive-scenario-causal-factors/revision.txt",
+      "Sha256": "b5c70ccaf7d1e6d1b2054757ef5b57f0a465dd00d72bf945e0bfd8966c0decbf"
+    },
+    {
+      "Bytes": 60572,
+      "GitBlob": "45323f98689975dde58985837ba4378122ee5d13",
+      "Path": "evidence/adaptive-scenario-causal-factors/source-provenance.json",
+      "Sha256": "714ec1f946a899951b845f49e56bd03aa8f9d2337579398d2385b3ee8f0d60c5"
+    },
+    {
+      "Bytes": 151930,
+      "GitBlob": "ddebbdb25464dd152ea7af4e50eb1fea25cfe7aa",
+      "Path": "evidence/adaptive-scenario-causal-factors/summary.json",
+      "Sha256": "429b036a8eb8ed2784f8b4fea999eed734fb87965e45a5c32082591286e763c2"
+    },
+    {
+      "Bytes": 4780192,
+      "GitBlob": "a379ba69fe32a822250c0304d2ca9b8d269dc3b5",
+      "Path": "evidence/adaptive-scenario-causal-factors/original-archive.zip",
+      "Sha256": "22cb08bad7ff20784e65eb0337e3b34df9b058b9621c468bb61715a23ce47e1f"
+    },
+    {
+      "Bytes": 147912,
+      "GitBlob": "c79d5ca0af3fddd80e3996f3be6a020a848fed89",
+      "Path": "evidence/adaptive-scenario-causal-factors/instrument-readback.json",
+      "Sha256": "1cf39017560f19903e2f89c2a5286121e7055a60d5b7bd77c64903b8f4fae335"
+    }
+  ],
+  "ManifestMembers": 30,
+  "Orders": 0,
+  "OriginalArtifact": 16160460271,
+  "OriginalMembers": 31,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalRevision": "f39352f79eb91ace5b2fa1595cfc1ac948f52fae",
+  "OriginalRun": 48041578897,
+  "OriginalZipBytes": 4780192,
+  "OriginalZipSha256": "22cb08bad7ff20784e65eb0337e3b34df9b058b9621c468bb61715a23ce47e1f"
+}

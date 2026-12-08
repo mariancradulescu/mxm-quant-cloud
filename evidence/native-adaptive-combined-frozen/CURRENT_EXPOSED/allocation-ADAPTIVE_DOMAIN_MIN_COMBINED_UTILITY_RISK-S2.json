@@ -1,0 +1,5577 @@
+[
+  {
+    "At": 1793343615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793347215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793350815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793354415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793358015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793361615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793376015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793379615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793383215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793390415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793584815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0414145169254458872038325573,
+        "ExpectedCapitalHours": 27.957498142592592592592592591,
+        "ReservedRisk": 5.7277471559252834713443447278,
+        "MarginCost": 161.84136981395598689276057801,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0414145169254458872038325573
+      }
+    ],
+    "ValueEur": 0.0414145169254458872038325573,
+    "MarginEur": 161.84136981395598689276057801,
+    "RiskProxyEur": 5.7277471559252834713443447278,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793592015000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1010254718220102764724174483,
+        "ExpectedCapitalHours": 59.779196702910052910052910043,
+        "ReservedRisk": 6.5154424207132961995521907762,
+        "MarginCost": 161.84128902893153824119163563,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1010254718220102764724174483
+      }
+    ],
+    "ValueEur": 0.1010254718220102764724174483,
+    "MarginEur": 161.84128902893153824119163563,
+    "RiskProxyEur": 6.5154424207132961995521907762,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793595615000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1022619288379586530409194206,
+        "ExpectedCapitalHours": 93.74778895066137566137566138,
+        "ReservedRisk": 6.8472638547392647744268349450,
+        "MarginCost": 161.92159823194137489822030941,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1022619288379586530409194206
+      }
+    ],
+    "ValueEur": 0.1022619288379586530409194206,
+    "MarginEur": 161.92159823194137489822030941,
+    "RiskProxyEur": 6.8472638547392647744268349450,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793599215000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0634201547729141919416491626,
+        "ExpectedCapitalHours": 91.01527644899470899470899471,
+        "ReservedRisk": 6.8472638547392647744268349450,
+        "MarginCost": 161.84079590778201069556974477,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0634201547729141919416491626
+      }
+    ],
+    "ValueEur": 0.0634201547729141919416491626,
+    "MarginEur": 161.84079590778201069556974477,
+    "RiskProxyEur": 6.8472638547392647744268349450,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793602815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0260444881070365010381929104,
+        "ExpectedCapitalHours": 89.40902520529100529100529101,
+        "ReservedRisk": 6.8472638547392647744268349450,
+        "MarginCost": 161.78700328994421398941496209,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0260444881070365010381929104
+      }
+    ],
+    "ValueEur": 0.0260444881070365010381929104,
+    "MarginEur": 161.78700328994421398941496209,
+    "RiskProxyEur": 6.8472638547392647744268349450,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793610015000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0912185358517389275018619873,
+        "ExpectedCapitalHours": 88.23087502392526455026455027,
+        "ReservedRisk": 6.8472638547392647744268349450,
+        "MarginCost": 161.78531528322052012825080157,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0912185358517389275018619873
+      }
+    ],
+    "ValueEur": 0.0912185358517389275018619873,
+    "MarginEur": 161.78531528322052012825080157,
+    "RiskProxyEur": 6.8472638547392647744268349450,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793613615000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0591746609778691951724398328,
+        "ExpectedCapitalHours": 87.4387094216490299823633157,
+        "ReservedRisk": 6.8472638547392647744268349450,
+        "MarginCost": 161.73222328201745393604977670,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0591746609778691951724398328
+      }
+    ],
+    "ValueEur": 0.0591746609778691951724398328,
+    "MarginEur": 161.73222328201745393604977670,
+    "RiskProxyEur": 6.8472638547392647744268349450,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793617215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0168887488187100343868684385,
+        "ExpectedCapitalHours": 87.27805121593915343915343916,
+        "ReservedRisk": 6.8472638547392647744268349450,
+        "MarginCost": 161.73276596504382911109920911,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0168887488187100343868684385
+      }
+    ],
+    "ValueEur": 0.0168887488187100343868684385,
+    "MarginEur": 161.73276596504382911109920911,
+    "RiskProxyEur": 6.8472638547392647744268349450,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793642415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0248103235490644085214370847,
+        "ExpectedCapitalHours": 30.067019081971677559912854026,
+        "ReservedRisk": 4.9691142990512072053029631596,
+        "MarginCost": 161.70592113953197793763275797,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0248103235490644085214370847
+      }
+    ],
+    "ValueEur": 0.0248103235490644085214370847,
+    "MarginEur": 161.70592113953197793763275797,
+    "RiskProxyEur": 4.9691142990512072053029631596,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793646015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0257699587666564795593479443,
+        "ExpectedCapitalHours": 29.949823474228395061728395059,
+        "ReservedRisk": 4.9691142990512072053029631596,
+        "MarginCost": 161.75979278313683458377992140,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0257699587666564795593479443
+      }
+    ],
+    "ValueEur": 0.0257699587666564795593479443,
+    "MarginEur": 161.75979278313683458377992140,
+    "RiskProxyEur": 4.9691142990512072053029631596,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793649615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793653215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793667615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0980213404164377987523592816,
+        "ExpectedCapitalHours": 30.646924274398148148148148147,
+        "ReservedRisk": 4.9691142990512072053029631596,
+        "MarginCost": 161.84052286763851523466478375,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0980213404164377987523592816
+      }
+    ],
+    "ValueEur": 0.0980213404164377987523592816,
+    "MarginEur": 161.84052286763851523466478375,
+    "RiskProxyEur": 4.9691142990512072053029631596,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793671215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0805064971220749417877365271,
+        "ExpectedCapitalHours": 28.189506520912698412698412697,
+        "ReservedRisk": 4.9691142990512072053029631596,
+        "MarginCost": 161.84064368473751966814475755,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0805064971220749417877365271
+      }
+    ],
+    "ValueEur": 0.0805064971220749417877365271,
+    "MarginEur": 161.84064368473751966814475755,
+    "RiskProxyEur": 4.9691142990512072053029631596,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793674815000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.3114542946420907123353792689,
+        "ExpectedCapitalHours": 92.51405078565461272228189522,
+        "ReservedRisk": 9.644965843940458190454107168,
+        "MarginCost": 161.84063025773518447331014938,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.3114542946420907123353792689
+      }
+    ],
+    "ValueEur": 0.3114542946420907123353792689,
+    "MarginEur": 161.84063025773518447331014938,
+    "RiskProxyEur": 9.644965843940458190454107168,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793678415000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.3453118976593737228993853930,
+        "ExpectedCapitalHours": 90.91345554755937462704379999,
+        "ReservedRisk": 9.644965843940458190454107168,
+        "MarginCost": 161.84038869478970271550222047,
+        "AlternativeWithoutSymbolEur": 0.0111411793749740151678449562,
+        "MarginalRetainedFrontierValueEur": 0.3453118976593737228993853930
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0111411793749740151678449562,
+        "ExpectedCapitalHours": 38.255331334471844293272864703,
+        "ReservedRisk": 2.0059461976573414048787477165,
+        "MarginCost": 32.737226148883507724750475816,
+        "AlternativeWithoutSymbolEur": 0.3453118976593737228993853930,
+        "MarginalRetainedFrontierValueEur": 0.0111411793749740151678449562
+      }
+    ],
+    "ValueEur": 0.3564530770343477380672303492,
+    "MarginEur": 194.57761484367321044025269629,
+    "RiskProxyEur": 11.650912041597799595332854884,
+    "ExploredStates": 19,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793682015000,
+    "Offered": 6,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.2759240670928092458996656481,
+        "ExpectedCapitalHours": 126.57090809983888292158968852,
+        "ReservedRisk": 11.922308633252753634235571606,
+        "MarginCost": 161.86726590287583334822785036,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.2759240670928092458996656481
+      }
+    ],
+    "ValueEur": 0.2759240670928092458996656481,
+    "MarginEur": 161.86726590287583334822785036,
+    "RiskProxyEur": 11.922308633252753634235571606,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793685615000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.2231057598850286623032119279,
+        "ExpectedCapitalHours": 121.84370372126745435016111711,
+        "ReservedRisk": 11.922308633252753634235571606,
+        "MarginCost": 161.84029928618012561085649451,
+        "AlternativeWithoutSymbolEur": 0.0115596042171464142172727327,
+        "MarginalRetainedFrontierValueEur": 0.2231057598850286623032119279
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0115596042171464142172727327,
+        "ExpectedCapitalHours": 37.381313477328987150415721846,
+        "ReservedRisk": 2.0059461976573414048787477165,
+        "MarginCost": 32.737206989895741202326391681,
+        "AlternativeWithoutSymbolEur": 0.2231057598850286623032119279,
+        "MarginalRetainedFrontierValueEur": 0.0115596042171464142172727327
+      }
+    ],
+    "ValueEur": 0.2346653641021750765204846606,
+    "MarginEur": 194.57750627607586681318288619,
+    "RiskProxyEur": 13.928254830910095039114319322,
+    "ExploredStates": 10,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793689215000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1864925663509402785093771537,
+        "ExpectedCapitalHours": 118.5751036430928511755579425,
+        "ReservedRisk": 11.922308633252753634235571606,
+        "MarginCost": 161.78673570222385032567032692,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1864925663509402785093771537
+      }
+    ],
+    "ValueEur": 0.1864925663509402785093771537,
+    "MarginEur": 161.78673570222385032567032692,
+    "RiskProxyEur": 11.922308633252753634235571606,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793692815000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1369901026381679843189894994,
+        "ExpectedCapitalHours": 117.61154241344432509846043682,
+        "ReservedRisk": 11.922308633252753634235571606,
+        "MarginCost": 161.78652026755494431892263590,
+        "AlternativeWithoutSymbolEur": 0.0031195934861191662907049201,
+        "MarginalRetainedFrontierValueEur": 0.1369901026381679843189894994
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0031195934861191662907049201,
+        "ExpectedCapitalHours": 36.8341137725009448223733938,
+        "ReservedRisk": 2.0059461976573414048787477165,
+        "MarginCost": 32.737164864213186636541432616,
+        "AlternativeWithoutSymbolEur": 0.1369901026381679843189894994,
+        "MarginalRetainedFrontierValueEur": 0.0031195934861191662907049201
+      }
+    ],
+    "ValueEur": 0.1401096961242871506096944195,
+    "MarginEur": 194.52368513176813095546406852,
+    "RiskProxyEur": 13.928254830910095039114319322,
+    "ExploredStates": 10,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793696415000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0819270358108343488201269072,
+        "ExpectedCapitalHours": 115.76687343644602577873254566,
+        "ReservedRisk": 11.922308633252753634235571606,
+        "MarginCost": 161.78671574583660924880280180,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0819270358108343488201269072
+      }
+    ],
+    "ValueEur": 0.0819270358108343488201269072,
+    "MarginEur": 161.78671574583660924880280180,
+    "RiskProxyEur": 11.922308633252753634235571606,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793700015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0432839537477650826923894374,
+        "ExpectedCapitalHours": 114.27082454428332736603413298,
+        "ReservedRisk": 11.922308633252753634235571606,
+        "MarginCost": 161.76001036621329377491018927,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0432839537477650826923894374
+      }
+    ],
+    "ValueEur": 0.0432839537477650826923894374,
+    "MarginEur": 161.76001036621329377491018927,
+    "RiskProxyEur": 11.922308633252753634235571606,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793703615000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793707215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793710815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0101398887114602391200724424,
+        "ExpectedCapitalHours": 30.35026687626984126984126984,
+        "ReservedRisk": 6.3461343455168117100314511473,
+        "MarginCost": 161.78716719581451504717613916,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0101398887114602391200724424
+      }
+    ],
+    "ValueEur": 0.0101398887114602391200724424,
+    "MarginEur": 161.78716719581451504717613916,
+    "RiskProxyEur": 6.3461343455168117100314511473,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793718015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0512634316844092829997048521,
+        "ExpectedCapitalHours": 30.491646310368480725623582762,
+        "ReservedRisk": 4.9691142990512072053029631596,
+        "MarginCost": 162.00102709317802174243168642,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0512634316844092829997048521
+      }
+    ],
+    "ValueEur": 0.0512634316844092829997048521,
+    "MarginEur": 162.00102709317802174243168642,
+    "RiskProxyEur": 4.9691142990512072053029631596,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793721615000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1652542856787731852805846903,
+        "ExpectedCapitalHours": 88.07261070533715240482157776,
+        "ReservedRisk": 9.644965843940458190454107168,
+        "MarginCost": 161.70628400410952785098494662,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1652542856787731852805846903
+      }
+    ],
+    "ValueEur": 0.1652542856787731852805846903,
+    "MarginEur": 161.70628400410952785098494662,
+    "RiskProxyEur": 9.644965843940458190454107168,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793725215000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793728815000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793732415000,
+    "Offered": 4,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0607888372406588493156405205,
+        "ExpectedCapitalHours": 62.585253837295918367346938786,
+        "ReservedRisk": 8.441627405786583321029426631,
+        "MarginCost": 161.70622838359296841503501501,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0607888372406588493156405205
+      }
+    ],
+    "ValueEur": 0.0607888372406588493156405205,
+    "MarginEur": 161.70622838359296841503501501,
+    "RiskProxyEur": 8.441627405786583321029426631,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793736015000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793739615000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793754015000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1022941597156283578522627591,
+        "ExpectedCapitalHours": 88.89187693282014560210048933,
+        "ReservedRisk": 9.644965843940458190454107168,
+        "MarginCost": 161.83931789608837926760764313,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1022941597156283578522627591
+      }
+    ],
+    "ValueEur": 0.1022941597156283578522627591,
+    "MarginEur": 161.83931789608837926760764313,
+    "RiskProxyEur": 9.644965843940458190454107168,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793764815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0807042720381418442288741884,
+        "ExpectedCapitalHours": 56.354170043075396825396825385,
+        "ReservedRisk": 6.5154424207132961995521907762,
+        "MarginCost": 161.86466363725289676575991748,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0807042720381418442288741884
+      }
+    ],
+    "ValueEur": 0.0807042720381418442288741884,
+    "MarginEur": 161.86466363725289676575991748,
+    "RiskProxyEur": 6.5154424207132961995521907762,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793768415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0480996495097646035069267354,
+        "ExpectedCapitalHours": 54.524629997068452380952380941,
+        "ReservedRisk": 6.5154424207132961995521907762,
+        "MarginCost": 161.83851336193850481599515730,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0480996495097646035069267354
+      }
+    ],
+    "ValueEur": 0.0480996495097646035069267354,
+    "MarginEur": 161.83851336193850481599515730,
+    "RiskProxyEur": 6.5154424207132961995521907762,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793782815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0004467569520776492388631081,
+        "ExpectedCapitalHours": 69.278844694977678571428571434,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.75793009007727260601641487,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0004467569520776492388631081
+      }
+    ],
+    "ValueEur": 0.0004467569520776492388631081,
+    "MarginEur": 161.75793009007727260601641487,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793786415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793790015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0101604451838823890214567721,
+        "ExpectedCapitalHours": 71.000729427761243386243386248,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.78453137502444922562634471,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0101604451838823890214567721
+      }
+    ],
+    "ValueEur": 0.0101604451838823890214567721,
+    "MarginEur": 161.78453137502444922562634471,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793804415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0083680548259774071454371383,
+        "ExpectedCapitalHours": 29.764537945530753968253968254,
+        "ReservedRisk": 5.3805772267105511511420738752,
+        "MarginCost": 161.78454323182929539897755057,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0083680548259774071454371383
+      }
+    ],
+    "ValueEur": 0.0083680548259774071454371383,
+    "MarginEur": 161.78454323182929539897755057,
+    "RiskProxyEur": 5.3805772267105511511420738752,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793808015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0348206326127650383710586392,
+        "ExpectedCapitalHours": 29.917879637743055555555555554,
+        "ReservedRisk": 5.3805772267105511511420738752,
+        "MarginCost": 161.75833928205858530115977890,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0348206326127650383710586392
+      }
+    ],
+    "ValueEur": 0.0348206326127650383710586392,
+    "MarginEur": 161.75833928205858530115977890,
+    "RiskProxyEur": 5.3805772267105511511420738752,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793811615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0377721592619790040573402749,
+        "ExpectedCapitalHours": 30.052053618428819444444444444,
+        "ReservedRisk": 5.3805772267105511511420738752,
+        "MarginCost": 161.70547101190900663196177708,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0377721592619790040573402749
+      }
+    ],
+    "ValueEur": 0.0377721592619790040573402749,
+    "MarginEur": 161.70547101190900663196177708,
+    "RiskProxyEur": 5.3805772267105511511420738752,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793815215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793844015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1485653378383402217317184254,
+        "ExpectedCapitalHours": 76.276545693783068783068783074,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.83753895907742061588215434,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1485653378383402217317184254
+      }
+    ],
+    "ValueEur": 0.1485653378383402217317184254,
+    "MarginEur": 161.83753895907742061588215434,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793847615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793851215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1418681682853676267987369511,
+        "ExpectedCapitalHours": 79.59144987770723104056437391,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.86373216869501921830754618,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1418681682853676267987369511
+      }
+    ],
+    "ValueEur": 0.1418681682853676267987369511,
+    "MarginEur": 161.86373216869501921830754618,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793858415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0334304302687402801133636895,
+        "ExpectedCapitalHours": 73.932100950092851955597053649,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.83730478567051781860807943,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0334304302687402801133636895
+      }
+    ],
+    "ValueEur": 0.0334304302687402801133636895,
+    "MarginEur": 161.83730478567051781860807943,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793862015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793865615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0040700786588221382554867553,
+        "ExpectedCapitalHours": 73.70545511888007054673721341,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.75814574603428795117481161,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0040700786588221382554867553
+      }
+    ],
+    "ValueEur": 0.0040700786588221382554867553,
+    "MarginEur": 161.75814574603428795117481161,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793869215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0240040240702150640855674819,
+        "ExpectedCapitalHours": 72.903554053163580246913580252,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.75794867234602593060273534,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0240040240702150640855674819
+      }
+    ],
+    "ValueEur": 0.0240040240702150640855674819,
+    "MarginEur": 161.75794867234602593060273534,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793872815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0427955926087880814993341249,
+        "ExpectedCapitalHours": 73.473949464571745127300682869,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.75845474456453996687975213,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0427955926087880814993341249
+      }
+    ],
+    "ValueEur": 0.0427955926087880814993341249,
+    "MarginEur": 161.75845474456453996687975213,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793876415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793880015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0673168347003607137207140709,
+        "ExpectedCapitalHours": 73.655190707219015552348885679,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.78550970765652983578512176,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0673168347003607137207140709
+      }
+    ],
+    "ValueEur": 0.0673168347003607137207140709,
+    "MarginEur": 161.78550970765652983578512176,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793883615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0788912599230042606637343721,
+        "ExpectedCapitalHours": 73.074408151318342151675485046,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.73200662847571786213839616,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0788912599230042606637343721
+      }
+    ],
+    "ValueEur": 0.0788912599230042606637343721,
+    "MarginEur": 161.73200662847571786213839616,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793887215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0911911640019069613658704575,
+        "ExpectedCapitalHours": 73.280869305312485868041423595,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.78566854738793664375930333,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0911911640019069613658704575
+      }
+    ],
+    "ValueEur": 0.0911911640019069613658704575,
+    "MarginEur": 161.78566854738793664375930333,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793890815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1252071129998990703694028971,
+        "ExpectedCapitalHours": 71.548754578494268077601410985,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.78591497293296114296925862,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1252071129998990703694028971
+      }
+    ],
+    "ValueEur": 0.1252071129998990703694028971,
+    "MarginEur": 161.78591497293296114296925862,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793894415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1473314546520104195589468326,
+        "ExpectedCapitalHours": 71.779253044188712522045855353,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.75861873630582325382546271,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1473314546520104195589468326
+      }
+    ],
+    "ValueEur": 0.1473314546520104195589468326,
+    "MarginEur": 161.75861873630582325382546271,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793901615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1366729432027242754176553928,
+        "ExpectedCapitalHours": 70.920895538088494657122108137,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.73147648916766760087192491,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1366729432027242754176553928
+      }
+    ],
+    "ValueEur": 0.1366729432027242754176553928,
+    "MarginEur": 161.73147648916766760087192491,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793905215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0268909363415157108268298712,
+        "ExpectedCapitalHours": 67.642844654548794826572604304,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.78535891474939653867051457,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0268909363415157108268298712
+      }
+    ],
+    "ValueEur": 0.0268909363415157108268298712,
+    "MarginEur": 161.78535891474939653867051457,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1793941215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0743881724793263580441993429,
+        "ExpectedCapitalHours": 113.97080502926622110832637151,
+        "ReservedRisk": 13.662176905613577437617947341,
+        "MarginCost": 161.84010269966153763719335221,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0743881724793263580441993429
+      }
+    ],
+    "ValueEur": 0.0743881724793263580441993429,
+    "MarginEur": 161.84010269966153763719335221,
+    "RiskProxyEur": 13.662176905613577437617947341,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794193215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1847772460534165747501850440,
+        "ExpectedCapitalHours": 80.17905582500000000000000001,
+        "ReservedRisk": 11.731214082209403823738618066,
+        "MarginCost": 161.84204403643405292978555548,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1847772460534165747501850440
+      }
+    ],
+    "ValueEur": 0.1847772460534165747501850440,
+    "MarginEur": 161.84204403643405292978555548,
+    "RiskProxyEur": 11.731214082209403823738618066,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794196815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0431131979452869274028719143,
+        "ExpectedCapitalHours": 74.780737887768031189083820679,
+        "ReservedRisk": 23.799925904714573554332592758,
+        "MarginCost": 161.84212506500726288040456934,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0431131979452869274028719143
+      }
+    ],
+    "ValueEur": 0.0431131979452869274028719143,
+    "MarginEur": 161.84212506500726288040456934,
+    "RiskProxyEur": 23.799925904714573554332592758,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794200415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0787371227578809689865048627,
+        "ExpectedCapitalHours": 73.129199676131687242798353918,
+        "ReservedRisk": 24.202538370699303326866458997,
+        "MarginCost": 161.84185057399159400288564080,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0787371227578809689865048627
+      }
+    ],
+    "ValueEur": 0.0787371227578809689865048627,
+    "MarginEur": 161.84185057399159400288564080,
+    "RiskProxyEur": 24.202538370699303326866458997,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794204015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0357787871957685351904021591,
+        "ExpectedCapitalHours": 71.253769185864197530864197543,
+        "ReservedRisk": 23.198336804691109317854048298,
+        "MarginCost": 161.84181459742820018818047404,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0357787871957685351904021591
+      }
+    ],
+    "ValueEur": 0.0357787871957685351904021591,
+    "MarginEur": 161.84181459742820018818047404,
+    "RiskProxyEur": 23.198336804691109317854048298,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794207615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0263652519715316489015625771,
+        "ExpectedCapitalHours": 69.90728860042438271604938271,
+        "ReservedRisk": 24.871997797137680655634220138,
+        "MarginCost": 161.78783605617655488678704500,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0263652519715316489015625771
+      }
+    ],
+    "ValueEur": 0.0263652519715316489015625771,
+    "MarginEur": 161.78783605617655488678704500,
+    "RiskProxyEur": 24.871997797137680655634220138,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794229215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 1,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0181494411478024760988244208,
+        "ExpectedCapitalHours": 70.031658688888888888888888927,
+        "ReservedRisk": 24.828219137155796451307869071,
+        "MarginCost": 161.70632327582355726704966808,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0181494411478024760988244208
+      }
+    ],
+    "ValueEur": 0.0181494411478024760988244208,
+    "MarginEur": 161.70632327582355726704966808,
+    "RiskProxyEur": 24.828219137155796451307869071,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794427215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "SpotCrude",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0036507859884028599043577797,
+        "ExpectedCapitalHours": 28.347001221738438173623358697,
+        "ReservedRisk": 0.9261905612518309456611053553,
+        "MarginCost": 7.8299122332512914829740621535,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0036507859884028599043577797
+      }
+    ],
+    "ValueEur": 0.0036507859884028599043577797,
+    "MarginEur": 7.8299122332512914829740621535,
+    "RiskProxyEur": 0.9261905612518309456611053553,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794430815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794448815000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.1680797302679701621618236157,
+        "ExpectedCapitalHours": 149.35180691955597326649958228,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.70947255539835449539961611,
+        "AlternativeWithoutSymbolEur": 0.0009170155354877100126550904,
+        "MarginalRetainedFrontierValueEur": 0.1680797302679701621618236157
+      },
+      {
+        "Symbol": "SpotCrude",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0009170155354877100126550904,
+        "ExpectedCapitalHours": 9.923365127885802469135802456,
+        "ReservedRisk": 0.9163289459527310547645518775,
+        "MarginCost": 7.8298829853382476187043228289,
+        "AlternativeWithoutSymbolEur": 0.1680797302679701621618236157,
+        "MarginalRetainedFrontierValueEur": 0.0009170155354877100126550904
+      }
+    ],
+    "ValueEur": 0.1689967458034578721744787061,
+    "MarginEur": 169.53935554073660211410393894,
+    "RiskProxyEur": 33.152847716428678720248689976,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794452415000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.4902641631602092851575176181,
+        "ExpectedCapitalHours": 225.19377918718310928837244637,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.87294792466464929316652364,
+        "AlternativeWithoutSymbolEur": 0.0293272686054833383859244607,
+        "MarginalRetainedFrontierValueEur": 0.4902641631602092851575176181
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0293272686054833383859244607,
+        "ExpectedCapitalHours": 41.842632460046052631578947346,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738396188067386296915225148,
+        "AlternativeWithoutSymbolEur": 0.4902641631602092851575176181,
+        "MarginalRetainedFrontierValueEur": 0.0293272686054833383859244607
+      }
+    ],
+    "ValueEur": 0.5195914317656926235434420788,
+    "MarginEur": 194.61134411273203559008174879,
+    "RiskProxyEur": 39.067411862991355025392940777,
+    "ExploredStates": 22,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794456015000,
+    "Offered": 8,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794459615000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794463215000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.4720524448870309176746162414,
+        "ExpectedCapitalHours": 262.50809010628508771929824577,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.84535130940133918096991355,
+        "AlternativeWithoutSymbolEur": 0.0360846714421446170417714356,
+        "MarginalRetainedFrontierValueEur": 0.4720524448870309176746162414
+      },
+      {
+        "Symbol": "US500",
+        "H": 1,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0360846714421446170417714356,
+        "ExpectedCapitalHours": 21.588555128704365079365079349,
+        "ReservedRisk": 4.124207225824841445164968289,
+        "MarginCost": 32.738289566300286967350695760,
+        "AlternativeWithoutSymbolEur": 0.4720524448870309176746162414,
+        "MarginalRetainedFrontierValueEur": 0.0360846714421446170417714356
+      }
+    ],
+    "ValueEur": 0.5081371163291755347163876770,
+    "MarginEur": 194.58364087570162614832060931,
+    "RiskProxyEur": 36.360725996300789110649106387,
+    "ExploredStates": 17,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794466815000,
+    "Offered": 5,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.4720524448870309176746162414,
+        "ExpectedCapitalHours": 262.50809010628508771929824577,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.87282759866341551521719498,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.4720524448870309176746162414
+      }
+    ],
+    "ValueEur": 0.4720524448870309176746162414,
+    "MarginEur": 161.87282759866341551521719498,
+    "RiskProxyEur": 32.236518770475947665484138098,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794470415000,
+    "Offered": 3,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 1,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0408510006899812675295862442,
+        "ExpectedCapitalHours": 27.992417881449735449735449711,
+        "ReservedRisk": 8.401414787559135090829717666,
+        "MarginCost": 32.738229988726042841037204059,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0408510006899812675295862442
+      }
+    ],
+    "ValueEur": 0.0408510006899812675295862442,
+    "MarginEur": 32.738229988726042841037204059,
+    "RiskProxyEur": 8.401414787559135090829717666,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794474015000,
+    "Offered": 3,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.6878913937411030119915863669,
+        "ExpectedCapitalHours": 264.73771927295175438596491241,
+        "ReservedRisk": 36.753988696349011467471291401,
+        "MarginCost": 161.79075095108450678830932333,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.6878913937411030119915863669
+      }
+    ],
+    "ValueEur": 0.6878913937411030119915863669,
+    "MarginEur": 161.79075095108450678830932333,
+    "RiskProxyEur": 36.753988696349011467471291401,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794477615000,
+    "Offered": 3,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0435427222487928533105479635,
+        "ExpectedCapitalHours": 40.537161748338984034159472733,
+        "ReservedRisk": 10.798636149168959039962965931,
+        "MarginCost": 32.738161701744107440623732480,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0435427222487928533105479635
+      }
+    ],
+    "ValueEur": 0.0435427222487928533105479635,
+    "MarginEur": 32.738161701744107440623732480,
+    "RiskProxyEur": 10.798636149168959039962965931,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794481215000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794484815000,
+    "Offered": 2,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.5016617299208950000904524825,
+        "ExpectedCapitalHours": 264.71157621739619883040935688,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.79072657123282731763602928,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.5016617299208950000904524825
+      }
+    ],
+    "ValueEur": 0.5016617299208950000904524825,
+    "MarginEur": 161.79072657123282731763602928,
+    "RiskProxyEur": 32.236518770475947665484138098,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794506415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0120425751217731159786683314,
+        "ExpectedCapitalHours": 42.482043270048597574182369473,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738618910552327160158583609,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0120425751217731159786683314
+      }
+    ],
+    "ValueEur": 0.0120425751217731159786683314,
+    "MarginEur": 32.738618910552327160158583609,
+    "RiskProxyEur": 6.8308930925154073599088026793,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794517215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794531615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.0638560771865669873209639283,
+        "ExpectedCapitalHours": 147.95009056987700733314768407,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.90096921002868181283533744,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0638560771865669873209639283
+      }
+    ],
+    "ValueEur": 0.0638560771865669873209639283,
+    "MarginEur": 161.90096921002868181283533744,
+    "RiskProxyEur": 32.236518770475947665484138098,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794535215000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 1,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0660949075853794438988441872,
+        "ExpectedCapitalHours": 15.309827495831349206349206343,
+        "ReservedRisk": 8.401414787559135090829717666,
+        "MarginCost": 32.738483402039487958342373617,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0660949075853794438988441872
+      }
+    ],
+    "ValueEur": 0.0660949075853794438988441872,
+    "MarginEur": 32.738483402039487958342373617,
+    "RiskProxyEur": 8.401414787559135090829717666,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794549615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.2898499423019212998914625216,
+        "ExpectedCapitalHours": 141.43851822655597326649958233,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.84638405613628965168010996,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.2898499423019212998914625216
+      }
+    ],
+    "ValueEur": 0.2898499423019212998914625216,
+    "MarginEur": 161.84638405613628965168010996,
+    "RiskProxyEur": 32.236518770475947665484138098,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794560415000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.2239462760008249399292541590,
+        "ExpectedCapitalHours": 221.54989215013220551378446122,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.79214497576502929899442957,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.2239462760008249399292541590
+      }
+    ],
+    "ValueEur": 0.2239462760008249399292541590,
+    "MarginEur": 161.79214497576502929899442957,
+    "RiskProxyEur": 32.236518770475947665484138098,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794564015000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794567615000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794571215000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.9046972094644136932670615958,
+        "ExpectedCapitalHours": 266.77006746611403508771929843,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.76521622697499366699236420,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.9046972094644136932670615958
+      }
+    ],
+    "ValueEur": 0.9046972094644136932670615958,
+    "MarginEur": 161.76521622697499366699236420,
+    "RiskProxyEur": 32.236518770475947665484138098,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794574815000,
+    "Offered": 3,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0093510723209634990255043270,
+        "ExpectedCapitalHours": 32.996585708328550285177965493,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738577633007600434310532030,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0093510723209634990255043270
+      }
+    ],
+    "ValueEur": 0.0093510723209634990255043270,
+    "MarginEur": 32.738577633007600434310532030,
+    "RiskProxyEur": 6.8308930925154073599088026793,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794578415000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0408416077224782864590426543,
+        "ExpectedCapitalHours": 32.911351708638200894392844842,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738594336805335601748368823,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0408416077224782864590426543
+      }
+    ],
+    "ValueEur": 0.0408416077224782864590426543,
+    "MarginEur": 32.738594336805335601748368823,
+    "RiskProxyEur": 6.8308930925154073599088026793,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794582015000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0271285338963049384008419350,
+        "ExpectedCapitalHours": 32.777246319202056066091153821,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738529515506154527941828180,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0271285338963049384008419350
+      }
+    ],
+    "ValueEur": 0.0271285338963049384008419350,
+    "MarginEur": 32.738529515506154527941828180,
+    "RiskProxyEur": 6.8308930925154073599088026793,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794585615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0092820548324614244676984014,
+        "ExpectedCapitalHours": 32.681704115801115442928308399,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738808994876909824545495761,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0092820548324614244676984014
+      }
+    ],
+    "ValueEur": 0.0092820548324614244676984014,
+    "MarginEur": 32.738808994876909824545495761,
+    "RiskProxyEur": 6.8308930925154073599088026793,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794589215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794592815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794596415000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0499749832548357712921500878,
+        "ExpectedCapitalHours": 33.129210307530720865344188357,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738817875149624578330733795,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0499749832548357712921500878
+      }
+    ],
+    "ValueEur": 0.0499749832548357712921500878,
+    "MarginEur": 32.738817875149624578330733795,
+    "RiskProxyEur": 6.8308930925154073599088026793,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794600015000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794603615000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794790815000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0719138171498361610918082040,
+        "ExpectedCapitalHours": 33.278499484761530884825231766,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738867236405203853900168744,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0719138171498361610918082040
+      }
+    ],
+    "ValueEur": 0.0719138171498361610918082040,
+    "MarginEur": 32.738867236405203853900168744,
+    "RiskProxyEur": 6.8308930925154073599088026793,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794794415000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0471335432632767408142910881,
+        "ExpectedCapitalHours": 39.724209098638418964076858765,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738863285856844779098249116,
+        "AlternativeWithoutSymbolEur": 0.0326397957811351184126588228,
+        "MarginalRetainedFrontierValueEur": 0.0471335432632767408142910881
+      },
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0326397957811351184126588228,
+        "ExpectedCapitalHours": 35.213364202352907090225930808,
+        "ReservedRisk": 2.1806338782900817455487086937,
+        "MarginCost": 33.471079107321055973872811479,
+        "AlternativeWithoutSymbolEur": 0.0471335432632767408142910881,
+        "MarginalRetainedFrontierValueEur": 0.0326397957811351184126588228
+      }
+    ],
+    "ValueEur": 0.0797733390444118592269499109,
+    "MarginEur": 66.209942393177900752971060595,
+    "RiskProxyEur": 9.011526970805489105457511373,
+    "ExploredStates": 12,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794798015000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794801615000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0454744522261279090132648967,
+        "ExpectedCapitalHours": 46.556064334712157809983896941,
+        "ReservedRisk": 2.1924277278047013144393164126,
+        "MarginCost": 33.443911699839355242736951200,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0454744522261279090132648967
+      }
+    ],
+    "ValueEur": 0.0454744522261279090132648967,
+    "MarginEur": 33.443911699839355242736951200,
+    "RiskProxyEur": 2.1924277278047013144393164126,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794805215000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0409472496703236718861238764,
+        "ExpectedCapitalHours": 57.21808213117049114331723027,
+        "ReservedRisk": 2.1924277278047013144393164126,
+        "MarginCost": 33.443908734480505336527989600,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0409472496703236718861238764
+      }
+    ],
+    "ValueEur": 0.0409472496703236718861238764,
+    "MarginEur": 33.443908734480505336527989600,
+    "RiskProxyEur": 2.1924277278047013144393164126,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794808815000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.4012439142067237425775042386,
+        "ExpectedCapitalHours": 264.15467402921929824561403532,
+        "ReservedRisk": 43.868830556783106861090442004,
+        "MarginCost": 161.84815313557707140458971171,
+        "AlternativeWithoutSymbolEur": 0.0052928021947246438988163514,
+        "MarginalRetainedFrontierValueEur": 0.4012439142067237425775042386
+      },
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0052928021947246438988163514,
+        "ExpectedCapitalHours": 45.306040598163069038672903393,
+        "ReservedRisk": 2.3924470620713720112590892305,
+        "MarginCost": 33.471112447029572697657958499,
+        "AlternativeWithoutSymbolEur": 0.4012439142067237425775042386,
+        "MarginalRetainedFrontierValueEur": 0.0052928021947246438988163514
+      }
+    ],
+    "ValueEur": 0.4065367164014483864763205900,
+    "MarginEur": 195.31926558260664410224767021,
+    "RiskProxyEur": 46.261277618854478872349531234,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794812415000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794816015000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794819615000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.3775308428992795291953963804,
+        "ExpectedCapitalHours": 264.54243967362406015037594,
+        "ReservedRisk": 32.236518770475947665484138098,
+        "MarginCost": 161.79346538245270356061018302,
+        "AlternativeWithoutSymbolEur": 0.0080053235314459339179420434,
+        "MarginalRetainedFrontierValueEur": 0.3775308428992795291953963804
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0080053235314459339179420434,
+        "ExpectedCapitalHours": 30.941312626107908660540239454,
+        "ReservedRisk": 6.8308930925154073599088026793,
+        "MarginCost": 32.738831691788648854546443924,
+        "AlternativeWithoutSymbolEur": 0.3775308428992795291953963804,
+        "MarginalRetainedFrontierValueEur": 0.0080053235314459339179420434
+      }
+    ],
+    "ValueEur": 0.3855361664307254631133384238,
+    "MarginEur": 194.53229707424135241515662694,
+    "RiskProxyEur": 39.067411862991355025392940777,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794823215000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794834015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.2222894873905845123876233552,
+        "ExpectedCapitalHours": 151.61377617016801262415297516,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.73947342139906486903627037,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.2222894873905845123876233552
+      }
+    ],
+    "ValueEur": 0.2222894873905845123876233552,
+    "MarginEur": 161.73947342139906486903627037,
+    "RiskProxyEur": 30.916071783891593008676825575,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794837615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.4313783766442771433057540088,
+        "ExpectedCapitalHours": 150.24042416873333618947654036,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.68509376560868183262952368,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.4313783766442771433057540088
+      }
+    ],
+    "ValueEur": 0.4313783766442771433057540088,
+    "MarginEur": 161.68509376560868183262952368,
+    "RiskProxyEur": 30.916071783891593008676825575,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794841215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.3470740838834145860139034807,
+        "ExpectedCapitalHours": 147.72622466851457347071382172,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.84884111436204045286859178,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.3470740838834145860139034807
+      }
+    ],
+    "ValueEur": 0.3470740838834145860139034807,
+    "MarginEur": 161.84884111436204045286859178,
+    "RiskProxyEur": 30.916071783891593008676825575,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794844815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.5168209395691618460984556694,
+        "ExpectedCapitalHours": 144.8424921204798612693349535,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.82151176524030162623784864,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.5168209395691618460984556694
+      }
+    ],
+    "ValueEur": 0.5168209395691618460984556694,
+    "MarginEur": 161.82151176524030162623784864,
+    "RiskProxyEur": 30.916071783891593008676825575,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794848415000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794852015000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794855615000,
+    "Offered": 2,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.7414625827121315919252566301,
+        "ExpectedCapitalHours": 147.7775324503671601844116463,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.68551736679396253864338971,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.7414625827121315919252566301
+      }
+    ],
+    "ValueEur": 0.7414625827121315919252566301,
+    "MarginEur": 161.68551736679396253864338971,
+    "RiskProxyEur": 30.916071783891593008676825575,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794859215000,
+    "Offered": 2,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794862815000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794877215000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.7217692637368137426343002098,
+        "ExpectedCapitalHours": 222.04532590660192147034252288,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.84928073190916614374448658,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.7217692637368137426343002098
+      }
+    ],
+    "ValueEur": 0.7217692637368137426343002098,
+    "MarginEur": 161.84928073190916614374448658,
+    "RiskProxyEur": 30.916071783891593008676825575,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794880815000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.9175194613890004605652973064,
+        "ExpectedCapitalHours": 139.09547742241708437761069334,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.84941508232511598289820795,
+        "AlternativeWithoutSymbolEur": 0.0066488836386369880824223480,
+        "MarginalRetainedFrontierValueEur": 0.9175194613890004605652973064
+      },
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0066488836386369880824223480,
+        "ExpectedCapitalHours": 43.662370777162750695359391007,
+        "ReservedRisk": 2.7984212867608341983620986527,
+        "MarginCost": 33.498740562175930137360138223,
+        "AlternativeWithoutSymbolEur": 0.9175194613890004605652973064,
+        "MarginalRetainedFrontierValueEur": 0.0066488836386369880824223480
+      }
+    ],
+    "ValueEur": 0.9241683450276374486477196544,
+    "MarginEur": 195.34815564450104612025834617,
+    "RiskProxyEur": 33.714493070652427207038924228,
+    "ExploredStates": 12,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794884415000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794888015000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794891615000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.7904799211549792069761590315,
+        "ExpectedCapitalHours": 150.82539624866708437761069333,
+        "ReservedRisk": 30.916071783891593008676825575,
+        "MarginCost": 161.79443391167622492660892326,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.7904799211549792069761590315
+      }
+    ],
+    "ValueEur": 0.7904799211549792069761590315,
+    "MarginEur": 161.79443391167622492660892326,
+    "RiskProxyEur": 30.916071783891593008676825575,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794895215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794898815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.9221009471691903548023092888,
+        "ExpectedCapitalHours": 156.22003711830293325907360997,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.82155551517354170452480465,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.9221009471691903548023092888
+      }
+    ],
+    "ValueEur": 0.9221009471691903548023092888,
+    "MarginEur": 161.82155551517354170452480465,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794902415000,
+    "Offered": 3,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0026163197024226885352241227,
+        "ExpectedCapitalHours": 44.770393473507447665056360704,
+        "ReservedRisk": 2.1924277278047013144393164126,
+        "MarginCost": 33.444135555454504115319903600,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0026163197024226885352241227
+      }
+    ],
+    "ValueEur": 0.0026163197024226885352241227,
+    "MarginEur": 33.444135555454504115319903600,
+    "RiskProxyEur": 2.1924277278047013144393164126,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794906015000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.0965509521791372436795744586,
+        "ExpectedCapitalHours": 151.75500471076178099569912441,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.71264935513483544349817765,
+        "AlternativeWithoutSymbolEur": 0.0026163197024226885352241227,
+        "MarginalRetainedFrontierValueEur": 1.0965509521791372436795744586
+      },
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0026163197024226885352241227,
+        "ExpectedCapitalHours": 44.770393473507447665056360704,
+        "ReservedRisk": 2.1924277278047013144393164126,
+        "MarginCost": 33.444068103941903056633612800,
+        "AlternativeWithoutSymbolEur": 1.0965509521791372436795744586,
+        "MarginalRetainedFrontierValueEur": 0.0026163197024226885352241227
+      }
+    ],
+    "ValueEur": 1.0991672718815599322147985813,
+    "MarginEur": 195.15671745907673850013179045,
+    "RiskProxyEur": 24.379632870957871457865517663,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794909615000,
+    "Offered": 4,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.1431657195733120307322642969,
+        "ExpectedCapitalHours": 150.86040095251317291048973201,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.84906776964683423480750875,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.1431657195733120307322642969
+      }
+    ],
+    "ValueEur": 1.1431657195733120307322642969,
+    "MarginEur": 161.84906776964683423480750875,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794913215000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.1310118075518831620153604375,
+        "ExpectedCapitalHours": 150.2041019328168221479624989,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.79508328024028397196686994,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.1310118075518831620153604375
+      }
+    ],
+    "ValueEur": 1.1310118075518831620153604375,
+    "MarginEur": 161.79508328024028397196686994,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794916815000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.0956892288914695323596270183,
+        "ExpectedCapitalHours": 148.64206717648755727703096126,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.79493421651229232253016214,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.0956892288914695323596270183
+      }
+    ],
+    "ValueEur": 1.0956892288914695323596270183,
+    "MarginEur": 161.79493421651229232253016214,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794920415000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.2178456327565054986656005650,
+        "ExpectedCapitalHours": 217.01682092199108883319409653,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.84937801306190762065891684,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.2178456327565054986656005650
+      }
+    ],
+    "ValueEur": 1.2178456327565054986656005650,
+    "MarginEur": 161.84937801306190762065891684,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794924015000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.8172944001864341698997453696,
+        "ExpectedCapitalHours": 262.84214167750606930431491849,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.76798084102788249649419949,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.8172944001864341698997453696
+      }
+    ],
+    "ValueEur": 1.8172944001864341698997453696,
+    "MarginEur": 161.76798084102788249649419949,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794927615000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794931215000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.5710575878655968291728358800,
+        "ExpectedCapitalHours": 261.07849006922670237685717567,
+        "ReservedRisk": 29.492733207705672487976927104,
+        "MarginCost": 161.71261548808084847273090800,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.5710575878655968291728358800
+      }
+    ],
+    "ValueEur": 1.5710575878655968291728358800,
+    "MarginEur": 161.71261548808084847273090800,
+    "RiskProxyEur": 29.492733207705672487976927104,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794934815000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794938415000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794942015000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.5920712570543399198110607074,
+        "ExpectedCapitalHours": 261.80581777413365589900677641,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.93025980512345510847159034,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.5920712570543399198110607074
+      }
+    ],
+    "ValueEur": 1.5920712570543399198110607074,
+    "MarginEur": 161.93025980512345510847159034,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794945615000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794949215000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794963615000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.7433022013045588316068854744,
+        "ExpectedCapitalHours": 261.51552892430851961553715941,
+        "ReservedRisk": 28.199741504365830516605154129,
+        "MarginCost": 161.84966080253374227545346160,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.7433022013045588316068854744
+      }
+    ],
+    "ValueEur": 1.7433022013045588316068854744,
+    "MarginEur": 161.84966080253374227545346160,
+    "RiskProxyEur": 28.199741504365830516605154129,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794967215000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794970815000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794974415000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.5794934581953593392708210671,
+        "ExpectedCapitalHours": 269.53819876112009189640768587,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.82218201006213779488159247,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.5794934581953593392708210671
+      }
+    ],
+    "ValueEur": 2.5794934581953593392708210671,
+    "MarginEur": 161.82218201006213779488159247,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 6,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794978015000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794981615000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794985215000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.0792804248339775361387354050,
+        "ExpectedCapitalHours": 268.5999941124534252297410192,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.82263427249713151328610195,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.0792804248339775361387354050
+      }
+    ],
+    "ValueEur": 2.0792804248339775361387354050,
+    "MarginEur": 161.82263427249713151328610195,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 6,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794988815000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794992415000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.6196181273992724811719063680,
+        "ExpectedCapitalHours": 266.31670377397723475355054302,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.74137562372859710097333589,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.6196181273992724811719063680
+      }
+    ],
+    "ValueEur": 2.6196181273992724811719063680,
+    "MarginEur": 161.74137562372859710097333589,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794996015000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.3824003915906337203367631434,
+        "ExpectedCapitalHours": 260.70631868667564745196324144,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.71353206453905232182064995,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.3824003915906337203367631434
+      }
+    ],
+    "ValueEur": 2.3824003915906337203367631434,
+    "MarginEur": 161.71353206453905232182064995,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1794999615000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795003215000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795006815000,
+    "Offered": 3,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.7721041349554318422215967797,
+        "ExpectedCapitalHours": 261.62087027296171826873581275,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.79606706010051718004615399,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.7721041349554318422215967797
+      }
+    ],
+    "ValueEur": 1.7721041349554318422215967797,
+    "MarginEur": 161.79606706010051718004615399,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795010415000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.1983148534431274892265522648,
+        "ExpectedCapitalHours": 260.20665886720249068288283988,
+        "ReservedRisk": 37.383321979865089551149568125,
+        "MarginCost": 161.74114874413092036285727310,
+        "AlternativeWithoutSymbolEur": 0.0006990956538359433654534825,
+        "MarginalRetainedFrontierValueEur": 1.1983148534431274892265522648
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0006990956538359433654534825,
+        "ExpectedCapitalHours": 33.916763971016429963798384844,
+        "ReservedRisk": 3.7066647285413184097681517554,
+        "MarginCost": 32.739404202944796462597438118,
+        "AlternativeWithoutSymbolEur": 1.1983148534431274892265522648,
+        "MarginalRetainedFrontierValueEur": 0.0006990956538359433654534825
+      }
+    ],
+    "ValueEur": 1.1990139490969634325920057473,
+    "MarginEur": 194.48055294707571682545471122,
+    "RiskProxyEur": 41.089986708406407960917719880,
+    "ExploredStates": 10,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795014015000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795017615000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795021215000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.1722252303108625858413017282,
+        "ExpectedCapitalHours": 261.53705685665564373897707266,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.74118166235092454137641781,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.1722252303108625858413017282
+      }
+    ],
+    "ValueEur": 1.1722252303108625858413017282,
+    "MarginEur": 161.74118166235092454137641781,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795024815000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795028415000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795032015000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795035615000,
+    "Offered": 3,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795050015000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.3704137747053881199678822977,
+        "ExpectedCapitalHours": 264.04949927647119341563786005,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.85012971869989797405626002,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.3704137747053881199678822977
+      }
+    ],
+    "ValueEur": 1.3704137747053881199678822977,
+    "MarginEur": 161.85012971869989797405626002,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795053615000,
+    "Offered": 7,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795057215000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.3785662555375357313921654114,
+        "ExpectedCapitalHours": 131.37784498980200501253132828,
+        "ReservedRisk": 41.203768411235920270816223190,
+        "MarginCost": 161.85086034355358103978324925,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.3785662555375357313921654114
+      }
+    ],
+    "ValueEur": 1.3785662555375357313921654114,
+    "MarginEur": 161.85086034355358103978324925,
+    "RiskProxyEur": 41.203768411235920270816223190,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795060815000,
+    "Offered": 8,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795064415000,
+    "Offered": 7,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795068015000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.4084472959878449510790809881,
+        "ExpectedCapitalHours": 260.51525259702777777777777777,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.85064605845073633337892673,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.4084472959878449510790809881
+      }
+    ],
+    "ValueEur": 1.4084472959878449510790809881,
+    "MarginEur": 161.85064605845073633337892673,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 6,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795071615000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795075215000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795078815000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.2492699149741209988549312050,
+        "ExpectedCapitalHours": 197.40282370790564373897707239,
+        "ReservedRisk": 15.632534079520948633284735741,
+        "MarginCost": 161.74040768782760629004076878,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.2492699149741209988549312050
+      }
+    ],
+    "ValueEur": 1.2492699149741209988549312050,
+    "MarginEur": 161.74040768782760629004076878,
+    "RiskProxyEur": 15.632534079520948633284735741,
+    "ExploredStates": 6,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795082415000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795086015000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795089615000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.3541516395662406481351986059,
+        "ExpectedCapitalHours": 264.09240044560699588477366272,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.76753702288687552305061311,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.3541516395662406481351986059
+      }
+    ],
+    "ValueEur": 2.3541516395662406481351986059,
+    "MarginEur": 161.76753702288687552305061311,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795093215000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795096815000,
+    "Offered": 4,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795100415000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.5490305000252872506818438637,
+        "ExpectedCapitalHours": 262.53805084665813840155945452,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.79482662009242076920277990,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.5490305000252872506818438637
+      }
+    ],
+    "ValueEur": 2.5490305000252872506818438637,
+    "MarginEur": 161.79482662009242076920277990,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795104015000,
+    "Offered": 8,
+    "IndividuallyFeasible": 8,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.4626681586780090478314485897,
+        "ExpectedCapitalHours": 262.71171975684273004448443043,
+        "ReservedRisk": 31.218484020963400534632746553,
+        "MarginCost": 161.87727211466661809969584935,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.4626681586780090478314485897
+      }
+    ],
+    "ValueEur": 2.4626681586780090478314485897,
+    "MarginEur": 161.87727211466661809969584935,
+    "RiskProxyEur": 31.218484020963400534632746553,
+    "ExploredStates": 8,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795107615000,
+    "Offered": 7,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795111215000,
+    "Offered": 8,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0068122706673591151897505107,
+        "ExpectedCapitalHours": 51.915693998285312766410912191,
+        "ReservedRisk": 2.9175391777306445396544587900,
+        "MarginCost": 33.471631931793339648764847467,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0068122706673591151897505107
+      }
+    ],
+    "ValueEur": 0.0068122706673591151897505107,
+    "MarginEur": 33.471631931793339648764847467,
+    "RiskProxyEur": 2.9175391777306445396544587900,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795114815000,
+    "Offered": 8,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.1695896352655294892119833187,
+        "ExpectedCapitalHours": 263.95723917030782975958414573,
+        "ReservedRisk": 22.187205143153170143426201250,
+        "MarginCost": 161.76806659623301395314947721,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.1695896352655294892119833187
+      }
+    ],
+    "ValueEur": 2.1695896352655294892119833187,
+    "MarginEur": 161.76806659623301395314947721,
+    "RiskProxyEur": 22.187205143153170143426201250,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795118415000,
+    "Offered": 9,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795122015000,
+    "Offered": 8,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795129215000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0137544215191902837696422233,
+        "ExpectedCapitalHours": 53.019229946672911176987263941,
+        "ReservedRisk": 2.9175391777306445396544587900,
+        "MarginCost": 33.608520482125436493102725105,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0137544215191902837696422233
+      }
+    ],
+    "ValueEur": 0.0137544215191902837696422233,
+    "MarginEur": 33.608520482125436493102725105,
+    "RiskProxyEur": 2.9175391777306445396544587900,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795132815000,
+    "Offered": 1,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "EURUSD",
+        "H": 2,
+        "ProposedUnits": 1000,
+        "DecisionValue": 0.0049065883910899265021944440,
+        "ExpectedCapitalHours": 52.833693263535628019323671489,
+        "ReservedRisk": 2.9175391777306445396544587900,
+        "MarginCost": 33.471766475801451548196506014,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0049065883910899265021944440
+      }
+    ],
+    "ValueEur": 0.0049065883910899265021944440,
+    "MarginEur": 33.471766475801451548196506014,
+    "RiskProxyEur": 2.9175391777306445396544587900,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795136415000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.8943501365103666269359782562,
+        "ExpectedCapitalHours": 265.95489534366541353383458641,
+        "ReservedRisk": 24.409261286764780011170323262,
+        "MarginCost": 161.85036682615629984051036683,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.8943501365103666269359782562
+      }
+    ],
+    "ValueEur": 2.8943501365103666269359782562,
+    "MarginEur": 161.85036682615629984051036683,
+    "RiskProxyEur": 24.409261286764780011170323262,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795140015000,
+    "Offered": 9,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795143615000,
+    "Offered": 10,
+    "IndividuallyFeasible": 10,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 3.760038435451089482251309052,
+        "ExpectedCapitalHours": 260.99112734533061821219715952,
+        "ReservedRisk": 25.564141255658777085560539153,
+        "MarginCost": 161.85044125823770155593433538,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 3.760038435451089482251309052
+      }
+    ],
+    "ValueEur": 3.760038435451089482251309052,
+    "MarginEur": 161.85044125823770155593433538,
+    "RiskProxyEur": 25.564141255658777085560539153,
+    "ExploredStates": 10,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795147215000,
+    "Offered": 11,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795150815000,
+    "Offered": 11,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795154415000,
+    "Offered": 11,
+    "IndividuallyFeasible": 11,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.5104948538174700250554815176,
+        "ExpectedCapitalHours": 261.95392080755284043441938177,
+        "ReservedRisk": 33.089020356515709290437259073,
+        "MarginCost": 161.85009254536180135538876339,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.5104948538174700250554815176
+      }
+    ],
+    "ValueEur": 2.5104948538174700250554815176,
+    "MarginEur": 161.85009254536180135538876339,
+    "RiskProxyEur": 33.089020356515709290437259073,
+    "ExploredStates": 11,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795158015000,
+    "Offered": 12,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0065626505807488968978064545,
+        "ExpectedCapitalHours": 42.162148416745412915003558263,
+        "ReservedRisk": 4.0049180031460755419747952341,
+        "MarginCost": 32.739241861481319641686694341,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0065626505807488968978064545
+      }
+    ],
+    "ValueEur": 0.0065626505807488968978064545,
+    "MarginEur": 32.739241861481319641686694341,
+    "RiskProxyEur": 4.0049180031460755419747952341,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795161615000,
+    "Offered": 12,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0118723365998130876970131694,
+        "ExpectedCapitalHours": 54.655192544005809276277112512,
+        "ReservedRisk": 4.9790806321896207404462196037,
+        "MarginCost": 32.739254791277825829653571266,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0118723365998130876970131694
+      }
+    ],
+    "ValueEur": 0.0118723365998130876970131694,
+    "MarginEur": 32.739254791277825829653571266,
+    "RiskProxyEur": 4.9790806321896207404462196037,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795165215000,
+    "Offered": 11,
+    "IndividuallyFeasible": 11,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.1781036008136581618498413303,
+        "ExpectedCapitalHours": 266.55335292355959342801448083,
+        "ReservedRisk": 28.851079878615779862384704322,
+        "MarginCost": 161.79589240939138363346250285,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.1781036008136581618498413303
+      }
+    ],
+    "ValueEur": 2.1781036008136581618498413303,
+    "MarginEur": 161.79589240939138363346250285,
+    "RiskProxyEur": 28.851079878615779862384704322,
+    "ExploredStates": 11,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795168815000,
+    "Offered": 10,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795172415000,
+    "Offered": 10,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795176015000,
+    "Offered": 10,
+    "IndividuallyFeasible": 10,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.9837484864063933217204460446,
+        "ExpectedCapitalHours": 264.13762682102565441381230873,
+        "ReservedRisk": 28.851079878615779862384704322,
+        "MarginCost": 161.76886342068764143368129061,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.9837484864063933217204460446
+      }
+    ],
+    "ValueEur": 1.9837484864063933217204460446,
+    "MarginEur": 161.76886342068764143368129061,
+    "RiskProxyEur": 28.851079878615779862384704322,
+    "ExploredStates": 10,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795179615000,
+    "Offered": 11,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795183215000,
+    "Offered": 13,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0145233497989671555482618551,
+        "ExpectedCapitalHours": 53.712180136660130263931433519,
+        "ReservedRisk": 4.9790806321896207404462196037,
+        "MarginCost": 32.739158388822180984608667176,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0145233497989671555482618551
+      }
+    ],
+    "ValueEur": 0.0145233497989671555482618551,
+    "MarginEur": 32.739158388822180984608667176,
+    "RiskProxyEur": 4.9790806321896207404462196037,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795186815000,
+    "Offered": 10,
+    "IndividuallyFeasible": 10,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.4885051652073488961124601430,
+        "ExpectedCapitalHours": 211.67915627839893537261958318,
+        "ReservedRisk": 28.851079878615779862384704322,
+        "MarginCost": 162.09581660064654191139643947,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.4885051652073488961124601430
+      }
+    ],
+    "ValueEur": 2.4885051652073488961124601430,
+    "MarginEur": 162.09581660064654191139643947,
+    "RiskProxyEur": 28.851079878615779862384704322,
+    "ExploredStates": 10,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795190415000,
+    "Offered": 13,
+    "IndividuallyFeasible": 13,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.8260204512065382387394278350,
+        "ExpectedCapitalHours": 213.3377638970646523716699155,
+        "ReservedRisk": 40.325411619908563098083274911,
+        "MarginCost": 161.82256835626291780859335877,
+        "AlternativeWithoutSymbolEur": 0.0269692422801796144912730118,
+        "MarginalRetainedFrontierValueEur": 2.8260204512065382387394278350
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0269692422801796144912730118,
+        "ExpectedCapitalHours": 41.899047254842120733933599396,
+        "ReservedRisk": 5.8348690950280694337364251519,
+        "MarginCost": 32.739260759908585164209817079,
+        "AlternativeWithoutSymbolEur": 2.8260204512065382387394278350,
+        "MarginalRetainedFrontierValueEur": 0.0269692422801796144912730118
+      }
+    ],
+    "ValueEur": 2.8529896934867178532307008468,
+    "MarginEur": 194.56182911617150297280317585,
+    "RiskProxyEur": 46.160280714936632531819700063,
+    "ExploredStates": 57,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795194015000,
+    "Offered": 13,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795197615000,
+    "Offered": 14,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795201215000,
+    "Offered": 8,
+    "IndividuallyFeasible": 8,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 3.2792315382339721910097692638,
+        "ExpectedCapitalHours": 266.71259021505539902770724957,
+        "ReservedRisk": 28.851079878615779862384704322,
+        "MarginCost": 161.79585500164107800590788082,
+        "AlternativeWithoutSymbolEur": 0.0398049678121233731082214328,
+        "MarginalRetainedFrontierValueEur": 3.2792315382339721910097692638
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0398049678121233731082214328,
+        "ExpectedCapitalHours": 53.406240014356460853780541869,
+        "ReservedRisk": 4.9790806321896207404462196037,
+        "MarginCost": 32.739405200393858721417891397,
+        "AlternativeWithoutSymbolEur": 3.2792315382339721910097692638,
+        "MarginalRetainedFrontierValueEur": 0.0398049678121233731082214328
+      }
+    ],
+    "ValueEur": 3.3190365060460955641179906966,
+    "MarginEur": 194.53526020203493672732577222,
+    "RiskProxyEur": 33.830160510805400602830923926,
+    "ExploredStates": 22,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795204815000,
+    "Offered": 9,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795208415000,
+    "Offered": 9,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795395615000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.5089041223654979404039080126,
+        "ExpectedCapitalHours": 350.67921600633319409635199097,
+        "ReservedRisk": 40.053245210413925698492857644,
+        "MarginCost": 161.85002750505473688045319587,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.5089041223654979404039080126
+      }
+    ],
+    "ValueEur": 2.5089041223654979404039080126,
+    "MarginEur": 161.85002750505473688045319587,
+    "RiskProxyEur": 40.053245210413925698492857644,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795399215000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.7269618957136447957984516274,
+        "ExpectedCapitalHours": 314.82301898553320802005012521,
+        "ReservedRisk": 61.517361936254801389842145316,
+        "MarginCost": 161.84981391791995921488656640,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.7269618957136447957984516274
+      }
+    ],
+    "ValueEur": 1.7269618957136447957984516274,
+    "MarginEur": 161.84981391791995921488656640,
+    "RiskProxyEur": 61.517361936254801389842145316,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795402815000,
+    "Offered": 9,
+    "IndividuallyFeasible": 2,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0108663312200898134118369061,
+        "ExpectedCapitalHours": 32.329838378035714285714285766,
+        "ReservedRisk": 5.8925855426734305412617601256,
+        "MarginCost": 32.739260759908585164209817079,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0108663312200898134118369061
+      }
+    ],
+    "ValueEur": 0.0108663312200898134118369061,
+    "MarginEur": 32.739260759908585164209817079,
+    "RiskProxyEur": 5.8925855426734305412617601256,
+    "ExploredStates": 2,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795406415000,
+    "Offered": 7,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0006055357410447497013524607,
+        "ExpectedCapitalHours": 31.963864270775317924440731518,
+        "ReservedRisk": 5.8925855426734305412617601256,
+        "MarginCost": 32.739268719097440380255142459,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0006055357410447497013524607
+      }
+    ],
+    "ValueEur": 0.0006055357410447497013524607,
+    "MarginEur": 32.739268719097440380255142459,
+    "RiskProxyEur": 5.8925855426734305412617601256,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795410015000,
+    "Offered": 7,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.7287202199526716724620760845,
+        "ExpectedCapitalHours": 180.4494260612662907268170425,
+        "ReservedRisk": 32.724463404311396112637366539,
+        "MarginCost": 161.90457561215476656619649053,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.7287202199526716724620760845
+      }
+    ],
+    "ValueEur": 0.7287202199526716724620760845,
+    "MarginEur": 161.90457561215476656619649053,
+    "RiskProxyEur": 32.724463404311396112637366539,
+    "ExploredStates": 6,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795413615000,
+    "Offered": 4,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.6568869467021442211953373310,
+        "ExpectedCapitalHours": 250.66690434901350598719019777,
+        "ReservedRisk": 35.949644980236193439934753968,
+        "MarginCost": 161.79476870463682171247703418,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.6568869467021442211953373310
+      }
+    ],
+    "ValueEur": 0.6568869467021442211953373310,
+    "MarginEur": 161.79476870463682171247703418,
+    "RiskProxyEur": 35.949644980236193439934753968,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795417215000,
+    "Offered": 7,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0309578184738858772070029052,
+        "ExpectedCapitalHours": 51.39104455518908018048024931,
+        "ReservedRisk": 6.6929768035364353096659526958,
+        "MarginCost": 32.739108763252168536669636850,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0309578184738858772070029052
+      }
+    ],
+    "ValueEur": 0.0309578184738858772070029052,
+    "MarginEur": 32.739108763252168536669636850,
+    "RiskProxyEur": 6.6929768035364353096659526958,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795420815000,
+    "Offered": 5,
+    "IndividuallyFeasible": 3,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.5118698022881084391355078543,
+        "ExpectedCapitalHours": 250.09055843774140211640211646,
+        "ReservedRisk": 36.920145262066522259883612815,
+        "MarginCost": 161.79463638182181890923639273,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.5118698022881084391355078543
+      }
+    ],
+    "ValueEur": 0.5118698022881084391355078543,
+    "MarginEur": 161.79463638182181890923639273,
+    "RiskProxyEur": 36.920145262066522259883612815,
+    "ExploredStates": 3,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795424415000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.9509202225722934227488515358,
+        "ExpectedCapitalHours": 247.99653320242724867724867729,
+        "ReservedRisk": 40.667996746293318783171277822,
+        "MarginCost": 161.71307321334328195235582085,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.9509202225722934227488515358
+      }
+    ],
+    "ValueEur": 0.9509202225722934227488515358,
+    "MarginEur": 161.71307321334328195235582085,
+    "RiskProxyEur": 40.667996746293318783171277822,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795428015000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795431615000,
+    "Offered": 5,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795435215000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 0.9731330490412369253705066365,
+        "ExpectedCapitalHours": 251.47768542590094062316284546,
+        "ReservedRisk": 32.724463404311396112637366539,
+        "MarginCost": 161.76877343429275190439264699,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.9731330490412369253705066365
+      }
+    ],
+    "ValueEur": 0.9731330490412369253705066365,
+    "MarginEur": 161.76877343429275190439264699,
+    "RiskProxyEur": 32.724463404311396112637366539,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795438815000,
+    "Offered": 5,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.5557519491766130529767436537,
+        "ExpectedCapitalHours": 250.11073254356501523168189856,
+        "ReservedRisk": 32.724463404311396112637366539,
+        "MarginCost": 161.79679621407297776316029893,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.5557519491766130529767436537
+      }
+    ],
+    "ValueEur": 1.5557519491766130529767436537,
+    "MarginEur": 161.79679621407297776316029893,
+    "RiskProxyEur": 32.724463404311396112637366539,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795442415000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.5319340748650444323317408064,
+        "ExpectedCapitalHours": 250.99558636515160765160765161,
+        "ReservedRisk": 61.497365746300003390438059044,
+        "MarginCost": 161.79742724619649244787616530,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.5319340748650444323317408064
+      }
+    ],
+    "ValueEur": 1.5319340748650444323317408064,
+    "MarginEur": 161.79742724619649244787616530,
+    "RiskProxyEur": 61.497365746300003390438059044,
+    "ExploredStates": 6,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795446015000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795449615000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795453215000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.4928814853406788690699651660,
+        "ExpectedCapitalHours": 251.02035797963403880070546762,
+        "ReservedRisk": 35.250153585915352514832797121,
+        "MarginCost": 161.77144202612519162451692262,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.4928814853406788690699651660
+      }
+    ],
+    "ValueEur": 1.4928814853406788690699651660,
+    "MarginEur": 161.77144202612519162451692262,
+    "RiskProxyEur": 35.250153585915352514832797121,
+    "ExploredStates": 6,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795456815000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.8259016493765329378356949147,
+        "ExpectedCapitalHours": 251.36828182671296296296296303,
+        "ReservedRisk": 41.471124376218669435249760846,
+        "MarginCost": 161.68913313916630681452761368,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.8259016493765329378356949147
+      }
+    ],
+    "ValueEur": 1.8259016493765329378356949147,
+    "MarginEur": 161.68913313916630681452761368,
+    "RiskProxyEur": 41.471124376218669435249760846,
+    "ExploredStates": 7,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795460415000,
+    "Offered": 7,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795464015000,
+    "Offered": 6,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 1,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0028923547868206802857772544,
+        "ExpectedCapitalHours": 21.614276634145549057829759576,
+        "ReservedRisk": 3.4185696704498837686312047041,
+        "MarginCost": 32.740056403907002338698583024,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0028923547868206802857772544
+      }
+    ],
+    "ValueEur": 0.0028923547868206802857772544,
+    "MarginEur": 32.740056403907002338698583024,
+    "RiskProxyEur": 3.4185696704498837686312047041,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795467615000,
+    "Offered": 8,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795482015000,
+    "Offered": 6,
+    "IndividuallyFeasible": 6,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.7906086232513330514831271233,
+        "ExpectedCapitalHours": 260.75613383236772486772486758,
+        "ReservedRisk": 58.231011536111482811663019955,
+        "MarginCost": 161.85323881185215056227144834,
+        "AlternativeWithoutSymbolEur": 0.0484445020187863542470903243,
+        "MarginalRetainedFrontierValueEur": 1.7906086232513330514831271233
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0484445020187863542470903243,
+        "ExpectedCapitalHours": 50.009251438638262322472848783,
+        "ReservedRisk": 7.6040053869339367676564088937,
+        "MarginCost": 32.739979745396889406201024645,
+        "AlternativeWithoutSymbolEur": 1.7906086232513330514831271233,
+        "MarginalRetainedFrontierValueEur": 0.0484445020187863542470903243
+      }
+    ],
+    "ValueEur": 1.8390531252701194057302174476,
+    "MarginEur": 194.59321855724903996847247298,
+    "RiskProxyEur": 65.835016923045419579319428849,
+    "ExploredStates": 22,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795485615000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795489215000,
+    "Offered": 9,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795492815000,
+    "Offered": 10,
+    "IndividuallyFeasible": 10,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.4402213391092641208378581153,
+        "ExpectedCapitalHours": 258.51530049903439153439153445,
+        "ReservedRisk": 32.724463404311396112637366539,
+        "MarginCost": 161.82572606882646748842963845,
+        "AlternativeWithoutSymbolEur": 0.0002846487284722911753792847,
+        "MarginalRetainedFrontierValueEur": 2.4402213391092641208378581153
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0002846487284722911753792847,
+        "ExpectedCapitalHours": 52.071829994193817878028404385,
+        "ReservedRisk": 7.6040053869339367676564088937,
+        "MarginCost": 32.739975713696558676625578518,
+        "AlternativeWithoutSymbolEur": 2.4402213391092641208378581153,
+        "MarginalRetainedFrontierValueEur": 0.0002846487284722911753792847
+      }
+    ],
+    "ValueEur": 2.4405059878377364120132374000,
+    "MarginEur": 194.56570178252302616505521697,
+    "RiskProxyEur": 40.328468791245332880293775433,
+    "ExploredStates": 28,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795496415000,
+    "Offered": 8,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795500015000,
+    "Offered": 8,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795503615000,
+    "Offered": 8,
+    "IndividuallyFeasible": 8,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.2024783718816707771964053341,
+        "ExpectedCapitalHours": 254.39106996655753968253968252,
+        "ReservedRisk": 35.759701027033193246153657772,
+        "MarginCost": 161.82619838728912291645643938,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 2.2024783718816707771964053341
+      }
+    ],
+    "ValueEur": 2.2024783718816707771964053341,
+    "MarginEur": 161.82619838728912291645643938,
+    "RiskProxyEur": 35.759701027033193246153657772,
+    "ExploredStates": 8,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795507215000,
+    "Offered": 8,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795510815000,
+    "Offered": 6,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795514415000,
+    "Offered": 8,
+    "IndividuallyFeasible": 8,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 2.0880045831594490180200134078,
+        "ExpectedCapitalHours": 253.7393775227248677248677249,
+        "ReservedRisk": 32.724463404311396112637366539,
+        "MarginCost": 161.87965059910363120826854477,
+        "AlternativeWithoutSymbolEur": 0.0167411927395022083734599631,
+        "MarginalRetainedFrontierValueEur": 2.0880045831594490180200134078
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0167411927395022083734599631,
+        "ExpectedCapitalHours": 33.11807888944370958259847154,
+        "ReservedRisk": 5.8925855426734305412617601256,
+        "MarginCost": 32.739759443885484313546144700,
+        "AlternativeWithoutSymbolEur": 2.0880045831594490180200134078,
+        "MarginalRetainedFrontierValueEur": 0.0167411927395022083734599631
+      }
+    ],
+    "ValueEur": 2.1047457758989512263934733709,
+    "MarginEur": 194.61941004298911552181468947,
+    "RiskProxyEur": 38.617048946984826653899126665,
+    "ExploredStates": 32,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795518015000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.8385147790536353876740603141,
+        "ExpectedCapitalHours": 252.74358344146158368380590607,
+        "ReservedRisk": 32.724463404311396112637366539,
+        "MarginCost": 161.79694650070369761108369432,
+        "AlternativeWithoutSymbolEur": 0.0380935031300935363879566302,
+        "MarginalRetainedFrontierValueEur": 1.8385147790536353876740603141
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0380935031300935363879566302,
+        "ExpectedCapitalHours": 69.788106455573459462348351318,
+        "ReservedRisk": 7.6040053869339367676564088937,
+        "MarginCost": 32.739667160168887426660086637,
+        "AlternativeWithoutSymbolEur": 1.8385147790536353876740603141,
+        "MarginalRetainedFrontierValueEur": 0.0380935031300935363879566302
+      }
+    ],
+    "ValueEur": 1.8766082821837289240620169443,
+    "MarginEur": 194.53661366087258503774378096,
+    "RiskProxyEur": 40.328468791245332880293775433,
+    "ExploredStates": 27,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795521615000,
+    "Offered": 7,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795525215000,
+    "Offered": 7,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.7992872046480871386392652322,
+        "ExpectedCapitalHours": 251.69534906418871252204585556,
+        "ReservedRisk": 43.456715692520282141626096921,
+        "MarginCost": 161.79613779010363450591154576,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.7992872046480871386392652322
+      }
+    ],
+    "ValueEur": 1.7992872046480871386392652322,
+    "MarginEur": 161.79613779010363450591154576,
+    "RiskProxyEur": 43.456715692520282141626096921,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795528815000,
+    "Offered": 7,
+    "IndividuallyFeasible": 7,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.8694958383801910366929335121,
+        "ExpectedCapitalHours": 252.00265106985664541220096776,
+        "ReservedRisk": 41.470422946734021905100351166,
+        "MarginCost": 161.79593813831339363875109425,
+        "AlternativeWithoutSymbolEur": 0.0348911996891188267660050163,
+        "MarginalRetainedFrontierValueEur": 1.8694958383801910366929335121
+      },
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0348911996891188267660050163,
+        "ExpectedCapitalHours": 70.065271137304036841073878216,
+        "ReservedRisk": 7.6040053869339367676564088937,
+        "MarginCost": 32.958275459585643419900787861,
+        "AlternativeWithoutSymbolEur": 1.8694958383801910366929335121,
+        "MarginalRetainedFrontierValueEur": 0.0348911996891188267660050163
+      }
+    ],
+    "ValueEur": 1.9043870380693098634589385284,
+    "MarginEur": 194.75421359789903705865188211,
+    "RiskProxyEur": 49.074428333667958672756760060,
+    "ExploredStates": 31,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795532415000,
+    "Offered": 5,
+    "IndividuallyFeasible": 1,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.0190702543303524696376027961,
+        "ExpectedCapitalHours": 34.215951824243092298647854277,
+        "ReservedRisk": 5.8925855426734305412617601256,
+        "MarginCost": 32.958042135189808824333436606,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.0190702543303524696376027961
+      }
+    ],
+    "ValueEur": 0.0190702543303524696376027961,
+    "MarginEur": 32.958042135189808824333436606,
+    "RiskProxyEur": 5.8925855426734305412617601256,
+    "ExploredStates": 1,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795536015000,
+    "Offered": 7,
+    "IndividuallyFeasible": 4,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.7619340723054741258162180072,
+        "ExpectedCapitalHours": 255.2103102953086419753086419,
+        "ReservedRisk": 62.331935224390904836176986591,
+        "MarginCost": 161.68642137602217096806541894,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.7619340723054741258162180072
+      }
+    ],
+    "ValueEur": 1.7619340723054741258162180072,
+    "MarginEur": 161.68642137602217096806541894,
+    "RiskProxyEur": 62.331935224390904836176986591,
+    "ExploredStates": 4,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795539615000,
+    "Offered": 9,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795543215000,
+    "Offered": 17,
+    "IndividuallyFeasible": 13,
+    "Selected": [
+      {
+        "Symbol": "US500",
+        "H": 2,
+        "ProposedUnits": 0.1,
+        "DecisionValue": 0.1498992208536718967313300193,
+        "ExpectedCapitalHours": 34.895156618914479371995711928,
+        "ReservedRisk": 5.8925855426734305412617601256,
+        "MarginCost": 32.739358339940399704732482161,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 0.1498992208536718967313300193
+      }
+    ],
+    "ValueEur": 0.1498992208536718967313300193,
+    "MarginEur": 32.739358339940399704732482161,
+    "RiskProxyEur": 5.8925855426734305412617601256,
+    "ExploredStates": 13,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795546815000,
+    "Offered": 18,
+    "IndividuallyFeasible": 5,
+    "Selected": [
+      {
+        "Symbol": "XAUUSD",
+        "H": 2,
+        "ProposedUnits": 1,
+        "DecisionValue": 1.4972360844886120088368994773,
+        "ExpectedCapitalHours": 252.44243335811391223155929055,
+        "ReservedRisk": 32.927784430960892821561100957,
+        "MarginCost": 161.76860139158664587493958544,
+        "AlternativeWithoutSymbolEur": 0,
+        "MarginalRetainedFrontierValueEur": 1.4972360844886120088368994773
+      }
+    ],
+    "ValueEur": 1.4972360844886120088368994773,
+    "MarginEur": 161.76860139158664587493958544,
+    "RiskProxyEur": 32.927784430960892821561100957,
+    "ExploredStates": 5,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795550415000,
+    "Offered": 13,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  },
+  {
+    "At": 1795554015000,
+    "Offered": 13,
+    "IndividuallyFeasible": 0,
+    "Selected": [],
+    "ValueEur": 0,
+    "MarginEur": 0,
+    "RiskProxyEur": 0,
+    "ExploredStates": 0,
+    "SearchWidth": 32,
+    "ConditionalAdditiveValueProxy": true,
+    "DependenceValueCertified": false,
+    "GlobalOptimumCertified": false
+  }
+]
