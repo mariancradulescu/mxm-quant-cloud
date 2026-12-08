@@ -5,7 +5,7 @@ namespace Mxm.Core;
 
 // Historical conditional outcomes on a common liquidation reference. No quote
 // is projected into the current clock and no missing capital price is set to zero.
-public sealed record NativeMatureHeldObservation(string PhysicalIdentity,string ComparisonKey,long Origin,long At,
+public sealed record NativeMatureHeldObservation(string SourceIdentity,string PhysicalIdentity,string ComparisonKey,long Origin,long At,
     NativeObservedRemainingLabel[] Labels);
 public sealed record NativeMatureHeldValue(decimal ResidualUnits,string Action,decimal MeanIncrementalNet,
     decimal MeanSignedFunding,decimal MeanOccupiedUnitHours,decimal WorstObservedIncrementalLoss,
@@ -21,18 +21,18 @@ public static class NativeMatureHeldManagement
 {
     // Exact matched physical scenario cohort, equal day and origin mass.
     // The full mature prefix is used, not a fixed retrospective window.
-    public static NativeMatureHeldReview? Estimate(string key,long origin,long at,decimal units,decimal minimum,
+    public static NativeMatureHeldReview? Estimate(string sourceIdentity,string key,long origin,long at,decimal units,decimal minimum,
         decimal step,decimal? current,IEnumerable<NativeMatureHeldObservation> history)
     {
         bool Grid(decimal n)=>n>=minimum&&n%step==0m;
-        if(string.IsNullOrWhiteSpace(key)||origin<=0||at<=origin||minimum<=0m||step<=0m||!Grid(units))return null;
+        if(string.IsNullOrWhiteSpace(sourceIdentity)||string.IsNullOrWhiteSpace(key)||origin<=0||at<=origin||minimum<=0m||step<=0m||!Grid(units))return null;
         var roster=new List<decimal>{0m,units};
         decimal smallest=decimal.Ceiling(minimum/step)*step;
         for(decimal residual=smallest;units-residual>=minimum;residual+=step)roster.Add(residual);
         roster.Sort();
         bool Valid(NativeMatureHeldObservation s)
         {
-            if(s.ComparisonKey!=key||s.Origin>=origin||s.Origin<=0||s.At<=s.Origin||s.At>=at||
+            if(s.SourceIdentity!=sourceIdentity||s.ComparisonKey!=key||s.Origin>=origin||s.Origin<=0||s.At<=s.Origin||s.At>=at||
                 s.Labels.Length!=roster.Count||string.IsNullOrWhiteSpace(s.PhysicalIdentity)||
                 !s.Labels.Select(l=>l.ResidualUnits).OrderBy(n=>n).SequenceEqual(roster))return false;
             var first=s.Labels[0];
@@ -76,15 +76,17 @@ public static class NativeMatureHeldManagement
     // The funded ledger must be the authoritative current held state. This
     // produces monetary proposals, not an instruction to release capital.
     public static NativeMatureHeldReview? AssessLedger(NativeFundedLedger ledger,NativePortfolioLossBudget budget,
-        string positionId,string comparisonKey,long origin,decimal minimum,decimal step,
+        string positionId,string sourceIdentity,int horizonHours,int cost,long origin,decimal minimum,decimal step,
         IEnumerable<NativeMatureHeldObservation> history)
     {
         var state=ledger.RemainingMoneyState(positionId,budget.At,minimum,step);
         if(state is null||!budget.LiquidationSupported||!budget.LiquidationEquity.HasValue||
             ledger.Summary(budget.At).LiquidationEquityEur!=budget.LiquidationEquity||!ledger.MatchesExposureRoster(budget))return null;
         var p=state.Position;
-        if(p.EntryPrice is not decimal entry)return null;
+        if(p.EntryPrice is not decimal entry||horizonHours<=0||cost<0)return null;
+        string comparisonKey=NativeActionTargets.Hash(new {Recipe="OWNER_NATIVE_REMAINING_ACTION_SOURCE_LABELS_1",p.Symbol,p.Side,
+            Units=p.Units,Minimum=(decimal?)minimum,Step=(decimal?)step,HorizonHours=horizonHours,Cost=cost});
         decimal current=NativeExecutableEconomics.LiquidationIncremental(state.CurrentMark,p.Side,p.Units,entry);
-        return Estimate(comparisonKey,origin,budget.At,p.Units,minimum,step,current,history);
+        return Estimate(sourceIdentity,comparisonKey,origin,budget.At,p.Units,minimum,step,current,history);
     }
 }

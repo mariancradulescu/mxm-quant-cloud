@@ -24,13 +24,13 @@ public static class NativeMatureHeldChecks
             new(id,"K","P",t-1,t,t+3600000L,residual==0?"CLOSE":"HOLD",1m-residual,residual,
                 residual==0?t+1000L:null,residual==1?t+3600000L:null,0m,net,0m,net,
                 residual==0?"CLOSE":"",residual==1?"HOLD":"");
-        NativeMatureHeldObservation O(string id,long t,decimal net)=>new(id,"K",t-1,t,new[]{L(id+"C",t,0m,0m),L(id+"H",t,1m,net)});
+        NativeMatureHeldObservation O(string id,long t,decimal net)=>new("S",id,"K",t-1,t,new[]{L(id+"C",t,0m,0m),L(id+"H",t,1m,net)});
         var a=O("A",day,2m);var b=O("B",2*day,4m);var future=O("F",3*day,999m);
-        var fit=NativeMatureHeldManagement.Estimate("K",3*day-1,3*day,1m,1m,1m,0m,new[]{a,b,future});
+        var fit=NativeMatureHeldManagement.Estimate("S","K",3*day-1,3*day,1m,1m,1m,0m,new[]{a,b,future});
         check(fit is {MatchedStates:2,Days:2,EconomicActionAuthorized:false}&&
             fit.Alternatives.Single(x=>x.Action=="HOLD").AdvantageOverClose==3m,
             "matched mature held money uses equal days and excludes future outcomes");
-        check(NativeMatureHeldManagement.Estimate("K",3*day-1,3*day,1m,1m,1m,0m,new[]{a,b with{Labels=new[]{b.Labels[0]}}}) is null,
+        check(NativeMatureHeldManagement.Estimate("S","K",3*day-1,3*day,1m,1m,1m,0m,new[]{a,b with{Labels=new[]{b.Labels[0]}}}) is null,
             "missing action is not an economic exclusion or zero");
         check(fit?.Alternatives.Single(x=>x.Action=="HOLD").BreakEvenCapitalEurPerUnitHour>3m,
             "break-even capital rate is a threshold, not an observed capital price");
@@ -58,7 +58,7 @@ public static class NativeMatureHeldChecks
                 var labels=r.Actions.Where(x=>x.Label is not null).Select(x=>x.Label!).OrderBy(x=>x.ResidualUnits).ToArray();
                 if(labels.Any(x=>x.ComparisonKey!=key||x.PositionIdentity!=r.PositionIdentity))
                     throw new InvalidDataException("MATURE_HELD_LABEL_IDENTITY");
-                all.Add((r,new(id,key,r.Origin,r.At,labels)));
+                all.Add((r,new(r.Source,id,key,r.Origin,r.At,labels)));
             }
         }
         string Fingerprint(NativeMatureHeldObservation o)=>JsonSerializer.Serialize(o.Labels.Select(l=>l with
@@ -71,7 +71,7 @@ public static class NativeMatureHeldChecks
         }
         var banks=unique.GroupBy(x=>(x.R.Source,x.O.ComparisonKey)).ToDictionary(g=>g.Key,g=>g.Select(x=>x.O).ToArray());
         var results=unique.Select(x=>new{x.R.Source,x.R.Symbol,x.R.Cost,x.R.HorizonHours,x.R.At,x.O.PhysicalIdentity,
-            x.R.OriginalUnits,Review=NativeMatureHeldManagement.Estimate(x.O.ComparisonKey,x.R.Origin,x.R.At,x.R.OriginalUnits,
+            x.R.OriginalUnits,Review=NativeMatureHeldManagement.Estimate(x.R.Source,x.O.ComparisonKey,x.R.Origin,x.R.At,x.R.OriginalUnits,
                 x.R.MinimumUnits!.Value,x.R.UnitStep!.Value,x.O.Labels.FirstOrDefault()?.CurrentLiquidationIncrement,
                 banks[(x.R.Source,x.O.ComparisonKey)])}).ToArray();
         if(results.Any(x=>x.Review is not null&&x.Review.LatestAvailableAt>=x.At))throw new InvalidDataException("MATURE_HELD_FUTURE");
