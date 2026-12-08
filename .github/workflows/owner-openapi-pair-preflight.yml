@@ -3,6 +3,9 @@ on:
   pull_request:
     paths: ['research/owner_openapi_pair_preflight.py','.github/workflows/owner-openapi-pair-preflight.yml']
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['research/owner_openapi_pair_preflight_trigger_20261208.json']
 permissions:
   contents: read
 concurrency:
@@ -12,15 +15,30 @@ jobs:
   technical:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      execute: ${{ steps.gate.outputs.execute }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - id: gate
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          execute=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            execute=true
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'research/owner_openapi_pair_preflight_trigger_20261208.json'; then
+            execute=true
+          fi
+          echo "execute=$execute" >> "$GITHUB_OUTPUT"
       - run: python -m pip install -r research/requirements.txt
       - run: python -m research.owner_openapi_pair_preflight check
   first:
     needs: technical
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: needs.technical.outputs.execute == 'true' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
     environment: mxm-r3-pepperstone-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -69,6 +87,23 @@ jobs:
         env:
           R3_CTRADER_OAUTH_PAIR_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_CANARY }}
           EXPECTED_DIGEST: ${{ needs.replace.outputs.digest }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
+  confirm_cleanup:
+    needs: readback
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_openapi_pair_preflight confirm_cleanup
+        env:
+          R3_CTRADER_OAUTH_PAIR_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_CANARY }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: oauth-pair-preflight-receipt
