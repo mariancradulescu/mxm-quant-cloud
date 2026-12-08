@@ -1,0 +1,32 @@
+{
+  "Study": "OWNER_NATIVE_ADAPTIVE_COMBINED_FROZEN_1",
+  "OriginalRun": 48015758747,
+  "OriginalArtifact": 16152325331,
+  "OriginalRevision": "97c6900a2a2d806caa5d0af6091cbbc3744a5c66",
+  "OriginalZipBytes": 1355250239,
+  "OriginalZipSha256": "2e7d42a97f103adae94eb220c91f944a7579fb1474a4ec3ac92063d792038f8c",
+  "OriginalMemberCount": 5995,
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Policies": [
+    "ADAPTIVE_DOMAIN_MIN_COMBINED_UTILITY_RISK",
+    "ADAPTIVE_DOMAIN_VOLUME_COMBINED_UTILITY_RISK"
+  ],
+  "SearchWidth": 32,
+  "Costs": [
+    0,
+    2
+  ],
+  "CapitalPerAlternativeEur": 300,
+  "Scope": "Replay only the new joint resource-frontier alternatives. Consume exact original positive score receipts, original stop witnesses and the same authentic source; no original monetary-label regeneration, predictor refitting or policy replay. Reconstruct exact causal price geometry only for selected origins, require exact action identity and selected roster parity. Shared native frontier uses lower intention NET and causal capital-hours lane, strict preview of common held+pending margin/cost/risk, fill revalidation, unchanged protections. Additive conditional proxy and bounded search do not certify dependence or global optimum. Compare to original books without replay.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalPredictorsRefitted": 0,
+  "OriginalLabelsRegenerated": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false
+}
