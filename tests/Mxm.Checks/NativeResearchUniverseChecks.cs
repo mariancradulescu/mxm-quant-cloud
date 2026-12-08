@@ -37,6 +37,13 @@ public static class NativeResearchUniverseChecks
             Array.Empty<string>(),_=>true);
         check(malformed.ResearchSymbols.Length==0&&malformed.Symbols.Length==1,
             "invalid research name fails closed without suppressing chart monitoring");
+        var inventory=Enumerable.Range(1,5343).Select(i=>"OFFICIAL"+i).ToArray();
+        var survey=Enumerable.Range(0,(inventory.Length+31)/32).Select(i=>
+            NativeResearchUniverse.ResolveInventory(inventory,"CHART",new[]{"HELD","PENDING"},
+                _=>true,i,32)).ToArray();
+        check(survey.All(w=>w.ResearchSymbols.Length<=32&&w.Symbols.Contains("HELD")&&w.Symbols.Contains("PENDING"))&&
+            survey.SelectMany(w=>w.ResearchSymbols).Distinct().Count()==5343,
+            "official 5343-name inventory has full rotating observation coverage without 256 cap; held pending retained");
         var terms=new NativeResearchMarketTerms("EURUSD",true,
             1.1000,1.1001,1000,23,25);
         var screen=NativeResearchMarketCapacity.Screen(terms);

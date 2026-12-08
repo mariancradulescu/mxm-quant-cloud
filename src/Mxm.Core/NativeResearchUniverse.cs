@@ -14,6 +14,37 @@ public static class NativeResearchUniverse
     public const int MaxResearchSymbols = 32;
     public const int MaxConfiguredResearchSymbols = 256;
 
+    // Official inventory is a separate input from the legacy manually configured
+    // list. Bound expensive observation work per cycle, not inventory membership.
+    // Priorities are observational only, never permission to fund an order.
+    public static NativeResearchUniversePlan ResolveInventory(IEnumerable<string> inventory,
+        string chartSymbol,IEnumerable<string>? exposureSymbols,Func<string,bool> isAvailable,
+        long sweep,int observationBudget)
+    {
+        if(inventory is null||isAvailable is null)throw new ArgumentNullException();
+        var forced=(exposureSymbols??Array.Empty<string>()).Append(chartSymbol)
+            .Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToArray();
+        if(sweep<0||observationBudget<1||observationBudget>MaxResearchSymbols)
+            return new(forced,Array.Empty<string>(),Array.Empty<string>(),"NATIVE_INVENTORY_RESOURCE_BUDGET_INVALID");
+        // Preserve the supplied official names verbatim. Stable order permits
+        // full coverage for a stable roster; changes in roster are not claimed
+        // to preserve observation continuity. No 256-symbol inventory ceiling.
+        var names=inventory.Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal)
+            .Where(x=>!forced.Contains(x,StringComparer.Ordinal)).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+        if(names.Length==0)return new(forced,Array.Empty<string>(),Array.Empty<string>(),"NATIVE_INVENTORY_EMPTY");
+        var length=Math.Min(observationBudget,names.Length);
+        // Modulo first to avoid overflow in a long-lived observation session.
+        long offset=(sweep%names.Length*length)%names.Length;
+        var available=new List<string>();var unavailable=new List<string>();
+        for(int i=0;i<length;i++)
+        {
+            var name=names[(int)((offset+i)%names.Length)];
+            if(isAvailable(name))available.Add(name);else unavailable.Add(name);
+        }
+        return new(forced.Concat(available).ToArray(),available.ToArray(),unavailable.ToArray(),
+            unavailable.Count>0?"NATIVE_INVENTORY_PARTIAL_AVAILABILITY":"NATIVE_INVENTORY_BOUNDED_OBSERVATION_ONLY");
+    }
+
     public static NativeResearchUniversePlan Resolve(string? requested,string chartSymbol,
         IEnumerable<string>? exposureSymbols,Func<string,bool> isAvailable,int sweep=0)
     {

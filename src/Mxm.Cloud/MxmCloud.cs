@@ -12,6 +12,11 @@ public partial class MxmCloud : Robot
     [Parameter("Read-only research universe", DefaultValue = "EURUSD,GBPUSD,AUDUSD,USDJPY,USDCAD,US500,NAS100,XAUUSD")]
     public string ReadOnlyResearchUniverse { get; set; } = "EURUSD,GBPUSD,AUDUSD,USDJPY,USDCAD,US500,NAS100,XAUUSD";
 
+    // Optional official inventory discovery; retain the existing per-cycle resource budget.
+    // This is observation only, not a change to the frozen comparative model envelopes.
+    [Parameter("Discover official enabled symbols (NO ORDERS)", DefaultValue = false)]
+    public bool DiscoverOfficialResearchInventory {get;set;}
+
     [Parameter("Exploratory EUR300 model replay (NO orders)", DefaultValue = true)]
     public bool EnableExploratoryReplay { get; set; } = true;
     // Active M5 research lanes remain observed at EVERY completed M5 clock.
@@ -448,11 +453,13 @@ public partial class MxmCloud : Robot
             // the chart and held/pending symbols, so it could never discover a
             // candidate on an unheld market. Resolve the configured broker
             // universe independently, retaining ALL existing exposure lanes.
-            var universe=NativeResearchUniverse.Resolve(
-                ReadOnlyResearchUniverse,SymbolName,
-                positions.Select(x=>x.SymbolName).Concat(pending.Select(x=>x.SymbolName))
-                    .Concat(_productResearch?.ActiveSymbols ?? System.Array.Empty<string>()),
-                name=>Symbols.Exists(name),sweep:_readOnlyUniverseSweep);
+            var exposureNames=positions.Select(x=>x.SymbolName).Concat(pending.Select(x=>x.SymbolName))
+                .Concat(_productResearch?.ActiveSymbols ?? System.Array.Empty<string>()).ToArray();
+            var universe=DiscoverOfficialResearchInventory
+                ? NativeResearchUniverse.ResolveInventory(Symbols.Enabled,SymbolName,exposureNames,
+                    name=>Symbols.Exists(name),_readOnlyUniverseSweep,NativeResearchUniverse.MaxResearchSymbols)
+                : NativeResearchUniverse.Resolve(ReadOnlyResearchUniverse,SymbolName,exposureNames,
+                    name=>Symbols.Exists(name),sweep:_readOnlyUniverseSweep);
             var symbols=universe.Symbols;
             if (ObserveClosedMarketBars) ReportClosedMarketBars(universe.ResearchSymbols);
             if (_eurPolicy is not null)
@@ -586,17 +593,11 @@ public partial class MxmCloud : Robot
                                 try
                                 {
                                     if(!Symbols.Exists(name))continue;
-                                    var symbol=Symbols.GetSymbol(name);
-                                    var feas=NativeResearchMarketCapacity.Screen(new(
-                                        name,symbol.IsTradingEnabled,symbol.Bid,symbol.Ask,
-                                        symbol.VolumeInUnitsMin,
-                                        symbol.GetEstimatedMargin(TradeType.Buy,symbol.VolumeInUnitsMin),
-                                        symbol.GetEstimatedMargin(TradeType.Sell,symbol.VolumeInUnitsMin)));
-                                    // Active signals must have a currently
-                                    // plausible minimum-volume funding route.
-                                    if(!_calibratedResearch && !feas.EitherDirectionWithinInitial300 &&
-                                        !_productResearch.ActiveSymbols.Contains(name))
-                                        continue;
+                                    // Observing a market is not funding it. The fixed EUR300
+                                    // screen wrongly prevented contextual information and
+                                    // later reevaluation after model capitalization. Admission
+                                    // and fill remain in the common funded research ledger.
+                                    // No account free margin is substituted for model capital.
                                     var market=ReadProductResearchMarket(name,productClock);
                                     if(market is not null)inputs.Add(market);
                                 }
