@@ -1,0 +1,33 @@
+{
+  "Study": "OWNER_ANNUAL_CONTEXT_M15_TICK_EXTENSION_1",
+  "PriorRun": 46529725758,
+  "PriorPublicArtifact": 15432370773,
+  "PriorProtectedArtifact": 15431236247,
+  "PriorProtectedArchiveSha256": "99c5d58a9d0f10571422adadcd5f5e4ebd6c8244adb0b5cb0b29d5308ff69be2",
+  "PriorH1Bars": 78605,
+  "FromMs": 1727740800000,
+  "UntilMs": 1759276800000,
+  "Symbols": [
+    "EURUSD",
+    "US500",
+    "XAUUSD",
+    "BTCUSD",
+    "AAPL.US",
+    "SpotBrent",
+    "GBPUSD",
+    "USDJPY",
+    "EURJPY",
+    "GER40-F",
+    "XAGUSD",
+    "ETHUSD",
+    "SpotCrude"
+  ],
+  "BarPeriod": "M15",
+  "TickDay": "2024-10-07",
+  "TickPageBudgetPerSymbol": 64,
+  "PartitionCount": 3,
+  "Scope": "Extend the exact previously verified twelve-month H1 context with monthly M15 and the first registered whole-day BID/ASK tranche across all 13 symbols. No repeat H1/probe capture. Request exact missing execution-support family in this source; historical session/tariff applicability and complete annual execution remain unproven. Any truncated/uncollected pages remain explicit. This tranche is not a permanent instrument, timeframe or date ceiling. Original encrypted packets and verification retained.",
+  "Orders": 0,
+  "CloudActivated": false,
+  "HistoricalQualification": false
+}
