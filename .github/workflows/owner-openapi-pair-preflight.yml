@@ -15,15 +15,30 @@ jobs:
   technical:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      execute: ${{ steps.gate.outputs.execute }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - id: gate
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          execute=false
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            execute=true
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'research/owner_openapi_pair_preflight_trigger_20261208.json'; then
+            execute=true
+          fi
+          echo "execute=$execute" >> "$GITHUB_OUTPUT"
       - run: python -m pip install -r research/requirements.txt
       - run: python -m research.owner_openapi_pair_preflight check
   first:
     needs: technical
-    if: (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
+    if: needs.technical.outputs.execute == 'true' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push') && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.run_attempt == 1
     environment: mxm-r3-pepperstone-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 5

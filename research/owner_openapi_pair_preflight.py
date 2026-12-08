@@ -125,8 +125,9 @@ def write_phase(phase):
     if phase==2:verify_canary(os.environ.get(CANARY,""),run,1,os.environ.get("EXPECTED_DIGEST",""))
     value=new_pair(run,phase);validate_pair(value,run,phase)
     token=installation_token()
-    if phase==1:require_canary_absent(token)
-    try:write_canary(value,token)
+    try:
+        if phase==1:require_canary_absent(token)
+        write_canary(value,token)
     finally:api("/installation/token",token,"DELETE")
     # This digest is strictly for the synthetic value, never a real credential.
     with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("digest="+digest(value)+"\n")
