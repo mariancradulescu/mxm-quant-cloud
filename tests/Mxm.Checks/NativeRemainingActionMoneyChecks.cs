@@ -97,6 +97,10 @@ public static class NativeRemainingActionMoneyChecks
             "unmatched scenarios do not become economic comparisons");
         check(NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,proposals,false).Distributions.Length==0,
             "mixed portfolio risk basis cannot authorize economic management");
+        var omitted=budget with {HeldAndPending=Array.Empty<NativeExposureLoss>()};
+        check(!ledger.MatchesExposureRoster(omitted)&&
+            NativeRemainingActionAuthority.Decide(ledger,omitted,riskHeld,execution,at+100,1m,1m,proposals,true)
+            .Decision.ProtectiveActionRequired,"an omitted commitment cannot create common capital headroom");
         var restored=NativeFundedLedger.Restore(ledger.Checkpoint());
         var recovered=NativeRemainingActionAuthority.Decide(restored,budget,riskHeld,execution,at+100,1m,1m,proposals,true);
         check(recovered.Decision.Action==decision.Decision.Action&&recovered.Decision.RemainingValue==decision.Decision.RemainingValue,
