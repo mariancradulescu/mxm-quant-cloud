@@ -1,0 +1,36 @@
+name: OWNER authentic regime and held geometry evidence readback
+on:
+  pull_request:
+    paths: ['research/owner_regime_held_authentic_readback.py','.github/workflows/owner-regime-held-authentic-readback.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - name: Recover immutable source labels and verify original manifests
+        run: |
+          set -euo pipefail
+          frozen=34aee96a0ab1fd2b1e68c821092e9903a78d0d9b
+          git fetch --no-tags --depth=1 origin "$frozen"
+          mkdir -p "$RUNNER_TEMP/held-labels"
+          git archive "$frozen" evidence/native-remaining-action-labels | tar -xf - -C "$RUNNER_TEMP/held-labels"
+      - name: Read authentic artifacts and diagnose legal REDUCE support
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m research.owner_regime_held_authentic_readback "$RUNNER_TEMP/held-labels/evidence/native-remaining-action-labels" "$RUNNER_TEMP/owner-readback"
+          cd "$RUNNER_TEMP/owner-readback/receipt"
+          sha256sum * > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-regime-held-authentic-receipt
+          path: ${{ runner.temp }}/owner-readback/receipt
+          retention-days: 90
