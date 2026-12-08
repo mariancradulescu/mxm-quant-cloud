@@ -1,0 +1,30 @@
+{
+  "Study": "OWNER_NATIVE_POOLED_ACTION_CAPITAL_1",
+  "AuthorityMain": "53c3f38f2bda402695f1ddebd8d4054fdc7fdc83",
+  "ForecastCommit": "57dd8ca7f1be35a3801573f6fbb0428b465e495d",
+  "PreviousBooks": "c567ee491a321b7c730650254f45aecb0aa03f82",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Policies": [
+    "POOLED_ALL_UTILITY_RISK",
+    "POOLED_SELECTED_UTILITY_RISK"
+  ],
+  "CapitalPerAlternativeEur": 300,
+  "Costs": [
+    0,
+    2
+  ],
+  "Support": "24 distinct mature executed origins and five days; up to 168 distinct prior origins; same source and exact action target. Day and origin equal mass. Exact action identity dedup; conflicts excluded explicitly.",
+  "Economic": "Conditional BRUT and monetary components reconstructed from all source-matched matured outcomes, intention net and day uncertainty including exact conserved supported refusals. Select positive conservative intention value per occupied margin EUR-hour; selected-only learning ablation; not actual competing capital price. Same target geometry as conserved, alternatives compared within symbol/horizon/clock. No refit of original model or replay of original books.",
+  "Risk": "Source-matched native stop witnesses from exact readback; strict causal maturity; pooled quote projection repriced for target cost; adds only price-cost floor (max, never substitutes or lowers original reserve); admission and fill revalidation, earlier reserve preserved at fill. Future funding risk remains unknown; not all-in risk certification.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false
+}
