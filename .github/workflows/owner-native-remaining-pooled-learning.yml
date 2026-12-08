@@ -1,0 +1,40 @@
+name: OWNER pooled remaining action support and contextual attribution
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativePooledRemainingLearning.cs'
+      - 'tests/Mxm.Checks/NativePooledRemainingChecks.cs'
+      - '.github/workflows/owner-native-remaining-pooled-learning.yml'
+permissions:
+  contents: read
+jobs:
+  pooled-readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Recover already conserved label files only
+        run: |
+          set -euo pipefail
+          frozen=34aee96a0ab1fd2b1e68c821092e9903a78d0d9b
+          git fetch --no-tags --depth=1 origin "$frozen"
+          mkdir -p "$RUNNER_TEMP/pooled-source"
+          git archive "$frozen" evidence/native-remaining-action-labels | tar -xf - -C "$RUNNER_TEMP/pooled-source"
+          (cd "$RUNNER_TEMP/pooled-source/evidence/native-remaining-action-labels" && sha256sum -c SHA256SUMS > "$RUNNER_TEMP/pooled-source-hashes.txt")
+      - name: Native pooled support evaluation without label regeneration or strategy replay
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/pooled-result"
+          dotnet run --project tests/Mxm.Checks -c Release -- --native-remaining-pooled-readback "$RUNNER_TEMP/pooled-source/evidence/native-remaining-action-labels" "$out"
+          cp "$RUNNER_TEMP/pooled-source-hashes.txt" "$out/source-hashes.txt"
+          git rev-parse HEAD > "$out/revision.txt"
+          (cd "$out" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('tests/Mxm.Checks/NativePooledRemainingChecks.cs') != ''
+        with:
+          name: native-remaining-pooled-learning
+          path: ${{ runner.temp }}/pooled-result/
+          retention-days: 90
