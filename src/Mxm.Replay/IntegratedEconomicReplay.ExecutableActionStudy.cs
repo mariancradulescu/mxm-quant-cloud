@@ -77,7 +77,7 @@ internal static partial class IntegratedEconomicReplay
         readonly string sourceIdentity;
         readonly long[] clocks;readonly Dictionary<(long,int,bool),LedgerQuote?> quotes=new();
         readonly Dictionary<(long,int,long),XTouch[]> records=new();
-        readonly Dictionary<(long,long,int),decimal?> funds=new();
+        readonly Dictionary<(long,long,int,decimal),decimal?> funds=new();
         public XSimulator(EerInput input,EerMarket market,EerEvidence source,EerEvidence funding,EerProtectionTape tape,long[] clocks,string sourceIdentity)
         {this.sourceIdentity=sourceIdentity;this.input=input;this.market=market;this.source=source;this.funding=funding;this.tape=tape;this.clocks=clocks;}
         LedgerQuote? Quote(long at,int cost,bool raw=false)
@@ -146,7 +146,7 @@ internal static partial class IntegratedEconomicReplay
             if(exit is null)return(null,"NO_SUPPORTED_LATER_EXIT");
             bool complete=tape.ActionSideCoverage(a.Symbol,a.Side,entry.At+1,native?request:exit.At);
             var terms=market.Market.DatedDevelopment!;
-            var fkey=(entry.At,exit.At,a.Side);
+            var fkey=(entry.At,exit.At,a.Side,a.Units);
             if(!funds.TryGetValue(fkey,out var signed))
                 funds.Add(fkey,signed=Financing(terms,entry.At,exit.At,a.Side,a.Units,
                     t=>funding.Charge(a.Symbol,terms.Contract.QuoteAsset,t),entry.At));

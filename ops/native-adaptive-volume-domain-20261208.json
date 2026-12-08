@@ -1,0 +1,30 @@
+{
+  "Study": "OWNER_NATIVE_ADAPTIVE_VOLUME_DOMAIN_1",
+  "AuthorityMain": "46cdb373d6b95f8fd10314c105f762a9d2e531de",
+  "ForecastCommit": "57dd8ca7f1be35a3801573f6fbb0428b465e495d",
+  "PreviousBooks": "c567ee491a321b7c730650254f45aecb0aa03f82",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Policies": [
+    "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK",
+    "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK"
+  ],
+  "CapitalPerAlternativeEur": 300,
+  "Costs": [
+    0,
+    2
+  ],
+  "Geometry": "All causally supported XGrid roles from the original 25/50/75 excursion quantile domain, both directions, all source closed-bar H1/H2 states, not only original selected forecasts. Exact conserved identities reused, new conditional labels only for absent identities. Not exhaustive of all possible geometries.",
+  "Volume": "All unique exact dated side-specific observed margin sizes on official contract grid; no interpolation, no scaling of NET or funding, no arbitrary increase. Conservative current margin envelope, exact fee floor and funding recomputed for each size. Same domain in minimum and adaptive alternatives; resource-constrained competition at common clock, revalidate at fill.",
+  "Risk": "Keep prior reserve, add source-bound matured quote price-cost floor at admission/fill/held current-liquidation reference; unknown marks retain last supported floor but remain unsupported now; not all-in loss certification. No forced reduction, no artificial management support.",
+  "Support": "24 distinct executed origins and five days; up to 168 mature origins, strict causality, exact source and recipe; prior pooled distribution is a comparator, not permanent model ceiling.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false
+}
