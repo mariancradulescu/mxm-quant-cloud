@@ -82,7 +82,7 @@ def stage_intent(current,new_generation,proof,write_pair):
     except Exception:raise PairFailure("INTENT_WRITE_UNCONFIRMED_NO_REFRESH") from None
     return staged
 
-def execute_staged(stored_intent,expected_generation,proof,claim_once,refresh_once,write_pair):
+def execute_staged(stored_intent,expected_generation,proof,claim_once,refresh_once,write_pair,*,same_value_write_attempts=1):
     """Run exactly one staged attempt in a protected serial owner run.
     claim_once must durably reject any second attempt for this generation.
     No second provider call on timeout, rejected/unknown response or write error.
@@ -91,6 +91,7 @@ def execute_staged(stored_intent,expected_generation,proof,claim_once,refresh_on
     refresh. The actual adapter and claim store are NOT installed here.
     """
     proof.require()
+    need(type(same_value_write_attempts) is int and 1<=same_value_write_attempts<=3,"PAIR_WRITE_ATTEMPT_BOUND")
     need(stored_intent.state==IN_FLIGHT and stored_intent.next_generation==expected_generation,"INTENT_READBACK_REQUIRED")
     try:claimed=claim_once(expected_generation)
     except Exception:raise PairFailure("ATTEMPT_CLAIM_UNCONFIRMED_NO_REFRESH") from None
@@ -102,12 +103,20 @@ def execute_staged(stored_intent,expected_generation,proof,claim_once,refresh_on
         result=Pair(expected_generation,READY,access,refresh)
         need(result.refresh!=stored_intent.refresh,"REFRESH_PAIR_NOT_ROTATED")
     except Exception:raise PairFailure("PROVIDER_OUTCOME_UNRESOLVED_NO_RETRY") from None
-    try:
-        # One write of the entire pair; not two independently updated secrets.
-        write_pair(result.encode())
-    except Exception:raise PairFailure("PAIR_WRITE_UNCONFIRMED_NO_PROVIDER_RETRY") from None
-    return dict(Generation=expected_generation,WriteAcknowledged=True,
-        IndependentReadbackRequired=True,AccountAuthorizationRequired=True)
+    # The complete encoded pair remains in this protected process across
+    # bounded idempotent same-value storage attempts. Never call the provider
+    # again. A crash before any acknowledged write is still an unresolved
+    # distributed transaction; no local/file/artifact fallback is allowed.
+    encoded=result.encode()
+    for attempt in range(1,same_value_write_attempts+1):
+        try:
+            write_pair(encoded)
+        except Exception:
+            if attempt==same_value_write_attempts:
+                raise PairFailure("PAIR_WRITE_UNCONFIRMED_NO_PROVIDER_RETRY") from None
+        else:
+            return dict(Generation=expected_generation,WriteAcknowledged=True,
+                SameValueWriteAttempts=attempt,IndependentReadbackRequired=True,AccountAuthorizationRequired=True)
 
 def readback_ready(raw,expected_generation):
     """Only a separately injected protected secret can supply raw here."""
