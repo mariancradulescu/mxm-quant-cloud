@@ -1,0 +1,22 @@
+{
+  "Study": "OWNER_ANNUAL_H1_ADAPTIVE_PREDICTION_1",
+  "OriginalRun": 46529725758,
+  "OriginalArtifact": 15431236247,
+  "OriginalZipSha256": "99c5d58a9d0f10571422adadcd5f5e4ebd6c8244adb0b5cb0b29d5308ff69be2",
+  "OriginalPlainSha256": "e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9",
+  "FromMs": 1727740800000,
+  "UntilMs": 1759276800000,
+  "ExpectedBars": 78605,
+  "ExpectedSymbols": 13,
+  "HorizonsHours": [
+    1,
+    2
+  ],
+  "Exposure": "GLOBAL_EXPOSURE_UNRESOLVED_188_ENTRIES_OWNER_ELIGIBLE_FOR_DEVELOPMENT_NOT_INDEPENDENT",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "IndependentConfirmation": false
+}
