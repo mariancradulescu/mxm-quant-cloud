@@ -162,7 +162,7 @@ threshold and execution remain unknown. Native holding risk now requires explici
 tier-unit encoding and rejects ambiguous input; raw research callers use the
 conservative hundredths scenario. Original raw-scale EPA2 audit remains frozen.
 All three ciphertexts were re-archived encrypted through 2027-02-01. Incremental
-edge, live holding adaptation, HARD21, continuous DD and 12-month independent
+edge, live holding adaptation, HARD21, continuous DD and 12-month integrated historical
 validation remain unproved; no policy or candidate is promoted.
 
 

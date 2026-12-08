@@ -81,7 +81,7 @@ No credentials through chat, repeated identical failed attempts or inference of
 framework incompatibility from an authentication barrier. Preserve working net6.
 
 GitHub remains authoritative for reproducible development and evidence. All seven
-strategic priorities remain active. At least twelve authentic independent months
+strategic priorities remain active. At least twelve months of integrated authentic historical evaluation with independent audit
 remain mandatory before promotion; the economic objective is unfulfilled.
 ChatGPT scheduled monitoring must remain disabled: no creation, modification or
 reactivation without explicit OWNER approval. Do not use schedules to prolong
@@ -91,3 +91,5 @@ ZERO OWNER personal computer use, LIVE/DEMO orders, Cloud activation, uncertifie
 promotion or permanent external production dependencies. Final Android import and
 Cloud start belong exclusively to OWNER. WAIT is an economic action, not an end
 to development.
+
+**8 December 2026 reconciliation:** [OWNER_SPEC §13](OWNER_SPEC.md#13-permanent-owner-clarification--8-december-2026) supersedes the former twelve-month non-exposure requirement only; independent audit, chronological causality, transparent exposure and separate generalization/overfitting assessment remain mandatory. No activation authorization or runtime relaxation.

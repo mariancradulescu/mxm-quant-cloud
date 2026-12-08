@@ -25,7 +25,12 @@ def check():
     assert re.findall(r'^## ([1-8])\. ', owner, re.MULTILINE) == list('12345678')
     for required in ('One common EUR300', '21 legally financed and fully closed round trips',
                      'Maximum portfolio drawdown is 30% including floating equity',
-                     'at least twelve relevant months of genuinely independent confirmation',
+                     'at least twelve relevant months of official historical data and integrated chronological live-like economic evaluation',
+                     'Previously exposed history is eligible',
+                     'No mandatory twelve-month unexposed period or future calendar wait',
+                     'independent audit of implementation, methodology and results',
+                     'Do not claim exposed results are genuine out-of-sample',
+                     'generalization and overfitting separately',
                      'order and Cloud-activation counts are both zero',
                      'Original Git commits, artifacts, source hashes, cash ledgers, labels and verdicts are immutable'):
         assert required in owner, 'MISSING_OWNER_REQUIREMENT: ' + required

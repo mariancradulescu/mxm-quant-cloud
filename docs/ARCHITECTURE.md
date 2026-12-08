@@ -387,3 +387,5 @@ branches plus prospective source/economic rejection. None of these tests
 certifies independent NET, historical all-in costs, 12-month unexposed
 confirmation, broker execution, systemic HARD21 or continuously bounded
 floating-equity drawdown. No new infrastructure or second allocator exists.
+
+**Current qualification boundary (8 December 2026):** [OWNER_SPEC §13](OWNER_SPEC.md#13-permanent-owner-clarification--8-december-2026) requires at least twelve months integrated chronological historical evaluation, independent audit, transparent exposure and separate generalization/overfitting checks; not twelve months unexposed. Earlier architectural findings remain historical, not promotion evidence.
