@@ -1,0 +1,221 @@
+using System.Text.Json;
+using Mxm.Core;
+internal static partial class IntegratedEconomicReplay
+{
+    const string PooledCapitalStudy="OWNER_NATIVE_POOLED_ACTION_CAPITAL_1";
+    sealed record PCManifest(SSource[] Sources,string FrozenDirectory,string PreviousBooks,string Study);
+    sealed record PCRefusal(string Model,string Symbol,int H,long At,long AvailableAt,string ActionIdentity,string Reason,decimal ExecutionCashNet);
+    sealed record PCItem(XScored Forecast,QTarget Target);
+    sealed record PCCandidate(NativeEconomicAction Action,PCItem Representative,bool SelectedByAnyOriginalModel,
+        decimal OriginalWorstLoss,NativeOpportunityObservation? Observation,string EvidenceStatus);
+    static bool PCEqual(NativeEconomicActionOutcome x,NativeEconomicActionOutcome y)=>
+        x.Action==y.Action&&x.OpenedAt==y.OpenedAt&&x.ClosedAt==y.ClosedAt&&x.CloseRequestedAt==y.CloseRequestedAt&&
+        x.AvailableAt==y.AvailableAt&&x.Entry==y.Entry&&x.Exit==y.Exit&&x.Gross==y.Gross&&x.Spread==y.Spread&&
+        x.Slippage==y.Slippage&&x.Conversion==y.Conversion&&x.Commission==y.Commission&&x.SignedFunding==y.SignedFunding&&x.Net==y.Net;
+    public static int RunPooledActionCapital(string manifestPath,string output)
+    {
+        var manifest=JsonSerializer.Deserialize<PCManifest>(File.ReadAllBytes(manifestPath),Json)!;
+        if(manifest.Study!=PooledCapitalStudy||manifest.Sources.Length!=2)throw new InvalidDataException("POOLED_CAPITAL_SCOPE");
+        Directory.CreateDirectory(output);var reports=new List<object>();
+        foreach(var spec in manifest.Sources)
+        {
+            if(FactorialFileSha(spec.Source)!=spec.SourceSha256)throw new InvalidDataException("POOLED_CAPITAL_SOURCE");
+            var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(spec.Source),Json)!;
+            var evidence=new EerEvidence(input);using var tape=new EerProtectionTape(spec.TickDirectory);
+            var funding=new EerEvidence(input){ValuationTape=tape,MarketTimeFx=true};
+            var panel=new NativePartialPricePanel(input.Markets.Select(m=>new NativeSourceSeries(m.Market.Name,m.Market.OfficialAssetClass,m.Market.H1)));
+            var markets=input.Markets.ToDictionary(x=>x.Market.Name,StringComparer.Ordinal);
+            var frozen=Path.Combine(manifest.FrozenDirectory,spec.Label);
+            var previous=Path.Combine(manifest.PreviousBooks,spec.Label);
+            var targets=QRead<QTarget>(frozen,"targets").ToDictionary(x=>(x.Model,x.Symbol,x.H,x.At));
+            var forecasts=QRead<XScored>(frozen,"forecasts");
+            var refusals=QRead<PCRefusal>(previous,"supported-refusals").ToDictionary(x=>(x.Model,x.Symbol,x.H,x.At));
+            if(forecasts.Length!=targets.Count)throw new InvalidDataException("POOLED_CAPITAL_POPULATION");
+            var joined=forecasts.Select(f=>
+            {
+                var t=targets[(f.Model,f.Symbol,f.H,f.At)];
+                if(f.Source!=spec.Label||t.Action.SourceIdentity!=spec.SourceSha256||t.Action.DecisionAt!=f.At||
+                    t.Action.ComparableTargetKey!=f.Forecast.TargetKey||f.Forecast.LatestAvailableAt>=f.At||
+                    t.Action.Side!=f.Side||t.Outcome is { } y&&(y.Action!=t.Action||y.Identity!=t.Action.Identity))
+                    throw new InvalidDataException("POOLED_CAPITAL_IDENTITY");
+                return new PCItem(f,t);
+            }).ToArray();
+            var counts=new Dictionary<string,int>(StringComparer.Ordinal);void Count(string s)=>counts[s]=counts.GetValueOrDefault(s)+1;
+            var candidates=new List<PCCandidate>();var witnesses=new List<NativeStopQuoteWitness>();
+            var identityReceipts=new List<object>();
+            foreach(var group in joined.GroupBy(x=>x.Target.Action.Identity,StringComparer.Ordinal))
+            {
+                var items=group.OrderBy(x=>x.Forecast.Model,StringComparer.Ordinal).ToArray();
+                var item=items[0];var a=item.Target.Action;var y=item.Target.Outcome;var market=markets[a.Symbol];
+                if(items.Any(x=>x.Target.Action!=a||x.Target.Outcome!=y||x.Target.Status!=item.Target.Status))
+                {
+                    Count("CONFLICTING_ECONOMIC_IDENTITY");identityReceipts.Add(new{Identity=group.Key,Status="CONFLICTING_ECONOMIC_IDENTITY",Appearances=items.Length});
+                    continue;
+                }
+                NativeOpportunityObservation? obs=null;string status="OUTCOME_UNSUPPORTED";
+                var decision=NCurrent(evidence,market,a.DecisionAt,2);
+                if(decision is null)throw new InvalidDataException("POOLED_CAPITAL_DECISION_MARK");
+                if(y is {Net:{ },ProtectionPathComplete:true,FundingComplete:true})
+                {
+                    var entry=NCurrent(evidence,market,y.OpenedAt,2);
+                    var raw=y.ExitReason=="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"?
+                        SCurrent(evidence,tape,market,y.ClosedAt,2,0,out _):null;
+                    var grid=NCurrent(evidence,market,y.ClosedAt,2);
+                    var coverage=tape.ActionSideCoverage(a.Symbol,a.Side,y.OpenedAt+1,
+                        y.ExitReason=="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"?y.CloseRequestedAt:y.ClosedAt);
+                    LedgerQuote? match=null;
+                    if(entry is not null&&coverage)
+                    {
+                        var terms=market.Market.DatedDevelopment!;
+                        decimal? signed=Financing(terms,y.OpenedAt,y.ClosedAt,a.Side,a.Units,
+                            t=>funding.Charge(a.Symbol,terms.Contract.QuoteAsset,t),y.OpenedAt);
+                        if(signed<0m)signed*=1m+a.CostScenario/2m;
+                        if(signed==y.SignedFunding)
+                            foreach(var q in new[]{raw,grid}.OfType<LedgerQuote>())
+                            {
+                                var readback=NativeActionTargets.Settle(a,entry,q,decision.LiquidationSlippagePerSide??0m,
+                                    q.LiquidationSlippagePerSide??0m,y.CloseRequestedAt,y.ExitReason,signed,y.AvailableAt,coverage,y.MarginEurHours);
+                                if(PCEqual(y,readback)){match=q;break;}
+                            }
+                    }
+                    if(match is not null)
+                    {
+                        obs=new(a,y,y.AvailableAt,false,y.MarginEurHours+decision.MarginPerUnit*a.Units*(y.OpenedAt-a.DecisionAt)/3600000m);
+                        if(!obs.Valid())throw new InvalidDataException("POOLED_CAPITAL_MONETARY_IDENTITY");
+                        status="EXACT_SOURCE_EXECUTION_AND_FUNDING_READBACK";
+                        if(y.ExitReason=="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE")
+                        {
+                            var touch=tape.FirstSideThreshold(a.Symbol,a.Side>0,a.Side>0,a.Stop,y.OpenedAt+1,y.CloseRequestedAt);
+                            if(touch is not null&&touch.At==y.CloseRequestedAt&&touch.CoverageComplete&&!touch.AmbiguousTimestamp)
+                            {
+                                var w=new NativeStopQuoteWitness(spec.SourceSha256,a.Symbol,a.Side,a.CostScenario,touch.At,y.ClosedAt,a.Stop,
+                                    decision.Bid,decision.Ask,match.Bid,match.Ask,decision.LiquidationSlippagePerSide??0m,
+                                    match.LiquidationSlippagePerSide??0m,true,true);
+                                if(NativeStopQuoteScenarioRisk.ModelWitness(w))witnesses.Add(w);
+                            }
+                        }
+                    }
+                    else status="SOURCE_MONETARY_READBACK_UNRESOLVED";
+                }
+                else if(item.Target.Status=="CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL")
+                {
+                    var rr=items.Select(x=>refusals.GetValueOrDefault((x.Forecast.Model,x.Forecast.Symbol,x.Forecast.H,x.Forecast.At))).ToArray();
+                    var known=rr.OfType<PCRefusal>().ToArray();
+                    if(known.Length>0&&known.All(z=>z.ActionIdentity==a.Identity&&z.Reason==item.Target.Status&&
+                        z.ExecutionCashNet==0m&&z.AvailableAt==known[0].AvailableAt))
+                    {
+                        long at=known[0].AvailableAt;
+                        obs=new(a,null,at,true,decision.MarginPerUnit*a.Units*(at-a.DecisionAt)/3600000m);
+                        if(!obs.Valid())throw new InvalidDataException("POOLED_CAPITAL_REFUSAL_IDENTITY");
+                        status="CONSERVED_SUPPORTED_REFUSAL";
+                    }
+                }
+                Count(status);
+                candidates.Add(new(a,item,items.Any(z=>z.Forecast.Selected),items.Max(z=>z.Forecast.Forecast.ObservedWorstLoss),obs,status));
+                identityReceipts.Add(new{Identity=a.Identity,Target=a.ComparableTargetKey,a.Symbol,a.Side,a.Origin,a.DecisionAt,
+                    Appearances=items.Length,SelectedByAnyOriginalModel=items.Any(z=>z.Forecast.Selected),Status=status,
+                    AvailableAt=obs?.AvailableAt,ConditionalNet=obs?.Outcome?.Net,ConditionalGross=obs?.Outcome?.Gross,
+                    ModeledRefusal=obs?.SupportedRefusal,ConditionalOccupancy=obs?.OccupiedMarginEurHours});
+            }
+            string local=Path.Combine(output,spec.Label);Directory.CreateDirectory(local);
+            XWriteShards(local,"identities",identityReceipts);
+            XWriteShards(local,"stop-quote-witnesses",witnesses);
+            var bank=candidates.Where(x=>x.Observation is not null).GroupBy(x=>x.Action.ComparableTargetKey)
+                .ToDictionary(g=>g.Key,g=>g.ToArray());
+            var riskBank=witnesses.GroupBy(w=>(w.Symbol,w.Side)).ToDictionary(g=>g.Key,g=>g.ToArray());
+            var riskCounts=new Dictionary<string,int>(StringComparer.Ordinal);
+            decimal? RiskFloor(NRow row,LedgerQuote q,decimal plannedSlip,decimal units,decimal stop,int cost)
+            {
+                int side=row.Forecast.Geometry.Side;
+                var fit=NativeStopQuoteScenarioRisk.Fit(riskBank.GetValueOrDefault((row.Symbol,side))??Array.Empty<NativeStopQuoteWitness>(),
+                    spec.SourceSha256,row.Symbol,side,cost,q.At,true);
+                decimal? floor=null;
+                if(fit is not null&&side*((side>0?q.Bid:q.Ask)-stop)>0m)
+                {
+                    decimal ep=NativeExecutableEconomics.EntryPrice(q,side,plannedSlip);
+                    var p=new LedgerPosition("PROJECTION",row.Symbol,side,units,ep,q.At,0m,q.MarginPerUnit,plannedSlip,q,0m);
+                    var state=new NativeRemainingMoneyState(p,q,q.At,q.At,spec.SourceSha256,units,units);
+                    var projection=NativeStopQuoteScenarioRisk.Project(state,stop,fit,null,null);
+                    if(projection is not null)
+                    {
+                        decimal immediate=-NativeExecutableEconomics.EstimateNet(q,q,side,units,ep,side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??0m);
+                        floor=Math.Max(0m,immediate+projection.PriceCostDownside);
+                    }
+                }
+                string key=row.Model+"/S"+cost+"/"+row.Symbol+(floor.HasValue?"/PRICE_COST_FLOOR_SUPPORTED":"/PRICE_COST_FLOOR_UNKNOWN");
+                riskCounts[key]=riskCounts.GetValueOrDefault(key)+1;
+                return floor; // never a full funding/FX/gap guarantee
+            }
+            var paths=new Dictionary<(string,int),JPath[]>();
+            foreach(var market in input.Markets)
+            {
+                var bars=market.Market.H1.ToDictionary(b=>b.CloseAt);
+                var states=market.Market.H1.Select(b=>panel.State(market.Market.Name,b.CloseAt,b.CloseAt+EurOffset))
+                    .OfType<NativePartialPriceState>().OrderBy(x=>x.Origin).ToArray();
+                foreach(int h in new[]{1,2})paths[(market.Market.Name,h)]=states.Where(x=>x.Origin+h*InfoHour<input.End)
+                    .Select(x=>JReadPath(panel,bars,x,h)).OfType<JPath>().ToArray();
+            }
+            var modes=new[]{"POOLED_ALL_UTILITY_RISK","POOLED_SELECTED_UTILITY_RISK"};
+            var rows=new List<NRow>();var scoreReceipts=new List<object>();
+            foreach(var candidate in candidates.OrderBy(x=>x.Action.DecisionAt).ThenBy(x=>x.Action.Identity,StringComparer.Ordinal))
+            {
+                var a=candidate.Action;var f=candidate.Representative.Forecast;var market=markets[a.Symbol];
+                var state=panel.State(a.Symbol,a.Origin,a.DecisionAt)??throw new InvalidDataException("POOLED_CAPITAL_STATE");
+                if(a.Stop!=state.Anchor-f.Side*f.Risk*state.Scale||a.Target!=state.Anchor+f.Side*f.Target*state.Scale)
+                    throw new InvalidDataException("POOLED_CAPITAL_GEOMETRY");
+                var past=paths[(a.Symbol,f.H)].Where(p=>p.AvailableAt+EurOffset<a.DecisionAt&&p.State.Origin<a.Origin).TakeLast(168).ToArray();
+                var g=JEstimate(JWeights(past,state,false),f.Side,f.Target,f.Risk);
+                var available=bank.GetValueOrDefault(a.ComparableTargetKey)??Array.Empty<PCCandidate>();
+                foreach(string mode in modes)
+                {
+                    var eligible=available.Where(x=>mode==modes[0]||x.SelectedByAnyOriginalModel).Select(x=>x.Observation!);
+                    var estimate=NativePooledOpportunityEconomics.Estimate(eligible,a);
+                    if(estimate is null){Count(mode+"/INSUFFICIENT_SUPPORT");continue;}
+                    var n=new NForecast(g with {ExpectedBars=estimate.MeanHeldHours},estimate.Gross,estimate.Spread,estimate.Slippage,
+                        estimate.Conversion,estimate.Commission,estimate.SignedFunding,estimate.ConditionalNet,estimate.IntentionDayStandardError,
+                        estimate.MeanLoss,Math.Max(candidate.OriginalWorstLoss,estimate.ObservedWorstLoss),
+                        estimate.Identities,estimate.Days,Math.Max(f.Forecast.LatestAvailableAt,estimate.LatestAvailableAt))
+                    {
+                        ExpectedIntentValue=estimate.LowerIntention,ExpectedCapitalHours=estimate.OccupiedMarginEurHours
+                    };
+                    var row=TRow(evidence,market,state,f.H,f.Phase,mode,n,0m,null,null);
+                    rows.Add(row);
+                    scoreReceipts.Add(new{Mode=mode,Identity=a.Identity,a.Symbol,a.Side,a.DecisionAt,f.H,
+                        estimate,OriginalSelected=candidate.SelectedByAnyOriginalModel,Selected=row.Selected,
+                        Actual=candidate.Observation?.Outcome?.Net,ActualGross=candidate.Observation?.Outcome?.Gross,
+                        ActualAvailableAt=candidate.Observation?.AvailableAt,SupportedRefusal=candidate.Observation?.SupportedRefusal});
+                }
+            }
+            XWriteShards(local,"scores",scoreReceipts);
+            // The common book accepts one geometry per symbol/horizon/clock;
+            // alternative geometries remain in scores, not duplicate capital.
+            var chosen=rows.Where(x=>x.Selected).GroupBy(x=>(x.Model,x.Symbol,x.At,x.H))
+                .Select(g=>g.OrderByDescending(x=>x.Forecast.DecisionValue/x.Forecast.ExpectedCapitalHours!.Value)
+                    .ThenBy(x=>x.ReservedRisk).ThenBy(x=>x.Forecast.Geometry.Side).ThenBy(x=>x.Forecast.Geometry.Risk)
+                    .ThenBy(x=>x.Forecast.Geometry.Target).First()).ToArray();
+            var selectedModes=modes.Where(mode=>chosen.Any(x=>x.Model==mode)).ToArray();
+            var books=NRunBooks(input,evidence,chosen,local,selectedModes,tape,funding,FactorialFileSha(manifestPath),
+                executionControl:true,additionalPriceCostFloor:RiskFloor);
+            var comparisons=new List<object>();
+            foreach(string policy in selectedModes)
+            foreach(string baseline in new[]{"ACTION_PRIOR_UTILITY_RISK","ACTION_LOCAL_RISK","ACTION_RELATIONAL_UTILITY_RISK"})
+            foreach(int cost in new[]{0,2})
+                comparisons.Add(QBookComparison(previous,local,baseline,policy,cost));
+            var report=new{Source=spec.Label,SourceSha256=spec.SourceSha256,Appearances=forecasts.Length,
+                DistinctIdentities=joined.Select(x=>x.Target.Action.Identity).Distinct().Count(),ConsistentIdentities=candidates.Count,
+                SelectedByAny=candidates.Count(x=>x.SelectedByAnyOriginalModel),KnownConditionalExecutions=candidates.Count(x=>x.Observation?.Outcome is not null),
+                KnownUnselectedExecutions=candidates.Count(x=>!x.SelectedByAnyOriginalModel&&x.Observation?.Outcome is not null),
+                KnownRefusals=candidates.Count(x=>x.Observation?.SupportedRefusal==true),RiskWitnesses=witnesses.Count,
+                DistinctRiskTriggers=witnesses.Select(w=>(w.Symbol,w.Side,w.TriggerAt)).Distinct().Count(),
+                Counts=counts,Forecasts=rows.Count,SelectedGeometries=chosen.Length,NoSelectedModes=modes.Except(selectedModes).ToArray(),
+                RiskFloorReceipts=riskCounts,Books=books,Comparisons=comparisons,AllInRiskCertified=false,
+                ManagementEconomicProposalsIntegrated=false,SelectedOnlyMeansOriginalModelSelectionNotFunded=true};
+            reports.Add(report);File.WriteAllBytes(Path.Combine(local,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(report,Json));
+            Console.WriteLine("POOLED_CAPITAL_SOURCE_COMPLETE "+spec.Label);
+        }
+        File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=PooledCapitalStudy,
+            ManifestSha256=FactorialFileSha(manifestPath),Sources=reports,OriginalPoliciesReplayed=0,OriginalLabelsRegenerated=0,
+            OriginalPredictorsRefitted=0,IndependentConfirmation=false,ContinuousDrawdownCertified=false,Orders=0,
+            SourceBrokerRequests=0,CloudActivated=false},Json));return 0;
+    }
+}
