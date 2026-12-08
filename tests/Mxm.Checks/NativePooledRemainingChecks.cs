@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Mxm.Core;
+
+public static class NativePooledRemainingChecks
+{
+    static readonly JsonSerializerOptions Json=new(){PropertyNameCaseInsensitive=true,
+        NumberHandling=JsonNumberHandling.AllowReadingFromString,WriteIndented=true};
+    const string Study="OWNER_NATIVE_REMAINING_POOLED_SUPPORT_1";
+    const string OriginalRecipe="OWNER_NATIVE_REMAINING_ACTION_SOURCE_LABELS_1";
+    sealed record ActionRow(decimal ClosedUnits,decimal ResidualUnits,string Status,NativeObservedRemainingLabel? Label);
+    sealed record Review(string Source,string Policy,int Cost,string PositionIdentity,string Symbol,int Side,
+        long OpenedAt,long Origin,long At,int HorizonHours,decimal OriginalUnits,decimal? MinimumUnits,decimal? UnitStep,
+        decimal? EntryPrice,decimal Stop,decimal Target,decimal? CurrentExitSide,decimal?[]? ClosedBarFeatures,
+        string Status,ActionRow[] Actions);
+    sealed record Candidate(NativePooledRemainingState State,int Cost,string Symbol,int Side,int Horizon,
+        decimal? CurrentLiquidation,NativePooledRemainingFeedback? Feedback,string Policy);
+    sealed record Score(string Source,int Cost,string Symbol,int Side,int Horizon,string Identity,long At,string Info,
+        int OriginRows,int? Days,NativePooledRemainingEstimate? Estimate,decimal? ObservedAdvantage,long? AvailableAt);
+
+    public static void Run(Action<bool,string> check)
+    {
+        const long day=86400000L;
+        NativePooledRemainingState S(string id,long at,decimal g)=>new("S",new NativeRemainingPairState(id,id,"K",at-1,at,1m,1m,
+            new[]{g,0m,0m},new decimal?[]{0m,0m,0m,0m,0m,0m,0m,0m,0m}));
+        var a=new NativePooledRemainingFeedback(S("A",day,0m),day+1,0m,2m);
+        var b=new NativePooledRemainingFeedback(S("B",2*day,10m),2*day+1,0m,-2m);
+        var c=S("C",3*day,0m);
+        var future=new NativePooledRemainingFeedback(S("F",3*day-2,0m),3*day,0m,100m);
+        var fit=NativePooledRemainingLearning.Estimate(new[]{a,b,future},c,NativeEconomicActionInformation.Local,2,2);
+        check(fit is {DistinctOrigins:2,Days:2}&&fit.Prior.Advantage==0m&&fit.Geometry.Advantage>0m&&
+            fit.Context.Advantage==fit.Geometry.Advantage&&fit.LatestAvailableAt<c.State.DecisionAt,
+            "pooled learning measures cross-day contextual affinity without future labels");
+        var alternate=a with {State=a.State with {State=a.State.State with {Identity="A2",PositionIdentity="A2"}}};
+        var multiple=NativePooledRemainingLearning.Estimate(new[]{a,alternate,b},c,NativeEconomicActionInformation.Local,2,2);
+        check(multiple is {Rows:3,DistinctOrigins:2}&&multiple.Prior.Advantage==fit?.Prior.Advantage&&
+            multiple.Geometry.Advantage==fit?.Geometry.Advantage,"different geometries at same origin divide rather than multiply mass");
+        bool duplicate=false;try{NativePooledRemainingLearning.Estimate(new[]{a,a,b},c,NativeEconomicActionInformation.Local,2,2);}
+        catch(ArgumentException){duplicate=true;}
+        check(duplicate,"exact duplicate states cannot inflate pooled learning");
+        check(NativePooledRemainingLearning.Estimate(new[]{a,b},c,NativeEconomicActionInformation.Local,2,2)==fit,
+            "pooled estimates reconstruct from mature source prefix");
+    }
+
+    public static void ReadFrozen(string root,string output)
+    {
+        Directory.CreateDirectory(output);var input=new List<Candidate>();
+        foreach(string source in new[]{"CURRENT_EXPOSED","EARLIER_13W_EXPOSED"})
+        foreach(string model in new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"})
+        foreach(string variant in new[]{"RISK","UTILITY_RISK"})
+        foreach(int cost in new[]{0,2})
+        {
+            string policy=model+"_"+variant;
+            var rows=JsonSerializer.Deserialize<Review[]>(File.ReadAllBytes(Path.Combine(root,source+"-"+policy+"-S"+cost+".json")),Json)!;
+            foreach(var r in rows.Where(x=>x.Status=="ACTION_DOMAIN_EVALUATED"&&x.ClosedBarFeatures is not null))
+            {
+                if(r.Source!=source||r.Cost!=cost||r.Policy!=policy||r.EntryPrice is not decimal entry||
+                    r.CurrentExitSide is not decimal now||r.Target==r.Stop||r.Origin>=r.At)
+                    throw new InvalidDataException("POOLED_REMAINING_SOURCE_IDENTITY");
+                decimal span=Math.Abs(r.Target-r.Stop);
+                string key=NativeActionTargets.Hash(new {Recipe=OriginalRecipe,r.Symbol,r.Side,Units=r.OriginalUnits,
+                    Minimum=r.MinimumUnits,Step=r.UnitStep,HorizonHours=r.HorizonHours,Cost=r.Cost});
+                var close=r.Actions.SingleOrDefault(x=>x.ResidualUnits==0m)?.Label;
+                foreach(var alt in r.Actions.Where(x=>x.ResidualUnits>0m))
+                {
+                    string id=NativeActionTargets.Hash(new{r.Source,r.Cost,r.Symbol,r.Side,r.OpenedAt,r.Origin,r.At,r.HorizonHours,
+                        r.OriginalUnits,r.MinimumUnits,r.UnitStep,r.EntryPrice,r.Stop,r.Target,r.CurrentExitSide,alt.ResidualUnits});
+                    var state=new NativeRemainingPairState(id,r.PositionIdentity,key,r.Origin,r.At,r.OriginalUnits,alt.ResidualUnits,
+                        new[]{r.Side*(now-r.Stop)/span,r.Side*(now-entry)/span,(r.At-r.OpenedAt)/3600000m},r.ClosedBarFeatures!);
+                    var wrapper=new NativePooledRemainingState(source,state with {PositionIdentity=id});
+                    var feedback=close is not null&&alt.Label is { } label?NativeRemainingPairFeedback.FromLabels(state,close,label):null;
+                    if(close is not null&&close.ComparisonKey!=key||alt.Label is not null&&alt.Label.ComparisonKey!=key)
+                        throw new InvalidDataException("POOLED_REMAINING_RECIPE");
+                    input.Add(new(wrapper,cost,r.Symbol,r.Side,r.HorizonHours,close?.CurrentLiquidationIncrement,
+                        feedback is null?null:new(wrapper,feedback.AvailableAt,feedback.CloseNet,feedback.AlternativeNet),policy));
+                }
+            }
+        }
+        var unique=new List<Candidate>();var conflicts=new List<object>();int duplicateAppearances=0;
+        foreach(var g in input.GroupBy(x=>x.State.State.Identity,StringComparer.Ordinal))
+        {
+            var first=g.First();duplicateAppearances+=g.Count()-1;
+            if(g.Any(x=>x.State.SourceIdentity!=first.State.SourceIdentity||x.State.State.ComparisonKey!=first.State.State.ComparisonKey||
+                !x.State.State.GeometryContext.SequenceEqual(first.State.State.GeometryContext)||
+                !x.State.State.MarketContext.SequenceEqual(first.State.State.MarketContext)||
+                x.CurrentLiquidation!=first.CurrentLiquidation||
+                (x.Feedback is null)!=(first.Feedback is null)||
+                x.Feedback is { } b&&first.Feedback is { } a&&
+                (a.AvailableAt!=b.AvailableAt||a.CloseNet!=b.CloseNet||a.AlternativeNet!=b.AlternativeNet)))
+            {conflicts.Add(new{Identity=g.Key,Appearances=g.Count(),Policies=g.Select(x=>x.Policy).ToArray()});continue;}
+            unique.Add(first);
+        }
+        var banks=unique.Where(x=>x.Feedback is not null).Select(x=>x.Feedback!)
+            .GroupBy(x=>(x.State.SourceIdentity,x.State.State.ComparisonKey,x.State.State.AlternativeResidualUnits))
+            .ToDictionary(g=>g.Key,g=>g.ToArray());
+        var scores=new List<Score>();
+        foreach(var x in unique)
+        foreach(var info in new[]{NativeEconomicActionInformation.Local,NativeEconomicActionInformation.Relational})
+        {
+            var s=x.State.State;var key=(x.State.SourceIdentity,s.ComparisonKey,s.AlternativeResidualUnits);
+            var prior=banks.GetValueOrDefault(key)??Array.Empty<NativePooledRemainingFeedback>();
+            var fit=NativePooledRemainingLearning.Estimate(prior,x.State,info);
+            if(fit is not null&&fit.LatestAvailableAt>=s.DecisionAt)throw new InvalidDataException("POOLED_REMAINING_FUTURE");
+            scores.Add(new(x.State.SourceIdentity,x.Cost,x.Symbol,x.Side,x.Horizon,s.Identity,s.DecisionAt,info.ToString(),
+                fit?.DistinctOrigins??0,fit?.Days,fit,x.Feedback?.Advantage,x.Feedback?.AvailableAt));
+        }
+        object Metrics(IEnumerable<Score> group)
+        {
+            var g=group.ToArray();var both=g.Where(x=>x.Estimate is not null&&x.ObservedAdvantage.HasValue).ToArray();
+            decimal Sq(decimal x)=>x*x;
+            decimal? Mse(Func<NativePooledRemainingEstimate,decimal> f)=>both.Length==0?null:
+                both.Average(x=>Sq(f(x.Estimate!)-x.ObservedAdvantage!.Value));
+            decimal? Value(Func<NativePooledRemainingEstimate,decimal> f)=>both.Length==0?null:
+                both.Where(x=>f(x.Estimate!)>0m).Sum(x=>x.ObservedAdvantage!.Value);
+            return new{Rows=g.Length,Forecasts=g.Count(x=>x.Estimate is not null),Comparable=both.Length,
+                PriorMse=Mse(x=>x.Prior.Advantage),GeometryMse=Mse(x=>x.Geometry.Advantage),ContextMse=Mse(x=>x.Context.Advantage),
+                GeometryChanges=both.Count(x=>(x.Estimate!.Prior.Advantage>0m)!=(x.Estimate.Geometry.Advantage>0m)),
+                ContextChanges=both.Count(x=>(x.Estimate!.Prior.Advantage>0m)!=(x.Estimate.Context.Advantage>0m)),
+                PriorIsolatedAdvantage=Value(x=>x.Prior.Advantage),GeometryIsolatedAdvantage=Value(x=>x.Geometry.Advantage),
+                ContextIsolatedAdvantage=Value(x=>x.Context.Advantage),NotPortfolioProfit=true};
+        }
+        File.WriteAllText(Path.Combine(output,"scores.json"),JsonSerializer.Serialize(scores,Json));
+        File.WriteAllText(Path.Combine(output,"identity-conflicts.json"),JsonSerializer.Serialize(conflicts,Json));
+        var result=new{Study,SourceCommit="34aee96a0ab1fd2b1e68c821092e9903a78d0d9b",
+            OriginalLabelAppearances=input.Count,DuplicateAppearances=duplicateAppearances,ConflictingIdentities=conflicts.Count,
+            UniqueActionStates=unique.Count,UniqueKnownPairs=unique.Count(x=>x.Feedback is not null),
+            Metrics=scores.GroupBy(x=>(x.Source,x.Cost,x.Horizon,x.Info)).Select(g=>new{g.Key.Source,g.Key.Cost,g.Key.Horizon,g.Key.Info,Results=Metrics(g)}).ToArray(),
+            OriginalLabelsRegenerated=0,OriginalPoliciesReplayed=0,Orders=0,SourceBrokerRequests=0,
+            CloudActivated=false,IndependentConfirmation=false,CapitalOpportunityPriceKnown=false,FullEconomicManagementEffectCertified=false};
+        File.WriteAllText(Path.Combine(output,"summary.json"),JsonSerializer.Serialize(result,Json));
+        Console.WriteLine(JsonSerializer.Serialize(result));
+    }
+}
