@@ -1,0 +1,54 @@
+name: OWNER native causal quote support and context utility on conserved evidence
+on:
+  pull_request:
+    paths:
+      - 'src/Mxm.Core/NativeAdaptiveQuoteContext.cs'
+      - 'tests/Mxm.Checks/NativeAdaptiveQuoteContextChecks.cs'
+      - 'ops/native-adaptive-quote-context-20261208.json'
+      - '.github/workflows/owner-native-adaptive-quote-context.yml'
+permissions:
+  contents: read
+jobs:
+  adaptive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Recover original 24 books and exact conserved readbacks without replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          original=c567ee491a321b7c730650254f45aecb0aa03f82
+          custody=a64a57637a825e50e86e26cdc1fe9d3966c360dd
+          root="$RUNNER_TEMP/adaptive-source"
+          mkdir -p "$root"
+          git fetch --no-tags --depth=1 origin "$original" "$custody"
+          mapfile -t books < <(git ls-tree -r --name-only "$original" evidence/native-execution-utility | grep -E '/book-.*\.json$')
+          test "${#books[@]}" -eq 24
+          git archive "$original" "${books[@]}" evidence/native-execution-utility/SHA256SUMS | tar -xf - -C "$root"
+          (cd "$root/evidence/native-execution-utility" && grep -E '  \./[^/]+/book-.*\.json$' SHA256SUMS > books-sha256.txt && test "$(wc -l < books-sha256.txt)" -eq 24 && sha256sum -c books-sha256.txt)
+          git archive "$custody" evidence/native-stop-residual-risk/16120826872 evidence/native-remaining-pooled-learning/16119043477 | tar -xf - -C "$root"
+          (cd "$root/evidence/native-stop-residual-risk/16120826872" && sha256sum -c SHA256SUMS)
+          (cd "$root/evidence/native-remaining-pooled-learning/16119043477" && sha256sum -c SHA256SUMS)
+      - name: New native causal scenario and economic decision ablation
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/adaptive-source/evidence"
+          out="$RUNNER_TEMP/adaptive-result"
+          dotnet run --project tests/Mxm.Checks -c Release -- --native-adaptive-quote-context "$root/native-execution-utility" "$root/native-stop-residual-risk/16120826872/prequential.json" "$root/native-remaining-pooled-learning/16119043477/scores.json" "$out"
+          git rev-parse HEAD > "$out/revision.txt"
+          cp ops/native-adaptive-quote-context-20261208.json "$out/registration.json"
+          (cd "$out" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-adaptive-quote-context
+          path: ${{ runner.temp }}/adaptive-result/
+          retention-days: 90
+          if-no-files-found: warn

@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_NATIVE_ADAPTIVE_QUOTE_CONTEXT_1",
+  "AuthorityMain": "2f0ad570f9ebf551e158362e01def4b1f5db7f4e",
+  "OriginalBooks": "c567ee491a321b7c730650254f45aecb0aa03f82",
+  "OriginalReadbacks": "a64a57637a825e50e86e26cdc1fe9d3966c360dd",
+  "Population": "All 1482 previously read native-stop appearances across 24 books; all 267 previously issued held-pair forecasts, compare on 263 known outcomes.",
+  "Risk": "Separate raw quote witnesses from scenario stress. Verify historical planned and exit slip against original spread*cost/2; same source symbol side only, strict maturity. Pool S0/S2 quote events with exact same-clock quote agreement, collapse trigger clocks, preserve target scenario costs. Compare original, same-cost spread-scaled and pooled spread-scaled projections with 24 events/5 days and last 168 triggers. Report severity and unused projected allowance separately; not capital opportunity cost. Reprice current signed FX/fees; attribute old residual to actual quote, slippage, FX, fees without lookahead in predictions.",
+  "Learning": "Same source exact action recipe and information, strictly mature historical forecasts, equal calendar-day then decision-clock mass. Fixed prior and 25/50/75/100% mixtures toward geometry or context. Compare MSE choice and economic sign utility gate requiring three disagreement days, positive incremental mean and more positive than negative days; prior fallback. Exploratory 8 clocks/3 days; inherited sensitivity 24 clocks/5 days. No current/future labels. No claim of independently confirmed economic effect.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "PortfolioProfitCertified": false
+}

@@ -1,4 +1,9 @@
 using Mxm.Core;
+if(args is ["--native-adaptive-quote-context",var originalBooks,var oldRisk,var oldLearning,var adaptiveOutput])
+{
+    NativeAdaptiveQuoteContextChecks.ReadFrozen(originalBooks,oldRisk,oldLearning,adaptiveOutput);
+    return;
+}
 if(args is ["--native-remaining-pooled-readback",var pooledSource,var pooledOutput])
 {
     NativePooledRemainingChecks.ReadFrozen(pooledSource,pooledOutput);
@@ -50,6 +55,7 @@ if (args is ["--resource-frontier-benchmark"])
     return;
 }
 var passed = 0;
+NativeAdaptiveQuoteContextChecks.Run(Check);
 NativePooledRemainingChecks.Run(Check);
 NativeStopExecutionRiskChecks.Run(Check);
 NativeCommonBookFitnessChecks.Run(Check);
