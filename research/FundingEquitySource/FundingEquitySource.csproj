@@ -16,5 +16,6 @@
     <Compile Include="Probe.cs" />
     <Compile Include="RegistryCause.cs" />
     <Compile Include="AlternateMonetaryRestatement.cs" />
+    <Compile Include="AdaptiveRiskRestatement.cs" />
   </ItemGroup>
 </Project>
