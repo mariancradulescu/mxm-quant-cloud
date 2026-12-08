@@ -6,6 +6,7 @@ All API bodies, credentials and subprocess diagnostics stay out of public logs.
 import argparse,base64,hashlib,json,os,re,secrets,subprocess,time
 import urllib.request,urllib.error
 from pathlib import Path
+from datetime import datetime,timezone
 from cryptography.hazmat.primitives import hashes,serialization
 from cryptography.hazmat.primitives.asymmetric import padding,rsa
 REPO="mariancradulescu/mxm-quant-cloud"
@@ -50,34 +51,47 @@ def api(path,token,method="GET",body=None):
     q=urllib.request.Request(API+path,method=method,data=canonical(body) if body is not None else None,
         headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json","User-Agent":"MXM-OAuth-Pair-Preflight"})
     try:
-        with urllib.request.build_opener(NoRedirect()).open(q,timeout=20) as response:return json.loads(response.read(2*1024*1024))
+        with urllib.request.build_opener(NoRedirect()).open(q,timeout=20) as response:
+            if response.status==204:return {}
+            return json.loads(response.read(2*1024*1024))
     except urllib.error.HTTPError as e:raise SafeError("GITHUB_API_HTTP_"+str(e.code)) from None
     except Exception:raise SafeError("GITHUB_API_TRANSPORT_OR_FORMAT") from None
 def permissions_exact(p):
     return p.get("environments")=="write" and p.get("metadata")=="read" and set(p)<={"environments","metadata"}
+def temporary_token(response):
+    token=response.get("token","")
+    try:ttl=(datetime.fromisoformat(response["expires_at"].replace("Z","+00:00"))-datetime.now(timezone.utc)).total_seconds()
+    except Exception:raise SafeError("GITHUB_TOKEN_EXPIRY_INVALID") from None
+    need(isinstance(token,str) and bool(token) and 0<ttl<=3700 and permissions_exact(response.get("permissions",{})),"GITHUB_TEMPORARY_TOKEN_SCOPE")
+    return token
 def installation_token(request=api):
     app_id=os.environ.get(APP_ID,"");pem=os.environ.get(APP_KEY,"")
+    need(app_id=="6116440","GITHUB_APP_ID_NOT_OWNER_APPROVED")
     assertion=jwt(app_id,pem)
     app=request("/app",assertion)
     need(str(app.get("id"))==app_id and app.get("owner",{}).get("login")=="mariancradulescu" and app.get("public") is False
+        and app.get("name")=="MXM OAuth Custody" and app.get("events")==[]
         and permissions_exact(app.get("permissions",{})),"GITHUB_APP_OWNER_VISIBILITY_OR_PERMISSIONS")
     inst=request("/repos/"+REPO+"/installation",assertion)
     need(inst.get("app_id")==int(app_id) and inst.get("account",{}).get("login")=="mariancradulescu"
         and inst.get("repository_selection")=="selected" and not inst.get("suspended_at") and permissions_exact(inst.get("permissions",{})),"GITHUB_APP_INSTALLATION_SCOPE")
+    all_inst=request("/app/installations?per_page=100",assertion)
+    need(isinstance(all_inst,list) and len(all_inst)==1 and all_inst[0].get("id")==inst.get("id"),"GITHUB_APP_INSTALLATIONS_NOT_EXCLUSIVE")
     # Also verify the actual installed roster, not just the narrowed token.
     # An installation on multiple repositories is forbidden in this project.
     result=request("/app/installations/"+str(int(inst["id"]))+"/access_tokens",assertion,"POST",
         {"permissions":{"environments":"write","metadata":"read"}})
-    token=result.get("token","")
-    need(isinstance(token,str) and bool(token) and permissions_exact(result.get("permissions",{})),"GITHUB_INSTALLATION_TOKEN_SCOPE")
+    token=temporary_token(result)
     roster=request("/installation/repositories?per_page=100",token)
     need(roster.get("total_count")==1 and len(roster.get("repositories",[]))==1 and
         roster["repositories"][0].get("id")==REPO_ID and roster["repositories"][0].get("full_name")==REPO,"GITHUB_INSTALLATION_NOT_EXCLUSIVE")
     # Explicit repository-scoped token for the only write operation.
     narrow=request("/app/installations/"+str(int(inst["id"]))+"/access_tokens",assertion,"POST",
         {"repository_ids":[REPO_ID],"permissions":{"environments":"write","metadata":"read"}})
-    need(bool(narrow.get("token")) and permissions_exact(narrow.get("permissions",{})),"GITHUB_NARROW_TOKEN_SCOPE")
-    return narrow["token"]
+    narrowed=temporary_token(narrow)
+    # Revoke the broader roster-check token; neither token is persisted.
+    request("/installation/token",token,"DELETE")
+    return narrowed
 def write_canary(value,token):
     # Fixed environment and fixed synthetic name, with stdin only.
     env={k:os.environ[k] for k in ("PATH","HOME") if k in os.environ}
@@ -89,25 +103,50 @@ def write_canary(value,token):
     need(proc.returncode==0,"GITHUB_CANARY_WRITE_REJECTED")
     meta=api("/repos/"+REPO+"/environments/"+ENV+"/secrets/"+CANARY,token)
     need(meta.get("name")==CANARY and bool(meta.get("updated_at")),"GITHUB_CANARY_METADATA_UNCONFIRMED")
+def require_canary_absent(token):
+    root="/repos/"+REPO+"/environments/"+ENV+"/secrets"
+    key=api(root+"/public-key",token)
+    need(bool(key.get("key_id")) and bool(key.get("key")),"GITHUB_ENVIRONMENT_KEY_UNCONFIRMED")
+    try:api(root+"/"+CANARY,token)
+    except SafeError as e:
+        if str(e)=="GITHUB_API_HTTP_404":return
+        raise
+    raise SafeError("CANARY_ALREADY_PRESENT_NO_OVERWRITE")
 def context():
     need(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF")=="refs/heads/main" and
-        os.environ.get("GITHUB_EVENT_NAME")=="workflow_dispatch" and os.environ.get("GITHUB_ACTOR")=="mariancradulescu" and
+        os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch","push") and os.environ.get("GITHUB_ACTOR")=="mariancradulescu" and
         os.environ.get("GITHUB_RUN_ATTEMPT")=="1","OWNER_PROTECTED_CONTEXT")
+    if os.environ.get("GITHUB_EVENT_NAME")=="push":
+        marker=Path("research/owner_openapi_pair_preflight_trigger_20261208.json")
+        need(json.loads(marker.read_text())=={"purpose":"SYNTHETIC_PAIR_PREFLIGHT_ONLY","appId":6116440,"ownerMandate":"2026-12-08"},"OWNER_SYNTHETIC_TRIGGER")
     run=os.environ.get("GITHUB_RUN_ID","");need(run.isdigit(),"RUN_ID");return run
 def write_phase(phase):
     run=context()
     if phase==2:verify_canary(os.environ.get(CANARY,""),run,1,os.environ.get("EXPECTED_DIGEST",""))
     value=new_pair(run,phase);validate_pair(value,run,phase)
     token=installation_token()
-    write_canary(value,token)
+    if phase==1:require_canary_absent(token)
+    try:write_canary(value,token)
+    finally:api("/installation/token",token,"DELETE")
     # This digest is strictly for the synthetic value, never a real credential.
     with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("digest="+digest(value)+"\n")
     print("SYNTHETIC_PAIR_WRITE_AND_METADATA_VERIFIED_PHASE_"+str(phase),flush=True)
 def readback():
     run=context();verify_canary(os.environ.get(CANARY,""),run,2,os.environ.get("EXPECTED_DIGEST",""))
+    token=installation_token()
+    try:
+        api("/repos/"+REPO+"/environments/"+ENV+"/secrets/"+CANARY,token,"DELETE")
+        require_canary_absent(token)
+    finally:api("/installation/token",token,"DELETE")
+    print("SYNTHETIC_PAIR_READBACK_AND_CLEANUP_VERIFIED",flush=True)
+def confirm_cleanup():
+    run=context();need(not os.environ.get(CANARY,""),"CANARY_STILL_INJECTED")
+    token=installation_token()
+    try:require_canary_absent(token)
+    finally:api("/installation/token",token,"DELETE")
     result=dict(Study=SCHEMA,RunId=run,Revision=os.environ["GITHUB_SHA"],Repository=REPO,Environment=ENV,
         SyntheticFirstWriteReadBack=True,SyntheticReplacementReadBack=True,FreshJobInjectionVerified=True,
-        RepositoryExclusiveInstallationVerified=True,OfficialGitHubSecretWriteVerified=True,
+        RepositoryExclusiveInstallationVerified=True,OfficialGitHubSecretWriteVerified=True,SyntheticCanaryRemoved=True,IndependentCleanupReadback=True,SameWriterRevalidated=True,
         RealPairWritten=False,RefreshConsumed=False,SourceRequests=0,Orders=0,CloudActivated=False)
     Path("oauth-pair-preflight-receipt.json").write_bytes(canonical(result)+b"\n")
     print("SYNTHETIC_PAIR_DURABLE_WRITEBACK_VERIFIED",flush=True)
@@ -121,10 +160,11 @@ def check():
     need(permissions_exact({"environments":"write","metadata":"read"}) and not permissions_exact({"environments":"write","metadata":"read","contents":"write"}),"PERMISSION_NEGATIVE_TEST")
     print("PAIR_PREFLIGHT_SYNTHETIC_CHECKS_VERIFIED",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("stage",choices=["check","write1","write2","readback"]);a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument("stage",choices=["check","write1","write2","readback","confirm_cleanup"]);a=p.parse_args()
     try:
         if a.stage=="check":check()
         elif a.stage=="readback":readback()
+        elif a.stage=="confirm_cleanup":confirm_cleanup()
         else:write_phase(int(a.stage[-1]))
     except SafeError as e:
         print("PAIR_PREFLIGHT_STOP "+str(e),flush=True);raise SystemExit(1)
