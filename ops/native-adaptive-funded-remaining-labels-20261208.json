@@ -1,0 +1,22 @@
+{
+  "Study": "OWNER_NATIVE_ADAPTIVE_FUNDED_REMAINING_LABELS_1",
+  "OriginalRun": 48059905589,
+  "OriginalArtifact": 16168022150,
+  "OriginalRevision": "1b15c61045d54656821fd8f8b1a9bf2f61329d9d",
+  "OriginalZipSha256": "6707be8f1f7cb28502c16bebe29b9984c33494ac0c376c378c0f8c15730f1120",
+  "Policy": "ADAPTIVE_DOMAIN_VOLUME_REGIME_COMPONENT_UTILITY_RISK",
+  "Costs": [
+    0,
+    2
+  ],
+  "DiagnosticHorizonsHours": [
+    1,
+    2
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
