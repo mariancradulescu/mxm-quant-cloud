@@ -3,7 +3,9 @@ using Mxm.Core;
 internal static partial class IntegratedEconomicReplay
 {
     const string RemainingLabelStudy="OWNER_NATIVE_REMAINING_ACTION_SOURCE_LABELS_1";
-    sealed record RManifest(SSource[] Sources,string FrozenDirectory,string Study);
+    const string AdaptiveRemainingLabelStudy="OWNER_NATIVE_ADAPTIVE_FUNDED_REMAINING_LABELS_1";
+    const string AdaptiveFrozenRevision="1b15c61045d54656821fd8f8b1a9bf2f61329d9d";
+    sealed record RManifest(SSource[] Sources,string FrozenDirectory,string Study,string? FrozenRevision=null);
     sealed record RFill(string Id,string Kind,long At,decimal Price,int Side,decimal Units,
         decimal Stop,decimal Target,long RequestedAt,LedgerQuote Quote);
     sealed record RUnresolved(string Id,long OpenAt,long CloseRequestedAt);
@@ -148,8 +150,13 @@ internal static partial class IntegratedEconomicReplay
     public static int RunRemainingActionSourceLabels(string manifestPath,string output)
     {
         var manifest=JsonSerializer.Deserialize<RManifest>(File.ReadAllBytes(manifestPath),Json)!;
-        if(manifest.Study!=RemainingLabelStudy||manifest.Sources.Length!=2)
+        bool adaptive=manifest.Study==AdaptiveRemainingLabelStudy;
+        if((!adaptive&&manifest.Study!=RemainingLabelStudy)||manifest.Sources.Length!=2||
+            adaptive&&manifest.FrozenRevision!=AdaptiveFrozenRevision)
             throw new InvalidDataException("REMAINING_LABEL_REGISTERED_SCOPE");
+        string[] policies=adaptive?new[]{"ADAPTIVE_DOMAIN_VOLUME_REGIME_COMPONENT_UTILITY_RISK"}:
+            (from model in new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"}
+             from variant in new[]{"RISK","UTILITY_RISK"} select model+"_"+variant).ToArray();
         Directory.CreateDirectory(output);var reports=new List<object>();
         foreach(var spec in manifest.Sources)
         {
@@ -160,11 +167,9 @@ internal static partial class IntegratedEconomicReplay
             var panel=new NativePartialPricePanel(input.Markets.Select(m=>new NativeSourceSeries(m.Market.Name,m.Market.OfficialAssetClass,m.Market.H1)));
             var markets=input.Markets.ToDictionary(x=>x.Market.Name,StringComparer.Ordinal);
             var clocks=input.Tapes.SelectMany(t=>t.Quotes.Select(q=>q.At)).Distinct().OrderBy(t=>t).ToArray();
-            foreach(string model in new[]{"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"})
-            foreach(string variant in new[]{"RISK","UTILITY_RISK"})
+            foreach(string policy in policies)
             foreach(int cost in new[]{0,2})
             {
-                string policy=model+"_"+variant;
                 var book=JsonSerializer.Deserialize<RBook>(File.ReadAllBytes(Path.Combine(manifest.FrozenDirectory,spec.Label,"book-"+policy+"-S"+cost+".json")),Json)!;
                 if(book.Policy!=policy||book.Cost!=cost)throw new InvalidDataException("REMAINING_LABEL_BOOK_IDENTITY");
                 var closed=book.Fills.Where(x=>x.Kind=="CLOSE_FILL").ToDictionary(x=>x.Id,StringComparer.Ordinal);
@@ -252,8 +257,8 @@ internal static partial class IntegratedEconomicReplay
             }
         }
         File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{
-            Study=RemainingLabelStudy,ManifestSha256=FactorialFileSha(manifestPath),Books=reports,
-            FrozenCommit="c567ee491a321b7c730650254f45aecb0aa03f82",OriginalPoliciesReplayed=0,OriginalPredictorsRefitted=0,
+            Study=manifest.Study,ManifestSha256=FactorialFileSha(manifestPath),Books=reports,
+            FrozenCommit=adaptive?AdaptiveFrozenRevision:"c567ee491a321b7c730650254f45aecb0aa03f82",OriginalPoliciesReplayed=0,OriginalPredictorsRefitted=0,
             ConditionalLabelsOnly=true,IndependentConfirmation=false,ContinuousDrawdownCertified=false,
             CapitalOpportunityPriceKnown=false,FullEconomicManagementEffectCertified=false,
             Orders=0,SourceBrokerRequests=0,CloudActivated=false},Json));return 0;
