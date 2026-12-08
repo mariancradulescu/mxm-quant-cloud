@@ -37,7 +37,9 @@ public static class NativeRemainingActionAuthority
             ledger.Summary(budget.At).LiquidationEquityEur!=reference)
             return Fallback("LEDGER_LIQUIDATION_REFERENCE_UNSUPPORTED");
         if(!ledger.MatchesExposureRoster(budget))
-            return Fallback("LEDGER_HELD_PENDING_ROSTER_MISMATCH");
+            return new(new NativeExposureManagement("CLOSE",0m,"LEDGER_HELD_PENDING_ROSTER_MISMATCH",null,false)
+                {ProtectiveActionRequired=true},Array.Empty<NativeRemainingValueDistribution>(),
+                "LEDGER_HELD_PENDING_ROSTER_MISMATCH",false);
         if(!allHeldLossesUseCurrentLiquidation)return Fallback("PORTFOLIO_RESIDUAL_RISK_BASIS_UNSUPPORTED");
         if(proposals.Select(p=>p.ResidualUnits).Distinct().Count()!=proposals.Length)
             return Fallback("DUPLICATE_CONTRACT_ALTERNATIVE");
@@ -74,7 +76,8 @@ public static class NativeRemainingActionAuthority
             bool transition=false;
             if(p.TransitionRiskIncluded&&t is not null&&t.PositionIdentity==held.Identity&&
                 t.Symbol==held.Symbol&&t.OriginalUnits==held.Units&&t.KnownAt>0&&t.KnownAt<=budget.At&&
-                t.Through>budget.At&&!string.IsNullOrWhiteSpace(t.EvidenceIdentity)&&t.AllInAdditionalLossEur is >=0m)
+                t.Through>budget.At&&!string.IsNullOrWhiteSpace(t.EvidenceIdentity)&&t.AllInAdditionalLossEur is >=0m&&
+                (p.ResidualUnits==held.Units||p.Paths.All(x=>x.CloseProjection is { } q&&q.At<=t.Through)))
             {
                 bool crosses=execution?.LastPlannedRequestAt is not long safe||t.Through>=safe;
                 var transitionLoss=new NativeExposureLoss(held.Identity,held.Symbol,false,held.Units,
