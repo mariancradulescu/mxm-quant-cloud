@@ -566,3 +566,27 @@ Recent ADAPT delta gate399.749763, rank143.895695, interacțiune56.284179, total
 **LEARN/PRED/ID/PARAM:** PR902, revizie sincronizată 9a0c9e77c575496aac33c04327bf99e870cd2ad6, implementare NativeInstrumentIntentionCalibration în Core + Replay, erori NET/BRUT pe marjă conservativă, masă egală origin/day, coeficient prequential 0..1, feedback strict matur și refuz susținut distinct de necunoscut. Reutilizează etichete și scoruri originale, inclusiv nealese, fără reluare portofolii originale. Comparație nouă cu alocare secvențială pentru a separa efectul învățării. Straturi source/symbol/side/horizon/cost, minim două zile pentru varianță, nu prag permanent OWNER. Beneficiu economic încă neconfirmat la înregistrare; nu substituie mecanisme precedente.
 
 **ESTATE/AUTO/CLI/PRODUCT:** PR903 pornește [48044502949](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48044502949) pentru 156 ferestre lunare M15 și o primă tranșă BID/ASK întreagă zi 2024-10-07 pe 13 instrumente, în anul 2024-10-01–2025-10-01; nu reia H1 78605 deja verificat. Buget 64 pagini pe fiecare parte bid/ask/instrument, colectare serială read-only autorizată, conservare criptată, readback exact; la înregistrare activă, nicio valoare nouă încă certificată. Nu este plafon permanent de instrumente/timp, nu certifică execuție anuală sau cost/funding complet. Toate cele 26 ID rămân active. ZERO ordine LIVE/DEMO, Cloud, promovare, contacte externe, replay evaluări finalizate, repetare AUTHENTICATE_ONLY. Nicio calificare economică sau operațională prematură.
+
+
+## Actualizare executivă 2026-12-08 — calibrare autentică, regim și blocaj oficial Open API
+
+PR902 MERGED 9c067e851f3e123e5458614ae6b0d4b04d112357 (27 SUCCESS); PR904 MERGED 2f81f8801aba8b83772d5eba6719ad40e3f18d84 (3 SUCCESS după sincronizare); PR905 MERGED f8a4543bf8e8786f78d703649ea14469bf9c71d7 (2 SUCCESS după sincronizare). OWNER_SPEC 2306b83383c559279b079d126e54dcf8478a2020 neschimbat. Nu se închide niciun ID.
+
+**ECON/LEARN/PRED/PARAM/ID:** [48052194625](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48052194625) 2/2 SUCCESS, artefact 16164970762, 3910787 bytes, SHA256 064e7b6a55cddb4b4634cb2c2700a5f367c0f93582886d1c23d6d2b0bdfa2d67. [Custodie 48054086310](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48054086310) SUCCESS, CRC 23/23, manifest 22/22 și SHA remote exact; original + ZIP + readback conservate aici.
+
+| Sursă | Mod | Cost | BRUT EUR | NET EUR | Delta NET vs original |
+|---|---|---|---:|---:|---:|
+| Recent | MIN | S0 |139.681776|76.306539|-18.880617|
+| Recent | MIN | S2 |422.753785|364.599474|-7.831398|
+| Recent | ADAPT | S0 |-42.979736|-75.872331|-1.562957|
+| Recent | ADAPT | S2 |543.607761|472.512037|-30.267098|
+| Anterior | MIN | S0 |-43.920981|-68.089427|12.746133|
+| Anterior | MIN | S2 |-63.428389|-74.856561|-6.018594|
+| Anterior | ADAPT | S0 |-34.740122|-68.230895|13.233581|
+| Anterior | ADAPT | S2 |-62.810897|-76.224566|-5.905879|
+
+Șase regresii, două îmbunătățiri. Anterior ADAPT S0 non-XAU BRUT +33.158222, NET +4.050219, XAU NET -72.281115. Suma erorilor normalizate pătratice recent 1206.6944764 -> 1209.8507801 (827125 perechi), anterior 1365.04425856 -> 1366.39171529 (1708503 perechi); apariții de configurații dependente, nu observații independente. Nu promova universal calibrarea. Factorial anterior ADAPT S0: GATE delta BRUT -22.76, NET +9.82, 46 trips; RANK BRUT +15.36, NET +11.81,476; BOTH BRUT -23.18, NET +9.42,54. GATE nu este dezvoltare BRUT prin reducerea activității. PR906 introduce corecții distincte BRUT și debit semnat, NET diferență; relevanță soft cu masă strict pozitivă a tuturor zilelor, concurs cauzal baseline/full/regime. Nu se pretinde adevăr de regim sau rezultat economic înaintea evaluării.
+
+**RISK/EQ/FUND/HARD21/MANAGEMENT:** calibrare 18 depășiri rezervă, 116 ceasuri equity necunoscut pe cele 8 cărți; DD eșantionat sub 30%, nu certificat continuu. Recent toate 3/4 săptămâni complete calendaristic; anterior S0 6/12, S2 0/12. Nu echivalează cu eligibilitate prospectivă. Păstrează toate regresiile, protecția fill și patrimoniul. MANAGEMENT integral rămâne nefinalizat: etichete mature individuale nu substituie preț capital, tranziție și risc rezidual integral pe baza lichidabilă comună.
+
+**ESTATE/AUTO/CLI/PRODUCT:** 48044502949 toate trei partițiile eșuate înainte de colectare, application auth succes; deficiență diagnostic generic remediată prin PR905. [48053883124](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48053883124) 4/4 SUCCESS ca diagnostic, nu autentificare/colectare reușită. Răspuns oficial ProtoOAErrorRes CH_ACCESS_TOKEN_INVALID în ACCESS_TOKEN_ACCOUNT_LIST după ProtoOAApplicationAuthRes, 2 cereri auth, 0 cereri istoric, 0 partiții, fără rotație. Codul nu dovedește cauza invalidării sau indisponibilitatea sursei. Artefact public 16164516623, 512 bytes, SHA256 57c76cd4a6539458bb9fc59bffa05c5fec8ece2104cdf44c89e2d11f558eb7a7. Refresh token injectat demonstrat la 2026-11-07, nu validitate actuală. Conform protocolului existent, nu consuma refresh fără conservare securizată durabilă a ambelor tokenuri rotite; connectorul disponibil exclude APIs secrets. Nu expune valori, nu relansa probe identice, nu modifica aplicația/contul și nu confunda Open API cu CLI. Minimum 12 luni rămâne activ; niciun M15/tick nou colectat din această încercare. Toate 26 probleme și direcții compatibile active; zero ordine LIVE/DEMO, Cloud, promovare, contacte externe, replay evaluări finalizate sau repetare AUTHENTICATE_ONLY.
