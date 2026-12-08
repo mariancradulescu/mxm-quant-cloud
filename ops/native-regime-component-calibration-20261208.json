@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_NATIVE_REGIME_COMPONENT_CALIBRATION_1",
+  "OriginalRun": 48015758747,
+  "OriginalArtifact": 16152325331,
+  "CapitalPerAlternativeEur": 300,
+  "Costs": [
+    0,
+    2
+  ],
+  "Learning": "Separate forecast gross error and signed debit error; their difference is net adjustment. Candidate change point from mature origin-day means, soft relevance weights strictly positive for all days. Matched prior predictions compare baseline/full/regime on gross and net error using only matured feedback. No permanent lookback or artificial charges. Independent new sequential funded comparison; preserve baseline and PR902.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}

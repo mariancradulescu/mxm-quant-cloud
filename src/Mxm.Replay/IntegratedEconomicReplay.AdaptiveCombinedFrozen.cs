@@ -4,6 +4,7 @@ using Mxm.Core;
 internal static partial class IntegratedEconomicReplay
 {
     const string CombinedFrozenStudy="OWNER_NATIVE_ADAPTIVE_COMBINED_FROZEN_1";
+    const string RegimeCalibrationStudy="OWNER_NATIVE_REGIME_COMPONENT_CALIBRATION_1";
     const string InstrumentCalibrationStudy="OWNER_NATIVE_INSTRUMENT_INTENTION_CALIBRATION_1";
     const string ScenarioFactorStudy="OWNER_ADAPTIVE_SCENARIO_CAUSAL_FACTORS_1";
     sealed record VCFManifest(SSource[] Sources,string FrozenDirectory,string Study,int SearchWidth);
@@ -19,7 +20,8 @@ internal static partial class IntegratedEconomicReplay
     {
         var manifest=JsonSerializer.Deserialize<VCFManifest>(File.ReadAllBytes(manifestPath),Json)!;
         bool factors=manifest.Study==ScenarioFactorStudy;
-        bool calibrate=manifest.Study==InstrumentCalibrationStudy;
+        bool regime=manifest.Study==RegimeCalibrationStudy;
+        bool calibrate=manifest.Study==InstrumentCalibrationStudy||regime;
         if((manifest.Study!=CombinedFrozenStudy&&!factors&&!calibrate)||manifest.Sources.Length!=2||manifest.SearchWidth<1)throw new InvalidDataException("COMBINED_FROZEN_SCOPE");
         Directory.CreateDirectory(output);var reports=new List<object>();
         using var baseline=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(manifest.FrozenDirectory,"summary.json")));
@@ -84,7 +86,7 @@ internal static partial class IntegratedEconomicReplay
                 if(calibrate)
                 {
                     var c=VCFCalibrateSymbol(Path.Combine(manifest.FrozenDirectory,"..","original-adaptive.zip"),
-                        spec.Label,symbol,allScores.ToArray());
+                        spec.Label,symbol,allScores.ToArray(),regime);
                     corrected=c.SelectedAdjustments;
                     calibrationReceipts.Add(c.Receipt);
                     scores=allScores.Where(s=>s.Selected||corrected.ContainsKey(s.Identity)).ToList();
@@ -147,7 +149,7 @@ internal static partial class IntegratedEconomicReplay
                                         "CONDITIONAL_SELECTED",null,null,null){ProposedUnits=a.Units,ScenarioCost=cost,VolumeEvidenceIdentity=v.EvidenceIdentity};
                                     if(s.Selected)rows.Add(row);
                                     if(calibrate&&corrected.TryGetValue(s.Identity,out decimal value))
-                                        calibratedRows.Add(row with {Model=mode.Replace("_COMBINED_","_CALIBRATED_"),
+                                        calibratedRows.Add(row with {Model=mode.Replace("_COMBINED_",regime?"_REGIME_COMPONENT_":"_CALIBRATED_"),
                                             Forecast=f with {ExpectedIntentValue=value}});
                                 }
                             }
@@ -205,7 +207,7 @@ internal static partial class IntegratedEconomicReplay
                     Target:x.State.Anchor+x.Forecast.Geometry.Side*x.Forecast.Geometry.Target*x.State.Scale))
                     .Select(g=>g.OrderByDescending(x=>x.Forecast.DecisionValue/x.Forecast.ExpectedCapitalHours!.Value)
                         .ThenBy(x=>x.ReservedRisk).ThenBy(x=>x.Forecast.LatestEvidenceAt).First()).ToArray();
-                var names=modes.Select(m=>m.Replace("_COMBINED_","_CALIBRATED_")).ToArray();
+                var names=modes.Select(m=>m.Replace("_COMBINED_",regime?"_REGIME_COMPONENT_":"_CALIBRATED_")).ToArray();
                 // Isolate monetary score learning from combined allocation.
                 // Keep the original sequential ordering, all actual charges and risk.
                 books=NRunBooks(input,evidence,variants,local,names,tape,funding,FactorialFileSha(manifestPath),
@@ -257,7 +259,7 @@ internal static partial class IntegratedEconomicReplay
                 SourceGeometryReadbackSeconds=preparation,NewBookSeconds=watch.Elapsed.TotalSeconds-preparation,
                 OriginalBooks=old.GetProperty("Books").Clone(),Books=books,ConditionalAdditiveValueProxy=!factors,
                 ScenarioFactorDiagnosticOnly=factors,FactorReceipts=factorReceipts,
-                InstrumentCalibration=calibrate,CalibrationReceipts=calibrationReceipts,CalibratedRecipeAppearances=calibratedRows.Count,
+                InstrumentCalibration=calibrate,RegimeComponentCalibration=regime,CalibrationReceipts=calibrationReceipts,CalibratedRecipeAppearances=calibratedRows.Count,
                 DependenceValueCertified=false,GlobalOptimumCertified=false,AllInRiskCertified=false,CompleteEconomicManagementIntegrated=false};
             reports.Add(report);File.WriteAllBytes(Path.Combine(local,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(report,Json));
         }
