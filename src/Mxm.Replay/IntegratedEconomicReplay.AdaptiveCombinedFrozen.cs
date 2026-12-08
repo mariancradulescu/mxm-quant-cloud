@@ -4,13 +4,21 @@ using Mxm.Core;
 internal static partial class IntegratedEconomicReplay
 {
     const string CombinedFrozenStudy="OWNER_NATIVE_ADAPTIVE_COMBINED_FROZEN_1";
+    const string ScenarioFactorStudy="OWNER_ADAPTIVE_SCENARIO_CAUSAL_FACTORS_1";
     sealed record VCFManifest(SSource[] Sources,string FrozenDirectory,string Study,int SearchWidth);
     sealed record VCFScore(string Identity,string ComparableTargetKey,string Symbol,int Side,long Origin,decimal Units,
         int CostScenario,decimal Stop,decimal Target,int H,NativePooledOpportunityEstimate estimate,bool Selected,NativeAdaptiveVolumeWitness Volume);
+    readonly record struct VCFPhysical(string Symbol,long Origin,int H,int Side,decimal Units,decimal Stop,decimal Target);
+    sealed record VCFCounterpart(bool Selected,decimal Rank);
+    static VCFPhysical VCFKey(VCFScore s)=>new(s.Symbol,s.Origin,s.H,s.Side,s.Units,s.Stop,s.Target);
+    static VCFPhysical VCFKey(NRow r)=>new(r.Symbol,r.State.Origin,r.H,r.Forecast.Geometry.Side,r.ProposedUnits!.Value,
+        r.State.Anchor-r.Forecast.Geometry.Side*r.Forecast.Geometry.Risk*r.State.Scale,
+        r.State.Anchor+r.Forecast.Geometry.Side*r.Forecast.Geometry.Target*r.State.Scale);
     public static int RunAdaptiveCombinedFrozen(string manifestPath,string output)
     {
         var manifest=JsonSerializer.Deserialize<VCFManifest>(File.ReadAllBytes(manifestPath),Json)!;
-        if(manifest.Study!=CombinedFrozenStudy||manifest.Sources.Length!=2||manifest.SearchWidth<1)throw new InvalidDataException("COMBINED_FROZEN_SCOPE");
+        bool factors=manifest.Study==ScenarioFactorStudy;
+        if((manifest.Study!=CombinedFrozenStudy&&!factors)||manifest.Sources.Length!=2||manifest.SearchWidth<1)throw new InvalidDataException("COMBINED_FROZEN_SCOPE");
         Directory.CreateDirectory(output);var reports=new List<object>();
         using var baseline=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(manifest.FrozenDirectory,"summary.json")));
         if(baseline.RootElement.GetProperty("Study").GetString()!=AdaptiveDomainStudy)throw new InvalidDataException("COMBINED_BASELINE_STUDY");
@@ -33,6 +41,7 @@ internal static partial class IntegratedEconomicReplay
             var rows=new List<NRow>();
             var modes=new[]{"ADAPTIVE_DOMAIN_MIN_COMBINED_UTILITY_RISK","ADAPTIVE_DOMAIN_VOLUME_COMBINED_UTILITY_RISK"};
             long readScores=0,positiveScores=0;
+            var counterparts=new Dictionary<VCFPhysical,VCFCounterpart?>();
             foreach(var market in input.Markets)
             {
                 string symbol=market.Market.Name;
@@ -40,11 +49,31 @@ internal static partial class IntegratedEconomicReplay
                 string symbolDir=Path.Combine(frozen,"symbols",NativeActionTargets.Hash(symbol));
                 if(!File.Exists(Path.Combine(symbolDir,"scores-index.json")))throw new InvalidDataException("COMBINED_SCORE_INDEX");
                 var scores=new List<VCFScore>();
+                var localCounterparts=new Dictionary<VCFPhysical,VCFCounterpart?>();
                 foreach(var j in XFrozenRows(symbolDir,"scores"))
                 {
                     readScores++;
-                    if(j.GetProperty("Selected").GetBoolean())
-                        scores.Add(j.Deserialize<VCFScore>(Json)??throw new InvalidDataException("COMBINED_SCORE"));
+                    bool selected=j.GetProperty("Selected").GetBoolean();
+                    if(selected||factors&&j.GetProperty("CostScenario").GetInt32()==2)
+                    {
+                        var receipt=j.Deserialize<VCFScore>(Json)??throw new InvalidDataException("COMBINED_SCORE");
+                        if(selected)scores.Add(receipt);
+                        if(factors&&receipt.CostScenario==2)
+                        {
+                            var e=receipt.estimate;
+                            if(e.At!=receipt.Origin+EurOffset||e.LatestAvailableAt>=e.At||e.TargetKey!=receipt.ComparableTargetKey)
+                                throw new InvalidDataException("SCENARIO_FACTOR_CAUSAL_COUNTERPART");
+                            var key=VCFKey(receipt);
+                            VCFCounterpart? value=e.OccupiedMarginEurHours>0m?
+                                new(receipt.Selected,e.LowerIntention/e.OccupiedMarginEurHours):null;
+                            if(!localCounterparts.TryAdd(key,value))localCounterparts[key]=null;
+                        }
+                    }
+                }
+                if(factors)foreach(var s in scores.Where(x=>x.CostScenario==0))
+                {
+                    var key=VCFKey(s);
+                    if(!counterparts.TryAdd(key,localCounterparts.GetValueOrDefault(key)))counterparts[key]=null;
                 }
                 positiveScores+=scores.Count;
                 if(scores.Count==0)continue;
@@ -148,18 +177,57 @@ internal static partial class IntegratedEconomicReplay
                     side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??0m)+projection.PriceCostDownside);
             }
             double preparation=watch.Elapsed.TotalSeconds;
-            var books=NRunBooks(input,evidence,chosen,local,modes,tape,funding,FactorialFileSha(manifestPath),
-                executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
-                additionalHeldPriceCostFloor:Held,combinedSearchWidth:manifest.SearchWidth);
+            object books;
+            var factorReceipts=new List<object>();
+            if(!factors)
+                books=NRunBooks(input,evidence,chosen,local,modes,tape,funding,FactorialFileSha(manifestPath),
+                    executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
+                    additionalHeldPriceCostFloor:Held,combinedSearchWidth:manifest.SearchWidth);
+            else
+            {
+                // Three genuinely new controlled interventions on the original
+                // S0 offer domain. The original book remains frozen, not replayed.
+                // All execution, costs, financing, risk and fill revalidation
+                // use S0. Only an observed causal S2 gate and/or ordinal score
+                // is used diagnostically; never treat it as a production policy.
+                var variants=new List<NRow>();var names=new List<string>();
+                var ranks=new Dictionary<NRow,decimal>();
+                foreach(string baselineMode in modes)
+                foreach(string factor in new[]{"GATE_ONLY","RANK_ONLY","GATE_AND_RANK"})
+                {
+                    string name=baselineMode.Replace("_COMBINED_","_"+factor+"_S0_");
+                    names.Add(name);int considered=0,suppressed=0,unknown=0,rankChanged=0;
+                    foreach(var row in chosen.Where(r=>r.Model==baselineMode&&r.ScenarioCost==0))
+                    {
+                        considered++;
+                        var paired=counterparts.GetValueOrDefault(VCFKey(row));
+                        if(paired is null)unknown++;
+                        // Missing/ambiguous counterpart preserves the original
+                        // S0 decision rather than being imputed as negative.
+                        if(factor!="RANK_ONLY"&&paired is {Selected:false}){suppressed++;continue;}
+                        decimal originalRank=row.Forecast.DecisionValue/row.Forecast.ExpectedCapitalHours!.Value;
+                        decimal rank=factor!="GATE_ONLY"&&paired is not null?paired.Rank:originalRank;
+                        if(rank!=originalRank)rankChanged++;
+                        var r=row with {Model=name};variants.Add(r);ranks.Add(r,rank);
+                    }
+                    factorReceipts.Add(new{Policy=name,OriginalS0Offers=considered,GateSuppressed=suppressed,
+                        RankChanged=rankChanged,CounterpartUnknown=unknown,MissingCounterpartKept=true,
+                        OriginalS2OnlyOffersAdded=0,ExecutionCostScenario=0,ArtificialExecutionCostAdded=false});
+                }
+                books=NRunBooks(input,evidence,variants.ToArray(),local,names.ToArray(),tape,funding,FactorialFileSha(manifestPath),
+                    executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
+                    additionalHeldPriceCostFloor:Held,requestedCosts:new[]{0},diagnosticOrdering:r=>ranks[r]);
+            }
             var report=new{Source=spec.Label,SourceSha256=spec.SourceSha256,ReadScores=readScores,PositiveScores=positiveScores,
                 SelectedRecipeAppearances=rows.Count,SelectedAlternatives=chosen.Length,AboveMinimumSelectedAlternatives=above,
                 FrozenSelectionRosterMatched=true,FrozenEstimatesReused=true,OriginalLabelsRegenerated=0,
                 SourceGeometryReadbackSeconds=preparation,NewBookSeconds=watch.Elapsed.TotalSeconds-preparation,
-                OriginalBooks=old.GetProperty("Books").Clone(),Books=books,ConditionalAdditiveValueProxy=true,
+                OriginalBooks=old.GetProperty("Books").Clone(),Books=books,ConditionalAdditiveValueProxy=!factors,
+                ScenarioFactorDiagnosticOnly=factors,FactorReceipts=factorReceipts,
                 DependenceValueCertified=false,GlobalOptimumCertified=false,AllInRiskCertified=false,CompleteEconomicManagementIntegrated=false};
             reports.Add(report);File.WriteAllBytes(Path.Combine(local,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(report,Json));
         }
-        File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=CombinedFrozenStudy,
+        File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=manifest.Study,
             ManifestSha256=FactorialFileSha(manifestPath),Sources=reports,OriginalPoliciesReplayed=0,OriginalPredictorsRefitted=0,
             OriginalLabelsRegenerated=0,IndependentConfirmation=false,ContinuousDrawdownCertified=false,Orders=0,SourceBrokerRequests=0,CloudActivated=false},Json));
         return 0;

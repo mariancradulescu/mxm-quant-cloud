@@ -1,0 +1,16 @@
+{
+  "Study": "OWNER_ADAPTIVE_SCENARIO_CAUSAL_FACTORS_1",
+  "OriginalRun": 48015758747,
+  "OriginalArtifact": 16152325331,
+  "OriginalPolicyScope": "Both minimum and adaptive original S0 books, exact source and recipe identities. Compare three new interventions: suppress S0 offers with exact matched nonselected S2 counterpart; replace only ordinal ranking by causal S2 rank; both. Preserve unmatched original S0 offers and never introduce S2-only offers. Original S0 reference frozen, no repeated policy. S0 actual accounting, execution, financing, geometry, risk and fill guards unchanged. Diagnostic, not a production policy, not causal decomposition of every S2 effect.",
+  "Costs": [
+    0
+  ],
+  "CapitalPerAlternativeEur": 300,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}
