@@ -1,5 +1,6 @@
 try
 {
+    if(args is ["--adaptive-risk-restatement",var riskManifest,var riskOutput])return IntegratedEconomicReplay.RunAdaptiveRiskRestatement(riskManifest,riskOutput);
     if(args is ["--check"]){IntegratedEconomicReplay.CheckFrozenRegistryEnvelope();return IntegratedEconomicReplay.FrozenFundingEquityProof();}
     if(args is ["--alternate-equity",var aSource,var aTape,var aRegistry,var aAlternate,var aPrior,var aQueries,var aOutput])
         return IntegratedEconomicReplay.RunAlternateMonetaryRestatement(aSource,aTape,aRegistry,aAlternate,aPrior,aQueries,aOutput);
