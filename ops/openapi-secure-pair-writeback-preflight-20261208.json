@@ -1,0 +1,14 @@
+{
+  "Study": "OWNER_OPENAPI_SECURE_PAIR_WRITEBACK_PREFLIGHT_1",
+  "SourceAuthRun": 48053883124,
+  "Repository": "mariancradulescu/mxm-quant-cloud",
+  "Environment": "mxm-r3-pepperstone-v1",
+  "PairSecret": "R3_CTRADER_OAUTH_PAIR_JSON",
+  "CanarySecret": "R3_CTRADER_OAUTH_PAIR_PREFLIGHT",
+  "WriterSecret": "R3_GITHUB_OAUTH_PAIR_WRITER_TOKEN",
+  "Scope": "Presence only of installed OAuth values. Probe GitHub environment public-key permission with current GITHUB_TOKEN and optional already-installed writer credential. If authorized, create one dummy secret, prove separate protected-job readback, remove dummy. No real token readback, rotation, account calls or changes to environment protection. Future rotation must be separately authorized by exact durable preflight and independent audit; no Git/artifact storage of real credentials.",
+  "RefreshRequests": 0,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
