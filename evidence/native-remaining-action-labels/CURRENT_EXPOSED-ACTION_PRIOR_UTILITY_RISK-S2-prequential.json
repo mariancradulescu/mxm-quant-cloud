@@ -1,0 +1,1242 @@
+[
+  {
+    "Identity": "33ccf2d22d506b8fa75b3c4b5d0f7f584eea2a1125b550cd03c15cb0792854a8",
+    "At": 1794294015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0973167068188972079175826375,
+    "ActualAvailableAt": 1794297915000
+  },
+  {
+    "Identity": "33ccf2d22d506b8fa75b3c4b5d0f7f584eea2a1125b550cd03c15cb0792854a8",
+    "At": 1794294015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0973167068188972079175826375,
+    "ActualAvailableAt": 1794297915000
+  },
+  {
+    "Identity": "a53ba9483c8e0916aac6040e0116b9d7cab95d3edbaa4f4b59d5329d918c7390",
+    "At": 1794294015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.7438430202825875339148687898,
+    "ActualAvailableAt": 1794299715000
+  },
+  {
+    "Identity": "a53ba9483c8e0916aac6040e0116b9d7cab95d3edbaa4f4b59d5329d918c7390",
+    "At": 1794294015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.7438430202825875339148687898,
+    "ActualAvailableAt": 1794299715000
+  },
+  {
+    "Identity": "e59ceefebd49961fa0bb4aea3593aa667045ee310abcde3934196a007139e5b1",
+    "At": 1794510015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1794510288907
+  },
+  {
+    "Identity": "e59ceefebd49961fa0bb4aea3593aa667045ee310abcde3934196a007139e5b1",
+    "At": 1794510015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1794510288907
+  },
+  {
+    "Identity": "674d16bee5c605d023f58848c41d8f6386e75787c905d114c2ab43a7dac4a0f2",
+    "At": 1794510015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1794510288907
+  },
+  {
+    "Identity": "674d16bee5c605d023f58848c41d8f6386e75787c905d114c2ab43a7dac4a0f2",
+    "At": 1794510015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1794510288907
+  },
+  {
+    "Identity": "8ed2d67459990cd1921cf40abe4b47add957decd38796db2eefd0f2373745ee8",
+    "At": 1794794415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.01,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.1531813177735508934381080026,
+    "ActualAvailableAt": 1794798315000
+  },
+  {
+    "Identity": "8ed2d67459990cd1921cf40abe4b47add957decd38796db2eefd0f2373745ee8",
+    "At": 1794794415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.01,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.1531813177735508934381080026,
+    "ActualAvailableAt": 1794798315000
+  },
+  {
+    "Identity": "f7baa8503bdf2bc4f96812d0e409d3ccaaef0a4ecd52921e652cefa39f7409d0",
+    "At": 1794794415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.01,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.0929200601634804388294227799,
+    "ActualAvailableAt": 1794801915000
+  },
+  {
+    "Identity": "f7baa8503bdf2bc4f96812d0e409d3ccaaef0a4ecd52921e652cefa39f7409d0",
+    "At": 1794794415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.01,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.0929200601634804388294227799,
+    "ActualAvailableAt": 1794801915000
+  },
+  {
+    "Identity": "d0050b16519b2574e9906f8fe2fdadb4bf28eea48b8b5d230ac183392328aca3",
+    "At": 1794902415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.8027312440719036027318673560,
+    "ActualAvailableAt": 1794903015000
+  },
+  {
+    "Identity": "d0050b16519b2574e9906f8fe2fdadb4bf28eea48b8b5d230ac183392328aca3",
+    "At": 1794902415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.8027312440719036027318673560,
+    "ActualAvailableAt": 1794903015000
+  },
+  {
+    "Identity": "ed2a4b09ffa5c5d294fa7f2a76134b1f3390d1b2f4863316f7e1c2decf0e2f7d",
+    "At": 1794902415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.8027312440719036027318673560,
+    "ActualAvailableAt": 1794903015000
+  },
+  {
+    "Identity": "ed2a4b09ffa5c5d294fa7f2a76134b1f3390d1b2f4863316f7e1c2decf0e2f7d",
+    "At": 1794902415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.8027312440719036027318673560,
+    "ActualAvailableAt": 1794903015000
+  },
+  {
+    "Identity": "c553b2b0b0d7aefd5d09bd99f7b8ae6ffbdc076e58ebbe0e3d7416f689de9c09",
+    "At": 1794927615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.1297471773616686200850145099,
+    "ActualAvailableAt": 1794931515000
+  },
+  {
+    "Identity": "c553b2b0b0d7aefd5d09bd99f7b8ae6ffbdc076e58ebbe0e3d7416f689de9c09",
+    "At": 1794927615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.1297471773616686200850145099,
+    "ActualAvailableAt": 1794931515000
+  },
+  {
+    "Identity": "2e5695ba2451dde5003e7ef030abb86af894c8748a9d0a818b2a25275a4bc9f9",
+    "At": 1794927615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.3537075472474223919626687504,
+    "ActualAvailableAt": 1794935115000
+  },
+  {
+    "Identity": "2e5695ba2451dde5003e7ef030abb86af894c8748a9d0a818b2a25275a4bc9f9",
+    "At": 1794927615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.3537075472474223919626687504,
+    "ActualAvailableAt": 1794935115000
+  },
+  {
+    "Identity": "8fad2d6c12e374d49f920f190a97c69188b58f3501d2bec4ec3fd7037084c161",
+    "At": 1794938415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.0408994414431893616543612805,
+    "ActualAvailableAt": 1794942315000
+  },
+  {
+    "Identity": "8fad2d6c12e374d49f920f190a97c69188b58f3501d2bec4ec3fd7037084c161",
+    "At": 1794938415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.0408994414431893616543612805,
+    "ActualAvailableAt": 1794942315000
+  },
+  {
+    "Identity": "8df8088166bfe7834e55e1e3ffafcda3947714dd0cd56d3e70bba0017d9002ce",
+    "At": 1794938415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.6929539750169278843195938479,
+    "ActualAvailableAt": 1794945015000
+  },
+  {
+    "Identity": "8df8088166bfe7834e55e1e3ffafcda3947714dd0cd56d3e70bba0017d9002ce",
+    "At": 1794938415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.6929539750169278843195938479,
+    "ActualAvailableAt": 1794945015000
+  },
+  {
+    "Identity": "57eda51c6343fdd0772e4b43fd63d7243d59829f52ba1cf8aa6814596e55d420",
+    "At": 1794999615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 1.4794870189351577717234333174,
+    "ActualAvailableAt": 1795003515000
+  },
+  {
+    "Identity": "57eda51c6343fdd0772e4b43fd63d7243d59829f52ba1cf8aa6814596e55d420",
+    "At": 1794999615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 1.4794870189351577717234333174,
+    "ActualAvailableAt": 1795003515000
+  },
+  {
+    "Identity": "896228e7a3ed2c1bb6c62b9d56fa97d80456d35bc746df59f49c53612a2d46cb",
+    "At": 1794999615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 19.494023158519737122534599115,
+    "ActualAvailableAt": 1795006815000
+  },
+  {
+    "Identity": "896228e7a3ed2c1bb6c62b9d56fa97d80456d35bc746df59f49c53612a2d46cb",
+    "At": 1794999615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 19.494023158519737122534599115,
+    "ActualAvailableAt": 1795006815000
+  },
+  {
+    "Identity": "75fc961e50d5991bf06fcecbfa65808845cfe18dd633f807dd4de8603f48c41b",
+    "At": 1795014015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 10.540998268490676761847315524,
+    "ActualAvailableAt": 1795017915000
+  },
+  {
+    "Identity": "75fc961e50d5991bf06fcecbfa65808845cfe18dd633f807dd4de8603f48c41b",
+    "At": 1795014015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 10.540998268490676761847315524,
+    "ActualAvailableAt": 1795017915000
+  },
+  {
+    "Identity": "f86e9f7e5e4d602b7d2a7b9551d85c4b6c6ae0b20c7daed1fd82823125eb7a21",
+    "At": 1795014015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 16.542108403505646597983758680,
+    "ActualAvailableAt": 1795021515000
+  },
+  {
+    "Identity": "f86e9f7e5e4d602b7d2a7b9551d85c4b6c6ae0b20c7daed1fd82823125eb7a21",
+    "At": 1795014015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 16.542108403505646597983758680,
+    "ActualAvailableAt": 1795021515000
+  },
+  {
+    "Identity": "6c12b17094fe34b93b9655e8fec66cb15499d8560f0240b7ae722be38d3ccded",
+    "At": 1795024815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 2.6367811636576804705685290601,
+    "ActualAvailableAt": 1795028715000
+  },
+  {
+    "Identity": "6c12b17094fe34b93b9655e8fec66cb15499d8560f0240b7ae722be38d3ccded",
+    "At": 1795024815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 2.6367811636576804705685290601,
+    "ActualAvailableAt": 1795028715000
+  },
+  {
+    "Identity": "70fc8a3d8877e720ec8d0acc9efd09f968f56f1205c5666a6c2b3aa4cc6ac40f",
+    "At": 1795024815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 12.298536713523807210085120327,
+    "ActualAvailableAt": 1795032315000
+  },
+  {
+    "Identity": "70fc8a3d8877e720ec8d0acc9efd09f968f56f1205c5666a6c2b3aa4cc6ac40f",
+    "At": 1795024815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 12.298536713523807210085120327,
+    "ActualAvailableAt": 1795032315000
+  },
+  {
+    "Identity": "c8cc86e05122cd64907cf76a3782695ba87d7694c7b86ca85d7c57b5e41713fd",
+    "At": 1795053615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 33.261088903209520752592260815,
+    "ActualAvailableAt": 1795057215000
+  },
+  {
+    "Identity": "c8cc86e05122cd64907cf76a3782695ba87d7694c7b86ca85d7c57b5e41713fd",
+    "At": 1795053615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 33.261088903209520752592260815,
+    "ActualAvailableAt": 1795057215000
+  },
+  {
+    "Identity": "d3d12b12f5f861f61ea318c1207c3af915e25fbcff86efeab4c82685a37f638e",
+    "At": 1795053615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 33.261088903209520752592260815,
+    "ActualAvailableAt": 1795057215000
+  },
+  {
+    "Identity": "d3d12b12f5f861f61ea318c1207c3af915e25fbcff86efeab4c82685a37f638e",
+    "At": 1795053615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 33.261088903209520752592260815,
+    "ActualAvailableAt": 1795057215000
+  },
+  {
+    "Identity": "7acd908e5d18e6c496c477252cbae9be945aaecdf00e33bce61191a5afe39804",
+    "At": 1795060815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.1322055185605359823730513316,
+    "ActualAvailableAt": 1795064715000
+  },
+  {
+    "Identity": "7acd908e5d18e6c496c477252cbae9be945aaecdf00e33bce61191a5afe39804",
+    "At": 1795060815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.1322055185605359823730513316,
+    "ActualAvailableAt": 1795064715000
+  },
+  {
+    "Identity": "a965c83c8d92c045f81021039d803c51ea3ac138c296506574a1c2f12c2e7834",
+    "At": 1795060815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.3128069088447734545948172446,
+    "ActualAvailableAt": 1795068315000
+  },
+  {
+    "Identity": "a965c83c8d92c045f81021039d803c51ea3ac138c296506574a1c2f12c2e7834",
+    "At": 1795060815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.3128069088447734545948172446,
+    "ActualAvailableAt": 1795068315000
+  },
+  {
+    "Identity": "f83d28cc40205d950ba4c1578b923db2a16753259a4e32c8de351fe3f764ea67",
+    "At": 1795071615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 4.0814957899676738982993624857,
+    "ActualAvailableAt": 1795075515000
+  },
+  {
+    "Identity": "f83d28cc40205d950ba4c1578b923db2a16753259a4e32c8de351fe3f764ea67",
+    "At": 1795071615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 4.0814957899676738982993624857,
+    "ActualAvailableAt": 1795075515000
+  },
+  {
+    "Identity": "fdcd26cce8a170a3abe3cf4980a1564e20312e1690000144fa478732c657e87d",
+    "At": 1795071615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.7950924707784043772417912588,
+    "ActualAvailableAt": 1795079115000
+  },
+  {
+    "Identity": "fdcd26cce8a170a3abe3cf4980a1564e20312e1690000144fa478732c657e87d",
+    "At": 1795071615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.7950924707784043772417912588,
+    "ActualAvailableAt": 1795079115000
+  },
+  {
+    "Identity": "ce3598077ecebb51ddb638793796150481892ed607e0a23f1f25930f81ae43ce",
+    "At": 1795082415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -3.9890778835797865620895759087,
+    "ActualAvailableAt": 1795086315000
+  },
+  {
+    "Identity": "ce3598077ecebb51ddb638793796150481892ed607e0a23f1f25930f81ae43ce",
+    "At": 1795082415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -3.9890778835797865620895759087,
+    "ActualAvailableAt": 1795086315000
+  },
+  {
+    "Identity": "266404d8ffbf66dd3451a75defe2bdfd5dfcccd03c9098851142b1c5d6cfc1a3",
+    "At": 1795082415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 7.609928163722892976971876363,
+    "ActualAvailableAt": 1795089915000
+  },
+  {
+    "Identity": "266404d8ffbf66dd3451a75defe2bdfd5dfcccd03c9098851142b1c5d6cfc1a3",
+    "At": 1795082415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 7.609928163722892976971876363,
+    "ActualAvailableAt": 1795089915000
+  },
+  {
+    "Identity": "c4246de7bf1a66c6d99ff92b56ac3ddff2227d32c661c4d2181fd2612773a8c8",
+    "At": 1795093215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 1.3965654098189942756127479396,
+    "ActualAvailableAt": 1795097115000
+  },
+  {
+    "Identity": "c4246de7bf1a66c6d99ff92b56ac3ddff2227d32c661c4d2181fd2612773a8c8",
+    "At": 1795093215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 1.3965654098189942756127479396,
+    "ActualAvailableAt": 1795097115000
+  },
+  {
+    "Identity": "29498992cdaa4feff034ff2b2c36035aedf5e7998f24cdfa95d96601df7bce83",
+    "At": 1795093215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 2.2208814793898301340732971651,
+    "ActualAvailableAt": 1795100715000
+  },
+  {
+    "Identity": "29498992cdaa4feff034ff2b2c36035aedf5e7998f24cdfa95d96601df7bce83",
+    "At": 1795093215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 2.2208814793898301340732971651,
+    "ActualAvailableAt": 1795100715000
+  },
+  {
+    "Identity": "acaebf1d69cb2f74132c306532b4725355bfdb9c01ecc957cc68c73305c3cb59",
+    "At": 1795107615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -6.3853412439591008765142981346,
+    "ActualAvailableAt": 1795111515000
+  },
+  {
+    "Identity": "acaebf1d69cb2f74132c306532b4725355bfdb9c01ecc957cc68c73305c3cb59",
+    "At": 1795107615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -6.3853412439591008765142981346,
+    "ActualAvailableAt": 1795111515000
+  },
+  {
+    "Identity": "59208179cbd9d0af4361e00b77510bfc7e40fc84628efe763566e9aa388a2894",
+    "At": 1795107615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -1.229971043917462570136281726,
+    "ActualAvailableAt": 1795115115000
+  },
+  {
+    "Identity": "59208179cbd9d0af4361e00b77510bfc7e40fc84628efe763566e9aa388a2894",
+    "At": 1795107615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -1.229971043917462570136281726,
+    "ActualAvailableAt": 1795115115000
+  },
+  {
+    "Identity": "e72edde1123947e45db69fdee163ac5e9d8f741593f62049f6cae96c84370966",
+    "At": 1795118415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 4.8936323136203098942718169980,
+    "ActualAvailableAt": 1795122015000
+  },
+  {
+    "Identity": "e72edde1123947e45db69fdee163ac5e9d8f741593f62049f6cae96c84370966",
+    "At": 1795118415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 4.8936323136203098942718169980,
+    "ActualAvailableAt": 1795122015000
+  },
+  {
+    "Identity": "a75e196630be8a348dcd68ca433e2d5dd0db962d9b7acf18e2022f2942c35a9d",
+    "At": 1795118415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 4.8936323136203098942718169980,
+    "ActualAvailableAt": 1795122015000
+  },
+  {
+    "Identity": "a75e196630be8a348dcd68ca433e2d5dd0db962d9b7acf18e2022f2942c35a9d",
+    "At": 1795118415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 4.8936323136203098942718169980,
+    "ActualAvailableAt": 1795122015000
+  },
+  {
+    "Identity": "9c4077d96552d9a6a3a0d40213091ee9b4cb73ea3db0cab44e3fbae3f30194ad",
+    "At": 1795140015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 20.412407382953758060467359848,
+    "ActualAvailableAt": 1795141515000
+  },
+  {
+    "Identity": "9c4077d96552d9a6a3a0d40213091ee9b4cb73ea3db0cab44e3fbae3f30194ad",
+    "At": 1795140015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 20.412407382953758060467359848,
+    "ActualAvailableAt": 1795141515000
+  },
+  {
+    "Identity": "342475baba28645ec17f7aaa1a7c629fa6e5b47ffdda1284e339252bfca70e23",
+    "At": 1795140015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 20.412407382953758060467359848,
+    "ActualAvailableAt": 1795141515000
+  },
+  {
+    "Identity": "342475baba28645ec17f7aaa1a7c629fa6e5b47ffdda1284e339252bfca70e23",
+    "At": 1795140015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 20.412407382953758060467359848,
+    "ActualAvailableAt": 1795141515000
+  },
+  {
+    "Identity": "bcb4227944329fe2f9627eece737020bbc1562a1da194a021d0c68855bbff8f1",
+    "At": 1795147215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 20.251665946642862050287996279,
+    "ActualAvailableAt": 1795151115000
+  },
+  {
+    "Identity": "bcb4227944329fe2f9627eece737020bbc1562a1da194a021d0c68855bbff8f1",
+    "At": 1795147215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 20.251665946642862050287996279,
+    "ActualAvailableAt": 1795151115000
+  },
+  {
+    "Identity": "a071428bad9ac2495949d842115f180ca6ad59426c8ec61a16d64880b573d8b6",
+    "At": 1795147215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.167337475742846973768469113,
+    "ActualAvailableAt": 1795154715000
+  },
+  {
+    "Identity": "a071428bad9ac2495949d842115f180ca6ad59426c8ec61a16d64880b573d8b6",
+    "At": 1795147215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.167337475742846973768469113,
+    "ActualAvailableAt": 1795154715000
+  },
+  {
+    "Identity": "1b3c050f8998cd0ab4d47cfc7e86ada6f8698c189484b0d5deda641d8b1f7ac4",
+    "At": 1795158015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -23.070023985852790765489775268,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "1b3c050f8998cd0ab4d47cfc7e86ada6f8698c189484b0d5deda641d8b1f7ac4",
+    "At": 1795158015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -23.070023985852790765489775268,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "461947c23c06a2b75b276a73bcc1bda87f40a6060c03bb3abc1bf379d93c6f84",
+    "At": 1795158015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -23.070023985852790765489775268,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "461947c23c06a2b75b276a73bcc1bda87f40a6060c03bb3abc1bf379d93c6f84",
+    "At": 1795158015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -23.070023985852790765489775268,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "24b4c4013a3fa2fc347c87cc4161419bb3792deca96b8320afbde7790fdbd6be",
+    "At": 1795161615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.000000000000000000000000000,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "24b4c4013a3fa2fc347c87cc4161419bb3792deca96b8320afbde7790fdbd6be",
+    "At": 1795161615000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.000000000000000000000000000,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "4d61988f55ae546061a1307ffd67f262f2afd461c6c576f8532012762e543e36",
+    "At": 1795161615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.000000000000000000000000000,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "4d61988f55ae546061a1307ffd67f262f2afd461c6c576f8532012762e543e36",
+    "At": 1795161615000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.000000000000000000000000000,
+    "ActualAvailableAt": 1795161740448
+  },
+  {
+    "Identity": "21092ab12d3c559e9aaa626ae70cdaac14ece6a2209b43b4d3a23ac4d702c9d6",
+    "At": 1795194015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 1.2420862657036524281621603482,
+    "ActualAvailableAt": 1795197915000
+  },
+  {
+    "Identity": "21092ab12d3c559e9aaa626ae70cdaac14ece6a2209b43b4d3a23ac4d702c9d6",
+    "At": 1795194015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 1.2420862657036524281621603482,
+    "ActualAvailableAt": 1795197915000
+  },
+  {
+    "Identity": "3de1bc2ec89fd93888cc1e20c7c89db73b3578c09c970dce4d5e868fa1844d31",
+    "At": 1795194015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.5503424237234449640523287804,
+    "ActualAvailableAt": 1795201515000
+  },
+  {
+    "Identity": "3de1bc2ec89fd93888cc1e20c7c89db73b3578c09c970dce4d5e868fa1844d31",
+    "At": 1795194015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.5503424237234449640523287804,
+    "ActualAvailableAt": 1795201515000
+  },
+  {
+    "Identity": "e6524dea1ad4c1a30eb5c68258379d6be58867d76ec1a26d0543399c287c93b1",
+    "At": 1795204815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -7.5305462833657926015774292920,
+    "ActualAvailableAt": 1795208715000
+  },
+  {
+    "Identity": "e6524dea1ad4c1a30eb5c68258379d6be58867d76ec1a26d0543399c287c93b1",
+    "At": 1795204815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -7.5305462833657926015774292920,
+    "ActualAvailableAt": 1795208715000
+  },
+  {
+    "Identity": "6da4773515e56e29e7f622121b3120f097ffa0719318741f2207fd45687b2ba8",
+    "At": 1795204815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -42.725084125319553447672288063,
+    "ActualAvailableAt": 1795388462732
+  },
+  {
+    "Identity": "6da4773515e56e29e7f622121b3120f097ffa0719318741f2207fd45687b2ba8",
+    "At": 1795204815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -42.725084125319553447672288063,
+    "ActualAvailableAt": 1795388462732
+  },
+  {
+    "Identity": "9f1806eba2a60a51615fd0565dc1aebde375c0d52745f9d918b1796488784cbd",
+    "At": 1795442415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1000.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795442574000
+  },
+  {
+    "Identity": "9f1806eba2a60a51615fd0565dc1aebde375c0d52745f9d918b1796488784cbd",
+    "At": 1795442415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1000.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795442574000
+  },
+  {
+    "Identity": "d8099952c4f1dc19aa05c1e2d81d0baa325075c1bb0c310ab6fd50bb23029a43",
+    "At": 1795442415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1000.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795442574000
+  },
+  {
+    "Identity": "d8099952c4f1dc19aa05c1e2d81d0baa325075c1bb0c310ab6fd50bb23029a43",
+    "At": 1795442415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1000.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795442574000
+  },
+  {
+    "Identity": "bee48d62b65d0c084499b2567ca4d98fc4c7de72327b5b48bfa817dad736151d",
+    "At": 1795446015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.3675001110487482456751940693,
+    "ActualAvailableAt": 1795447515000
+  },
+  {
+    "Identity": "bee48d62b65d0c084499b2567ca4d98fc4c7de72327b5b48bfa817dad736151d",
+    "At": 1795446015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.3675001110487482456751940693,
+    "ActualAvailableAt": 1795447515000
+  },
+  {
+    "Identity": "1443c4350213a0ee69a745a8bbd5c00ed6186b0959fcf241ee7197e5006d70f1",
+    "At": 1795446015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.3675001110487482456751940693,
+    "ActualAvailableAt": 1795447515000
+  },
+  {
+    "Identity": "1443c4350213a0ee69a745a8bbd5c00ed6186b0959fcf241ee7197e5006d70f1",
+    "At": 1795446015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.3675001110487482456751940693,
+    "ActualAvailableAt": 1795447515000
+  },
+  {
+    "Identity": "a442133b81ba1abb751125126e5c884e21e2b6e75502ee04c7fc191dc648d3f0",
+    "At": 1795453215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.2169633024725136309707133410,
+    "ActualAvailableAt": 1795453806294
+  },
+  {
+    "Identity": "a442133b81ba1abb751125126e5c884e21e2b6e75502ee04c7fc191dc648d3f0",
+    "At": 1795453215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.2169633024725136309707133410,
+    "ActualAvailableAt": 1795453806294
+  },
+  {
+    "Identity": "1b53757bc8e2b953b849e086011abf23694121bbfba0d704d66c983186a0386c",
+    "At": 1795453215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.2169633024725136309707133410,
+    "ActualAvailableAt": 1795453806294
+  },
+  {
+    "Identity": "1b53757bc8e2b953b849e086011abf23694121bbfba0d704d66c983186a0386c",
+    "At": 1795453215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 1.00,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.2169633024725136309707133410,
+    "ActualAvailableAt": 1795453806294
+  },
+  {
+    "Identity": "9e5a9b74e605ffcf8e9f2381fd253bcf1bf9b0efd9e0f4477cc352cc85f39220",
+    "At": 1795453215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.0459371332471552664122873377,
+    "ActualAvailableAt": 1795457115000
+  },
+  {
+    "Identity": "9e5a9b74e605ffcf8e9f2381fd253bcf1bf9b0efd9e0f4477cc352cc85f39220",
+    "At": 1795453215000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.0459371332471552664122873377,
+    "ActualAvailableAt": 1795457115000
+  },
+  {
+    "Identity": "dd3ec80659fecfa8f287e3567e51d1068828d4f8e9628e9d7ab22d58aab8997e",
+    "At": 1795453215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -1.2485398993223187811778280606,
+    "ActualAvailableAt": 1795460715000
+  },
+  {
+    "Identity": "dd3ec80659fecfa8f287e3567e51d1068828d4f8e9628e9d7ab22d58aab8997e",
+    "At": 1795453215000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -1.2485398993223187811778280606,
+    "ActualAvailableAt": 1795460715000
+  },
+  {
+    "Identity": "c5576990fde5116950a0491077fa273614c3819645a427352256910b4b05afba",
+    "At": 1795496415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.01,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0433430249093376407120979778,
+    "ActualAvailableAt": 1795500315000
+  },
+  {
+    "Identity": "c5576990fde5116950a0491077fa273614c3819645a427352256910b4b05afba",
+    "At": 1795496415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.01,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0433430249093376407120979778,
+    "ActualAvailableAt": 1795500315000
+  },
+  {
+    "Identity": "ee82de59adf6d829a537cc31f9df48bb96a568d60f5656fd2ba2ce69bbbb674e",
+    "At": 1795496415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.01,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0207887601023071588997530745,
+    "ActualAvailableAt": 1795503915000
+  },
+  {
+    "Identity": "ee82de59adf6d829a537cc31f9df48bb96a568d60f5656fd2ba2ce69bbbb674e",
+    "At": 1795496415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.01,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0207887601023071588997530745,
+    "ActualAvailableAt": 1795503915000
+  },
+  {
+    "Identity": "425bd8ed83fb34fd981efc932d9a4791e2a396b33b987db679a62980af668c26",
+    "At": 1795496415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795496594592
+  },
+  {
+    "Identity": "425bd8ed83fb34fd981efc932d9a4791e2a396b33b987db679a62980af668c26",
+    "At": 1795496415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795496594592
+  },
+  {
+    "Identity": "e644c86ebb987d68c9108e8750e08b1261e50d07e5a08516d476f908c722a54a",
+    "At": 1795496415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795496594592
+  },
+  {
+    "Identity": "e644c86ebb987d68c9108e8750e08b1261e50d07e5a08516d476f908c722a54a",
+    "At": 1795496415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 0.0000000000000000000000000000,
+    "ActualAvailableAt": 1795496594592
+  },
+  {
+    "Identity": "7ddcacaf296d64d83ddabc5dc52c975e47b98f0ad4de2822e8feec8428589f51",
+    "At": 1795514415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 1.2529701957504351155132446457,
+    "ActualAvailableAt": 1795517115000
+  },
+  {
+    "Identity": "7ddcacaf296d64d83ddabc5dc52c975e47b98f0ad4de2822e8feec8428589f51",
+    "At": 1795514415000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 1.2529701957504351155132446457,
+    "ActualAvailableAt": 1795517115000
+  },
+  {
+    "Identity": "ccdf0288c981c9a19c0894a8eef44cbab6ee79b65aa75413914f8ce54a20e18e",
+    "At": 1795514415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 1.2529701957504351155132446457,
+    "ActualAvailableAt": 1795517115000
+  },
+  {
+    "Identity": "ccdf0288c981c9a19c0894a8eef44cbab6ee79b65aa75413914f8ce54a20e18e",
+    "At": 1795514415000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 1.2529701957504351155132446457,
+    "ActualAvailableAt": 1795517115000
+  },
+  {
+    "Identity": "d2215e74e02124c456d32d46f22fff66d7ee0272ff76b32c5f561ef2db88d38e",
+    "At": 1795536015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -1.3783742240917966449377981300,
+    "ActualAvailableAt": 1795536615000
+  },
+  {
+    "Identity": "d2215e74e02124c456d32d46f22fff66d7ee0272ff76b32c5f561ef2db88d38e",
+    "At": 1795536015000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -1.3783742240917966449377981300,
+    "ActualAvailableAt": 1795536615000
+  },
+  {
+    "Identity": "3dadff1a12ac9da53533bddc1f6546590af05f96a084c05e150397b16c9b3908",
+    "At": 1795536015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -1.3783742240917966449377981300,
+    "ActualAvailableAt": 1795536615000
+  },
+  {
+    "Identity": "3dadff1a12ac9da53533bddc1f6546590af05f96a084c05e150397b16c9b3908",
+    "At": 1795536015000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -1.3783742240917966449377981300,
+    "ActualAvailableAt": 1795536615000
+  },
+  {
+    "Identity": "74332ef6339484445f988e1eb8c57750cedfb0e30f26326abd2428371669269e",
+    "At": 1795546815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": 1.3499278300097261328183831976,
+    "ActualAvailableAt": 1795550715000
+  },
+  {
+    "Identity": "74332ef6339484445f988e1eb8c57750cedfb0e30f26326abd2428371669269e",
+    "At": 1795546815000,
+    "HorizonHours": 1,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": 1.3499278300097261328183831976,
+    "ActualAvailableAt": 1795550715000
+  },
+  {
+    "Identity": "5ac3f9657d216c4875fb08fc90c25755450ab980ccad8013c87cf9e28478f498",
+    "At": 1795546815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Local",
+    "Estimate": null,
+    "ActualAdvantage": -0.8023553229026960065145914219,
+    "ActualAvailableAt": 1795554315000
+  },
+  {
+    "Identity": "5ac3f9657d216c4875fb08fc90c25755450ab980ccad8013c87cf9e28478f498",
+    "At": 1795546815000,
+    "HorizonHours": 2,
+    "ResidualUnits": 0.10,
+    "Information": "Relational",
+    "Estimate": null,
+    "ActualAdvantage": -0.8023553229026960065145914219,
+    "ActualAvailableAt": 1795554315000
+  }
+]
