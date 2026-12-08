@@ -4,7 +4,7 @@ The original documents and blobs remain immutable. Later explicit OWNER decision
 
 | Authority | Original identity | Scope |
 | --- | --- | --- |
-| [OWNER_SPEC](OWNER_SPEC.md) | 03fee95eb7cf43ebd8232c27c54773b586ea9041 | All twelve active sections, economics, autonomy and seven priorities |
+| [OWNER_SPEC](OWNER_SPEC.md) | 03fee95eb7cf43ebd8232c27c54773b586ea9041 | Original 12 sections, reconciled by section 13 (8 December); economics, autonomy and seven priorities |
 | [Machine-side](OWNER_MACHINE_SIDE_MANDATE_20261202.md) | 980f34cde92cf328ed22a4b177739f8ae818d8f8 | No OWNER PC, supported official .NET8/tool investigation, one Android-managed .algo |
 | [Stateless autonomy/parity](OWNER_STATELESS_AUTONOMY_PARITY_MANDATE_20261203.md) | ba90d14229e924c683bcd9cb1aedbdb4f84f389b | Total local-state loss, historical present, no permanent external runtime dependencies |
 | [Official authority/economic intelligence](OWNER_OFFICIAL_AUTHORITY_AND_ECONOMIC_INTELLIGENCE_20261203.md) | aa10e0179a8582238ca6829e583320e0d3ca91dc | Official docs, no artificial restrictions, resources, alternative value, twenty directions and five observations; current global DD strictly <30% |
@@ -20,6 +20,8 @@ The original documents and blobs remain immutable. Later explicit OWNER decision
 | [Method reconciliation](OWNER_METHOD_RECONCILIATION_20261125.md) | Preserved original Git document | Compatible older mandates and original methodological changes |
 | [Informational value](OWNER_INFORMATIONAL_EDGE_STAGE_20261201.md) | Preserved original Git document | Genuine marginal information, protected confirmation and equity unknowns |
 
-Current safety/qualification interpretation: one continuous EUR300 book per alternative; Held + Pending; contractual increments and fill revalidation; HARD21 without forced trading; global drawdown strictly below 30% including floating and costs; minimum twelve authentic independent months before final promotion. Original protocols/results retain their exact prior DD definition and verdict.
+Current safety/qualification interpretation: one continuous EUR300 book per alternative; Held + Pending; contractual increments and fill revalidation; HARD21 without forced trading; global drawdown strictly below 30% including floating and costs; minimum twelve months integrated authentic historical evaluation, independent audit, separate transparent generalization/overfitting assessment. Original protocols/results retain their exact prior DD definition and verdict.
 
 The inventory does not abolish compatible prior OWNER authority. Technical success and source availability do not constitute funded NET or Cloud readiness. Zero orders/Cloud activation/uncertified promotions/unauthorized schedules remain mandatory.
+
+OWNER clarification, 8 December 2026: historical qualification requires at least twelve consecutive relevant months of official historical data and integrated chronological, causal, live-like economic evaluation on one uninterrupted EUR300 common book, with independent audit of implementation, methodology and results. Previously researched dates remain eligible; disclose exposure, avoid hindsight and report generalization/overfitting separately. Do not claim exposed results are genuine out-of-sample; unexposed checks are valuable but no mandatory twelve-month unexposed block or future waiting period exists. All compatible protections remain active: HARD21 without forcing, global drawdown strictly below 30% including floating and costs, Held + Pending, fill revalidation, financing and management, stateless native Core–Replay–Cloud parity, zero LIVE/DEMO orders or Cloud activation; OWNER alone decides later authorization. Historical protocols and results remain immutable.
