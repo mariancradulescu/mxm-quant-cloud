@@ -1,0 +1,34 @@
+name: OWNER funded volume regime and monetary bridge
+on:
+  pull_request:
+    paths: ['research/owner_regime_funded_volume_bridge.py','.github/workflows/owner-regime-funded-volume-bridge.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: |
+          set -euo pipefail
+          frozen=34aee96a0ab1fd2b1e68c821092e9903a78d0d9b
+          git fetch --no-tags --depth=1 origin "$frozen"
+          mkdir -p "$RUNNER_TEMP/held-labels"
+          git archive "$frozen" evidence/native-remaining-action-labels | tar -xf - -C "$RUNNER_TEMP/held-labels"
+      - name: Reconcile realised money and funded volume support
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m research.owner_regime_funded_volume_bridge "$RUNNER_TEMP/held-labels/evidence/native-remaining-action-labels" "$RUNNER_TEMP/funded-bridge"
+          cd "$RUNNER_TEMP/funded-bridge/receipt"
+          sha256sum * > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-regime-funded-volume-bridge
+          path: ${{ runner.temp }}/funded-bridge/receipt
+          retention-days: 90
