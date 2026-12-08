@@ -1,0 +1,34 @@
+{
+  "SourceRun": 48060860533,
+  "SourceJob": 147458609562,
+  "SourceRevision": "39cca94440372a8f81a325739aa1ddf34a968064",
+  "Artifact": {
+    "Id": 16167229812,
+    "Bytes": 439,
+    "GitHubReportedDigest": "sha256:4cad615b858bfbfec097a0436ac2f1b17c5a93736aeb4acad0d8fe17889af9ce",
+    "ZipBytesIndependentlyVerified": false
+  },
+  "Source": "Exact categorical public workflow log readback; not a claim of byte-identical artifact custody",
+  "Receipt": {
+    "BrokerRequests": 0,
+    "CanaryCreated": false,
+    "CanaryPriorStatus": "NOT_ATTEMPTED",
+    "CanaryWriteStatus": "NOT_ATTEMPTED",
+    "CloudActivated": false,
+    "ConfiguredWriterPublicKeyAccess": "NOT_INJECTED",
+    "DefaultPublicKeyAccess": "HTTP_403",
+    "Orders": 0,
+    "Presence": {
+      "R3_CTRADER_ACCESS_TOKEN": true,
+      "R3_CTRADER_CLIENT_ID": true,
+      "R3_CTRADER_CLIENT_SECRET": true,
+      "R3_CTRADER_OAUTH_PAIR_JSON": false,
+      "R3_CTRADER_REFRESH_TOKEN": true,
+      "R3_GITHUB_OAUTH_PAIR_WRITER_TOKEN": false
+    },
+    "RealPairChanged": false,
+    "RefreshRequests": 0,
+    "RunId": "48060860533",
+    "WriterSelected": "NONE"
+  }
+}
