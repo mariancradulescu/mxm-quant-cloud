@@ -6,15 +6,36 @@ SPEC = json.loads("[{\"path\":\".github/workflows/owner-pav1-risk-marginal.yml\"
 SHARED = {".github/workflows/owner-shared-replay-pr-v2.yml", "research/shared_replay_ci_extension_v2.py"}
 def git(*args):
     return subprocess.check_output(["git", *args])
+NET10 = "f7d2ef62da5f8ba7a0190b1b6d5df17656f38fe8"
+MIGRATED_BLOBS = {"owner-pav1-risk-marginal.yml":"f5e49140606ede9ec04b97f90d7d5a4d9b50a544","owner-pav1-normalized-transition.yml":"d56dac99a4a796382c6c4a42839520d819986518","owner-pav1-funded-calibration.yml":"f3061fb62032dbe18c57f6edf553c3d5cd91db41","owner-pav1-archive-feedback.yml":"f18ce21394154e433264edb66c33fc204e31e477","owner-pav1-asymmetric-path.yml":"bf34c0f5cd4e9d6515e8ef36a879d9fc2c665da1","owner-family-marginal-hold-close.yml":"25d4fa347b28558399218b30180e13aea9c0102e"}
+GATE = "github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 '))".encode()
+ORIGINAL_PUSH = b"    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu'"
+def verify_migrated(item):
+    path = item["path"]
+    original = git("show", BASE + ":" + path)
+    assert git("rev-parse", BASE + ":" + path).decode().strip() == item["sha"], path
+    trigger = re.search(rb"^  pull_request:\n    paths: \[([^\n]+)\]\n", original, flags=re.M)
+    assert trigger and re.findall(r"'([^']+)'", trigger.group(1).decode()) == item["paths"], path
+    technical = original.split(b"\n  technical:\n", 1)[1]
+    technical = re.split(rb"\n  [a-zA-Z_][\w-]*:\n", technical)[0]
+    assert [line[13:].decode() for line in technical.splitlines() if line.startswith(b"      - run: ")] == item["commands"], path
+    removed, count = re.subn(rb"^  pull_request:\n    paths: \[[^\n]+\]\n", b"", original, flags=re.M)
+    assert count == 1, path
+    assert removed.count(b"dotnet-version: '8.0.x'") == 2, path
+    assert removed.count(b"\n  technical:\n") == 1 and removed.count(ORIGINAL_PUSH) == 1, path
+    migrated = removed.replace(b"dotnet-version: '8.0.x'", b"dotnet-version: '10.0.404'")
+    migrated = migrated.replace(b"\n  technical:\n", b"\n  technical:\n    if: >-\n      ${{ " + GATE + b" }}\n")
+    migrated = migrated.replace(ORIGINAL_PUSH, b"    if: >-\n      ${{ (" + ORIGINAL_PUSH[len(b"    if: "):] + b") && (" + GATE + b") }}")
+    assert git("rev-parse", NET10 + ":" + path).decode().strip() == MIGRATED_BLOBS[Path(path).name], path
+    assert git("show", NET10 + ":" + path) == migrated, path
+    assert Path(path).read_bytes() == migrated, path
+    print("INTEGRITY_OK", path, item["sha"], MIGRATED_BLOBS[Path(path).name], flush=True)
+
 def main():
     changed = set(git("diff", "--name-only", os.environ["PR_BASE_SHA"], "HEAD").decode().splitlines())
     selected = []
     for item in SPEC:
-        original = git("show", BASE + ":" + item["path"])
-        actual = git("rev-parse", BASE + ":" + item["path"]).decode().strip()
-        assert actual == item["sha"], item["path"]
-        removed, count = re.subn(rb"^  pull_request:\n    paths: \[[^\n]+\]\n", b"", original, flags=re.M)
-        assert count == 1 and Path(item["path"]).read_bytes() == removed, item["path"]
+        verify_migrated(item)
         if changed & (set(item["paths"]) | SHARED):
             selected.append(item)
     assert selected, "shared workflow fired without matched source paths"
