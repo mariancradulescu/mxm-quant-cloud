@@ -2,7 +2,7 @@
 Never contact Spotware or rotate, read or publish actual tokens.
 No secret contents, hashes, HTTP response text or stdout of gh are printed.
 """
-import argparse,json,os,re,secrets,subprocess
+import argparse,json,os,re,subprocess,tempfile
 from pathlib import Path
 REPO="mariancradulescu/mxm-quant-cloud"
 ENV="mxm-r3-pepperstone-v1"
@@ -39,8 +39,12 @@ def owner():
 def gh(token,args,body=None):
     if not token:return "NOT_INJECTED"
     # No shell, no token in arguments, no response/body in console output.
-    env=dict(os.environ);env["GH_TOKEN"]=token;env["GH_PROMPT_DISABLED"]="1"
-    result=subprocess.run(["gh",*args],input=body,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,timeout=40)
+    # Do not inherit any broker credential or the other GitHub token.
+    with tempfile.TemporaryDirectory(prefix="mxm-gh-preflight-") as config:
+        env={k:os.environ[k] for k in ("PATH","HOME","LANG","LC_ALL","SSL_CERT_FILE","SSL_CERT_DIR") if k in os.environ}
+        env.update(GH_TOKEN=token,GH_PROMPT_DISABLED="1",GH_HOST="github.com",
+            GH_CONFIG_DIR=config,GH_NO_UPDATE_NOTIFIER="1")
+        result=subprocess.run(["gh",*args],input=body,text=True,stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=env,timeout=40)
     if result.returncode==0:return "SUCCESS"
     match=re.search(r"HTTP (401|403|404|409|422|429|500|502|503|504)\b",result.stderr)
     return "HTTP_"+match.group(1) if match else "FAILED_DETAIL_WITHHELD"
