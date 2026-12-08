@@ -1,0 +1,13 @@
+{
+  "Study": "OWNER_NATIVE_REMAINING_POOLED_SUPPORT_1",
+  "SourceCommit": "34aee96a0ab1fd2b1e68c821092e9903a78d0d9b",
+  "Cause": "62 supported forecast appearances, zero sign changes, no earlier forecasts; exact state duplication and split banks across alternative portfolios.",
+  "Support": "Separate exact source, symbol, side, cost, horizon, contract, and original/residual volume. Deduplicate identical held-state geometry/time/entry. Conflicts quarantined. Strict maturity; 168 distinct prior origins, minimum 24 origins and 5 origin days. Equal day and origin mass, no inflation from several states at one origin.",
+  "Attribution": "Same mature monetary support within each Local/Relational comparison: prior vs geometry-only vs geometry+market affinity, reweight across days, no outcome-tuned parameters. MSE, isolated decision changes, and signed isolated advantage; no portfolio or capital opportunity claim.",
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
