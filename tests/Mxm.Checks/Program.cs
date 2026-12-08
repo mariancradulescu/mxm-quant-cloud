@@ -1,4 +1,9 @@
 using Mxm.Core;
+if(args is ["--native-remaining-pooled-readback",var pooledSource,var pooledOutput])
+{
+    NativePooledRemainingChecks.ReadFrozen(pooledSource,pooledOutput);
+    return;
+}
 if(args is ["--native-stop-residual-readback",var stopFrozenRoot,var stopOutput])
 {
     NativeStopExecutionRiskChecks.ReadFrozen(stopFrozenRoot,stopOutput);
@@ -45,6 +50,7 @@ if (args is ["--resource-frontier-benchmark"])
     return;
 }
 var passed = 0;
+NativePooledRemainingChecks.Run(Check);
 NativeStopExecutionRiskChecks.Run(Check);
 NativeCommonBookFitnessChecks.Run(Check);
 NativeEconomicSurfaceChecks.Run(Check);
