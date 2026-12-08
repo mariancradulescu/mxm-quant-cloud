@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['research/owner_openapi_pair_preflight_trigger_20261208.json','research/owner_openapi_pair_preflight_trigger_20261208_retry1.json']
+    paths: ['research/owner_openapi_pair_preflight_trigger_20261208.json','research/owner_openapi_pair_preflight_trigger_20261208_retry1.json','research/owner_openapi_pair_preflight_trigger_20261208_retry2.json']
 permissions:
   contents: read
 concurrency:
@@ -30,7 +30,7 @@ jobs:
           execute=false
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             execute=true
-          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'research/owner_openapi_pair_preflight_trigger_20261208(_retry1)?\.json'; then
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'research/owner_openapi_pair_preflight_trigger_20261208(_retry[12])?\.json'; then
             execute=true
           fi
           echo "execute=$execute" >> "$GITHUB_OUTPUT"
