@@ -1,0 +1,99 @@
+name: OWNER permanent custody of original native stop and pooled learning results
+on:
+  push:
+    branches: ['development/native-stop-pooled-custody-20261208']
+    paths: ['.github/workflows/owner-native-stop-pooled-custody.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  custody:
+    if: github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Recover exact original artifacts, verify ZIP and all file digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, io, json, os, re, stat, subprocess, zipfile
+          from pathlib import Path
+          repo = 'mariancradulescu/mxm-quant-cloud'
+          assert os.environ['GITHUB_REPOSITORY'] == repo
+          assert os.environ['GITHUB_REF'] == 'refs/heads/development/native-stop-pooled-custody-20261208'
+          specs = [
+              dict(key='native-stop-residual-risk', run=47955738435, artifact=16120826872,
+                   head='bc100a56135ea2aa39207128b6b1f2c181e2423a',
+                   digest='ee4d200ab37904b97269345c6cb39850f2dd06ba5861ebc7823bd35df95943c3',
+                   size=86657, files=['attribution.json','prequential.json','summary.json']),
+              dict(key='native-remaining-pooled-learning', run=47954333279, artifact=16119043477,
+                   head='ca6cfca041d528c90d46ad3a12c40b8d99386b15',
+                   digest='f8f1006f160a6f9eb7da343272a42d0035973a9d63db9d836e9aa8be0039cdc2',
+                   size=199972, files=['scores.json','identity-conflicts.json','summary.json']),
+          ]
+          def get(path):
+              return subprocess.check_output(['curl','--fail','--silent','--show-error','--location',
+                  '--max-time','90','--retry','2','--header','Authorization: Bearer '+os.environ['GH_TOKEN'],
+                  '--header','Accept: application/vnd.github+json',
+                  'https://api.github.com/repos/'+repo+path])
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          verified = []
+          for s in specs:
+              run=json.loads(get('/actions/runs/'+str(s['run'])))
+              assert run['id']==s['run'] and run['head_sha']==s['head']
+              assert run['event']=='pull_request' and run['status']=='completed' and run['conclusion']=='success'
+              arts=json.loads(get('/actions/runs/'+str(s['run'])+'/artifacts?per_page=100'))
+              matches=[a for a in arts['artifacts'] if a['id']==s['artifact']]
+              assert len(matches)==1
+              a=matches[0]
+              assert a['name']==s['key'] and not a['expired']
+              assert a['size_in_bytes']==s['size'] and a['digest']=='sha256:'+s['digest']
+              archive=get('/actions/artifacts/'+str(s['artifact'])+'/zip')
+              assert len(archive)==s['size'] and sha(archive)==s['digest'], 'original archive identity mismatch'
+              expected=set(s['files']+['source-hashes.txt','revision.txt','SHA256SUMS'])
+              with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                  members=z.infolist()
+                  assert len(members)==len(expected) and {i.filename for i in members}==expected
+                  assert all(not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16) for i in members)
+                  assert sum(i.file_size for i in members)<50_000_000
+                  assert z.testzip() is None
+                  data={i.filename:z.read(i) for i in members}
+              hashes={}
+              for line in data['SHA256SUMS'].decode('utf-8').splitlines():
+                  m=re.fullmatch(r'([0-9a-f]{64}) [ *]\./([A-Za-z0-9._-]+)',line)
+                  assert m and m[2] not in hashes, 'unexpected checksum entry'
+                  hashes[m[2]]=m[1]
+              assert set(hashes)==expected-{'SHA256SUMS'}
+              assert all(sha(data[n])==h for n,h in hashes.items())
+              revision=data['revision.txt'].decode().strip()
+              assert re.fullmatch(r'[0-9a-f]{40}',revision)
+              for n in s['files']: json.loads(data[n])
+              verified.append((s,archive,data,hashes,revision))
+          for s,archive,data,hashes,revision in verified:
+              root=Path('evidence')/s['key']/str(s['artifact'])
+              assert not root.exists(), 'custody destination already exists; no overwrite'
+              root.mkdir(parents=True)
+              for n,b in data.items(): (root/n).write_bytes(b)
+              (root/'original.zip').write_bytes(archive)
+              receipt=dict(repository=repo,source_run=s['run'],source_head=s['head'],
+                  artifact_id=s['artifact'],archive_sha256=s['digest'],archive_bytes=len(archive),
+                  checkout_revision=revision,member_sha256=hashes,crc_verified=True,
+                  source_run_conclusion='success',strategy_replays=0,labels_regenerated=0)
+              (root/'custody-receipt.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+              print(s['key'],s['artifact'],'ZIP, CRC and all members verified')
+          PY
+      - name: Preserve exact original ZIP and verified members on dedicated custody branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- evidence/native-stop-residual-risk/16120826872 evidence/native-remaining-pooled-learning/16119043477
+          git diff --cached --stat
+          git commit -m 'Preserve exact original stop risk and pooled learning evidence without replay'
+          git push origin HEAD:refs/heads/development/native-stop-pooled-custody-20261208

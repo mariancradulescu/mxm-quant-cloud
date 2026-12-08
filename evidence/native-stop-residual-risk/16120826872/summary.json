@@ -1,0 +1,89 @@
+{
+  "Study": "OWNER_NATIVE_STOP_EXECUTION_RESIDUAL_RISK_1",
+  "FrozenCommit": "c567ee491a321b7c730650254f45aecb0aa03f82",
+  "Books": 24,
+  "Closed": 3711,
+  "NativeStopAppearances": 1482,
+  "SupportedStopAppearances": 1482,
+  "DistinctTriggerStrata": 1159,
+  "Attribution": [
+    {
+      "Cost": 0,
+      "Overruns": 15,
+      "NativeStops": 15,
+      "QuoteMovement": 3.7931182291146228269354831079,
+      "ExtraSlippage": 0.0000000000000000000000000000,
+      "Fx": 0.0056380490096099226895967649,
+      "Commission": -0.0000077751081583642044925010,
+      "Funding": 0.0000000000000000000000000000,
+      "StopToActual": 3.7987485030160743854205873718,
+      "ReserveOverrun": 3.5819595033543179564687369096,
+      "ReserveMinusStop": 0.2167889996617564289518504622,
+      "MaxIdentityError": 0.000000000000000000000000000
+    },
+    {
+      "Cost": 2,
+      "Overruns": 18,
+      "NativeStops": 18,
+      "QuoteMovement": 3.8333486091101532954193880682,
+      "ExtraSlippage": 0.3312225590174752424670071522,
+      "Fx": 0.0049085722989908977558030612,
+      "Commission": -0.0000155502163167284089849970,
+      "Funding": 0.0000000000000000000000000000,
+      "StopToActual": 4.1694641902103027072332132846,
+      "ReserveOverrun": 4.0660008708059940978111767881,
+      "ReserveMinusStop": 0.1034633194043086094220364965,
+      "MaxIdentityError": 0.000000000000000000000000000
+    }
+  ],
+  "Validation": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Rows": 357,
+      "Forecasts": 115,
+      "Unknown": 242,
+      "BaselineExceededOnMatched": 72,
+      "EmpiricalExceeded": 2,
+      "MeanGapAllowance": 0.3936191797030181834895619409
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Rows": 362,
+      "Forecasts": 117,
+      "Unknown": 245,
+      "BaselineExceededOnMatched": 75,
+      "EmpiricalExceeded": 2,
+      "MeanGapAllowance": 0.3953831506206281109272332508
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Rows": 417,
+      "Forecasts": 157,
+      "Unknown": 260,
+      "BaselineExceededOnMatched": 81,
+      "EmpiricalExceeded": 4,
+      "MeanGapAllowance": 0.2997370804758659888949431807
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Rows": 346,
+      "Forecasts": 112,
+      "Unknown": 234,
+      "BaselineExceededOnMatched": 62,
+      "EmpiricalExceeded": 2,
+      "MeanGapAllowance": 0.3670494456373911170579538681
+    }
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ContinuousDrawdownCertified": false,
+  "IndependentConfirmation": false,
+  "FutureFundingAndFxCertified": false,
+  "AllInRiskCertified": false
+}
