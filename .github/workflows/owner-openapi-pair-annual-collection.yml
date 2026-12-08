@@ -1,0 +1,111 @@
+name: OWNER pair-only annual official source continuation
+on:
+  pull_request:
+    paths: ['research/owner_openapi_pair_access.py','research/test_owner_openapi_pair_access.py','.github/workflows/owner-openapi-pair-annual-collection.yml']
+  push:
+    branches: [main]
+    paths: ['ops/annual-pair-collection-requests/*.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-request:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      generation: ${{ steps.request.outputs.generation }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m unittest research.test_owner_openapi_pair_access -v
+      - id: request
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != push ] || [ "$GITHUB_REF" != refs/heads/main ] || [ "$GITHUB_ACTOR_ID" != 322088485 ] || [ "$GITHUB_RUN_ATTEMPT" != 1 ]; then exit 0; fi
+          mapfile -t requests < <(git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -E '^ops/annual-pair-collection-requests/g-[0-9]+\.json$' || true)
+          if [ "${#requests[@]}" != 1 ]; then exit 1; fi
+          python - "${requests[0]}" <<'PY'
+          import json,os,re,sys
+          from pathlib import Path
+          p=Path(sys.argv[1]);g=p.stem
+          assert re.fullmatch(r"g-[1-9][0-9]{0,19}",g)
+          assert json.loads(p.read_bytes())=={"Purpose":"REGISTERED_ANNUAL_M15_TICK_UNCOLLECTED_PARTITIONS","ExpectedGeneration":g,"OriginalAuthRecoveryRun":48053883124}
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:out.write("generation="+g+"\n")
+          PY
+  recipient:
+    needs: verify-request
+    if: needs.verify-request.outputs.generation != ''
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.custody_new
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: annual-pair-collection-recipient
+          path: new-recipient-output/
+          retention-days: 90
+  collect:
+    needs: [verify-request,recipient]
+    environment: mxm-r3-pepperstone-v1
+    concurrency:
+      group: mxm-existing-oauth-read-only
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 140
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-pair-collection-recipient
+          path: new-recipient-output
+      - run: python -m research.owner_openapi_pair_access
+        env:
+          EXPECTED_PAIR_GENERATION: ${{ needs.verify-request.outputs.generation }}
+          GH_TOKEN: ${{ github.token }}
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_OAUTH_PAIR_V1: ${{ secrets.R3_CTRADER_OAUTH_PAIR_V1 }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: annual-pair-collection-protected
+          path: annual-recovery/
+          retention-days: 90
+          if-no-files-found: warn
+  verify:
+    needs: collect
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-pair-collection-protected
+          path: annual-recovery
+      - run: python -m research.owner_annual_auth_cause_recovery verify
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: annual-pair-collection-public
+          path: annual-extension-public/
+          retention-days: 90

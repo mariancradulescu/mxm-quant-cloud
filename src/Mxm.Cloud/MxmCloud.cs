@@ -488,7 +488,13 @@ public partial class MxmCloud : Robot
                                 : universe.ResearchSymbols);
                     var sourceNames = _unifiedPolicy.ActiveSymbols.Concat(researchNames)
                         .Distinct(System.StringComparer.Ordinal);
-                    if (fundedActionSymbols is null) sourceNames = sourceNames.Take(16);
+                    // Only the new discovery observation route bounds the
+                    // additional names, never the active exposure roster.
+                    if (fundedActionSymbols is null)
+                        sourceNames=DiscoverOfficialResearchInventory&&!_completePolicyObservation&&!fullSession
+                            ? _unifiedPolicy.ActiveSymbols.Concat(exposureNames).Concat(universe.ResearchSymbols.Take(16))
+                                .Distinct(System.StringComparer.Ordinal)
+                            : sourceNames.Take(16);
                     foreach(string name in sourceNames)
                     {
                         try
