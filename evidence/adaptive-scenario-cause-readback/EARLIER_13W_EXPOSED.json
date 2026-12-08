@@ -1,0 +1,3033 @@
+{
+  "BookComparisons": [
+    {
+      "CausalEffectCertified": false,
+      "CommonOfferedOrigins": 930,
+      "CommonOriginChanges": [
+        {
+          "Origin": [
+            1786334415000,
+            "US500",
+            2
+          ],
+          "S0Gross": "0.5972500530279488696323062963",
+          "S0Net": "0.5539686661473210421535531896",
+          "S2Gross": "0.5972500530279488696323062963",
+          "S2Net": "0.4674110620618021293170605038",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786345215000,
+            "US500",
+            2
+          ],
+          "S0Gross": "0.4843997335801465309194079944",
+          "S0Net": "0.4411497573676334478016037091",
+          "S2Gross": "0.4843997335801465309194079944",
+          "S2Net": "0.3546498049426072815659951387",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786406415000,
+            "XAUUSD",
+            1
+          ],
+          "S0Gross": "-2.4119863161997141991079547914",
+          "S0Net": "-2.5981904527387672113660674649",
+          "S2Gross": "-2.4119863161997141991079547914",
+          "S2Net": "-2.9013131360235873392003287547",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786410015000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "10.701720940711599452349179390",
+          "S0Net": "10.528422651897286589801561873",
+          "S2Gross": "10.701720940711599452349179390",
+          "S2Net": "10.251140030055816485611685125",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786420815000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.0866521091123357942532321237",
+          "S0Net": "-0.1299781636685036913798481855",
+          "S2Gross": "-0.0866521091123357942532321237",
+          "S2Net": "-0.2166302727808394856330803092",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786420815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-11.636319526794341243236825461",
+          "S0Net": "-11.818317558094600871584266200",
+          "S2Gross": "-11.636319526794341243236825461",
+          "S2Net": "-12.130232080162376574644783116",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": false,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786428015000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.5201132113187657479655351726",
+          "S0Net": "-0.5634584211028181589646234798",
+          "S2Gross": "-0.5201132113187657479655351726",
+          "S2Net": "-0.6501443320417132603437963228",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786431615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.0606801376572265709654209901",
+          "S0Net": "-0.1040230931266741216550074116",
+          "S2Gross": "-0.0606801376572265709654209901",
+          "S2Net": "-0.1907090040655692230341802547",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786442415000,
+            "US500",
+            2
+          ],
+          "S0Gross": "1.4296730814220481583211305681",
+          "S0Net": "1.3863496547122891232204902478",
+          "S2Gross": "1.4296730814220481583211305681",
+          "S2Net": "1.2997028012927710530192096074",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786449615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.4852265834849666406723854086",
+          "S0Net": "-0.5285503855818386621609912486",
+          "S2Gross": "-0.4852265834849666406723854086",
+          "S2Net": "-0.6151979897755827051382029287",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786449615000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-0.3985651654045436428856117975",
+          "S0Net": "-0.5545378020374623329012129463",
+          "S2Gross": "-0.3985651654045436428856117975",
+          "S2Net": "-0.7884905797277917356553033597",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786456815000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-1.1004150384278794915562641342",
+          "S0Net": "-1.1437384651376385266569044545",
+          "S2Gross": "-1.1004150384278794915562641342",
+          "S2Net": "-1.2997028012927710530192096074",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786496415000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "4.3466578837886562196644016087",
+          "S0Net": "4.1603140542084076069751331607",
+          "S2Gross": "4.3466578837886562196644016087",
+          "S2Net": "3.8482941741497232710851990630",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786500015000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "6.2240484054126682790246101303",
+          "S0Net": "6.0420124628782552977350349119",
+          "S2Gross": "6.2240484054126682790246101303",
+          "S2Net": "5.7386162450293891745146177133",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786510815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-7.994762650214660807210259358",
+          "S0Net": "-8.176886131584417146020914251",
+          "S2Gross": "-7.994762650214660807210259358",
+          "S2Net": "-8.480371005852554214001507668",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786525215000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "5.3539869009252521052084416258",
+          "S0Net": "5.1980366007428147643093010783",
+          "S2Gross": "5.3539869009252521052084416258",
+          "S2Net": "4.9467887990875978551944762948",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786528815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-7.2461571113750582050406203000",
+          "S0Net": "-7.4151252849290501407132825505",
+          "S2Gross": "-7.2461571113750582050406203000",
+          "S2Net": "-7.6836809232884537117799954540",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786582815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-21.100670675099993926616170819",
+          "S0Net": "-21.282865341264900878483206045",
+          "S2Gross": "-21.100670675099993926616170819",
+          "S2Net": "-21.586527684013442663809380413",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786928415000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "1.6753601160661853604615012608",
+          "S0Net": "1.4940093114580025863179824981",
+          "S2Gross": "1.6753601160661853604615012608",
+          "S2Net": "1.2003921073196115148239507644",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786932015000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-3.6957882693951453988559010507",
+          "S0Net": "-3.8684964875168382215403858968",
+          "S2Gross": "-2.6286937679670571579029153035",
+          "S2Net": "-3.1078132055334600169343991373",
+          "SameEntryClock": true,
+          "SameExitClock": false,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787533215000,
+            "US500",
+            2
+          ],
+          "S0Gross": "0.2139641567244655175365022851",
+          "S0Net": "0.1797298916485510347306619195",
+          "S2Gross": "0.2139641567244655175365022851",
+          "S2Net": "0.1112613614967220691189811883",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": false,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787641215000,
+            "XAUUSD",
+            1
+          ],
+          "S0Gross": "-0.2958351555063926118385511795",
+          "S0Net": "-0.4544806658869491396415600162",
+          "S2Gross": "-3.6410265207396987683123477547",
+          "S2Net": "-4.0570238808050335886384797740",
+          "SameEntryClock": true,
+          "SameExitClock": false,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787706015000,
+            "US500",
+            1
+          ],
+          "S0Gross": "0.2141850473174072672552630128",
+          "S0Net": "0.1799146690426826133890783228",
+          "S2Gross": "0.2141850473174072672552630128",
+          "S2Net": "0.1113757475026130463837151522",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787727615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "0.1028295257845035904642753089",
+          "S0Net": "0.0685530171896690603095168726",
+          "S2Gross": "0.1028295257845035904642753089",
+          "S2Net": "0.0",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787763615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.6437049942924823839399895291",
+          "S0Net": "-0.6780359273214147777501223040",
+          "S2Gross": "-0.6437049942924823839399895291",
+          "S2Net": "-0.7466977933792795653703878537",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787767215000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.6093217648017987865056684088",
+          "S0Net": "-0.6436497515511959012383821220",
+          "S2Gross": "-1.1672316869072651589924044114",
+          "S2Net": "-1.2702227181049650259623224477",
+          "SameEntryClock": true,
+          "SameExitClock": false,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": false,
+          "SameTarget": false,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1789099215000,
+            "SpotBrent",
+            2
+          ],
+          "S0Gross": "-0.2559274786020615288071600833",
+          "S0Net": "-0.2835033779125878946642768510",
+          "S2Gross": "-0.2559274786020615288071600833",
+          "S2Net": "-0.3386529711843375155108231077",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        }
+      ],
+      "CommonOrigins": 27,
+      "DecisionGeometryPairingCertified": false,
+      "Delta": {
+        "CommissionsEur": "-5.6765193161679101855284077112",
+        "ConversionEur": "-0.0004259472439454959521068593",
+        "FinancingEur": "0",
+        "GrossEur": "-2.5001341599432152772407670533",
+        "NetEur": "11.9975934639208580537278361390",
+        "SlippageEur": "6.1081912478834804509086562565",
+        "SpreadEur": "-14.9289736083356981003967448776"
+      },
+      "ExactPhysicalS0": {
+        "CommissionsEur": "0.6064570850177154244491310450",
+        "ConversionEur": "0.0000738737404795534990789044",
+        "FinancingEur": "0",
+        "Fragments": 22,
+        "GrossEur": "-11.1747497831532731057200873114",
+        "NetEur": "-13.4061620007617114107032013288",
+        "RoundTrips": 22,
+        "SlippageEur": "0",
+        "SpreadEur": "1.6248812588502433270349040681"
+      },
+      "ExactPhysicalS2": {
+        "CommissionsEur": "1.2129141700354308488982620900",
+        "ConversionEur": "0.0000757719520425185926620922",
+        "FinancingEur": "0",
+        "Fragments": 22,
+        "GrossEur": "-11.1747497831532731057200873114",
+        "NetEur": "-17.2797477219839906609802866710",
+        "RoundTrips": 22,
+        "SlippageEur": "3.2671267379930008607343711110",
+        "SpreadEur": "1.6248812588502433270349040681"
+      },
+      "MatchedOriginS0": {
+        "CommissionsEur": "0.7875725812404928939968520287",
+        "ConversionEur": "0.0001412515055327216476623196",
+        "FinancingEur": "0",
+        "Fragments": 27,
+        "GrossEur": "-27.1980503429264856286205311263",
+        "NetEur": "-30.0113765721627445099771336443",
+        "RoundTrips": 27,
+        "SlippageEur": "0",
+        "SpreadEur": "2.0256123964902332657120881704"
+      },
+      "MatchedOriginS2": {
+        "CommissionsEur": "1.5751454681890521502286930754",
+        "ConversionEur": "0.0001277969995789794069484823",
+        "FinancingEur": "0",
+        "Fragments": 27,
+        "GrossEur": "-30.0340571288371699166280779569",
+        "NetEur": "-37.7337782450931037980412899577",
+        "RoundTrips": 27,
+        "SlippageEur": "4.1117290874072237956988611609",
+        "SpreadEur": "2.0127187636600789560787092844"
+      },
+      "OfferedOriginsS0": 4092,
+      "OfferedOriginsS2": 930,
+      "PerSymbol": {
+        "AUDUSD": {
+          "S0": {
+            "CommissionsEur": "1.1316686322176313596171459000",
+            "ConversionEur": "0.0000014332221986968965608907",
+            "FinancingEur": "0",
+            "Fragments": 22,
+            "GrossEur": "0.1937659676528078670052843478",
+            "NetEur": "-1.0836592580186118315210181999",
+            "RoundTrips": 22,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1457551602315896420125957572"
+          },
+          "S2": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "EURUSD": {
+          "S0": {
+            "CommissionsEur": "2.1103916540387435478633649000",
+            "ConversionEur": "0.0000218770165600561088807918",
+            "FinancingEur": "0",
+            "Fragments": 41,
+            "GrossEur": "2.5452445869655162712436321520",
+            "NetEur": "0.3359041577116810759112842141",
+            "RoundTrips": 41,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0989268981985315913601022461"
+          },
+          "S2": {
+            "CommissionsEur": "0.3215583405110899938677424000",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 3,
+            "GrossEur": "-3.9846379931584023434496014041",
+            "NetEur": "-4.3061963336694923373173438041",
+            "RoundTrips": 3,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "GBPUSD": {
+          "S0": {
+            "CommissionsEur": "1.1840079236916090407827976000",
+            "ConversionEur": "0.0000021306020957836144678605",
+            "FinancingEur": "0",
+            "Fragments": 23,
+            "GrossEur": "-1.6032947603910297920786880706",
+            "NetEur": "-3.0320577135988466830415791483",
+            "RoundTrips": 23,
+            "SlippageEur": "0",
+            "SpreadEur": "0.2447528989141120665656256174"
+          },
+          "S2": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotBrent": {
+          "S0": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000436514137588225281068923",
+            "FinancingEur": "0",
+            "Fragments": 109,
+            "GrossEur": "6.8036492143340244278372356322",
+            "NetEur": "3.7408920848687173289837250167",
+            "RoundTrips": 109,
+            "SlippageEur": "0",
+            "SpreadEur": "3.0627134780515482763254037244"
+          },
+          "S2": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000043218071717829333503803",
+            "FinancingEur": "0",
+            "Fragments": 3,
+            "GrossEur": "0.6138470793651659200488244373",
+            "NetEur": "0.3025036527140008194407897628",
+            "RoundTrips": 3,
+            "SlippageEur": "0.2266072773827849647278037652",
+            "SpreadEur": "0.0847318274612083529468805290"
+          }
+        },
+        "US500": {
+          "S0": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0001278374342353973876149416",
+            "FinancingEur": "0",
+            "Fragments": 225,
+            "GrossEur": "-3.7411977153462596505867656159",
+            "NetEur": "-11.7152579172885797058523101743",
+            "RoundTrips": 225,
+            "SlippageEur": "0",
+            "SpreadEur": "7.9739323645080846578779296186"
+          },
+          "S2": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0000120566529828021124301337",
+            "FinancingEur": "0",
+            "Fragments": 26,
+            "GrossEur": "-1.1552931945089852325758602236",
+            "NetEur": "-4.1799330881772362795701299360",
+            "RoundTrips": 26,
+            "SlippageEur": "2.0395243855887169819749012235",
+            "SpreadEur": "0.9851034514265512629069383554"
+          }
+        },
+        "XAUUSD": {
+          "S0": {
+            "CommissionsEur": "3.6313433537774167069086708818",
+            "ConversionEur": "0.0004081559678795585053336829",
+            "FinancingEur": "0",
+            "Fragments": 60,
+            "GrossEur": "-59.0859415889755989735454846639",
+            "NetEur": "-69.0813816453733350844876965517",
+            "RoundTrips": 60,
+            "SlippageEur": "0",
+            "SpreadEur": "6.3636885466524398455282073220"
+          },
+          "S2": {
+            "CommissionsEur": "2.0593339070464004757758291706",
+            "ConversionEur": "0.0001627599526282340430776865",
+            "FinancingEur": "0",
+            "Fragments": 17,
+            "GrossEur": "-52.8618243474015334713889160813",
+            "NetEur": "-60.6543410586453890488330747271",
+            "RoundTrips": 17,
+            "SlippageEur": "3.8420595849119785042059512678",
+            "SpreadEur": "1.8909604593328483634193005237"
+          }
+        }
+      },
+      "Policy": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK",
+      "S0OnlyOrigins": {
+        "CommissionsEur": "7.2698389824849077611751272531",
+        "ConversionEur": "0.0004638341511955933933027402",
+        "FinancingEur": "0",
+        "Fragments": 453,
+        "GrossEur": "-27.6897239528340542215042550921",
+        "NetEur": "-50.8241837195362303900304611991",
+        "RoundTrips": 453,
+        "SlippageEur": "0",
+        "SpreadEur": "15.8641569500660728139577761153"
+      },
+      "S2OnlyOrigins": {
+        "CommissionsEur": "0.8057467793684383194148784952",
+        "ConversionEur": "0.0000513414132038396819097182",
+        "FinancingEur": "0",
+        "Fragments": 22,
+        "GrossEur": "-27.3538513268665852107374753148",
+        "NetEur": "-31.1041885826850130482384687467",
+        "RoundTrips": 22,
+        "SlippageEur": "1.9964621604762566552097950956",
+        "SpreadEur": "0.9480769745605290231944101237"
+      },
+      "SamePhysicalGeometryVolumeEntryExitClock": 22
+    },
+    {
+      "CausalEffectCertified": false,
+      "CommonOfferedOrigins": 930,
+      "CommonOriginChanges": [
+        {
+          "Origin": [
+            1786334415000,
+            "US500",
+            2
+          ],
+          "S0Gross": "1.1945001060558977392646125925",
+          "S0Net": "1.1079373322946420843071063793",
+          "S2Gross": "1.1945001060558977392646125925",
+          "S2Net": "0.9348221241236042586341210075",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786345215000,
+            "US500",
+            2
+          ],
+          "S0Gross": "1.9375989343205861236776319774",
+          "S0Net": "1.7645990294705337912064148366",
+          "S2Gross": "0.9687994671602930618388159887",
+          "S2Net": "0.7092996098852145631319902774",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": false
+        },
+        {
+          "Origin": [
+            1786406415000,
+            "XAUUSD",
+            1
+          ],
+          "S0Gross": "-2.4119863161997141991079547914",
+          "S0Net": "-2.5981904527387672113660674649",
+          "S2Gross": "-2.4119863161997141991079547914",
+          "S2Net": "-2.9013131360235873392003287547",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786410015000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "10.701720940711599452349179390",
+          "S0Net": "10.528422651897286589801561873",
+          "S2Gross": "10.701720940711599452349179390",
+          "S2Net": "10.251140030055816485611685125",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786420815000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.1733042182246715885064642473",
+          "S0Net": "-0.2599563273370073827596963710",
+          "S2Gross": "-0.1733042182246715885064642473",
+          "S2Net": "-0.4332605455616789712661606184",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786420815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-11.636319526794341243236825461",
+          "S0Net": "-11.818317558094600871584266200",
+          "S2Gross": "-11.636319526794341243236825461",
+          "S2Net": "-12.130232080162376574644783116",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": false,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786428015000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-1.0402264226375314959310703453",
+          "S0Net": "-1.1269168422056363179292469595",
+          "S2Gross": "-2.0804528452750629918621406906",
+          "S2Net": "-2.6005773281668530413751852912",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": false
+        },
+        {
+          "Origin": [
+            1786431615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.1213602753144531419308419803",
+          "S0Net": "-0.2080461862533482433100148233",
+          "S2Gross": "-0.0606801376572265709654209901",
+          "S2Net": "-0.1907090040655692230341802547",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": false
+        },
+        {
+          "Origin": [
+            1786442415000,
+            "US500",
+            2
+          ],
+          "S0Gross": "1.4296730814220481583211305681",
+          "S0Net": "1.3863496547122891232204902478",
+          "S2Gross": "1.4296730814220481583211305681",
+          "S2Net": "1.2997028012927710530192096074",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786449615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.4852265834849666406723854086",
+          "S0Net": "-0.5285503855818386621609912486",
+          "S2Gross": "-0.4852265834849666406723854086",
+          "S2Net": "-0.6151979897755827051382029287",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786449615000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-0.3985651654045436428856117975",
+          "S0Net": "-0.5545378020374623329012129463",
+          "S2Gross": "-0.3985651654045436428856117975",
+          "S2Net": "-0.7884905797277917356553033597",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786456815000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-1.1004150384278794915562641342",
+          "S0Net": "-1.1437384651376385266569044545",
+          "S2Gross": "-1.1004150384278794915562641342",
+          "S2Net": "-1.2997028012927710530192096074",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786496415000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "4.3466578837886562196644016087",
+          "S0Net": "4.1603140542084076069751331607",
+          "S2Gross": "4.3466578837886562196644016087",
+          "S2Net": "3.8482941741497232710851990630",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786500015000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "6.2240484054126682790246101303",
+          "S0Net": "6.0420124628782552977350349119",
+          "S2Gross": "6.2240484054126682790246101303",
+          "S2Net": "5.7386162450293891745146177133",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786510815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-7.994762650214660807210259358",
+          "S0Net": "-8.176886131584417146020914251",
+          "S2Gross": "-7.994762650214660807210259358",
+          "S2Net": "-8.480371005852554214001507668",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786525215000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "5.3539869009252521052084416258",
+          "S0Net": "5.1980366007428147643093010783",
+          "S2Gross": "5.3539869009252521052084416258",
+          "S2Net": "4.9467887990875978551944762948",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786528815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-7.2461571113750582050406203000",
+          "S0Net": "-7.4151252849290501407132825505",
+          "S2Gross": "-7.2461571113750582050406203000",
+          "S2Net": "-7.6836809232884537117799954540",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1786582815000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-21.100670675099993926616170819",
+          "S0Net": "-21.282865341264900878483206045",
+          "S2Gross": "-21.100670675099993926616170819",
+          "S2Net": "-21.586527684013442663809380413",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787277615000,
+            "XAUUSD",
+            2
+          ],
+          "S0Gross": "-0.9581739941311842859464962485",
+          "S0Net": "-1.1378308495537944645099055274",
+          "S2Gross": "-0.9581739941311842859464962485",
+          "S2Net": "-1.4372594542428026788166268373",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787533215000,
+            "US500",
+            2
+          ],
+          "S0Gross": "0.8558566268978620701460091405",
+          "S0Net": "0.7189195665942041389226476780",
+          "S2Gross": "0.2139641567244655175365022851",
+          "S2Net": "0.1112613614967220691189811883",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": false,
+          "SameTarget": true,
+          "SameUnits": false
+        },
+        {
+          "Origin": [
+            1787706015000,
+            "US500",
+            1
+          ],
+          "S0Gross": "0.4283700946348145345105260256",
+          "S0Net": "0.3598293380853652267781566457",
+          "S2Gross": "0.2141850473174072672552630128",
+          "S2Net": "0.1113757475026130463837151522",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": false
+        },
+        {
+          "Origin": [
+            1787727615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "0.1028295257845035904642753089",
+          "S0Net": "0.0685530171896690603095168726",
+          "S2Gross": "0.1028295257845035904642753089",
+          "S2Net": "0.0",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1787763615000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-1.2874099885849647678799790582",
+          "S0Net": "-1.3560718546428295555002446079",
+          "S2Gross": "-2.5748199771699295357599581163",
+          "S2Net": "-2.9867911735171182614815514149",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": false
+        },
+        {
+          "Origin": [
+            1787767215000,
+            "US500",
+            2
+          ],
+          "S0Gross": "-0.6093217648017987865056684088",
+          "S0Net": "-0.6436497515511959012383821220",
+          "S2Gross": "-1.1672316869072651589924044114",
+          "S2Net": "-1.2702227181049650259623224477",
+          "SameEntryClock": true,
+          "SameExitClock": false,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": false,
+          "SameTarget": false,
+          "SameUnits": true
+        },
+        {
+          "Origin": [
+            1789099215000,
+            "SpotBrent",
+            2
+          ],
+          "S0Gross": "-0.2559274786020615288071600833",
+          "S0Net": "-0.2835033779125878946642768510",
+          "S2Gross": "-0.2559274786020615288071600833",
+          "S2Net": "-0.3386529711843375155108231077",
+          "SameEntryClock": true,
+          "SameExitClock": true,
+          "SameExitReason": true,
+          "SameSide": true,
+          "SameStop": true,
+          "SameTarget": true,
+          "SameUnits": true
+        }
+      ],
+      "CommonOrigins": 25,
+      "DecisionGeometryPairingCertified": false,
+      "Delta": {
+        "CommissionsEur": "-9.1377426827844691642040479768",
+        "ConversionEur": "-0.0005316128053356873598692126",
+        "FinancingEur": "0",
+        "GrossEur": "-13.4801827664059769011327925111",
+        "NetEur": "11.1457889848050067063486182833",
+        "SlippageEur": "7.0207337136773112717209410058",
+        "SpreadEur": "-22.5084311692984900276384346105"
+      },
+      "ExactPhysicalS0": {
+        "CommissionsEur": "0.6058936629828921902724158067",
+        "ConversionEur": "0.0000730583931612571725358168",
+        "FinancingEur": "0",
+        "Fragments": 17,
+        "GrossEur": "-12.7717723870641087720527359635",
+        "NetEur": "-14.8895586441541001135783131866",
+        "RoundTrips": 17,
+        "SlippageEur": "0",
+        "SpreadEur": "1.5118195357139378940806255997"
+      },
+      "ExactPhysicalS2": {
+        "CommissionsEur": "1.2117873259657843805448316134",
+        "ConversionEur": "0.0000744998729403488380292834",
+        "FinancingEur": "0",
+        "Fragments": 17,
+        "GrossEur": "-12.7717723870641087720527359635",
+        "NetEur": "-18.5450929172241004901382299379",
+        "RoundTrips": 17,
+        "SlippageEur": "3.0496391686073290946220074795",
+        "SpreadEur": "1.5118195357139378940806255997"
+      },
+      "MatchedOriginS0": {
+        "CommissionsEur": "0.6665388416434555967311339804",
+        "ConversionEur": "0.0001304206497165545595708114",
+        "FinancingEur": "0",
+        "Fragments": 25,
+        "GrossEur": "-24.2445847093439354792029540736",
+        "NetEur": "-27.1992129027516078462332487390",
+        "RoundTrips": 25,
+        "SlippageEur": "0",
+        "SpreadEur": "2.2879589311145002157395898744"
+      },
+      "MatchedOriginS2": {
+        "CommissionsEur": "1.3330776832869111934622679608",
+        "ConversionEur": "0.0001382735959398437888467159",
+        "FinancingEur": "0",
+        "Fragments": 25,
+        "GrossEur": "-28.8943278896657684262389043463",
+        "NetEur": "-36.7916885023564329380015658445",
+        "RoundTrips": 25,
+        "SlippageEur": "4.3876512771254870003370680758",
+        "SpreadEur": "2.1764933786823264741744787477"
+      },
+      "OfferedOriginsS0": 4092,
+      "OfferedOriginsS2": 930,
+      "PerSymbol": {
+        "AUDUSD": {
+          "S0": {
+            "CommissionsEur": "2.4177362826689343657086624000",
+            "ConversionEur": "0.0000057328887947875862435615",
+            "FinancingEur": "0",
+            "Fragments": 20,
+            "GrossEur": "6.2010265238688048203135752426",
+            "NetEur": "3.5089118614300811041314149390",
+            "RoundTrips": 20,
+            "SlippageEur": "0",
+            "SpreadEur": "0.2743726468809945628872543424"
+          },
+          "S2": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "EURUSD": {
+          "S0": {
+            "CommissionsEur": "4.2762407610166570762667377000",
+            "ConversionEur": "0.0000261306227191773005158787",
+            "FinancingEur": "0",
+            "Fragments": 45,
+            "GrossEur": "2.1974356665523225186868175800",
+            "NetEur": "-2.2596299031218039412327115166",
+            "RoundTrips": 45,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1807986780347502063522755180"
+          },
+          "S2": {
+            "CommissionsEur": "0.2147277705205835440200544000",
+            "ConversionEur": "0.0000011990109933840851505954",
+            "FinancingEur": "0",
+            "Fragments": 2,
+            "GrossEur": "-1.7934058413362439842649075640",
+            "NetEur": "-2.0215456888782722355752641437",
+            "RoundTrips": 2,
+            "SlippageEur": "0.0089405853403008821367677229",
+            "SpreadEur": "0.0044702926701504410683838614"
+          }
+        },
+        "GBPUSD": {
+          "S0": {
+            "CommissionsEur": "1.7499035495886202225058000000",
+            "ConversionEur": "0.0000026057437059367370822907",
+            "FinancingEur": "0",
+            "Fragments": 21,
+            "GrossEur": "-4.9551826869228738371065046623",
+            "NetEur": "-7.0912140100891968818973406004",
+            "RoundTrips": 21,
+            "SlippageEur": "0",
+            "SpreadEur": "0.3861251678339968855479536477"
+          },
+          "S2": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotBrent": {
+          "S0": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000870506107899416683064590",
+            "FinancingEur": "0",
+            "Fragments": 105,
+            "GrossEur": "19.9834853503600174206962135076",
+            "NetEur": "14.8267006759400648456735760033",
+            "RoundTrips": 105,
+            "SlippageEur": "0",
+            "SpreadEur": "5.1566976238091626333543310463"
+          },
+          "S2": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000014590947409470892274419",
+            "FinancingEur": "0",
+            "Fragments": 1,
+            "GrossEur": "-0.2559274786020615288071600833",
+            "NetEur": "-0.3386529711843375155108231077",
+            "RoundTrips": 1,
+            "SlippageEur": "0.0551493556583566930762903883",
+            "SpreadEur": "0.0275746778291783465381451942"
+          }
+        },
+        "US500": {
+          "S0": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0002981229461844569622809732",
+            "FinancingEur": "0",
+            "Fragments": 240,
+            "GrossEur": "-2.5300556298636397736975019184",
+            "NetEur": "-17.0332584063794737501796601947",
+            "RoundTrips": 240,
+            "SlippageEur": "0",
+            "SpreadEur": "14.5029046535696495195198773047"
+          },
+          "S2": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0000196598290150205515573980",
+            "FinancingEur": "0",
+            "Fragments": 20,
+            "GrossEur": "-5.2697076273225942733176109948",
+            "NetEur": "-9.6509907879940404610621460996",
+            "RoundTrips": 20,
+            "SlippageEur": "2.9439481614734922635156599755",
+            "SpreadEur": "1.4373153393689389036773177314"
+          }
+        },
+        "XAUUSD": {
+          "S0": {
+            "CommissionsEur": "3.0877684384409496819822134892",
+            "ConversionEur": "0.0002984130122660727389351014",
+            "FinancingEur": "0",
+            "Fragments": 51,
+            "GrossEur": "-64.8661810511877357684710488986",
+            "NetEur": "-73.4159863941473111678987329261",
+            "RoundTrips": 51,
+            "SlippageEur": "0",
+            "SpreadEur": "5.4617384915063596447065354361"
+          },
+          "S2": {
+            "CommissionsEur": "2.1791785784101086382393112124",
+            "ConversionEur": "0.0001641250843753339075596166",
+            "FinancingEur": "0",
+            "Fragments": 18,
+            "GrossEur": "-50.1306136463381817343215630181",
+            "NetEur": "-58.3074977435059828729066026612",
+            "RoundTrips": 18,
+            "SlippageEur": "4.0126956112051614329922229191",
+            "SpreadEur": "1.9848457824681557334459458977"
+          }
+        }
+      },
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK",
+      "S0OnlyOrigins": {
+        "CommissionsEur": "10.8651101900717057497322796088",
+        "ConversionEur": "0.0005876351747438184337934531",
+        "FinancingEur": "0",
+        "Fragments": 457,
+        "GrossEur": "-19.7248871178491691403754950755",
+        "NetEur": "-54.2652632736160319451702055565",
+        "RoundTrips": 457,
+        "SlippageEur": "0",
+        "SpreadEur": "23.6746783305204132366286374208"
+      },
+      "S2OnlyOrigins": {
+        "CommissionsEur": "1.0608286656437809887970976516",
+        "ConversionEur": "0.0000481694231848418446483360",
+        "FinancingEur": "0",
+        "Fragments": 16,
+        "GrossEur": "-28.5553267039333130944723373139",
+        "NetEur": "-33.5269986892062001470532701677",
+        "RoundTrips": 16,
+        "SlippageEur": "2.6330824365518242713838729300",
+        "SpreadEur": "1.2777127136540969505553139370"
+      },
+      "SamePhysicalGeometryVolumeEntryExitClock": 17
+    }
+  ],
+  "Books": [
+    {
+      "CompleteCalendarWeeks": [
+        "2026-W32",
+        "2026-W33",
+        "2026-W34",
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43"
+      ],
+      "Cost": 0,
+      "DecisionReasons": {
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 6,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 6633,
+        "CONDITIONAL_ADMITTED": 553,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 2112,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 143,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 773
+      },
+      "OriginalCounts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 1257,
+        "CLOSE_FILL": 480,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 6,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 6633,
+        "DIAGNOSTIC_HORIZON_REQUEST": 102,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 23,
+        "FILL_REVALIDATION_DECLINED": 73,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1245,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 3255,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 2112,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 143,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 200,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 773,
+        "OPEN_FILL_REVALIDATED": 480,
+        "REQUEST_OPEN": 553,
+        "TARGET_REQUEST": 160
+      },
+      "OriginalOverrunCount": 3,
+      "OriginalOverrunEur": "0.1544710705913884392853363438",
+      "OriginalWeeks": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-46.506925541078050404519089741",
+          "Meets21WithoutForcing": true,
+          "Net": "-55.228472111785999221981667961",
+          "RoundTrips": 89,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-4.6570710344473581498904908719",
+          "Meets21WithoutForcing": true,
+          "Net": "-8.914113828548127952584125001",
+          "RoundTrips": 73,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.4925208894894701275542260447",
+          "Meets21WithoutForcing": true,
+          "Net": "-7.7334144954070356774387752668",
+          "RoundTrips": 139,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-7.1177215398509922661010435742",
+          "Meets21WithoutForcing": true,
+          "Net": "-8.467502402114960976845856608",
+          "RoundTrips": 36,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "4.2891636800340231995646527402",
+          "Meets21WithoutForcing": true,
+          "Net": "2.5593558491958227466015244312",
+          "RoundTrips": 59,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.1734205116443204022505392764",
+          "Meets21WithoutForcing": true,
+          "Net": "-2.1907766597247668807106223072",
+          "RoundTrips": 74,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.6311100341458124275059121643",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.6874480663308482141760574833",
+          "RoundTrips": 2,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2090909903228400632634278413",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2376846300251087898635547255",
+          "RoundTrips": 1,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.2640815418956399868942120008",
+          "Meets21WithoutForcing": false,
+          "Net": "0.0644960530420500669915400749",
+          "RoundTrips": 7,
+          "Week": "2026-W43"
+        }
+      ],
+      "OverrunAmountMatches": true,
+      "OverrunCountMatches": true,
+      "PassingCompleteCalendarWeeks": [
+        "2026-W33",
+        "2026-W34",
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38"
+      ],
+      "PerHeldProjectionUnknownClockIdentityConserved": false,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK",
+      "ProspectivelyEligibleWeeksCertified": false,
+      "ReconciledReserveOverruns": [
+        {
+          "CloseFill": {
+            "At": 1788278033427,
+            "FundingReconciled": true,
+            "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1788274815000/US500/H1",
+            "Kind": "CLOSE_FILL",
+            "NativeStop": true,
+            "NativeTriggerAt": 1788278033026,
+            "Price": "7664.8",
+            "Quote": {
+              "Ask": "7664.8",
+              "At": 1788278033427,
+              "Bid": "7664.4",
+              "EurCredit": "0.8627160025191307273558617239",
+              "EurDebit": "0.8627160025191307273558617239",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.0",
+              "MarginPerUnit": "317.1",
+              "Symbol": "US500"
+            },
+            "RequestedAt": 1788278033026,
+            "ReservedRisk": "1.2760780593874250428839668521",
+            "Side": -1,
+            "Stop": "7664.1980392156862745098039216",
+            "Target": "7638.6514767932489451476793249",
+            "Units": "0.1"
+          },
+          "Fragment": {
+            "ClosedAt": 1788278033427,
+            "CommissionsEur": "0.0",
+            "CompletesRoundTrip": true,
+            "ConversionEur": 0,
+            "FinancingEur": 0,
+            "GrossEur": "-1.2940740037786960910337925858",
+            "NetEur": "-1.3285826438794613201280270548",
+            "OpenedAt": 1788275115000,
+            "PositionId": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1788274815000/US500/H1",
+            "Reason": "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP",
+            "SlippageEur": 0,
+            "SpreadEur": "0.0345086401007652290942344690",
+            "Symbol": "US500",
+            "Units": "0.1"
+          },
+          "OpenFill": {
+            "At": 1788275115000,
+            "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1788274815000/US500/H1",
+            "Kind": "OPEN_FILL",
+            "Price": "7649.4",
+            "Quote": {
+              "Ask": "7649.8",
+              "At": 1788275115000,
+              "Bid": "7649.4",
+              "EurCredit": "0.862329151036950804121933342",
+              "EurDebit": "0.862329151036950804121933342",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.0",
+              "MarginPerUnit": "317.1",
+              "Symbol": "US500"
+            },
+            "RequestedAt": 1788274815000,
+            "ReservedRisk": "1.2760780593874250428839668521",
+            "Side": -1,
+            "Stop": "7664.1980392156862745098039216",
+            "Target": "7638.6514767932489451476793249",
+            "Units": "0.1"
+          },
+          "Origin": [
+            1788274815000,
+            "US500",
+            1
+          ],
+          "ReconciledExcessEur": "0.0525045844920362772440602027"
+        },
+        {
+          "CloseFill": {
+            "At": 1789050281015,
+            "FundingReconciled": true,
+            "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1789048815000/SpotBrent/H2",
+            "Kind": "CLOSE_FILL",
+            "NativeStop": true,
+            "NativeTriggerAt": 1789050280809,
+            "Price": "105.194",
+            "Quote": {
+              "Ask": "105.258",
+              "At": 1789050281015,
+              "Bid": "105.194",
+              "EurCredit": "0.8602298534168329777716605877",
+              "EurDebit": "0.8602372534344972343372302081",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.000",
+              "MarginPerUnit": "8.56",
+              "Symbol": "SpotBrent"
+            },
+            "RequestedAt": 1789050280809,
+            "ReservedRisk": "0.5815305885089555710630379158",
+            "Side": 1,
+            "Stop": "105.45959036144578313253012048",
+            "Target": "106.40205179063360881542699725",
+            "Units": 1
+          },
+          "Fragment": {
+            "ClosedAt": 1789050281015,
+            "CommissionsEur": 0,
+            "CompletesRoundTrip": true,
+            "ConversionEur": "0.0000028823068802279322893671",
+            "FinancingEur": 0,
+            "GrossEur": "-0.6288307275541611925257995859",
+            "NetEur": "-0.6701248204254733455487023321",
+            "OpenedAt": 1789049115000,
+            "PositionId": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1789048815000/SpotBrent/H2",
+            "Reason": "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP",
+            "SlippageEur": 0,
+            "SpreadEur": "0.0412912105644319250906133791",
+            "Symbol": "SpotBrent",
+            "Units": 1
+          },
+          "OpenFill": {
+            "At": 1789049115000,
+            "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1789048815000/SpotBrent/H2",
+            "Kind": "OPEN_FILL",
+            "Price": "105.973",
+            "Quote": {
+              "Ask": "105.973",
+              "At": 1789049115000,
+              "Bid": "105.941",
+              "EurCredit": "0.8606814876018831710948729204",
+              "EurDebit": "0.8606814876018831710948729204",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.000",
+              "MarginPerUnit": "8.56",
+              "Symbol": "SpotBrent"
+            },
+            "RequestedAt": 1789048815000,
+            "ReservedRisk": "0.5815305885089555710630379158",
+            "Side": 1,
+            "Stop": "105.45959036144578313253012048",
+            "Target": "106.40205179063360881542699725",
+            "Units": 1
+          },
+          "Origin": [
+            1789048815000,
+            "SpotBrent",
+            2
+          ],
+          "ReconciledExcessEur": "0.0885942319165177744856644163"
+        },
+        {
+          "CloseFill": {
+            "At": 1789655219999,
+            "FundingReconciled": true,
+            "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1789653615000/US500/H2",
+            "Kind": "CLOSE_FILL",
+            "NativeStop": true,
+            "NativeTriggerAt": 1789655219798,
+            "Price": "7635.3",
+            "Quote": {
+              "Ask": "7635.3",
+              "At": 1789655219999,
+              "Bid": "7634.9",
+              "EurCredit": "0.8699964330146246400389758402",
+              "EurDebit": "0.8699964330146246400389758402",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.0",
+              "MarginPerUnit": "317.1",
+              "Symbol": "US500"
+            },
+            "RequestedAt": 1789655219798,
+            "ReservedRisk": "1.5352213965831974717137652708",
+            "Side": -1,
+            "Stop": "7635.1485981308411214953271028",
+            "Target": "7614.1313432835820895522388060",
+            "Units": "0.1"
+          },
+          "Fragment": {
+            "ClosedAt": 1789655219999,
+            "CommissionsEur": "0.0",
+            "CompletesRoundTrip": true,
+            "ConversionEur": "1E-28",
+            "FinancingEur": 0,
+            "GrossEur": "-1.5137937934454468736678179619",
+            "NetEur": "-1.5485936507660318592693769956",
+            "OpenedAt": 1789653915000,
+            "PositionId": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1789653615000/US500/H2",
+            "Reason": "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP",
+            "SlippageEur": 0,
+            "SpreadEur": "0.0347998573205849856015590336",
+            "Symbol": "US500",
+            "Units": "0.1"
+          },
+          "OpenFill": {
+            "At": 1789653915000,
+            "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1789653615000/US500/H2",
+            "Kind": "OPEN_FILL",
+            "Price": "7617.5",
+            "Quote": {
+              "Ask": "7617.9",
+              "At": 1789653915000,
+              "Bid": "7617.5",
+              "EurCredit": "0.8698753468627945615393314138",
+              "EurDebit": "0.8698829137598079298526418344",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.0",
+              "MarginPerUnit": "317.1",
+              "Symbol": "US500"
+            },
+            "RequestedAt": 1789653615000,
+            "ReservedRisk": "1.5352213965831974717137652708",
+            "Side": -1,
+            "Stop": "7635.1485981308411214953271028",
+            "Target": "7614.1313432835820895522388060",
+            "Units": "0.1"
+          },
+          "Origin": [
+            1789653615000,
+            "US500",
+            2
+          ],
+          "ReconciledExcessEur": "0.0133722541828343875556117248"
+        }
+      ],
+      "Totals": {
+        "CommissionsEur": "8.0574115637254006551719792818",
+        "ConversionEur": "0.0006050856567283150409650598",
+        "FinancingEur": "0",
+        "Fragments": 480,
+        "GrossEur": "-54.8877742957605398501247862184",
+        "NetEur": "-80.8355602916989749000075948434",
+        "RoundTrips": 480,
+        "SlippageEur": "0",
+        "SpreadEur": "17.8897693465563060796698642857"
+      },
+      "UnknownEquity": [
+        {
+          "Clock": {
+            "At": 1786619715000,
+            "CashEur": "270.14613718507764024853149214",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.1768856969490392555641192437",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "2.0180848115299334811529933481",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1786618815000/US500/H2",
+              "OpenedAt": 1786619115000,
+              "Side": 1,
+              "Stop": "7762.6245283018867924528301887",
+              "Symbol": "US500",
+              "Units": "0.1"
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787027115000,
+            "CashEur": "246.37928861198245862659281472",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 2,
+            "MaximumSampledDrawdown": "0.2385686843087501645763903197",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "15.242302418184774026553063457",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787022015000/US500/H2",
+              "OpenedAt": 1787022315000,
+              "Side": -1,
+              "Stop": "7740.4357142857142857142857143",
+              "Symbol": "US500",
+              "Units": "0.1"
+            },
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787025615000/XAUUSD/H1",
+              "OpenedAt": 1787025915000,
+              "Side": -1,
+              "Stop": "4396.9384886649874055415617128",
+              "Symbol": "XAUUSD",
+              "Units": 1
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787129115000,
+            "CashEur": "238.98972216256871960520097358",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.2385686843087501645763903197",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "1.2836970474967907573812580232",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787122815000/US500/H2",
+              "OpenedAt": 1787123115000,
+              "Side": -1,
+              "Stop": "7706.206875",
+              "Symbol": "US500",
+              "Units": "0.1"
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787699415000,
+            "CashEur": "229.16019725804176129617478897",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 2,
+            "MaximumSampledDrawdown": "0.2694320243086014351462990989",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "2.3032174270581367938394354832",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787698815000/AUDUSD/H2",
+              "OpenedAt": 1787699115000,
+              "Side": 1,
+              "Stop": "0.7159060396039603960396039604",
+              "Symbol": "AUDUSD",
+              "Units": 1000
+            },
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787698815000/EURUSD/H2",
+              "OpenedAt": 1787699115000,
+              "Side": 1,
+              "Stop": "1.1673196296296296296296296296",
+              "Symbol": "EURUSD",
+              "Units": 1000
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787699715000,
+            "CashEur": "229.16019725804176129617478897",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 2,
+            "MaximumSampledDrawdown": "0.2694320243086014351462990989",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "2.3032174270581367938394354832",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787698815000/AUDUSD/H2",
+              "OpenedAt": 1787699115000,
+              "Side": 1,
+              "Stop": "0.7159060396039603960396039604",
+              "Symbol": "AUDUSD",
+              "Units": 1000
+            },
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787698815000/EURUSD/H2",
+              "OpenedAt": 1787699115000,
+              "Side": 1,
+              "Stop": "1.1673196296296296296296296296",
+              "Symbol": "EURUSD",
+              "Units": 1000
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787797515000,
+            "CashEur": "228.70496009578898013473913705",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.2700437558807738494322020875",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "1.9985155699931624713726148085",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1787792415000/US500/H2",
+              "OpenedAt": 1787792715000,
+              "Side": -1,
+              "Stop": "7727.1962962962962962962962963",
+              "Symbol": "US500",
+              "Units": "0.1"
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1789015815000,
+            "CashEur": "220.90657724323454806420624769",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.2971674422275673845740418396",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "0.8716452842527341094676338229",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK/S0/1789009215000/SpotBrent/H2",
+              "OpenedAt": 1789009515000,
+              "Side": 1,
+              "Stop": "101.74946895074946466809421842",
+              "Symbol": "SpotBrent",
+              "Units": 1
+            }
+          ],
+          "RosterCountMatches": true
+        }
+      ]
+    },
+    {
+      "CompleteCalendarWeeks": [
+        "2026-W32",
+        "2026-W33",
+        "2026-W34",
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43"
+      ],
+      "Cost": 2,
+      "DecisionReasons": {
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1591,
+        "CONDITIONAL_ADMITTED": 55,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 82,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 255
+      },
+      "OriginalCounts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 712,
+        "CLOSE_FILL": 49,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1591,
+        "DIAGNOSTIC_HORIZON_REQUEST": 16,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 7,
+        "FILL_REVALIDATION_DECLINED": 6,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 168,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 509,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 82,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 20,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 255,
+        "OPEN_FILL_REVALIDATED": 49,
+        "REQUEST_OPEN": 55,
+        "TARGET_REQUEST": 7
+      },
+      "OriginalOverrunCount": 0,
+      "OriginalOverrunEur": 0,
+      "OriginalWeeks": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-38.230413335171397921244533878",
+          "Meets21WithoutForcing": true,
+          "Net": "-45.433281984299436335127260094",
+          "RoundTrips": 22,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-11.207469053208026835004007487",
+          "Meets21WithoutForcing": false,
+          "Net": "-12.723557270493848255497653314",
+          "RoundTrips": 4,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.5596548761885626556373176839",
+          "Meets21WithoutForcing": false,
+          "Net": "-4.6954571401582684264726765332",
+          "RoundTrips": 8,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2559274786020615288071600833",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.3386529711843375155108231077",
+          "RoundTrips": 1,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.2199136179308767516119668194",
+          "Meets21WithoutForcing": false,
+          "Net": "0.1143550813240559108382227461",
+          "RoundTrips": 1,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-5.0567841534100422880745846878",
+          "Meets21WithoutForcing": false,
+          "Net": "-5.4857033505549910057666699493",
+          "RoundTrips": 4,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.3137384506774995808514236558",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.3288572929690956617907264751",
+          "RoundTrips": 6,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.3886883722679597689386600725",
+          "Meets21WithoutForcing": false,
+          "Net": "0.0531881005578044430478280224",
+          "RoundTrips": 3,
+          "Week": "2026-W43"
+        }
+      ],
+      "OverrunAmountMatches": true,
+      "OverrunCountMatches": true,
+      "PassingCompleteCalendarWeeks": [
+        "2026-W33"
+      ],
+      "PerHeldProjectionUnknownClockIdentityConserved": false,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_UTILITY_RISK",
+      "ProspectivelyEligibleWeeksCertified": false,
+      "ReconciledReserveOverruns": [],
+      "Totals": {
+        "CommissionsEur": "2.3808922475574904696435715706",
+        "ConversionEur": "0.0001791384127828190888582005",
+        "FinancingEur": "0",
+        "Fragments": 49,
+        "GrossEur": "-57.3879084557037551273655532717",
+        "NetEur": "-68.8379668277781168462797587044",
+        "RoundTrips": 49,
+        "SlippageEur": "6.1081912478834804509086562565",
+        "SpreadEur": "2.9607957382206079792731194081"
+      },
+      "UnknownEquity": []
+    },
+    {
+      "CompleteCalendarWeeks": [
+        "2026-W32",
+        "2026-W33",
+        "2026-W34",
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43"
+      ],
+      "Cost": 0,
+      "DecisionReasons": {
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 939,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 19925,
+        "CONDITIONAL_ADMITTED": 560,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 7468,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 388,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 1379
+      },
+      "OriginalCounts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 1257,
+        "CLOSE_FILL": 482,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 939,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 19925,
+        "DIAGNOSTIC_HORIZON_REQUEST": 96,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 26,
+        "FILL_REVALIDATION_DECLINED": 78,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1127,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 3412,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 7468,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 388,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 204,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 1379,
+        "OPEN_FILL_REVALIDATED": 482,
+        "REQUEST_OPEN": 560,
+        "TARGET_REQUEST": 163
+      },
+      "OriginalOverrunCount": 2,
+      "OriginalOverrunEur": "0.1019664860993521620412761411",
+      "OriginalWeeks": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-51.175679079934302471144612167",
+          "Meets21WithoutForcing": true,
+          "Net": "-60.426015440032371964806541873",
+          "RoundTrips": 84,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.6288954858364044274507293082",
+          "Meets21WithoutForcing": true,
+          "Net": "-9.342531217954999147684275001",
+          "RoundTrips": 69,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "11.888072443841997957258306356",
+          "Meets21WithoutForcing": true,
+          "Net": "-1.0807836185570439263949623405",
+          "RoundTrips": 135,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-8.396097986870028447893527765",
+          "Meets21WithoutForcing": true,
+          "Net": "-9.914088285597761155646931258",
+          "RoundTrips": 31,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "7.2528877403037682556028526347",
+          "Meets21WithoutForcing": true,
+          "Net": "4.3465407985007136565839480145",
+          "RoundTrips": 63,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.9304415657705170048186011130",
+          "Meets21WithoutForcing": true,
+          "Net": "-4.1224657163702202494150796269",
+          "RoundTrips": 97,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.6311100341458124275059121643",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.6874480663308482141760574833",
+          "RoundTrips": 2,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2090909903228400632634278413",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2376846300251087898635547255",
+          "RoundTrips": 1,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W43"
+        }
+      ],
+      "OverrunAmountMatches": true,
+      "OverrunCountMatches": true,
+      "PassingCompleteCalendarWeeks": [
+        "2026-W33",
+        "2026-W34",
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38"
+      ],
+      "PerHeldProjectionUnknownClockIdentityConserved": false,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK",
+      "ProspectivelyEligibleWeeksCertified": false,
+      "ReconciledReserveOverruns": [
+        {
+          "CloseFill": {
+            "At": 1789050281015,
+            "FundingReconciled": true,
+            "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789048815000/SpotBrent/H2",
+            "Kind": "CLOSE_FILL",
+            "NativeStop": true,
+            "NativeTriggerAt": 1789050280809,
+            "Price": "105.194",
+            "Quote": {
+              "Ask": "105.258",
+              "At": 1789050281015,
+              "Bid": "105.194",
+              "EurCredit": "0.8602298534168329777716605877",
+              "EurDebit": "0.8602372534344972343372302081",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.000",
+              "MarginPerUnit": "8.56",
+              "Symbol": "SpotBrent"
+            },
+            "RequestedAt": 1789050280809,
+            "ReservedRisk": "0.5815305885089555710630379158",
+            "Side": 1,
+            "Stop": "105.45959036144578313253012048",
+            "Target": "106.40205179063360881542699725",
+            "Units": 1
+          },
+          "Fragment": {
+            "ClosedAt": 1789050281015,
+            "CommissionsEur": 0,
+            "CompletesRoundTrip": true,
+            "ConversionEur": "0.0000028823068802279322893671",
+            "FinancingEur": 0,
+            "GrossEur": "-0.6288307275541611925257995859",
+            "NetEur": "-0.6701248204254733455487023321",
+            "OpenedAt": 1789049115000,
+            "PositionId": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789048815000/SpotBrent/H2",
+            "Reason": "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP",
+            "SlippageEur": 0,
+            "SpreadEur": "0.0412912105644319250906133791",
+            "Symbol": "SpotBrent",
+            "Units": 1
+          },
+          "OpenFill": {
+            "At": 1789049115000,
+            "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789048815000/SpotBrent/H2",
+            "Kind": "OPEN_FILL",
+            "Price": "105.973",
+            "Quote": {
+              "Ask": "105.973",
+              "At": 1789049115000,
+              "Bid": "105.941",
+              "EurCredit": "0.8606814876018831710948729204",
+              "EurDebit": "0.8606814876018831710948729204",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.000",
+              "MarginPerUnit": "8.56",
+              "Symbol": "SpotBrent"
+            },
+            "RequestedAt": 1789048815000,
+            "ReservedRisk": "0.5815305885089555710630379158",
+            "Side": 1,
+            "Stop": "105.45959036144578313253012048",
+            "Target": "106.40205179063360881542699725",
+            "Units": 1
+          },
+          "Origin": [
+            1789048815000,
+            "SpotBrent",
+            2
+          ],
+          "ReconciledExcessEur": "0.0885942319165177744856644163"
+        },
+        {
+          "CloseFill": {
+            "At": 1789655219999,
+            "FundingReconciled": true,
+            "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789653615000/US500/H2",
+            "Kind": "CLOSE_FILL",
+            "NativeStop": true,
+            "NativeTriggerAt": 1789655219798,
+            "Price": "7635.3",
+            "Quote": {
+              "Ask": "7635.3",
+              "At": 1789655219999,
+              "Bid": "7634.9",
+              "EurCredit": "0.8699964330146246400389758402",
+              "EurDebit": "0.8699964330146246400389758402",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.0",
+              "MarginPerUnit": "317.1",
+              "Symbol": "US500"
+            },
+            "RequestedAt": 1789655219798,
+            "ReservedRisk": "1.5352213965831974717137652708",
+            "Side": -1,
+            "Stop": "7635.1485981308411214953271028",
+            "Target": "7614.1313432835820895522388060",
+            "Units": "0.1"
+          },
+          "Fragment": {
+            "ClosedAt": 1789655219999,
+            "CommissionsEur": "0.0",
+            "CompletesRoundTrip": true,
+            "ConversionEur": "1E-28",
+            "FinancingEur": 0,
+            "GrossEur": "-1.5137937934454468736678179619",
+            "NetEur": "-1.5485936507660318592693769956",
+            "OpenedAt": 1789653915000,
+            "PositionId": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789653615000/US500/H2",
+            "Reason": "MODEL_UNTRANSMITTED_INTEGRATED_NATIVE_TRADE_STOP",
+            "SlippageEur": 0,
+            "SpreadEur": "0.0347998573205849856015590336",
+            "Symbol": "US500",
+            "Units": "0.1"
+          },
+          "OpenFill": {
+            "At": 1789653915000,
+            "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789653615000/US500/H2",
+            "Kind": "OPEN_FILL",
+            "Price": "7617.5",
+            "Quote": {
+              "Ask": "7617.9",
+              "At": 1789653915000,
+              "Bid": "7617.5",
+              "EurCredit": "0.8698753468627945615393314138",
+              "EurDebit": "0.8698829137598079298526418344",
+              "ExitFeeFloor": 0,
+              "ExitFeePerUnit": 0,
+              "LiquidationSlippagePerSide": "0.0",
+              "MarginPerUnit": "317.1",
+              "Symbol": "US500"
+            },
+            "RequestedAt": 1789653615000,
+            "ReservedRisk": "1.5352213965831974717137652708",
+            "Side": -1,
+            "Stop": "7635.1485981308411214953271028",
+            "Target": "7614.1313432835820895522388060",
+            "Units": "0.1"
+          },
+          "Origin": [
+            1789653615000,
+            "US500",
+            2
+          ],
+          "ReconciledExcessEur": "0.0133722541828343875556117248"
+        }
+      ],
+      "Totals": {
+        "CommissionsEur": "11.5316490317151613464634135892",
+        "ConversionEur": "0.0007180558244603729933642645",
+        "FinancingEur": "0",
+        "Fragments": 482,
+        "GrossEur": "-43.9694718271931046195784491491",
+        "NetEur": "-81.4644761763676397914034542955",
+        "RoundTrips": 482,
+        "SlippageEur": "0",
+        "SpreadEur": "25.9626372616349134523682272952"
+      },
+      "UnknownEquity": [
+        {
+          "Clock": {
+            "At": 1786619715000,
+            "CashEur": "263.96109776742215949554592000",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.1772725376669656075443508017",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "2.0180848115299334811529933481",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1786618815000/US500/H2",
+              "OpenedAt": 1786619115000,
+              "Side": 1,
+              "Stop": "7762.6245283018867924528301887",
+              "Symbol": "US500",
+              "Units": "0.1"
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787027115000,
+            "CashEur": "241.84652214578773112438928522",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 2,
+            "MaximumSampledDrawdown": "0.2578859197475253973443812654",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "17.171501670728202637529601626",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1787022015000/US500/H2",
+              "OpenedAt": 1787022315000,
+              "Side": -1,
+              "Stop": "7740.4357142857142857142857143",
+              "Symbol": "US500",
+              "Units": "0.2"
+            },
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1787025615000/XAUUSD/H1",
+              "OpenedAt": 1787025915000,
+              "Side": -1,
+              "Stop": "4396.9384886649874055415617128",
+              "Symbol": "XAUUSD",
+              "Units": 1
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787129115000,
+            "CashEur": "236.14048959720841484159189213",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.2578859197475253973443812654",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "1.2836970474967907573812580232",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1787122815000/US500/H2",
+              "OpenedAt": 1787123115000,
+              "Side": -1,
+              "Stop": "7706.206875",
+              "Symbol": "US500",
+              "Units": "0.1"
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787699715000,
+            "CashEur": "229.52251751204595070959816405",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.2754713122498921943321563776",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "2.2269834257559111914029521315",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1787698815000/EURUSD/H2",
+              "OpenedAt": 1787699115000,
+              "Side": 1,
+              "Stop": "1.1673196296296296296296296296",
+              "Symbol": "EURUSD",
+              "Units": 2000
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1787797515000,
+            "CashEur": "234.36378439580984712369874225",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 1,
+            "MaximumSampledDrawdown": "0.2754713122498921943321563776",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "1.9985155699931624713726148085",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1787792415000/US500/H2",
+              "OpenedAt": 1787792715000,
+              "Side": -1,
+              "Stop": "7727.1962962962962962962962963",
+              "Symbol": "US500",
+              "Units": "0.1"
+            }
+          ],
+          "RosterCountMatches": true
+        },
+        {
+          "Clock": {
+            "At": 1789015815000,
+            "CashEur": "222.13274752773878149485645266",
+            "ConditionalEquityEur": null,
+            "FundingKnown": true,
+            "Held": 2,
+            "MaximumSampledDrawdown": "0.2962347785196625722847329098",
+            "Pending": 0,
+            "PendingMargin": 0,
+            "RiskReserved": "3.7972321225538286231318452911",
+            "UsedMarginEur": null
+          },
+          "HeldRoster": [
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789009215000/SpotBrent/H2",
+              "OpenedAt": 1789009515000,
+              "Side": 1,
+              "Stop": "101.74946895074946466809421842",
+              "Symbol": "SpotBrent",
+              "Units": 1
+            },
+            {
+              "Id": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK/S0/1789009215000/US500/H2",
+              "OpenedAt": 1789009515000,
+              "Side": -1,
+              "Stop": "7656.774",
+              "Symbol": "US500",
+              "Units": "0.1"
+            }
+          ],
+          "RosterCountMatches": true
+        }
+      ]
+    },
+    {
+      "CompleteCalendarWeeks": [
+        "2026-W32",
+        "2026-W33",
+        "2026-W34",
+        "2026-W35",
+        "2026-W36",
+        "2026-W37",
+        "2026-W38",
+        "2026-W39",
+        "2026-W40",
+        "2026-W41",
+        "2026-W42",
+        "2026-W43"
+      ],
+      "Cost": 2,
+      "DecisionReasons": {
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 428,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4955,
+        "CONDITIONAL_ADMITTED": 45,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 242,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 279
+      },
+      "OriginalCounts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 712,
+        "CLOSE_FILL": 41,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 428,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4955,
+        "DIAGNOSTIC_HORIZON_REQUEST": 12,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 7,
+        "FILL_REVALIDATION_DECLINED": 4,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 92,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 399,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 242,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 16,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 279,
+        "OPEN_FILL_REVALIDATED": 41,
+        "REQUEST_OPEN": 45,
+        "TARGET_REQUEST": 6
+      },
+      "OriginalOverrunCount": 0,
+      "OriginalOverrunEur": 0,
+      "OriginalWeeks": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-37.961730526214954251358355617",
+          "Meets21WithoutForcing": true,
+          "Net": "-46.333938941244221969044197925",
+          "RoundTrips": 22,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.7387084301192250956248514845",
+          "Meets21WithoutForcing": false,
+          "Net": "-5.4959591564737649220856273746",
+          "RoundTrips": 4,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-11.572154799039412359717806874",
+          "Meets21WithoutForcing": false,
+          "Net": "-13.573949887048795790753364073",
+          "RoundTrips": 9,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2559274786020615288071600833",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.3386529711843375155108231077",
+          "RoundTrips": 1,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.2199136179308767516119668194",
+          "Meets21WithoutForcing": false,
+          "Net": "0.1143550813240559108382227461",
+          "RoundTrips": 1,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-4.1410469775543050368150344205",
+          "Meets21WithoutForcing": false,
+          "Net": "-4.6905413169355687984990462785",
+          "RoundTrips": 4,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W43"
+        }
+      ],
+      "OverrunAmountMatches": true,
+      "OverrunCountMatches": true,
+      "PassingCompleteCalendarWeeks": [
+        "2026-W33"
+      ],
+      "PerHeldProjectionUnknownClockIdentityConserved": false,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK",
+      "ProspectivelyEligibleWeeksCertified": false,
+      "ReconciledReserveOverruns": [],
+      "Totals": {
+        "CommissionsEur": "2.3939063489306921822593656124",
+        "ConversionEur": "0.0001864430191246856334950519",
+        "FinancingEur": "0",
+        "Fragments": 41,
+        "GrossEur": "-57.4496545935990815207112416602",
+        "NetEur": "-70.3186871915626330850548360122",
+        "RoundTrips": 41,
+        "SlippageEur": "7.0207337136773112717209410058",
+        "SpreadEur": "3.4542060923364234247297926847"
+      },
+      "UnknownEquity": []
+    }
+  ],
+  "ScoreComparison": {
+    "AmbiguousNotPaired": true,
+    "BySymbol": {
+      "AAPL.US": {
+        "Counts": {
+          "ExactCommonRecipe": 31251,
+          "OnlySupportedS0": 69,
+          "OnlySupportedS2": 90,
+          "ScoreAppearancesS0": 31320,
+          "ScoreAppearancesS2": 31341,
+          "Selection_00": 31251
+        },
+        "MatchedScoreDeltaSums": {
+          "CapitalHours": "-4551.8929883036411214766482194626",
+          "ConditionalNet": "-2066.7516033504215527486017733444",
+          "FillProbability": "-353.0976316842861604442913059580",
+          "Gross": "4.8158332278406105519476102054",
+          "IntentionNet": "-1822.7062614656153151635479823295",
+          "LowerIntention": "-1830.6488007615524400535479823295",
+          "ObservedWorstLoss": "2135.5491560686934850477813851334",
+          "Uncertainty": "7.94253929593712489"
+        }
+      },
+      "AUDUSD": {
+        "Counts": {
+          "ExactCommonRecipe": 147420,
+          "ScoreAppearancesS0": 147420,
+          "ScoreAppearancesS2": 147420,
+          "Selection_00": 147174,
+          "Selection_10": 246
+        },
+        "MatchedScoreDeltaSums": {
+          "CapitalHours": "-49238.1355559963281018365628948718",
+          "ConditionalNet": "-31627.3884005542330247533831431479",
+          "FillProbability": "-608.7122237956606881782527244745",
+          "Gross": "-37.0381936484466978855984414002",
+          "IntentionNet": "-27304.6493381696417951034640477325",
+          "LowerIntention": "-28152.2804989386626260934640477325",
+          "ObservedWorstLoss": "188607.6596773228592485887708145343",
+          "Uncertainty": "847.63116076902083099"
+        }
+      },
+      "EURUSD": {
+        "Counts": {
+          "ExactCommonRecipe": 147420,
+          "ScoreAppearancesS0": 147420,
+          "ScoreAppearancesS2": 147420,
+          "Selection_00": 142420,
+          "Selection_10": 4786,
+          "Selection_11": 214
+        },
+        "MatchedScoreDeltaSums": {
+          "CapitalHours": "-24726.0638348644906246148312237068",
+          "ConditionalNet": "-24812.9408143020746050198355924480",
+          "FillProbability": "-27.1413407120182139062168711113",
+          "Gross": "61.4387564921895247471538917844",
+          "IntentionNet": "-21661.4421826502760712078828645510",
+          "LowerIntention": "-22044.6243544491580611678828645510",
+          "ObservedWorstLoss": "92166.2025003370713028820889510174",
+          "Uncertainty": "383.18217179888198996"
+        }
+      },
+      "GBPUSD": {
+        "Counts": {
+          "ExactCommonRecipe": 147420,
+          "ScoreAppearancesS0": 147420,
+          "ScoreAppearancesS2": 147420,
+          "Selection_00": 144306,
+          "Selection_10": 3084,
+          "Selection_11": 30
+        },
+        "MatchedScoreDeltaSums": {
+          "CapitalHours": "-75729.1021633953267065337121262492",
+          "ConditionalNet": "-39944.5597378268753736445722782688",
+          "FillProbability": "-228.3620120881791843082537850697",
+          "Gross": "51.2251996858418982684342482068",
+          "IntentionNet": "-34663.9861306903301195143175811820",
+          "LowerIntention": "-35683.1111014292715266543175811820",
+          "ObservedWorstLoss": "184802.0545002208900146551948392042",
+          "Uncertainty": "1019.12497073894140714"
+        }
+      },
+      "SpotBrent": {
+        "Counts": {
+          "ExactCommonRecipe": 125172,
+          "ScoreAppearancesS0": 125172,
+          "ScoreAppearancesS2": 125172,
+          "Selection_00": 121068,
+          "Selection_10": 4083,
+          "Selection_11": 21
+        },
+        "MatchedScoreDeltaSums": {
+          "CapitalHours": "-30686.2224048763601223521029174841",
+          "ConditionalNet": "-17119.4957802960812185834870282253",
+          "FillProbability": "-1873.8598696873319802635069406804",
+          "Gross": "-23.6621029549297200734362945763",
+          "IntentionNet": "-14293.3971682516452377569164712243",
+          "LowerIntention": "-14261.2802200408442850469164712243",
+          "ObservedWorstLoss": "19002.2272209692735878497480055931",
+          "Uncertainty": "-32.11694821080095271"
+        }
+      },
+      "US500": {
+        "Counts": {
+          "ExactCommonRecipe": 135648,
+          "ScoreAppearancesS0": 135648,
+          "ScoreAppearancesS2": 135648,
+          "Selection_00": 128970,
+          "Selection_10": 6429,
+          "Selection_11": 249
+        },
+        "MatchedScoreDeltaSums": {
+          "CapitalHours": "-91499.8819922528272510961682525929",
+          "ConditionalNet": "-22915.2501685813913335403973228232",
+          "FillProbability": "-1371.4066750927306267863543405117",
+          "Gross": "370.6105612112848591917727383387",
+          "IntentionNet": "-19495.0027730236788050052178651387",
+          "LowerIntention": "-19429.6677949474375694852178651387",
+          "ObservedWorstLoss": "24645.0547386007763243343880784279",
+          "Uncertainty": "-65.33497807624123552"
+        }
+      },
+      "XAUUSD": {
+        "Counts": {
+          "ExactCommonRecipe": 135864,
+          "ScoreAppearancesS0": 135864,
+          "ScoreAppearancesS2": 135864,
+          "Selection_00": 124344,
+          "Selection_01": 3,
+          "Selection_10": 6084,
+          "Selection_11": 5433
+        },
+        "MatchedScoreDeltaSums": {
+          "CapitalHours": "-78025.611206304149929058215956237",
+          "ConditionalNet": "-86801.2128430006115046329836611129",
+          "FillProbability": "-25.5099703569676756319834603613",
+          "Gross": "483.7652962606635721741499968893",
+          "IntentionNet": "-75746.5771729036504263563788303154",
+          "LowerIntention": "-75200.3435389138354450563788303154",
+          "ObservedWorstLoss": "83422.0429989922950268394240342758",
+          "Uncertainty": "-546.2336339898149813"
+        }
+      }
+    },
+    "Counts": {
+      "ExactCommonRecipe": 870195,
+      "OnlySupportedS0": 69,
+      "OnlySupportedS2": 90,
+      "ScoreAppearancesS0": 870264,
+      "ScoreAppearancesS2": 870285,
+      "Selection_00": 839533,
+      "Selection_01": 3,
+      "Selection_10": 24712,
+      "Selection_11": 5947
+    },
+    "MatchedScoreDeltaSums": {
+      "CapitalHours": "-354456.9101459931238569682415906044",
+      "ConditionalNet": "-225287.5993479116886129232607993705",
+      "FillProbability": "-4488.0897234171745295188594281669",
+      "Gross": "911.1553502744440469744237494481",
+      "IntentionNet": "-194987.7610271548377701077256424734",
+      "LowerIntention": "-196601.9563094807619535577256424734",
+      "ObservedWorstLoss": "594780.7907925118589901973961081861",
+      "Uncertainty": "1614.19528232592418345"
+    },
+    "MissingNotImputed": true,
+    "ScoresAreConditionalNotFunded": true
+  },
+  "Source": "EARLIER_13W_EXPOSED"
+}
