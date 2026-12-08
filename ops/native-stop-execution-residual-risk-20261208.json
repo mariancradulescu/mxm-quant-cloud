@@ -1,0 +1,13 @@
+{
+  "Study": "OWNER_NATIVE_STOP_EXECUTION_RESIDUAL_RISK_1",
+  "FrozenCommit": "c567ee491a321b7c730650254f45aecb0aa03f82",
+  "Population": "All 24 conserved books; attribution of all reserve overruns; prequential evaluation on all supported native-stop modeled outcomes, not only overruns",
+  "Support": "Exact source,symbol,side,cost; raw native trigger coverage complete, unambiguous; collapse duplicate trigger clocks across portfolios by worst combined gap; strict later fill maturity before current opening; exploratory inherited 24 triggers, 5 maturity days, maximum 168 events",
+  "Projection": "Current cash incremental liquidation, same held fragment, current signed FX and current exit fees; separate future funding and other debit ceiling, unknown stays unknown. No future FX or financing assumption, no guaranteed bound.",
+  "OriginalPoliciesReplayed": 0,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}
