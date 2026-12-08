@@ -1,0 +1,96 @@
+name: OWNER permanent custody of native adaptive quote and contextual results
+on:
+  push:
+    branches: ['development/native-adaptive-quote-context-custody-20261208']
+    paths: ['.github/workflows/owner-native-adaptive-quote-context-custody.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  custody:
+    if: github.actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Recover exact original artifacts, verify ZIP and all file digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, io, json, os, re, stat, subprocess, zipfile
+          from pathlib import Path
+          repo = 'mariancradulescu/mxm-quant-cloud'
+          assert os.environ['GITHUB_REPOSITORY'] == repo
+          assert os.environ['GITHUB_REF'] == 'refs/heads/development/native-adaptive-quote-context-custody-20261208'
+          specs = [
+              dict(key='native-adaptive-quote-context', run=47999423160, artifact=16141285465,
+                   head='c62b475b04208049eb213a2973552157be601704',
+                   digest='c7032fe31da9ebc1589197b2a12a4bb9ce210cd49449c3b3c1f3ff2eafed53f5',
+                   size=224280, files=['risk-rows.json','risk-residual-events.json','risk-summary.json',
+                                      'context-rows.json','context-summary.json','registration.json']),
+          ]
+          def get(path):
+              return subprocess.check_output(['curl','--fail','--silent','--show-error','--location',
+                  '--max-time','90','--retry','2','--header','Authorization: Bearer '+os.environ['GH_TOKEN'],
+                  '--header','Accept: application/vnd.github+json',
+                  'https://api.github.com/repos/'+repo+path])
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          verified = []
+          for s in specs:
+              run=json.loads(get('/actions/runs/'+str(s['run'])))
+              assert run['id']==s['run'] and run['head_sha']==s['head']
+              assert run['event']=='pull_request' and run['status']=='completed' and run['conclusion']=='success'
+              arts=json.loads(get('/actions/runs/'+str(s['run'])+'/artifacts?per_page=100'))
+              matches=[a for a in arts['artifacts'] if a['id']==s['artifact']]
+              assert len(matches)==1
+              a=matches[0]
+              assert a['name']==s['key'] and not a['expired']
+              assert a['size_in_bytes']==s['size'] and a['digest']=='sha256:'+s['digest']
+              archive=get('/actions/artifacts/'+str(s['artifact'])+'/zip')
+              assert len(archive)==s['size'] and sha(archive)==s['digest'], 'original archive identity mismatch'
+              expected=set(s['files']+['revision.txt','SHA256SUMS'])
+              with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                  members=z.infolist()
+                  assert len(members)==len(expected) and {i.filename for i in members}==expected
+                  assert all(not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16) for i in members)
+                  assert sum(i.file_size for i in members)<50_000_000
+                  assert z.testzip() is None
+                  data={i.filename:z.read(i) for i in members}
+              hashes={}
+              for line in data['SHA256SUMS'].decode('utf-8').splitlines():
+                  m=re.fullmatch(r'([0-9a-f]{64}) [ *]\./([A-Za-z0-9._-]+)',line)
+                  assert m and m[2] not in hashes, 'unexpected checksum entry'
+                  hashes[m[2]]=m[1]
+              assert set(hashes)==expected-{'SHA256SUMS'}
+              assert all(sha(data[n])==h for n,h in hashes.items())
+              revision=data['revision.txt'].decode().strip()
+              assert re.fullmatch(r'[0-9a-f]{40}',revision)
+              for n in s['files']: json.loads(data[n])
+              verified.append((s,archive,data,hashes,revision))
+          for s,archive,data,hashes,revision in verified:
+              root=Path('evidence')/s['key']/str(s['artifact'])
+              assert not root.exists(), 'custody destination already exists; no overwrite'
+              root.mkdir(parents=True)
+              for n,b in data.items(): (root/n).write_bytes(b)
+              (root/'original.zip').write_bytes(archive)
+              receipt=dict(repository=repo,source_run=s['run'],source_head=s['head'],
+                  artifact_id=s['artifact'],archive_sha256=s['digest'],archive_bytes=len(archive),
+                  checkout_revision=revision,member_sha256=hashes,crc_verified=True,
+                  source_run_conclusion='success',strategy_replays=0,labels_regenerated=0)
+              (root/'custody-receipt.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+              print(s['key'],s['artifact'],'ZIP, CRC and all members verified')
+          PY
+      - name: Preserve exact original ZIP and verified members on dedicated custody branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- evidence/native-adaptive-quote-context/16141285465
+          git diff --cached --stat
+          git commit -m 'Preserve exact native adaptive quote and context evidence without replay'
+          git push origin HEAD:refs/heads/development/native-adaptive-quote-context-custody-20261208

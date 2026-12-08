@@ -1,0 +1,664 @@
+{
+  "Study": "OWNER_NATIVE_ADAPTIVE_QUOTE_CONTEXT_1",
+  "Forecasts": 267,
+  "Comparable": 263,
+  "BySourceCostHorizonInfo": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 1,
+      "Info": "Relational",
+      "Metrics": {
+        "Rows": 39,
+        "Comparable": 39,
+        "ExploratorySupport": 26,
+        "InheritedSupport": 8,
+        "Prior": {
+          "Mse": 161.24919763945099237588944576,
+          "IsolatedAdvantage": 17.801551977711499786924541092,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "Geometry": {
+          "Mse": 161.54756728140733588480354729,
+          "IsolatedAdvantage": 17.801551977711499786924541092,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "Context": {
+          "Mse": 161.68727116800234105474583393,
+          "IsolatedAdvantage": 17.801551977711499786924541092,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "AdaptiveMse": {
+          "Mse": 162.05350204290944246385357227,
+          "IsolatedAdvantage": 17.801551977711499786924541092,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "AdaptiveUtility": {
+          "Mse": 161.24919763945099237588944576,
+          "IsolatedAdvantage": 17.801551977711499786924541092,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictMse": {
+          "Mse": 161.71031436751323931266978702,
+          "IsolatedAdvantage": 17.801551977711499786924541092,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictUtility": {
+          "Mse": 161.24919763945099237588944576,
+          "IsolatedAdvantage": 17.801551977711499786924541092,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 1,
+      "Info": "Relational",
+      "Metrics": {
+        "Rows": 34,
+        "Comparable": 34,
+        "ExploratorySupport": 25,
+        "InheritedSupport": 5,
+        "Prior": {
+          "Mse": 178.96175943556646194824392087,
+          "IsolatedAdvantage": 36.867201762416994978867435383,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "Geometry": {
+          "Mse": 179.21716843546193767104489794,
+          "IsolatedAdvantage": 30.481860518457894102353137248,
+          "DecisionChanges": 1,
+          "IncrementalIsolatedAdvantage": -6.3853412439591008765142981346
+        },
+        "Context": {
+          "Mse": 179.82869875562735698007894216,
+          "IsolatedAdvantage": 17.701796706365144851973939063,
+          "DecisionChanges": 3,
+          "IncrementalIsolatedAdvantage": -19.165405056051850126893496319
+        },
+        "AdaptiveMse": {
+          "Mse": 179.0834243965359427200173947,
+          "IsolatedAdvantage": 34.074070942779006427641939503,
+          "DecisionChanges": 2,
+          "IncrementalIsolatedAdvantage": -2.7931308196379885512254958792
+        },
+        "AdaptiveUtility": {
+          "Mse": 178.96175943556646194824392087,
+          "IsolatedAdvantage": 36.867201762416994978867435383,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictMse": {
+          "Mse": 178.96175943556646194824392087,
+          "IsolatedAdvantage": 36.867201762416994978867435383,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictUtility": {
+          "Mse": 178.96175943556646194824392087,
+          "IsolatedAdvantage": 36.867201762416994978867435383,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 2,
+      "Info": "Relational",
+      "Metrics": {
+        "Rows": 37,
+        "Comparable": 37,
+        "ExploratorySupport": 16,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 249.97136961305227580874273811,
+          "IsolatedAdvantage": 153.04647133081887029348496082,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "Geometry": {
+          "Mse": 250.35355720163432699698560665,
+          "IsolatedAdvantage": 153.04647133081887029348496082,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "Context": {
+          "Mse": 249.89567333270425943931714873,
+          "IsolatedAdvantage": 153.04647133081887029348496082,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "AdaptiveMse": {
+          "Mse": 250.52686112979894883410473951,
+          "IsolatedAdvantage": 153.04647133081887029348496082,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "AdaptiveUtility": {
+          "Mse": 249.97136961305227580874273811,
+          "IsolatedAdvantage": 153.04647133081887029348496082,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictMse": {
+          "Mse": 249.97136961305227580874273811,
+          "IsolatedAdvantage": 153.04647133081887029348496082,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictUtility": {
+          "Mse": 249.97136961305227580874273811,
+          "IsolatedAdvantage": 153.04647133081887029348496082,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 1,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 13,
+        "Comparable": 13,
+        "ExploratorySupport": 3,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 180.21446811486265802061959355,
+          "IsolatedAdvantage": 31.614716130910260680311208465,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 179.14385156620665324972964661,
+          "IsolatedAdvantage": 31.614716130910260680311208465,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Context": {
+          "Mse": 180.80298623137314630555785999,
+          "IsolatedAdvantage": 31.614716130910260680311208465,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveMse": {
+          "Mse": 179.35445233842558432094564445,
+          "IsolatedAdvantage": 31.614716130910260680311208465,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 180.21446811486265802061959355,
+          "IsolatedAdvantage": 31.614716130910260680311208465,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 180.21446811486265802061959355,
+          "IsolatedAdvantage": 31.614716130910260680311208465,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 180.21446811486265802061959355,
+          "IsolatedAdvantage": 31.614716130910260680311208465,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 2,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 12,
+        "Comparable": 12,
+        "ExploratorySupport": 2,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 369.34823479271187632999646622,
+          "IsolatedAdvantage": 94.79593242913522210320736175,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 368.54353052413524399563314439,
+          "IsolatedAdvantage": 94.79593242913522210320736175,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Context": {
+          "Mse": 370.77241356564740500612059645,
+          "IsolatedAdvantage": 94.79593242913522210320736175,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveMse": {
+          "Mse": 369.48216611006491560076793505,
+          "IsolatedAdvantage": 94.79593242913522210320736175,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 369.34823479271187632999646622,
+          "IsolatedAdvantage": 94.79593242913522210320736175,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 369.34823479271187632999646622,
+          "IsolatedAdvantage": 94.79593242913522210320736175,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 369.34823479271187632999646622,
+          "IsolatedAdvantage": 94.79593242913522210320736175,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 2,
+      "Info": "Relational",
+      "Metrics": {
+        "Rows": 32,
+        "Comparable": 32,
+        "ExploratorySupport": 16,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 275.43336661674164929682963222,
+          "IsolatedAdvantage": 153.87393967429440686700148845,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "Geometry": {
+          "Mse": 275.90083398680400043862588794,
+          "IsolatedAdvantage": 153.87393967429440686700148845,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "Context": {
+          "Mse": 275.953656816267237471793386,
+          "IsolatedAdvantage": 153.87393967429440686700148845,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "AdaptiveMse": {
+          "Mse": 276.07468405660284442115298731,
+          "IsolatedAdvantage": 153.87393967429440686700148845,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "AdaptiveUtility": {
+          "Mse": 275.43336661674164929682963222,
+          "IsolatedAdvantage": 153.87393967429440686700148845,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictMse": {
+          "Mse": 275.43336661674164929682963222,
+          "IsolatedAdvantage": 153.87393967429440686700148845,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        },
+        "StrictUtility": {
+          "Mse": 275.43336661674164929682963222,
+          "IsolatedAdvantage": 153.87393967429440686700148845,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0.000000000000000000000000000
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 1,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 14,
+        "Comparable": 14,
+        "ExploratorySupport": 3,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 149.21568377810869608209332999,
+          "IsolatedAdvantage": 31.523321789684303031656845746,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 148.64158287084922383657421469,
+          "IsolatedAdvantage": 31.523321789684303031656845746,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Context": {
+          "Mse": 150.47406691054663565012575474,
+          "IsolatedAdvantage": 31.523321789684303031656845746,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveMse": {
+          "Mse": 149.22917390234542700675015901,
+          "IsolatedAdvantage": 31.523321789684303031656845746,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 149.21568377810869608209332999,
+          "IsolatedAdvantage": 31.523321789684303031656845746,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 149.21568377810869608209332999,
+          "IsolatedAdvantage": 31.523321789684303031656845746,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 149.21568377810869608209332999,
+          "IsolatedAdvantage": 31.523321789684303031656845746,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 2,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 12,
+        "Comparable": 12,
+        "ExploratorySupport": 2,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 361.86772123169464022165607966,
+          "IsolatedAdvantage": 93.59354156684694218215852010,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 361.49807291613513668473304818,
+          "IsolatedAdvantage": 93.59354156684694218215852010,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Context": {
+          "Mse": 364.55657553242045181964645342,
+          "IsolatedAdvantage": 93.59354156684694218215852010,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveMse": {
+          "Mse": 362.54344067501897194519595272,
+          "IsolatedAdvantage": 93.59354156684694218215852010,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 361.86772123169464022165607966,
+          "IsolatedAdvantage": 93.59354156684694218215852010,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 361.86772123169464022165607966,
+          "IsolatedAdvantage": 93.59354156684694218215852010,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 361.86772123169464022165607966,
+          "IsolatedAdvantage": 93.59354156684694218215852010,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Horizon": 1,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 22,
+        "Comparable": 21,
+        "ExploratorySupport": 5,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 0.3768014078281790058127963487,
+          "IsolatedAdvantage": -2.0238734330143828226862744254,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 0.3776947857122315279238055628,
+          "IsolatedAdvantage": -2.0238734330143828226862744254,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Context": {
+          "Mse": 0.3776399641978028071687283281,
+          "IsolatedAdvantage": -2.0238734330143828226862744254,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveMse": {
+          "Mse": 0.3774517887801204118406874123,
+          "IsolatedAdvantage": -2.0238734330143828226862744254,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 0.3768014078281790058127963487,
+          "IsolatedAdvantage": -2.0238734330143828226862744254,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 0.3768014078281790058127963487,
+          "IsolatedAdvantage": -2.0238734330143828226862744254,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 0.3768014078281790058127963487,
+          "IsolatedAdvantage": -2.0238734330143828226862744254,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Horizon": 2,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 21,
+        "Comparable": 20,
+        "ExploratorySupport": 4,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 0.5844759007440145824600215679,
+          "IsolatedAdvantage": -3.2137950824785962253085610501,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 0.5861254520878276482620001804,
+          "IsolatedAdvantage": -3.0760987956919097446033354638,
+          "DecisionChanges": 1,
+          "IncrementalIsolatedAdvantage": 0.1376962867866864807052255863
+        },
+        "Context": {
+          "Mse": 0.5845544962457200927578918534,
+          "IsolatedAdvantage": -3.8337504750049126238906706062,
+          "DecisionChanges": 3,
+          "IncrementalIsolatedAdvantage": -0.6199553925263163985821095561
+        },
+        "AdaptiveMse": {
+          "Mse": 0.5847982683163222931026717842,
+          "IsolatedAdvantage": -3.2137950824785962253085610501,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 0.5844759007440145824600215679,
+          "IsolatedAdvantage": -3.2137950824785962253085610501,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 0.5844759007440145824600215679,
+          "IsolatedAdvantage": -3.2137950824785962253085610501,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 0.5844759007440145824600215679,
+          "IsolatedAdvantage": -3.2137950824785962253085610501,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Horizon": 1,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 16,
+        "Comparable": 15,
+        "ExploratorySupport": 0,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 0.331245730365065046127216238,
+          "IsolatedAdvantage": -1.7702403716723118567568346636,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 0.3311372661679449433807852116,
+          "IsolatedAdvantage": -1.7702403716723118567568346636,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Context": {
+          "Mse": 0.3322380492508892005582547714,
+          "IsolatedAdvantage": -1.4783385821122417386103345962,
+          "DecisionChanges": 1,
+          "IncrementalIsolatedAdvantage": 0.2919017895600701181465000674
+        },
+        "AdaptiveMse": {
+          "Mse": 0.331245730365065046127216238,
+          "IsolatedAdvantage": -1.7702403716723118567568346636,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 0.331245730365065046127216238,
+          "IsolatedAdvantage": -1.7702403716723118567568346636,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 0.331245730365065046127216238,
+          "IsolatedAdvantage": -1.7702403716723118567568346636,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 0.331245730365065046127216238,
+          "IsolatedAdvantage": -1.7702403716723118567568346636,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Horizon": 2,
+      "Info": "Local",
+      "Metrics": {
+        "Rows": 15,
+        "Comparable": 14,
+        "ExploratorySupport": 0,
+        "InheritedSupport": 0,
+        "Prior": {
+          "Mse": 0.46726620064602894748586636,
+          "IsolatedAdvantage": -1.4711447285629612882125818913,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "Geometry": {
+          "Mse": 0.4668243695849489840619078971,
+          "IsolatedAdvantage": -1.3334756782938186627774194525,
+          "DecisionChanges": 1,
+          "IncrementalIsolatedAdvantage": 0.1376690502691426254351624388
+        },
+        "Context": {
+          "Mse": 0.4657862820287981791630046562,
+          "IsolatedAdvantage": -1.6022156609765699409103189213,
+          "DecisionChanges": 2,
+          "IncrementalIsolatedAdvantage": -0.1310709324136086526977370300
+        },
+        "AdaptiveMse": {
+          "Mse": 0.46726620064602894748586636,
+          "IsolatedAdvantage": -1.4711447285629612882125818913,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "AdaptiveUtility": {
+          "Mse": 0.46726620064602894748586636,
+          "IsolatedAdvantage": -1.4711447285629612882125818913,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictMse": {
+          "Mse": 0.46726620064602894748586636,
+          "IsolatedAdvantage": -1.4711447285629612882125818913,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        },
+        "StrictUtility": {
+          "Mse": 0.46726620064602894748586636,
+          "IsolatedAdvantage": -1.4711447285629612882125818913,
+          "DecisionChanges": 0,
+          "IncrementalIsolatedAdvantage": 0
+        }
+      }
+    }
+  ],
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "CapitalOpportunityPriced": false,
+  "PortfolioProfitCertified": false
+}

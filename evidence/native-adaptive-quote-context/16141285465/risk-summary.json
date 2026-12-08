@@ -1,0 +1,735 @@
+{
+  "Study": "OWNER_NATIVE_ADAPTIVE_QUOTE_CONTEXT_1",
+  "Closed": 3711,
+  "StopAppearances": 1482,
+  "DistinctResidualTriggerEvents": 6,
+  "DistinctResidualDecisionEvents": 6,
+  "ResidualAppeared": 10,
+  "TotalResidual": 0.1489408362511162942417360074,
+  "QuoteBeyondOldProjection": 0.1426414121581982570759887402,
+  "SlippageIncrement": 0.0087250898684256447841412767,
+  "FxIncrement": -0.0024010083098966077849032095,
+  "FeeIncrement": -0.0000246574656109998334908000,
+  "Total": {
+    "Rows": 1482,
+    "ExactCostWitnesses": 1482,
+    "Old": {
+      "Supported": 501,
+      "Exceeded": 10,
+      "Excess": 0.1489408362511162942417360074,
+      "UnusedProjectedAllowance": 155.22046115323281844721665695
+    },
+    "SameCost": {
+      "Supported": 501,
+      "Exceeded": 10,
+      "Excess": 0.1552527535288780501528055602,
+      "UnusedProjectedAllowance": 156.06054912926920658832995835
+    },
+    "Pooled": {
+      "Supported": 516,
+      "Exceeded": 10,
+      "Excess": 0.1430028123686526173752602110,
+      "UnusedProjectedAllowance": 165.89190926394068330454755775
+    },
+    "NewlyCovered": 15,
+    "PreviouslySupportedNowUnknown": 0,
+    "MatchedOld": {
+      "Supported": 501,
+      "Exceeded": 10,
+      "Excess": 0.1489408362511162942417360074,
+      "UnusedProjectedAllowance": 155.22046115323281844721665695
+    },
+    "MatchedPooled": {
+      "Supported": 501,
+      "Exceeded": 10,
+      "Excess": 0.1430028123686526173752602110,
+      "UnusedProjectedAllowance": 157.29086819278927018630636889
+    },
+    "NewlyCoveredBaseline": {
+      "Supported": 15,
+      "Exceeded": 11,
+      "Excess": 0.1784365334953601366958593911,
+      "UnusedProjectedAllowance": 0.0588934602146879695068244848
+    },
+    "NewlyCoveredPooled": {
+      "Supported": 15,
+      "Exceeded": 0,
+      "Excess": 0,
+      "UnusedProjectedAllowance": 8.601041071151413118241188865
+    }
+  },
+  "BySymbol": [
+    {
+      "Symbol": "XAUUSD",
+      "Metrics": {
+        "Rows": 354,
+        "ExactCostWitnesses": 354,
+        "Old": {
+          "Supported": 118,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 112.20219513518081019073695268
+        },
+        "SameCost": {
+          "Supported": 118,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 112.92410467917902583527676104
+        },
+        "Pooled": {
+          "Supported": 120,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 119.99592532540403084155044564
+        },
+        "NewlyCovered": 2,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 118,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 112.20219513518081019073695268
+        },
+        "MatchedPooled": {
+          "Supported": 118,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 112.92410467917902583527676104
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 2,
+          "Exceeded": 1,
+          "Excess": 0.052762881516234729219562766,
+          "UnusedProjectedAllowance": 0.021216829947205702099671139
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 2,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 7.071820646225005006273684594
+        }
+      }
+    },
+    {
+      "Symbol": "US500",
+      "Metrics": {
+        "Rows": 472,
+        "ExactCostWitnesses": 472,
+        "Old": {
+          "Supported": 232,
+          "Exceeded": 3,
+          "Excess": 0.0569453075984306724659473575,
+          "UnusedProjectedAllowance": 34.704329204301095597202682520
+        },
+        "SameCost": {
+          "Supported": 232,
+          "Exceeded": 3,
+          "Excess": 0.0585315359038272703633129614,
+          "UnusedProjectedAllowance": 34.642658941284076902301379840
+        },
+        "Pooled": {
+          "Supported": 236,
+          "Exceeded": 3,
+          "Excess": 0.0585315359038272703633129614,
+          "UnusedProjectedAllowance": 36.793639167928193168423109520
+        },
+        "NewlyCovered": 4,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 232,
+          "Exceeded": 3,
+          "Excess": 0.0569453075984306724659473575,
+          "UnusedProjectedAllowance": 34.704329204301095597202682520
+        },
+        "MatchedPooled": {
+          "Supported": 232,
+          "Exceeded": 3,
+          "Excess": 0.0585315359038272703633129614,
+          "UnusedProjectedAllowance": 35.765422509180523876977604624
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 4,
+          "Exceeded": 2,
+          "Excess": 0.0264738358382544463475545217,
+          "UnusedProjectedAllowance": 0.0288150869883598829068047066
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 4,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 1.0282166587476692914455048980
+        }
+      }
+    },
+    {
+      "Symbol": "EURUSD",
+      "Metrics": {
+        "Rows": 213,
+        "ExactCostWitnesses": 213,
+        "Old": {
+          "Supported": 79,
+          "Exceeded": 2,
+          "Excess": 0.0389795908100405994054276844,
+          "UnusedProjectedAllowance": 4.1364886613142798362279221854
+        },
+        "SameCost": {
+          "Supported": 79,
+          "Exceeded": 2,
+          "Excess": 0.0394989787806531363583315688,
+          "UnusedProjectedAllowance": 4.3624120756682434515900713557
+        },
+        "Pooled": {
+          "Supported": 79,
+          "Exceeded": 2,
+          "Excess": 0.0394989787806531363583315688,
+          "UnusedProjectedAllowance": 4.3624120756682434515900713557
+        },
+        "NewlyCovered": 0,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 79,
+          "Exceeded": 2,
+          "Excess": 0.0389795908100405994054276844,
+          "UnusedProjectedAllowance": 4.1364886613142798362279221854
+        },
+        "MatchedPooled": {
+          "Supported": 79,
+          "Exceeded": 2,
+          "Excess": 0.0394989787806531363583315688,
+          "UnusedProjectedAllowance": 4.3624120756682434515900713557
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        }
+      }
+    },
+    {
+      "Symbol": "SpotCrude",
+      "Metrics": {
+        "Rows": 68,
+        "ExactCostWitnesses": 68,
+        "Old": {
+          "Supported": 8,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.3326525178184271299444580575
+        },
+        "SameCost": {
+          "Supported": 8,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.3262944857054580555330331355
+        },
+        "Pooled": {
+          "Supported": 10,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.3774569543298596692358895861
+        },
+        "NewlyCovered": 2,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 8,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.3326525178184271299444580575
+        },
+        "MatchedPooled": {
+          "Supported": 8,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.3262944857054580555330331355
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 2,
+          "Exceeded": 2,
+          "Excess": 0.0254570893437062261942936692,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 2,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.0511624686244016137028564506
+        }
+      }
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Metrics": {
+        "Rows": 222,
+        "ExactCostWitnesses": 222,
+        "Old": {
+          "Supported": 61,
+          "Exceeded": 5,
+          "Excess": 0.0530159378426450223703609655,
+          "UnusedProjectedAllowance": 2.8021020895509143192197473478
+        },
+        "SameCost": {
+          "Supported": 61,
+          "Exceeded": 5,
+          "Excess": 0.0572222388443976434311610300,
+          "UnusedProjectedAllowance": 2.7798025862609195849651799681
+        },
+        "Pooled": {
+          "Supported": 67,
+          "Exceeded": 5,
+          "Excess": 0.0449722976841722106536156808,
+          "UnusedProjectedAllowance": 3.1622563860230417721142539734
+        },
+        "NewlyCovered": 6,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 61,
+          "Exceeded": 5,
+          "Excess": 0.0530159378426450223703609655,
+          "UnusedProjectedAllowance": 2.8021020895509143192197473478
+        },
+        "MatchedPooled": {
+          "Supported": 61,
+          "Exceeded": 5,
+          "Excess": 0.0449722976841722106536156808,
+          "UnusedProjectedAllowance": 2.8873580818845362082653657229
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 6,
+          "Exceeded": 5,
+          "Excess": 0.0652712074274499396557631336,
+          "UnusedProjectedAllowance": 0.0088615432791223845003486392
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 6,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.2748983041385055638488882505
+        }
+      }
+    },
+    {
+      "Symbol": "GBPUSD",
+      "Metrics": {
+        "Rows": 98,
+        "ExactCostWitnesses": 98,
+        "Old": {
+          "Supported": 3,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 1.0426935450672913738848941430
+        },
+        "SameCost": {
+          "Supported": 3,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 1.0252763611714827586635329369
+        },
+        "Pooled": {
+          "Supported": 4,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 1.2002193545873144016337876092
+        },
+        "NewlyCovered": 1,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 3,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 1.0426935450672913738848941430
+        },
+        "MatchedPooled": {
+          "Supported": 3,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 1.0252763611714827586635329369
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 1,
+          "Exceeded": 1,
+          "Excess": 0.0084715193697147952786853006,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 1,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.1749429934158316429702546723
+        }
+      }
+    },
+    {
+      "Symbol": "EURJPY",
+      "Metrics": {
+        "Rows": 6,
+        "ExactCostWitnesses": 6,
+        "Old": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "SameCost": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "Pooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCovered": 0,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "MatchedPooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        }
+      }
+    },
+    {
+      "Symbol": "ETHUSD",
+      "Metrics": {
+        "Rows": 10,
+        "ExactCostWitnesses": 10,
+        "Old": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "SameCost": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "Pooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCovered": 0,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "MatchedPooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        }
+      }
+    },
+    {
+      "Symbol": "AUDUSD",
+      "Metrics": {
+        "Rows": 39,
+        "ExactCostWitnesses": 39,
+        "Old": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "SameCost": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "Pooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCovered": 0,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "MatchedPooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 0,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0
+        }
+      }
+    }
+  ],
+  "BySourceCost": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Metrics": {
+        "Rows": 357,
+        "ExactCostWitnesses": 357,
+        "Old": {
+          "Supported": 115,
+          "Exceeded": 2,
+          "Excess": 0.0304924210771729603385038377,
+          "UnusedProjectedAllowance": 36.485625295234792305975323129
+        },
+        "SameCost": {
+          "Supported": 115,
+          "Exceeded": 2,
+          "Excess": 0.0304924210771729603385038286,
+          "UnusedProjectedAllowance": 36.485625295234792305975319324
+        },
+        "Pooled": {
+          "Supported": 120,
+          "Exceeded": 2,
+          "Excess": 0.0304924210771729603385038286,
+          "UnusedProjectedAllowance": 36.719713625264081869410600912
+        },
+        "NewlyCovered": 5,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 115,
+          "Exceeded": 2,
+          "Excess": 0.0304924210771729603385038377,
+          "UnusedProjectedAllowance": 36.485625295234792305975323129
+        },
+        "MatchedPooled": {
+          "Supported": 115,
+          "Exceeded": 2,
+          "Excess": 0.0304924210771729603385038286,
+          "UnusedProjectedAllowance": 36.485625295234792305975319324
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 5,
+          "Exceeded": 5,
+          "Excess": 0.0652712074274499396557631336,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 5,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.2340883300292895634352815878
+        }
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Metrics": {
+        "Rows": 362,
+        "ExactCostWitnesses": 362,
+        "Old": {
+          "Supported": 117,
+          "Exceeded": 2,
+          "Excess": 0.0304991559313814421037311877,
+          "UnusedProjectedAllowance": 37.873944981768249381462464364
+        },
+        "SameCost": {
+          "Supported": 117,
+          "Exceeded": 2,
+          "Excess": 0.0349723835329034829910623852,
+          "UnusedProjectedAllowance": 38.447393767023049026104481024
+        },
+        "Pooled": {
+          "Supported": 119,
+          "Exceeded": 2,
+          "Excess": 0.0349723835329034829910623852,
+          "UnusedProjectedAllowance": 38.498556235647450639807337476
+        },
+        "NewlyCovered": 2,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 117,
+          "Exceeded": 2,
+          "Excess": 0.0304991559313814421037311877,
+          "UnusedProjectedAllowance": 37.873944981768249381462464364
+        },
+        "MatchedPooled": {
+          "Supported": 117,
+          "Exceeded": 2,
+          "Excess": 0.0349723835329034829910623852,
+          "UnusedProjectedAllowance": 38.447393767023049026104481024
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 2,
+          "Exceeded": 2,
+          "Excess": 0.0254570893437062261942936692,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 2,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.0511624686244016137028564506
+        }
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Metrics": {
+        "Rows": 417,
+        "ExactCostWitnesses": 417,
+        "Old": {
+          "Supported": 157,
+          "Exceeded": 4,
+          "Excess": 0.0587598119058071891322282622,
+          "UnusedProjectedAllowance": 43.396009664671303735548309473
+        },
+        "SameCost": {
+          "Supported": 157,
+          "Exceeded": 4,
+          "Excess": 0.0587598119058071891322282796,
+          "UnusedProjectedAllowance": 43.396009664671303735548308075
+        },
+        "Pooled": {
+          "Supported": 158,
+          "Exceeded": 4,
+          "Excess": 0.0465098707455817563546829304,
+          "UnusedProjectedAllowance": 43.678508153710752001818748497
+        },
+        "NewlyCovered": 1,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 157,
+          "Exceeded": 4,
+          "Excess": 0.0587598119058071891322282622,
+          "UnusedProjectedAllowance": 43.396009664671303735548309473
+        },
+        "MatchedPooled": {
+          "Supported": 157,
+          "Exceeded": 4,
+          "Excess": 0.0465098707455817563546829304,
+          "UnusedProjectedAllowance": 43.503565160294920358848493825
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 1,
+          "Exceeded": 1,
+          "Excess": 0.0084715193697147952786853006,
+          "UnusedProjectedAllowance": 0
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 1,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 0.1749429934158316429702546723
+        }
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Metrics": {
+        "Rows": 346,
+        "ExactCostWitnesses": 346,
+        "Old": {
+          "Supported": 112,
+          "Exceeded": 2,
+          "Excess": 0.0291894473367547026672727198,
+          "UnusedProjectedAllowance": 37.464881211558473024230559984
+        },
+        "SameCost": {
+          "Supported": 112,
+          "Exceeded": 2,
+          "Excess": 0.0310281370129944176910110668,
+          "UnusedProjectedAllowance": 37.731520402340061520701849875
+        },
+        "Pooled": {
+          "Supported": 119,
+          "Exceeded": 2,
+          "Excess": 0.0310281370129944176910110668,
+          "UnusedProjectedAllowance": 46.995131249318398793510870811
+        },
+        "NewlyCovered": 7,
+        "PreviouslySupportedNowUnknown": 0,
+        "MatchedOld": {
+          "Supported": 112,
+          "Exceeded": 2,
+          "Excess": 0.0291894473367547026672727198,
+          "UnusedProjectedAllowance": 37.464881211558473024230559984
+        },
+        "MatchedPooled": {
+          "Supported": 112,
+          "Exceeded": 2,
+          "Excess": 0.0310281370129944176910110668,
+          "UnusedProjectedAllowance": 38.854283970236508495378074653
+        },
+        "NewlyCoveredBaseline": {
+          "Supported": 7,
+          "Exceeded": 3,
+          "Excess": 0.0792367173544891755671172877,
+          "UnusedProjectedAllowance": 0.0588934602146879695068244848
+        },
+        "NewlyCoveredPooled": {
+          "Supported": 7,
+          "Exceeded": 0,
+          "Excess": 0,
+          "UnusedProjectedAllowance": 8.140847279081890298132796155
+        }
+      }
+    }
+  ],
+  "UnusedAllowanceIsNotOpportunityCost": true,
+  "CertifiedLossBound": false,
+  "AllInRiskCertified": false
+}

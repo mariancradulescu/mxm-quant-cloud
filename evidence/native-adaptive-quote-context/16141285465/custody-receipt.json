@@ -1,0 +1,22 @@
+{
+  "archive_bytes": 224280,
+  "archive_sha256": "c7032fe31da9ebc1589197b2a12a4bb9ce210cd49449c3b3c1f3ff2eafed53f5",
+  "artifact_id": 16141285465,
+  "checkout_revision": "843bc4668eb892c0976de39500b42cbcc3fc4ef5",
+  "crc_verified": true,
+  "labels_regenerated": 0,
+  "member_sha256": {
+    "context-rows.json": "ea59f44ab3f5ae0ed821581b73ef83af5ca8bf66edf08878255a2c51e2275844",
+    "context-summary.json": "e56dd804ceaffda34f1cb8fd7c4b32002e6742e25d5ece43b11c493f43d10240",
+    "registration.json": "c21471fd10e0c95bf8145ac522f2ccbf282678630e91489beff3e376793aca69",
+    "revision.txt": "546992d1a10c266e90c6670c1b8cae1390051887926d9d52683cfe717c44a747",
+    "risk-residual-events.json": "7b03c5d099150854d40c680702002f0d04591542f98bb047c64b8ff3a8ce644d",
+    "risk-rows.json": "14f879e99a93a14a35839935f525018c50d59d8f53b6a2327927150716cede84",
+    "risk-summary.json": "1100ef7fa6015433e88710d21ab69020702c2e380dd09a1c5e11d7b4721e7bf4"
+  },
+  "repository": "mariancradulescu/mxm-quant-cloud",
+  "source_head": "c62b475b04208049eb213a2973552157be601704",
+  "source_run": 47999423160,
+  "source_run_conclusion": "success",
+  "strategy_replays": 0
+}
