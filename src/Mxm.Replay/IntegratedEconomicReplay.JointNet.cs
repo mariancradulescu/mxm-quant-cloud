@@ -21,6 +21,9 @@ internal static partial class IntegratedEconomicReplay
         bool Selected,string SelectionStatus,JOutcome? Actual,JMoney? Money0,JMoney? Money2)
     {
         public decimal ReservedRisk=>Math.Max(BracketRisk??0m,Forecast.ObservedWorstLoss);
+        public decimal? ProposedUnits {get;init;}
+        public int? ScenarioCost {get;init;}
+        public string? VolumeEvidenceIdentity {get;init;}
     }
     static bool NEligible(EerMarket market,int side)=>market.Market.DatedDevelopment is { } t&&
         NativeDirectionalEligibility.Allows(t.TradingMode,market.Market.EnabledAtCapture,t.ShortAllowed,side);
