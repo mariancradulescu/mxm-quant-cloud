@@ -30,3 +30,5 @@ The whole baseline was reviewed, including the authentication and financial-reco
 | Mxm.Cloud and CLI | Same Core code builds. An observation-only adapter and an official local optimizer have different event and account contracts. Profit, position lifecycle, cross-symbol execution, costs and recovery require parity evidence before native optimization can certify the common book. |
 
 The evidence-backed review of previous verdicts is in [OWNER_RECOVERY_REVIEW_20261125.md](OWNER_RECOVERY_REVIEW_20261125.md).
+
+**8 December 2026 reconciliation:** the earlier table records historical methodology. Its twelve-month independent-evidence duration is superseded by [OWNER_SPEC §13](OWNER_SPEC.md#13-permanent-owner-clarification--8-december-2026): twelve months integrated official historical evaluation (exposed dates eligible), independent audit, and separately reported generalization/overfitting. Preserve original exposure labels and study identities.

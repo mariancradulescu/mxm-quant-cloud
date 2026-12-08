@@ -162,7 +162,7 @@ threshold and execution remain unknown. Native holding risk now requires explici
 tier-unit encoding and rejects ambiguous input; raw research callers use the
 conservative hundredths scenario. Original raw-scale EPA2 audit remains frozen.
 All three ciphertexts were re-archived encrypted through 2027-02-01. Incremental
-edge, live holding adaptation, HARD21, continuous DD and 12-month independent
+edge, live holding adaptation, HARD21, continuous DD and 12-month integrated historical
 validation remain unproved; no policy or candidate is promoted.
 
 
@@ -234,3 +234,7 @@ historical execution/fills and full costs remain modeled, the yearly source
 was already research-exposed, and continuous equity/global risk
 certificates do not exist. The exact RCP1 model is frozen without retuning
 or retrospective policy switching. No order or Cloud activation is permitted.
+
+### Current OWNER historical qualification (8 December 2026)
+
+OWNER clarification, 8 December 2026: historical qualification requires at least twelve consecutive relevant months of official historical data and integrated chronological, causal, live-like economic evaluation on one uninterrupted EUR300 common book, with independent audit of implementation, methodology and results. Previously researched dates remain eligible; disclose exposure, avoid hindsight and report generalization/overfitting separately. Do not claim exposed results are genuine out-of-sample; unexposed checks are valuable but no mandatory twelve-month unexposed block or future waiting period exists. All compatible protections remain active: HARD21 without forcing, global drawdown strictly below 30% including floating and costs, Held + Pending, fill revalidation, financing and management, stateless native Core–Replay–Cloud parity, zero LIVE/DEMO orders or Cloud activation; OWNER alone decides later authorization. Historical protocols and results remain immutable. See [OWNER_SPEC §13](docs/OWNER_SPEC.md#13-permanent-owner-clarification--8-december-2026).
