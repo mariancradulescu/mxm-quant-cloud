@@ -63,6 +63,7 @@ NativeMatureHeldChecks.Run(Check);
 NativeAdaptiveVolumeDomainChecks.Run(Check);
 NativePooledOpportunityChecks.Run(Check);
 NativeInstrumentIntentionCalibrationChecks.Run(Check);
+NativeRegimeComponentChecks.Run(Check);
 NativeAdaptiveQuoteContextChecks.Run(Check);
 NativePooledRemainingChecks.Run(Check);
 NativeStopExecutionRiskChecks.Run(Check);
