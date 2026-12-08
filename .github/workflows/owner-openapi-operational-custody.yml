@@ -1,0 +1,147 @@
+name: OWNER OAuth operational transaction rehearsal (no real refresh)
+on:
+  pull_request:
+    paths: ['research/owner_openapi_operational_custody.py','research/test_owner_openapi_operational_custody.py','.github/workflows/owner-openapi-operational-custody.yml']
+  push:
+    branches: [main]
+    paths: ['research/owner_openapi_operational_rehearsal_20261208.json']
+permissions:
+  contents: read
+concurrency:
+  group: mxm-existing-oauth-read-only
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      execute: ${{ steps.gate.outputs.execute }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m unittest research.test_owner_openapi_operational_custody research.test_openapi_pair_transaction research.test_openapi_spotware_refresh -v
+      - id: gate
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          execute=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq research/owner_openapi_operational_rehearsal_20261208.json; then
+            python -c 'import json; assert json.load(open("research/owner_openapi_operational_rehearsal_20261208.json")) == {"Purpose":"OPERATIONAL_REHEARSAL_NO_REAL_REFRESH","OriginalPreflightRun":48085543135,"OwnerMandate":"2026-12-08"}'
+            execute=true
+          fi
+          echo "execute=$execute" >> "$GITHUB_OUTPUT"
+      - name: Recover completed proof, not another preflight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m research.owner_openapi_operational_custody proof --proof "$RUNNER_TEMP/proof"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: original-preflight-binding
+          path: ${{ runner.temp }}/proof/oauth-pair-preflight-receipt.json
+          retention-days: 90
+  stage:
+    needs: verify
+    if: needs.verify.outputs.execute == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor_id == '322088485' && github.run_attempt == 1
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commitment: ${{ steps.stage.outputs.commitment }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: original-preflight-binding
+          path: proof
+      - run: python -m pip install -r research/requirements.txt
+      - id: stage
+        run: python -m research.owner_openapi_operational_custody stage --proof proof/oauth-pair-preflight-receipt.json
+        env:
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
+          R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
+  reserve:
+    needs: stage
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_openapi_operational_custody reserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+  execute:
+    needs: [stage,reserve]
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      commitment: ${{ steps.execute.outputs.commitment }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: original-preflight-binding
+          path: proof
+      - run: python -m pip install -r research/requirements.txt
+      - id: execute
+        run: python -m research.owner_openapi_operational_custody execute --proof proof/oauth-pair-preflight-receipt.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
+          R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
+          EXPECTED_COMMITMENT: ${{ needs.stage.outputs.commitment }}
+  finish:
+    needs: execute
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_openapi_operational_custody finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
+          R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
+          EXPECTED_COMMITMENT: ${{ needs.execute.outputs.commitment }}
+  confirm:
+    needs: finish
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_openapi_operational_custody confirm
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
+          R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: oauth-operational-rehearsal
+          path: oauth-operational-rehearsal.json
+          retention-days: 90
