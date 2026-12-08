@@ -6,7 +6,7 @@ internal static partial class IntegratedEconomicReplay
 {
     sealed record VCFActual(long Available,decimal Gross,decimal Net);
     sealed record VCFCalibrationResult(Dictionary<string,decimal> SelectedAdjustments,object Receipt);
-    static VCFCalibrationResult VCFCalibrateSymbol(string archive,string source,string symbol,VCFScore[] scores)
+    static VCFCalibrationResult VCFCalibrateSymbol(string archive,string source,string symbol,VCFScore[] scores,bool regime=false)
     {
         if(scores.Length==0)return new(new(StringComparer.Ordinal),new{Symbol=symbol,Scored=0});
         var ids=scores.ToDictionary(x=>x.Identity,StringComparer.Ordinal);
@@ -75,6 +75,9 @@ internal static partial class IntegratedEconomicReplay
         foreach(var group in scores.GroupBy(s=>(s.Side,s.H,s.CostScenario)))
         {
             var bank=new NativeInstrumentIntentionCalibration();
+            var regimeBank=new NativeRegimeComponentLearning();
+            var regimePending=new PriorityQueue<NativeRegimeComponentFeedback,(long At,string Id)>();
+            long regimeActive=0,fullActive=0;decimal grossSq=0m,grossCorrectedSq=0m;
             var pending=new PriorityQueue<NativeInstrumentIntentionFeedback,(long At,string Id)>();
             long fitted=0,blended=0,paired=0;decimal baselineSq=0m,calibratedSq=0m;
             // Group decisions: no outcome from the current origin can update
@@ -84,17 +87,23 @@ internal static partial class IntegratedEconomicReplay
                 long at=clock.Key;
                 while(pending.TryPeek(out var f,out var priority)&&priority.At<at)
                 {pending.Dequeue();bank.Observe(f,at);}
-                var fit=bank.Estimate(at);
+                while(regimePending.TryPeek(out var rf,out var rp)&&rp.At<at)
+                {regimePending.Dequeue();regimeBank.Observe(rf,at);}
+                var fit=regime?null:bank.Estimate(at);
+                var adaptive=regime?regimeBank.Estimate(at):null;
                 foreach(var s in clock.OrderBy(s=>s.Identity,StringComparer.Ordinal))
                 {
                     var e=s.estimate;decimal m=s.Volume.ConservativeMarginEur;
                     if(m<=0m||e.At!=s.Origin+EurOffset||e.LatestAvailableAt>=at||e.TargetKey!=s.ComparableTargetKey)
                         throw new InvalidDataException("CALIBRATION_FORECAST_BINDING");
                     if(fit is not null){supportedFit++;fitted++;}
-                    decimal correction=fit?.LowerNetAdjustmentPerMargin*m??0m;
+                    decimal correction=regime?(adaptive?.Applied.LowerNet??0m)*m:fit?.LowerNetAdjustmentPerMargin*m??0m;
                     decimal value=e.LowerIntention+correction;
                     if(fit?.NetBlend>0m){activeBlend++;blended++;}
-                    netDelta+=correction;grossDelta+=(fit?.GrossBlend*fit?.GrossCorrection*m)??0m;
+                    if(adaptive is not null){supportedFit++;fitted++;}
+                    if(adaptive?.SelectedExpert=="REGIME"){regimeActive++;activeBlend++;blended++;}
+                    if(adaptive?.SelectedExpert=="FULL"){fullActive++;activeBlend++;blended++;}
+                    netDelta+=correction;grossDelta+=regime?(adaptive?.Applied.Gross??0m)*m:(fit?.GrossBlend*fit?.GrossCorrection*m)??0m;
                     // Preserve exact original selection when the learner has
                     // not produced an adjustment. A new positive candidate
                     // still requires actual geometry validation in the caller.
@@ -106,21 +115,25 @@ internal static partial class IntegratedEconomicReplay
                     // Descriptive paired prediction error, not independent
                     // samples or funded profit. Forecast precedes maturation.
                     baselineSq+=netError*netError;
-                    decimal err=netError-(fit?.NetBlend*fit?.NetCorrection??0m);
+                    decimal err=netError-(regime?adaptive?.Applied.Net??0m:fit?.NetBlend*fit?.NetCorrection??0m);
+                    grossSq+=grossError*grossError;
+                    decimal ge=grossError-(regime?adaptive?.Applied.Gross??0m:fit?.GrossBlend*fit?.GrossCorrection??0m);grossCorrectedSq+=ge*ge;
                     calibratedSq+=err*err;paired++;
                     var feedback=new NativeInstrumentIntentionFeedback(s.Identity,s.Origin,at,y.Available,grossError,netError,
                         fit?.GrossCorrection,fit?.NetCorrection);
-                    pending.Enqueue(feedback,(y.Available,s.Identity));
+                    if(regime)regimePending.Enqueue(new(s.Identity,s.Origin,at,y.Available,grossError,netError,adaptive?.Full,adaptive?.Regime),(y.Available,s.Identity));
+                    else pending.Enqueue(feedback,(y.Available,s.Identity));
                 }
             }
             strata.Add(new{group.Key.Side,group.Key.H,group.Key.CostScenario,Rows=group.Count(),Fitted=fitted,
                 ActiveBlend=blended,Paired=paired,BaselineNormalizedSquaredErrorSum=baselineSq,
-                CalibratedNormalizedSquaredErrorSum=calibratedSq,NotIndependentObservations=true});
+                CalibratedNormalizedSquaredErrorSum=calibratedSq,OriginalGrossSquaredErrorSum=grossSq,CorrectedGrossSquaredErrorSum=grossCorrectedSq,
+                RegimeExpertActive=regimeActive,FullExpertActive=fullActive,NotIndependentObservations=true});
         }
         return new(selected,new{Symbol=symbol,Scored=scores.Length,DomainAppearances=domain,Unscored=unscored,
             UnsupportedMatched=unsupported,ActualMatched=actuals.Count,MissingActual=missing,SupportedFit=supportedFit,
             ActiveBlend=activeBlend,AddedScoreCandidates=added,RemovedScoreCandidates=removed,
             SumLowerNetAdjustmentsNotPortfolioProfit=netDelta,SumGrossAdjustmentsNotPortfolioProfit=grossDelta,Strata=strata,
-            OriginalLabelsRegenerated=0,ActualCostModelChanged=false});
+            OriginalLabelsRegenerated=0,ActualCostModelChanged=false,RegimeComponentCalibration=regime});
     }
 }
