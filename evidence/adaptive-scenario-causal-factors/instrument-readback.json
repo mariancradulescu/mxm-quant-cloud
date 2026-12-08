@@ -1,0 +1,3860 @@
+{
+  "Books": [
+    {
+      "BySymbol": {
+        "EURUSD": {
+          "AdmittedAppearances": 9,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 9,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 15,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "1.6055419173499863718173303110",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "4.9333379446419983226587919540",
+          "OfferedAppearances": 25,
+          "OfferedOrigins": 16,
+          "OpenFills": 8,
+          "Totals": {
+            "CommissionsEur": "0.4365491202442543730838355000",
+            "ConversionEur": "0.0000066959661736170538151448",
+            "FinancingEur": "0",
+            "Fragments": 8,
+            "GrossEur": "0.2069549928356843961077605180",
+            "NetEur": "-0.2841732875944151830224175037",
+            "RoundTrips": 8,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0545724642196715889925273769"
+          }
+        },
+        "GER40-F": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "23.485842696629213483146067422",
+          "OfferedAppearances": 2,
+          "OfferedOrigins": 2,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotCrude": {
+          "AdmittedAppearances": 2,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 2,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.2628025911001403703397907162",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.4003724734287998323669539253",
+          "OfferedAppearances": 3,
+          "OfferedOrigins": 3,
+          "OpenFills": 2,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0.04",
+            "Fragments": 2,
+            "GrossEur": "-0.1036445493335949422414207142",
+            "NetEur": "-0.1869012372942122179327044560",
+            "RoundTrips": 2,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0432566879606172756912837418"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 39,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 39,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 102,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 10
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "10.9215918505381013074455901353",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "44.9553109898911114963980317834",
+          "OfferedAppearances": 151,
+          "OfferedOrigins": 82,
+          "OpenFills": 38,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0001024012073298530680010966",
+            "FinancingEur": "0",
+            "Fragments": 38,
+            "GrossEur": "7.6054869425786070187692147031",
+            "NetEur": "6.2258049963086443371094991748",
+            "RoundTrips": 38,
+            "SlippageEur": "0",
+            "SpreadEur": "1.3795795450626328285917144320"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 135,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 135,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 715,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 51
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "269.4726569227848483477790928510",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1933.4412459730536126751172891615",
+          "OfferedAppearances": 901,
+          "OfferedOrigins": 321,
+          "OpenFills": 115,
+          "Totals": {
+            "CommissionsEur": "7.2798743372560262312317674038",
+            "ConversionEur": "0.0016249315640668519043967782",
+            "FinancingEur": "0",
+            "Fragments": 115,
+            "GrossEur": "396.1709268565583279187063113909",
+            "NetEur": "376.6569171067368879312887716589",
+            "RoundTrips": 115,
+            "SlippageEur": "0",
+            "SpreadEur": "12.2325104810013469042813755585"
+          }
+        }
+      },
+      "CompleteWeeks": 4,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 253,
+        "CLOSE_FILL": 163,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2,
+        "DIAGNOSTIC_HORIZON_REQUEST": 44,
+        "FILL_REVALIDATION_DECLINED": 22,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1150,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 829,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 833,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 62,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 65,
+        "OPEN_FILL_REVALIDATED": 163,
+        "REQUEST_OPEN": 185,
+        "TARGET_REQUEST": 56
+      },
+      "DD": "0.1239128717004361418618942692",
+      "DeltaGross": "231.3258415048779054618321601978",
+      "DeltaNet": "287.2244910171614432116189795640",
+      "Gold": {
+        "CommissionsEur": "7.2798743372560262312317674038",
+        "ConversionEur": "0.0016249315640668519043967782",
+        "FinancingEur": "0",
+        "Fragments": 115,
+        "GrossEur": "396.1709268565583279187063113909",
+        "NetEur": "376.6569171067368879312887716589",
+        "RoundTrips": 115,
+        "SlippageEur": "0",
+        "SpreadEur": "12.2325104810013469042813755585"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.4365491202442543730838355000",
+        "ConversionEur": "0.0001090971735034701218162414",
+        "FinancingEur": "0.04",
+        "Fragments": 48,
+        "GrossEur": "7.7087973860806964726355545069",
+        "NetEur": "5.7547304714200169361543772151",
+        "RoundTrips": 48,
+        "SlippageEur": "0",
+        "SpreadEur": "1.4774086972429216932755255507"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2471331701714322772731649682",
+      "OriginalGross": "172.55388273776111892950970570",
+      "OriginalNet": "95.18715656099546165582416931",
+      "OriginalRiskOverruns": 6,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "23.565664949524038970531523404",
+          "Meets21WithoutForcing": true,
+          "Net": "17.875813711781710738650024749",
+          "RoundTrips": 36,
+          "Week": "2026-W45"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "37.169184946398279363276813749",
+          "Meets21WithoutForcing": true,
+          "Net": "34.147575367645373341695083780",
+          "RoundTrips": 29,
+          "Week": "2026-W46"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "286.00686802997035210718919074",
+          "Meets21WithoutForcing": true,
+          "Net": "276.84912016619584997516958852",
+          "RoundTrips": 66,
+          "Week": "2026-W47"
+        },
+        {
+          "CompleteCalendarSpan": false,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "57.138006316746353950344338006",
+          "Meets21WithoutForcing": true,
+          "Net": "53.539138332533970811928451844",
+          "RoundTrips": 32,
+          "Week": "2026-W48"
+        }
+      ],
+      "PassingCompleteWeeks": 3,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_GATE_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": "0.4222352327901098412137343116",
+      "RiskOverruns": 1,
+      "Source": "CURRENT_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "7.7164234575002806043156029038",
+        "ConversionEur": "0.0017340287375703220262130196",
+        "FinancingEur": "0.04",
+        "Fragments": 163,
+        "GrossEur": "403.8797242426390243913418658978",
+        "NetEur": "382.4116475781569048674431488740",
+        "RoundTrips": 163,
+        "SlippageEur": "0",
+        "SpreadEur": "13.7099191782442685975569011092"
+      },
+      "UnknownEquity": 12,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "AMD.US": {
+          "AdmittedAppearances": 1,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 1,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.1036448137518101907861273887",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.2072896275036203815722547774",
+          "OfferedAppearances": 2,
+          "OfferedOrigins": 2,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "BTCUSD": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 4,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 40
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "26.8861537062561755891374137435",
+          "OfferedAppearances": 45,
+          "OfferedOrigins": 27,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "ETHUSD": {
+          "AdmittedAppearances": 1,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 1,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.0066593782431868144980947187",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.0155227473453205537109931749",
+          "OfferedAppearances": 2,
+          "OfferedOrigins": 2,
+          "OpenFills": 1,
+          "Totals": {
+            "CommissionsEur": "0.00",
+            "ConversionEur": "2.12108735918133254605E-8",
+            "FinancingEur": "0",
+            "Fragments": 1,
+            "GrossEur": "0.0228919563507138494969255325",
+            "NetEur": "0.0046513324699487441402331138",
+            "RoundTrips": 1,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0182406026698915135433669582"
+          }
+        },
+        "EURJPY": {
+          "AdmittedAppearances": 29,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 7,
+            "CONDITIONAL_ADMITTED": 29,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 68,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 8
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "2.2250030461291576798313422193",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "8.5965012786591831440481755652",
+          "OfferedAppearances": 112,
+          "OfferedOrigins": 74,
+          "OpenFills": 22,
+          "Totals": {
+            "CommissionsEur": "1.2032057273045878463622401000",
+            "ConversionEur": "0.0002688040833739348220596368",
+            "FinancingEur": "0",
+            "Fragments": 22,
+            "GrossEur": "9.2098986103997479497837748586",
+            "NetEur": "7.0932994079833026527183963439",
+            "RoundTrips": 22,
+            "SlippageEur": "0",
+            "SpreadEur": "0.9131246710284835158810787779"
+          }
+        },
+        "EURUSD": {
+          "AdmittedAppearances": 91,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 91,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 664,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 25
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "11.8632674199153601005012045712",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "82.0067596476318522266992256567",
+          "OfferedAppearances": 780,
+          "OfferedOrigins": 218,
+          "OpenFills": 87,
+          "Totals": {
+            "CommissionsEur": "4.7414929149494328811081960000",
+            "ConversionEur": "0.0001373065025023729458586275",
+            "FinancingEur": "0",
+            "Fragments": 87,
+            "GrossEur": "8.9948873844054524750719766931",
+            "NetEur": "3.7722525800681239586721898347",
+            "RoundTrips": 87,
+            "SlippageEur": "0",
+            "SpreadEur": "0.4810045828853932623457322312"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 14,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 14,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 35,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "1.6533174197970873236062821391",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "5.5193434609638370643158296499",
+          "OfferedAppearances": 50,
+          "OfferedOrigins": 35,
+          "OpenFills": 11,
+          "Totals": {
+            "CommissionsEur": "0.5986551120267105001740387000",
+            "ConversionEur": "0.0000044451308759458587180273",
+            "FinancingEur": "0",
+            "Fragments": 11,
+            "GrossEur": "-0.1199929038328458390621189481",
+            "NetEur": "-0.9320499407111581527893325922",
+            "RoundTrips": 11,
+            "SlippageEur": "0",
+            "SpreadEur": "0.2133974797207258676944569170"
+          }
+        },
+        "GER40-F": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 83
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "552.9174798149439474874165727520",
+          "OfferedAppearances": 83,
+          "OfferedOrigins": 41,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "NatGas": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.571210273045825847214728906",
+          "OfferedAppearances": 2,
+          "OfferedOrigins": 2,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 103,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 103,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 347,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 75
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "7.5039761960353727996764802519",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "34.5333123966471443391709079736",
+          "OfferedAppearances": 525,
+          "OfferedOrigins": 268,
+          "OpenFills": 96,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000565796704053218371956758",
+            "FinancingEur": "0",
+            "Fragments": 96,
+            "GrossEur": "-0.5957742500475108094145369627",
+            "NetEur": "-3.3838778903975166135115765777",
+            "RoundTrips": 96,
+            "SlippageEur": "0",
+            "SpreadEur": "2.7880470606796004822598439399"
+          }
+        },
+        "SpotCrude": {
+          "AdmittedAppearances": 106,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 106,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 629,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 28
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "6.9167318937282665794927601887",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "46.7198224515287586717710608647",
+          "OfferedAppearances": 763,
+          "OfferedOrigins": 264,
+          "OpenFills": 98,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000565091175250887066698580",
+            "FinancingEur": "0.04",
+            "Fragments": 98,
+            "GrossEur": "-1.1812747430672077160267835119",
+            "NetEur": "-3.3375553885126090524684389018",
+            "RoundTrips": 98,
+            "SlippageEur": "0",
+            "SpreadEur": "2.1162241363278762477349855327"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 143,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 1,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 22,
+            "CONDITIONAL_ADMITTED": 143,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 665,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 76
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "29.3076261118399745896072939625",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "172.6998387181963019179853134555",
+          "OfferedAppearances": 907,
+          "OfferedOrigins": 354,
+          "OpenFills": 132,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0003767889380339999848365841",
+            "FinancingEur": "0.24",
+            "Fragments": 132,
+            "GrossEur": "0.0401733209381907666516246288",
+            "NetEur": "-4.9696675572342872081230846245",
+            "RoundTrips": 132,
+            "SlippageEur": "0",
+            "SpreadEur": "4.7694640892344439747898726703"
+          }
+        },
+        "XAGUSD": {
+          "AdmittedAppearances": 16,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 38,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 62,
+            "CONDITIONAL_ADMITTED": 16,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 78,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 15
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "34.4215638623247151991183426124",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "334.8514262317498033696403611307",
+          "OfferedAppearances": 209,
+          "OfferedOrigins": 126,
+          "OpenFills": 16,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0007750037813060353494620289",
+            "FinancingEur": "0",
+            "Fragments": 16,
+            "GrossEur": "-106.4758134995217929025920944284",
+            "NetEur": "-131.1635881825801632228765076815",
+            "RoundTrips": 16,
+            "SlippageEur": "0",
+            "SpreadEur": "24.6869996792770642849349512242"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 189,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 38,
+            "CONDITIONAL_ADMITTED": 189,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1173,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 93
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "337.9688142774778120094747363827",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "2478.4186324135704499961163996968",
+          "OfferedAppearances": 1493,
+          "OfferedOrigins": 481,
+          "OpenFills": 157,
+          "Totals": {
+            "CommissionsEur": "9.9118687630973785011653378461",
+            "ConversionEur": "0.0020424998072816217026388503",
+            "FinancingEur": "0",
+            "Fragments": 157,
+            "GrossEur": "254.6130125560748501377477630177",
+            "NetEur": "227.9278832170969483447062445432",
+            "RoundTrips": 157,
+            "SlippageEur": "0",
+            "SpreadEur": "16.7712180760732416701735417852"
+          }
+        }
+      },
+      "CompleteWeeks": 4,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 390,
+        "CLOSE_FILL": 620,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 43,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 213,
+        "DIAGNOSTIC_HORIZON_REQUEST": 174,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 31,
+        "FILL_REVALIDATION_DECLINED": 73,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 2717,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 5082,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 3659,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 365,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 288,
+        "OPEN_FILL_REVALIDATED": 620,
+        "REQUEST_OPEN": 693,
+        "TARGET_REQUEST": 137
+      },
+      "DD": "0.2403670674958715639899407093",
+      "DeltaGross": "-8.0458743060615210178531748204",
+      "DeltaNet": "-0.1758089828128722053560458521",
+      "Gold": {
+        "CommissionsEur": "9.9118687630973785011653378461",
+        "ConversionEur": "0.0020424998072816217026388503",
+        "FinancingEur": "0",
+        "Fragments": 157,
+        "GrossEur": "254.6130125560748501377477630177",
+        "NetEur": "227.9278832170969483447062445432",
+        "RoundTrips": 157,
+        "SlippageEur": "0",
+        "SpreadEur": "16.7712180760732416701735417852"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "6.5433537542807312276444748000",
+        "ConversionEur": "0.0016754584348962913181258989",
+        "FinancingEur": "0.28",
+        "Fragments": 463,
+        "GrossEur": "-90.1050041243752522260912321381",
+        "NetEur": "-132.9165356389143588942381210853",
+        "RoundTrips": 463,
+        "SlippageEur": "0",
+        "SpreadEur": "35.9865023018234791491842882514"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2471331701714322772731649682",
+      "OriginalGross": "172.55388273776111892950970570",
+      "OriginalNet": "95.18715656099546165582416931",
+      "OriginalRiskOverruns": 6,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "24.173552343118904765570148366",
+          "Meets21WithoutForcing": true,
+          "Net": "12.144774894821115942326017088",
+          "RoundTrips": 153,
+          "Week": "2026-W45"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "83.65516398714781695345758207",
+          "Meets21WithoutForcing": true,
+          "Net": "72.309000712459508909521922556",
+          "RoundTrips": 196,
+          "Week": "2026-W46"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "145.91566831787553924212529403",
+          "Meets21WithoutForcing": true,
+          "Net": "110.58530022293095625505978989",
+          "RoundTrips": 202,
+          "Week": "2026-W47"
+        },
+        {
+          "CompleteCalendarSpan": false,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-89.23637621644266304949649359",
+          "Meets21WithoutForcing": true,
+          "Net": "-100.02772825202899165643960606",
+          "RoundTrips": 69,
+          "Week": "2026-W48"
+        }
+      ],
+      "PassingCompleteWeeks": 3,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_RANK_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": "0.0953107036405510704046449045",
+      "RiskOverruns": 4,
+      "Source": "CURRENT_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "16.4552225173781097288098126461",
+        "ConversionEur": "0.0037179582421779130207647492",
+        "FinancingEur": "0.28",
+        "Fragments": 620,
+        "GrossEur": "164.5080084316995979116565308796",
+        "NetEur": "95.0113475781825894504681234579",
+        "RoundTrips": 620,
+        "SlippageEur": "0",
+        "SpreadEur": "52.7577203778967208193578300366"
+      },
+      "UnknownEquity": 39,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "EURUSD": {
+          "AdmittedAppearances": 9,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 9,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 15,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "1.7811747216014807438217045341",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "4.9333379446419983226587919540",
+          "OfferedAppearances": 25,
+          "OfferedOrigins": 16,
+          "OpenFills": 9,
+          "Totals": {
+            "CommissionsEur": "0.4909866903036457630064478000",
+            "ConversionEur": "0.0000066959661736170538151448",
+            "FinancingEur": "0",
+            "Fragments": 9,
+            "GrossEur": "-0.0470547321080705933689794486",
+            "NetEur": "-0.5926205825975615624217697703",
+            "RoundTrips": 9,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0545724642196715889925273769"
+          }
+        },
+        "GER40-F": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "23.485842696629213483146067422",
+          "OfferedAppearances": 2,
+          "OfferedOrigins": 2,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotCrude": {
+          "AdmittedAppearances": 2,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 2,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.2628025911001403703397907162",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.4003724734287998323669539253",
+          "OfferedAppearances": 3,
+          "OfferedOrigins": 3,
+          "OpenFills": 2,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0.04",
+            "Fragments": 2,
+            "GrossEur": "-0.1036445493335949422414207142",
+            "NetEur": "-0.1869012372942122179327044560",
+            "RoundTrips": 2,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0432566879606172756912837418"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 38,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 38,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 102,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 11
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "10.8155962962776875671328257600",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "44.9553109898911114963980317834",
+          "OfferedAppearances": 151,
+          "OfferedOrigins": 82,
+          "OpenFills": 37,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0001026046765742702434248761",
+            "FinancingEur": "0",
+            "Fragments": 37,
+            "GrossEur": "6.2297227011995557443330503173",
+            "NetEur": "4.8861329150751267220126089346",
+            "RoundTrips": 37,
+            "SlippageEur": "0",
+            "SpreadEur": "1.3434871814478547520770165070"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 133,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 133,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 723,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 45
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "276.1840524552068166844156106049",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1933.4412459730536126751172891615",
+          "OfferedAppearances": 901,
+          "OfferedOrigins": 321,
+          "OpenFills": 113,
+          "Totals": {
+            "CommissionsEur": "7.1548049180167097490953532860",
+            "ConversionEur": "0.0016032261327727238555368497",
+            "FinancingEur": "0",
+            "Fragments": 113,
+            "GrossEur": "402.1609702721189744264310229235",
+            "NetEur": "382.9417120772039856248235370957",
+            "RoundTrips": 113,
+            "SlippageEur": "0",
+            "SpreadEur": "12.0628500507655063286565957014"
+          }
+        }
+      },
+      "CompleteWeeks": 4,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 253,
+        "CLOSE_FILL": 161,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2,
+        "DIAGNOSTIC_HORIZON_REQUEST": 47,
+        "FILL_REVALIDATION_DECLINED": 21,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1156,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 855,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 841,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 57,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 62,
+        "OPEN_FILL_REVALIDATED": 161,
+        "REQUEST_OPEN": 182,
+        "TARGET_REQUEST": 54
+      },
+      "DD": "0.1230281202040287245327248251",
+      "DeltaGross": "235.6861109541157457056439673780",
+      "DeltaNet": "291.8611666113918769106575024940",
+      "Gold": {
+        "CommissionsEur": "7.1548049180167097490953532860",
+        "ConversionEur": "0.0016032261327727238555368497",
+        "FinancingEur": "0",
+        "Fragments": 113,
+        "GrossEur": "402.1609702721189744264310229235",
+        "NetEur": "382.9417120772039856248235370957",
+        "RoundTrips": 113,
+        "SlippageEur": "0",
+        "SpreadEur": "12.0628500507655063286565957014"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.4909866903036457630064478000",
+        "ConversionEur": "0.0001093006427478872972400209",
+        "FinancingEur": "0.04",
+        "Fragments": 48,
+        "GrossEur": "6.0790234197578902087226501545",
+        "NetEur": "4.1066110951833529416581347083",
+        "RoundTrips": 48,
+        "SlippageEur": "0",
+        "SpreadEur": "1.4413163336281436167608276257"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2471331701714322772731649682",
+      "OriginalGross": "172.55388273776111892950970570",
+      "OriginalNet": "95.18715656099546165582416931",
+      "OriginalRiskOverruns": 6,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "33.346958634322326716102395823",
+          "Meets21WithoutForcing": true,
+          "Net": "27.956404192583005666033820552",
+          "RoundTrips": 34,
+          "Week": "2026-W45"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "37.250441102883310472781358320",
+          "Meets21WithoutForcing": true,
+          "Net": "34.264938595397867803919056832",
+          "RoundTrips": 28,
+          "Week": "2026-W46"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "280.50458763792487349592558092",
+          "Meets21WithoutForcing": true,
+          "Net": "271.28784205187249428460034260",
+          "RoundTrips": 67,
+          "Week": "2026-W47"
+        },
+        {
+          "CompleteCalendarSpan": false,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "57.138006316746353950344338006",
+          "Meets21WithoutForcing": true,
+          "Net": "53.539138332533970811928451844",
+          "RoundTrips": 32,
+          "Week": "2026-W48"
+        }
+      ],
+      "PassingCompleteWeeks": 3,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_GATE_AND_RANK_S0_UTILITY_RISK",
+      "RiskOverrunEur": 0,
+      "RiskOverruns": 0,
+      "Source": "CURRENT_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "7.6457916083203555121018010860",
+        "ConversionEur": "0.0017125267755206111527768706",
+        "FinancingEur": "0.04",
+        "Fragments": 161,
+        "GrossEur": "408.2399936918768646351536730780",
+        "NetEur": "387.0483231723873385664816718040",
+        "RoundTrips": 161,
+        "SlippageEur": "0",
+        "SpreadEur": "13.5041663843936499454174233271"
+      },
+      "UnknownEquity": 12,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "AAPL.US": {
+          "AdmittedAppearances": 3,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 3,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 7,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 6
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.4179236216545624090617914175",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1.6390334046246424998125401550",
+          "OfferedAppearances": 16,
+          "OfferedOrigins": 10,
+          "OpenFills": 3,
+          "Totals": {
+            "CommissionsEur": "0.1071430480654912886081439770",
+            "ConversionEur": "0.0000021709445783260378908389",
+            "FinancingEur": "0",
+            "Fragments": 3,
+            "GrossEur": "1.0210918086860268715813977388",
+            "NetEur": "0.7817813456890376986341732942",
+            "RoundTrips": 3,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1321652439869195583011896287"
+          }
+        },
+        "EURUSD": {
+          "AdmittedAppearances": 9,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 9,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 39,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "1.9890267232838123580271307956",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "14.8000138339259949679763758608",
+          "OfferedAppearances": 50,
+          "OfferedOrigins": 16,
+          "OpenFills": 8,
+          "Totals": {
+            "CommissionsEur": "0.5457063071148655381759385000",
+            "ConversionEur": "0.0000066959661736170538151448",
+            "FinancingEur": "0",
+            "Fragments": 8,
+            "GrossEur": "0.8921760739302201001637155828",
+            "NetEur": "0.2691367290727559174517955573",
+            "RoundTrips": 8,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0773263417764250274821663807"
+          }
+        },
+        "GER40-F": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "70.457528089887640449438202262",
+          "OfferedAppearances": 4,
+          "OfferedOrigins": 2,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotCrude": {
+          "AdmittedAppearances": 2,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 2,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 4
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.2628025911001403703397907162",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1.2011174202863994971008617768",
+          "OfferedAppearances": 6,
+          "OfferedOrigins": 3,
+          "OpenFills": 2,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0.04",
+            "Fragments": 2,
+            "GrossEur": "-0.1036445493335949422414207142",
+            "NetEur": "-0.1869012372942122179327044560",
+            "RoundTrips": 2,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0432566879606172756912837418"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 39,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 1,
+            "CONDITIONAL_ADMITTED": 39,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 242,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 20
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "12.8402931647662574615197077570",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "134.8421363078118133564198272334",
+          "OfferedAppearances": 302,
+          "OfferedOrigins": 82,
+          "OpenFills": 38,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0001098054624442034584552348",
+            "FinancingEur": "0",
+            "Fragments": 38,
+            "GrossEur": "5.4174132400907981084083555381",
+            "NetEur": "3.8205242584580867816029411630",
+            "RoundTrips": 38,
+            "SlippageEur": "0",
+            "SpreadEur": "1.5967791761702671233469591405"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 136,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 33,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 6,
+            "CONDITIONAL_ADMITTED": 136,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1536,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 91
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "344.3398388335371452725345114924",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "5800.3237379191608380253518670909",
+          "OfferedAppearances": 1802,
+          "OfferedOrigins": 321,
+          "OpenFills": 116,
+          "Totals": {
+            "CommissionsEur": "8.8729454424704922178467850436",
+            "ConversionEur": "0.0019462314472604763236717361",
+            "FinancingEur": "0",
+            "Fragments": 116,
+            "GrossEur": "344.4619788381963189888842056658",
+            "NetEur": "320.7558468533863078374659168672",
+            "RoundTrips": 116,
+            "SlippageEur": "0",
+            "SpreadEur": "14.8312403108922584572478320296"
+          }
+        }
+      },
+      "CompleteWeeks": 4,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 254,
+        "CLOSE_FILL": 167,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 34,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 10,
+        "DIAGNOSTIC_HORIZON_REQUEST": 44,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 3,
+        "FILL_REVALIDATION_DECLINED": 22,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1165,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 810,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1828,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 119,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 66,
+        "OPEN_FILL_REVALIDATED": 167,
+        "REQUEST_OPEN": 189,
+        "TARGET_REQUEST": 57
+      },
+      "DD": "0.1898307462320329787689716132",
+      "DeltaGross": "393.0337746308244061629443458123",
+      "DeltaNet": "399.7497625739493260936046207767",
+      "Gold": {
+        "CommissionsEur": "8.8729454424704922178467850436",
+        "ConversionEur": "0.0019462314472604763236717361",
+        "FinancingEur": "0",
+        "Fragments": 116,
+        "GrossEur": "344.4619788381963189888842056658",
+        "NetEur": "320.7558468533863078374659168672",
+        "RoundTrips": 116,
+        "SlippageEur": "0",
+        "SpreadEur": "14.8312403108922584572478320296"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.6528493551803568267840824770",
+        "ConversionEur": "0.0001186723731961465501612185",
+        "FinancingEur": "0.04",
+        "Fragments": 51,
+        "GrossEur": "7.2270365733734501379120481455",
+        "NetEur": "4.6845410959256681797562055585",
+        "RoundTrips": 51,
+        "SlippageEur": "0",
+        "SpreadEur": "1.8495274498942289848215988917"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2979914617647954104012604634",
+      "OriginalGross": "-41.344759219254637036148092001",
+      "OriginalNet": "-74.309374624637350076382498351",
+      "OriginalRiskOverruns": 5,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "24.586756758210065842112921144",
+          "Meets21WithoutForcing": true,
+          "Net": "18.657595057470748437284198043",
+          "RoundTrips": 39,
+          "Week": "2026-W45"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "23.729571446188648994513195652",
+          "Meets21WithoutForcing": true,
+          "Net": "20.158173412802082418513179446",
+          "RoundTrips": 29,
+          "Week": "2026-W46"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "272.62280220493543672185705454",
+          "Meets21WithoutForcing": true,
+          "Net": "260.33557792588265904019027368",
+          "RoundTrips": 67,
+          "Week": "2026-W47"
+        },
+        {
+          "CompleteCalendarSpan": false,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "30.749885002235617568313082475",
+          "Meets21WithoutForcing": true,
+          "Net": "26.289041553156486121234471270",
+          "RoundTrips": 32,
+          "Week": "2026-W48"
+        }
+      ],
+      "PassingCompleteWeeks": 3,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_GATE_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": "0.4222352327901098412137343116",
+      "RiskOverruns": 1,
+      "Source": "CURRENT_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "9.5257947976508490446308675206",
+        "ConversionEur": "0.0020649038204566228738329546",
+        "FinancingEur": "0.04",
+        "Fragments": 167,
+        "GrossEur": "351.6890154115697691267962538113",
+        "NetEur": "325.4403879493119760172221224257",
+        "RoundTrips": 167,
+        "SlippageEur": "0",
+        "SpreadEur": "16.6807677607864874420694309213"
+      },
+      "UnknownEquity": 12,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "AAPL.US": {
+          "AdmittedAppearances": 18,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1,
+            "CONDITIONAL_ADMITTED": 18,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 101,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 71
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "1.7285109140631470966259052894",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "16.1777314510055398515233033897",
+          "OfferedAppearances": 191,
+          "OfferedOrigins": 70,
+          "OpenFills": 17,
+          "Totals": {
+            "CommissionsEur": "0.6095609621022110425483599257",
+            "ConversionEur": "0.0000089635270981620691336867",
+            "FinancingEur": "0",
+            "Fragments": 17,
+            "GrossEur": "0.4826082037720523220755809376",
+            "NetEur": "-0.7214773757993871535769855621",
+            "RoundTrips": 17,
+            "SlippageEur": "0",
+            "SpreadEur": "0.5945156539421302710350728873"
+          }
+        },
+        "AMD.US": {
+          "AdmittedAppearances": 1,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 1,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 3,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 14
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.2431033903796257029949438097",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "4.4611710304145080520644717230",
+          "OfferedAppearances": 18,
+          "OfferedOrigins": 7,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "BTCUSD": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 48,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 40
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "80.6584611187685267674122412208",
+          "OfferedAppearances": 90,
+          "OfferedOrigins": 27,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "ETHUSD": {
+          "AdmittedAppearances": 1,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 1,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.0066593782431868144980947187",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.0465682420359616611329795246",
+          "OfferedAppearances": 4,
+          "OfferedOrigins": 2,
+          "OpenFills": 1,
+          "Totals": {
+            "CommissionsEur": "0.00",
+            "ConversionEur": "3.817471511013398843198E-7",
+            "FinancingEur": "0",
+            "Fragments": 1,
+            "GrossEur": "-0.0656460123020210447228408213",
+            "NetEur": "-0.0838561061995247243492274494",
+            "RoundTrips": 1,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0182097121503525782865023083"
+          }
+        },
+        "EURJPY": {
+          "AdmittedAppearances": 30,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 2,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 26,
+            "CONDITIONAL_ADMITTED": 30,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 142,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 24
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "3.2490298886180676482252462999",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "25.7895038359775494321445267015",
+          "OfferedAppearances": 224,
+          "OfferedOrigins": 74,
+          "OpenFills": 18,
+          "Totals": {
+            "CommissionsEur": "1.1484267137012761077179101000",
+            "ConversionEur": "0.0002885730705416856839828946",
+            "FinancingEur": "0",
+            "Fragments": 18,
+            "GrossEur": "7.0281946698547715367407128427",
+            "NetEur": "5.0010821212902323515763077364",
+            "RoundTrips": 18,
+            "SlippageEur": "0",
+            "SpreadEur": "0.8783972617927213917625121117"
+          }
+        },
+        "EURUSD": {
+          "AdmittedAppearances": 92,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 20,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 9,
+            "CONDITIONAL_ADMITTED": 92,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1401,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 38
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "16.2693266666727361720922351409",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "246.0202789428955566800976769648",
+          "OfferedAppearances": 1560,
+          "OfferedOrigins": 218,
+          "OpenFills": 88,
+          "Totals": {
+            "CommissionsEur": "6.6506907597818566741977740000",
+            "ConversionEur": "0.0001782336796596928493411288",
+            "FinancingEur": "0",
+            "Fragments": 88,
+            "GrossEur": "14.3605390437220212246462456106",
+            "NetEur": "7.0923024098022069668379323429",
+            "RoundTrips": 88,
+            "SlippageEur": "0",
+            "SpreadEur": "0.6173676404582978907611981391"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 11,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 10,
+            "CONDITIONAL_ADMITTED": 11,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 77,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "1.7020087924660937972284992184",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "16.5580303828915111929474889512",
+          "OfferedAppearances": 100,
+          "OfferedOrigins": 35,
+          "OpenFills": 8,
+          "Totals": {
+            "CommissionsEur": "0.5443035280178207003041661000",
+            "ConversionEur": "0.0000110985225224317523348292",
+            "FinancingEur": "0",
+            "Fragments": 8,
+            "GrossEur": "4.1259514655454370282547841447",
+            "NetEur": "3.3681575773594062958915913623",
+            "RoundTrips": 8,
+            "SlippageEur": "0",
+            "SpreadEur": "0.2134792616456876003066918533"
+          }
+        },
+        "GER40-F": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 166
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1658.7524394448318424622497181204",
+          "OfferedAppearances": 166,
+          "OfferedOrigins": 41,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "NatGas": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 4
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1.7138549087733318833808813956",
+          "OfferedAppearances": 4,
+          "OfferedOrigins": 2,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 103,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 20,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 13,
+            "CONDITIONAL_ADMITTED": 103,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 763,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 154
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "11.3226148892013172742507168493",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "103.8315300747382766345850531026",
+          "OfferedAppearances": 1053,
+          "OfferedOrigins": 271,
+          "OpenFills": 97,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000878982193732302934613284",
+            "FinancingEur": "0",
+            "Fragments": 97,
+            "GrossEur": "1.8952795729950913482972915569",
+            "NetEur": "-2.3025803657870366229541461299",
+            "RoundTrips": 97,
+            "SlippageEur": "0",
+            "SpreadEur": "4.1977720405627547409579763590"
+          }
+        },
+        "SpotCrude": {
+          "AdmittedAppearances": 105,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 7,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 31,
+            "CONDITIONAL_ADMITTED": 105,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1327,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 56
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "9.7688310691746835704005471382",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "140.1619473431424071702243393914",
+          "OfferedAppearances": 1526,
+          "OfferedOrigins": 264,
+          "OpenFills": 98,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000826881555059537872384508",
+            "FinancingEur": "0.04",
+            "Fragments": 98,
+            "GrossEur": "-2.7651122816217425332886558456",
+            "NetEur": "-5.7840949610062012388478208499",
+            "RoundTrips": 98,
+            "SlippageEur": "0",
+            "SpreadEur": "2.9788999912289527517719265544"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 141,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 14,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 80,
+            "CONDITIONAL_ADMITTED": 141,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1443,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 136
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "33.0740934573743585491256992807",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "518.0029038127153023387215537724",
+          "OfferedAppearances": 1814,
+          "OfferedOrigins": 354,
+          "OpenFills": 129,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0003690841389484256655057907",
+            "FinancingEur": "0.36",
+            "Fragments": 129,
+            "GrossEur": "-26.0558338971471099090081701731",
+            "NetEur": "-31.8327267968735074434592837547",
+            "RoundTrips": 129,
+            "SlippageEur": "0",
+            "SpreadEur": "5.4165238155874491087856077921"
+          }
+        },
+        "XAGUSD": {
+          "AdmittedAppearances": 10,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 67,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 209,
+            "CONDITIONAL_ADMITTED": 10,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 120,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 12
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "22.9255086033855052622801246556",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1004.5524588580571184115414571028",
+          "OfferedAppearances": 418,
+          "OfferedOrigins": 126,
+          "OpenFills": 10,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0006114068839001605913120611",
+            "FinancingEur": "0",
+            "Fragments": 10,
+            "GrossEur": "-65.6389302326024137782421018415",
+            "NetEur": "-79.3968029258441725117420997888",
+            "RoundTrips": 10,
+            "SlippageEur": "0",
+            "SpreadEur": "13.7572612863578585729086858859"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 174,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 89,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 510,
+            "CONDITIONAL_ADMITTED": 174,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 2103,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 110
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "315.6773630909599704924158720988",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "7435.2558972407113499883491986814",
+          "OfferedAppearances": 2986,
+          "OfferedOrigins": 481,
+          "OpenFills": 145,
+          "Totals": {
+            "CommissionsEur": "9.8405820786691097980229323554",
+            "ConversionEur": "0.0019589477037306638105651062",
+            "FinancingEur": "0",
+            "Fragments": 145,
+            "GrossEur": "200.8115140344605557998637631001",
+            "NetEur": "174.2463166544392113532823503137",
+            "RoundTrips": 145,
+            "SlippageEur": "0",
+            "SpreadEur": "16.7226563536485039847479153328"
+          }
+        }
+      },
+      "CompleteWeeks": 4,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 390,
+        "CLOSE_FILL": 611,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 277,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1047,
+        "DIAGNOSTIC_HORIZON_REQUEST": 161,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 53,
+        "FILL_REVALIDATION_DECLINED": 75,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 2675,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 4674,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 7481,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 663,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 280,
+        "OPEN_FILL_REVALIDATED": 611,
+        "REQUEST_OPEN": 686,
+        "TARGET_REQUEST": 131
+      },
+      "DD": "0.27192962457895315379153651",
+      "DeltaGross": "175.5233237859312790307647015121",
+      "DeltaNet": "143.8956948560185773490411165715",
+      "Gold": {
+        "CommissionsEur": "9.8405820786691097980229323554",
+        "ConversionEur": "0.0019589477037306638105651062",
+        "FinancingEur": "0",
+        "Fragments": 145,
+        "GrossEur": "200.8115140344605557998637631001",
+        "NetEur": "174.2463166544392113532823503137",
+        "RoundTrips": 145,
+        "SlippageEur": "0",
+        "SpreadEur": "16.7226563536485039847479153328"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "8.9529819636031645247682101257",
+        "ConversionEur": "0.0016383279447008440321944901",
+        "FinancingEur": "0.40",
+        "Fragments": 466,
+        "GrossEur": "-66.6329494677839138052471535890",
+        "NetEur": "-104.6599964230579840806237320932",
+        "RoundTrips": 466,
+        "SlippageEur": "0",
+        "SpreadEur": "28.6724266637262049065761738911"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2979914617647954104012604634",
+      "OriginalGross": "-41.344759219254637036148092001",
+      "OriginalNet": "-74.309374624637350076382498351",
+      "OriginalRiskOverruns": 5,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "16.302436592965760893444109847",
+          "Meets21WithoutForcing": true,
+          "Net": "2.5450674555172094036486237821",
+          "RoundTrips": 160,
+          "Week": "2026-W45"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "41.759258533391468264929963488",
+          "Meets21WithoutForcing": true,
+          "Net": "27.494171563176551225701560245",
+          "RoundTrips": 205,
+          "Week": "2026-W46"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "124.80215368859616174971561679",
+          "Meets21WithoutForcing": true,
+          "Net": "93.23960267083628558625568509",
+          "RoundTrips": 194,
+          "Week": "2026-W47"
+        },
+        {
+          "CompleteCalendarSpan": false,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-48.685284248276748913473080628",
+          "Meets21WithoutForcing": true,
+          "Net": "-53.692521458148818942947250912",
+          "RoundTrips": 52,
+          "Week": "2026-W48"
+        }
+      ],
+      "PassingCompleteWeeks": 3,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_RANK_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": "0.1503618234692059028235036357",
+      "RiskOverruns": 5,
+      "Source": "CURRENT_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "18.7935640422722743227911424811",
+        "ConversionEur": "0.0035972756484315078427595963",
+        "FinancingEur": "0.40",
+        "Fragments": 611,
+        "GrossEur": "134.1785645666766419946166095111",
+        "NetEur": "69.5863202313812272726586182205",
+        "RoundTrips": 611,
+        "SlippageEur": "0",
+        "SpreadEur": "45.3950830173747088913240892239"
+      },
+      "UnknownEquity": 38,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "AAPL.US": {
+          "AdmittedAppearances": 3,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 3,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 7,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 6
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.4179236216545624090617914175",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1.6390334046246424998125401550",
+          "OfferedAppearances": 16,
+          "OfferedOrigins": 10,
+          "OpenFills": 3,
+          "Totals": {
+            "CommissionsEur": "0.1071430480654912886081439770",
+            "ConversionEur": "0.0000021709445783260378908389",
+            "FinancingEur": "0",
+            "Fragments": 3,
+            "GrossEur": "1.0210918086860268715813977388",
+            "NetEur": "0.7817813456890376986341732942",
+            "RoundTrips": 3,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1321652439869195583011896287"
+          }
+        },
+        "EURUSD": {
+          "AdmittedAppearances": 9,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 9,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 39,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "2.3685480735884986128070665485",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "14.8000138339259949679763758608",
+          "OfferedAppearances": 50,
+          "OfferedOrigins": 16,
+          "OpenFills": 9,
+          "Totals": {
+            "CommissionsEur": "0.6549333182771093212643938000",
+            "ConversionEur": "0.0000129782317084007583647378",
+            "FinancingEur": "0",
+            "Fragments": 9,
+            "GrossEur": "-1.4928538026240421267223722336",
+            "NetEur": "-2.2296911489315557093297868766",
+            "RoundTrips": 9,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0818910497986958605846561052"
+          }
+        },
+        "GER40-F": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "70.457528089887640449438202262",
+          "OfferedAppearances": 4,
+          "OfferedOrigins": 2,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotCrude": {
+          "AdmittedAppearances": 2,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 2,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 4
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.3779602978302903480651997227",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1.2011174202863994971008617768",
+          "OfferedAppearances": 6,
+          "OfferedOrigins": 3,
+          "OpenFills": 2,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0.04",
+            "Fragments": 2,
+            "GrossEur": "-0.2631600547814550011810481508",
+            "NetEur": "-0.3680459638197482170675356129",
+            "RoundTrips": 2,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0648859090382932158864874621"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 36,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 27,
+            "CONDITIONAL_ADMITTED": 36,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 217,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 22
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "11.5834557656892964886093875220",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "134.8421363078118133564198272334",
+          "OfferedAppearances": 302,
+          "OfferedOrigins": 82,
+          "OpenFills": 35,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0001121175663715158064837212",
+            "FinancingEur": "0",
+            "Fragments": 35,
+            "GrossEur": "6.6817272498516453311768847479",
+            "NetEur": "5.2655406108823201797237541809",
+            "RoundTrips": 35,
+            "SlippageEur": "0",
+            "SpreadEur": "1.4160745214029536356466468462"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 133,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 33,
+            "CONDITIONAL_ADMITTED": 133,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1559,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 77
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "343.1214443000430563764368376096",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "5800.3237379191608380253518670909",
+          "OfferedAppearances": 1802,
+          "OfferedOrigins": 321,
+          "OpenFills": 113,
+          "Totals": {
+            "CommissionsEur": "8.7458182560881690428663280861",
+            "ConversionEur": "0.0021714148019008983692408283",
+            "FinancingEur": "0",
+            "Fragments": 113,
+            "GrossEur": "545.5582892989299393693809106348",
+            "NetEur": "522.1706766975436166202181202985",
+            "RoundTrips": 113,
+            "SlippageEur": "0",
+            "SpreadEur": "14.6396229304962528079272214230"
+          }
+        }
+      },
+      "CompleteWeeks": 4,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 254,
+        "CLOSE_FILL": 162,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 60,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4,
+        "DIAGNOSTIC_HORIZON_REQUEST": 46,
+        "FILL_REVALIDATION_DECLINED": 21,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1161,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 852,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1826,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 107,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 62,
+        "OPEN_FILL_REVALIDATED": 162,
+        "REQUEST_OPEN": 183,
+        "TARGET_REQUEST": 56
+      },
+      "DD": "0.1487701706097440271519095126",
+      "DeltaGross": "592.8498537193167514803838647381",
+      "DeltaNet": "599.9296361660010206485612236351",
+      "Gold": {
+        "CommissionsEur": "8.7458182560881690428663280861",
+        "ConversionEur": "0.0021714148019008983692408283",
+        "FinancingEur": "0",
+        "Fragments": 113,
+        "GrossEur": "545.5582892989299393693809106348",
+        "NetEur": "522.1706766975436166202181202985",
+        "RoundTrips": 113,
+        "SlippageEur": "0",
+        "SpreadEur": "14.6396229304962528079272214230"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.7620763663426006098725377770",
+        "ConversionEur": "0.0001272667426582426027392979",
+        "FinancingEur": "0.04",
+        "Fragments": 49,
+        "GrossEur": "5.9468052011321750748548621023",
+        "NetEur": "3.4495848438200539519606049856",
+        "RoundTrips": 49,
+        "SlippageEur": "0",
+        "SpreadEur": "1.6950167242268622704189800422"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2979914617647954104012604634",
+      "OriginalGross": "-41.344759219254637036148092001",
+      "OriginalNet": "-74.309374624637350076382498351",
+      "OriginalRiskOverruns": 5,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W44"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "34.368050443008353587683793562",
+          "Meets21WithoutForcing": true,
+          "Net": "28.738185538272043364667993847",
+          "RoundTrips": 37,
+          "Week": "2026-W45"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "98.37031653852330608605890732",
+          "Meets21WithoutForcing": true,
+          "Net": "94.43407127110735615749300599",
+          "RoundTrips": 26,
+          "Week": "2026-W46"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "368.60365639382188563312331407",
+          "Meets21WithoutForcing": true,
+          "Net": "356.70553519241085577738518240",
+          "RoundTrips": 67,
+          "Week": "2026-W47"
+        },
+        {
+          "CompleteCalendarSpan": false,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "50.163071124708569137369757789",
+          "Meets21WithoutForcing": true,
+          "Net": "45.742469539573415272632543038",
+          "RoundTrips": 32,
+          "Week": "2026-W48"
+        }
+      ],
+      "PassingCompleteWeeks": 3,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_GATE_AND_RANK_S0_UTILITY_RISK",
+      "RiskOverrunEur": 0,
+      "RiskOverruns": 0,
+      "Source": "CURRENT_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "9.5078946224307696527388658631",
+        "ConversionEur": "0.0022986815445591409719801262",
+        "FinancingEur": "0.04",
+        "Fragments": 162,
+        "GrossEur": "551.5050945000621144442357727371",
+        "NetEur": "525.6202615413636705721787252841",
+        "RoundTrips": 162,
+        "SlippageEur": "0",
+        "SpreadEur": "16.3346396547231150783462014652"
+      },
+      "UnknownEquity": 12,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "EURUSD": {
+          "AdmittedAppearances": 8,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 59,
+            "CONDITIONAL_ADMITTED": 8,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 5
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "2.1616094729149819932259714617",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "20.3741342998970769126512574966",
+          "OfferedAppearances": 72,
+          "OfferedOrigins": 49,
+          "OpenFills": 8,
+          "Totals": {
+            "CommissionsEur": "0.4283272931155203420430430000",
+            "ConversionEur": "0.0000030967800041604092665567",
+            "FinancingEur": "0",
+            "Fragments": 8,
+            "GrossEur": "-4.2043154335225240200293781904",
+            "NetEur": "-4.6505022980377415187209989460",
+            "RoundTrips": 8,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0178564746196929962393111989"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 10
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1.9858367473595261744853278482",
+          "OfferedAppearances": 10,
+          "OfferedOrigins": 10,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 4,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 4,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 2,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.4460079100585893412425124594",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.7876891113476302001865569376",
+          "OfferedAppearances": 7,
+          "OfferedOrigins": 7,
+          "OpenFills": 4,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000014128574281627603832111",
+            "FinancingEur": "0",
+            "Fragments": 4,
+            "GrossEur": "0.1803912562946318722591704004",
+            "NetEur": "0.0670798219862033411262420059",
+            "RoundTrips": 4,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1133100214510003683725451834"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 27,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 27,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 44,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 12
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "5.5782132218880596271301942883",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "17.3729170619285848982499972418",
+          "OfferedAppearances": 83,
+          "OfferedOrigins": 59,
+          "OpenFills": 27,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0000120703157638304697613367",
+            "FinancingEur": "0",
+            "Fragments": 27,
+            "GrossEur": "-2.8838652827308538736220652620",
+            "NetEur": "-3.9035360851809030863183612783",
+            "RoundTrips": 27,
+            "SlippageEur": "0",
+            "SpreadEur": "1.0196587321342853822265346799"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 17,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1524,
+            "CONDITIONAL_ADMITTED": 17,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 26,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 243
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "34.5530251709262836009628424372",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "2678.8530498517063288480876214626",
+          "OfferedAppearances": 1811,
+          "OfferedOrigins": 805,
+          "OpenFills": 16,
+          "Totals": {
+            "CommissionsEur": "0.9684574798150135127549136005",
+            "ConversionEur": "0.0001179783506261021311401430",
+            "FinancingEur": "0",
+            "Fragments": 16,
+            "GrossEur": "-61.2916234261592166784005647005",
+            "NetEur": "-64.0113446041573715360441505139",
+            "RoundTrips": 16,
+            "SlippageEur": "0",
+            "SpreadEur": "1.7511457198325152427575320692"
+          }
+        }
+      },
+      "CompleteWeeks": 12,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 712,
+        "CLOSE_FILL": 55,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1593,
+        "DIAGNOSTIC_HORIZON_REQUEST": 17,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 3,
+        "FILL_REVALIDATION_DECLINED": 1,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 158,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 573,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 77,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 2,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 28,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 255,
+        "OPEN_FILL_REVALIDATED": 55,
+        "REQUEST_OPEN": 56,
+        "TARGET_REQUEST": 7
+      },
+      "DD": "0.2945845128906281042663800344",
+      "DeltaGross": "-13.3116385903574228496680515395",
+      "DeltaNet": "8.3372571263091621000503261477",
+      "Gold": {
+        "CommissionsEur": "0.9684574798150135127549136005",
+        "ConversionEur": "0.0001179783506261021311401430",
+        "FinancingEur": "0",
+        "Fragments": 16,
+        "GrossEur": "-61.2916234261592166784005647005",
+        "NetEur": "-64.0113446041573715360441505139",
+        "RoundTrips": 16,
+        "SlippageEur": "0",
+        "SpreadEur": "1.7511457198325152427575320692"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.4283272931155203420430430000",
+        "ConversionEur": "0.0000165799531961536394111045",
+        "FinancingEur": "0",
+        "Fragments": 39,
+        "GrossEur": "-6.9077894599587460213922730520",
+        "NetEur": "-8.4869585612324412639131182184",
+        "RoundTrips": 39,
+        "SlippageEur": "0",
+        "SpreadEur": "1.1508252282049787468383910622"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2983682667037336361164334707",
+      "OriginalGross": "-54.887774295760539850124786213",
+      "OriginalNet": "-80.83556029169897490000759488",
+      "OriginalRiskOverruns": 3,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-49.505938251519833411668506973",
+          "Meets21WithoutForcing": true,
+          "Net": "-52.114297960862999559394078644",
+          "RoundTrips": 22,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-2.2803699681313622032652389481",
+          "Meets21WithoutForcing": false,
+          "Net": "-2.5291550342175157239524670028",
+          "RoundTrips": 3,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-10.557190612870672065329362437",
+          "Meets21WithoutForcing": false,
+          "Net": "-11.118651334749277924038720098",
+          "RoundTrips": 9,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2559274786020615288071600833",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2835033779125878946642768510",
+          "RoundTrips": 1,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.2199136179308767516119668194",
+          "Meets21WithoutForcing": false,
+          "Net": "0.1847274390619364713540521283",
+          "RoundTrips": 1,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.7161057153559547322640570992",
+          "Meets21WithoutForcing": false,
+          "Net": "-3.9574380267090741080505271268",
+          "RoundTrips": 5,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.4986711483481719988291806911",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.7128547964368660711739667279",
+          "RoundTrips": 6,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-1.6051233292207835112412983393",
+          "Meets21WithoutForcing": false,
+          "Net": "-1.9671300735634279900372844102",
+          "RoundTrips": 8,
+          "Week": "2026-W43"
+        }
+      ],
+      "PassingCompleteWeeks": 1,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_GATE_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": 0,
+      "RiskOverruns": 0,
+      "Source": "EARLIER_13W_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "1.3967847729305338547979566005",
+        "ConversionEur": "0.0001345583038222557705512475",
+        "FinancingEur": "0",
+        "Fragments": 55,
+        "GrossEur": "-68.1994128861179626997928377525",
+        "NetEur": "-72.4983031653898127999572687323",
+        "RoundTrips": 55,
+        "SlippageEur": "0",
+        "SpreadEur": "2.9019709480374939895959231314"
+      },
+      "UnknownEquity": 0,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "AUDUSD": {
+          "AdmittedAppearances": 25,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 1,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 23,
+            "CONDITIONAL_ADMITTED": 25,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 32,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "2.0437950378387271521391266769",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "6.1334921284396340404003536237",
+          "OfferedAppearances": 82,
+          "OfferedOrigins": 65,
+          "OpenFills": 23,
+          "Totals": {
+            "CommissionsEur": "1.1831440100876845127594939000",
+            "ConversionEur": "0.0000014332221986968965608907",
+            "FinancingEur": "0",
+            "Fragments": 23,
+            "GrossEur": "0.2712010790472076175516301852",
+            "NetEur": "-1.0576920219665684838941862438",
+            "RoundTrips": 23,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1457476577038928917897616385"
+          }
+        },
+        "EURUSD": {
+          "AdmittedAppearances": 44,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 7,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1364,
+            "CONDITIONAL_ADMITTED": 44,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 216,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 21,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 15
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "3.8036055491427909006922620265",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "237.8007329618402721080810863857",
+          "OfferedAppearances": 1667,
+          "OfferedOrigins": 601,
+          "OpenFills": 39,
+          "Totals": {
+            "CommissionsEur": "2.0062624229386841692813496000",
+            "ConversionEur": "0.0000124412319922314661413361",
+            "FinancingEur": "0",
+            "Fragments": 39,
+            "GrossEur": "1.9682423295225897296350546592",
+            "NetEur": "-0.0937925399905566919737178766",
+            "RoundTrips": 39,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0557600053424700208612815997"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 25,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 1,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 951,
+            "CONDITIONAL_ADMITTED": 25,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 55,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 6
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "2.8817903838803239284030598361",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "146.6119544790232767478705906211",
+          "OfferedAppearances": 1038,
+          "OfferedOrigins": 298,
+          "OpenFills": 23,
+          "Totals": {
+            "CommissionsEur": "1.1840683109206948765436984000",
+            "ConversionEur": "0.0000021306020957836144678604",
+            "FinancingEur": "0",
+            "Fragments": 23,
+            "GrossEur": "-0.6737704517316980164019170855",
+            "NetEur": "-2.1068982249431395714810286420",
+            "RoundTrips": 23,
+            "SlippageEur": "0",
+            "SpreadEur": "0.2490573316886508949209452964"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 99,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 431,
+            "CONDITIONAL_ADMITTED": 99,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 694,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 63,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 81
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "5.2638053731163354284878870409",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "63.6077702222456604773827312706",
+          "OfferedAppearances": 1368,
+          "OfferedOrigins": 595,
+          "OpenFills": 90,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000554930525699880058841485",
+            "FinancingEur": "0",
+            "Fragments": 90,
+            "GrossEur": "4.5748713501537261223796188501",
+            "NetEur": "2.0741567418999849172933878918",
+            "RoundTrips": 90,
+            "SlippageEur": "0",
+            "SpreadEur": "2.5006591152011712170803468108"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 237,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 2,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 666,
+            "CONDITIONAL_ADMITTED": 237,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 1044,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 70,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 207
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "24.4059059173368934092691311497",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "213.6902389175703343013872938938",
+          "OfferedAppearances": 2226,
+          "OfferedOrigins": 1065,
+          "OpenFills": 224,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0000821455875608646769927221",
+            "FinancingEur": "0",
+            "Fragments": 224,
+            "GrossEur": "-0.4574406850874480741602141001",
+            "NetEur": "-8.3797286181113448711919533467",
+            "RoundTrips": 224,
+            "SlippageEur": "0",
+            "SpreadEur": "7.9222057874363359323547465270"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 74,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 3177,
+            "CONDITIONAL_ADMITTED": 74,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 105,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 13,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 470
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "92.0439641209873729424693110452",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "4496.9091717906899438599561962701",
+          "OfferedAppearances": 3839,
+          "OfferedOrigins": 1468,
+          "OpenFills": 56,
+          "Totals": {
+            "CommissionsEur": "3.3891323608574653414842365582",
+            "ConversionEur": "0.0002457791612469423237843556",
+            "FinancingEur": "0",
+            "Fragments": 56,
+            "GrossEur": "-52.2044930743074720188697133252",
+            "NetEur": "-61.5118739069545506141735308070",
+            "RoundTrips": 56,
+            "SlippageEur": "0",
+            "SpreadEur": "5.9180026926283663114957965713"
+          }
+        }
+      },
+      "CompleteWeeks": 12,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 1257,
+        "CLOSE_FILL": 455,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 11,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 6612,
+        "DIAGNOSTIC_HORIZON_REQUEST": 116,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 22,
+        "FILL_REVALIDATION_DECLINED": 49,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1532,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 3609,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 2146,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 174,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 161,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 773,
+        "OPEN_FILL_REVALIDATED": 455,
+        "REQUEST_OPEN": 504,
+        "TARGET_REQUEST": 163
+      },
+      "DD": "0.2986154100054374961598624368",
+      "DeltaGross": "8.3663848433574452102592453967",
+      "DeltaNet": "9.7597317216327995845865658557",
+      "Gold": {
+        "CommissionsEur": "3.3891323608574653414842365582",
+        "ConversionEur": "0.0002457791612469423237843556",
+        "FinancingEur": "0",
+        "Fragments": 56,
+        "GrossEur": "-52.2044930743074720188697133252",
+        "NetEur": "-61.5118739069545506141735308070",
+        "RoundTrips": 56,
+        "SlippageEur": "0",
+        "SpreadEur": "5.9180026926283663114957965713"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "4.3734747439470635585845419000",
+        "ConversionEur": "0.0001536436964175646600469578",
+        "FinancingEur": "0",
+        "Fragments": 399,
+        "GrossEur": "5.6831036219043773790041725089",
+        "NetEur": "-9.5639546631116247012474982173",
+        "RoundTrips": 399,
+        "SlippageEur": "0",
+        "SpreadEur": "10.8734298973725209570070818724"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2983682667037336361164334707",
+      "OriginalGross": "-54.887774295760539850124786213",
+      "OriginalNet": "-80.83556029169897490000759488",
+      "OriginalRiskOverruns": 3,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-44.900752520662185148546552140",
+          "Meets21WithoutForcing": true,
+          "Net": "-52.441333724619545095153270257",
+          "RoundTrips": 79,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "1.7556959481409344265091072363",
+          "Meets21WithoutForcing": true,
+          "Net": "-2.0531866933238283605099231194",
+          "RoundTrips": 69,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.8566138078944678548092178990",
+          "Meets21WithoutForcing": true,
+          "Net": "-7.7715560766531913186884122288",
+          "RoundTrips": 133,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.3029147459106272056091078934",
+          "Meets21WithoutForcing": true,
+          "Net": "-5.3557149803567115735437631978",
+          "RoundTrips": 38,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "4.6357148214214594387623836698",
+          "Meets21WithoutForcing": true,
+          "Net": "2.8159233019524272311012091128",
+          "RoundTrips": 59,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.3653570802663339697876086624",
+          "Meets21WithoutForcing": true,
+          "Net": "-5.6978148464128402927437437435",
+          "RoundTrips": 74,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2780710769090342631211172861",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.3344609206273771160195708642",
+          "RoundTrips": 2,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2090909903228400632634278413",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2376846300251087898635547255",
+          "RoundTrips": 1,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W43"
+        }
+      ],
+      "PassingCompleteWeeks": 6,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_RANK_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": 0,
+      "RiskOverruns": 0,
+      "Source": "EARLIER_13W_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "7.7626071048045289000687784582",
+        "ConversionEur": "0.0003994228576645069838313134",
+        "FinancingEur": "0",
+        "Fragments": 455,
+        "GrossEur": "-46.5213894524030946398655408163",
+        "NetEur": "-71.0758285700661753154210290243",
+        "RoundTrips": 455,
+        "SlippageEur": "0",
+        "SpreadEur": "16.7914325900008872685028784437"
+      },
+      "UnknownEquity": 7,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "EURUSD": {
+          "AdmittedAppearances": 8,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 56,
+            "CONDITIONAL_ADMITTED": 8,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 8
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "2.1652692157349176107641713276",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "20.3741342998970769126512574966",
+          "OfferedAppearances": 72,
+          "OfferedOrigins": 49,
+          "OpenFills": 7,
+          "Totals": {
+            "CommissionsEur": "0.3749436102407828446156573000",
+            "ConversionEur": "0.0000027787293536449334852498",
+            "FinancingEur": "0",
+            "Fragments": 7,
+            "GrossEur": "-4.5934931816406457131959639457",
+            "NetEur": "-4.9818375515770522878303490192",
+            "RoundTrips": 7,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0133979809662700850852425237"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 3,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 5,
+            "CONDITIONAL_ADMITTED": 3,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.6069216733936138044646679781",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1.9858367473595261744853278482",
+          "OfferedAppearances": 10,
+          "OfferedOrigins": 10,
+          "OpenFills": 3,
+          "Totals": {
+            "CommissionsEur": "0.1604071169728947960122098000",
+            "ConversionEur": "0.0000011114521279115227606308",
+            "FinancingEur": "0",
+            "Fragments": 3,
+            "GrossEur": "-0.3208285425082611708623431620",
+            "NetEur": "-0.5347059563588584557067731527",
+            "RoundTrips": 3,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0534691854255745773094595600"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 2,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 5,
+            "CONDITIONAL_ADMITTED": 2
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.2205150862725045517996964059",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "0.7876891113476302001865569376",
+          "OfferedAppearances": 7,
+          "OfferedOrigins": 7,
+          "OpenFills": 2,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000014128574281627603832111",
+            "FinancingEur": "0",
+            "Fragments": 2,
+            "GrossEur": "-0.2702150426173304342757898634",
+            "NetEur": "-0.3263662613344747545115778288",
+            "RoundTrips": 2,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0561498058597161574754047543"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 27,
+          "DecisionReasons": {
+            "CONDITIONAL_ADMITTED": 27,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 44,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 12
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "5.5861286868357590020618423987",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "17.3729170619285848982499972418",
+          "OfferedAppearances": 83,
+          "OfferedOrigins": 59,
+          "OpenFills": 27,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0000113919155640053675943967",
+            "FinancingEur": "0",
+            "Fragments": 27,
+            "GrossEur": "-2.0714556837051822939414609151",
+            "NetEur": "-3.0911426964509276400033748251",
+            "RoundTrips": 27,
+            "SlippageEur": "0",
+            "SpreadEur": "1.0196756208301813406943195136"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 17,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1524,
+            "CONDITIONAL_ADMITTED": 17,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 26,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 243
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "34.5530251709262836009628424372",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "2678.8530498517063288480876214626",
+          "OfferedAppearances": 1811,
+          "OfferedOrigins": 805,
+          "OpenFills": 16,
+          "Totals": {
+            "CommissionsEur": "0.9684574798150135127549136005",
+            "ConversionEur": "0.0001179783506261021311401430",
+            "FinancingEur": "0",
+            "Fragments": 16,
+            "GrossEur": "-61.2916234261592166784005647005",
+            "NetEur": "-64.0113446041573715360441505139",
+            "RoundTrips": 16,
+            "SlippageEur": "0",
+            "SpreadEur": "1.7511457198325152427575320692"
+          }
+        }
+      },
+      "CompleteWeeks": 12,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 712,
+        "CLOSE_FILL": 55,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1590,
+        "DIAGNOSTIC_HORIZON_REQUEST": 17,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 5,
+        "FILL_REVALIDATION_DECLINED": 2,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 205,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 536,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 80,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 26,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 255,
+        "OPEN_FILL_REVALIDATED": 55,
+        "REQUEST_OPEN": 57,
+        "TARGET_REQUEST": 7
+      },
+      "DD": "0.2947512021056591262747220377",
+      "DeltaGross": "-13.6598415808700964405513363737",
+      "DeltaNet": "7.8901632218202902259113695403",
+      "Gold": {
+        "CommissionsEur": "0.9684574798150135127549136005",
+        "ConversionEur": "0.0001179783506261021311401430",
+        "FinancingEur": "0",
+        "Fragments": 16,
+        "GrossEur": "-61.2916234261592166784005647005",
+        "NetEur": "-64.0113446041573715360441505139",
+        "RoundTrips": 16,
+        "SlippageEur": "0",
+        "SpreadEur": "1.7511457198325152427575320692"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.5353507272136776406278671000",
+        "ConversionEur": "0.0000166949544737245842234884",
+        "FinancingEur": "0",
+        "Fragments": 39,
+        "GrossEur": "-7.2559924504714196122755578862",
+        "NetEur": "-8.9340524657213131380520748258",
+        "RoundTrips": 39,
+        "SlippageEur": "0",
+        "SpreadEur": "1.1426925930817421605644263516"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.2983682667037336361164334707",
+      "OriginalGross": "-54.887774295760539850124786213",
+      "OriginalNet": "-80.83556029169897490000759488",
+      "OriginalRiskOverruns": 3,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-49.505938251519833411668506973",
+          "Meets21WithoutForcing": true,
+          "Net": "-52.114297960862999559394078644",
+          "RoundTrips": 22,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-2.2803699681313622032652389481",
+          "Meets21WithoutForcing": false,
+          "Net": "-2.5291550342175157239524670028",
+          "RoundTrips": 3,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-10.557190612870672065329362437",
+          "Meets21WithoutForcing": false,
+          "Net": "-11.118651334749277924038720098",
+          "RoundTrips": 9,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2559274786020615288071600833",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2835033779125878946642768510",
+          "RoundTrips": 1,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.2199136179308767516119668194",
+          "Meets21WithoutForcing": false,
+          "Net": "0.1847274390619364713540521283",
+          "RoundTrips": 1,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.7161057153559547322640570992",
+          "Meets21WithoutForcing": false,
+          "Net": "-3.9574380267090741080505271268",
+          "RoundTrips": 5,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.3137384506774995808514236558",
+          "Meets21WithoutForcing": false,
+          "Net": "0.0995385922931093751410197253",
+          "RoundTrips": 6,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-2.7657359187591286818051875204",
+          "Meets21WithoutForcing": false,
+          "Net": "-3.2266173667822753104912274708",
+          "RoundTrips": 8,
+          "Week": "2026-W43"
+        }
+      ],
+      "PassingCompleteWeeks": 1,
+      "Policy": "ADAPTIVE_DOMAIN_MIN_GATE_AND_RANK_S0_UTILITY_RISK",
+      "RiskOverrunEur": 0,
+      "RiskOverruns": 0,
+      "Source": "EARLIER_13W_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "1.5038082070286911533827807005",
+        "ConversionEur": "0.0001346733050998267153636314",
+        "FinancingEur": "0",
+        "Fragments": 55,
+        "GrossEur": "-68.5476158766306362906761225867",
+        "NetEur": "-72.9453970698786846740962253397",
+        "RoundTrips": 55,
+        "SlippageEur": "0",
+        "SpreadEur": "2.8938383129142574033219584208"
+      },
+      "UnknownEquity": 0,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "EURUSD": {
+          "AdmittedAppearances": 3,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 205,
+            "CONDITIONAL_ADMITTED": 3,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 6
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.5440264166990996794767443988",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "141.0767404022278645396296500558",
+          "OfferedAppearances": 214,
+          "OfferedOrigins": 49,
+          "OpenFills": 3,
+          "Totals": {
+            "CommissionsEur": "0.1610335560877242696284728000",
+            "ConversionEur": "1E-28",
+            "FinancingEur": "0",
+            "Fragments": 3,
+            "GrossEur": "-2.5132234973688450535594524035",
+            "NetEur": "-2.6831991178215486223089202765",
+            "RoundTrips": 3,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0089420643649792991209950729"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 30
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "13.9032528129275900948375067921",
+          "OfferedAppearances": 30,
+          "OfferedOrigins": 10,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 2,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 15,
+            "CONDITIONAL_ADMITTED": 2,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 4
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.2205150862725045517996964059",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "5.5138237794334114013058985641",
+          "OfferedAppearances": 21,
+          "OfferedOrigins": 7,
+          "OpenFills": 2,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000014128574281627603832111",
+            "FinancingEur": "0",
+            "Fragments": 2,
+            "GrossEur": "-0.2702150426173304342757898634",
+            "NetEur": "-0.3263662613344747545115778288",
+            "RoundTrips": 2,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0561498058597161574754047543"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 23,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 59,
+            "CONDITIONAL_ADMITTED": 23,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 131,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 36
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "8.6900663250525981017713570015",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "121.6104194335000942877499807003",
+          "OfferedAppearances": 249,
+          "OfferedOrigins": 59,
+          "OpenFills": 23,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0000158815193603498817712474",
+            "FinancingEur": "0",
+            "Fragments": 23,
+            "GrossEur": "-2.7366990242768758392109543201",
+            "NetEur": "-4.3979598841390527393112978287",
+            "RoundTrips": 23,
+            "SlippageEur": "0",
+            "SpreadEur": "1.6612449783428165502185722615"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 18,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 429,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4632,
+            "CONDITIONAL_ADMITTED": 18,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 110,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 243
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "36.0214620519272290917986287462",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "18751.9713489619443019366133506142",
+          "OfferedAppearances": 5433,
+          "OfferedOrigins": 805,
+          "OpenFills": 18,
+          "Totals": {
+            "CommissionsEur": "1.0888657919154709453880552905",
+            "ConversionEur": "0.0001179783506261021311401430",
+            "FinancingEur": "0",
+            "Fragments": 18,
+            "GrossEur": "-61.2120297647740859485835077635",
+            "NetEur": "-64.2372665918582878061584990720",
+            "RoundTrips": 18,
+            "SlippageEur": "0",
+            "SpreadEur": "1.9362530568181048100557958752"
+          }
+        }
+      },
+      "CompleteWeeks": 12,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 712,
+        "CLOSE_FILL": 46,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 429,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4941,
+        "DIAGNOSTIC_HORIZON_REQUEST": 12,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 9,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 113,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 419,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 251,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 17,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 279,
+        "OPEN_FILL_REVALIDATED": 46,
+        "REQUEST_OPEN": 46,
+        "TARGET_REQUEST": 8
+      },
+      "DD": "0.2948236149045144857167058269",
+      "DeltaGross": "-22.7626955018440326560512552045",
+      "DeltaNet": "9.8196843212142758691131593140",
+      "Gold": {
+        "CommissionsEur": "1.0888657919154709453880552905",
+        "ConversionEur": "0.0001179783506261021311401430",
+        "FinancingEur": "0",
+        "Fragments": 18,
+        "GrossEur": "-61.2120297647740859485835077635",
+        "NetEur": "-64.2372665918582878061584990720",
+        "RoundTrips": 18,
+        "SlippageEur": "0",
+        "SpreadEur": "1.9362530568181048100557958752"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.1610335560877242696284728000",
+        "ConversionEur": "0.0000172943767885126421544586",
+        "FinancingEur": "0",
+        "Fragments": 28,
+        "GrossEur": "-5.5201375642630513270461965870",
+        "NetEur": "-7.4075252632950761161317959340",
+        "RoundTrips": 28,
+        "SlippageEur": "0",
+        "SpreadEur": "1.7263368485675120068149720887"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.298411542457922869705325649",
+      "OriginalGross": "-43.969471827193104619578449146",
+      "OriginalNet": "-81.46447617636763979140345432",
+      "OriginalRiskOverruns": 2,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-46.763142312462234721417737699",
+          "Meets21WithoutForcing": true,
+          "Net": "-49.674467132205797638416336795",
+          "RoundTrips": 22,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.2440872737718175744352518713",
+          "Meets21WithoutForcing": false,
+          "Net": "-3.7390735861434348994598515197",
+          "RoundTrips": 4,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-12.604922503508609312251599363",
+          "Meets21WithoutForcing": false,
+          "Net": "-13.671940863673075163045844564",
+          "RoundTrips": 10,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2559274786020615288071600833",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2835033779125878946642768510",
+          "RoundTrips": 1,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.4398272358617535032239336388",
+          "Meets21WithoutForcing": false,
+          "Net": "0.3694548781238729427081042566",
+          "RoundTrips": 1,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-4.0664558433197526781017601353",
+          "Meets21WithoutForcing": false,
+          "Net": "-4.3078481199551004374662517244",
+          "RoundTrips": 5,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2231715892191460583714990556",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2945507699653539720985368306",
+          "RoundTrips": 2,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.0142875640152689054686297801",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.0428628834218868598473009778",
+          "RoundTrips": 1,
+          "Week": "2026-W43"
+        }
+      ],
+      "PassingCompleteWeeks": 1,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_GATE_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": 0,
+      "RiskOverruns": 0,
+      "Source": "EARLIER_13W_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "1.2498993480031952150165280905",
+        "ConversionEur": "0.0001352727274146147732946016",
+        "FinancingEur": "0",
+        "Fragments": 46,
+        "GrossEur": "-66.7321673290371372756297043505",
+        "NetEur": "-71.6447918551533639222902950060",
+        "RoundTrips": 46,
+        "SlippageEur": "0",
+        "SpreadEur": "3.6625899053856168168707679639"
+      },
+      "UnknownEquity": 0,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "AUDUSD": {
+          "AdmittedAppearances": 15,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 72,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 63,
+            "CONDITIONAL_ADMITTED": 15,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 93,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 3
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "4.1220468005400030940073005141",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "42.9389655705536416889109059746",
+          "OfferedAppearances": 246,
+          "OfferedOrigins": 65,
+          "OpenFills": 13,
+          "Totals": {
+            "CommissionsEur": "2.2120045369481658404507164000",
+            "ConversionEur": "0.0000057328887947875862435616",
+            "FinancingEur": "0",
+            "Fragments": 13,
+            "GrossEur": "5.9580395652860707355292752330",
+            "NetEur": "3.4631016063900033030163495073",
+            "RoundTrips": 13,
+            "SlippageEur": "0",
+            "SpreadEur": "0.2829276890591068044759657643"
+          }
+        },
+        "EURUSD": {
+          "AdmittedAppearances": 50,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 28,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4005,
+            "CONDITIONAL_ADMITTED": 50,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 817,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 55,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 45
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "7.8693746209277709307351834720",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1664.1680641152219745350857244673",
+          "OfferedAppearances": 5000,
+          "OfferedOrigins": 601,
+          "OpenFills": 45,
+          "Totals": {
+            "CommissionsEur": "4.0171730513082263432508316000",
+            "ConversionEur": "0.0000311629366155276123240413",
+            "FinancingEur": "0",
+            "Fragments": 45,
+            "GrossEur": "4.7920464046848539981128911645",
+            "NetEur": "0.6458044369758238045826219429",
+            "RoundTrips": 45,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1290377534641883226671135803"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 7,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 214,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2835,
+            "CONDITIONAL_ADMITTED": 7,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 42,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 16
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.9432032063373385981056729195",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1026.3173548495300573724109764238",
+          "OfferedAppearances": 3114,
+          "OfferedOrigins": 298,
+          "OpenFills": 7,
+          "Totals": {
+            "CommissionsEur": "0.4656017480945997950805510000",
+            "ConversionEur": "4.400477935556542561244E-7",
+            "FinancingEur": "0",
+            "Fragments": 7,
+            "GrossEur": "-2.1362001119199570382978980716",
+            "NetEur": "-2.7483967366546747562043371802",
+            "RoundTrips": 7,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1465944365923243671716319843"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 106,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 1,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 1349,
+            "CONDITIONAL_ADMITTED": 106,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 2227,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 178,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 243
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "10.7118727738874305397827465474",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "445.2543915557196233416791188508",
+          "OfferedAppearances": 4104,
+          "OfferedOrigins": 595,
+          "OpenFills": 96,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000848626157285056389545893",
+            "FinancingEur": "0",
+            "Fragments": 96,
+            "GrossEur": "12.8128122332718003784867805739",
+            "NetEur": "7.6392726438379643882819318882",
+            "RoundTrips": 96,
+            "SlippageEur": "0",
+            "SpreadEur": "5.1734547268181074845658940974"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 242,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 44,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2026,
+            "CONDITIONAL_ADMITTED": 242,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 3585,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 160,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 621
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "40.8442342097443308786524496617",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "1495.8316724229923401097110571876",
+          "OfferedAppearances": 6678,
+          "OfferedOrigins": 1065,
+          "OpenFills": 222,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0001294536790814273303737477",
+            "FinancingEur": "0",
+            "Fragments": 222,
+            "GrossEur": "3.8490369428449333986389791408",
+            "NetEur": "-9.4705446495870172423264899716",
+            "RoundTrips": 222,
+            "SlippageEur": "0",
+            "SpreadEur": "13.3194521387528692136350953668"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 129,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 917,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 9337,
+            "CONDITIONAL_ADMITTED": 129,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 644,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 20,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 470
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "155.1809130061829318300476768647",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "31478.3642025348296070196933745424",
+          "OfferedAppearances": 11517,
+          "OfferedOrigins": 1468,
+          "OpenFills": 93,
+          "Totals": {
+            "CommissionsEur": "5.6087453202092251746986529423",
+            "ConversionEur": "0.0006278102053401025724041606",
+            "FinancingEur": "0",
+            "Fragments": 93,
+            "GrossEur": "-53.8847176265657571462960685192",
+            "NetEur": "-69.1825005378378612003533674971",
+            "RoundTrips": 93,
+            "SlippageEur": "0",
+            "SpreadEur": "9.6884097808575387767862418807"
+          }
+        }
+      },
+      "CompleteWeeks": 12,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 1257,
+        "CLOSE_FILL": 476,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 1276,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 19615,
+        "DIAGNOSTIC_HORIZON_REQUEST": 109,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 31,
+        "FILL_REVALIDATION_DECLINED": 73,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 1486,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 3685,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 7408,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 432,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 170,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 1379,
+        "OPEN_FILL_REVALIDATED": 476,
+        "REQUEST_OPEN": 549,
+        "TARGET_REQUEST": 172
+      },
+      "DD": "0.2985463378791401818079630183",
+      "DeltaGross": "15.3604892347950489457524086674",
+      "DeltaNet": "11.8112129394918780884001630095",
+      "Gold": {
+        "CommissionsEur": "5.6087453202092251746986529423",
+        "ConversionEur": "0.0006278102053401025724041606",
+        "FinancingEur": "0",
+        "Fragments": 93,
+        "GrossEur": "-53.8847176265657571462960685192",
+        "NetEur": "-69.1825005378378612003533674971",
+        "RoundTrips": 93,
+        "SlippageEur": "0",
+        "SpreadEur": "9.6884097808575387767862418807"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "6.6947793363509919787820990000",
+        "ConversionEur": "0.0002516521680138038221520643",
+        "FinancingEur": "0",
+        "Fragments": 383,
+        "GrossEur": "25.2757350341677014724700280406",
+        "NetEur": "-0.4707626990379005026499238134",
+        "RoundTrips": 383,
+        "SlippageEur": "0",
+        "SpreadEur": "19.0514667446865961925157007931"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.298411542457922869705325649",
+      "OriginalGross": "-43.969471827193104619578449146",
+      "OriginalNet": "-81.46447617636763979140345432",
+      "OriginalRiskOverruns": 2,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-50.719312727234743441755557079",
+          "Meets21WithoutForcing": true,
+          "Net": "-59.267322261089411145493149048",
+          "RoundTrips": 79,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "39.452146080739860282827013113",
+          "Meets21WithoutForcing": true,
+          "Net": "32.888687612978932575217064225",
+          "RoundTrips": 73,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-14.154463805902459894961612680",
+          "Meets21WithoutForcing": true,
+          "Net": "-28.333106742005534592661937239",
+          "RoundTrips": 133,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-8.497959762105237032027928818",
+          "Meets21WithoutForcing": true,
+          "Net": "-12.296521444157545880576607312",
+          "RoundTrips": 44,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "9.496520490572876559362778927",
+          "Meets21WithoutForcing": true,
+          "Net": "5.1596025587626573524608995183",
+          "RoundTrips": 62,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-3.5048023618930991026983160155",
+          "Meets21WithoutForcing": true,
+          "Net": "-6.9814869569671402417138261010",
+          "RoundTrips": 80,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.4666704794969091846209927044",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.5230692216555603800600690986",
+          "RoundTrips": 2,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2090909903228400632634278413",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2376846300251087898635547255",
+          "RoundTrips": 1,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.0053490367555037966879973817",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.0623621527170506003121115289",
+          "RoundTrips": 2,
+          "Week": "2026-W43"
+        }
+      ],
+      "PassingCompleteWeeks": 6,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_RANK_ONLY_S0_UTILITY_RISK",
+      "RiskOverrunEur": "0.0525045844920362772440602027",
+      "RiskOverruns": 1,
+      "Source": "EARLIER_13W_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "12.3035246565602171534807519423",
+        "ConversionEur": "0.0008794623733539063945562249",
+        "FinancingEur": "0",
+        "Fragments": 476,
+        "GrossEur": "-28.6089825923980556738260404786",
+        "NetEur": "-69.6532632368757617030032913105",
+        "RoundTrips": 476,
+        "SlippageEur": "0",
+        "SpreadEur": "28.7398765255441349693019426738"
+      },
+      "UnknownEquity": 7,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    },
+    {
+      "BySymbol": {
+        "EURUSD": {
+          "AdmittedAppearances": 8,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 181,
+            "CONDITIONAL_ADMITTED": 8,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 25
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "2.1616094729149819932259714617",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "141.0767404022278645396296500558",
+          "OfferedAppearances": 214,
+          "OfferedOrigins": 49,
+          "OpenFills": 8,
+          "Totals": {
+            "CommissionsEur": "0.4283272931155203420430430000",
+            "ConversionEur": "0.0000030967800041604092665567",
+            "FinancingEur": "0",
+            "Fragments": 8,
+            "GrossEur": "-4.2043154335225240200293781904",
+            "NetEur": "-4.6505022980377415187209989460",
+            "RoundTrips": 8,
+            "SlippageEur": "0",
+            "SpreadEur": "0.0178564746196929962393111989"
+          }
+        },
+        "GBPUSD": {
+          "AdmittedAppearances": 0,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 30
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "13.9032528129275900948375067921",
+          "OfferedAppearances": 30,
+          "OfferedOrigins": 10,
+          "OpenFills": 0,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "Fragments": 0,
+            "GrossEur": "0",
+            "NetEur": "0",
+            "RoundTrips": 0,
+            "SlippageEur": "0",
+            "SpreadEur": "0"
+          }
+        },
+        "SpotBrent": {
+          "AdmittedAppearances": 4,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4,
+            "CONDITIONAL_ADMITTED": 4,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 12,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "0.4460079100585893412425124594",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "5.5138237794334114013058985641",
+          "OfferedAppearances": 21,
+          "OfferedOrigins": 7,
+          "OpenFills": 4,
+          "Totals": {
+            "CommissionsEur": "0",
+            "ConversionEur": "0.0000014128574281627603832111",
+            "FinancingEur": "0",
+            "Fragments": 4,
+            "GrossEur": "0.1803912562946318722591704004",
+            "NetEur": "0.0670798219862033411262420059",
+            "RoundTrips": 4,
+            "SlippageEur": "0",
+            "SpreadEur": "0.1133100214510003683725451834"
+          }
+        },
+        "US500": {
+          "AdmittedAppearances": 27,
+          "DecisionReasons": {
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 2,
+            "CONDITIONAL_ADMITTED": 27,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 184,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 36
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "9.2549729662233591308815876453",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "121.6104194335000942877499807003",
+          "OfferedAppearances": 249,
+          "OfferedOrigins": 59,
+          "OpenFills": 27,
+          "Totals": {
+            "CommissionsEur": "0.0",
+            "ConversionEur": "0.0000230716947549503192013494",
+            "FinancingEur": "0",
+            "Fragments": 27,
+            "GrossEur": "-4.1499350090758438216814386739",
+            "NetEur": "-5.9431556665253599460191738567",
+            "RoundTrips": 27,
+            "SlippageEur": "0",
+            "SpreadEur": "1.7931975857547611740185338336"
+          }
+        },
+        "XAUUSD": {
+          "AdmittedAppearances": 16,
+          "DecisionReasons": {
+            "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 431,
+            "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4645,
+            "CONDITIONAL_ADMITTED": 16,
+            "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 97,
+            "INTERRUPTION_DOWNSIDE_UNPRICED": 1,
+            "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 243
+          },
+          "ExpectedNetAdmittedSumNotPortfolioProfit": "31.9240518827804139944285869814",
+          "ExpectedNetOfferedSumNotPortfolioProfit": "18751.9713489619443019366133506142",
+          "OfferedAppearances": 5433,
+          "OfferedOrigins": 805,
+          "OpenFills": 15,
+          "Totals": {
+            "CommissionsEur": "0.9085529607452818125340920326",
+            "ConversionEur": "0.0001179783506261021311401430",
+            "FinancingEur": "0",
+            "Fragments": 15,
+            "GrossEur": "-58.9736572886504940514096411710",
+            "NetEur": "-61.5136411862986005641153883785",
+            "RoundTrips": 15,
+            "SlippageEur": "0",
+            "SpreadEur": "1.6313129585521985980405150321"
+          }
+        }
+      },
+      "CompleteWeeks": 12,
+      "Cost": 0,
+      "Counts": {
+        "CLOCK_WITH_COMPETING_OPPORTUNITIES": 712,
+        "CLOSE_FILL": 54,
+        "COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT": 431,
+        "COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER": 4862,
+        "DIAGNOSTIC_HORIZON_REQUEST": 17,
+        "EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST": 4,
+        "FILL_REVALIDATION_DECLINED": 1,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED": 169,
+        "HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN": 553,
+        "HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED": 318,
+        "INTERRUPTION_DOWNSIDE_UNPRICED": 2,
+        "OBSERVED_NATIVE_STOP_TRIGGER": 25,
+        "OFFICIAL_CALENDAR_NOT_KNOWN_ASOF": 279,
+        "OPEN_FILL_REVALIDATED": 54,
+        "REQUEST_OPEN": 55,
+        "TARGET_REQUEST": 8
+      },
+      "DD": "0.2946019313829062005963036648",
+      "DeltaGross": "-23.1780446477611254012828384889",
+      "DeltaNet": "9.4242568474921411036741351447",
+      "Gold": {
+        "CommissionsEur": "0.9085529607452818125340920326",
+        "ConversionEur": "0.0001179783506261021311401430",
+        "FinancingEur": "0",
+        "Fragments": 15,
+        "GrossEur": "-58.9736572886504940514096411710",
+        "NetEur": "-61.5136411862986005641153883785",
+        "RoundTrips": 15,
+        "SlippageEur": "0",
+        "SpreadEur": "1.6313129585521985980405150321"
+      },
+      "ManagementIntegrated": false,
+      "NonGold": {
+        "CommissionsEur": "0.4283272931155203420430430000",
+        "ConversionEur": "0.0000275813321872734888511172",
+        "FinancingEur": "0",
+        "Fragments": 39,
+        "GrossEur": "-8.1738591863037359694516464639",
+        "NetEur": "-10.5265781425768981236139307968",
+        "RoundTrips": 39,
+        "SlippageEur": "0",
+        "SpreadEur": "1.9243640818254545386303902159"
+      },
+      "OfficialProspectiveEligibilityCertified": false,
+      "OriginalDD": "0.298411542457922869705325649",
+      "OriginalGross": "-43.969471827193104619578449146",
+      "OriginalNet": "-81.46447617636763979140345432",
+      "OriginalRiskOverruns": 2,
+      "OriginalWeekRoster": [
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W32"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-48.919348659430568240258717221",
+          "Meets21WithoutForcing": true,
+          "Net": "-51.917433862615096969853119299",
+          "RoundTrips": 22,
+          "Week": "2026-W33"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-2.5402964284121204851781687238",
+          "Meets21WithoutForcing": false,
+          "Net": "-2.7130927628554036203113003527",
+          "RoundTrips": 2,
+          "Week": "2026-W34"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-11.572154799039412359717806874",
+          "Meets21WithoutForcing": false,
+          "Net": "-12.270856947919159581443788062",
+          "RoundTrips": 9,
+          "Week": "2026-W35"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W36"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.2559274786020615288071600833",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.2835033779125878946642768510",
+          "RoundTrips": 1,
+          "Week": "2026-W37"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W38"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": 0,
+          "Meets21WithoutForcing": false,
+          "Net": 0,
+          "RoundTrips": 0,
+          "Week": "2026-W39"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "0.2199136179308767516119668194",
+          "Meets21WithoutForcing": false,
+          "Net": "0.1847274390619364713540521283",
+          "RoundTrips": 1,
+          "Week": "2026-W40"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-2.3862646974230181007652198501",
+          "Meets21WithoutForcing": false,
+          "Net": "-2.7346751702989761392950107053",
+          "RoundTrips": 5,
+          "Week": "2026-W41"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-0.0883147007571425465048833614",
+          "Meets21WithoutForcing": false,
+          "Net": "-0.3382545727727829634785916216",
+          "RoundTrips": 6,
+          "Week": "2026-W42"
+        },
+        {
+          "CompleteCalendarSpan": true,
+          "CoverageAndIndependentQualificationCertified": false,
+          "Gross": "-1.6051233292207835112412983393",
+          "Meets21WithoutForcing": false,
+          "Net": "-1.9671300735634279900372844102",
+          "RoundTrips": 8,
+          "Week": "2026-W43"
+        }
+      ],
+      "PassingCompleteWeeks": 1,
+      "Policy": "ADAPTIVE_DOMAIN_VOLUME_GATE_AND_RANK_S0_UTILITY_RISK",
+      "RiskOverrunEur": 0,
+      "RiskOverruns": 0,
+      "Source": "EARLIER_13W_EXPOSED",
+      "Totals": {
+        "CommissionsEur": "1.3368802538608021545771350326",
+        "ConversionEur": "0.0001455596828133756199912602",
+        "FinancingEur": "0",
+        "Fragments": 54,
+        "GrossEur": "-67.1475164749542300208612876349",
+        "NetEur": "-72.0402193288754986877293191753",
+        "RoundTrips": 54,
+        "SlippageEur": "0",
+        "SpreadEur": "3.5556770403776531366709052480"
+      },
+      "UnknownEquity": 0,
+      "UnknownFunding": 0,
+      "Unresolved": []
+    }
+  ],
+  "CloudActivated": false,
+  "ConditionalSelectionNotCausalAttribution": true,
+  "Factorial": [
+    {
+      "BaselineNet": "95.18715656099546165582416931",
+      "BothDeltaNet": "291.8611666113918769106575024940",
+      "GateDeltaNet": "287.2244910171614432116189795640",
+      "InteractionNet": "4.8124845770433059043945687821",
+      "NotFullScenarioCausalExplanation": true,
+      "OnlyRegisteredInterventionsAttributed": true,
+      "RankDeltaNet": "-0.1758089828128722053560458521",
+      "Source": "CURRENT_EXPOSED",
+      "Volume": "MIN"
+    },
+    {
+      "BaselineNet": "-74.309374624637350076382498351",
+      "BothDeltaNet": "599.9296361660010206485612236351",
+      "GateDeltaNet": "399.7497625739493260936046207767",
+      "InteractionNet": "56.2841787360331172059154862869",
+      "NotFullScenarioCausalExplanation": true,
+      "OnlyRegisteredInterventionsAttributed": true,
+      "RankDeltaNet": "143.8956948560185773490411165715",
+      "Source": "CURRENT_EXPOSED",
+      "Volume": "VOLUME"
+    },
+    {
+      "BaselineNet": "-80.83556029169897490000759488",
+      "BothDeltaNet": "7.8901632218202902259113695403",
+      "GateDeltaNet": "8.3372571263091621000503261477",
+      "InteractionNet": "-10.2068256261216714587255224631",
+      "NotFullScenarioCausalExplanation": true,
+      "OnlyRegisteredInterventionsAttributed": true,
+      "RankDeltaNet": "9.7597317216327995845865658557",
+      "Source": "EARLIER_13W_EXPOSED",
+      "Volume": "MIN"
+    },
+    {
+      "BaselineNet": "-81.46447617636763979140345432",
+      "BothDeltaNet": "9.4242568474921411036741351447",
+      "GateDeltaNet": "9.8196843212142758691131593140",
+      "InteractionNet": "-12.2066404132140128538391871788",
+      "NotFullScenarioCausalExplanation": true,
+      "OnlyRegisteredInterventionsAttributed": true,
+      "RankDeltaNet": "11.8112129394918780884001630095",
+      "Source": "EARLIER_13W_EXPOSED",
+      "Volume": "VOLUME"
+    }
+  ],
+  "Orders": 0,
+  "OriginalArtifact": 16160460271,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalRevision": "f39352f79eb91ace5b2fa1595cfc1ac948f52fae",
+  "OriginalRun": 48041578897,
+  "SourceBrokerRequests": 0,
+  "Study": "OWNER_SCENARIO_FACTOR_INSTRUMENT_READBACK_1"
+}
