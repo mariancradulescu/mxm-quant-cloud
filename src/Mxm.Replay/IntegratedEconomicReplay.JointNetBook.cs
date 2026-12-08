@@ -25,11 +25,13 @@ internal static partial class IntegratedEconomicReplay
         =>plans.Where(x=>x.OpenAt>0&&x.CloseRequestedAt>0&&x.CloseRequestedAt<at&&marks.ContainsKey(x.Row.Symbol)).ToArray();
     // A distinct, conditional alternative-policy experiment on the existing
     // authoritative native cash/held/pending ledger. No broker or Cloud call.
-    static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null,bool executionControl=false)
+    static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null,bool executionControl=false,
+        Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null,long? registeredStartAt=null)
     {
         var result=new List<object>();
-        if(rows.Length==0)return new{Policies=result,NoCausalMonetaryForecasts=true};
-        long first=rows.Min(x=>x.At),last=input.End-1;
+        if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
+        long first=registeredStartAt??rows.Min(x=>x.At),last=input.End-1;
+        if(first<input.Start||first>last||rows.Any(x=>x.At<first))throw new InvalidDataException("REGISTERED_BOOK_START_IDENTITY");
         var markets=input.Markets.ToDictionary(x=>x.Market.Name,StringComparer.Ordinal);
         var executionProfiles=new Dictionary<string,NativeCausalExecutabilityProfile>(StringComparer.Ordinal);
         if(executionControl)
@@ -260,6 +262,8 @@ internal static partial class IntegratedEconomicReplay
                         var fillBracket=NativeExecutableEconomics.Bracket(q,r.Forecast.Geometry.Side,plan.Units,plan.Stop,plan.Target,
                             plan.PlannedSlip,q.LiquidationSlippagePerSide??0m);
                         decimal fillReserve=Math.Max(r.Forecast.ObservedWorstLoss,fillBracket.RiskEur);
+                        if(additionalPriceCostFloor is not null)
+                            fillReserve=Math.Max(Math.Max(fillReserve,plan.ReservedRisk),additionalPriceCostFloor(r,q,plan.PlannedSlip,plan.Units,plan.Stop,cost)??0m);
                         bool geometryValid=r.Forecast.Geometry.Side*(px-plan.Stop)>0m&&
                             r.Forecast.Geometry.Side*(plan.Target-px)>0m&&fillBracket.RiskEur>0m;
                         decimal risk=plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.ReservedRisk)+fillReserve;
@@ -300,6 +304,14 @@ internal static partial class IntegratedEconomicReplay
                         var allocationBefore=ledger.Summary(at);
                         decimal pendingBefore=PendingMargin(marks),riskBefore=plans.Values.Sum(x=>x.ReservedRisk);
                         string why="CONDITIONAL_ADMITTED";bool admit=true;
+                        decimal proposedReserve=r.ReservedRisk;
+                        if(additionalPriceCostFloor is not null&&marks.TryGetValue(r.Symbol,out var reserveMark))
+                        {
+                            var geometry=r.Forecast.Geometry;
+                            decimal units=markets[r.Symbol].Market.DatedDevelopment!.Contract.MinimumUnits;
+                            decimal stop=r.State.Anchor-geometry.Side*geometry.Risk*r.State.Scale;
+                            proposedReserve=Math.Max(proposedReserve,additionalPriceCostFloor(r,reserveMark,reserveMark.LiquidationSlippagePerSide??0m,units,stop,cost)??0m);
+                        }
                         if(!NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)){admit=false;why="DIRECTION_NOT_ELIGIBLE";}
                         else if(plans.Values.Any(x=>x.Row.Symbol==r.Symbol)){admit=false;why="HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED";}
                         else if(!fundingKnown||summary.LiquidationEquityEur is null||summary.FreeMarginEur is null)
@@ -309,7 +321,7 @@ internal static partial class IntegratedEconomicReplay
                         {
                             decimal pending=PendingMargin(marks);
                             decimal headroom=summary.LiquidationEquityEur.Value-.70m*summary.ObservedPeakEur;
-                            if(summary.MaximumSampledDrawdown>=.30m||plans.Values.Sum(x=>x.ReservedRisk)+r.ReservedRisk>=headroom)
+                            if(summary.MaximumSampledDrawdown>=.30m||plans.Values.Sum(x=>x.ReservedRisk)+proposedReserve>=headroom)
                             {admit=false;why="COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER";}
                             else if(r.Margin!.Value+(r.ImmediateCost??0m)>=summary.FreeMarginEur.Value-pending)
                             {admit=false;why="COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT";}
@@ -319,7 +331,7 @@ internal static partial class IntegratedEconomicReplay
                         {
                             var planned=new NPlan{Row=r,Id=mode+"/S"+cost+"/"+r.At+"/"+r.Symbol+"/H"+r.H,
                                 Units=markets[r.Symbol].Market.DatedDevelopment!.Contract.MinimumUnits,
-                                ReservedRisk=r.ReservedRisk};
+                                ReservedRisk=proposedReserve};
                             var guarded=Control(planned,false);
                             if(!guarded.Eligible){admit=false;why=guarded.Reason;}
                         }
@@ -328,14 +340,14 @@ internal static partial class IntegratedEconomicReplay
                             var q=marks[r.Symbol];var g=r.Forecast.Geometry;
                             var plan=new NPlan{Row=r,Id=mode+"/S"+cost+"/"+r.At+"/"+r.Symbol+"/H"+r.H,
                                 Units=markets[r.Symbol].Market.DatedDevelopment!.Contract.MinimumUnits,
-                                PlannedSlip=q.LiquidationSlippagePerSide??0m,ReservedRisk=r.ReservedRisk,
+                                PlannedSlip=q.LiquidationSlippagePerSide??0m,ReservedRisk=proposedReserve,
                                 Stop=r.State.Anchor-g.Side*g.Risk*r.State.Scale,Target=r.State.Anchor+g.Side*g.Target*r.State.Scale};
                             Event(at,"REQUEST_OPEN",plan,new[]{q},reason:"NATIVE_CONDITIONAL_SELECTION");
                             plans.Add(plan.Id,plan);Count("REQUEST_OPEN");
                         }
                         else Count(why);
                         decisions.Add(new{r.At,r.Symbol,r.H,Admitted=admit,Reason=why,ExpectedNet=r.Forecast.Net,
-                            r.Margin,r.ReservedRisk,Rank=rank,ConcurrentOffered=ordered.Length,
+                            r.Margin,ReservedRisk=proposedReserve,Rank=rank,ConcurrentOffered=ordered.Length,
                             FreeMarginBefore=allocationBefore.FreeMarginEur,ConditionalEquityBefore=fundingKnown?allocationBefore.LiquidationEquityEur:null,
                             PendingMarginBefore=pendingBefore,RiskBefore=riskBefore,ExistingHeld=plans.Values.Count(x=>x.OpenAt>0),ExistingPending=plans.Values.Count(x=>x.OpenAt==0)});
                     }

@@ -55,6 +55,7 @@ if (args is ["--resource-frontier-benchmark"])
     return;
 }
 var passed = 0;
+NativePooledOpportunityChecks.Run(Check);
 NativeAdaptiveQuoteContextChecks.Run(Check);
 NativePooledRemainingChecks.Run(Check);
 NativeStopExecutionRiskChecks.Run(Check);
