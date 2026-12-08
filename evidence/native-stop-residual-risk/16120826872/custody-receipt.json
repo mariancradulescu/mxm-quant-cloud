@@ -1,0 +1,20 @@
+{
+  "archive_bytes": 86657,
+  "archive_sha256": "ee4d200ab37904b97269345c6cb39850f2dd06ba5861ebc7823bd35df95943c3",
+  "artifact_id": 16120826872,
+  "checkout_revision": "7797c80e1334909fabf96efccd7538695fc64873",
+  "crc_verified": true,
+  "labels_regenerated": 0,
+  "member_sha256": {
+    "attribution.json": "33849b00c76673c3d887c3a1788f4403cb78e8de35e6a7cca7e216f0546caf30",
+    "prequential.json": "6939c67a18e106141f8140dbfd14da97048d810dfdffce36f4fb16b6bb7bac48",
+    "revision.txt": "59646958cb8a2d15d92ddca0f31fbd0a6579f903f5cb3dd04767d8e3187116bc",
+    "source-hashes.txt": "20519002c99135ff99100dfbba97c456bd231426e83355bb64d3c7dc46233d9e",
+    "summary.json": "45090b632ae33827dd861a5db1135e83c37c8d2f6ac1630a11eeb714f44912ed"
+  },
+  "repository": "mariancradulescu/mxm-quant-cloud",
+  "source_head": "bc100a56135ea2aa39207128b6b1f2c181e2423a",
+  "source_run": 47955738435,
+  "source_run_conclusion": "success",
+  "strategy_replays": 0
+}
