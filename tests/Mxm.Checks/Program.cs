@@ -1,4 +1,8 @@
 using Mxm.Core;
+if(args is ["--mature-held-proposals",var heldSource,var heldOutput])
+{
+    NativeMatureHeldChecks.ReadFrozen(heldSource,heldOutput);return;
+}
 if(args is ["--native-adaptive-quote-context",var originalBooks,var oldRisk,var oldLearning,var adaptiveOutput])
 {
     NativeAdaptiveQuoteContextChecks.ReadFrozen(originalBooks,oldRisk,oldLearning,adaptiveOutput);
@@ -55,6 +59,7 @@ if (args is ["--resource-frontier-benchmark"])
     return;
 }
 var passed = 0;
+NativeMatureHeldChecks.Run(Check);
 NativeAdaptiveVolumeDomainChecks.Run(Check);
 NativePooledOpportunityChecks.Run(Check);
 NativeInstrumentIntentionCalibrationChecks.Run(Check);
