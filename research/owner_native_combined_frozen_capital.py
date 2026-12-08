@@ -13,7 +13,7 @@ def check():
     p=read(REG)
     need(p["Study"]=="OWNER_NATIVE_ADAPTIVE_COMBINED_FROZEN_1" and p["OriginalRun"]==48015758747 and p["OriginalArtifact"]==16152325331 and p["OriginalRevision"]=="97c6900a2a2d806caa5d0af6091cbbc3744a5c66" and p["OriginalZipSha256"]=="2e7d42a97f103adae94eb220c91f944a7579fb1474a4ec3ac92063d792038f8c" and p["OriginalMemberCount"]==5995 and p["SearchWidth"]>0 and p["CapitalPerAlternativeEur"]==300 and p["Costs"]==[0,2] and p["OriginalPoliciesReplayed"]==p["OriginalPredictorsRefitted"]==p["OriginalLabelsRegenerated"]==p["SourceBrokerRequests"]==p["Orders"]==0 and not p["CloudActivated"],"COMBINED_REGISTRATION")
     return p
-def prepare(work):
+def prepare(work,keep_archive=False):
     p=check();work.mkdir(parents=True,exist_ok=True)
     need(os.environ["GITHUB_REPOSITORY"]==REPO,"COMBINED_REPO")
     def api(path):return json.loads(subprocess.check_output(["gh","api","repos/"+REPO+path]))
@@ -42,7 +42,7 @@ def prepare(work):
             need(hashlib.sha256(data).hexdigest()==listed[n],"COMBINED_MEMBER_SHA "+n)
             out.write_bytes(data)
         print("COMBINED_ORIGINAL_SCORE_AND_STOP_SHARDS_VERIFIED",len(selected),flush=True)
-    archive.unlink()
+    if not keep_archive:archive.unlink()
     source_work=work/"source-private"
     need(not source_work.exists(),"COMBINED_SOURCE_DIRECTORY_NOT_FRESH")
     source.prepare(source_work)
