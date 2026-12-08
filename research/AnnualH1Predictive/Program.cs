@@ -39,8 +39,8 @@ internal static class AnnualH1Predictive
     {
         if(args is ["--check"])
         {
-            var a=new Daily();a.Add(new(100,0,1,1));
-            var b=new Daily();b.Add(new(200,0,1,-1));b.Add(new(201,0,1,-1));
+            var a=new Daily();a.Add(new Pair(100,0,1,1));
+            var b=new Daily();b.Add(new Pair(200,0,1,-1));b.Add(new Pair(201,0,1,-1));
             Check(Blend(new[]{a})==1m&&Blend(new[]{a,b})==0m,"ANNUAL_BLEND_DAY_BALANCE");
             Check(Mix(new(300,100,0,.2m),new(300,200,2,.8m),.25m)==new Forecast(300,200,.5m,.35m),"ANNUAL_MIX_IDENTITY");
             Console.WriteLine("ANNUAL_H1_ADAPTIVE_LITERAL_PASS");return 0;
