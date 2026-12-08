@@ -1,3 +1,4 @@
+if(args is ["--adaptive-volume-domain",var volumeManifest,var volumeOutput])return IntegratedEconomicReplay.RunAdaptiveVolumeDomain(volumeManifest,volumeOutput);
 if(args is ["--pooled-action-capital",var pooledManifest,var pooledOutput])return IntegratedEconomicReplay.RunPooledActionCapital(pooledManifest,pooledOutput);
 if(args is ["--remaining-action-label-proof"])return IntegratedEconomicReplay.RemainingActionLabelProof();
 if(args is ["--remaining-action-source-labels",var labelManifest,var labelOutput])return IntegratedEconomicReplay.RunRemainingActionSourceLabels(labelManifest,labelOutput);
