@@ -91,14 +91,65 @@ def temporary_token(response):
     except Exception:raise SafeError("GITHUB_TOKEN_EXPIRY_INVALID") from None
     need(isinstance(token,str) and bool(token) and 0<ttl<=3700 and permissions_exact(response.get("permissions",{})),"GITHUB_TEMPORARY_TOKEN_SCOPE")
     return token
+def anonymous_public_app_status(slug):
+    """Official GET /apps/{slug}, without auth, cookies, proxies or redirects.
+    The authenticated /app binds the known application to this exact slug.
+    GitHub documents anonymous access for public resources only.
+    A 404 for this known existing app is the independent nonpublic witness;
+    403, 429, network failure, redirects and all other statuses fail closed.
+    """
+    need(isinstance(slug,str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,99}",slug) is not None,"GITHUB_APP_SLUG_INVALID")
+    q=urllib.request.Request(API+"/apps/"+slug,method="GET",
+        headers={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",
+                 "Cache-Control":"no-cache","User-Agent":"MXM-OAuth-Pair-Preflight"})
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect()).open(q,timeout=20) as response:
+            return response.status
+    except urllib.error.HTTPError as e:return e.code
+    except Exception:raise SafeError("GITHUB_APP_PUBLIC_LOOKUP_TRANSPORT") from None
+
+def verify_app(app,app_id,lookup=anonymous_public_app_status):
+    # Official references:
+    # https://docs.github.com/en/rest/apps/apps#get-the-authenticated-app
+    # https://docs.github.com/en/rest/apps/apps#get-an-app
+    # A missing public property was observed in authenticated run 48083289658.
+    # Do NOT infer privacy from absence. Verify identity and permissions before
+    # an independent anonymous lookup of the authenticated canonical slug.
+    need(isinstance(app,dict),"GITHUB_APP_RESPONSE_SCHEMA")
+    owner=app.get("owner")
+    p=app.get("permissions")
+    tests={
+        "ID":str(app.get("id"))==app_id,
+        "OWNER":isinstance(owner,dict) and owner.get("login")=="mariancradulescu",
+        "NAME":app.get("name")=="MXM OAuth Custody",
+        "NO_EVENTS":app.get("events")==[],
+        "PERMISSIONS_SCHEMA":isinstance(p,dict),
+        "ENVIRONMENTS_WRITE":isinstance(p,dict) and p.get("environments")=="write",
+        "METADATA_READ":isinstance(p,dict) and p.get("metadata")=="read",
+        "NO_EXTRA_PERMISSIONS":isinstance(p,dict) and set(p)<={"environments","metadata"},
+    }
+    for k,v in tests.items():
+        print("GITHUB_APP_CONTRACT_"+k+("_PASS" if v else "_FAIL"),flush=True)
+    need(all(tests.values()),"GITHUB_APP_CONTRACT_"+ "_".join(k for k,v in tests.items() if not v))
+    if "public" in app:
+        need(app["public"] is False,"GITHUB_APP_CONTRACT_PRIVATE_VISIBILITY")
+        print("GITHUB_APP_PRIVATE_VISIBILITY_EXPLICIT_PASS",flush=True)
+        return
+    print("GITHUB_APP_VISIBILITY_FIELD_ABSENT_ALTERNATIVE_VERIFICATION",flush=True)
+    slug=app.get("slug")
+    need(isinstance(slug,str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,99}",slug) is not None
+        and app.get("html_url")=="https://github.com/apps/"+slug,"GITHUB_APP_CANONICAL_SLUG_UNCONFIRMED")
+    status=lookup(slug)
+    need(type(status) is int,"GITHUB_APP_PUBLIC_LOOKUP_STATUS_INVALID")
+    need(status!=200,"GITHUB_APP_PUBLICLY_ACCESSIBLE_NO_WRITE")
+    need(status==404,"GITHUB_APP_PUBLIC_LOOKUP_UNRESOLVED_NO_WRITE")
+    print("GITHUB_APP_PRIVATE_VISIBILITY_KNOWN_ID_ANONYMOUS_404_PASS",flush=True)
 def installation_token(request=api):
     app_id=os.environ.get(APP_ID,"");pem=os.environ.get(APP_KEY,"")
     need(app_id=="6116440","GITHUB_APP_ID_NOT_OWNER_APPROVED")
     assertion=jwt(app_id,pem)
     app=request("/app",assertion)
-    need(str(app.get("id"))==app_id and app.get("owner",{}).get("login")=="mariancradulescu" and app.get("public") is False
-        and app.get("name")=="MXM OAuth Custody" and app.get("events")==[]
-        and permissions_exact(app.get("permissions",{})),"GITHUB_APP_OWNER_VISIBILITY_OR_PERMISSIONS")
+    verify_app(app,app_id)
     inst=request("/repos/"+REPO+"/installation",assertion)
     need(inst.get("app_id")==int(app_id) and inst.get("account",{}).get("login")=="mariancradulescu"
         and inst.get("repository_selection")=="selected" and not inst.get("suspended_at") and permissions_exact(inst.get("permissions",{})),"GITHUB_APP_INSTALLATION_SCOPE")
@@ -149,6 +200,12 @@ def context():
         retry=Path("research/owner_openapi_pair_preflight_trigger_20261208_retry1.json")
         if retry.exists():
             need(json.loads(retry.read_text())=={"purpose":"SYNTHETIC_PAIR_PREFLIGHT_ONLY","appId":6116440,"ownerMandate":"2026-12-08","priorRun":48075381758,"priorOutcome":"PRIVATE_KEY_PARSE_FAILED_BEFORE_API"},"OWNER_SYNTHETIC_REMEDIATION_TRIGGER")
+        retry2=Path("research/owner_openapi_pair_preflight_trigger_20261208_retry2.json")
+        if retry2.exists():
+            need(json.loads(retry2.read_text())=={"purpose":"SYNTHETIC_PAIR_PREFLIGHT_ONLY","appId":6116440,"ownerMandate":"2026-12-08","priorRun":48077630872,"priorOutcome":"APP_CONTRACT_FAILED_BEFORE_INSTALLATION_OR_WRITE"},"OWNER_APP_CONTRACT_REMEDIATION_TRIGGER")
+        retry3=Path("research/owner_openapi_pair_preflight_trigger_20261208_retry3.json")
+        if retry3.exists():
+            need(json.loads(retry3.read_text())=={"purpose":"SYNTHETIC_PAIR_PREFLIGHT_ONLY","appId":6116440,"ownerMandate":"2026-12-08","priorRun":48083289658,"priorOutcome":"AUTHENTIC_APP_VISIBILITY_FIELD_ABSENT_BEFORE_INSTALLATION_OR_WRITE"},"OWNER_APP_VISIBILITY_REMEDIATION_TRIGGER")
     run=os.environ.get("GITHUB_RUN_ID","");need(run.isdigit(),"RUN_ID");return run
 def write_phase(phase):
     run=context()
@@ -201,6 +258,31 @@ def check():
         try:load_app_private_key(variant)
         except SafeError:continue
         raise SafeError("KEY_NEGATIVE_TEST")
+    app=dict(id=6116440,owner={"login":"mariancradulescu"},public=False,name="MXM OAuth Custody",events=[],permissions={"environments":"write","metadata":"read"})
+    verify_app(app,"6116440")
+    for field,value,code in (("id",1,"ID"),("owner",{},"OWNER"),("name","other","NAME"),("public",True,"PRIVATE_VISIBILITY"),("events",["push"],"NO_EVENTS"),("permissions",{"environments":"write","metadata":"read","contents":"read"},"NO_EXTRA_PERMISSIONS")):
+        try:verify_app(dict(app,**{field:value}),"6116440")
+        except SafeError as e:need(str(e)=="GITHUB_APP_CONTRACT_"+code,"APP_DIAGNOSTIC_IDENTITY")
+        else:raise SafeError("APP_NEGATIVE_TEST")
+    absent=dict(app);del absent["public"]
+    def reject(obj,lookup,expected):
+        try:verify_app(obj,"6116440",lookup)
+        except SafeError as e:need(str(e)==expected,"APP_VISIBILITY_NEGATIVE_IDENTITY")
+        else:raise SafeError("APP_VISIBILITY_NEGATIVE_ACCEPTED")
+    reject(absent,lambda s:404,"GITHUB_APP_CANONICAL_SLUG_UNCONFIRMED")
+    absent.update(slug="mxm-oauth-custody",html_url="https://github.com/apps/mxm-oauth-custody")
+    observed=[]
+    def private_lookup(s):
+        observed.append(s);return 404
+    verify_app(absent,"6116440",private_lookup)
+    need(observed==["mxm-oauth-custody"],"APP_VISIBILITY_EXACT_SLUG")
+    reject(dict(absent,public=True),private_lookup,"GITHUB_APP_CONTRACT_PRIVATE_VISIBILITY")
+    reject(dict(absent,public=None),private_lookup,"GITHUB_APP_CONTRACT_PRIVATE_VISIBILITY")
+    reject(dict(absent,html_url="https://github.com/apps/other"),private_lookup,"GITHUB_APP_CANONICAL_SLUG_UNCONFIRMED")
+    reject(absent,lambda s:200,"GITHUB_APP_PUBLICLY_ACCESSIBLE_NO_WRITE")
+    for status in (301,401,403,429,500,503):
+        reject(absent,lambda s:status,"GITHUB_APP_PUBLIC_LOOKUP_UNRESOLVED_NO_WRITE")
+    need(observed==["mxm-oauth-custody"],"APP_VISIBILITY_INVALID_IDENTITY_NO_LOOKUP")
     print("PAIR_PREFLIGHT_SYNTHETIC_CHECKS_VERIFIED",flush=True)
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("stage",choices=["check","write1","write2","readback","confirm_cleanup"]);a=p.parse_args()
