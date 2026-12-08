@@ -327,7 +327,8 @@ internal static partial class IntegratedEconomicReplay
                         decimal pendingBefore=PendingMargin(marks),riskBefore=plans.Values.Sum(x=>x.ExposureReserve);
                         string why="CONDITIONAL_ADMITTED";bool admit=true;
                         decimal proposedReserve=r.ReservedRisk;
-                        if(additionalPriceCostFloor is not null&&marks.TryGetValue(r.Symbol,out var reserveMark))
+                        if(additionalPriceCostFloor is not null&&marks.TryGetValue(r.Symbol,out var reserveMark)&&
+                            (r.ProposedUnits is null||!plans.Values.Any(x=>x.Row.Symbol==r.Symbol)&&VolumeSupported(r,reserveMark,Units(r))))
                         {
                             var geometry=r.Forecast.Geometry;
                             decimal units=Units(r);

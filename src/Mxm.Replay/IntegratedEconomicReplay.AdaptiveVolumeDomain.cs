@@ -42,6 +42,7 @@ internal static partial class IntegratedEconomicReplay
             var counts=new Dictionary<string,long>(StringComparer.Ordinal);void Count(string s)=>counts[s]=counts.GetValueOrDefault(s)+1;
             var rows=new List<NRow>();var riskWitnesses=new HashSet<NativeStopQuoteWitness>();
             var labels=new List<VDLabel>();var scoreReceipts=new List<object>();var usedOriginal=new HashSet<string>();
+            long forecastRows=0;
             var modes=new[]{"ADAPTIVE_DOMAIN_MIN_UTILITY_RISK","ADAPTIVE_DOMAIN_VOLUME_UTILITY_RISK"};
             string local=Path.Combine(output,spec.Label);Directory.CreateDirectory(local);
             foreach(var market in input.Markets)
@@ -96,9 +97,13 @@ internal static partial class IntegratedEconomicReplay
                                             decimal immediate=-NativeExecutableEconomics.EstimateNet(q,q,a.Side,a.Units,bracket.Entry,a.Side>0?q.Bid:q.Ask,slip);
                                             bool selected=geometry&&f.DecisionValue>0m&&f.ExpectedCapitalHours>0m;
                                             foreach(string mode in modes.Where(mode=>mode==modes[1]||a.Units==terms.Contract.MinimumUnits))
+                                            {
+                                                forecastRows++;
+                                                if(!selected)continue;
                                                 rows.Add(new NRow(phase,h,mode,symbol,at,state,f,0m,v.ConservativeMarginEur,
                                                     geometry?bracket.RiskEur:null,immediate,selected,selected?"CONDITIONAL_SELECTED":"WAIT_OR_INVALID_GEOMETRY",
                                                     null,null,null){ProposedUnits=a.Units,ScenarioCost=cost,VolumeEvidenceIdentity=v.EvidenceIdentity});
+                                            }
                                             scoreReceipts.Add(new{a.Identity,a.ComparableTargetKey,a.Symbol,a.Side,a.Origin,a.Units,a.CostScenario,
                                                 a.Stop,a.Target,H=h,estimate,Selected=selected,Volume=v});
                                         }
@@ -131,19 +136,21 @@ internal static partial class IntegratedEconomicReplay
                                     {
                                         history.Add(obs!);Count("SUPPORTED_MONETARY_OBSERVATION");
                                         if(a.Units>terms.Contract.MinimumUnits)Count("SUPPORTED_ABOVE_MINIMUM_OBSERVATION");
-                                        // Recover a complete native-stop witness, not a modeled
-                                        // exact stop fill or an independent volume observation.
-                                        if(y is {ExitReason:"NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"})
+                                    }
+                                    // Raw quote evidence can mature even when the funding
+                                    // component of the conditional label is not known.
+                                    if(y is {ProtectionPathComplete:true,ExitReason:"NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"}&&y.Action==a)
+                                    {
+                                        var touch=tape.FirstSideThreshold(symbol,a.Side>0,a.Side>0,a.Stop,y.OpenedAt+1,y.CloseRequestedAt);
+                                        var entry=NCurrent(evidence,market,y.OpenedAt,cost);
+                                        var exit=SCurrent(evidence,tape,market,y.ClosedAt,cost,0,out _)??NCurrent(evidence,market,y.ClosedAt,cost);
+                                        if(touch is not null&&touch.At==y.CloseRequestedAt&&touch.CoverageComplete&&!touch.AmbiguousTimestamp&&
+                                            entry is not null&&NativeExecutableEconomics.EntryPrice(entry,a.Side,q.LiquidationSlippagePerSide??0m)==y.Entry&&
+                                            exit is not null&&NativeExecutableEconomics.ExitPrice(a.Side>0?exit.Bid:exit.Ask,a.Side,exit.LiquidationSlippagePerSide??0m)==y.Exit)
                                         {
-                                            var touch=tape.FirstSideThreshold(symbol,a.Side>0,a.Side>0,a.Stop,y.OpenedAt+1,y.CloseRequestedAt);
-                                            var exit=SCurrent(evidence,tape,market,y.ClosedAt,cost,0,out _)??NCurrent(evidence,market,y.ClosedAt,cost);
-                                            if(touch is not null&&touch.At==y.CloseRequestedAt&&touch.CoverageComplete&&!touch.AmbiguousTimestamp&&
-                                                exit is not null&&NativeExecutableEconomics.ExitPrice(a.Side>0?exit.Bid:exit.Ask,a.Side,exit.LiquidationSlippagePerSide??0m)==y.Exit)
-                                            {
-                                                var w=new NativeStopQuoteWitness(spec.SourceSha256,symbol,a.Side,cost,touch.At,y.ClosedAt,a.Stop,
-                                                    q.Bid,q.Ask,exit.Bid,exit.Ask,q.LiquidationSlippagePerSide??0m,exit.LiquidationSlippagePerSide??0m,true,true);
-                                                if(NativeStopQuoteScenarioRisk.ModelWitness(w))riskWitnesses.Add(w);
-                                            }
+                                            var w=new NativeStopQuoteWitness(spec.SourceSha256,symbol,a.Side,cost,touch.At,y.ClosedAt,a.Stop,
+                                                q.Bid,q.Ask,exit.Bid,exit.Ask,q.LiquidationSlippagePerSide??0m,exit.LiquidationSlippagePerSide??0m,true,true);
+                                            if(NativeStopQuoteScenarioRisk.ModelWitness(w))riskWitnesses.Add(w);
                                         }
                                     }
                                     Count("LABEL/"+status);
@@ -154,18 +161,27 @@ internal static partial class IntegratedEconomicReplay
                     }
                 }
                 // Shard and release labels for each symbol to bound retained memory.
-                XWriteShards(Path.Combine(local,"labels",NativeActionTargets.Hash(symbol)),"domain",labels);
-                labels.Clear();
+                string symbolDir=Path.Combine(local,"symbols",NativeActionTargets.Hash(symbol));
+                XWriteShards(symbolDir,"domain",labels);
+                XWriteShards(symbolDir,"scores",scoreReceipts);
+                labels.Clear();scoreReceipts.Clear();
                 Console.WriteLine("VOLUME_DOMAIN_SYMBOL_COMPLETE "+spec.Label+" "+symbol);
             }
-            XWriteShards(local,"scores",scoreReceipts);
             XWriteShards(local,"stop-witnesses",riskWitnesses);
             var riskBank=riskWitnesses.GroupBy(w=>(w.Symbol,w.Side)).ToDictionary(g=>g.Key,g=>g.ToArray());
             // All price/cost floors are optional additional conditional evidence;
             // the prior reserve and complete funding checks remain binding.
-            NativeStopQuoteSupport? Fit(string symbol,int side,int cost,long at)=>
-                NativeStopQuoteScenarioRisk.Fit(riskBank.GetValueOrDefault((symbol,side))??Array.Empty<NativeStopQuoteWitness>(),
-                    spec.SourceSha256,symbol,side,cost,at,true);
+            long fitClock=0;
+            var fitCache=new Dictionary<(string,int,int),NativeStopQuoteSupport?>();
+            NativeStopQuoteSupport? Fit(string symbol,int side,int cost,long at)
+            {
+                if(fitClock!=at){fitCache.Clear();fitClock=at;}
+                var key=(symbol,side,cost);
+                if(!fitCache.TryGetValue(key,out var fit))
+                    fitCache.Add(key,fit=NativeStopQuoteScenarioRisk.Fit(riskBank.GetValueOrDefault((symbol,side))??Array.Empty<NativeStopQuoteWitness>(),
+                        spec.SourceSha256,symbol,side,cost,at,true));
+                return fit;
+            }
             decimal? Held(NativeRemainingMoneyState state,decimal stop,int cost)
             {
                 var p=state.Position;var fit=Fit(p.Symbol,p.Side,cost,state.DecisionAt);
@@ -186,13 +202,18 @@ internal static partial class IntegratedEconomicReplay
             // All positively valued alternatives compete at the actual common
             // portfolio clock; a rejected larger size cannot suppress a smaller
             // financeable one. No artificial size increase for REDUCE.
-            var selectedRows=rows.Where(x=>x.Selected).ToArray();
+            var selectedRows=rows.Where(x=>x.Selected).GroupBy(x=>(x.Model,x.ScenarioCost,x.Symbol,x.H,x.At,x.ProposedUnits,
+                x.Forecast.Geometry.Side,Stop:x.State.Anchor-x.Forecast.Geometry.Side*x.Forecast.Geometry.Risk*x.State.Scale,
+                Target:x.State.Anchor+x.Forecast.Geometry.Side*x.Forecast.Geometry.Target*x.State.Scale))
+                .Select(g=>g.OrderByDescending(x=>x.Forecast.DecisionValue/x.Forecast.ExpectedCapitalHours!.Value)
+                    .ThenBy(x=>x.ReservedRisk).ThenBy(x=>x.Forecast.LatestEvidenceAt).First()).ToArray();
             var books=NRunBooks(input,evidence,selectedRows,local,modes,tape,funding,FactorialFileSha(manifestPath),
                 executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
                 additionalHeldPriceCostFloor:Held);
             var report=new{Source=spec.Label,SourceSha256=spec.SourceSha256,ConservedAppearances=frozen.Length,
                 ConservedIdentities=original.Count,ReusedOriginalIdentities=usedOriginal.Count,Counts=counts,
-                ForecastRows=rows.Count,SelectedAlternatives=selectedRows.Length,
+                ForecastRows=forecastRows,SelectedRecipeAppearances=rows.Count,SelectedAlternatives=selectedRows.Length,
+                LiteralDuplicateAllocationAlternativesRemoved=rows.Count-selectedRows.Length,
                 AboveMinimumSelectedAlternatives=selectedRows.Count(x=>x.ProposedUnits>input.Markets.Single(m=>m.Market.Name==x.Symbol).Market.DatedDevelopment!.Contract.MinimumUnits),
                 DistinctStopEvents=riskWitnesses.Select(w=>(w.Symbol,w.Side,w.TriggerAt)).Distinct().Count(),
                 Books=books,AllInRiskCertified=false,CompleteEconomicManagementIntegrated=false,FullUniverseCertified=false};
