@@ -1,0 +1,14 @@
+{
+  "Study": "OWNER_ANNUAL_AUTH_CAUSE_RECOVERY_1",
+  "FailedRun": 48044502949,
+  "FailedPartitions": [
+    0,
+    1,
+    2
+  ],
+  "MaxAuthenticationRequests": 3,
+  "Scope": "Single protected Open API session. Preserve fixed stage and official allowlisted error code. If authentication succeeds, collect only uncollected registered M15/tick partitions; stop on auth denial or interrupted transport; retain protected source packets. No repeated H1/probe data. No OAuth rotation or CLI authentication.",
+  "RefreshAuthorizedInThisRun": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
