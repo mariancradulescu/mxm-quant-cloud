@@ -1,0 +1,32 @@
+[
+  {
+    "File": "scores-0000.json",
+    "Rows": 1024,
+    "Sha256": "a0a6e9184fcab27fb2f65ab3edcfcaadfd4323a8bac70b8d9082a33bde1c07da"
+  },
+  {
+    "File": "scores-0001.json",
+    "Rows": 1024,
+    "Sha256": "768404a4c8e8b9e9e6d61db00872b708c0c740fb5cb5e9c37ab62614616f54aa"
+  },
+  {
+    "File": "scores-0002.json",
+    "Rows": 1024,
+    "Sha256": "1dcee44a29ccbf06b178d7f9696c398eedb8748d001aa9b4a6a0cb1da54038b5"
+  },
+  {
+    "File": "scores-0003.json",
+    "Rows": 1024,
+    "Sha256": "60589e0da5dece45ee12233c19d4800a5a860ca16b19741de8dd5b14aac88056"
+  },
+  {
+    "File": "scores-0004.json",
+    "Rows": 1024,
+    "Sha256": "abdfb201cc4b0bc70cb7c045625900adb7694467b506fafb4afa8e103eab7cd3"
+  },
+  {
+    "File": "scores-0005.json",
+    "Rows": 755,
+    "Sha256": "12f3254fce2b4f183e3ba5c4f994fa9cef213814c2307e2ec586b0064b9c2374"
+  }
+]

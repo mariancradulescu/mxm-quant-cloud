@@ -1,0 +1,47 @@
+[
+  {
+    "File": "stop-quote-witnesses-0000.json",
+    "Rows": 1024,
+    "Sha256": "326350b62d4c4b99df025f9be37dc01cf67dadff69714288e7297733b5e05599"
+  },
+  {
+    "File": "stop-quote-witnesses-0001.json",
+    "Rows": 1024,
+    "Sha256": "e3dfe51b377c8878192eada317265b7b6e0a3be66e2b8da08aa076945a6033dc"
+  },
+  {
+    "File": "stop-quote-witnesses-0002.json",
+    "Rows": 1024,
+    "Sha256": "2f9fc0f2741a352e24f3260d9359ba9911eca754b30b8610173462e7680b5db9"
+  },
+  {
+    "File": "stop-quote-witnesses-0003.json",
+    "Rows": 1024,
+    "Sha256": "d4c904a5c968e58dcc557de2b8895a5f4b4e28a90fc95e30652a302ba226bb94"
+  },
+  {
+    "File": "stop-quote-witnesses-0004.json",
+    "Rows": 1024,
+    "Sha256": "ec80d53dac90da04faea9781cd6e19e5b5eb6dd13a80a1e0adea7755c95efcb9"
+  },
+  {
+    "File": "stop-quote-witnesses-0005.json",
+    "Rows": 1024,
+    "Sha256": "dde0191af10b04f3e1df4c6e3ad2363340ec93310b68c37c5e5100b2c65adfc6"
+  },
+  {
+    "File": "stop-quote-witnesses-0006.json",
+    "Rows": 1024,
+    "Sha256": "5fe1ac0cc1bcb74ed6fbfb5b0f43b8f6119caedb02c97b7574cbd6fedf5456f2"
+  },
+  {
+    "File": "stop-quote-witnesses-0007.json",
+    "Rows": 1024,
+    "Sha256": "ce139c4c736c72e51881269a539bcf963e5fc1d8785daedb4cb7092db36daa69"
+  },
+  {
+    "File": "stop-quote-witnesses-0008.json",
+    "Rows": 20,
+    "Sha256": "9f563555d07024275d9dc5c8fa869d5685e7587f9645c9e93d3a64c9a7eaf406"
+  }
+]
