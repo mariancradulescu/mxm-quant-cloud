@@ -36,6 +36,8 @@ public static class NativeRemainingActionAuthority
             !budget.LiquidationSupported||budget.LiquidationEquity is not decimal reference||
             ledger.Summary(budget.At).LiquidationEquityEur!=reference)
             return Fallback("LEDGER_LIQUIDATION_REFERENCE_UNSUPPORTED");
+        if(!ledger.MatchesExposureRoster(budget))
+            return Fallback("LEDGER_HELD_PENDING_ROSTER_MISMATCH");
         if(!allHeldLossesUseCurrentLiquidation)return Fallback("PORTFOLIO_RESIDUAL_RISK_BASIS_UNSUPPORTED");
         if(proposals.Select(p=>p.ResidualUnits).Distinct().Count()!=proposals.Length)
             return Fallback("DUPLICATE_CONTRACT_ALTERNATIVE");
