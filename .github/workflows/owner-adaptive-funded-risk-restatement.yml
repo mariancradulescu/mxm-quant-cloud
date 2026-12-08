@@ -1,10 +1,10 @@
 name: OWNER targeted adaptive-volume valuation and reserve restatement
 on:
   pull_request:
-    paths: ['research/FundingEquitySource/AdaptiveRiskRestatement.cs','research/owner_adaptive_funded_risk_restatement.py','ops/adaptive-funded-risk-restatement-20261208.json','.github/workflows/owner-adaptive-funded-risk-restatement.yml']
+    paths: ['research/FundingEquitySource/AdaptiveRiskRestatement.cs','research/owner_adaptive_funded_risk_restatement.py','ops/adaptive-funded-risk-restatement-20261208.json','ops/adaptive-funded-risk-restatement-recovery-20261208.json','research/FundingEquitySource/Program.cs','.github/workflows/owner-adaptive-funded-risk-restatement.yml']
   push:
     branches: [main]
-    paths: ['ops/adaptive-funded-risk-restatement-20261208.json']
+    paths: ['ops/adaptive-funded-risk-restatement-20261208.json','ops/adaptive-funded-risk-restatement-recovery-20261208.json']
 permissions:
   contents: read
   actions: read
@@ -24,8 +24,18 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           echo 'new_study=false' >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/adaptive-funded-risk-restatement-20261208.json'; then
-            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            added=$(git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA")
+            if grep -Fxq 'ops/adaptive-funded-risk-restatement-20261208.json' <<< "$added"; then
+              echo 'new_study=true' >> "$GITHUB_OUTPUT"
+            elif grep -Fxq 'ops/adaptive-funded-risk-restatement-recovery-20261208.json' <<< "$added"; then
+              python - <<'PY'
+          import json
+          from pathlib import Path
+          assert json.loads(Path('ops/adaptive-funded-risk-restatement-recovery-20261208.json').read_bytes())=={"Purpose":"RECOVER_UNCONSERVED_MONETARY_RESTATEMENT","FailedRun":48149011496,"FailedJob":147771813769,"FailureType":"ObjectDisposedException","OriginalPoliciesReplayed":0}
+          PY
+              echo 'new_study=true' >> "$GITHUB_OUTPUT"
+            fi
           fi
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
