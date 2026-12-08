@@ -1,0 +1,339 @@
+{
+  "Study": "OWNER_NATIVE_REMAINING_POOLED_SUPPORT_1",
+  "SourceCommit": "34aee96a0ab1fd2b1e68c821092e9903a78d0d9b",
+  "OriginalLabelAppearances": 1834,
+  "DuplicateAppearances": 424,
+  "ConflictingIdentities": 0,
+  "UniqueActionStates": 1410,
+  "UniqueKnownPairs": 1392,
+  "Metrics": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 1,
+      "Info": "Local",
+      "Results": {
+        "Rows": 149,
+        "Forecasts": 13,
+        "Comparable": 13,
+        "PriorMse": 180.21446811486265802061959355,
+        "GeometryMse": 179.14385156620665324972964661,
+        "ContextMse": 180.80298623137314630555785999,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": 31.614716130910260680311208465,
+        "GeometryIsolatedAdvantage": 31.614716130910260680311208465,
+        "ContextIsolatedAdvantage": 31.614716130910260680311208465,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 1,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 149,
+        "Forecasts": 39,
+        "Comparable": 39,
+        "PriorMse": 161.24919763945099237588944576,
+        "GeometryMse": 161.54756728140733588480354729,
+        "ContextMse": 161.68727116800234105474583393,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": 17.801551977711499786924541092,
+        "GeometryIsolatedAdvantage": 17.801551977711499786924541092,
+        "ContextIsolatedAdvantage": 17.801551977711499786924541092,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 2,
+      "Info": "Local",
+      "Results": {
+        "Rows": 149,
+        "Forecasts": 12,
+        "Comparable": 12,
+        "PriorMse": 369.34823479271187632999646622,
+        "GeometryMse": 368.54353052413524399563314439,
+        "ContextMse": 370.77241356564740500612059645,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": 94.79593242913522210320736175,
+        "GeometryIsolatedAdvantage": 94.79593242913522210320736175,
+        "ContextIsolatedAdvantage": 94.79593242913522210320736175,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 0,
+      "Horizon": 2,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 149,
+        "Forecasts": 37,
+        "Comparable": 37,
+        "PriorMse": 249.97136961305227580874273811,
+        "GeometryMse": 250.35355720163432699698560665,
+        "ContextMse": 249.89567333270425943931714873,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": 153.04647133081887029348496082,
+        "GeometryIsolatedAdvantage": 153.04647133081887029348496082,
+        "ContextIsolatedAdvantage": 153.04647133081887029348496082,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 1,
+      "Info": "Local",
+      "Results": {
+        "Rows": 142,
+        "Forecasts": 14,
+        "Comparable": 14,
+        "PriorMse": 149.21568377810869608209332999,
+        "GeometryMse": 148.64158287084922383657421469,
+        "ContextMse": 150.47406691054663565012575474,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": 31.523321789684303031656845746,
+        "GeometryIsolatedAdvantage": 31.523321789684303031656845746,
+        "ContextIsolatedAdvantage": 31.523321789684303031656845746,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 1,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 142,
+        "Forecasts": 34,
+        "Comparable": 34,
+        "PriorMse": 178.96175943556646194824392087,
+        "GeometryMse": 179.21716843546193767104489794,
+        "ContextMse": 179.82869875562735698007894216,
+        "GeometryChanges": 1,
+        "ContextChanges": 3,
+        "PriorIsolatedAdvantage": 36.867201762416994978867435383,
+        "GeometryIsolatedAdvantage": 30.481860518457894102353137248,
+        "ContextIsolatedAdvantage": 17.701796706365144851973939063,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 2,
+      "Info": "Local",
+      "Results": {
+        "Rows": 142,
+        "Forecasts": 12,
+        "Comparable": 12,
+        "PriorMse": 361.86772123169464022165607966,
+        "GeometryMse": 361.49807291613513668473304818,
+        "ContextMse": 364.55657553242045181964645342,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": 93.59354156684694218215852010,
+        "GeometryIsolatedAdvantage": 93.59354156684694218215852010,
+        "ContextIsolatedAdvantage": 93.59354156684694218215852010,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Cost": 2,
+      "Horizon": 2,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 142,
+        "Forecasts": 32,
+        "Comparable": 32,
+        "PriorMse": 275.43336661674164929682963222,
+        "GeometryMse": 275.90083398680400043862588794,
+        "ContextMse": 275.953656816267237471793386,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": 153.87393967429440686700148845,
+        "GeometryIsolatedAdvantage": 153.87393967429440686700148845,
+        "ContextIsolatedAdvantage": 153.87393967429440686700148845,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Horizon": 1,
+      "Info": "Local",
+      "Results": {
+        "Rows": 222,
+        "Forecasts": 22,
+        "Comparable": 21,
+        "PriorMse": 0.3768014078281790058127963487,
+        "GeometryMse": 0.3776947857122315279238055628,
+        "ContextMse": 0.3776399641978028071687283281,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": -2.0238734330143828226862744254,
+        "GeometryIsolatedAdvantage": -2.0238734330143828226862744254,
+        "ContextIsolatedAdvantage": -2.0238734330143828226862744254,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Horizon": 1,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 222,
+        "Forecasts": 0,
+        "Comparable": 0,
+        "PriorMse": null,
+        "GeometryMse": null,
+        "ContextMse": null,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": null,
+        "GeometryIsolatedAdvantage": null,
+        "ContextIsolatedAdvantage": null,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Horizon": 2,
+      "Info": "Local",
+      "Results": {
+        "Rows": 222,
+        "Forecasts": 21,
+        "Comparable": 20,
+        "PriorMse": 0.5844759007440145824600215679,
+        "GeometryMse": 0.5861254520878276482620001804,
+        "ContextMse": 0.5845544962457200927578918534,
+        "GeometryChanges": 1,
+        "ContextChanges": 3,
+        "PriorIsolatedAdvantage": -3.2137950824785962253085610501,
+        "GeometryIsolatedAdvantage": -3.0760987956919097446033354638,
+        "ContextIsolatedAdvantage": -3.8337504750049126238906706062,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 0,
+      "Horizon": 2,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 222,
+        "Forecasts": 0,
+        "Comparable": 0,
+        "PriorMse": null,
+        "GeometryMse": null,
+        "ContextMse": null,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": null,
+        "GeometryIsolatedAdvantage": null,
+        "ContextIsolatedAdvantage": null,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Horizon": 1,
+      "Info": "Local",
+      "Results": {
+        "Rows": 192,
+        "Forecasts": 16,
+        "Comparable": 15,
+        "PriorMse": 0.331245730365065046127216238,
+        "GeometryMse": 0.3311372661679449433807852116,
+        "ContextMse": 0.3322380492508892005582547714,
+        "GeometryChanges": 0,
+        "ContextChanges": 1,
+        "PriorIsolatedAdvantage": -1.7702403716723118567568346636,
+        "GeometryIsolatedAdvantage": -1.7702403716723118567568346636,
+        "ContextIsolatedAdvantage": -1.4783385821122417386103345962,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Horizon": 1,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 192,
+        "Forecasts": 0,
+        "Comparable": 0,
+        "PriorMse": null,
+        "GeometryMse": null,
+        "ContextMse": null,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": null,
+        "GeometryIsolatedAdvantage": null,
+        "ContextIsolatedAdvantage": null,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Horizon": 2,
+      "Info": "Local",
+      "Results": {
+        "Rows": 192,
+        "Forecasts": 15,
+        "Comparable": 14,
+        "PriorMse": 0.46726620064602894748586636,
+        "GeometryMse": 0.4668243695849489840619078971,
+        "ContextMse": 0.4657862820287981791630046562,
+        "GeometryChanges": 1,
+        "ContextChanges": 2,
+        "PriorIsolatedAdvantage": -1.4711447285629612882125818913,
+        "GeometryIsolatedAdvantage": -1.3334756782938186627774194525,
+        "ContextIsolatedAdvantage": -1.6022156609765699409103189213,
+        "NotPortfolioProfit": true
+      }
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Cost": 2,
+      "Horizon": 2,
+      "Info": "Relational",
+      "Results": {
+        "Rows": 192,
+        "Forecasts": 0,
+        "Comparable": 0,
+        "PriorMse": null,
+        "GeometryMse": null,
+        "ContextMse": null,
+        "GeometryChanges": 0,
+        "ContextChanges": 0,
+        "PriorIsolatedAdvantage": null,
+        "GeometryIsolatedAdvantage": null,
+        "ContextIsolatedAdvantage": null,
+        "NotPortfolioProfit": true
+      }
+    }
+  ],
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "CapitalOpportunityPriceKnown": false,
+  "FullEconomicManagementEffectCertified": false
+}
