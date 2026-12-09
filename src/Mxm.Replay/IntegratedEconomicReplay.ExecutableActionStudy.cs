@@ -24,6 +24,25 @@ internal static partial class IntegratedEconomicReplay
             return result.ToArray();
         }
         public bool ActionSideCoverage(string symbol,int side,long from,long until)=>Side(symbol,side>0).Covers(from,until);
+        // Replay agenda only: never a decision feature or future quote at an
+        // earlier clock. Include observed extrema and first quote per minute
+        // on each side; this is deliberately not continuous DD certification.
+        public long[] RiskSurveillanceClocks(string symbol,long from,long until)
+        {
+            if(until<from)return Array.Empty<long>();
+            var clocks=new SortedSet<long>();
+            foreach(bool bid in new[]{true,false})
+            {
+                long lo=long.MaxValue,hi=0,lastMinute=-1;
+                foreach(var e in Side(symbol,bid).Events(from,until))
+                {
+                    long minute=e.At/60000L;
+                    if(e.Low<lo||e.High>hi||minute!=lastMinute)clocks.Add(e.At);
+                    lo=Math.Min(lo,e.Low);hi=Math.Max(hi,e.High);lastMinute=minute;
+                }
+            }
+            return clocks.ToArray();
+        }
     }
     sealed record XGeometry(string Role,JGeometry Geometry);
     sealed record XHistorical(NativePartialPriceState State,string Role,NativeEconomicAction Action,NativeEconomicActionOutcome? Outcome,

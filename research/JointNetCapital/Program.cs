@@ -12,6 +12,8 @@ if(args is ["--monetary-transfer-proof"])return IntegratedEconomicReplay.Monetar
 if(args is ["--monetary-transfer",var transferManifest,var transferOutput])return IntegratedEconomicReplay.RunMonetaryTransfer(transferManifest,transferOutput);
 if(args is ["--monetary-support-proof"])return IntegratedEconomicReplay.MonetarySupportProof();
 if(args is ["--monetary-support-audit",var supportManifest,var supportOutput])return IntegratedEconomicReplay.RunMonetarySupportAudit(supportManifest,supportOutput);
+if(args is ["--v3-causal-expert-proof"])return IntegratedEconomicReplay.V3CausalExpertProof();
+if(args is ["--v3-causal-expert",var v3Manifest,var v3Output])return IntegratedEconomicReplay.RunV3CausalExpert(v3Manifest,v3Output);
 if(args is ["--joint-net-proof"])return IntegratedEconomicReplay.JointNetProof();
 if(args is ["--net-attribution-proof"])return IntegratedEconomicReplay.NetAttributionProof();
 if(args is ["--joint-net-compatible",var compatiblePlan,var compatibleSource,var compatibleOutput])return IntegratedEconomicReplay.RunJointNet(compatiblePlan,compatibleSource,compatibleOutput,compatibleHistory:true);
