@@ -21,7 +21,7 @@ internal static partial class IntegratedEconomicReplay
         public long OpenAt,FundingThrough,CloseRequestedAt;
         public decimal BookedFunding;
         public decimal Stop,Target;
-        public bool NativeStop;
+        public bool NativeStop,ProtectiveClose;
         public long NativeTriggerAt;
     }
     static bool NFundingReady(IEnumerable<NPlan> plans,int closedDebts,long at)
@@ -33,8 +33,9 @@ internal static partial class IntegratedEconomicReplay
     static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null,bool executionControl=false,
         Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null,long? registeredStartAt=null,
         Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null,
-        int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null,bool currentLiquidationRisk=false)
+        int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null,bool currentLiquidationRisk=false,bool activeHeldProtection=false)
     {
+        if(activeHeldProtection&&(!currentLiquidationRisk||nativeTape is null))throw new InvalidDataException("ACTIVE_HELD_PROTECTION_SOURCE_REQUIRED");
         var result=new List<object>();
         if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
         long first=registeredStartAt??rows.Min(x=>x.At),last=input.End-1;
@@ -65,6 +66,7 @@ internal static partial class IntegratedEconomicReplay
             var gridClocks=clocks.ToHashSet();var agenda=new SortedSet<long>(clocks);
             var triggers=new Dictionary<long,List<(string Id,EerProtectionTape.ThresholdEvidence Evidence)>>();
             var nativeFills=new Dictionary<long,HashSet<string>>();
+            var riskClocks=new Dictionary<long,HashSet<string>>();
             var nativeReceipts=new List<object>();
             var counts=new Dictionary<string,long>();
             void Count(string s)=>counts[s]=counts.GetValueOrDefault(s)+1;
@@ -109,9 +111,12 @@ internal static partial class IntegratedEconomicReplay
             {
                 long at=agenda.Min;agenda.Remove(at);bool onGrid=gridClocks.Contains(at);
                 var triggered=triggers.GetValueOrDefault(at)??new();
+                var monitored=riskClocks.GetValueOrDefault(at)??new();riskClocks.Remove(at);
                 bool nativeClock=triggered.Any(t=>plans.TryGetValue(t.Id,out var p)&&p.OpenAt>0&&!p.NativeStop)||
                     (nativeFills.GetValueOrDefault(at)?.Any(id=>plans.ContainsKey(id))??false);
-                if(!onGrid&&!nativeClock)continue;
+                bool riskClock=activeHeldProtection&&monitored.Any(id=>plans.TryGetValue(id,out var h)&&h.OpenAt>0);
+                if(!onGrid&&!nativeClock&&!riskClock)continue;
+                if(riskClock)Count("ACTIVE_HELD_INTERGRID_MONITOR_CLOCK");
                 decimal dt=(at-previous)/3600000m;previous=at;
                 var before=ledger.Summary();
                 if(before.UsedMarginEur is decimal used)marginHours+=used*dt;
@@ -122,7 +127,7 @@ internal static partial class IntegratedEconomicReplay
                 var marks=relevant.Select(name=>{
                     var q=onGrid&&!(nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false)
                         ?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _);
-                    if(q is null&&executionControl&&plans.Values.Any(p=>p.OpenAt>0&&p.Row.Symbol==name))
+                    if(q is null&&(executionControl||activeHeldProtection)&&plans.Values.Any(p=>p.OpenAt>0&&p.Row.Symbol==name))
                     {
                         q=SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _,valuationOnly:true);
                         if(q is not null){Count("SUPPORTED_HELD_MARK_RECOVERED_FROM_RAW_PREFIX");valuationRecoveries.Add(new{At=at,Symbol=name,Quote=q,NewAdmissionPermission=false});}
@@ -238,7 +243,8 @@ internal static partial class IntegratedEconomicReplay
                     ScheduleNativeFill(protectedPlan,at+1,NextGrid(at));
                 }
                 // Existing close requests remain held and consume risk/margin.
-                foreach(var plan in NReadyCloses(plans.Values,marks,at).Where(x=>onGrid||x.NativeStop))
+                foreach(var plan in NReadyCloses(plans.Values,marks,at).Where(x=>onGrid||x.NativeStop||activeHeldProtection&&x.ProtectiveClose&&
+                    (nativeFills.GetValueOrDefault(at)?.Contains(x.Id)??false)))
                 {
                     if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
@@ -255,13 +261,14 @@ internal static partial class IntegratedEconomicReplay
                         Quote=q,FundingReconciled=plan.FundingThrough==at,plan.NativeStop,plan.NativeTriggerAt});
                     var closed=ledger.ClosedFragments().Last(x=>x.PositionId==plan.Id);
                     if(-closed.NetEur>plan.ReservedRisk){overruns++;overrunEur+=-closed.NetEur-plan.ReservedRisk;}
+                    if(plan.ProtectiveClose)Count("ACTIVE_HELD_PROTECTIVE_FILL_CONFIRMED");
                     plans.Remove(plan.Id);Count("CLOSE_FILL");
                 }
 
                 // A protective request never releases held risk or margin.
                 // This new registered variant isolates the current-liquidation
                 // reserve gate; it does not pretend to be economic dominance.
-                if(currentLiquidationRisk&&onGrid&&fundingKnown&&RiskReady())
+                if(currentLiquidationRisk&&!activeHeldProtection&&onGrid&&fundingKnown&&RiskReady())
                 {
                     var current=ledger.Summary(at);
                     if(current.LiquidationEquityEur is decimal equity&&
@@ -276,6 +283,42 @@ internal static partial class IntegratedEconomicReplay
                             managementReceipts.Add(new{chosen.Id,At=at,Action="CLOSE",Reason="CURRENT_LIQUIDATION_BUDGET_PROTECTION",
                                 EconomicDominanceDemonstrated=false,RetainedRisk=chosen.ExposureReserve,Headroom=equity-.70m*current.ObservedPeakEur});
                         }
+                    }
+                }
+                if(activeHeldProtection)
+                {
+                    var current=ledger.Summary(at);
+                    bool commonKnown=fundingKnown&&RiskReady()&&current.LiquidationEquityEur.HasValue;
+                    decimal? room=commonKnown?current.LiquidationEquityEur!.Value-.70m*current.ObservedPeakEur:null;
+                    void Protective(NPlan h,string reason)
+                    {
+                        if(h.OpenAt==0||h.CloseRequestedAt!=0)return;
+                        var q=marks.GetValueOrDefault(h.Row.Symbol);
+                        // Local model intent can be retained without a current mark;
+                        // it is never a filled order or an early release of resources.
+                        Event(at,"REQUEST_CLOSE",h,q is null?Array.Empty<LedgerQuote>():new[]{q},
+                            reason:"MODEL_UNTRANSMITTED_INTEGRATED_"+reason);
+                        h.CloseRequestedAt=at;h.ProtectiveClose=true;
+                        Count("ACTIVE_HELD_"+reason);
+                        managementReceipts.Add(new{h.Id,At=at,Action="CLOSE",Reason=reason,
+                            EconomicDominanceDemonstrated=false,RetainedRisk=h.ExposureReserve,Headroom=room,
+                            CurrentMarkKnown=q is not null,InterGrid=!onGrid,FillConfirmed=false});
+                        ScheduleNativeFill(h,at+1,NextGrid(at));
+                    }
+                    if(!commonKnown)
+                    {
+                        // Do not turn a missing mark on one unrelated instrument
+                        // at another symbol's tick into a fictitious quote.
+                        foreach(var h in plans.Values.Where(x=>x.OpenAt>0&&x.CloseRequestedAt==0).ToArray())
+                            if(h.FundingThrough!=at||fundingDebts.Count>0||
+                                h.CurrentRiskKnownAt!=at&&(onGrid||monitored.Contains(h.Id)))
+                                Protective(h,"UNKNOWN_HELD_PROTECTION");
+                    }
+                    else if(plans.Values.Sum(x=>x.ExposureReserve)>=room!.Value)
+                    {
+                        var h=plans.Values.Where(x=>x.OpenAt>0&&x.CloseRequestedAt==0)
+                            .OrderByDescending(x=>x.ExposureReserve).ThenBy(x=>x.Id,StringComparer.Ordinal).FirstOrDefault();
+                        if(h is not null)Protective(h,"LIQUIDATION_BUDGET_PROTECTION");
                     }
                 }
                 if(executionControl&&onGrid)
@@ -492,6 +535,15 @@ internal static partial class IntegratedEconomicReplay
                     long next=NextGrid(at);
                     foreach(var p in plans.Values.Where(p=>p.OpenAt>0&&!p.Row.Forecast.EndpointOnly))
                     {
+                        if(activeHeldProtection)
+                        {
+                            if(p.ProtectiveClose)ScheduleNativeFill(p,at+1,next);
+                            foreach(long stamp in nativeTape.RiskSurveillanceClocks(p.Row.Symbol,at+1,next-1))
+                            {
+                                if(!riskClocks.TryGetValue(stamp,out var ids))riskClocks.Add(stamp,ids=new());
+                                ids.Add(p.Id);agenda.Add(stamp);
+                            }
+                        }
                         if(p.NativeStop){ScheduleNativeFill(p,at+1,next);continue;}
                         var observed=nativeTape.FirstSideThreshold(p.Row.Symbol,p.Row.Forecast.Geometry.Side>0,
                             p.Row.Forecast.Geometry.Side>0,p.Stop,at+1,next);
@@ -551,6 +603,7 @@ internal static partial class IntegratedEconomicReplay
                 NativeStopDoesNotAssumeExactFill=true,InformationFrequencyUnchanged=true,RealStopOrTargetExecutionCertified=false,
                 EmpiricalLossReserveNotGuaranteedBound=true,CurrentLiquidationReserveGuardEnabled=currentLiquidationRisk,
                 CurrentLiquidationReserveUsesObservedPeakOnly=true,FullFutureFundingRiskCertified=false,
+                ActiveHeldProtectionEnabled=activeHeldProtection,InterGridObservedExtremaAndMinuteClocks=activeHeldProtection,ContinuousTickRiskCertified=false,
                 ExecutionControlEnabled=executionControl,ExecutionProfileUsesOnlyPastRawQuoteSupport=executionControl,OfficialHistoricalCalendarCertified=false,ContinuousDrawdownCertified=false,
                 Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false};
             result.Add(policyReceipt);
