@@ -57,6 +57,7 @@ internal static partial class IntegratedEconomicReplay
             }
         string digest=experimentDigest??input.EvidenceManifestSha256;
         var fundingSource=fundingEvidence??evidence;
+        var peakSource=remainingProposalSource is not null&&nativeTape is not null?new NPeakSource(input,nativeTape):null;
         foreach(string mode in requestedModes??new[]{"ENDPOINT_PRIOR","MATCHED_PRICE_CONTEXT","NET_CONTEXT","NET_PRODUCTIVITY"})
         foreach(int cost in requestedCosts??new[]{0,2})
         {
@@ -123,8 +124,15 @@ internal static partial class IntegratedEconomicReplay
                 bool reductionClock=remainingProposalSource is not null&&plans.Values.Any(p=>p.EconomicReduction is { } x&&at>x.ExpiresAt);
                 if(!onGrid&&!nativeClock&&!riskClock&&!reductionClock)continue;
                 if(riskClock)Count("ACTIVE_HELD_INTERGRID_MONITOR_CLOCK");
+                long priorClock=previous;
                 decimal dt=(at-previous)/3600000m;previous=at;
                 var before=ledger.Summary();
+                NativeModelPeakIntervalReceipt? intervalPeak=null;
+                if(peakSource is not null&&before.OpenPositions>0)
+                {
+                    intervalPeak=peakSource.Bound(ledger,plans.Values,markets,evidence,fundingSource,fundingDebts.Count,priorClock,at);
+                    Count(intervalPeak is null?"CONDITIONAL_PEAK_INTERVAL_UNSUPPORTED":"CONDITIONAL_PEAK_INTERVAL_BOUNDED");
+                }
                 if(before.UsedMarginEur is decimal used)marginHours+=used*dt;
                 riskHours+=plans.Values.Sum(x=>x.ExposureReserve)*dt;
                 pendingHours+=plans.Values.Where(x=>x.OpenAt==0).Sum(x=>x.Row.Margin??0m)*dt;
@@ -593,13 +601,16 @@ internal static partial class IntegratedEconomicReplay
                         }
                         var choice=NativeResourceFrontier.Search(choices,x=>x.Row.Symbol,x=>x.Row.Forecast.DecisionValue,
                             x=>x.MarginCost,x=>x.Plan.ExposureReserve,Fits,width,capitalHours:x=>x.Row.Forecast.ExpectedCapitalHours!.Value);
+                        var frontierBounds=NativeResourceFrontier.Certify(choices,x=>x.Row.Symbol,x=>x.Row.Forecast.DecisionValue,Fits,choice,128);
                         jointSelected=choice.Items.Select(x=>x.Row).ToHashSet();
                         allocationReceipts.Add(new{At=at,Offered=ordered.Length,IndividuallyFeasible=choices.Count,
                             Selected=choice.Items.Select(x=>new{x.Row.Symbol,x.Row.H,x.Row.ProposedUnits,x.Row.Forecast.DecisionValue,
                                 x.Row.Forecast.ExpectedCapitalHours,x.Plan.ReservedRisk,x.MarginCost,
                                 AlternativeWithoutSymbolEur=choice.AlternativeWithoutSymbolEur[x.Row.Symbol],
-                                MarginalRetainedFrontierValueEur=choice.ValueEur-choice.AlternativeWithoutSymbolEur[x.Row.Symbol]}),
+                                MarginalRetainedFrontierValueEur=choice.ValueEur-choice.AlternativeWithoutSymbolEur[x.Row.Symbol],
+                                ConditionalAdditiveBounds=frontierBounds.Exclusions[x.Row.Symbol]}),
                             choice.ValueEur,choice.MarginEur,choice.RiskProxyEur,choice.ExploredStates,SearchWidth=width,
+                            CommonConditionalAdditiveBounds=frontierBounds.Common,frontierBounds.OracleStateBudget,
                             ConditionalAdditiveValueProxy=true,DependenceValueCertified=false,GlobalOptimumCertified=false});
                         ordered=choice.Items.Select(x=>x.Row).Concat(ordered.Where(x=>!jointSelected.Contains(x))).ToArray();
                     }
@@ -699,7 +710,7 @@ internal static partial class IntegratedEconomicReplay
                 curve.Add(new{At=at,summary.CashEur,ConditionalEquityEur=fundingKnown?summary.LiquidationEquityEur:null,
                     summary.UsedMarginEur,PendingMargin=PendingMargin(marks),RiskReserved=plans.Values.Sum(x=>x.ExposureReserve),
                     Held=plans.Values.Count(x=>x.OpenAt>0),Pending=plans.Values.Count(x=>x.OpenAt==0),
-                    FundingKnown=fundingKnown,summary.MaximumSampledDrawdown,PeakEvidence=peakReceipt});
+                    FundingKnown=fundingKnown,summary.MaximumSampledDrawdown,PeakEvidence=peakReceipt,ConditionalIntervalPeak=intervalPeak});
             }
             var end=ledger.Summary(last);
             bool finalFundingKnown=fundingDebts.Count==0&&plans.Values.All(x=>x.OpenAt==0||x.FundingThrough==last);

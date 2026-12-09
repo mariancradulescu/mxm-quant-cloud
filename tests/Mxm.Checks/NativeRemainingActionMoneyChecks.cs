@@ -84,6 +84,23 @@ public static class NativeRemainingActionMoneyChecks
         atomic.FinalizeModelClock(100,true);
         atomic.Apply(Fact("atomic-fill",101,"OPEN_FILL",Q(101,99m,100m),100m,1m));
         atomic.FinalizeModelClock(101,true);
+        var covered=NativeFundedLedger.Restore(atomic.Checkpoint());
+        var exactWitness=new NativePeakPositionInterval("held","X",1,4m,100m,112m,1m,2m,"SYNTHETIC_FULL_RANGE");
+        check(covered.StageModelPeakInterval(101,102,new[]{exactWitness with{Units=3m}},true,"TEST")==null,
+            "peak interval cannot omit or change held exposure");
+        var bound=covered.StageModelPeakInterval(101,102,new[]{exactWitness},true,"TEST");
+        check(bound is {PositiveFloatingUpperEur:48m,PositiveFundingUpperEur:2m,EquityUpperEur:349m},
+            "interval upper includes cash, favorable raw side and positive funding without negative fee offset");
+        covered=NativeFundedLedger.Restore(covered.Checkpoint());
+        covered.Apply(Fact("covered-mark",102,"MARK",Q(102,110m,111m)));
+        covered.Apply(Fact("covered-funding",102,"FINANCING",Q(102,110m,111m)) with{SignedFinancingEur=2m});
+        covered.FinalizeModelClock(102,true);
+        check(covered.ModelPeakEvidence(102,true).DemonstrableContinuousUpperEur==349m,
+            "complete interval upper remains available through restore and exposed finalized clock");
+        covered.Apply(Fact("covered-next",103,"MARK",Q(103,110m,111m)));
+        covered.FinalizeModelClock(103,true);
+        check(covered.ModelPeakEvidence(103,true).DemonstrableContinuousUpperEur is null,
+            "later missing exposed interval cannot retain a stale continuous peak upper");
         atomic.Apply(Fact("atomic-mark",102,"MARK",Q(102,110m,111m)));
         check(atomic.Summary().ObservedPeakEur==300m,"intra-clock mark does not create permanent peak");
         atomic.Apply(Fact("atomic-funding",102,"FINANCING",Q(102,110m,111m)) with{SignedFinancingEur=-40m});
