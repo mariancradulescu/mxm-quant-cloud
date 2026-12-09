@@ -55,6 +55,10 @@ public sealed record LedgerState(string Version,decimal InitialCashEur,decimal C
     public long? LastFinalizedClock {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool ContinuousPeakUnbounded {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ModelContinuousPeakUpperEur {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public NativeModelPeakIntervalReceipt? StagedPeakInterval {get;init;}
 }
 public sealed record NativeModelPeakEvidence(long At,decimal ObservedFinalizedPeakEur,
     decimal? CompleteSampledPeakEur,decimal? DemonstrableContinuousUpperEur,long? LastFinalizedClock,
@@ -223,7 +227,11 @@ public sealed partial class NativeFundedLedger
         if(state.FinalizeClockSampling && (state.LastFinalizedClock==e.At ||
             e.At>state.Clock&&state.Clock>=0&&state.LastFinalizedClock!=state.Clock))
             throw new InvalidOperationException("MODEL_CLOCK_MUST_BE_FINALIZED_BEFORE_ADVANCE_OR_REOPEN");
-        bool unboundedBetweenClocks=state.FinalizeClockSampling&&e.At>state.Clock&&state.Positions.Count>0;
+        bool advancing=state.FinalizeClockSampling&&e.At>state.Clock;
+        var interval=advancing?state.StagedPeakInterval:null;
+        if(interval is not null&&(interval.From!=state.Clock||interval.Through!=e.At||interval.PreviousBookHash!=state.EventChainHash))
+            throw new InvalidOperationException("MODEL_PEAK_INTERVAL_CLOCK_OR_BOOK_MISMATCH");
+        bool unboundedBetweenClocks=advancing&&state.Positions.Count>0&&interval is null;
         var quotes=new Dictionary<string,LedgerQuote>(state.Quotes,StringComparer.Ordinal);
         foreach(var q in e.Quotes)
         {
@@ -439,7 +447,10 @@ public sealed partial class NativeFundedLedger
             default:throw new ArgumentException("NATIVE_LEDGER_UNKNOWN_EVENT");
         }
         state=state with {Quotes=quotes,Clock=e.At,EventChainHash=Hash(state.EventChainHash+hash),
-            ContinuousPeakUnbounded=state.ContinuousPeakUnbounded||unboundedBetweenClocks};
+            ContinuousPeakUnbounded=state.ContinuousPeakUnbounded||unboundedBetweenClocks,
+            ModelContinuousPeakUpperEur=interval is null?state.ModelContinuousPeakUpperEur:
+                Math.Max(state.ModelContinuousPeakUpperEur??state.ObservedPeakEur,interval.EquityUpperEur),
+            StagedPeakInterval=advancing?null:state.StagedPeakInterval};
         if(!state.FinalizeClockSampling&&(e.Kind is "MARK" or "OPEN_FILL" or "CLOSE_FILL" or "FINANCING" or "CLOSED_FUNDING_SETTLEMENT"))
         {
             try
@@ -478,7 +489,8 @@ public sealed partial class NativeFundedLedger
         if(equity is decimal eq)
         {
             decimal peak=Math.Max(state.ObservedPeakEur,eq);
-            state=state with{ObservedPeakEur=peak,MaximumSampledDrawdown=Math.Max(state.MaximumSampledDrawdown,1m-eq/peak)};
+            state=state with{ObservedPeakEur=peak,MaximumSampledDrawdown=Math.Max(state.MaximumSampledDrawdown,1m-eq/peak),
+                ModelContinuousPeakUpperEur=state.ContinuousPeakUnbounded?null:Math.Max(state.ModelContinuousPeakUpperEur??peak,peak)};
         }
         else state=state with{HistoryEvidenceIncomplete=true,ContinuousPeakUnbounded=true};
         state=state with{LastFinalizedClock=at};
@@ -493,13 +505,12 @@ public sealed partial class NativeFundedLedger
         // sampled peak for an intra-clock underwriting calculation, not a
         // persisted final peak. Never label that floor a global upper bound.
         decimal? sampled=sampledComplete?Math.Max(state.ObservedPeakEur,eq!.Value):null;
-        decimal? upper=sampledComplete&&!state.ContinuousPeakUnbounded&&state.Positions.Count==0&&
-            state.LastFinalizedClock==at?sampled:null;
-        // At entry no exposure has yet existed. Pending intent alone does not
-        // change equity; this permits a first conditional exposure without
-        // claiming an upper bound after any exposed interval.
-        if(sampledComplete&&!state.ContinuousPeakUnbounded&&state.Positions.Count==0&&
-            state.Closed.Count==0)upper=sampled;
+        // A cumulative conditional upper bound exists only if every prior
+        // exposed interval was proved from source ranges. A later covered
+        // interval cannot erase an earlier gap. Current funded equity is
+        // included, but not persisted as a peak until finalization.
+        decimal? upper=sampledComplete&&!state.ContinuousPeakUnbounded&&sampled is decimal s
+            ?Math.Max(state.ModelContinuousPeakUpperEur??s,s):null;
         return new(at,state.ObservedPeakEur,sampled,upper,state.LastFinalizedClock,
             state.HistoryEvidenceIncomplete,state.ContinuousPeakUnbounded);
     }
