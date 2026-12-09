@@ -69,7 +69,11 @@ public sealed record NativeEurHeldComparison(string PositionId,string Family,dec
     decimal CandidateNetMeanEur,decimal HeldGrossMeanEur,decimal ConditionalDifferenceEur,bool ReleaseAssumed);
 public sealed record NativeResourceAllocationEvidence(decimal SelectedSetLowerNetEur,
     decimal BestRetainedWithoutSymbolEur,decimal ConditionalDifferenceEur,decimal SelectedMarginEur,
-    decimal SelectedRiskProxyEur,int ExploredStates,bool ReleaseAssumed);
+    decimal SelectedRiskProxyEur,int ExploredStates,bool ReleaseAssumed)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeResourceFrontier.MarginalCertificate? ConditionalAdditiveBounds {get;init;}
+}
 public sealed record NativeEurOpportunity(long At,string Symbol,string Family,int Side,
     decimal Units,decimal GrossTargetEur,decimal GrossRiskEur,decimal KnownRoundTripCostEur,
     decimal? NextManagementFundingCeilingEur,decimal? CurrentMarginEstimateEur,

@@ -380,13 +380,16 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     x=>x.Receipt.Units*x.Market.Quote.MarginPerUnit,
                     x=>Math.Max(x.Geometry.InitialRiskEur,Math.Max(0m,-((relationalCommon?x.Receipt.RelationalPayoff:x.Receipt.Payoff)?.ExpectedShortfallEur??0m)))+
                         CorrelatedRisk(x,held.Concat(pending)),Feasible,8);
+                // Bounded oracle is diagnostic, not a second NET forecast or
+                // release authority. Exhausted budget leaves a rigorous interval.
+                var certificate=NativeResourceFrontier.Certify(choices,x=>x.Market.Symbol,Net,Feasible,frontier,128);
                 foreach(var item in frontier.Items)
                 {
                     if(Rejection(item) is { } reason){trace(item.Receipt,reason);continue;}
                     decimal alternate=frontier.AlternativeWithoutSymbolEur[item.Market.Symbol];
                     admit(item with {Receipt=item.Receipt with {ResourceAllocation=new(
                         frontier.ValueEur,alternate,frontier.ValueEur-alternate,frontier.MarginEur,
-                        frontier.RiskProxyEur,frontier.ExploredStates,false)}});
+                        frontier.RiskProxyEur,frontier.ExploredStates,false){ConditionalAdditiveBounds=certificate.Exclusions[item.Market.Symbol]}}});
                 }
                 foreach(var item in choices.Where(x=>!frontier.Items.Contains(x)))
                     trace(item.Receipt,"WAIT_RESOURCE_FRONTIER_ALTERNATIVE");

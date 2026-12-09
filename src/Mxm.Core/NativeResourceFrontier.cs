@@ -8,6 +8,78 @@ public static class NativeResourceFrontier
 {
     public sealed record ResourceChoice<T>(T[] Items,decimal ValueEur,decimal MarginEur,
         decimal RiskProxyEur,Dictionary<string,decimal> AlternativeWithoutSymbolEur,int ExploredStates);
+    public sealed record ObjectiveBounds(decimal LowerEur,decimal UpperEur,int OracleExpanded,int UnexpandedPrefixes)
+    {
+        public bool Exact=>LowerEur==UpperEur;
+        public decimal GapUpperEur=>UpperEur-LowerEur;
+    }
+    public sealed record MarginalCertificate(string Symbol,ObjectiveBounds Common,ObjectiveBounds WithoutSymbol,
+        decimal MarginalLowerEur,decimal MarginalUpperEur,decimal RetainedAlternativeErrorUpperEur)
+    {
+        public bool ExactConditionalAdditiveMarginal=>Common.Exact&&WithoutSymbol.Exact;
+        public bool RealizablePortfolioValueCertified=>false;
+    }
+    public sealed record FrontierCertificate(ObjectiveBounds Common,Dictionary<string,MarginalCertificate> Exclusions,
+        int OracleStateBudget,bool ActualSearchSelectionUnchanged);
+    // Independent finite sequence oracle. For a truncated search, every
+    // unexpanded prefix has an admissible upper bound: its NET plus the
+    // highest positive NET for each unused symbol, ignoring all constraints.
+    // Order-dependent feasibility is evaluated on actual prefixes. Never
+    // treat the retained beam's excluded-symbol alternative as an exact price.
+    public static FrontierCertificate Certify<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
+        Func<T,decimal> net,Func<T,IReadOnlyList<T>,bool> feasible,ResourceChoice<T> selection,int oracleStateBudget)
+    {
+        if(oracleStateBudget<0)throw new ArgumentOutOfRangeException(nameof(oracleStateBudget));
+        var symbols=candidates.Select(symbol).ToArray();var values=candidates.Select(net).ToArray();
+        if(selection.Items.Select(symbol).Distinct(StringComparer.Ordinal).Count()!=selection.Items.Length||
+            selection.ValueEur!=selection.Items.Sum(net)||selection.ValueEur<0m)
+            throw new ArgumentException("RESOURCE_CERTIFICATE_SELECTION_IDENTITY");
+        ObjectiveBounds Solve(string? excluded,decimal witnessedLower)
+        {
+            var eligible=Enumerable.Range(0,candidates.Count).Where(i=>values[i]>0m&&symbols[i]!=excluded).ToArray();
+            var maxima=eligible.GroupBy(i=>symbols[i],StringComparer.Ordinal)
+                .ToDictionary(g=>g.Key,g=>g.Max(i=>values[i]),StringComparer.Ordinal);
+            decimal Bound(int[] indices,decimal value)
+            {
+                var used=indices.Select(i=>symbols[i]).ToHashSet(StringComparer.Ordinal);
+                return value+maxima.Where(x=>!used.Contains(x.Key)).Sum(x=>x.Value);
+            }
+            var stack=new Stack<(int[] Indices,decimal Value,decimal Upper)>();
+            stack.Push((Array.Empty<int>(),0m,maxima.Values.Sum()));
+            decimal lower=witnessedLower;int expanded=0;
+            while(stack.Count>0&&expanded<oracleStateBudget)
+            {
+                var state=stack.Pop();
+                if(state.Upper<=lower)continue;
+                expanded++;
+                var prefix=state.Indices.Select(i=>candidates[i]).ToArray();
+                var used=state.Indices.Select(i=>symbols[i]).ToHashSet(StringComparer.Ordinal);
+                foreach(int i in eligible.Reverse())
+                {
+                    if(used.Contains(symbols[i])||!feasible(candidates[i],prefix))continue;
+                    var indices=state.Indices.Append(i).ToArray();decimal value=state.Value+values[i];
+                    lower=Math.Max(lower,value);
+                    decimal upper=Bound(indices,value);
+                    if(upper>lower)stack.Push((indices,value,upper));
+                }
+            }
+            decimal upperBound=Math.Max(lower,stack.Select(x=>x.Upper).DefaultIfEmpty(lower).Max());
+            return new(lower,upperBound,expanded,stack.Count);
+        }
+        var common=Solve(null,selection.ValueEur);
+        var alternatives=new Dictionary<string,MarginalCertificate>(StringComparer.Ordinal);
+        foreach(string name in selection.Items.Select(symbol))
+        {
+            if(!selection.AlternativeWithoutSymbolEur.TryGetValue(name,out decimal retained)||retained<0m||retained>selection.ValueEur)
+                throw new ArgumentException("RESOURCE_CERTIFICATE_RETAINED_ALTERNATIVE");
+            var without=Solve(name,retained);
+            // V* >= V_without. The lower/upper gap remains valid even when
+            // the two bounded searches have different unexplored branches.
+            alternatives.Add(name,new(name,common,without,Math.Max(0m,common.LowerEur-without.UpperEur),
+                Math.Max(0m,common.UpperEur-without.LowerEur),without.UpperEur-retained));
+        }
+        return new(common,alternatives,oracleStateBudget,true);
+    }
     sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk)
     {
         public string Key { get; }=string.Join(",",Indices);

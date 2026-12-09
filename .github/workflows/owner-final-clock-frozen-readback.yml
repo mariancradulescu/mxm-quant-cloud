@@ -1,0 +1,70 @@
+name: OWNER authenticated frozen monetary and expanded custody readback
+on:
+  pull_request:
+    paths: ['research/owner_final_clock_frozen_readback.py','.github/workflows/owner-final-clock-frozen-readback.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/owner-final-clock-frozen-readback.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m research.owner_final_clock_frozen_readback check
+  readback:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [classification, risk]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m research.owner_final_clock_frozen_readback "${{ matrix.mode }}" --work "$RUNNER_TEMP/frozen-readback"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-frozen-${{ matrix.mode }}-readback
+          path: ${{ runner.temp }}/frozen-readback/*.json
+          retention-days: 90
+          if-no-files-found: error
+  environment_readback:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint=repos/mariancradulescu/mxm-quant-cloud/environments/mxm-ghcr-synthetic-bootstrap-v1
+          if gh api "$endpoint" > "$RUNNER_TEMP/environment.json" 2>"$RUNNER_TEMP/env-error"; then
+            gh api "$endpoint/deployment-branch-policies" > "$RUNNER_TEMP/policies.json"
+            jq -n --slurpfile e "$RUNNER_TEMP/environment.json" --slurpfile p "$RUNNER_TEMP/policies.json" \
+              '{Readback:true,EnvironmentExists:true,CustomOnly:($e[0].deployment_branch_policy.custom_branch_policies==true and $e[0].deployment_branch_policy.protected_branches==false),Policies:[$p[0].branch_policies[]|{name,type}],ExactMainOnly:($p[0].total_count==1 and $p[0].branch_policies[0].name=="main" and $p[0].branch_policies[0].type=="branch"),SecretRequested:false,PackagePublished:false}' > "$RUNNER_TEMP/environment-readback.json"
+          else
+            status=$(grep -oE 'HTTP [0-9]{3}' "$RUNNER_TEMP/env-error"|head -1 || true)
+            jq -n --arg status "$status" '{Readback:false,Status:$status,EnvironmentExists:null,ExactMainOnly:false,SecretRequested:false,PackagePublished:false}' > "$RUNNER_TEMP/environment-readback.json"
+          fi
+          cat "$RUNNER_TEMP/environment-readback.json"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-ghcr-environment-readback
+          path: ${{ runner.temp }}/environment-readback.json
+          retention-days: 90
+          if-no-files-found: error

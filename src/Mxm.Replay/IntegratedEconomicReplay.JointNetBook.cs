@@ -601,13 +601,16 @@ internal static partial class IntegratedEconomicReplay
                         }
                         var choice=NativeResourceFrontier.Search(choices,x=>x.Row.Symbol,x=>x.Row.Forecast.DecisionValue,
                             x=>x.MarginCost,x=>x.Plan.ExposureReserve,Fits,width,capitalHours:x=>x.Row.Forecast.ExpectedCapitalHours!.Value);
+                        var frontierBounds=NativeResourceFrontier.Certify(choices,x=>x.Row.Symbol,x=>x.Row.Forecast.DecisionValue,Fits,choice,128);
                         jointSelected=choice.Items.Select(x=>x.Row).ToHashSet();
                         allocationReceipts.Add(new{At=at,Offered=ordered.Length,IndividuallyFeasible=choices.Count,
                             Selected=choice.Items.Select(x=>new{x.Row.Symbol,x.Row.H,x.Row.ProposedUnits,x.Row.Forecast.DecisionValue,
                                 x.Row.Forecast.ExpectedCapitalHours,x.Plan.ReservedRisk,x.MarginCost,
                                 AlternativeWithoutSymbolEur=choice.AlternativeWithoutSymbolEur[x.Row.Symbol],
-                                MarginalRetainedFrontierValueEur=choice.ValueEur-choice.AlternativeWithoutSymbolEur[x.Row.Symbol]}),
+                                MarginalRetainedFrontierValueEur=choice.ValueEur-choice.AlternativeWithoutSymbolEur[x.Row.Symbol],
+                                ConditionalAdditiveBounds=frontierBounds.Exclusions[x.Row.Symbol]}),
                             choice.ValueEur,choice.MarginEur,choice.RiskProxyEur,choice.ExploredStates,SearchWidth=width,
+                            CommonConditionalAdditiveBounds=frontierBounds.Common,frontierBounds.OracleStateBudget,
                             ConditionalAdditiveValueProxy=true,DependenceValueCertified=false,GlobalOptimumCertified=false});
                         ordered=choice.Items.Select(x=>x.Row).Concat(ordered.Where(x=>!jointSelected.Contains(x))).ToArray();
                     }

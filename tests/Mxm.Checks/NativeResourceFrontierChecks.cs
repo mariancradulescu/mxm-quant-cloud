@@ -59,6 +59,21 @@ internal static class NativeResourceFrontierChecks
             "resource frontier preserves efficient prefixes and maximizes feasible lower monetary value");
         check(chosen.AlternativeWithoutSymbolEur["B"]==8m&&chosen.AlternativeWithoutSymbolEur["C"]==8m,
             "resource frontier compares an alternative without reusing the same symbol or inventing a fill");
+        var exact=NativeResourceFrontier.Certify(offers,x=>x.Symbol,x=>x.Net,Feasible,chosen,1000);
+        check(exact.Common.Exact&&exact.Common.LowerEur==10m&&exact.Exclusions["B"].ExactConditionalAdditiveMarginal&&
+            exact.Exclusions["B"].MarginalLowerEur==2m&&exact.Exclusions["B"].MarginalUpperEur==2m,
+            "finite independent sequence oracle certifies additive marginal only when search bounds coincide");
+        var bounded=NativeResourceFrontier.Certify(offers,x=>x.Symbol,x=>x.Net,Feasible,chosen,0);
+        check(bounded.Common.LowerEur==10m&&bounded.Common.UpperEur==18m&&bounded.Exclusions["B"].MarginalLowerEur<=2m&&
+            bounded.Exclusions["B"].MarginalUpperEur>=2m&&!bounded.Exclusions["B"].ExactConditionalAdditiveMarginal,
+            "zero oracle budget produces a conservative interval, not exact retained marginal");
+        var trap=new[]{new Offer("A",10m,1m,1m),new Offer("B",2m,1m,1m),new Offer("C",9m,1m,1m)};
+        bool Trap(Offer item,IReadOnlyList<Offer> prefix)=>item.Symbol!="C"||prefix.Any(x=>x.Symbol=="B");
+        var narrow=NativeResourceFrontier.Search(trap,x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Trap,1);
+        var independent=NativeResourceFrontier.Certify(trap,x=>x.Symbol,x=>x.Net,Trap,narrow,100);
+        check(independent.Common.Exact&&independent.Common.LowerEur==21m&&
+            independent.Exclusions.Values.All(x=>x.ExactConditionalAdditiveMarginal&&!x.RealizablePortfolioValueCertified),
+            "oracle explores order-dependent paths and cannot certify realized portfolio payoff");
         var first=new Offer("X",1m,1m,1m);var second=new Offer("Y",2m,1m,1m);var third=new Offer("Z",9m,1m,1m);
         bool Ordered(Offer item,IReadOnlyList<Offer> prefix)=>item.Symbol!="Z"||prefix.Select(x=>x.Symbol).SequenceEqual(new[]{"Y","X"});
         var ordered=NativeResourceFrontier.Search(new[]{first,second,third},x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Ordered,8);
