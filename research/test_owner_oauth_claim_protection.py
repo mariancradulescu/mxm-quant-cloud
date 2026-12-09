@@ -1,13 +1,14 @@
 import copy,unittest
 from pathlib import Path
 from .owner_oauth_claim_protection import (require_claim_protection,prove_protection,RULESET_ID,
-    RULESET_NAME,RULESET_PATH,CLAIM_PREFIX,REPO)
+    RULESET_NAME,RULESET_PATH,CLAIM_PREFIX,REPO,APPROVED_UPDATED_AT)
 from .owner_openapi_pair_preflight import SafeError
 from .openapi_pair_transaction import PairFailure
 
 def protected_ruleset():
     return dict(id=RULESET_ID,name=RULESET_NAME,target="tag",source_type="Repository",source=REPO,
         enforcement="active",conditions={"ref_name":{"include":[CLAIM_PREFIX+"*"],"exclude":[]}},
+        updated_at=APPROVED_UPDATED_AT,
         rules=[{"type":kind} for kind in ("deletion","non_fast_forward","update")],
         bypass_actors=[],current_user_can_bypass="never")
 
@@ -28,6 +29,13 @@ class ClaimProtectionTests(unittest.TestCase):
             row=protected_ruleset();row["conditions"]["ref_name"]={"include":includes,"exclude":excludes}
             with self.subTest(includes=includes),self.assertRaises(PairFailure):
                 require_claim_protection("dummy",lambda path,token:row)
+    def test_documented_hidden_bypass_is_bound_to_exact_admin_revision(self):
+        row=protected_ruleset();row.pop("bypass_actors");row.pop("current_user_can_bypass")
+        self.assertEqual(require_claim_protection("dummy",lambda path,token:row),row)
+        row["updated_at"]="2026-12-09T03:54:41.354Z"
+        with self.assertRaises(PairFailure):require_claim_protection("dummy",lambda path,token:row)
+        row.pop("updated_at")
+        with self.assertRaises(PairFailure):require_claim_protection("dummy",lambda path,token:row)
     def test_creation_restriction_or_missing_deletion_rejected(self):
         for rules in (("update","creation","non_fast_forward"),("update","non_fast_forward"),
             ("update","update","deletion"),("update","deletion","non_fast_forward","creation")):
@@ -67,6 +75,12 @@ class LiveProofControlTests(unittest.TestCase):
         self.row["enforcement"]="disabled"
         with self.assertRaises(PairFailure):prove_protection("123",self.sha,self.before,"dummy",self.api)
         self.assertFalse(any(m!="GET" for _,m,_ in self.calls))
+    def test_same_proof_with_nonadmin_policy_fields(self):
+        self.row.pop("bypass_actors");self.row.pop("current_user_can_bypass")
+        result=prove_protection("123",self.sha,self.before,"dummy",self.api)
+        self.assertFalse(result["BypassActorsVisible"])
+        self.assertEqual(result["CallerBypassStatus"],"NOT_RETURNED")
+        self.assertTrue(result["NoBypassInApprovedAdministrativeReadback"])
     def test_existing_proof_never_repeated(self):
         prove_protection("123",self.sha,self.before,"dummy",self.api);self.calls=[]
         with self.assertRaises(PairFailure):prove_protection("123",self.sha,self.before,"dummy",self.api)

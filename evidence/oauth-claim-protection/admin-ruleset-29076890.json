@@ -1,0 +1,14 @@
+{
+  "id": 29076890,
+  "name": "mxm-oauth-source-generation-immutable",
+  "target": "tag",
+  "source_type": "Repository",
+  "source": "mariancradulescu/mxm-quant-cloud",
+  "enforcement": "active",
+  "conditions": {"ref_name": {"exclude": [], "include": ["refs/tags/mxm-oauth-source-generation-*"]}},
+  "rules": [{"type": "deletion"}, {"type": "non_fast_forward"}, {"type": "update"}],
+  "bypass_actors": [],
+  "current_user_can_bypass": "never",
+  "created_at": "2026-12-09T04:54:41.332+01:00",
+  "updated_at": "2026-12-09T04:54:41.353+01:00"
+}
