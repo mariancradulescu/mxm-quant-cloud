@@ -120,6 +120,11 @@ public static class NativeRemainingActionMoneyChecks
             {Units=2m,Reason=reductionReason};
         RejectUnchanged(reductionRequest with {Units=0m},"zero-volume modeled reduction rejected");
         RejectUnchanged(reductionRequest with {Units=5m},"oversized modeled reduction rejected");
+        RejectUnchanged(reductionRequest with {Units=4m},"full volume is not an economic reduction");
+        var whole=NativeSimulatedCloseLifecycle.CanonicalCloseInstruction(
+            new(NativeSimulatedCloseLifecycle.AdaptiveContinuationReduction,4m),4m);
+        check(whole.Reason==NativeSimulatedCloseLifecycle.AdaptiveContinuationClose&&whole.Units==4m,
+            "full-volume adaptive reduction becomes CLOSE before booking");
         RejectUnchanged(reductionRequest with {Side=-1},"wrong-side modeled reduction rejected");
         ledger.Apply(reductionRequest);
         check(ledger.Summary() is {CashEur:299m,UsedMarginEur:8m,PendingIntents:1},
@@ -134,5 +139,16 @@ public static class NativeRemainingActionMoneyChecks
             "only attributable reduction fill releases margin and settles costs without completing the trip");
         check(ledger.ClosedFragments().Single() is {Units:2m,CompletesRoundTrip:false},
             "reduction fragment preserves residual position identity");
+        var wholeResidual=NativeSimulatedCloseLifecycle.CanonicalCloseInstruction(
+            new("INTEGRATED_FAVORABLE_REDUCTION",2m),2m);
+        check(!NativeSimulatedCloseLifecycle.IsReductionReason("MODEL_UNTRANSMITTED_"+wholeResidual.Reason),
+            "zero residual is a whole-position close, not a second reduction");
+        var closeRest=Fact("close-rest-request",at+3,"REQUEST_CLOSE",Q(at+3,98m,99m)) with
+            {Units=2m,Reason="MODEL_UNTRANSMITTED_"+wholeResidual.Reason};
+        ledger.Apply(closeRest);
+        ledger.Apply(Fact("close-rest-fill",at+4,"CLOSE_FILL",Q(at+4,98m,99m),98m,1m) with
+            {Units=2m,Reason=closeRest.Reason});
+        check(ledger.Summary() is {CashEur:289m,UsedMarginEur:0m,OpenPositions:0,PendingIntents:0,CompleteRoundTrips:1},
+            "full residual close completes exactly one trip");
     }
 }

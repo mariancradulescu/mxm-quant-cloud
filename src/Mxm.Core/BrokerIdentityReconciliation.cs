@@ -62,7 +62,10 @@ public static class BrokerIdentityReconciliation
             bool affirmative=binding && full && terminal && matches && errors.Count==0;
             string status=!binding?"IDENTITY_CONFLICT":!full || !matches?"INCOMPLETE_EXECUTION_EVIDENCE":!terminal?"ACTIVE_OR_UNKNOWN_NO_RESUBMIT":
                 units>0?"TERMINAL_EXECUTIONS_REQUIRE_LEDGER_IMPORT":"AFFIRMATIVE_UNFILLED_TERMINAL";
-            results.Add(new(intent.IntentId,o.OrderId,o.PositionId,status,units,affirmative,affirmative && units>0));
+            // Positive matching partial deals need monetary import even while
+            // the unfilled order remainder remains active and unresolved.
+            bool import=binding&&full&&matches&&errors.Count==0&&units>0m;
+            results.Add(new(intent.IntentId,o.OrderId,o.PositionId,status,units,affirmative,import));
         }
         var attributed=intents.Where(i=>!string.IsNullOrEmpty(i.PositionId)).Select(i=>i.PositionId)
             .Concat(results.Where(r=>r.PositiveTerminalEvidence || r.State=="ACTIVE_OR_UNKNOWN_NO_RESUBMIT"&&r.ConfirmedUnits>0).Select(r=>r.PositionId)).ToHashSet(StringComparer.Ordinal);
@@ -105,7 +108,9 @@ public sealed partial class NativeFundedSession
         var identity=BrokerIdentityReconciliation.Assess(snapshot,Intents);var book=Ledger.Summary(snapshot.At);
         var settled=identity.Intents.Select(r=>{
             var executions=snapshot.Deals.Where(d=>d.OrderId==r.OrderId).ToArray();
-            bool imported=Ledger.MonetaryDomain is ("BROKER_EXECUTION_FACT" or "FROZEN_MODELED_SETTLEMENT")&&executions.Length>0&&executions.All(d=>Ledger.FactHashes.ContainsKey("MONEY/deal/"+d.DealId));
+            bool imported=identity.SnapshotConsistent&&r.LedgerImportRequired&&
+                Ledger.MonetaryDomain is ("BROKER_EXECUTION_FACT" or "FROZEN_MODELED_SETTLEMENT")&&executions.Length>0&&
+                executions.All(d=>Ledger.FactHashes.ContainsKey("MONEY/deal/"+d.DealId));
             return imported?r with {LedgerImportRequired=false,State=r.PositiveTerminalEvidence?"TERMINAL_EXECUTIONS_MONETARILY_RECONCILED":"ACTIVE_PARTIAL_BOOKED_NO_RESUBMIT"}:r;
         }).ToArray();
         identity=identity with {Intents=settled,UnresolvedIntents=settled.Count(r=>!r.PositiveTerminalEvidence||r.LedgerImportRequired)};

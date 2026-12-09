@@ -246,7 +246,7 @@ public sealed partial class NativeFundedLedger
                 if(!state.Positions.TryGetValue(e.PositionId,out var closePosition) || closePosition.Symbol!=e.Symbol ||
                     e.LatencyMs<=0 || state.Pending.ContainsKey(e.PositionId) ||
                     NativeSimulatedCloseLifecycle.IsReductionReason(e.Reason) &&
-                    (e.Side!=closePosition.Side || e.Units<=0m || e.Units>closePosition.Units))
+                    (e.Side!=closePosition.Side || e.Units<=0m || e.Units>=closePosition.Units))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_INTENT");
                 state.Pending.Add(e.PositionId,e);break;
             case "MODEL_NATIVE_STOP_TRIGGER":
