@@ -28,6 +28,7 @@ public static class NativeRemainingJointEvidence
     static bool SameBudget(NativePortfolioLossBudget a,NativePortfolioLossBudget b)=>
         a.At==b.At&&a.LiquidationEquity==b.LiquidationEquity&&a.PeakEquity==b.PeakEquity&&
         a.LiquidationSupported==b.LiquidationSupported&&a.PeakSupported==b.PeakSupported&&
+        a.RequiresContinuousPeakUpper==b.RequiresContinuousPeakUpper&&
         a.HeldAndPending.OrderBy(x=>x.Identity,StringComparer.Ordinal).SequenceEqual(
             b.HeldAndPending.OrderBy(x=>x.Identity,StringComparer.Ordinal));
 
@@ -192,14 +193,17 @@ public static class NativeRemainingReductionExecution
                 residual.StopAndCostLoss is not decimal priorFloor)return null;
             residual=residual with{StopAndCostLoss=Math.Max(priorFloor,floor)};
         }
-        var post=budget with{LiquidationEquity=eq,PeakEquity=after.ObservedPeakEur,
-            HeldAndPending=budget.HeldAndPending.Select(x=>x.Identity==held.Identity?residual:x).ToArray()};
-        if(!preview.MatchesExposureRoster(post)||
+        var post=preview.RebaseRiskAfterSettlement(budget,
+            budget.HeldAndPending.Select(x=>x.Identity==held.Identity?residual:x).ToArray());
+        if(post is null||
             !NativeExecutionExposureControl.Underwrite(post,residual,execution,commitmentUntil,held.Identity).Eligible)
             return null;
         ledger.Apply(fact);
         var settled=ledger.Summary(at);
-        if(settled!=after)throw new InvalidOperationException("REDUCE_PREVIEW_COMMIT_DIVERGENCE");
+        var committed=ledger.RebaseRiskAfterSettlement(budget,post.HeldAndPending);
+        if(settled!=after||committed is null||committed.PeakEquity!=post.PeakEquity||
+            committed.Headroom!=post.Headroom||committed.RequiresContinuousPeakUpper!=post.RequiresContinuousPeakUpper)
+            throw new InvalidOperationException("REDUCE_PREVIEW_COMMIT_DIVERGENCE");
         return new(residualState,residual,ledger.ClosedFragments().Last(x=>x.PositionId==held.Identity),settled);
     }
 
