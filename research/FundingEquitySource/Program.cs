@@ -1,7 +1,7 @@
 try
 {
     if(args is ["--adaptive-risk-restatement",var riskManifest,var riskOutput])return IntegratedEconomicReplay.RunAdaptiveRiskRestatement(riskManifest,riskOutput);
-    if(args is ["--check"]){IntegratedEconomicReplay.CheckFrozenRegistryEnvelope();return IntegratedEconomicReplay.FrozenFundingEquityProof();}
+    if(args is ["--check"]){IntegratedEconomicReplay.AdaptiveRiskSerializationProof();IntegratedEconomicReplay.CheckFrozenRegistryEnvelope();return IntegratedEconomicReplay.FrozenFundingEquityProof();}
     if(args is ["--alternate-equity",var aSource,var aTape,var aRegistry,var aAlternate,var aPrior,var aQueries,var aOutput])
         return IntegratedEconomicReplay.RunAlternateMonetaryRestatement(aSource,aTape,aRegistry,aAlternate,aPrior,aQueries,aOutput);
     if(args is ["--registry-causes",var eqSource,var eqTape,var registry,var eqQueries,var eqOutput])
