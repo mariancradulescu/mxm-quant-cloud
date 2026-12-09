@@ -59,6 +59,8 @@ public sealed record LedgerState(string Version,decimal InitialCashEur,decimal C
     public decimal? ModelContinuousPeakUpperEur {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public NativeModelPeakIntervalReceipt? StagedPeakInterval {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? UnderwritingPeakFloorEur {get;init;}
 }
 public sealed record NativeModelPeakEvidence(long At,decimal ObservedFinalizedPeakEur,
     decimal? CompleteSampledPeakEur,decimal? DemonstrableContinuousUpperEur,long? LastFinalizedClock,
@@ -518,7 +520,7 @@ public sealed partial class NativeFundedLedger
     {
         if(budget.At!=state.Clock||!budget.PeakSupported||budget.PeakEquity is not decimal peak||
             budget.LiquidationEquity is not decimal eq||Summary(budget.At).LiquidationEquityEur!=eq||
-            peak<Math.Max(state.ObservedPeakEur,eq))return false;
+            peak<Math.Max(Math.Max(state.ObservedPeakEur,eq),state.UnderwritingPeakFloorEur??0m))return false;
         if(!budget.RequiresContinuousPeakUpper)return true;
         return state.FinalizeClockSampling&&ModelPeakEvidence(budget.At,true).DemonstrableContinuousUpperEur is decimal upper&&peak>=upper;
     }
@@ -531,7 +533,7 @@ public sealed partial class NativeFundedLedger
         if(before.At!=state.Clock||!before.PeakSupported||!before.LiquidationSupported||
             before.PeakEquity is not decimal prior||prior<=0m||Summary(before.At).LiquidationEquityEur is not decimal eq)
             return null;
-        decimal upper=Math.Max(prior,Math.Max(state.ObservedPeakEur,eq));
+        decimal upper=Math.Max(Math.Max(prior,Math.Max(state.ObservedPeakEur,eq)),state.UnderwritingPeakFloorEur??0m);
         if(before.RequiresContinuousPeakUpper)
         {
             if(!state.FinalizeClockSampling||
@@ -541,6 +543,22 @@ public sealed partial class NativeFundedLedger
         var result=before with{LiquidationEquity=eq,PeakEquity=upper,HeldAndPending=afterRoster};
         return MatchesRiskPeak(result)&&MatchesExposureRoster(result)?result:null;
     }
+    // Persist only the conservative underwriting floor, not an observed
+    // equity peak or a recovered historical sample. A post-settlement caller
+    // cannot drop it by discarding a returned budget or restarting.
+    internal void RetainSettledRiskPeak(NativePortfolioLossBudget supported)
+    {
+        if(!MatchesRiskPeak(supported)||!MatchesExposureRoster(supported))
+            throw new InvalidOperationException("SETTLED_RISK_REFERENCE_MISMATCH");
+        state=state with{UnderwritingPeakFloorEur=Math.Max(state.UnderwritingPeakFloorEur??0m,supported.PeakEquity!.Value)};
+    }
+    public decimal? ModelRiskBudgetPeak(long at,bool fundingComplete,bool requireContinuousUpper)
+    {
+        var evidence=ModelPeakEvidence(at,fundingComplete);
+        decimal? basis=requireContinuousUpper?evidence.DemonstrableContinuousUpperEur:evidence.CompleteSampledPeakEur;
+        return basis is decimal p?Math.Max(p,state.UnderwritingPeakFloorEur??0m):null;
+    }
+    public decimal? RetainedUnderwritingPeakFloorEur=>state.UnderwritingPeakFloorEur;
     public LedgerSummary Summary(long? observedAt=null)
     {
         long valuationClock=observedAt??state.Clock;
@@ -632,7 +650,8 @@ public sealed partial class NativeFundedLedger
         var restored=JsonSerializer.Deserialize<LedgerState>(payload,Options) ?? throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_STATE");
         if(restored.Version is not ("mxm-native-funded-ledger-v1" or "mxm-native-funded-ledger-v2" or Version) || !(restored.InitialCashEur==OwnerRiskAuthority.InitialCapitalEur ||
              (restored.InitialCashEur==200m && restored.MonetaryDomain=="FROZEN_MODELED_SETTLEMENT")) ||
-           restored.ObservedPeakEur<restored.InitialCashEur || restored.MaximumSampledDrawdown<0)
+           restored.ObservedPeakEur<restored.InitialCashEur || restored.MaximumSampledDrawdown<0 ||
+           restored.UnderwritingPeakFloorEur is <=0m)
             throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_VERSION_OR_CAPITAL");
         restored=restored with {Version=Version,MonetaryDomain=restored.MonetaryDomain??"MODEL_REPLAY"};
         if(restored.MonetaryDomain is not ("MODEL_REPLAY" or "BROKER_EXECUTION_FACT" or "FROZEN_MODELED_SETTLEMENT"))

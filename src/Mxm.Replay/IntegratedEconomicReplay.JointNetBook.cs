@@ -240,8 +240,7 @@ internal static partial class IntegratedEconomicReplay
                         remainingProposalSource is not null&&p.OpenAt>0?currentBasis:p.Row.Forecast.ObservedWorstLoss,
                         crosses?null:0m,0m,crosses,at);
                 }
-                NativeModelPeakEvidence PeakEvidence()=>ledger.ModelPeakEvidence(at,fundingKnown);
-                decimal? BudgetPeak()=>remainingProposalSource is not null?PeakEvidence().DemonstrableContinuousUpperEur:PeakEvidence().CompleteSampledPeakEur;
+                decimal? BudgetPeak()=>ledger.ModelRiskBudgetPeak(at,fundingKnown,remainingProposalSource is not null);
                 NativePortfolioLossBudget Budget()
                 {
                     var s=ledger.Summary(at);
@@ -711,7 +710,9 @@ internal static partial class IntegratedEconomicReplay
                 curve.Add(new{At=at,summary.CashEur,ConditionalEquityEur=fundingKnown?summary.LiquidationEquityEur:null,
                     summary.UsedMarginEur,PendingMargin=PendingMargin(marks),RiskReserved=plans.Values.Sum(x=>x.ExposureReserve),
                     Held=plans.Values.Count(x=>x.OpenAt>0),Pending=plans.Values.Count(x=>x.OpenAt==0),
-                    FundingKnown=fundingKnown,summary.MaximumSampledDrawdown,PeakEvidence=peakReceipt,ConditionalIntervalPeak=intervalPeak});
+                    FundingKnown=fundingKnown,summary.MaximumSampledDrawdown,PeakEvidence=peakReceipt,ConditionalIntervalPeak=intervalPeak,
+                    RetainedUnderwritingPeakFloorEur=ledger.RetainedUnderwritingPeakFloorEur,
+                    RiskBudgetPeakEur=ledger.ModelRiskBudgetPeak(at,fundingKnown,remainingProposalSource is not null)});
             }
             var end=ledger.Summary(last);
             bool finalFundingKnown=fundingDebts.Count==0&&plans.Values.All(x=>x.OpenAt==0||x.FundingThrough==last);
