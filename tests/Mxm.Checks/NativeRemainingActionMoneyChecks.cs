@@ -106,6 +106,70 @@ public static class NativeRemainingActionMoneyChecks
         check(recovered.Decision.Action==decision.Decision.Action&&recovered.Decision.RemainingValue==decision.Decision.RemainingValue,
             "ledger authority reconstructs without prior RAM");
 
+        // Exercise the new complete joint-branch input and actual model
+        // reduction request/preview/commit path, not merely a ledger primitive.
+        var jointLedger=NativeFundedLedger.Restore(ledger.Checkpoint());
+        NativeRemainingJointBatch Joint(NativeRemainingMoneyState current,NativePortfolioLossBudget b)
+        {
+            long t=current.DecisionAt;
+            var templates=new[]{0m,2m,4m}.Select(u=>new NativeRemainingJointTemplate(u,
+                u==0m?null:riskHeld with{Units=u,KnownAt=t,StopAndCostLoss=40m,EmpiricalAllInLoss=30m},
+                true,true,"SYNTHETIC_JOINT_FEASIBILITY",t,
+                new("held","X",4m,t,t+100L,20m,false,"SYNTHETIC_JOINT_TRANSITION"))).ToArray();
+            var scenarios=Enumerable.Range(0,2).Select(i=>{
+                string id="JOINT_"+i;
+                var legs=new[]{0m,2m,4m}.Select(u=>{
+                    decimal closeUnits=4m-u;
+                    var p=new NativeRemainingActionPath(id,"held","JOINT_SYNTHETIC","SYNTHETIC_SOURCE",10L+i,50L+i,
+                        1m,closeUnits,u,closeUnits==0m?null:Q(t+10,98m,99m),
+                        u==0m?null:Q(t+100,104m,105m),-u/2m,0m,null,true,true);
+                    return new NativeRemainingJointBranch(p,"COMMON_BOOK_"+i,id+"_"+u,30L+i,40L+i,60L+i,
+                        u==2m?20m:0m,true,true,true);
+                }).ToArray();
+                return new NativeRemainingJointScenario(id,legs);
+            }).ToArray();
+            return new("SYNTHETIC_JOINT_SOURCE",current,b,"JOINT_SYNTHETIC",scenarios,templates);
+        }
+        var jointState=jointLedger.RemainingMoneyState("held",at,1m,1m)!;
+        var jointBatch=Joint(jointState,budget);
+        var jointProposals=NativeRemainingJointEvidence.Build(jointState,budget,jointBatch,2,1);
+        check(jointProposals.Length==3&&jointProposals.Single(p=>p.ResidualUnits==2m).Paths.All(p=>p.CompetingCapitalValue==0m)&&
+            jointProposals.Single(p=>p.ResidualUnits==4m).Paths.All(p=>p.CompetingCapitalValue==20m),
+            "matched complete branch outcomes price competing capital on a common reference");
+        var missingBranches=jointBatch.Scenarios[0].Branches.Select((x,i)=>i==0?x with{OtherPortfolioNet=null}:x).ToArray();
+        check(NativeRemainingJointEvidence.Build(jointState,budget,jointBatch with{Scenarios=new[]{
+            jointBatch.Scenarios[0] with{Branches=missingBranches},jointBatch.Scenarios[1]}},2,1).Length==0,
+            "unknown competing portfolio outcome cannot become zero");
+        var jointReview=NativeRemainingActionAuthority.Decide(jointLedger,budget,riskHeld,execution,at+100,1m,1m,jointProposals,true);
+        check(jointReview.Decision.Action=="REDUCE"&&jointReview.Decision.ResidualUnits==2m&&jointReview.Decision.ComparableSubsetSuperiority,
+            "matched conditional portfolio utility selects a genuine reduction");
+        var intent=NativeRemainingReductionExecution.Request(jointLedger,budget,riskHeld,execution,at+100,1m,1m,
+            jointProposals,true,true,"joint-request",new string('a',64));
+        check(intent is not null&&jointLedger.Summary() is {CashEur:299m,UsedMarginEur:8m,PendingIntents:1},
+            "economic reduction intent retains full held capital");
+        if(intent is null)throw new InvalidOperationException("SYNTHETIC_JOINT_INTENT");
+        long later=at+1;
+        jointLedger.Apply(new LedgerEvent("joint-mark",later,"MARK","","",0,0m,0m,0m,0m,0m,later,later,0,
+            "SYNTHETIC",new string('a',64),new[]{Q(later,98m,99m)}));
+        var newHeld=riskHeld with{KnownAt=later};
+        var laterBudget=budget with{At=later,LiquidationEquity=jointLedger.Summary().LiquidationEquityEur,HeldAndPending=new[]{newHeld}};
+        var laterExecution=execution with{At=later,KnownAt=later};
+        var laterState=jointLedger.RemainingMoneyState("held",later,1m,1m)!;
+        var laterBatch=Joint(laterState,laterBudget);
+        var laterProposals=NativeRemainingJointEvidence.Build(laterState,laterBudget,laterBatch,2,1);
+        var beforeFailedFill=jointLedger.Summary();
+        check(NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
+            laterProposals,true,true,1000m,"joint-rejected")==null&&jointLedger.Summary()==beforeFailedFill,
+            "fill revalidation includes competing pending margin and is nonmutating on rejection");
+        var jointFill=NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
+            laterProposals,true,true,0m,"joint-fill");
+        check(jointFill is not null&&jointFill.ResidualState.Position.Units==2m&&
+            jointLedger.Summary() is {CashEur:294m,UsedMarginEur:4m,PendingIntents:0,OpenPositions:1,CompleteRoundTrips:0},
+            "actual economic reduction fill settles common cash and retains residual exposure");
+        if(jointFill is null)throw new InvalidOperationException("SYNTHETIC_JOINT_FILL");
+        check(jointLedger.MatchesExposureRoster(laterBudget with{LiquidationEquity=jointFill.Summary.LiquidationEquityEur,
+            HeldAndPending=new[]{jointFill.ResidualRisk}}),"next allocation sees only the confirmed residual roster");
+
         // A modeled REDUCE must settle its own requested volume and reason.
         // Rejected events cannot mutate money, positions, pending or event chain.
         const string reductionReason="MODEL_UNTRANSMITTED_INTEGRATED_FAVORABLE_REDUCTION";
