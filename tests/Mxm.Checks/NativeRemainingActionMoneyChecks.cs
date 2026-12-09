@@ -105,5 +105,34 @@ public static class NativeRemainingActionMoneyChecks
         var recovered=NativeRemainingActionAuthority.Decide(restored,budget,riskHeld,execution,at+100,1m,1m,proposals,true);
         check(recovered.Decision.Action==decision.Decision.Action&&recovered.Decision.RemainingValue==decision.Decision.RemainingValue,
             "ledger authority reconstructs without prior RAM");
+
+        // A modeled REDUCE must settle its own requested volume and reason.
+        // Rejected events cannot mutate money, positions, pending or event chain.
+        const string reductionReason="MODEL_UNTRANSMITTED_INTEGRATED_FAVORABLE_REDUCTION";
+        void RejectUnchanged(LedgerEvent e,string label)
+        {
+            var before=ledger.Summary();
+            bool rejected=false;
+            try{ledger.Apply(e);}catch(ArgumentException){rejected=true;}
+            check(rejected&&ledger.Summary()==before,label);
+        }
+        var reductionRequest=Fact("reduce-request",at+1,"REQUEST_CLOSE",Q(at+1,98m,99m)) with
+            {Units=2m,Reason=reductionReason};
+        RejectUnchanged(reductionRequest with {Units=0m},"zero-volume modeled reduction rejected");
+        RejectUnchanged(reductionRequest with {Units=5m},"oversized modeled reduction rejected");
+        RejectUnchanged(reductionRequest with {Side=-1},"wrong-side modeled reduction rejected");
+        ledger.Apply(reductionRequest);
+        check(ledger.Summary() is {CashEur:299m,UsedMarginEur:8m,PendingIntents:1},
+            "reduction request does not release cash or held margin");
+        var reductionFill=Fact("reduce-fill",at+2,"CLOSE_FILL",Q(at+2,98m,99m),98m,1m) with
+            {Units=2m,Reason=reductionReason};
+        RejectUnchanged(reductionFill with {Units=3m},"fill exceeding reduction instruction rejected");
+        RejectUnchanged(reductionFill with {Units=1m},"incomplete modeled reduction fill rejected");
+        RejectUnchanged(reductionFill with {Reason="SYNTHETIC"},"unattributed modeled reduction rejected");
+        ledger.Apply(reductionFill);
+        check(ledger.Summary() is {CashEur:294m,UsedMarginEur:4m,OpenPositions:1,PendingIntents:0,CompleteRoundTrips:0},
+            "only attributable reduction fill releases margin and settles costs without completing the trip");
+        check(ledger.ClosedFragments().Single() is {Units:2m,CompletesRoundTrip:false},
+            "reduction fragment preserves residual position identity");
     }
 }
