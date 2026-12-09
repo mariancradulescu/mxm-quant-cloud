@@ -1,0 +1,69 @@
+name: OWNER OAuth claim protection and public App ID configuration
+on:
+  pull_request:
+    paths: ['research/owner_oauth_claim_protection.py','research/test_owner_oauth_claim_protection.py','research/owner_openapi_operational_custody.py','research/test_owner_openapi_operational_custody.py','.github/workflows/owner-oauth-claim-protection.yml','.github/workflows/owner-openapi-operational-custody.yml','.github/workflows/owner-openapi-pair-preflight.yml','ops/oauth-claim-protection-proof-20261209.json']
+  push:
+    branches: [main]
+    paths: ['ops/oauth-claim-protection-proof-20261209.json']
+permissions:
+  contents: read
+concurrency:
+  group: mxm-oauth-claim-protection-only
+  cancel-in-progress: false
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      execute: ${{ steps.gate.outputs.execute }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m unittest research.test_owner_oauth_claim_protection research.test_owner_openapi_operational_custody -v
+      - id: gate
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          execute=false
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/oauth-claim-protection-proof-20261209.json; then
+            python -c 'import json; from research.owner_oauth_claim_protection import MARKER,EXPECTED_MARKER; assert json.loads(MARKER.read_bytes()) == EXPECTED_MARKER'
+            execute=true
+          fi
+          echo "execute=$execute" >> "$GITHUB_OUTPUT"
+  public-config:
+    needs: technical
+    if: needs.technical.outputs.execute == 'true'
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify public App ID variable without any secret input
+        env:
+          MXM_PUBLIC_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+        run: |
+          test "$MXM_PUBLIC_APP_ID" = 6116440
+          echo PUBLIC_APP_ID_VARIABLE_VERIFIED_NO_SECRET_READ
+  protection-proof:
+    needs: [technical,public-config]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_oauth_claim_protection prove
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MXM_BEFORE_SHA: ${{ github.event.before }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: oauth-claim-protection-public
+          path: oauth-claim-protection-proof.json
+          retention-days: 90

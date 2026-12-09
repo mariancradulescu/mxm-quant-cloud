@@ -11,6 +11,7 @@ from .openapi_pair_transaction import Pair,PairFailure,WritebackProof,READY,IN_F
 from .owner_openapi_pair_preflight import api,installation_token,load_app_private_key,APP_KEY,REPO,ENV,SafeError
 from cryptography.hazmat.primitives import serialization
 from .owner_earlier_lifecycle_digest_recovery import verified_download
+from .owner_oauth_claim_protection import require_claim_protection
 
 PREFLIGHT_RUN=48085543135
 PREFLIGHT_ARTIFACT=16180050648
@@ -51,6 +52,7 @@ def claim_ref(generation):
     return CLAIM_PREFIX+generation
 
 def read_claim(generation,sha,token,request=api):
+    require_claim_protection(token,request)
     ref=claim_ref(generation)
     try:row=request("/repos/"+REPO+"/git/ref/"+ref.removeprefix("refs/"),token)
     except SafeError as e:

@@ -52,7 +52,7 @@ jobs:
       - id: write
         run: python -m research.owner_openapi_pair_preflight write1
         env:
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
   replace:
     needs: first
@@ -69,7 +69,7 @@ jobs:
       - id: write
         run: python -m research.owner_openapi_pair_preflight write2
         env:
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
           R3_CTRADER_OAUTH_PAIR_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_CANARY }}
           EXPECTED_DIGEST: ${{ needs.first.outputs.digest }}
@@ -87,7 +87,7 @@ jobs:
         env:
           R3_CTRADER_OAUTH_PAIR_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_CANARY }}
           EXPECTED_DIGEST: ${{ needs.replace.outputs.digest }}
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
   confirm_cleanup:
     needs: readback
@@ -102,7 +102,7 @@ jobs:
       - run: python -m research.owner_openapi_pair_preflight confirm_cleanup
         env:
           R3_CTRADER_OAUTH_PAIR_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_CANARY }}
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
