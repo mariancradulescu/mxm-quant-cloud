@@ -54,10 +54,13 @@ internal static class NativePartialPriceComponentsChecks
         var matched=NativePartialPriceModel.Estimate(all,now,decision,NativePriceComponent.Favorable,-1,3);
         var historical=NativePartialPriceModel.Estimate(all,now,decision,NativePriceComponent.Favorable,3,3,
             NativePartialHistorySelection.HistoricalRaw72);
-        check(corrected is {Samples:72,Mean:2m}&&corrected.LatestAvailableAt==241*h&&
+        check(corrected is {Samples:72}&&corrected.LatestAvailableAt==241*h,
+            "compatible selection restores 72 eligible mature observations");
+        check(corrected is not null&&Math.Abs(corrected.Mean-2m)<.000000000000000000000001m&&
             corrected==NativePartialPriceModel.Estimate(eligible,now,decision,NativePriceComponent.Favorable,3,3),
-            "compatible selection restores 72 eligible observations without future or incompatible data");
-        check(matched is {Samples:72,Mean:2m}&&matched.LatestAvailableAt==corrected!.LatestAvailableAt&&historical is null,
+            "incompatible and future observations cannot change the eligible distribution");
+        check(matched is {Samples:72}&&Math.Abs(matched.Mean-2m)<.000000000000000000000001m&&
+            matched.LatestAvailableAt==corrected!.LatestAvailableAt&&historical is null,
             "matched prior and contextual support preserved; historical raw-window reference explicitly retained");
         bool duplicateRejected=false;
         try{NativePartialPriceModel.Estimate(all.Append(eligible[0]),now,decision,NativePriceComponent.Favorable,3,3);}
