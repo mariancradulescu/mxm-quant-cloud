@@ -40,5 +40,6 @@
   "SupportOrder": "STRICT_MATURITY_THEN_MONETARY_COMPATIBILITY_THEN_LAST_168",
   "OriginalPoliciesReplayed": 0,
   "SourceBrokerRequests": 0,
-  "ManagementEconomicComparisonCertified": false
+  "ManagementEconomicComparisonCertified": false,
+  "PreventiveVariant": "CONSERVATIVE_CURRENT_LIQUIDATION_RESERVE_NO_RELEASE_ON_UNKNOWN"
 }

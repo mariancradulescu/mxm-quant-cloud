@@ -14,7 +14,10 @@ internal static partial class IntegratedEconomicReplay
         public decimal PlannedSlip;
         public decimal ReservedRisk;
         public decimal? HeldPriceCostFloor;
-        public decimal ExposureReserve=>Math.Max(ReservedRisk,HeldPriceCostFloor??0m);
+        public decimal LegacyExposureReserve=>Math.Max(ReservedRisk,HeldPriceCostFloor??0m);
+        public decimal? CurrentLiquidationRiskReserve;
+        public long CurrentRiskKnownAt;
+        public decimal ExposureReserve=>Math.Max(LegacyExposureReserve,CurrentLiquidationRiskReserve??0m);
         public long OpenAt,FundingThrough,CloseRequestedAt;
         public decimal BookedFunding;
         public decimal Stop,Target;
@@ -30,7 +33,7 @@ internal static partial class IntegratedEconomicReplay
     static object NRunBooks(EerInput input,EerEvidence evidence,NRow[] rows,string outputDirectory,string[]? requestedModes=null,EerProtectionTape? nativeTape=null,EerEvidence? fundingEvidence=null,string? experimentDigest=null,bool executionControl=false,
         Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null,long? registeredStartAt=null,
         Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null,
-        int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null)
+        int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null,bool currentLiquidationRisk=false)
     {
         var result=new List<object>();
         if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
@@ -172,6 +175,27 @@ internal static partial class IntegratedEconomicReplay
                         if(current.HasValue){held.HeldPriceCostFloor=current;Count("HELD_CURRENT_LIQUIDATION_PRICE_COST_SUPPORTED");}
                         else Count("HELD_CURRENT_LIQUIDATION_PRICE_COST_UNKNOWN");
                     }
+                void RefreshCurrentRisk(NPlan plan)
+                {
+                    if(!currentLiquidationRisk||plan.OpenAt==0)return;
+                    var contract=markets[plan.Row.Symbol].Market.DatedDevelopment!.Contract;
+                    var state=ledger.RemainingMoneyState(plan.Id,at,contract.MinimumUnits,contract.VolumeStepUnits);
+                    decimal? reserve=NativeRemainingActionEconomics.ConservativeCurrentReserve(state,plan.ReservedRisk,plan.FundingThrough==at);
+                    if(reserve is decimal known)
+                    {
+                        plan.CurrentLiquidationRiskReserve=known;plan.CurrentRiskKnownAt=at;
+                        Count("CURRENT_LIQUIDATION_RISK_SUPPORTED");
+                        if(known>plan.LegacyExposureReserve)Count("CURRENT_LIQUIDATION_RESERVE_INCREASE");
+                    }
+                    else
+                    {
+                        // Do not release the previously supported reserve on an
+                        // unknown mark. The current gate blocks new exposure.
+                        plan.CurrentRiskKnownAt=0;Count("CURRENT_LIQUIDATION_RISK_UNKNOWN");
+                    }
+                }
+                if(currentLiquidationRisk)foreach(var plan in plans.Values.Where(p=>p.OpenAt>0))RefreshCurrentRisk(plan);
+                bool RiskReady()=>!currentLiquidationRisk||plans.Values.All(p=>p.OpenAt==0||p.CurrentRiskKnownAt==at);
                 bool VolumeSupported(NRow row,LedgerQuote q,decimal units)
                 {
                     if(row.ProposedUnits is null)return true;
@@ -191,8 +215,8 @@ internal static partial class IntegratedEconomicReplay
                 NativePortfolioLossBudget Budget()
                 {
                     var s=ledger.Summary(at);
-                    return new(at,fundingKnown?s.LiquidationEquityEur:null,s.ObservedPeakEur,
-                        plans.Values.Select(x=>Loss(x)).ToArray(),fundingKnown&&s.LiquidationEquityEur.HasValue,true);
+                    return new(at,fundingKnown&&RiskReady()?s.LiquidationEquityEur:null,s.ObservedPeakEur,
+                        plans.Values.Select(x=>Loss(x)).ToArray(),fundingKnown&&RiskReady()&&s.LiquidationEquityEur.HasValue,true);
                 }
                 NativeExposureVerdict Control(NPlan p,bool replacing,decimal? revalidatedReserve=null)=>
                     NativeExecutionExposureControl.Underwrite(Budget(),Loss(p,revalidatedReserve),Execution(p),Commitment(p),replacing?p.Id:null);
@@ -234,6 +258,26 @@ internal static partial class IntegratedEconomicReplay
                     plans.Remove(plan.Id);Count("CLOSE_FILL");
                 }
 
+                // A protective request never releases held risk or margin.
+                // This new registered variant isolates the current-liquidation
+                // reserve gate; it does not pretend to be economic dominance.
+                if(currentLiquidationRisk&&onGrid&&fundingKnown&&RiskReady())
+                {
+                    var current=ledger.Summary(at);
+                    if(current.LiquidationEquityEur is decimal equity&&
+                        plans.Values.Sum(p=>p.ExposureReserve)>=equity-.70m*current.ObservedPeakEur)
+                    {
+                        var chosen=plans.Values.Where(p=>p.OpenAt>0&&p.CloseRequestedAt==0&&marks.ContainsKey(p.Row.Symbol))
+                            .OrderByDescending(p=>p.ExposureReserve).ThenBy(p=>p.Id,StringComparer.Ordinal).FirstOrDefault();
+                        if(chosen is not null)
+                        {
+                            Event(at,"REQUEST_CLOSE",chosen,new[]{marks[chosen.Row.Symbol]},reason:"MODEL_UNTRANSMITTED_INTEGRATED_CURRENT_LIQUIDATION_BUDGET_PROTECTION");
+                            chosen.CloseRequestedAt=at;Count("CURRENT_LIQUIDATION_PROTECTIVE_CLOSE_REQUEST");
+                            managementReceipts.Add(new{chosen.Id,At=at,Action="CLOSE",Reason="CURRENT_LIQUIDATION_BUDGET_PROTECTION",
+                                EconomicDominanceDemonstrated=false,RetainedRisk=chosen.ExposureReserve,Headroom=equity-.70m*current.ObservedPeakEur});
+                        }
+                    }
+                }
                 if(executionControl&&onGrid)
                     foreach(var plan in plans.Values.Where(p=>p.OpenAt>0&&p.CloseRequestedAt==0).ToArray())
                     {
@@ -292,13 +336,18 @@ internal static partial class IntegratedEconomicReplay
                             r.Forecast.Geometry.Side*(plan.Target-px)>0m&&fillBracket.RiskEur>0m;
                         decimal risk=plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.ExposureReserve)+fillReserve;
                         decimal pending=PendingMargin(marks,plan.Id),fee=NativeFundedLedger.Fee(q,plan.Units,r.Forecast.Geometry.Side);
-                        bool feasible=VolumeSupported(r,q,plan.Units)&&NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)&&geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
+                        if(currentLiquidationRisk&&RiskReady()&&risk>=headroom&&
+                            plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.LegacyExposureReserve)+fillReserve<headroom)
+                            Count("CURRENT_LIQUIDATION_RESERVE_FILL_PREVENTED");
+                        if(currentLiquidationRisk&&!RiskReady())Count("CURRENT_LIQUIDATION_UNKNOWN_FILL_BLOCKED");
+                        bool feasible=RiskReady()&&VolumeSupported(r,q,plan.Units)&&NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)&&geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
                             risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
                             (NPricePolicy(mode)||adjusted>0m)&&(!executionControl||Control(plan,true,fillReserve).Eligible);
                         if(feasible)
                         {
                             Event(at,"OPEN_FILL",plan,new[]{q},px,fee,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
                             plan.ReservedRisk=fillReserve;plan.OpenAt=at;plan.FundingThrough=at;Count("OPEN_FILL_REVALIDATED");
+                            RefreshCurrentRisk(plan);
 
                             fills.Add(new{plan.Id,Kind="OPEN_FILL",At=at,Price=px,Side=r.Forecast.Geometry.Side,plan.Units,
                                 plan.Stop,plan.Target,plan.ReservedRisk,RequestedAt=r.At,Quote=q});
@@ -330,7 +379,7 @@ internal static partial class IntegratedEconomicReplay
                         var budget=Budget();
                         decimal? free=summary.FreeMarginEur is decimal fm?fm-pendingBase:null;
                         decimal headroom=summary.LiquidationEquityEur is decimal eq?eq-.70m*summary.ObservedPeakEur:0m;
-                        if(fundingKnown&&free is >0m&&headroom>0m&&summary.MaximumSampledDrawdown<.30m)
+                        if(fundingKnown&&RiskReady()&&free is >0m&&headroom>0m&&summary.MaximumSampledDrawdown<.30m)
                         {
                             foreach(var r in ordered)
                             {
@@ -391,6 +440,7 @@ internal static partial class IntegratedEconomicReplay
                         else if(plans.Values.Any(x=>x.Row.Symbol==r.Symbol)){admit=false;why="HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED";}
                         else if(!fundingKnown||summary.LiquidationEquityEur is null||summary.FreeMarginEur is null)
                         {admit=false;why="COMMON_CURRENT_EQUITY_OR_FUNDING_UNKNOWN";}
+                        else if(!RiskReady()){admit=false;why="CURRENT_LIQUIDATION_RISK_UNKNOWN_BLOCKED";}
                         else if(!marks.TryGetValue(r.Symbol,out var ignored)){admit=false;why="CURRENT_MONETARY_FRAME_UNKNOWN";}
                         else if(!VolumeSupported(r,ignored,Units(r))){admit=false;why="EXACT_VOLUME_MARGIN_UNSUPPORTED";}
                         else
@@ -398,7 +448,12 @@ internal static partial class IntegratedEconomicReplay
                             decimal pending=PendingMargin(marks);
                             decimal headroom=summary.LiquidationEquityEur.Value-.70m*summary.ObservedPeakEur;
                             if(summary.MaximumSampledDrawdown>=.30m||plans.Values.Sum(x=>x.ExposureReserve)+proposedReserve>=headroom)
-                            {admit=false;why="COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER";}
+                            {
+                                admit=false;why="COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER";
+                                if(currentLiquidationRisk&&summary.MaximumSampledDrawdown<.30m&&
+                                    plans.Values.Sum(x=>x.LegacyExposureReserve)+proposedReserve<headroom)
+                                    Count("CURRENT_LIQUIDATION_RESERVE_ADMISSION_PREVENTED");
+                            }
                             else if(r.Margin!.Value+(r.ImmediateCost??0m)>=summary.FreeMarginEur.Value-pending)
                             {admit=false;why="COMMON_FREE_MARGIN_WITH_PENDING_INSUFFICIENT";}
                         }
@@ -494,7 +549,9 @@ internal static partial class IntegratedEconomicReplay
                 SingleCashHeldPendingLedger=true,FutureSupportUsedForAdmission=false,FinancingUnknownNeverZero=true,
                 DiagnosticQuotePolicyOnly=true,ConservedNativeStopEventsEnabled=nativeTape is not null,
                 NativeStopDoesNotAssumeExactFill=true,InformationFrequencyUnchanged=true,RealStopOrTargetExecutionCertified=false,
-                EmpiricalLossReserveNotGuaranteedBound=true,ExecutionControlEnabled=executionControl,ExecutionProfileUsesOnlyPastRawQuoteSupport=executionControl,OfficialHistoricalCalendarCertified=false,ContinuousDrawdownCertified=false,
+                EmpiricalLossReserveNotGuaranteedBound=true,CurrentLiquidationReserveGuardEnabled=currentLiquidationRisk,
+                CurrentLiquidationReserveUsesObservedPeakOnly=true,FullFutureFundingRiskCertified=false,
+                ExecutionControlEnabled=executionControl,ExecutionProfileUsesOnlyPastRawQuoteSupport=executionControl,OfficialHistoricalCalendarCertified=false,ContinuousDrawdownCertified=false,
                 Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false};
             result.Add(policyReceipt);
             if(executionControl)File.WriteAllBytes(Path.Combine(outputDirectory,"policy-complete-"+mode+"-S"+cost+".json"),

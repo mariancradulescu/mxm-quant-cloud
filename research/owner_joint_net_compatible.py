@@ -17,6 +17,7 @@ def check():
         p["OriginalSummaryBlob"]=="22c3ef97f9d9b131fb4845010453323914578902" and
         p["SupportOrder"]=="STRICT_MATURITY_THEN_MONETARY_COMPATIBILITY_THEN_LAST_168" and
         all(p[k]==old[k] for k in ("MinimumRows","MinimumDays","TrainingMaturedMax","GeometryQuantiles","Objective","CostForecast","CapitalControl","CommonBook","Execution","DiagnosticHorizons","Controls")) and
+        p["PreventiveVariant"]=="CONSERVATIVE_CURRENT_LIQUIDATION_RESERVE_NO_RELEASE_ON_UNKNOWN" and
         p["AllPeriodsAlreadyExposed"] and not p["IndependentConfirmation"] and
         p["OriginalPoliciesReplayed"]==p["SourceBrokerRequests"]==p["Orders"]==0 and not p["CloudActivated"],"NET_COMPATIBLE_REGISTRATION")
     return p
@@ -38,8 +39,8 @@ def evaluate(work):
         not d["PriorStudyReexecuted"] and not d["RelativeInvestigationReexecuted"] and
         d["Orders"]==d["SourceBrokerRequests"]==d["OriginalPoliciesReplayed"]==0 and not d["CloudActivated"] and
         not d["IndependentConfirmation"] and not d["GlobalDrawdownCertified"],"NET_COMPATIBLE_RESULT_BINDING")
-    def books(report):
-        rows=report["CommonBooks"]["Policies"];keys={(x["Policy"],x["Cost"]):x for x in rows}
+    def books(report,key="CommonBooks"):
+        rows=report[key]["Policies"];keys={(x["Policy"],x["Cost"]):x for x in rows}
         need(len(keys)==len(rows) and all(x["InitialCapitalEur"]==300 for x in rows),"NET_COMMON_BOOK_ROSTER")
         return keys
     old,new=books(prior),books(d);need(old.keys()==new.keys(),"NET_PAIRED_BOOK_ROSTER")
@@ -53,6 +54,19 @@ def evaluate(work):
             OriginalSampledDD=a["Summary"]["MaximumSampledDrawdown"],CompatibleSampledDD=b["Summary"]["MaximumSampledDrawdown"],
             OriginalCash=a["Summary"]["CashEur"],CompatibleCash=b["Summary"]["CashEur"],
             ComparableFinalFunding=b.get("FinalFundingKnown"),OriginalReferencePartialCashPossible=True))
+    risk=books(d,"PreventiveCurrentLiquidationBooks");need(risk.keys()==new.keys(),"NET_RISK_VARIANT_ROSTER")
+    preventive=[]
+    for key in sorted(new):
+        a,b=new[key],risk[key]
+        need(b["CurrentLiquidationReserveGuardEnabled"] and not a["CurrentLiquidationReserveGuardEnabled"],"NET_RISK_VARIANT_SCOPE")
+        preventive.append(dict(Policy=key[0],Cost=key[1],Control={f:a[f] for f in fields},
+            Preventive={f:b[f] for f in fields},Delta={f:b[f]-a[f] for f in fields},
+            ControlSampledDD=a["Summary"]["MaximumSampledDrawdown"],PreventiveSampledDD=b["Summary"]["MaximumSampledDrawdown"],
+            ControlTrips=a["Summary"]["CompleteRoundTrips"],PreventiveTrips=b["Summary"]["CompleteRoundTrips"],
+            Counts={k:v for k,v in b["Counts"].items() if k.startswith("CURRENT_LIQUIDATION_")},
+            ConditionalReserveNotCertifiedLossBound=True))
+    write(OUT/"preventive-risk-paired.json",dict(Rows=preventive,SamePredictions=True,IndependentConfirmation=False,
+        GlobalDrawdownCertified=False,OriginalPoliciesReplayed=0,Orders=0,CloudActivated=False))
     write(OUT/"paired-frozen-reference.json",dict(OriginalRun=p["OriginalRun"],OriginalCommit=p["OriginalCommit"],OriginalSummaryBlob=p["OriginalSummaryBlob"],
         SourceSha256=p["SourceSha256"],ProtocolSha256=sha(plan),Rows=result,OriginalPoliciesReplayed=0,
         ConditionalModelComparisons=True,IndependentConfirmation=False,GlobalDrawdownCertified=False,Orders=0,CloudActivated=False))
