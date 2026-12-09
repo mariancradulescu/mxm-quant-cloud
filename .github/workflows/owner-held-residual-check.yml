@@ -1,7 +1,5 @@
 name: OWNER residual held evidence inspection
 on:
-  pull_request:
-    paths: ['research/owner_held_residual_check.py','research/held_residual_check_1.json','research/test_held_residual_reconstruction.py','.github/workflows/owner-held-residual-check.yml','src/Mxm.Replay/IntegratedEconomicReplay.HeldRecovery.cs','src/Mxm.Replay/Program.cs']
   push:
     branches: [main]
     paths: ['research/held_residual_check_1.json']

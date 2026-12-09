@@ -1,7 +1,5 @@
 name: OWNER unified asymmetric HOLD CLOSE
 on:
-  pull_request:
-    paths: ['research/monetary_common_asymmetric_management_1.json','research/owner_common_asymmetric_management.py','src/Mxm.Core/NativeHierarchicalOpportunityModel.cs','src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs','src/Mxm.Replay/Program.cs','src/Mxm.Core/NativeEconomicMechanisms.cs','src/Mxm.Core/NativeEurDevelopmentProfile.cs','.github/workflows/owner-common-asymmetric-management.yml']
   push:
     branches: [main]
     paths: ['research/monetary_common_asymmetric_management_1.json']

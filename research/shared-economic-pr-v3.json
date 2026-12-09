@@ -1,0 +1,73 @@
+{
+  "Study": "OWNER_SHARED_ECONOMIC_PR_V3",
+  "Base": "d735ccda7db9da0d5475cddfa06ade57ded0c471",
+  "Workflows": [
+    {
+      "Path": ".github/workflows/owner-common-asymmetric-management.yml",
+      "OriginalBlob": "4717da8457ae1dceee0bd8255fc47e701e3b3ec5",
+      "Paths": [
+        "research/monetary_common_asymmetric_management_1.json",
+        "research/owner_common_asymmetric_management.py",
+        "src/Mxm.Core/NativeHierarchicalOpportunityModel.cs",
+        "src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs",
+        "src/Mxm.Replay/Program.cs",
+        "src/Mxm.Core/NativeEconomicMechanisms.cs",
+        "src/Mxm.Core/NativeEurDevelopmentProfile.cs",
+        ".github/workflows/owner-common-asymmetric-management.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "python -m research.owner_common_asymmetric_management check",
+        "dotnet build src/Mxm.Replay -c Release",
+        "dotnet run --project tests/Mxm.Checks -c Release",
+        "python -m unittest research.test_pav1_market_time -v"
+      ]
+    },
+    {
+      "Path": ".github/workflows/owner-hierarchical-cost-transfer.yml",
+      "OriginalBlob": "29d1e5fbf4b6aa5cd87288f85122f004c080aa36",
+      "Paths": [
+        "research/monetary_hierarchical_cost_transfer_1.json",
+        "research/owner_hierarchical_cost_transfer.py",
+        "src/Mxm.Core/NativeHierarchicalOpportunityModel.cs",
+        "src/Mxm.Replay/IntegratedEconomicReplay.CompetitiveFamilies.cs",
+        "src/Mxm.Replay/Program.cs",
+        "src/Mxm.Core/NativeEconomicMechanisms.cs",
+        "src/Mxm.Core/NativeEurDevelopmentProfile.cs",
+        ".github/workflows/owner-hierarchical-cost-transfer.yml"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "python -m research.owner_hierarchical_cost_transfer check",
+        "dotnet build src/Mxm.Replay -c Release",
+        "dotnet run --project tests/Mxm.Checks -c Release",
+        "python -m unittest research.test_pav1_market_time -v"
+      ]
+    },
+    {
+      "Path": ".github/workflows/owner-held-residual-check.yml",
+      "OriginalBlob": "f37b205d653ee3ceb0a4c6d787f17494e3471b3e",
+      "Paths": [
+        "research/owner_held_residual_check.py",
+        "research/held_residual_check_1.json",
+        "research/test_held_residual_reconstruction.py",
+        ".github/workflows/owner-held-residual-check.yml",
+        "src/Mxm.Replay/IntegratedEconomicReplay.HeldRecovery.cs",
+        "src/Mxm.Replay/Program.cs"
+      ],
+      "Commands": [
+        "python -m pip install -r research/requirements.txt",
+        "python -m research.owner_held_residual_check check",
+        "python -m unittest research.test_held_residual_reconstruction -v",
+        "python -m py_compile research/owner_held_equity_recovery.py research/owner_held_equity_readback.py",
+        "dotnet build src/Mxm.Replay -c Release",
+        "python -m unittest research.test_path_distribution_economic_driver -v",
+        "dotnet run --project tests/Mxm.Checks -c Release"
+      ]
+    }
+  ],
+  "OriginalInvocations": 17,
+  "DistinctInvocations": 10,
+  "OriginalResearchPushJobsUnchanged": true,
+  "RequiredFoundationUnchanged": true
+}
