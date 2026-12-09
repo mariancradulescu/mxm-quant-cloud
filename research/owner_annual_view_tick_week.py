@@ -111,8 +111,8 @@ def collect(j,account,p,rows):
                 Complete=bool(leaves) and all(x[2] in GOOD for x in leaves),Leaves=leaves))
         report.append(dict(Day=row["Day"],Symbol=row["Symbol"],Side=row["Side"],Windows=results))
     return report
-def capture():
-    p,v=load_plan()
+def capture(load_plan_fn=load_plan):
+    p,v=load_plan_fn()
     need(os.environ.get("GITHUB_EVENT_NAME")=="push" and os.environ.get("GITHUB_REF")=="refs/heads/main" and
         os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and os.environ.get("GITHUB_ACTOR")=="mariancradulescu" and
         os.environ.get("GITHUB_ACTOR_ID")=="322088485","WEEK_OWNER_EVENT")
@@ -147,8 +147,8 @@ def capture():
             if j.halted or failure:break
     finally:
         t.close();write(OUT/"receipt.json",receipt)
-def verify():
-    p,v=load_plan();receipt=read(OUT/"receipt.json");rid=os.environ["GITHUB_RUN_ID"]
+def verify(load_plan_fn=load_plan):
+    p,v=load_plan_fn();receipt=read(OUT/"receipt.json");rid=os.environ["GITHUB_RUN_ID"]
     need(receipt["Study"]==p["Study"] and receipt["RunId"]==rid and receipt["PlanSha256"]==sha(PLAN/"plan.json") and
         receipt["Orders"]==0 and not receipt["CloudActivated"] and not receipt["RefreshAttempted"] and
         len(receipt["AuthRequests"])<=3,"WEEK_RECEIPT_IDENTITY")
