@@ -36,11 +36,14 @@ internal static partial class IntegratedEconomicReplay
         Func<NRow,LedgerQuote,decimal,decimal,decimal,int,decimal?>? additionalPriceCostFloor=null,long? registeredStartAt=null,
         Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null,
         int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null,bool currentLiquidationRisk=false,bool activeHeldProtection=false,
-        Func<NativeRemainingMoneyState,NativePortfolioLossBudget,NativeRemainingActionProposal[]>? remainingProposalSource=null)
+        Func<NativeRemainingMoneyState,NativePortfolioLossBudget,NativeRemainingActionProposal[]>? remainingProposalSource=null,
+        Func<EerMarket,long,int,HeldRecoveryReceipt>? heldValuationRecovery=null)
     {
         if(remainingProposalSource is not null&&(!executionControl||!currentLiquidationRisk||!activeHeldProtection||nativeTape is null))
             throw new InvalidDataException("ECONOMIC_REMAINING_COMMON_BOOK_SCOPE");
         if(activeHeldProtection&&(!currentLiquidationRisk||nativeTape is null))throw new InvalidDataException("ACTIVE_HELD_PROTECTION_SOURCE_REQUIRED");
+        if(heldValuationRecovery is not null&&(!activeHeldProtection||!currentLiquidationRisk))
+            throw new InvalidDataException("HELD_VALUATION_RECOVERY_SCOPE");
         var result=new List<object>();
         if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
         long first=registeredStartAt??rows.Min(x=>x.At),last=input.End-1;
@@ -148,7 +151,25 @@ internal static partial class IntegratedEconomicReplay
                     }
                     return q;
                 }).OfType<LedgerQuote>().ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
-                Event(at,"MARK",null,marks.Values.ToArray());
+                // The valuation-only map is NOT the execution map. Native
+                // request/fill, scheduling and admission continue to consume
+                // marks; recovered quotes only supply current held money.
+                var valuationMarks=marks.Values.ToList();
+                if(heldValuationRecovery is not null)
+                    foreach(string name in plans.Values.Where(p=>p.OpenAt>0).Select(p=>p.Row.Symbol)
+                        .Distinct(StringComparer.Ordinal).Where(name=>!marks.ContainsKey(name)))
+                    {
+                        var witness=heldValuationRecovery(markets[name],at,cost);
+                        if(witness.Quote is {} recovered&&recovered.At==at&&recovered.Symbol==name&&
+                            witness.BidAt<=at&&witness.AskAt<=at&&!string.IsNullOrWhiteSpace(witness.EvidenceIdentity))
+                        {
+                            valuationMarks.Add(recovered);Count("HELD_EXACT_COVERED_VALUATION_RECOVERED_NO_EXECUTION");
+                            valuationRecoveries.Add(new{At=at,Symbol=name,witness.Status,witness.BidAt,witness.AskAt,
+                                witness.EvidenceIdentity,NewAdmissionPermission=false,ExecutionPermission=false});
+                        }
+                        else Count("HELD_EXACT_COVERED_VALUATION_UNSUPPORTED/"+witness.Status);
+                    }
+                Event(at,"MARK",null,valuationMarks.ToArray());
                 // Settle only demonstrable accrued funding. Unknown accrual
                 // blocks new risk and monetary certification, never exposure reduction.
                 foreach(var plan in plans.Values.Where(x=>x.OpenAt>0).ToArray())
