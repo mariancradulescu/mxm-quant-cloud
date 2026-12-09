@@ -7,7 +7,9 @@ internal static partial class IntegratedEconomicReplay
     const string RegimeCalibrationStudy="OWNER_NATIVE_REGIME_COMPONENT_CALIBRATION_1";
     const string InstrumentCalibrationStudy="OWNER_NATIVE_INSTRUMENT_INTENTION_CALIBRATION_1";
     const string ScenarioFactorStudy="OWNER_ADAPTIVE_SCENARIO_CAUSAL_FACTORS_1";
-    sealed record VCFManifest(SSource[] Sources,string FrozenDirectory,string Study,int SearchWidth);
+    const string EconomicRemainingStudy="OWNER_NATIVE_ADAPTIVE_ECONOMIC_REMAINING_1";
+    sealed record VCFManifest(SSource[] Sources,string FrozenDirectory,string Study,int SearchWidth,
+        string? RemainingEvidenceDirectory=null,Dictionary<string,string>? RemainingEvidenceSha256=null);
     sealed record VCFScore(string Identity,string ComparableTargetKey,string Symbol,int Side,long Origin,decimal Units,
         int CostScenario,decimal Stop,decimal Target,int H,NativePooledOpportunityEstimate estimate,bool Selected,NativeAdaptiveVolumeWitness Volume);
     readonly record struct VCFPhysical(string Symbol,long Origin,int H,int Side,decimal Units,decimal Stop,decimal Target);
@@ -19,10 +21,11 @@ internal static partial class IntegratedEconomicReplay
     public static int RunAdaptiveCombinedFrozen(string manifestPath,string output)
     {
         var manifest=JsonSerializer.Deserialize<VCFManifest>(File.ReadAllBytes(manifestPath),Json)!;
+        bool management=manifest.Study==EconomicRemainingStudy;
         bool factors=manifest.Study==ScenarioFactorStudy;
         bool regime=manifest.Study==RegimeCalibrationStudy;
         bool calibrate=manifest.Study==InstrumentCalibrationStudy||regime;
-        if((manifest.Study!=CombinedFrozenStudy&&!factors&&!calibrate)||manifest.Sources.Length!=2||manifest.SearchWidth<1)throw new InvalidDataException("COMBINED_FROZEN_SCOPE");
+        if((manifest.Study!=CombinedFrozenStudy&&!factors&&!calibrate&&!management)||manifest.Sources.Length!=2||manifest.SearchWidth<1)throw new InvalidDataException("COMBINED_FROZEN_SCOPE");
         Directory.CreateDirectory(output);var reports=new List<object>();
         using var baseline=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(manifest.FrozenDirectory,"summary.json")));
         if(baseline.RootElement.GetProperty("Study").GetString()!=AdaptiveDomainStudy)throw new InvalidDataException("COMBINED_BASELINE_STUDY");
@@ -213,6 +216,28 @@ internal static partial class IntegratedEconomicReplay
                 books=NRunBooks(input,evidence,variants,local,names,tape,funding,FactorialFileSha(manifestPath),
                     executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
                     additionalHeldPriceCostFloor:Held);
+            }
+            else if(management)
+            {
+                if(string.IsNullOrWhiteSpace(manifest.RemainingEvidenceDirectory)||
+                    manifest.RemainingEvidenceSha256 is null||!manifest.RemainingEvidenceSha256.TryGetValue(spec.Label,out var expected))
+                    throw new InvalidDataException("ECONOMIC_REMAINING_EVIDENCE_REGISTRATION_REQUIRED");
+                string path=Path.Combine(manifest.RemainingEvidenceDirectory,spec.Label+".json");
+                if(FactorialFileSha(path)!=expected)throw new InvalidDataException("ECONOMIC_REMAINING_EVIDENCE_SHA");
+                var source=JsonSerializer.Deserialize<NativeRemainingJointEvidenceFile>(File.ReadAllBytes(path),Json)!;
+                if(source.Study!=EconomicRemainingStudy||source.SourceSha256!=spec.SourceSha256||
+                    source.Batches.Length==0||source.Batches.Any(x=>x.SourceIdentity!=spec.SourceSha256))
+                    throw new InvalidDataException("ECONOMIC_REMAINING_EVIDENCE_SOURCE");
+                var byState=source.Batches.ToDictionary(x=>(x.State.Position.Id,x.State.DecisionAt));
+                NativeRemainingActionProposal[] Remaining(NativeRemainingMoneyState state,NativePortfolioLossBudget budget)
+                    =>byState.TryGetValue((state.Position.Id,state.DecisionAt),out var batch)
+                        ?NativeRemainingJointEvidence.Build(state,budget,batch):Array.Empty<NativeRemainingActionProposal>();
+                var names=modes.Select(x=>x.Replace("_COMBINED_","_ECONOMIC_REMAINING_")).ToArray();
+                var variants=chosen.Select(x=>x with{Model=x.Model.Replace("_COMBINED_","_ECONOMIC_REMAINING_")}).ToArray();
+                books=NRunBooks(input,evidence,variants,local,names,tape,funding,FactorialFileSha(manifestPath),
+                    executionControl:true,additionalPriceCostFloor:Entry,registeredStartAt:plan.SelectionFrom,
+                    additionalHeldPriceCostFloor:Held,combinedSearchWidth:manifest.SearchWidth,
+                    currentLiquidationRisk:true,activeHeldProtection:true,remainingProposalSource:Remaining);
             }
             else if(!factors)
                 books=NRunBooks(input,evidence,chosen,local,modes,tape,funding,FactorialFileSha(manifestPath),
