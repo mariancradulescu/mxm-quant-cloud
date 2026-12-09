@@ -198,12 +198,16 @@ public static class NativeRemainingReductionExecution
         if(post is null||
             !NativeExecutionExposureControl.Underwrite(post,residual,execution,commitmentUntil,held.Identity).Eligible)
             return null;
+        preview.RetainSettledRiskPeak(post);
         ledger.Apply(fact);
         var settled=ledger.Summary(at);
         var committed=ledger.RebaseRiskAfterSettlement(budget,post.HeldAndPending);
         if(settled!=after||committed is null||committed.PeakEquity!=post.PeakEquity||
             committed.Headroom!=post.Headroom||committed.RequiresContinuousPeakUpper!=post.RequiresContinuousPeakUpper)
             throw new InvalidOperationException("REDUCE_PREVIEW_COMMIT_DIVERGENCE");
+        ledger.RetainSettledRiskPeak(committed);
+        if(ledger.RetainedUnderwritingPeakFloorEur!=preview.RetainedUnderwritingPeakFloorEur)
+            throw new InvalidOperationException("REDUCE_RETAINED_RISK_REFERENCE_DIVERGENCE");
         return new(residualState,residual,ledger.ClosedFragments().Last(x=>x.PositionId==held.Identity),settled);
     }
 

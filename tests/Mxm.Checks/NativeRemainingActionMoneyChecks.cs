@@ -230,6 +230,19 @@ public static class NativeRemainingActionMoneyChecks
         var explicitUpper=highPeak with{RequiresContinuousPeakUpper=true};
         check(!jointLedger.MatchesRiskPeak(explicitUpper)&&jointLedger.RebaseRiskAfterSettlement(explicitUpper,explicitUpper.HeldAndPending) is null,
             "legacy ledger cannot certify a continuous upper merely from a supplied number");
+        // A permitted reduction on the higher conservative basis retains
+        // that reference even when the caller discards the returned budget.
+        var retainedLedger=NativeFundedLedger.Restore(jointLedger.Checkpoint());
+        var retainedFill=NativeRemainingReductionExecution.Fill(retainedLedger,intent,highPeak,newHeld,laterExecution,later+100,1m,1m,
+            highProposals,true,true,0m,"retained-high-peak-fill");
+        check(retainedFill is not null&&retainedLedger.RetainedUnderwritingPeakFloorEur==350m&&
+            retainedLedger.Summary().ObservedPeakEur==300m,"retained risk floor is separate from sampled peak");
+        if(retainedFill is null)throw new InvalidOperationException("RETAINED_HIGH_PEAK_FILL");
+        var retainedRestart=NativeFundedLedger.Restore(retainedLedger.Checkpoint());
+        var degraded=laterBudget with{LiquidationEquity=retainedFill.Summary.LiquidationEquityEur,
+            HeldAndPending=new[]{retainedFill.ResidualRisk}};
+        check(retainedRestart.RetainedUnderwritingPeakFloorEur==350m&&!retainedRestart.MatchesRiskPeak(degraded),
+            "restored book rejects a lower peak in subsequent same-clock underwriting");
         var jointFill=NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
             laterProposals,true,true,0m,"joint-fill");
         check(jointFill is not null&&jointFill.ResidualState.Position.Units==2m&&
