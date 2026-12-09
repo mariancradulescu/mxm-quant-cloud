@@ -1,0 +1,214 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+namespace Mxm.Core;
+
+// Conditional historical branches, not real broker fills. Each branch must
+// have the same continuous common book, window and independently matured
+// source. OtherPortfolioNet excludes the managed fragment to avoid counting
+// its settlement twice. Null is not a zero opportunity price.
+public sealed record NativeRemainingJointBranch(NativeRemainingActionPath Path,
+    string CommonInitialBookIdentity,string BranchReceiptIdentity,long PortfolioFrom,
+    long PortfolioThrough,long PortfolioKnownAt,decimal? OtherPortfolioNet,
+    bool CompleteMonetaryReconciliation,bool CausalCommonPortfolio,bool NoCapitalReset);
+public sealed record NativeRemainingJointScenario(string Identity,NativeRemainingJointBranch[] Branches);
+public sealed record NativeRemainingJointTemplate(decimal ResidualUnits,NativeExposureLoss? ResidualRisk,
+    bool? FinanciallyFeasible,bool? ExecutionFeasible,string EvidenceIdentity,long KnownAt,
+    NativeTransitionRiskEvidence? Transition);
+public sealed record NativeRemainingJointBatch(string SourceIdentity,NativeRemainingMoneyState State,
+    NativePortfolioLossBudget Budget,string ComparisonKey,NativeRemainingJointScenario[] Scenarios,
+    NativeRemainingJointTemplate[] Templates);
+public sealed record NativeRemainingJointEvidenceFile(string Study,string SourceSha256,
+    NativeRemainingJointBatch[] Batches);
+
+public static class NativeRemainingJointEvidence
+{
+    // Match to the actual held state and complete common-book roster. Do not
+    // reuse a shadow outcome after a prior action changed the cash/position path.
+    static bool SameBudget(NativePortfolioLossBudget a,NativePortfolioLossBudget b)=>
+        a.At==b.At&&a.LiquidationEquity==b.LiquidationEquity&&a.PeakEquity==b.PeakEquity&&
+        a.LiquidationSupported==b.LiquidationSupported&&a.PeakSupported==b.PeakSupported&&
+        a.HeldAndPending.OrderBy(x=>x.Identity,StringComparer.Ordinal).SequenceEqual(
+            b.HeldAndPending.OrderBy(x=>x.Identity,StringComparer.Ordinal));
+
+    public static NativeRemainingActionProposal[] Build(NativeRemainingMoneyState state,
+        NativePortfolioLossBudget budget,NativeRemainingJointBatch batch,
+        int minimumOrigins=24,int minimumDays=5)
+    {
+        NativeRemainingActionProposal[] No()=>Array.Empty<NativeRemainingActionProposal>();
+        if(minimumOrigins<2||minimumDays<1)throw new ArgumentException("JOINT_REMAINING_SUPPORT_POLICY");
+        if(batch.State!=state||!SameBudget(batch.Budget,budget)||
+            state.DecisionAt!=budget.At||!budget.LiquidationSupported||budget.LiquidationEquity is null||
+            string.IsNullOrWhiteSpace(batch.SourceIdentity)||string.IsNullOrWhiteSpace(batch.ComparisonKey)||
+            batch.Scenarios.Length==0||batch.Templates.Length<2||
+            batch.Templates.Select(x=>x.ResidualUnits).Distinct().Count()!=batch.Templates.Length||
+            batch.Scenarios.Select(x=>x.Identity).Distinct(StringComparer.Ordinal).Count()!=batch.Scenarios.Length)
+            return No();
+        decimal units=state.Position.Units;
+        if(state.MinimumUnits<=0m||state.UnitStep<=0m)return No();
+        bool Grid(decimal n)=>n==0m||n>=state.MinimumUnits&&n/state.UnitStep==decimal.Truncate(n/state.UnitStep);
+        var templates=batch.Templates.OrderBy(x=>x.ResidualUnits).ToArray();
+        if(templates[0].ResidualUnits!=0m||templates[^1].ResidualUnits!=units||
+            templates.Any(t=>t.ResidualUnits<0m||t.ResidualUnits>units||!Grid(t.ResidualUnits)||
+                !Grid(units-t.ResidualUnits)||t.KnownAt!=state.DecisionAt||
+                string.IsNullOrWhiteSpace(t.EvidenceIdentity)||!t.FinanciallyFeasible.HasValue||
+                !t.ExecutionFeasible.HasValue||t.Transition is null))return No();
+        var paths=templates.ToDictionary(t=>t.ResidualUnits,_=>new List<NativeRemainingActionPath>());
+        foreach(var scenario in batch.Scenarios.OrderBy(x=>x.Identity,StringComparer.Ordinal))
+        {
+            if(string.IsNullOrWhiteSpace(scenario.Identity)||scenario.Branches.Length!=templates.Length)return No();
+            var legs=scenario.Branches.OrderBy(x=>x.Path.ResidualUnits).ToArray();
+            if(!legs.Select(x=>x.Path.ResidualUnits).SequenceEqual(templates.Select(t=>t.ResidualUnits)))return No();
+            var first=legs[0];var common=first.Path;
+            if(string.IsNullOrWhiteSpace(first.CommonInitialBookIdentity)||common.SourceOrigin<=0||
+                common.SourceOrigin>first.PortfolioFrom||first.PortfolioFrom>=first.PortfolioThrough||
+                common.PathIdentity!=scenario.Identity||common.Weight<=0m)return No();
+            foreach(var leg in legs)
+            {
+                var p=leg.Path;
+                if(p.PathIdentity!=scenario.Identity||p.PositionIdentity!=state.Position.Id||
+                    p.ComparisonKey!=batch.ComparisonKey||p.SourceOrigin!=common.SourceOrigin||
+                    p.Weight!=common.Weight||string.IsNullOrWhiteSpace(p.EvidenceIdentity)||
+                    p.AvailableAt<=p.SourceOrigin||p.AvailableAt>=state.DecisionAt||
+                    p.ClosedUnits+p.ResidualUnits!=units||!p.IndividualActionSupported||
+                    !p.ConditionalProjectionOnly||p.HistoricalPolicyContinuationOnly||
+                    p.FutureSignedFunding is null||p.AdditionalUnembeddedDebit is not >=0m||
+                    p.CompetingCapitalValue.HasValue||
+                    leg.CommonInitialBookIdentity!=first.CommonInitialBookIdentity||
+                    leg.PortfolioFrom!=first.PortfolioFrom||leg.PortfolioThrough!=first.PortfolioThrough||
+                    leg.PortfolioKnownAt<leg.PortfolioThrough||leg.PortfolioKnownAt>=state.DecisionAt||
+                    string.IsNullOrWhiteSpace(leg.BranchReceiptIdentity)||leg.OtherPortfolioNet is null||
+                    !leg.CompleteMonetaryReconciliation||!leg.CausalCommonPortfolio||!leg.NoCapitalReset||
+                    p.ClosedUnits>0m&&(p.CloseProjection is null||p.CloseProjection.At<=state.DecisionAt)||
+                    p.ResidualUnits>0m&&(p.ResidualExitProjection is null||p.ResidualExitProjection.At<=state.DecisionAt))
+                    return No();
+            }
+            if(legs.Select(x=>x.BranchReceiptIdentity).Distinct(StringComparer.Ordinal).Count()!=legs.Length)return No();
+            long mature=legs.Max(x=>Math.Max(x.Path.AvailableAt,x.PortfolioKnownAt));
+            // The best common competing book is the same reference for every
+            // action. Its difference preserves relative *total* conditional
+            // portfolio utility; never assume that CLOSE has zero cost.
+            decimal reference=legs.Max(x=>x.OtherPortfolioNet!.Value);
+            string identity=NativeActionTargets.Hash(new{batch.SourceIdentity,scenario.Identity,
+                first.CommonInitialBookIdentity,first.PortfolioFrom,first.PortfolioThrough,
+                Receipts=legs.Select(x=>new{x.BranchReceiptIdentity,x.Path.EvidenceIdentity}).ToArray()});
+            foreach(var leg in legs)
+                paths[leg.Path.ResidualUnits].Add(leg.Path with{AvailableAt=mature,EvidenceIdentity=identity,
+                    CompetingCapitalValue=reference-leg.OtherPortfolioNet!.Value});
+        }
+        var support=paths[0m];
+        if(support.Select(x=>x.SourceOrigin).Distinct().Count()<minimumOrigins||
+            support.Select(x=>x.AvailableAt/86400000L).Distinct().Count()<minimumDays)return No();
+        var proposals=templates.Select(t=>new NativeRemainingActionProposal(t.ResidualUnits,
+            paths[t.ResidualUnits].ToArray(),t.ResidualRisk,t.FinanciallyFeasible,t.ExecutionFeasible,
+            t.EvidenceIdentity,t.KnownAt,true,true){Transition=t.Transition}).ToArray();
+        // Validate the actual native monetary calculation for every branch.
+        return proposals.All(p=>NativeRemainingActionEconomics.Evaluate(state,p.Paths) is not null)?proposals:No();
+    }
+}
+
+public sealed record NativeEconomicReductionIntent(string PositionId,string Symbol,int Side,decimal OriginalUnits,
+    decimal ClosedUnits,decimal ResidualUnits,long RequestedAt,long ExpiresAt,string EvidenceHash);
+public sealed record NativeEconomicReductionFill(NativeRemainingMoneyState ResidualState,
+    NativeExposureLoss ResidualRisk,LedgerClosedFragment Fragment,LedgerSummary Summary);
+
+// Actual MODEL_REPLAY lifecycle on the common ledger. No broker transmission.
+// No request changes held units; an unsupported fill never mutates the book.
+public static class NativeRemainingReductionExecution
+{
+    public const string Reason="MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_REDUCE";
+    public const long ResponseWindowMs=NativeSimulatedCloseLifecycle.ModelCloseResponseWindowMs;
+    static bool Authorized(NativeRemainingAuthorityDecision review,decimal residual)=>
+        review.MatchedScenarioSupport&&review.Decision.Action=="REDUCE"&&
+        review.Decision.ResidualUnits==residual&&review.Decision.ComparableSubsetSuperiority&&
+        review.Decision.SupportedAlternatives>1&&review.Distributions.Any(x=>x.ResidualUnits==residual);
+
+    public static NativeEconomicReductionIntent? Request(NativeFundedLedger ledger,
+        NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
+        long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
+        bool currentRiskBasis,bool fundingKnown,string eventId,string evidenceHash)
+    {
+        if(!fundingKnown||!currentRiskBasis)return null;
+        var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
+        if(state is null)return null;
+        var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
+            minimumUnits,unitStep,proposals,currentRiskBasis);
+        decimal residual=review.Decision.ResidualUnits;
+        if(residual<=0m||residual>=held.Units||!Authorized(review,residual))return null;
+        decimal close=held.Units-residual;
+        long at=budget.At;
+        var intent=new NativeEconomicReductionIntent(held.Identity,held.Symbol,state.Position.Side,held.Units,
+            close,residual,at,checked(at+ResponseWindowMs),evidenceHash);
+        ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
+            close,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
+            Array.Empty<LedgerQuote>()));
+        return intent;
+    }
+
+    public static NativeEconomicReductionFill? Fill(NativeFundedLedger ledger,NativeEconomicReductionIntent intent,
+        NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
+        long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
+        bool currentRiskBasis,bool fundingKnown,decimal? pendingOpenMargin,string eventId,
+        Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null)
+    {
+        long at=budget.At;
+        if(!fundingKnown||!currentRiskBasis||pendingOpenMargin is not >=0m||
+            at<=intent.RequestedAt||at>intent.ExpiresAt||held.Identity!=intent.PositionId||
+            held.Symbol!=intent.Symbol||held.Units!=intent.OriginalUnits||
+            intent.ClosedUnits+intent.ResidualUnits!=intent.OriginalUnits)return null;
+        var state=ledger.RemainingMoneyState(held.Identity,at,minimumUnits,unitStep);
+        if(state is null||state.Position.Side!=intent.Side||state.Position.Units!=intent.OriginalUnits||
+            state.CurrentMark.LiquidationSlippagePerSide is not decimal slip)return null;
+        var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
+            minimumUnits,unitStep,proposals,currentRiskBasis);
+        if(!Authorized(review,intent.ResidualUnits))return null;
+        var selected=proposals.SingleOrDefault(p=>p.ResidualUnits==intent.ResidualUnits);
+        var residual=selected?.ResidualRisk;
+        if(residual is null||residual.Identity!=held.Identity||residual.Symbol!=held.Symbol||residual.Pending||
+            residual.Units!=intent.ResidualUnits||residual.KnownAt!=at||residual.Total is null)return null;
+        var q=state.CurrentMark;
+        decimal px=NativeExecutableEconomics.ExitPrice(intent.Side>0?q.Bid:q.Ask,intent.Side,slip);
+        var fact=new LedgerEvent(eventId,at,"CLOSE_FILL",held.Identity,held.Symbol,intent.Side,
+            intent.ClosedUnits,px,NativeFundedLedger.Fee(q,intent.ClosedUnits,-intent.Side),0m,0m,
+            at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,intent.EvidenceHash,new[]{q})
+            {ObservedExitSlippagePerSide=slip};
+        // Preview the precise same attributable settlement, including the two
+        // fee floors and actual new liquidation reference, before committing.
+        // Cloning is only used for an authorized reduction, never every clock.
+        var preview=NativeFundedLedger.Restore(ledger.Checkpoint());
+        try{preview.Apply(fact);}
+        catch(ArgumentException){return null;}
+        catch(InvalidOperationException){return null;}
+        var after=preview.Summary(at);
+        if(after.LiquidationEquityEur is not decimal eq||after.FreeMarginEur is not decimal free||
+            free<=pendingOpenMargin.Value||after.MaximumSampledDrawdown>=.30m)return null;
+        var residualState=preview.RemainingMoneyState(held.Identity,at,minimumUnits,unitStep);
+        if(residualState is null||residualState.Position.Units!=intent.ResidualUnits)return null;
+        // The current residual price/cost floor must be priced on the actual
+        // previewed residual, not the pre-reduction full volume.
+        if(residualPriceCostFloor is not null)
+        {
+            if(residualPriceCostFloor(residualState) is not decimal floor||floor<0m||
+                residual.StopAndCostLoss is not decimal priorFloor)return null;
+            residual=residual with{StopAndCostLoss=Math.Max(priorFloor,floor)};
+        }
+        var post=budget with{LiquidationEquity=eq,PeakEquity=after.ObservedPeakEur,
+            HeldAndPending=budget.HeldAndPending.Select(x=>x.Identity==held.Identity?residual:x).ToArray()};
+        if(!preview.MatchesExposureRoster(post)||
+            !NativeExecutionExposureControl.Underwrite(post,residual,execution,commitmentUntil,held.Identity).Eligible)
+            return null;
+        ledger.Apply(fact);
+        var settled=ledger.Summary(at);
+        if(settled!=after)throw new InvalidOperationException("REDUCE_PREVIEW_COMMIT_DIVERGENCE");
+        return new(residualState,residual,ledger.ClosedFragments().Last(x=>x.PositionId==held.Identity),settled);
+    }
+
+    public static bool Expire(NativeFundedLedger ledger,NativeEconomicReductionIntent intent,long at,string eventId)
+    {
+        if(at<=intent.ExpiresAt)return false;
+        ledger.Apply(new LedgerEvent(eventId,at,"MODEL_CLOSE_INTENT_EXPIRED",intent.PositionId,intent.Symbol,intent.Side,
+            intent.OriginalUnits,0m,0m,0m,0m,at,at,0,"MODEL_UNTRANSMITTED_CLOSE_RESPONSE_WINDOW_EXPIRED",
+            intent.EvidenceHash,Array.Empty<LedgerQuote>()));
+        return true;
+    }
+}

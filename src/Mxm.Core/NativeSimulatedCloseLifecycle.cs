@@ -37,7 +37,8 @@ public static class NativeSimulatedCloseLifecycle
     internal const string AdaptiveContinuationClose = "INTEGRATED_EUR_ADVERSE_CONTINUATION_CLOSE";
     internal static bool IsReductionReason(string reason) =>
         reason is "MODEL_UNTRANSMITTED_INTEGRATED_FAVORABLE_REDUCTION" or ("MODEL_UNTRANSMITTED_" + MarginReduction)
-            or ("MODEL_UNTRANSMITTED_" + AdaptiveContinuationReduction);
+            or ("MODEL_UNTRANSMITTED_" + AdaptiveContinuationReduction)
+            or NativeRemainingReductionExecution.Reason;
 
     // A full-volume request cannot be classified as REDUCE.
     // Preserve the causal reason family for the common model ledger.
