@@ -240,7 +240,6 @@ internal static partial class IntegratedEconomicReplay
                         remainingProposalSource is not null&&p.OpenAt>0?currentBasis:p.Row.Forecast.ObservedWorstLoss,
                         crosses?null:0m,0m,crosses,at);
                 }
-                NativeModelPeakEvidence PeakEvidence()=>ledger.ModelPeakEvidence(at,fundingKnown);
                 decimal? BudgetPeak()=>ledger.ModelRiskBudgetPeak(at,fundingKnown,remainingProposalSource is not null);
                 NativePortfolioLossBudget Budget()
                 {
