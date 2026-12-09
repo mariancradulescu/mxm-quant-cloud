@@ -77,7 +77,7 @@ def check_manual_view():
         except Exception:pass
         need(accepted==(scope==e.SCOPE_VIEW),"MANUAL_VIEW_SCOPE_CONTROL")
     print("MANUAL_VIEW_SCOPE_CONTROL_PASS",flush=True)
-def capture(manual_view=False):
+def capture(manual_view=False,require_view=False):
     p=check();reg=original.check()
     if manual_view:
         manual_request()
@@ -88,18 +88,19 @@ def capture(manual_view=False):
         os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_ACTOR"]=="mariancradulescu","AUTH_RECOVERY_OWNER_EVENT")
     run=os.environ["GITHUB_RUN_ID"];recipient=checked_public(Path("new-recipient-output"),run)
     OUT.mkdir(exist_ok=True)
-    t=P05ReadOnlyTransport(response_timeout=20);observed=ObservedAuth(t,manual_view)
+    t=P05ReadOnlyTransport(response_timeout=20);observed=ObservedAuth(t,manual_view or require_view)
     receipt=dict(Study=p["Study"],RunId=run,FailedRun=p["FailedRun"],AuthRequests=observed.rows,
         AccountAuthenticated=False,CompletedPartitions=[],HistoricalRequests=0,RefreshAttempted=False,
         RawAuthPayloadPublished=False,Orders=0,CloudActivated=False)
     if manual_view:receipt.update(ManualOwnerViewGrant=True,ProviderViewScopeVerified=False,PairMigrationCompleted=False)
+    if require_view:receipt.update(PairOnlyViewRequired=True,ProviderViewScopeVerified=False)
     dest=OUT/"auth-diagnostic.json"
     try:
         try:
             account=auth.authenticate(observed)
             need(src.original_account(account),"ANNUAL_ORIGINAL_ACCOUNT")
             receipt["AccountAuthenticated"]=True
-            if manual_view:receipt["ProviderViewScopeVerified"]=True
+            if manual_view or require_view:receipt["ProviderViewScopeVerified"]=True
         except Exception as exc:
             receipt["FailureType"]=type(exc).__name__
             receipt["LocalCode"]=str(exc) if str(exc) in LOCAL_CODES else "DETAIL_WITHHELD"
@@ -126,8 +127,18 @@ def capture(manual_view=False):
             receipt["CompletedPartitions"].append(index);write(dest,receipt)
     finally:
         t.close();write(dest,receipt)
-def verify(manual_view=False):
+def require_pair_view_receipt(receipt):
+    need(receipt.get("PairOnlyViewRequired") is True,"PAIR_VIEW_REQUIREMENT_NOT_ATTESTED")
+    if receipt.get("AccountAuthenticated"):
+        need(receipt.get("ProviderViewScopeVerified") is True and
+            any(x.get("Stage")=="ACCESS_TOKEN_ACCOUNT_LIST" and x.get("PermissionScope")=="VIEW"
+                for x in receipt.get("AuthRequests",[])) and
+            not any(x.get("PermissionScope") in ("TRADE_CAPABLE","NOT_ATTESTED","UNRECOGNIZED")
+                for x in receipt.get("AuthRequests",[])),"PAIR_VIEW_READBACK_UNPROVEN")
+
+def verify(manual_view=False,require_view=False):
     receipt=read(OUT/"auth-diagnostic.json")
+    if require_view:require_pair_view_receipt(receipt)
     if manual_view:
         manual_request()
         need(receipt.get("ManualOwnerViewGrant") is True and receipt.get("PairMigrationCompleted") is False and
@@ -145,10 +156,11 @@ def verify(manual_view=False):
     original.PARTS=OUT
     original.verify()
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","capture","verify","check-manual-view","capture-manual-view","verify-manual-view"]);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","capture","verify","check-manual-view","capture-manual-view","verify-manual-view","verify-pair-view"]);v=a.parse_args()
     if v.stage=="check":check()
     elif v.stage=="capture":capture()
     elif v.stage=="verify":verify()
     elif v.stage=="check-manual-view":check_manual_view()
     elif v.stage=="capture-manual-view":capture(manual_view=True)
+    elif v.stage=="verify-pair-view":verify(require_view=True)
     else:verify(manual_view=True)

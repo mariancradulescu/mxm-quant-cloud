@@ -32,6 +32,8 @@ Counts describe unique YAML files containing direct `secrets.NAME` expressions o
 
 **Evidence retained and unresolved boundary**
 
+The pair-only collector now requests explicit provider VIEW attestation before original account authentication. TRADE or missing scope stops at the account-list response. Its independent readback requires the pair-specific VIEW receipt and the observed VIEW response, preserving the existing successful-rotation gate and account commitment. Original legacy and manual entry points retain their default behavior. This is a new security qualification with synthetic negative tests; it does not activate collection or assert a real account grant.
+
 Original persistence run [48085543135](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48085543135) is 5/5 successful. Original operational rehearsal [48120966672](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48120966672) is 6/6 successful. Neither proof is repeated here. Both are synthetic and do not certify actual provider refresh, VIEW account authentication, current data collection or the nonexistence of a distributed failure window.
 
 The current pair-only collector pins `.github/workflows/owner-openapi-real-rotation.yml`, which is absent. The protected real-pair secret is also absent. The existing Spotware adapter does not by itself provide a production caller. The previous explicit OpenAI safety refusal concerned introduction of that real-refresh orchestration and preservation runtime. This intervention does not retry it, rename or distribute it, switch its transport, or ask OWNER to execute it instead. Its exact granular safety rationale was not supplied; no cTrader limitation or invalid refresh token is inferred from that refusal.

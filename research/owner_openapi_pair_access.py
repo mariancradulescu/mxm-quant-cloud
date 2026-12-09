@@ -59,7 +59,7 @@ def capture(expected):
     try:
         # Exact already-registered M15/tick partitions, same source and custody.
         from .owner_annual_auth_cause_recovery import capture as collect
-        collect()
+        collect(require_view=True)
     finally:os.environ.pop(LEGACY_ACCESS,None)
 
 if __name__=="__main__":
