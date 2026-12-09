@@ -169,10 +169,12 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("NET_UNTRANSMITTED_EXPIRY_HAS_NO_EXECUTION_COST_OR_CASH_EFFECT");
         return 0;
     }
-    public static int RunJointNet(string planPath,string sourcePath,string output,string? frozenEvidenceDirectory=null)
+    public static int RunJointNet(string planPath,string sourcePath,string output,string? frozenEvidenceDirectory=null,bool compatibleHistory=false)
     {
         var watch=Stopwatch.StartNew();
         bool attribution=frozenEvidenceDirectory is not null;
+        if(attribution&&compatibleHistory)throw new InvalidDataException("FROZEN_ATTRIBUTION_REQUIRES_ORIGINAL_SUPPORT");
+        string study=compatibleHistory?"OWNER_JOINT_NET_COMPATIBLE_CAPITAL_2":JointNetStudy;
         var selectionAudit=new List<NSelectionAudit>();
         var p=JsonSerializer.Deserialize<PavMarketPlan>(File.ReadAllBytes(planPath),Json)!;
         EerInput input;using(var stream=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(stream,Json)!;
@@ -205,8 +207,8 @@ internal static partial class IntegratedEconomicReplay
                     if(at<p.SelectionFrom||at>=p.End||end>=p.End||at<p.EvaluationFrom&&end>=p.EvaluationFrom)continue;
                     string phase=at<p.EvaluationFrom?"EARLIER_EXPOSED":"LATER_EXPOSED";
                     Count(phase+"/H"+h+"/PREDECISION_REQUESTED");
-                    var prior=history.Where(t=>t.AvailableAt+EurOffset<at&&t.State.Origin<x.Origin).TakeLast(168)
-                        .Where(t=>monetary.ContainsKey(t.State.Origin)).ToArray();
+                    var mature=history.Where(t=>t.AvailableAt+EurOffset<at&&t.State.Origin<x.Origin);
+                    var prior=XSelectSupport(mature,t=>monetary.ContainsKey(t.State.Origin),compatibleHistory);
                     if(prior.Length<24||prior.Select(t=>(t.AvailableAt+EurOffset)/InfoDay).Distinct().Count()<5)
                     {Count(phase+"/H"+h+"/MATURE_MONETARY_SUPPORT_INSUFFICIENT");continue;}
                     var current=NCurrent(evidence,market,at,2);
@@ -307,11 +309,11 @@ internal static partial class IntegratedEconomicReplay
             Side=x.Forecast.Geometry.Side,ExpectedBars=x.Forecast.Geometry.ExpectedBars,ActualStep=x.Actual?.Step,
             ActualNetS0=x.Money0?.Net,ActualNetS2=x.Money2?.Net}),Json));
         File.WriteAllBytes(Path.Combine(outdir,"opportunity-summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{
-            Study=JointNetStudy,SourceSha256=FactorialFileSha(sourcePath),ProtocolSha256=FactorialFileSha(planPath),
+            Study=study,SourceSha256=FactorialFileSha(sourcePath),ProtocolSha256=FactorialFileSha(planPath),
             Reports=reports,PairedAttribution=pairs,Coverage=coverage,OpportunityStageCompleted=true,
             PortfolioStageCompleted=false,IndependentConfirmation=false,Orders=0,CloudActivated=false},Json));
         var book=NRunBooks(input,evidence,rows.ToArray(),outdir);
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=JointNetStudy,SourceSha256=FactorialFileSha(sourcePath),
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=study,SourceSha256=FactorialFileSha(sourcePath),
             ProtocolSha256=FactorialFileSha(planPath),PriorStudyReexecuted=false,RelativeInvestigationReexecuted=false,
             Reports=reports,PairedAttribution=pairs,Coverage=coverage,CommonBooks=book,
             SourceGranularity=input.Markets.Select(m=>new{Symbol=m.Market.Name,ClosedH1=m.Market.H1.Length,

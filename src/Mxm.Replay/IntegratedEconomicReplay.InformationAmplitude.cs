@@ -183,7 +183,7 @@ internal static partial class IntegratedEconomicReplay
                             foreach(var (mode,rows) in new[]{("RAW72",orig),("RAW36",orig.TakeLast(36).ToArray()),
                                 ("ELAPSED72H",matured.Where(x=>x.State.Origin>=state.Origin-72*InfoHour).ToArray()),("VALID72",eligible)})
                             {
-                                var f=NativePartialPriceModel.Estimate(rows,state,at,target,mask,mask);
+                                var f=NativePartialPriceModel.Estimate(rows,state,at,target,mask,mask,NativePartialHistorySelection.HistoricalRaw72);
                                 decimal? err=f is null?null:target==NativePriceComponent.Endpoint?
                                     (f.Mean-outcome.Value)*(f.Mean-outcome.Value):Math.Abs(f.Mean-outcome.Value);
                                 parameterRows.Add((phase,h,target.ToString(),mask,mode,at,local.Symbol,err,f?.Samples??0,

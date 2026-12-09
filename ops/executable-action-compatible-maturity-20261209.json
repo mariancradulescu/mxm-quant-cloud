@@ -1,0 +1,22 @@
+{
+  "Study": "OWNER_EXECUTABLE_ACTION_COMPATIBLE_MATURITY_3",
+  "OriginalStudy": "OWNER_EXECUTABLE_ACTION_NATIVE_MATURITY_2",
+  "Models": [
+    "ACTION_PRIOR",
+    "ACTION_LOCAL",
+    "ACTION_RELATIONAL"
+  ],
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "Costs": [
+    0,
+    2
+  ],
+  "MaximumCompatibleRows": 168,
+  "FilterBeforeDayWeights": true,
+  "AllPeriodsPreviouslyExposed": true,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}

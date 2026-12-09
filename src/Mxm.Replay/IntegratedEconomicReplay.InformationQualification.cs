@@ -131,11 +131,11 @@ internal static partial class IntegratedEconomicReplay
                                 ("ELAPSED72H",matured.Where(x=>x.State.Origin>=state.Origin-72*InfoHour).ToArray()),("VALID72",eligible)})
                             {
                                 long started=Stopwatch.GetTimestamp();
-                                var forecast=NativePartialPriceModel.Estimate(rows,state,at,target,mask,mask);
+                                var forecast=NativePartialPriceModel.Estimate(rows,state,at,target,mask,mask,NativePartialHistorySelection.HistoricalRaw72);
                                 cpu[mode]+=Stopwatch.GetTimestamp()-started;
                                 if(mode=="RAW72")
                                 {
-                                    var original=NativePartialPriceModel.Estimate(legacy,state,at,target,mask,mask);
+                                    var original=NativePartialPriceModel.Estimate(legacy,state,at,target,mask,mask,NativePartialHistorySelection.HistoricalRaw72);
                                     if(forecast!=original)throw new InvalidDataException("QUALIFICATION_RAW72_NATIVE_PARITY");
                                     parity++;if(forecast is not null)paritySupported++;
                                 }

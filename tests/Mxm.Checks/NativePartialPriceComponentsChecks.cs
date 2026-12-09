@@ -30,5 +30,41 @@ internal static class NativePartialPriceComponentsChecks
         var future=rows.Append(new NativePartialPriceRow(target with {Origin=129*h},new(129*h,130*h+1,999m,999m,999m,null))).ToArray();
         check(NativePartialPriceModel.Estimate(future,target,130*h+1,NativePriceComponent.Endpoint,3,3)==ep,
             "equal-clock future label cannot influence a forecast");
+        // More than 72 recent rows cannot starve the older compatible mature
+        // labels. Both missing features and target labels are independent causes.
+        var eligible=Enumerable.Range(1,80).Select(i=>{
+            long o=i*3*h;
+            var t=target with {Origin=o};
+            return new NativePartialPriceRow(t,new(o,o+h,1m,2m,3m,null));
+        }).ToArray();
+        var incompatible=Enumerable.Range(241,80).Select(i=>{
+            long o=i*h;
+            var t=target with {Origin=o,Features=new decimal?[]{1m,null,null,0m,0m,null,null,null,null}};
+            return new NativePartialPriceRow(t,new(o,o+h,999m,999m,999m,null));
+        }).ToArray();
+        var missing=Enumerable.Range(321,80).Select(i=>{
+            long o=i*h;
+            return new NativePartialPriceRow(target with {Origin=o},new(o,o+h,999m,null,null,null));
+        }).ToArray();
+        var now=target with {Origin=500*h};long decision=now.Origin+1;
+        var futureRow=new NativePartialPriceRow(target with {Origin=499*h},new(499*h,decision,999m,999m,999m,null));
+        var wrongSymbol=new NativePartialPriceRow(target with {Origin=498*h,Symbol="OTHER"},new(498*h,499*h,999m,999m,999m,null));
+        var all=eligible.Concat(incompatible).Concat(missing).Append(futureRow).Append(wrongSymbol).Reverse().ToArray();
+        var corrected=NativePartialPriceModel.Estimate(all,now,decision,NativePriceComponent.Favorable,3,3);
+        var matched=NativePartialPriceModel.Estimate(all,now,decision,NativePriceComponent.Favorable,-1,3);
+        var historical=NativePartialPriceModel.Estimate(all,now,decision,NativePriceComponent.Favorable,3,3,
+            NativePartialHistorySelection.HistoricalRaw72);
+        check(corrected is {Samples:72}&&corrected.LatestAvailableAt==241*h,
+            "compatible selection restores 72 eligible mature observations");
+        check(corrected is not null&&Math.Abs(corrected.Mean-2m)<.000000000000000000000001m&&
+            corrected==NativePartialPriceModel.Estimate(eligible,now,decision,NativePriceComponent.Favorable,3,3),
+            "incompatible and future observations cannot change the eligible distribution");
+        check(matched is {Samples:72}&&Math.Abs(matched.Mean-2m)<.000000000000000000000001m&&
+            matched.LatestAvailableAt==corrected!.LatestAvailableAt&&historical is null,
+            "matched prior and contextual support preserved; historical raw-window reference explicitly retained");
+        bool duplicateRejected=false;
+        try{NativePartialPriceModel.Estimate(all.Append(eligible[0]),now,decision,NativePriceComponent.Favorable,3,3);}
+        catch(ArgumentException){duplicateRejected=true;}
+        check(duplicateRejected,"duplicate eligible origin before cap rejected");
     }
 }

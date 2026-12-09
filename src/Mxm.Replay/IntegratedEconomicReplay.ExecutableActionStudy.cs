@@ -5,6 +5,7 @@ using Mxm.Cloud;
 internal static partial class IntegratedEconomicReplay
 {
     const string ActionStudy="OWNER_EXECUTABLE_ACTION_NATIVE_MATURITY_2";
+    const string CompatibleActionStudy="OWNER_EXECUTABLE_ACTION_COMPATIBLE_MATURITY_3";
     const string ActionRecipe="LATER_GRID_ENTRY_NATIVE_TRADE_STOP_LATER_QUOTE_GRID_TARGET_REGISTERED_HORIZON_1";
     sealed record XManifest(SSource[] Sources,string Study=ActionStudy);
     sealed record XTouch(long At,decimal Price,bool Complete);
@@ -164,11 +165,17 @@ internal static partial class IntegratedEconomicReplay
         }
     }
 
+    // Cap the already compatible and matured population, not the raw history.
+    // The historical V2 study remains reconstructible and retains its exact semantics.
+    static T[] XSelectSupport<T>(IEnumerable<T> prior,Func<T,bool> eligible,bool compatible)
+        =>compatible?prior.Where(eligible).TakeLast(168).ToArray():prior.TakeLast(168).Where(eligible).ToArray();
+
     public static int RunExecutableActionStudy(string manifestPath,string output)
     {
         var watch=Stopwatch.StartNew();
         var manifest=JsonSerializer.Deserialize<XManifest>(File.ReadAllBytes(manifestPath),Json)!;
-        if(manifest.Study!=ActionStudy)throw new InvalidDataException("ACTION_MATURITY_REVISION_REQUIRES_REGISTERED_V2_MANIFEST");
+        bool compatible=manifest.Study==CompatibleActionStudy;
+        if(manifest.Study!=ActionStudy&&!compatible)throw new InvalidDataException("ACTION_MATURITY_REQUIRES_REGISTERED_MANIFEST");
         string dir=Path.GetDirectoryName(Path.GetFullPath(output))!;Directory.CreateDirectory(dir);
         var results=new List<object>();var scored=new List<XScored>();var information=new List<XInformation>();
         string[] models={"ACTION_PRIOR","ACTION_LOCAL","ACTION_RELATIONAL"};
@@ -229,9 +236,12 @@ internal static partial class IntegratedEconomicReplay
                                     var action=simulator.Action(state,h,g,2);
                                     if(!NativeActionTargets.Valid(action))continue;
                                     var old=bank.GetValueOrDefault((g.Role,g.Geometry.Side))??new();
-                                    // RAW168 is chosen before the used-feature and monetary masks.
-                                    var selected=old.Where(r=>r.Action.DecisionAt<at)
-                                        .TakeLast(168).Where(r=>r.Outcome is { } outcome&&outcome.MatureAt(at)&&columns.All(c=>r.State.Features[c].HasValue)).ToArray();
+                                    var selected=XSelectSupport(old.Where(r=>r.Action.DecisionAt<at),
+                                        r=>r.Outcome is { } outcome&&outcome.MatureAt(at)&&columns.All(c=>r.State.Features[c].HasValue)&&
+                                            (!compatible||outcome.TargetKey==action.ComparableTargetKey),compatible);
+                                    // In V3, target compatibility precedes both truncation and the day denominator.
+                                    if(compatible&&selected.Any(r=>r.Outcome!.TargetKey!=action.ComparableTargetKey))
+                                        throw new InvalidDataException("ACTION_INCOMPATIBLE_SUPPORT");
                                     var byDay=selected.GroupBy(r=>r.Outcome!.AvailableAt/InfoDay).ToDictionary(d=>d.Key,d=>d.Count());
                                     decimal Weight(XHistorical r)
                                     {

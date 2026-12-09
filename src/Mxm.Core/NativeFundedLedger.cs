@@ -244,7 +244,9 @@ public sealed partial class NativeFundedLedger
                 state.Pending.Add(e.PositionId,e);break;
             case "REQUEST_CLOSE":
                 if(!state.Positions.TryGetValue(e.PositionId,out var closePosition) || closePosition.Symbol!=e.Symbol ||
-                    e.LatencyMs<=0 || state.Pending.ContainsKey(e.PositionId))
+                    e.LatencyMs<=0 || state.Pending.ContainsKey(e.PositionId) ||
+                    NativeSimulatedCloseLifecycle.IsReductionReason(e.Reason) &&
+                    (e.Side!=closePosition.Side || e.Units<=0m || e.Units>=closePosition.Units))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_INTENT");
                 state.Pending.Add(e.PositionId,e);break;
             case "MODEL_NATIVE_STOP_TRIGGER":
@@ -279,6 +281,12 @@ public sealed partial class NativeFundedLedger
                 if(!state.Positions.TryGetValue(e.PositionId,out var closedPosition) || !state.Pending.TryGetValue(e.PositionId,out var close) ||
                     close.Kind!="REQUEST_CLOSE" || close.Symbol!=e.Symbol || closedPosition.Symbol!=e.Symbol ||
                     closedPosition.Side!=e.Side || e.At<close.At+close.LatencyMs || e.Units<=0 || e.Units>closedPosition.Units || e.FeeEur<0 ||
+                    // A modeled reduction is one exact, attributable close instruction.
+                    // Ordinary close fragments and native-stop supersession retain their contracts.
+                    NativeSimulatedCloseLifecycle.IsReductionReason(close.Reason) &&
+                    (e.Reason!=close.Reason || e.Units!=close.Units) ||
+                    NativeSimulatedCloseLifecycle.IsReductionReason(e.Reason) &&
+                    e.Reason!=close.Reason ||
                     close.Reason==NativeUnifiedPortfolioEngine.NativeStopModelReason &&
                     (e.Reason!=close.Reason || e.Units!=closedPosition.Units || e.Side!=closedPosition.Side))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_FILL");

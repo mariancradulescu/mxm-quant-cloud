@@ -37,6 +37,9 @@ internal static class MonetaryRecoveryChecks
         var first=Batch(new[]{f1},299.9m,2500);
         // Only intents already submitted may occur in a current snapshot.
         first=first with {BrokerCashObservedAt=6000,Snapshot=first.Snapshot with {At=6000,HistoryThrough=6000}};
+        var active=BrokerIdentityReconciliation.Assess(first.Snapshot,intents).Intents.Single(i=>i.IntentId=="request-open");
+        check(active.LedgerImportRequired&&!active.PositiveTerminalEvidence&&active.ConfirmedUnits==1m,
+            "active partially executed order requires real-money import without terminal acknowledgement");
         var accepted=session.ReconcileMoney(first);
         check(accepted.Adopted&&accepted.RetainedLedger.CashEur==299.9m&&accepted.RetainedLedger.OpenPositions==1,
             "positive partial execution imports its cash debit without waiting for full order completion");
@@ -66,6 +69,42 @@ internal static class MonetaryRecoveryChecks
         var partial=Batch(new[]{f1,f2,funding,close1},298.64m,6000);accepted=session.ReconcileMoney(partial);
         check(accepted.Adopted&&accepted.RetainedLedger.CompleteRoundTrips==0&&accepted.RetainedLedger.OpenPositions==1,
             "cash funding and conversion costs survive restart and partial closing");
+        // Same requested CLOSE can receive multiple positive executions.
+        // Partial broker fills are distinct from the exact synthetic REDUCE.
+        var closeIntents=new[]{intents[0],intents[1] with {RequestedUnits=2m}};
+        var activeClose=partial with {Snapshot=partial.Snapshot with {
+            Orders=partial.Snapshot.Orders.Select(o=>o.OrderId=="close1"
+                ?o with {RequestedUnits=2m,Status="ACTIVE"}:o).ToArray()}};
+        var realCloseSession=new NativeFundedSession(account,intents:closeIntents,journalContinuityProven:true);
+        var activeIdentity=BrokerIdentityReconciliation.Assess(activeClose.Snapshot,closeIntents).Intents.Single(i=>i.IntentId=="request-close1");
+        check(activeIdentity.LedgerImportRequired&&!activeIdentity.PositiveTerminalEvidence&&activeIdentity.ConfirmedUnits==1m,
+            "actual partial close deal requires monetary import; remainder is unresolved");
+        var activeMoney=realCloseSession.ReconcileMoney(activeClose);
+        check(activeMoney.Adopted&&activeMoney.RetainedLedger.OpenPositions==1&&activeMoney.RetainedLedger.CompleteRoundTrips==0,
+            "active partial close books only confirmed deal and retains position");
+        var activeRead=realCloseSession.Observe(activeClose.Snapshot,298.64m);
+        check(activeRead.Identity.Intents.Single(i=>i.IntentId=="request-close1") is
+            {State:"ACTIVE_PARTIAL_BOOKED_NO_RESUBMIT",PositiveTerminalEvidence:false,LedgerImportRequired:false}&&
+            !activeRead.CanConsiderNewExposure,"booked partial close is not terminal and cannot authorize new exposure");
+        var repeatClose=activeClose with {Snapshot=activeClose.Snapshot with {
+            Deals=activeClose.Snapshot.Deals.Append(activeClose.Snapshot.Deals.Last()).ToArray()}};
+        check(realCloseSession.ReconcileMoney(repeatClose).Adopted&&realCloseSession.Ledger.Summary().CashEur==298.64m,
+            "duplicate identical broker deal never creates a second settlement");
+        var wrongClose=activeClose with {Snapshot=activeClose.Snapshot with {
+            Orders=activeClose.Snapshot.Orders.Select(o=>o.OrderId=="close1"?o with {RequestedUnits=3m}:o).ToArray()}};
+        check(realCloseSession.Observe(wrongClose.Snapshot,298.64m).Identity.Intents.Single(i=>i.IntentId=="request-close1").State=="IDENTITY_CONFLICT",
+            "previously booked deal cannot mask a conflicting order identity");
+        var lastClose=close2 with {OrderId="close1"};
+        var completeClose=activeClose with {
+            Facts=new[]{f1,f2,funding,close1,lastClose},BrokerCashEur=300.51m,
+            Snapshot=activeClose.Snapshot with {
+                Orders=activeClose.Snapshot.Orders.Select(o=>o.OrderId=="close1"?o with {Status="FILLED",ExecutedUnits=2m,UpdatedAt=5000}:o).ToArray(),
+                Deals=activeClose.Snapshot.Deals.Append(new BrokerDealIdentity(lastClose.DealId,lastClose.OrderId,lastClose.PositionId,lastClose.Symbol,lastClose.Side,lastClose.Units,true,lastClose.At)).ToArray(),
+                Positions=Array.Empty<BrokerPositionIdentity>()}};
+        var closedActual=realCloseSession.ReconcileMoney(completeClose);
+        check(closedActual.Adopted&&closedActual.RetainedLedger.CompleteRoundTrips==1&&closedActual.RetainedLedger.CashEur==300.51m&&
+            realCloseSession.Observe(completeClose.Snapshot,300.51m).Identity.UnresolvedIntents==0,
+            "second positive close deal settles exact remaining volume, costs and one completed round trip");
         var fragments=session.Ledger.ClosedFragments();
         check(fragments[0].SpreadEur is null&&fragments[0].SlippageEur is null,
             "broker realized price PNL cannot invent spread/slippage decomposition");
