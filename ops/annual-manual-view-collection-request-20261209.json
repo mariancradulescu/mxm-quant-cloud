@@ -1,0 +1,14 @@
+{
+  "Purpose": "OWNER_MANUAL_VIEW_GRANT_ANNUAL_M15_TICK_UNCOLLECTED_PARTITIONS",
+  "PriorAuthDeniedRun": 48053883124,
+  "Scope": "accounts",
+  "OriginalPartitions": [
+    0,
+    1,
+    2
+  ],
+  "RefreshAuthorized": false,
+  "PairMigrationCompleted": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
