@@ -2,10 +2,13 @@ import unittest
 from .owner_openapi_operational_custody import claim_once,read_claim,claim_ref
 from .owner_openapi_pair_preflight import SafeError
 from .openapi_pair_transaction import PairFailure
+from .owner_oauth_claim_protection import RULESET_PATH
+from .test_owner_oauth_claim_protection import protected_ruleset
 class TestClaim(unittest.TestCase):
     def setUp(self):
         self.rows={};self.posts=0;self.sha="a"*40;self.g="synthetic-1-old";self.lost=False
     def api(self,path,token,method="GET",body=None):
+        if path==RULESET_PATH:return protected_ruleset()
         if method=="POST":
             self.posts+=1
             r=body["ref"]

@@ -1,7 +1,7 @@
 name: OWNER pair-only annual official source continuation
 on:
   pull_request:
-    paths: ['research/owner_openapi_pair_access.py','research/test_owner_openapi_pair_access.py','.github/workflows/owner-openapi-pair-annual-collection.yml']
+    paths: ['research/owner_openapi_pair_access.py','research/test_owner_openapi_pair_access.py','research/owner_annual_auth_cause_recovery.py','.github/workflows/owner-openapi-pair-annual-collection.yml']
   push:
     branches: [main]
     paths: ['ops/annual-pair-collection-requests/*.json']
@@ -101,7 +101,7 @@ jobs:
         with:
           name: annual-pair-collection-protected
           path: annual-recovery
-      - run: python -m research.owner_annual_auth_cause_recovery verify
+      - run: python -m research.owner_annual_auth_cause_recovery verify-pair-view
         env:
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

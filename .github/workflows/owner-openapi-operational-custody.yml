@@ -66,7 +66,7 @@ jobs:
       - id: stage
         run: python -m research.owner_openapi_operational_custody stage --proof proof/oauth-pair-preflight-receipt.json
         env:
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
           R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
   reserve:
@@ -103,7 +103,7 @@ jobs:
         run: python -m research.owner_openapi_operational_custody execute --proof proof/oauth-pair-preflight-receipt.json
         env:
           GH_TOKEN: ${{ github.token }}
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
           R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
           EXPECTED_COMMITMENT: ${{ needs.stage.outputs.commitment }}
@@ -120,7 +120,7 @@ jobs:
       - run: python -m research.owner_openapi_operational_custody finish
         env:
           GH_TOKEN: ${{ github.token }}
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
           R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
           EXPECTED_COMMITMENT: ${{ needs.execute.outputs.commitment }}
@@ -137,7 +137,7 @@ jobs:
       - run: python -m research.owner_openapi_operational_custody confirm
         env:
           GH_TOKEN: ${{ github.token }}
-          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ secrets.R3_GITHUB_OAUTH_WRITER_APP_ID }}
+          R3_GITHUB_OAUTH_WRITER_APP_ID: ${{ vars.R3_GITHUB_OAUTH_WRITER_APP_ID }}
           R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY: ${{ secrets.R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY }}
           R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY: ${{ secrets.R3_CTRADER_OAUTH_PAIR_TRANSACTION_CANARY }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
