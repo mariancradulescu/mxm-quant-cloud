@@ -13,6 +13,12 @@ internal static partial class IntegratedEconomicReplay
         public decimal Lower=>Net-Uncertainty;
         public decimal? ExpectedIntentValue {get;init;}
         public decimal? ExpectedCapitalHours {get;init;}
+        // Preserve the original observed component forecasts; this term is
+        // an aggregate empirical debit correction, not an invented fee/tariff.
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public decimal? AggregateDebitCorrection {get;init;}
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public string? ConditionalDistributionIdentity {get;init;}
         public decimal DecisionValue=>ExpectedIntentValue??Lower;
         public bool EndpointOnly {get;init;}
     }

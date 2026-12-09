@@ -11,6 +11,18 @@ public sealed record NativeFrozenActionAdjustment(decimal Gross,decimal Net,deci
     int Rows,int Days,long LatestAvailableAt);
 public sealed record NativeFrozenActionCalibrationTrial(string Identity,string TargetKey,string Expert,long DecisionAt,long AvailableAt,
     decimal ActualGross,decimal ActualNet,bool RawSelected,bool AdjustedSelected);
+public sealed record NativeFrozenConditionalScenario(string Identity,long AvailableAt,decimal Weight,
+    decimal Gross,decimal Debit,decimal Net);
+public sealed record NativeFrozenConditionalDistribution(decimal Gross,decimal Debit,decimal Net,
+    decimal AggregateDebitCorrection,decimal MeanLoss,decimal EmpiricalWorstLoss,
+    decimal ConservativeLossProxy,decimal Uncertainty,decimal PositiveProbability,
+    decimal Q10,decimal Q50,decimal Q90,int Rows,int Days,decimal EffectiveDaysProxy,
+    long LatestAvailableAt,string EvidenceIdentity,NativeFrozenConditionalScenario[] Scenarios)
+{
+    public decimal Lower=>Net-Uncertainty;
+    // Residual scenarios are not a pathwise executable loss bound.
+    public bool ContinuousRiskCertified=>false;
+}
 public static class NativeFrozenActionCalibration
 {
     const long Day=86400000L;
@@ -33,6 +45,72 @@ public static class NativeFrozenActionCalibration
         decimal se=(decimal)Math.Sqrt((double)(n.Sum(x=>(x-mean)*(x-mean))/(n.Length*(n.Length-1m))));
         return new(gross+dg,net+dg-dd,net+dg-dd-uncertainty-se,dg,dd,rows.Length,days.Length,rows.Max(x=>x.AvailableAt));
     }
+    // Distinct experimental residual distribution, not a reconstruction of
+    // missing original price paths. Day-balanced joint gross/debit residuals
+    // preserve their observed dependence. Shrink only their common center.
+    // Unknown component-level correction remains an aggregate debit term.
+    public static NativeFrozenConditionalDistribution? FitCoherent(
+        IEnumerable<NativeFrozenActionFeedback> prefix,string key,string expert,long at,
+        decimal gross,decimal net,decimal originalUncertainty,decimal originalWorstLoss,
+        int maximumRows=168,int minimumRows=24,int minimumDays=5,decimal shrinkPriorRows=24m)
+    {
+        if(originalUncertainty<0m||originalWorstLoss<0m||minimumRows<2||minimumDays<2||
+            maximumRows<minimumRows||shrinkPriorRows<0m)return null;
+        var rows=prefix.Where(x=>Valid(x)&&x.TargetKey==key&&x.Expert==expert&&x.AvailableAt<at)
+            .OrderBy(x=>x.AvailableAt).ThenBy(x=>x.Identity,StringComparer.Ordinal).TakeLast(maximumRows).ToArray();
+        if(rows.Select(x=>x.Identity).Distinct().Count()!=rows.Length)
+            throw new ArgumentException("COHERENT_CALIBRATION_DUPLICATE");
+        var days=rows.GroupBy(x=>x.AvailableAt/Day).OrderBy(g=>g.Key).ToArray();
+        if(rows.Length<minimumRows||days.Length<minimumDays)return null;
+        decimal G(NativeFrozenActionFeedback x)=>x.ActualGross-x.ForecastGross;
+        decimal D(NativeFrozenActionFeedback x)=>(x.ActualGross-x.ActualNet)-(x.ForecastGross-x.ForecastNet);
+        decimal meanG=days.Average(d=>d.Average(G)),meanD=days.Average(d=>d.Average(D));
+        decimal shrink=rows.Length/(rows.Length+shrinkPriorRows);
+        var scenarios=days.SelectMany(day=>day.Select(x=>{
+            decimal g=gross+G(x)-(1m-shrink)*meanG;
+            decimal d=gross-net+D(x)-(1m-shrink)*meanD;
+            return new NativeFrozenConditionalScenario(x.Identity,x.AvailableAt,
+                1m/days.Length/day.Count(),g,d,g-d);
+        })).ToArray();
+        decimal mass=scenarios.Sum(x=>x.Weight);
+        decimal Mean(Func<NativeFrozenConditionalScenario,decimal> f)=>scenarios.Sum(x=>x.Weight*f(x))/mass;
+        decimal mg=Mean(x=>x.Gross),md=Mean(x=>x.Debit),mn=mg-md;
+        if(Math.Abs(mn-Mean(x=>x.Net))>1e-18m)throw new InvalidOperationException("COHERENT_RESIDUAL_MONEY_IDENTITY");
+        var clusters=days.Select(d=>d.Average(x=>G(x)-D(x))).ToArray();
+        decimal center=clusters.Average(),squares=clusters.Sum(x=>(x-center)*(x-center));
+        // Bartlett positive-autocovariance inflation over chronological
+        // observed day clusters, using only exact calendar lags. Negative
+        // autocovariance cannot reduce the IID uncertainty. This is a
+        // sensitivity proxy, not a confidence coverage certification.
+        int lagCap=Math.Min(days.Length-1,(int)Math.Sqrt(days.Length));
+        decimal inflation=1m;
+        if(squares>0m)
+        {
+            var byDay=days.Select((d,i)=>(d.Key,Value:clusters[i]-center)).ToDictionary(x=>x.Key,x=>x.Value);
+            for(int lag=1;lag<=lagCap;lag++)
+            {
+                decimal cross=byDay.Sum(x=>byDay.TryGetValue(x.Key-lag,out var past)?x.Value*past:0m);
+                inflation+=2m*(1m-lag/(lagCap+1m))*Math.Max(0m,cross/squares);
+            }
+        }
+        decimal se=(decimal)Math.Sqrt((double)(squares/(days.Length*(days.Length-1m))*inflation));
+        decimal Quantile(decimal p)
+        {
+            decimal sum=0m;
+            foreach(var x in scenarios.OrderBy(x=>x.Net).ThenBy(x=>x.Identity,StringComparer.Ordinal))
+            {sum+=x.Weight;if(sum>=mass*p)return x.Net;}
+            return scenarios.Max(x=>x.Net);
+        }
+        decimal worst=scenarios.Max(x=>Math.Max(0m,-x.Net));
+        string id=NativeActionTargets.Hash(new {Recipe="DAY_BALANCED_JOINT_RESIDUAL_V1",key,expert,at,
+            gross,net,originalUncertainty,originalWorstLoss,maximumRows,minimumRows,minimumDays,shrinkPriorRows,
+            Support=rows});
+        return new(mg,md,mn,md-(gross-net),Mean(x=>Math.Max(0m,-x.Net)),worst,
+            Math.Max(worst,originalWorstLoss),originalUncertainty+se,Mean(x=>x.Net>0m?1m:0m),
+            Quantile(.1m),Quantile(.5m),Quantile(.9m),rows.Length,days.Length,days.Length/inflation,
+            rows.Max(x=>x.AvailableAt),id,scenarios);
+    }
+
     public static bool UseAdjustment(IEnumerable<NativeFrozenActionCalibrationTrial> prefix,string key,string expert,long at)
     {
         var rows=prefix.Where(x=>x.TargetKey==key&&x.Expert==expert&&x.DecisionAt<x.AvailableAt&&x.AvailableAt<at)
