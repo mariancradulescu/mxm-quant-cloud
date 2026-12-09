@@ -18,7 +18,7 @@ internal static partial class IntegratedEconomicReplay
             decimal pe=f.PositiveProbability-(y>0m?1m:0m);Brier+=pe*pe;
         }
     }
-    public static int RunPartialPriceComponents(string protocol,string sourcePath,string output)
+    public static int RunPartialPriceComponents(string protocol,string sourcePath,string output,bool historicalRawWindow=false)
     {
         var p=JsonSerializer.Deserialize<PavMarketPlan>(File.ReadAllBytes(protocol),Json)!;
         EerInput input;using(var file=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(file,Json)!;
@@ -46,8 +46,10 @@ internal static partial class IntegratedEconomicReplay
                 {
                     long targetAt=state.Origin+h*NativePartialPricePanel.Hour;
                     if(targetAt>=p.End||at<p.EvaluationFrom&&targetAt>=p.EvaluationFrom)continue;
-                    var history=states.Skip(Math.Max(0,i-74)).Take(Math.Min(i,74))
-                        .Where(s=>s.Origin+h*NativePartialPricePanel.Hour<at)
+                    // The corrected entry point must not discard compatible
+                    // observations in the caller before the native selector.
+                    var prefix=historicalRawWindow?states.Skip(Math.Max(0,i-74)).Take(Math.Min(i,74)):states.Take(i);
+                    var history=prefix.Where(s=>s.Origin+h*NativePartialPricePanel.Hour<at)
                         .Select(s=>new NativePartialPriceRow(s,panel.Label(s,h,at-1))).ToArray();
                     foreach(var target in Enum.GetValues<NativePriceComponent>())
                     {
@@ -57,7 +59,8 @@ internal static partial class IntegratedEconomicReplay
                         void Group(string scope,int support,int[] masks)
                         {
                             Count(phase,h,name,scope,"REQUESTED");
-                            var forecasts=masks.Select(mask=>NativePartialPriceModel.Estimate(history,state,at,target,mask,support)).ToArray();
+                            var forecasts=masks.Select(mask=>NativePartialPriceModel.Estimate(history,state,at,target,mask,support,historicalRawWindow?
+                                NativePartialHistorySelection.HistoricalRaw72:NativePartialHistorySelection.Compatible72)).ToArray();
                             if(forecasts.Any(f=>f is null)){Count(phase,h,name,scope,"MODEL_UNSUPPORTED");return;}
                             if(forecasts.Select(f=>f!.Samples).Distinct().Count()!=1||forecasts.Select(f=>f!.LatestAvailableAt).Distinct().Count()!=1)
                                 throw new InvalidDataException("PARTIAL_PRICE_PAIRED_SUPPORT");
@@ -105,7 +108,7 @@ internal static partial class IntegratedEconomicReplay
         }).ToArray();
         foreach(var g in summaries.GroupBy(x=>(x.Phase,x.H,x.Target,x.Scope)))
             if(g.Select(x=>x.Observations).Distinct().Count()!=1)throw new InvalidDataException("PARTIAL_PRICE_PAIRED_OUTCOMES");
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=PartialPriceStudy,SourceSha256=FactorialFileSha(sourcePath),
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=historicalRawWindow?PartialPriceStudy:"OWNER_PARTIAL_PRICE_COMPONENTS_COMPATIBLE72_2",SourceSha256=FactorialFileSha(sourcePath),
             ProtocolSha256=FactorialFileSha(protocol),Summaries=summaries,Daily=rows,
             Coverage=coverage.Select(x=>new{x.Key.Phase,x.Key.H,x.Key.Target,x.Key.Scope,x.Key.Status,Count=x.Value}).ToArray(),
             NativePriceNormalization="OBSERVED_LOCAL_RANGE_NOT_MONETARY_R",Block8="ONE_HOUR_EARLIER_CLASS_PEERS_DISTINCT_FROM_SIMULTANEOUS_PEERS",

@@ -115,8 +115,9 @@ internal static partial class IntegratedEconomicReplay
             foreach(var f in group)
             {
                 var state=states.Single(x=>x.Origin+EurOffset==f.At);
-                var train=history.Where(x=>x.AvailableAt+EurOffset<f.At&&x.State.Origin<state.Origin).TakeLast(168)
-                    .Where(x=>money.ContainsKey(x.State.Origin)).ToArray();
+                // Frozen forecast parity is not a new policy: explicitly keep historical RAW168.
+                var train=XSelectSupport(history.Where(x=>x.AvailableAt+EurOffset<f.At&&x.State.Origin<state.Origin),
+                    x=>money.ContainsKey(x.State.Origin),false);
                 var w=JWeights(train,state,true);
                 var forecast=NEstimate(w,money,JEstimate(w,f.Side,f.Target,f.Risk),f.At);
                 var row=TRow(evidence,market,state,h,f.Phase,"FROZEN_CONTEXT_NATIVE_STOP",forecast,0m,

@@ -12,6 +12,13 @@ internal static partial class IntegratedEconomicReplay
         Require(!NativeDirectionalEligibility.Allows(1,true,true,1)&&!NativeDirectionalEligibility.Allows(0,null,true,1)&&
             !NativeDirectionalEligibility.Allows(0,false,true,1)&&!NativeDirectionalEligibility.Allows(0,true,true,0),
             "ACTION_AUTHENTIC_ELIGIBILITY_RETAINED");
+        var support=Enumerable.Range(0,350).ToArray();
+        Require(XSelectSupport(support,x=>x<170,true).SequenceEqual(Enumerable.Range(2,168)),
+            "ACTION_COMPATIBLE_CAP_RECOVERS_OLDER_ELIGIBLE");
+        Require(XSelectSupport(support,x=>x<170,false).Length==0,
+            "ACTION_HISTORICAL_RAW_CAP_PRESERVED");
+        Require(XSelectSupport(support,x=>x>=10&&x<20,true).SequenceEqual(Enumerable.Range(10,10)),
+            "ACTION_NO_SYNTHETIC_SUPPORT_PADDING");
         var a=new NativeEconomicAction("X",99,100,1,1m,100m,1m,98m,105m,1000,2,ActionRecipe,new string('d',64));
         var entry=new LedgerQuote("X",200,100m,101m,1m,1m,0m,0m,1m);
         var exit=entry with{At=400,Bid=105m,Ask=106m};

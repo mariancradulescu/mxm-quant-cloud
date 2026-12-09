@@ -39,6 +39,16 @@ public static class NativeSimulatedCloseLifecycle
         reason is "MODEL_UNTRANSMITTED_INTEGRATED_FAVORABLE_REDUCTION" or ("MODEL_UNTRANSMITTED_" + MarginReduction)
             or ("MODEL_UNTRANSMITTED_" + AdaptiveContinuationReduction);
 
+    // A full-volume request cannot be classified as REDUCE.
+    // Preserve the causal reason family for the common model ledger.
+    internal static NativeModelCloseInstruction CanonicalCloseInstruction(NativeModelCloseInstruction i,decimal held)
+    {
+        if(i.Units==held&&IsReductionReason("MODEL_UNTRANSMITTED_"+i.Reason))
+            return i with {Reason=i.Reason==AdaptiveContinuationReduction?AdaptiveContinuationClose:
+                i.Reason==MarginReduction?"INTEGRATED_EUR_GENERAL_MARGIN_CLOSE":"INTEGRATED_FAVORABLE_FULL_CLOSE"};
+        return i;
+    }
+
     // The 120 seconds describes validity of a modeled close instruction,
     // not duration of holding exposure or a strategy-specific trading exit.
     public const long ModelCloseResponseWindowMs=120000L;
@@ -186,6 +196,7 @@ public static class NativeSimulatedCloseLifecycle
            !instruction.Reason.StartsWith("INTEGRATED_",StringComparison.Ordinal) ||
            (instruction.Units<held.Units && !IsReductionReason("MODEL_UNTRANSMITTED_"+instruction.Reason))))
             throw new ArgumentException("INTEGRATED_CAUSAL_CLOSE_INSTRUCTION");
+        if(instruction is not null)instruction=CanonicalCloseInstruction(instruction,held.Units);
         if(instruction is not null || verdict.RequestClose)
         {
             Apply(Fact("REQUEST_CLOSE",held,at,

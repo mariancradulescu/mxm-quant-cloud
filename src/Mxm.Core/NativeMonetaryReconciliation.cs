@@ -130,6 +130,8 @@ public sealed partial class NativeFundedSession
         var identity=BrokerIdentityReconciliation.Assess(b.Snapshot,Intents);
         if(!identity.SnapshotConsistent)reasons.AddRange(identity.Reasons);
         if(identity.Intents.Any(r=>r.State is "IDENTITY_CONFLICT" or "INCOMPLETE_EXECUTION_EVIDENCE"))reasons.Add("ORDER_EXECUTION_HISTORY_INCOMPLETE_OR_CONFLICTING");
+        // Assess already rejects conflicting duplicate identities. Exact
+        // repeated records are observations of the same deal, not more money.
         var orders=b.Snapshot.Orders.GroupBy(o=>o.OrderId).ToDictionary(g=>g.Key,g=>g.First());
         var deals=b.Snapshot.Deals.GroupBy(d=>d.DealId).ToDictionary(g=>g.Key,g=>g.First());
         var facts=b.Facts.GroupBy(f=>f.EventId).Select(g=>{
