@@ -18,7 +18,7 @@ STUDY="OWNER_ANNUAL_VIEW_CAMPAIGN_1"
 SEED=Path("ops/annual-view-campaign-20261209-01.json")
 def check(reg):
     p=read(reg);o=original.check();base=read(SEED)
-    need(re.fullmatch(r"ops/annual-view-campaign-[0-9]{8}-[0-9]{2}\\.json",str(reg)) is not None and
+    need(re.fullmatch(r"ops/annual-view-campaign-[0-9]{8}-[0-9]{2}\.json",str(reg)) is not None and
         p.keys()==base.keys() and all(p[k]==base[k] for k in base if k!="Prior") and
         p["Study"]==STUDY and week.ms(p["FromUtc"])==o["FromMs"] and week.ms(p["UntilExclusiveUtc"])==o["UntilMs"] and
         p["ShardDays"]==14 and p["MaxShards"]==27 and p["Scope"]=="accounts" and
