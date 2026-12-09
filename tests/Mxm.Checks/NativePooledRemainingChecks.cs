@@ -44,6 +44,23 @@ public static class NativePooledRemainingChecks
         check(duplicate,"exact duplicate states cannot inflate pooled learning");
         check(NativePooledRemainingLearning.Estimate(new[]{a,b},c,NativeEconomicActionInformation.Local,2,2)==fit,
             "pooled estimates reconstruct from mature source prefix");
+        var badState=S("INCOMPATIBLE",2*day+100,0m);
+        badState=badState with {State=badState.State with {MarketContext=new decimal?[]{0m,null,null,null,null,0m,0m,0m,0m}}};
+        var bad=new NativePooledRemainingFeedback(badState,2*day+101,0m,100m);
+        var compatible=NativePooledRemainingLearning.Estimate(new[]{a,b,bad,future},c,NativeEconomicActionInformation.Local,2,2,2);
+        check(compatible==fit,"pooled bound applied after filtering incompatible mature origins");
+        NativeRemainingPairFeedback Pair(NativePooledRemainingFeedback x)=>new(x.State.State,x.AvailableAt,x.CloseNet,x.AlternativeNet);
+        var pair=NativeRemainingActionLearning.Estimate(new[]{a,b,bad,future}.Select(Pair),c.State,NativeEconomicActionInformation.Local,2,2,2);
+        check(pair is {Rows:2,DistinctOrigins:2,Days:2}&&pair.MatchedPrior.MeanAdvantage==0m&&pair.LatestAvailableAt<c.State.DecisionAt,
+            "pair bound applied after filtering incompatible mature rows; current label never enters prefix");
+        var longPrefix=Enumerable.Range(1,170).Select(i=>new NativePooledRemainingFeedback(S("M"+i,i*day,0m),i*day+1,0m,i)).ToArray();
+        var later=S("LATER",172*day,0m);
+        check(NativePooledRemainingLearning.Estimate(longPrefix,later,NativeEconomicActionInformation.Local,2,2) is {DistinctOrigins:170}&&
+            NativePooledRemainingLearning.Estimate(longPrefix,later,NativeEconomicActionInformation.Local,2,2,168) is {DistinctOrigins:168},
+            "full compatible mature prefix is default; explicit resource limit remains available");
+        check(NativeRemainingActionLearning.Estimate(longPrefix.Select(Pair),later.State,NativeEconomicActionInformation.Local,2,2) is {Rows:170}&&
+            NativeRemainingActionLearning.Estimate(longPrefix.Select(Pair),later.State,NativeEconomicActionInformation.Local,2,2,168) is {Rows:168},
+            "pair full mature support is default, not an arbitrary 168-row ceiling");
     }
 
     public static void ReadFrozen(string root,string output)

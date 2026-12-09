@@ -45,9 +45,9 @@ public static class NativeRemainingActionLearning
         s.GeometryContext.Length==3;
     public static NativeRemainingPairEstimate? Estimate(IEnumerable<NativeRemainingPairFeedback> prefix,
         NativeRemainingPairState current,NativeEconomicActionInformation information,
-        int minimumOrigins=24,int minimumDays=5,int maximumRows=168)
+        int minimumOrigins=24,int minimumDays=5,int? maximumRows=null)
     {
-        if(minimumOrigins<2||minimumDays<2||maximumRows<minimumOrigins)
+        if(minimumOrigins<2||minimumDays<2||maximumRows is int limit&&limit<minimumOrigins)
             throw new ArgumentException("REMAINING_LEARNING_SUPPORT");
         if(!Valid(current)||!NativeEconomicActionInformationWeights.Supports(current.MarketContext,information))return null;
         var eligible=prefix.Where(r=>Valid(r.State)&&r.State.ComparisonKey==current.ComparisonKey&&
@@ -56,8 +56,11 @@ public static class NativeRemainingActionLearning
             .OrderBy(r=>r.State.Origin).ThenBy(r=>r.State.Identity,StringComparer.Ordinal).ToArray();
         if(eligible.Select(r=>r.State.Identity).Distinct(StringComparer.Ordinal).Count()!=eligible.Length)
             throw new ArgumentException("REMAINING_LEARNING_DUPLICATE_IDENTITY");
-        var rows=eligible.TakeLast(maximumRows)
-            .Where(r=>NativeEconomicActionInformationWeights.Supports(r.State.MarketContext,information)).ToArray();
+        // A resource bound, when explicitly requested, applies to compatible
+        // mature rows, not to the unrelated raw stream. The default uses the
+        // full mature prefix. No historical amount is rescaled across volumes.
+        var compatible=eligible.Where(r=>NativeEconomicActionInformationWeights.Supports(r.State.MarketContext,information));
+        var rows=(maximumRows is int bound?compatible.TakeLast(bound):compatible).ToArray();
         int origins=rows.Select(r=>r.State.Origin).Distinct().Count();
         var days=rows.GroupBy(r=>r.AvailableAt/86400000L).ToArray();
         if(origins<minimumOrigins||days.Length<minimumDays)return null;
