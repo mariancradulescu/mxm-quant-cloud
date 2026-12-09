@@ -9,6 +9,10 @@ internal static class MonetaryRecoveryChecks
         MonetaryLeg Leg(decimal n,long at,string ccy="EUR",decimal rate=1,long? rateAt=null)=>new(n,ccy,rate,rateAt??at,proof);
         AttributedMoneyFact Fact(string id,string order,string pos,string ledger,string kind,int side,decimal units,long at,decimal gross,decimal fee,decimal conversion=0,decimal? price=10)=>
             new(account,"BROKER_EXECUTION_FACT",kind,"deal/"+id,id,order,pos,ledger,"SYNTH",side,units,at,at,at,price,Leg(gross,at),Leg(fee,at),Leg(conversion,at),null,proof);
+        // Synthetic independent source witness. The test mutates submitted
+        // facts separately from this fixed observation, never from a real order.
+        BrokerDealIdentity Deal(AttributedMoneyFact f)=>new(f.DealId,f.OrderId,f.PositionId,f.Symbol,f.Side,f.Units,f.Kind=="CLOSE",f.At)
+            {MoneyEvidence=new(f.ExecutionPrice,f.Gross,f.Commission,f.ConversionFee,f.AvailableAt,f.EvidenceHash)};
         var f1=Fact("d1","open","p","local","OPEN",1,1,2000,0,.1m);
         var f2=Fact("d2","open","p","local","OPEN",1,1,3000,0,.1m,price:12);
         var funding=new AttributedMoneyFact(account,"BROKER_EXECUTION_FACT","FUNDING","funding/swap","swap","","p","local","SYNTH",1,0,3500,3500,3500,null,null,null,null,Leg(-.04m,3500),proof);
@@ -26,7 +30,7 @@ internal static class MonetaryRecoveryChecks
                 return new BrokerOrderIdentity(g.Key,i.IntentId,i.PositionId,i.Symbol,i.Side,i.RequestedUnits,units,i.Closing,
                     units==i.RequestedUnits?"FILLED":"ACTIVE",g.Max(x=>x.At));
             }).ToArray();
-            var deals=fills.Select(f=>new BrokerDealIdentity(f.DealId,f.OrderId,f.PositionId,f.Symbol,f.Side,f.Units,f.Kind=="CLOSE",f.At)).ToArray();
+            var deals=fills.Select(f=>Deal(f)).ToArray();
             decimal remaining=fills.Sum(f=>f.Kind=="OPEN"?f.Units:-f.Units);
             var positions=remaining>0?new[]{new BrokerPositionIdentity("p","SYNTH",1,remaining)}:Array.Empty<BrokerPositionIdentity>();
             var s=new BrokerIdentitySnapshot(account,at,0,at,true,true,true,orders,deals,positions);
@@ -51,7 +55,9 @@ internal static class MonetaryRecoveryChecks
         var noSilentZero=new NativeFundedSession(account,intents:intents,journalContinuityProven:true);
         check(!noSilentZero.ReconcileMoney(omittedAmount).Adopted&&noSilentZero.Ledger.Summary().CashEur==300,
             "an omitted JSON monetary Amount is unknown, never a default zero commission");
-        var explicitZero=first with {Facts=new[]{f1 with {Commission=Leg(0,2000)}},BrokerCashEur=300};
+        var zeroFact=f1 with {Commission=Leg(0,2000)};
+        var explicitZero=first with {Facts=new[]{zeroFact},BrokerCashEur=300,
+            Snapshot=first.Snapshot with {Deals=new[]{Deal(zeroFact)}}};
         check(noSilentZero.ReconcileMoney(explicitZero).Adopted,
             "an explicitly evidenced zero commission remains distinct from an omitted amount");
         var before=session.Checkpoint();var repeated=session.ReconcileMoney(first);
@@ -82,7 +88,25 @@ internal static class MonetaryRecoveryChecks
         var activeMoney=realCloseSession.ReconcileMoney(activeClose);
         check(activeMoney.Adopted&&activeMoney.RetainedLedger.OpenPositions==1&&activeMoney.RetainedLedger.CompleteRoundTrips==0,
             "active partial close books only confirmed deal and retains position");
-        var activeRead=realCloseSession.Observe(activeClose.Snapshot,298.64m);
+        var noMoneyRead=realCloseSession.Observe(activeClose.Snapshot,298.64m);
+        check(noMoneyRead.Identity.Intents.Single(i=>i.IntentId=="request-close1").LedgerImportRequired,
+            "a known deal ID alone cannot certify economic content on observation");
+        var changedPrice=activeClose.Facts.Select(f=>f.DealId==close1.DealId?f with {ExecutionPrice=99m}:f).ToArray();
+        check(realCloseSession.Observe(activeClose.Snapshot,298.64m,changedPrice).Identity.Intents.Single(i=>i.IntentId=="request-close1").LedgerImportRequired,
+            "same deal and cash with changed execution price cannot reconcile");
+        var beforeContent=realCloseSession.Checkpoint();
+        var changedCost=activeClose.Facts.Select(f=>f.DealId==close1.DealId?f with {
+            Gross=Leg(-.9m,4000),Commission=Leg(.2m,4000)}:f).ToArray();
+        check(!realCloseSession.ReconcileMoney(activeClose with {Facts=changedCost}).Adopted&&realCloseSession.Checkpoint()==beforeContent,
+            "offsetting gross and fee alteration cannot be hidden by identical account cash");
+        var absentWitness=activeClose with {Snapshot=activeClose.Snapshot with {
+            Deals=activeClose.Snapshot.Deals.Select(d=>d with {MoneyEvidence=null}).ToArray()}};
+        check(!realCloseSession.ReconcileMoney(absentWitness).Adopted&&realCloseSession.Checkpoint()==beforeContent,
+            "identity-only broker source cannot authorize monetary adoption");
+        var changedSequence=activeClose.Facts.Select(f=>f.DealId==close1.DealId?f with {Sequence=f.Sequence+1}:f).ToArray();
+        check(realCloseSession.Observe(activeClose.Snapshot,298.64m,changedSequence).Identity.Intents.Single(i=>i.IntentId=="request-close1").LedgerImportRequired,
+            "source content match is insufficient when the ledger fact fingerprint differs");
+        var activeRead=realCloseSession.Observe(activeClose.Snapshot,298.64m,activeClose.Facts);
         check(activeRead.Identity.Intents.Single(i=>i.IntentId=="request-close1") is
             {State:"ACTIVE_PARTIAL_BOOKED_NO_RESUBMIT",PositiveTerminalEvidence:false,LedgerImportRequired:false}&&
             !activeRead.CanConsiderNewExposure,"booked partial close is not terminal and cannot authorize new exposure");
@@ -92,18 +116,18 @@ internal static class MonetaryRecoveryChecks
             "duplicate identical broker deal never creates a second settlement");
         var wrongClose=activeClose with {Snapshot=activeClose.Snapshot with {
             Orders=activeClose.Snapshot.Orders.Select(o=>o.OrderId=="close1"?o with {RequestedUnits=3m}:o).ToArray()}};
-        check(realCloseSession.Observe(wrongClose.Snapshot,298.64m).Identity.Intents.Single(i=>i.IntentId=="request-close1").State=="IDENTITY_CONFLICT",
+        check(realCloseSession.Observe(wrongClose.Snapshot,298.64m,wrongClose.Facts).Identity.Intents.Single(i=>i.IntentId=="request-close1").State=="IDENTITY_CONFLICT",
             "previously booked deal cannot mask a conflicting order identity");
         var lastClose=close2 with {OrderId="close1"};
         var completeClose=activeClose with {
             Facts=new[]{f1,f2,funding,close1,lastClose},BrokerCashEur=300.51m,
             Snapshot=activeClose.Snapshot with {
                 Orders=activeClose.Snapshot.Orders.Select(o=>o.OrderId=="close1"?o with {Status="FILLED",ExecutedUnits=2m,UpdatedAt=5000}:o).ToArray(),
-                Deals=activeClose.Snapshot.Deals.Append(new BrokerDealIdentity(lastClose.DealId,lastClose.OrderId,lastClose.PositionId,lastClose.Symbol,lastClose.Side,lastClose.Units,true,lastClose.At)).ToArray(),
+                Deals=activeClose.Snapshot.Deals.Append(Deal(lastClose)).ToArray(),
                 Positions=Array.Empty<BrokerPositionIdentity>()}};
         var closedActual=realCloseSession.ReconcileMoney(completeClose);
         check(closedActual.Adopted&&closedActual.RetainedLedger.CompleteRoundTrips==1&&closedActual.RetainedLedger.CashEur==300.51m&&
-            realCloseSession.Observe(completeClose.Snapshot,300.51m).Identity.UnresolvedIntents==0,
+            realCloseSession.Observe(completeClose.Snapshot,300.51m,completeClose.Facts).Identity.UnresolvedIntents==0,
             "second positive close deal settles exact remaining volume, costs and one completed round trip");
         var fragments=session.Ledger.ClosedFragments();
         check(fragments[0].SpreadEur is null&&fragments[0].SlippageEur is null,
@@ -179,7 +203,7 @@ internal static class MonetaryRecoveryChecks
             "a broker cash mismatch rejects rebuilt execution history atomically");
         check(accepted.Adopted&&accepted.RetainedLedger.CompleteRoundTrips==1&&accepted.RetainedLedger.ClosedNetEur==.51m,
             "full lifecycle cash equals300 plus net after commissions conversion and financing");
-        check(session.Observe(final.Snapshot,300.51m).Identity.UnresolvedIntents==0,
+        check(session.Observe(final.Snapshot,300.51m,final.Facts).Identity.UnresolvedIntents==0,
             "monetarily imported terminal executions no longer remain import-required");
         var checkpoint=session.Checkpoint();
         rejected=session.ReconcileMoney(final with {Facts=all.Skip(1).ToArray()});
@@ -214,7 +238,7 @@ internal static class MonetaryRecoveryChecks
         MoneyRecoveryBatch Joint(int count,decimal cash){
             var fs=jointFacts.Take(count).ToArray();
             var os=fs.Select(f=>new BrokerOrderIdentity(f.OrderId,"i/"+f.OrderId,f.PositionId,f.Symbol,f.Side,f.Units,f.Units,f.Kind=="CLOSE","FILLED",f.At)).ToArray();
-            var ds=fs.Select(f=>new BrokerDealIdentity(f.DealId,f.OrderId,f.PositionId,f.Symbol,f.Side,f.Units,f.Kind=="CLOSE",f.At)).ToArray();
+            var ds=fs.Select(f=>Deal(f)).ToArray();
             var ps=fs.GroupBy(f=>f.PositionId).Where(g=>g.Sum(f=>f.Kind=="OPEN"?f.Units:-f.Units)>0)
                 .Select(g=>new BrokerPositionIdentity(g.Key,g.First().Symbol,g.First().Side,g.Sum(f=>f.Kind=="OPEN"?f.Units:-f.Units))).ToArray();
             return new(account,"BROKER_EXECUTION_FACT",new(account,8000,0,8000,true,true,true,os,ds,ps),fs,cash,true,true,true,false,Array.Empty<ConfirmedFundingEvent>(),8000);

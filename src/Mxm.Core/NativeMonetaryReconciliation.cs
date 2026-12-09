@@ -42,6 +42,24 @@ public sealed partial class NativeFundedLedger
         f.AccountBinding,f.Domain,f.Kind,f.EventId,f.DealId,f.OrderId,f.PositionId,f.LedgerPositionId,f.Symbol,f.Side,f.Units,
         f.At,f.Sequence,f.ExecutionPrice,Gross=LegIdentity(f.Gross),Commission=LegIdentity(f.Commission),
         Conversion=LegIdentity(f.ConversionFee),Financing=LegIdentity(f.Financing)}));
+    // The contractual identity, independently supplied financial witness and
+    // stored fact fingerprint are separate checks. An ID is not a money receipt.
+    internal static bool DealFactMatches(BrokerDealIdentity d,AttributedMoneyFact f,string account,string domain,long observedAt)
+    {
+        if(f.AccountBinding!=account||f.Domain!=domain||f.EventId!="deal/"+d.DealId||
+            f.DealId!=d.DealId||f.OrderId!=d.OrderId||f.PositionId!=d.PositionId||
+            f.Symbol!=d.Symbol||f.Side!=d.Side||f.Units!=d.Units||f.At!=d.At||
+            f.Kind!=(d.Closing?"CLOSE":"OPEN")||f.AvailableAt<f.At||f.AvailableAt>observedAt||
+            f.Financing is not null)return false;
+        // The frozen historical modeled settlement never claimed broker proof.
+        if(domain=="FROZEN_MODELED_SETTLEMENT")return true;
+        var w=d.MoneyEvidence;
+        return domain=="BROKER_EXECUTION_FACT"&&w is not null&&w.KnownAt>=d.At&&w.KnownAt<=observedAt&&
+            w.EvidenceHash is {Length:64}&&w.EvidenceHash.All(Uri.IsHexDigit)&&
+            f.EvidenceHash==w.EvidenceHash&&w.ExecutionPrice is >0m&&w.ExecutionPrice==f.ExecutionPrice&&
+            w.Gross is not null&&w.Gross==f.Gross&&w.Commission is not null&&w.Commission==f.Commission&&
+            w.ConversionFee is not null&&w.ConversionFee==f.ConversionFee;
+    }
     internal void ApplyAttributedMoney(AttributedMoneyFact f)
     {
         if(f.Domain is not ("BROKER_EXECUTION_FACT" or "FROZEN_MODELED_SETTLEMENT") || string.IsNullOrWhiteSpace(f.AccountBinding) ||
@@ -146,8 +164,8 @@ public sealed partial class NativeFundedSession
                     f.Financing is null||funding[0].Amount!=f.Financing.Amount||funding[0].Currency!=f.Financing.Currency)reasons.Add("FUNDING_NOT_MATCHED_TO_POSITIVE_FINANCIAL_RECORD");
                 if(!Intents.Any(i=>i.PositionId==f.PositionId&&i.LedgerPositionId==f.LedgerPositionId&&i.Symbol==f.Symbol))reasons.Add("FUNDING_POSITION_NOT_ATTRIBUTED");continue;
             }
-            if(!deals.TryGetValue(f.DealId,out var d)||d.OrderId!=f.OrderId||d.PositionId!=f.PositionId||d.Symbol!=f.Symbol||d.Side!=f.Side||d.Units!=f.Units||d.At!=f.At||d.Closing!=(f.Kind=="CLOSE"))
-                reasons.Add("MONETARY_EXECUTION_DOES_NOT_MATCH_CONFIRMED_DEAL");
+            if(!deals.TryGetValue(f.DealId,out var d)||!NativeFundedLedger.DealFactMatches(d,f,b.AccountBinding,b.Domain,b.Snapshot.At))
+                reasons.Add("MONETARY_EXECUTION_CONTENT_OR_CONTRACT_NOT_MATCHED_TO_CONFIRMED_DEAL");
             if(!orders.TryGetValue(f.OrderId,out var o)){reasons.Add("CONFIRMED_ORDER_MISSING");continue;}
             var matched=Intents.Where(i=>(!string.IsNullOrEmpty(i.OrderId)?i.OrderId==o.OrderId:i.IntentId==o.ClientIntentId)&&i.LedgerPositionId==f.LedgerPositionId&&(string.IsNullOrEmpty(i.PositionId)||i.PositionId==f.PositionId)&&i.Symbol==f.Symbol&&i.Side==f.Side&&i.Closing==(f.Kind=="CLOSE")&&i.RequestedUnits==o.RequestedUnits&&i.SubmittedAt<=f.At).ToArray();
             if(matched.Length!=1 || b.Snapshot.HistoryFrom>matched[0].SubmittedAt)reasons.Add("LOCAL_INTENT_MONEY_LINK_UNPROVEN");
