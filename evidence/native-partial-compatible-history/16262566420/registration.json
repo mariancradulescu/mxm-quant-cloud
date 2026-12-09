@@ -1,0 +1,31 @@
+{
+  "Study": "OWNER_NATIVE_PARTIAL_COMPATIBLE_HISTORY_2",
+  "SourceRun": 46529725758,
+  "SourceArtifact": 15431236247,
+  "SourcePlainSha256": "e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9",
+  "Bars": 78605,
+  "Symbols": 13,
+  "Window": 72,
+  "Masks": [
+    0,
+    3
+  ],
+  "Horizons": [
+    1,
+    2
+  ],
+  "Targets": [
+    "Endpoint",
+    "Favorable",
+    "Adverse",
+    "ObservedBarExtremaOrder"
+  ],
+  "Exposure": "EXPOSED_OR_UNRESOLVED_DEVELOPMENT",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalAdaptiveForecastsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "IndependentConfirmation": false
+}
