@@ -38,13 +38,17 @@ jobs:
               echo 'authorized=true' >> "$GITHUB_OUTPUT"
             elif [ "${#new[@]}" -ne 0 ]; then exit 1; fi
           fi
-      - name: Verify the new registration against conserved source coverage
+      - name: Verify exactly the new registration against conserved source coverage
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
-          python -m research.owner_annual_view_tick_resume plan --registration "ops/annual-view-tick-resume-20261209-02.json"
+          mapfile -t new < <(git diff --diff-filter=A --name-only "$PR_BASE" "$GITHUB_SHA" | grep -E '^ops/annual-view-tick-resume-[0-9]{8}-[0-9]{2}\.json$' || true)
+          if [ "${#new[@]}" = 1 ]; then
+            python -m research.owner_annual_view_tick_resume plan --registration "${new[0]}"
+          elif [ "${#new[@]}" -ne 0 ]; then exit 1; fi
   recipient:
     needs: technical
     if: needs.technical.outputs.authorized == 'true'
