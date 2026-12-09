@@ -1,10 +1,10 @@
 name: OWNER OAuth claim protection and public App ID configuration
 on:
   pull_request:
-    paths: ['research/owner_oauth_claim_protection.py','research/test_owner_oauth_claim_protection.py','research/owner_openapi_operational_custody.py','research/test_owner_openapi_operational_custody.py','.github/workflows/owner-oauth-claim-protection.yml','.github/workflows/owner-openapi-operational-custody.yml','.github/workflows/owner-openapi-pair-preflight.yml','ops/oauth-claim-protection-proof-20261209.json']
+    paths: ['research/owner_oauth_claim_protection.py','research/test_owner_oauth_claim_protection.py','research/owner_openapi_operational_custody.py','research/test_owner_openapi_operational_custody.py','.github/workflows/owner-oauth-claim-protection.yml','.github/workflows/owner-openapi-operational-custody.yml','.github/workflows/owner-openapi-pair-preflight.yml','ops/oauth-claim-contract-recovery-20261209.json']
   push:
     branches: [main]
-    paths: ['ops/oauth-claim-protection-proof-20261209.json']
+    paths: ['ops/oauth-claim-contract-recovery-20261209.json']
 permissions:
   contents: read
 concurrency:
@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           execute=false
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/oauth-claim-protection-proof-20261209.json; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq ops/oauth-claim-contract-recovery-20261209.json; then
             python -c 'import json; from research.owner_oauth_claim_protection import MARKER,EXPECTED_MARKER; assert json.loads(MARKER.read_bytes()) == EXPECTED_MARKER'
             execute=true
           fi
