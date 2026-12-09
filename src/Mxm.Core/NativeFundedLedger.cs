@@ -514,6 +514,33 @@ public sealed partial class NativeFundedLedger
         return new(at,state.ObservedPeakEur,sampled,upper,state.LastFinalizedClock,
             state.HistoryEvidenceIncomplete,state.ContinuousPeakUnbounded);
     }
+    public bool MatchesRiskPeak(NativePortfolioLossBudget budget)
+    {
+        if(budget.At!=state.Clock||!budget.PeakSupported||budget.PeakEquity is not decimal peak||
+            budget.LiquidationEquity is not decimal eq||Summary(budget.At).LiquidationEquityEur!=eq||
+            peak<Math.Max(state.ObservedPeakEur,eq))return false;
+        if(!budget.RequiresContinuousPeakUpper)return true;
+        return state.FinalizeClockSampling&&ModelPeakEvidence(budget.At,true).DemonstrableContinuousUpperEur is decimal upper&&peak>=upper;
+    }
+    // Preserve the supplied conservative reference across an actual same-clock
+    // settlement. The observed sample is only a lower constraint; it cannot
+    // replace the upper. Newly supported higher bounds can only increase it.
+    public NativePortfolioLossBudget? RebaseRiskAfterSettlement(NativePortfolioLossBudget before,
+        NativeExposureLoss[] afterRoster)
+    {
+        if(before.At!=state.Clock||!before.PeakSupported||!before.LiquidationSupported||
+            before.PeakEquity is not decimal prior||prior<=0m||Summary(before.At).LiquidationEquityEur is not decimal eq)
+            return null;
+        decimal upper=Math.Max(prior,Math.Max(state.ObservedPeakEur,eq));
+        if(before.RequiresContinuousPeakUpper)
+        {
+            if(!state.FinalizeClockSampling||
+                ModelPeakEvidence(before.At,true).DemonstrableContinuousUpperEur is not decimal proven)return null;
+            upper=Math.Max(upper,proven);
+        }
+        var result=before with{LiquidationEquity=eq,PeakEquity=upper,HeldAndPending=afterRoster};
+        return MatchesRiskPeak(result)&&MatchesExposureRoster(result)?result:null;
+    }
     public LedgerSummary Summary(long? observedAt=null)
     {
         long valuationClock=observedAt??state.Clock;

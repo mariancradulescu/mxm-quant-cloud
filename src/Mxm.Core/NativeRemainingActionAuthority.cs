@@ -34,7 +34,7 @@ public static class NativeRemainingActionAuthority
         var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
         if(state is null||state.Position.Symbol!=held.Symbol||state.Position.Units!=held.Units||
             !budget.LiquidationSupported||budget.LiquidationEquity is not decimal reference||
-            ledger.Summary(budget.At).LiquidationEquityEur!=reference)
+            ledger.Summary(budget.At).LiquidationEquityEur!=reference||!ledger.MatchesRiskPeak(budget))
             return Fallback("LEDGER_LIQUIDATION_REFERENCE_UNSUPPORTED");
         if(!ledger.MatchesExposureRoster(budget))
             return new(new NativeExposureManagement("CLOSE",0m,"LEDGER_HELD_PENDING_ROSTER_MISMATCH",null,false)
