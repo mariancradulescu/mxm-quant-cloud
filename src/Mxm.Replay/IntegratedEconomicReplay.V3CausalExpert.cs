@@ -3,8 +3,13 @@ using Mxm.Core;
 internal static partial class IntegratedEconomicReplay
 {
     const string V3CausalExpertStudy="OWNER_V3_CAUSAL_EXPERT_ACTIVE_PROTECTION_1";
+    const string V3CoherentStudy="OWNER_V3_COHERENT_RESIDUAL_EXPERT_1";
     sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study);
-    sealed record V3Adjusted(XScored Original,NativeFrozenActionAdjustment? Adjustment,bool AdjustmentAuthorized,decimal Gross,decimal Lower);
+    sealed record V3Adjusted(XScored Original,NativeFrozenActionAdjustment? Adjustment,bool AdjustmentAuthorized,decimal Gross,decimal Lower)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public NativeFrozenConditionalDistribution? Coherent {get;init;}
+    }
     public static int V3CausalExpertProof()
     {
         long day=InfoDay;
@@ -20,12 +25,26 @@ internal static partial class IntegratedEconomicReplay
         if(!NativeFrozenActionCalibration.UseAdjustment(trials,"K","P",10*day)||
             NativeFrozenActionCalibration.UseAdjustment(trials.Select(x=>x with{ActualGross=-1m}),"K","P",10*day))
             throw new InvalidDataException("V3_BRUT_AND_NET_UTILITY_GUARD");
+        var varied=rows.Select((x,i)=>x with{ActualGross=x.ActualGross+(i%7)-3m,
+            ActualNet=x.ActualNet+(i%5)-2m}).ToArray();
+        var coherent=NativeFrozenActionCalibration.FitCoherent(varied.Append(new("F","K","P",9*day,10*day,0m,0m,100m,100m)),
+            "K","P",10*day,1m,0m,.1m,4m);
+        if(coherent is null||coherent.Rows!=30||coherent.LatestAvailableAt>=10*day||
+            coherent.Scenarios.Any(x=>x.Gross-x.Debit!=x.Net||x.Identity=="F")||
+            coherent.Gross-coherent.Debit!=coherent.Net||coherent.ConservativeLossProxy<4m||
+            coherent.Uncertainty<.1m||coherent.EffectiveDaysProxy>coherent.Days||coherent.ContinuousRiskCertified||
+            coherent.Q10>coherent.Q50||coherent.Q50>coherent.Q90)
+            throw new InvalidDataException("V3_COHERENT_MONEY_AND_CAUSALITY");
+        var reversed=NativeFrozenActionCalibration.FitCoherent(varied.Reverse(),"K","P",10*day,1m,0m,.1m,4m);
+        if(reversed is null||reversed.EvidenceIdentity!=coherent.EvidenceIdentity)
+            throw new InvalidDataException("V3_COHERENT_PREFIX_ORDER");
         return JointNetProof();
     }
     public static int RunV3CausalExpert(string manifestPath,string output)
     {
         var m=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
-        if(m.Study!=V3CausalExpertStudy||m.Sources.Length!=2)throw new InvalidDataException("V3_FROZEN_SCOPE");
+        bool coherent=m.Study==V3CoherentStudy;
+        if((!coherent&&m.Study!=V3CausalExpertStudy)||m.Sources.Length!=2)throw new InvalidDataException("V3_FROZEN_SCOPE");
         Directory.CreateDirectory(output);var results=new List<object>();
         using var frozen=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(m.FrozenDirectory,"summary.json")));
         if(frozen.RootElement.GetProperty("Study").GetString()!=CompatibleActionStudy)throw new InvalidDataException("V3_REFERENCE_STUDY");
@@ -61,16 +80,21 @@ internal static partial class IntegratedEconomicReplay
                 foreach(var x in group.OrderBy(x=>x.At))
                 {
                     var f=x.Forecast;
-                    var fit=NativeFrozenActionCalibration.Fit(history,f.TargetKey,x.Model,x.At,f.Gross,f.Net,f.MeanUncertainty);
-                    bool use=fit is not null&&NativeFrozenActionCalibration.UseAdjustment(trials,f.TargetKey,x.Model,x.At);
-                    adjusted.Add(new(x,fit,use,use?fit!.Gross:f.Gross,use?fit!.Lower:f.Lower));
-                    if(fit is not null&&x.ActualGross.HasValue&&x.ActualNet.HasValue&&x.ActualAvailableAt.HasValue)
+                    var fit=coherent?null:NativeFrozenActionCalibration.Fit(history,f.TargetKey,x.Model,x.At,f.Gross,f.Net,f.MeanUncertainty);
+                    var distribution=coherent?NativeFrozenActionCalibration.FitCoherent(history,f.TargetKey,x.Model,x.At,
+                        f.Gross,f.Net,f.MeanUncertainty,f.ObservedWorstLoss):null;
+                    decimal? correctedGross=distribution?.Gross??fit?.Gross,correctedLower=distribution?.Lower??fit?.Lower;
+                    bool use=correctedGross.HasValue&&correctedLower.HasValue&&
+                        NativeFrozenActionCalibration.UseAdjustment(trials,f.TargetKey,x.Model,x.At);
+                    adjusted.Add(new(x,fit,use,use?correctedGross!.Value:f.Gross,use?correctedLower!.Value:f.Lower){Coherent=distribution});
+                    if(correctedGross.HasValue&&correctedLower.HasValue&&x.ActualGross.HasValue&&x.ActualNet.HasValue&&x.ActualAvailableAt.HasValue)
                         trials.Add(new(Id(x),f.TargetKey,x.Model,x.At,x.ActualAvailableAt.Value,
-                            x.ActualGross.Value,x.ActualNet.Value,f.Gross>0m&&f.Lower>0m,fit.Gross>0m&&fit.Lower>0m));
+                            x.ActualGross.Value,x.ActualNet.Value,f.Gross>0m&&f.Lower>0m,correctedGross.Value>0m&&correctedLower.Value>0m));
                 }
             }
             var candidates=new List<NRow>();var selection=new List<object>();
-            var modes=new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL","V3_CAUSAL_EXPERT"};
+            string expertMode=coherent?"V3_COHERENT_EXPERT":"V3_CAUSAL_EXPERT";
+            var modes=coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
             foreach(var group in adjusted.GroupBy(x=>(x.Original.Symbol,x.Original.H)))
             {
                 var market=input.Markets.Single(x=>x.Market.Name==group.Key.Symbol);int h=group.Key.H;
@@ -99,8 +123,22 @@ internal static partial class IntegratedEconomicReplay
                             f.MeanUncertainty,f.MeanLoss,f.ObservedWorstLoss,f.Rows,f.Days,f.LatestAvailableAt);
                         var row=TRow(evidence,market,state,h,x.Phase,"V3_GUARDED_"+x.Model.Substring(7),nf,0m,null,null);
                         if(row.Selected!=x.Selected)throw new InvalidDataException("V3_FROZEN_SELECTION_PARITY");
-                        candidates.Add(row);
-                        var choice=TRow(evidence,market,state,h,x.Phase,modes[3],nf with {ExpectedIntentValue=a.Lower},0m,null,null);
+                        if(!coherent)candidates.Add(row);
+                        var corrected=nf;
+                        if(coherent&&a.AdjustmentAuthorized&&a.Coherent is {} d)
+                        {
+                            corrected=nf with{Gross=d.Gross,Net=d.Net,Uncertainty=d.Uncertainty,MeanLoss=d.MeanLoss,
+                                ObservedWorstLoss=d.ConservativeLossProxy,LatestEvidenceAt=Math.Max(f.LatestAvailableAt,d.LatestAvailableAt),
+                                AggregateDebitCorrection=d.AggregateDebitCorrection,ConditionalDistributionIdentity=d.EvidenceIdentity};
+                            // Keep source component estimates unchanged. Reconcile
+                            // the original aggregate debit plus explicit correction.
+                            if(Math.Abs(corrected.Gross-corrected.Net-
+                                (f.Gross-f.Net+d.AggregateDebitCorrection))>1e-18m||
+                                corrected.Lower!=a.Lower||corrected.LatestEvidenceAt>=at)
+                                throw new InvalidDataException("V3_COHERENT_FORECAST_IDENTITY");
+                        }
+                        var choice=TRow(evidence,market,state,h,x.Phase,expertMode,
+                            coherent?corrected:nf with {ExpectedIntentValue=a.Lower},0m,null,null);
                         if(choice.Selected&&a.Gross>0m)offers.Add((a,choice));
                     }
                     if(offers.Count==0)continue;
@@ -109,16 +147,26 @@ internal static partial class IntegratedEconomicReplay
                     candidates.Add(best.Row);
                     selection.Add(new{At=at,Symbol=group.Key.Symbol,H=h,Expert=best.A.Original.Model,
                         best.A.AdjustmentAuthorized,best.A.Gross,best.A.Lower,Alternatives=offers.Count,
-                        ActualOutcomeNotUsed=true});
+                        ConditionalDistributionIdentity=best.Row.Forecast.ConditionalDistributionIdentity,
+                        ExpectedNet=best.Row.Forecast.Net,ExpectedLoss=best.Row.Forecast.MeanLoss,
+                        LossProxy=best.Row.Forecast.ObservedWorstLoss,ActualOutcomeNotUsed=true});
                 }
             }
-            if(candidates.Count(x=>x.Model!=modes[3])!=scores.Length)throw new InvalidDataException("V3_FROZEN_ROSTER");
-            XWriteShards(local,"calibration",adjusted);
+            if(!coherent&&candidates.Count(x=>x.Model!=expertMode)!=scores.Length||
+                coherent&&candidates.Any(x=>x.Model!=expertMode))throw new InvalidDataException("V3_FROZEN_ROSTER");
+            // Store compact distribution receipts rather than every residual
+            // scenario repeatedly. Exact input scores remain digest-bound.
+            if(coherent)
+                XWriteShards(local,"calibration",adjusted.Select(a=>new {a.Original,a.AdjustmentAuthorized,a.Gross,a.Lower,
+                    Distribution=a.Coherent is {} d?new {d.Gross,d.Debit,d.Net,d.AggregateDebitCorrection,d.MeanLoss,
+                        d.EmpiricalWorstLoss,d.ConservativeLossProxy,d.Uncertainty,d.PositiveProbability,d.Q10,d.Q50,d.Q90,
+                        d.Rows,d.Days,d.EffectiveDaysProxy,d.LatestAvailableAt,d.EvidenceIdentity}:null}));
+            else XWriteShards(local,"calibration",adjusted);
             File.WriteAllBytes(Path.Combine(local,"expert-selection.json"),JsonSerializer.SerializeToUtf8Bytes(selection,Json));
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
                 registeredStartAt:plan.SelectionFrom,currentLiquidationRisk:true,activeHeldProtection:true);
             results.Add(new{Source=spec.Label,SourceSha256=spec.SourceSha256,FrozenForecasts=scores.Length,
-                AdjustedSupported=adjusted.Count(x=>x.Adjustment is not null),AdjustedAuthorized=adjusted.Count(x=>x.AdjustmentAuthorized),
+                AdjustedSupported=adjusted.Count(x=>x.Adjustment is not null||x.Coherent is not null),AdjustedAuthorized=adjusted.Count(x=>x.AdjustmentAuthorized),
                 ExpertSelected=selection.Count,FrozenSelectionParity=true,OriginalBooks=original.GetProperty("Book").Clone(),
                 Books=books,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,ManagementEconomicComparisonCertified=false});
         }
