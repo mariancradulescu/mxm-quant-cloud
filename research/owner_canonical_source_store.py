@@ -29,7 +29,8 @@ def union(ranges):
         else:out.append([a,b])
     return out
 class Partition:
-    def __init__(self,root,domain,day):
+    def __init__(self,root,domain,day,compact=False):
+        self.compact=compact
         self.domain=domain;self.day=day
         self.key=digest(canon([domain,day]))
         self.path=Path(root)/(self.key+".sqlite3")
@@ -40,6 +41,8 @@ class Partition:
         CREATE TABLE IF NOT EXISTS domain (identity BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS objects (sha TEXT PRIMARY KEY, width INTEGER NOT NULL,
             records INTEGER NOT NULL, payload BLOB NOT NULL);
+        CREATE TABLE IF NOT EXISTS canonical_object_versions (version TEXT PRIMARY KEY, manifest BLOB NOT NULL,
+            roster BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS canonical_versions (version TEXT PRIMARY KEY, manifest BLOB NOT NULL,
             dictionary BLOB NOT NULL);
         CREATE TABLE IF NOT EXISTS canonical_sequences (version TEXT NOT NULL, object_sha TEXT NOT NULL,
@@ -127,6 +130,43 @@ class Partition:
             recovered=encode((restored[i] for i in seq),width)
             need(digest(canon([self.domain,width])+b"\0"+recovered)==obj,"CANONICAL_EXACT_SEQUENCE_RESTORE")
         return dict(CanonicalVersion=version,DictionaryAndSequenceBytes=size,SharedDictionaryRestored=True)
+    def materialize_compact(self,values,width,source_index):
+        # The authoritative lossless physical representation is already
+        # present: immutable ordered compressed objects + accession provenance.
+        # A version references its exact roster; no second dictionary/indices
+        # copy is retained. Old versions remain addressable after new additions.
+        projection=digest(encode(sorted(values),width)) if width else None
+        roster=canon(source_index)
+        manifest=canon(dict(Recipe="OBJECT_ROSTER_PROJECTION_V1",Domain=self.domain,Day=self.day,
+            Width=width,DictionarySHA256=projection,AccessionsManifestSHA256=digest(roster)))
+        version=digest(manifest)
+        with self.db:
+            old=self.db.execute("SELECT manifest,roster FROM canonical_object_versions WHERE version=?",(version,)).fetchone()
+            compressed=zlib.compress(roster,3)
+            if old is None:self.db.execute("INSERT INTO canonical_object_versions VALUES (?,?,?)",(version,manifest,compressed))
+            else:need(old[0]==manifest and zlib.decompress(old[1])==roster,"COMPACT_VERSION_COLLISION")
+        restored=self.restore_compact(version)
+        need(restored==projection,"COMPACT_PROJECTION_PARITY")
+        return dict(CanonicalVersion=version,DictionaryAndSequenceBytes=0,SharedDictionaryRestored=True,
+            Representation="ORDERED_COMPRESSED_OBJECTS_AND_VERSION_ROSTER",ProjectionPersisted=False,
+            VersionManifestAndRosterBytes=len(manifest)+len(compressed))
+    def restore_compact(self,version):
+        row=self.db.execute("SELECT manifest,roster FROM canonical_object_versions WHERE version=?",(version,)).fetchone()
+        need(row is not None and digest(row[0])==version,"COMPACT_VERSION_MISSING_OR_CORRUPT")
+        manifest=json.loads(row[0]);roster=zlib.decompress(row[1])
+        need(manifest["Domain"]==self.domain and manifest["Day"]==self.day and
+            digest(roster)==manifest["AccessionsManifestSHA256"],"COMPACT_ROSTER_SHA")
+        values=set()
+        for sid,obj,source_sha,lo,hi,available,complete,n in json.loads(roster):
+            actual=self.db.execute("SELECT source,lo,hi,available,complete,object_sha FROM accessions WHERE id=?",(sid,)).fetchone()
+            need(actual is not None and digest(actual[0])==source_sha and list(actual[1:])==[lo,hi,available,complete,obj],
+                "COMPACT_ACCESSION_BINDING")
+            restored=self.read(sid)
+            need(len(restored)==n,"COMPACT_RESTORE_COUNT")
+            values.update(restored)
+        projection=digest(encode(sorted(values),manifest["Width"])) if manifest["Width"] else None
+        need(projection==manifest["DictionarySHA256"],"COMPACT_RESTORE_PROJECTION")
+        return projection
     def summarize(self):
         lanes=collections.defaultdict(collections.Counter);cover=collections.defaultdict(list)
         accesses=0;observations=0;object_refs=collections.Counter();widths=set()
@@ -159,7 +199,7 @@ class Partition:
         objects,bytes_stored=self.db.execute("SELECT COUNT(*),COALESCE(SUM(length(payload)),0) FROM objects").fetchone()
         raw_object_bytes=self.db.execute("SELECT COALESCE(SUM(width*records*8),0) FROM objects").fetchone()[0]
         accession_manifest=digest(canon(source_index))
-        canonical=self.materialize(total,width,accession_manifest)
+        canonical=self.materialize_compact(total,width,source_index) if self.compact else self.materialize(total,width,accession_manifest)
         return dict(Partition=self.key,Accessions=accesses,ObservationRecords=observations,
             UniqueOrderedPayloadObjects=objects,RepeatedExactSequenceAccessions=accesses-objects,
             UncompressedInputBytes=observations*width*8,UniqueSequenceBytes=raw_object_bytes,
@@ -192,4 +232,19 @@ def check():
             s["UniqueOrderedPayloadObjects"]==2 and s["ConflictingValueTimestamps"]==2 and
             s["CrossLaneEqualValueMultiplicityCandidates"]==6 and s["CrossLaneCoverageMultiplicityMillis"]==22,
             "CANONICAL_GROUP_ORACLE")
+        p.close()
+    with tempfile.TemporaryDirectory() as tmp:
+        domain=dict(provider="SYNTHETIC",instrument="X",semantic="BID",precision=100000)
+        p=Partition(tmp,domain,0,compact=True)
+        a=[(1,10),(1,10),(1,12),(2,20)]
+        p.add({"a":1},"A",0,10,20,True,a,2)
+        old=p.summarize()
+        p.add({"a":2},"B",0,10,21,True,[(1,12),(3,30)],2)
+        new=p.summarize()
+        need(old["CanonicalVersion"]!=new["CanonicalVersion"] and new["DictionaryAndSequenceBytes"]==0 and
+            p.db.execute("SELECT COUNT(*) FROM canonical_sequences").fetchone()[0]==0,"COMPACT_VERSION_NO_DUPLICATE")
+        p.close();p=Partition(tmp,domain,0,compact=True)
+        need(p.restore_compact(old["CanonicalVersion"])==old["ValuationProjectionSHA256"] and
+            p.restore_compact(new["CanonicalVersion"])==new["ValuationProjectionSHA256"] and
+            p.read(digest(canon({"a":1})))==a,"COMPACT_INCREMENTAL_VERSION_RESTORE")
         p.close()

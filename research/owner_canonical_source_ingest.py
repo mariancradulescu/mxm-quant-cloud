@@ -2,7 +2,7 @@
 Original archives are not modified; public receipt contains counts and digests, no prices.
 The store is scratch until durable custody is qualified.
 """
-import argparse,array,base64,collections,hashlib,json,os,re,shutil,struct,subprocess,sys,zlib
+import argparse,array,base64,collections,hashlib,json,os,re,resource,shutil,struct,subprocess,sys,time,zlib
 from pathlib import Path
 from . import owner_canonical_source_store as core
 from . import owner_annual_view_tick_week as week
@@ -22,6 +22,7 @@ from .ctrader_proto import OpenApiMessages_pb2 as m,OpenApiModelMessages_pb2 as 
 DAY=core.DAY
 REPO="mariancradulescu/mxm-quant-cloud"
 REG=Path("ops/canonical-source-20261209-01.json")
+INCREMENT=Path("ops/canonical-source-20261209-02.json")
 def check():
     p=read(REG)
     need(p["Study"]=="OWNER_CANONICAL_SOURCE_ACCESSIONS_1" and p["Orders"]==p["BrokerRequests"]==0 and
@@ -33,9 +34,9 @@ def download(spec,folder):
     verified_download(*spec,folder)
     return folder
 class Store:
-    def __init__(self,root):
+    def __init__(self,root,compact=False):
         self.root=root;root.mkdir(mode=0o700,parents=True,exist_ok=True)
-        self.domains={};self.active={}
+        self.domains={};self.active={};self.compact=compact;self.cross_day_sources=0
     def add(self,domain,source,lane,lo,hi,available,complete,rows,width):
         # Split by UTC day; no global file or monolithic ZIP rewriting.
         groups=collections.defaultdict(list)
@@ -44,12 +45,14 @@ class Store:
             day=row[0]//DAY*DAY
             groups[day].append(row);ordinals[day].append(ordinal)
         need(all(lo<=r[0]<=hi for r in rows),"CANONICAL_WINDOW_SCOPE")
+        cross_day=self.compact and lo//DAY!=hi//DAY
+        parts=[]
         for day in range(lo//DAY*DAY,hi//DAY*DAY+DAY,DAY):
             identity=core.digest(core.canon([domain,day]));self.domains[identity]=(domain,day)
             if identity not in self.active:
                 if len(self.active)>=32:
                     self.active.pop(next(iter(self.active))).close()
-                self.active[identity]=core.Partition(self.root,domain,day)
+                self.active[identity]=core.Partition(self.root,domain,day,compact=self.compact)
             order=ordinals.get(day,[])
             if not order or order[-1]-order[0]+1==len(order):
                 mapping=dict(Start=order[0] if order else 0,Count=len(order))
@@ -57,29 +60,56 @@ class Store:
                 a=array.array("I",order)
                 if sys.byteorder!="little":a.byteswap()
                 mapping=dict(LE32Zlib=base64.b64encode(zlib.compress(a.tobytes(),3)).decode("ascii"))
-            self.active[identity].add(dict(source,Day=day,SourceRecordCount=len(rows),SourceOrdinals=mapping),lane,
-                max(day,lo),min(day+DAY-1,hi),available,complete,groups.get(day,[]),width)
+            meta=dict(source,Day=day,SourceRecordCount=len(rows),SourceOrdinals=mapping)
+            self.active[identity].add(meta,lane,max(day,lo),min(day+DAY-1,hi),available,complete,groups.get(day,[]),width)
+            if cross_day:parts.append((day,identity,core.digest(core.canon(dict(source,Day=day)))))
+        if cross_day:
+            # Read back persisted accessions and actual ordinal metadata across
+            # all touched partitions. A hole or duplicate ordinal is fatal.
+            restored=[None]*len(rows)
+            for day,identity,sid in parts:
+                with __import__("sqlite3").connect(self.root/(identity+".sqlite3")) as db:
+                    record=db.execute("SELECT source FROM accessions WHERE id=?",(sid,)).fetchone()
+                need(record is not None,"CROSS_DAY_ACCESSION")
+                meta=json.loads(record[0]);o=meta["SourceOrdinals"]
+                if "Start" in o:order=range(o["Start"],o["Start"]+o["Count"])
+                else:
+                    indices=array.array("I");indices.frombytes(zlib.decompress(base64.b64decode(o["LE32Zlib"])))
+                    if sys.byteorder!="little":indices.byteswap()
+                    order=indices
+                p=core.Partition(self.root,domain,day,compact=True)
+                try:values=p.read(sid)
+                finally:p.close()
+                need(len(order)==len(values) and meta["SourceRecordCount"]==len(rows),"CROSS_DAY_COUNT")
+                for i,v in zip(order,values):
+                    need(0<=i<len(restored) and restored[i] is None,"CROSS_DAY_ORDINAL")
+                    restored[i]=v
+            need(all(v is not None for v in restored) and core.digest(core.encode(restored,width))==core.digest(core.encode(rows,width)),
+                "CROSS_DAY_EXACT_ORDER_RESTORE")
+            self.cross_day_sources+=1
     def finish(self):
         for p in self.active.values():p.close()
         self.active={}
         result=[]
         for key,(domain,day) in sorted(self.domains.items()):
-            p=core.Partition(self.root,domain,day)
+            p=core.Partition(self.root,domain,day,compact=self.compact)
             s=p.summarize();p.close()
+            s['PhysicalPartitionBytes']=p.path.stat().st_size
             # Do not publish partition contents, prices, account ids or raw event sequences.
             s["Semantic"]=domain["Semantic"];result.append(s)
         numeric=["Accessions","ObservationRecords","UniqueOrderedPayloadObjects","RepeatedExactSequenceAccessions",
             "UncompressedInputBytes","UniqueSequenceBytes","CompressedObjectBytes","ValueGroups",
             "WithinLaneRepeatedValueOccurrences","CrossLaneEqualValueMultiplicityCandidates",
             "ConflictingValueTimestamps","CoveredMillisUnion","CrossLaneCoverageMultiplicityMillis","UnknownAvailabilityAccessions",
-            "DictionaryAndSequenceBytes"]
+            "DictionaryAndSequenceBytes","PhysicalPartitionBytes"]
+        if self.compact:numeric.append("VersionManifestAndRosterBytes")
         by={}
         for semantic in sorted({s["Semantic"] for s in result}):
             rs=[s for s in result if s["Semantic"]==semantic]
             by[semantic]=dict(Partitions=len(rs),**{k:sum(s[k] for s in rs) for k in numeric})
         return dict(Partitions=len(result),BySemantic=by,ManifestSHA256=core.digest(core.canon(result)),
             PartitionStoreBytes=sum(x.stat().st_size for x in self.root.glob("*.sqlite3")),
-            AllAccessionsRestored=True,EventUniquenessCertified=False,PartitionReceipts=result)
+            AllAccessionsRestored=True,EventUniquenessCertified=False,CrossDaySourcesRestored=self.cross_day_sources,PartitionReceipts=result)
 class Journal(week.src.ReadbackJournal):
     def __init__(self,packets,store,spec,member):
         super().__init__(packets);self.store=store;self.spec=spec;self.member=member;self.ticks=0;self.bars=0
@@ -176,6 +206,29 @@ def annual(p,work):
     return dict(Sources=sources,ExpectedAcceptedTicks=expected,IntegratedTickObservations=actual,
         Scope="INITIAL_M15_TICK_DAY_PRIOR_THREE_WEEK_SOURCES_AND_CAMPAIGN_00_03",
         AnnualGlobalCoverageCertified=False,PriorExcludedProbesNotIntegrated=True,**result)
+def incremental(p,work):
+    q=read(INCREMENT)
+    prior={p["Initial"]["Protected"][0]}|{x["Protected"][0] for x in p["WeekSources"]}
+    need(q["Study"]=="OWNER_CANONICAL_INCREMENT_04_06_1" and q["PriorReadbackRun"]==48324831169 and
+        q["Orders"]==q["BrokerRequests"]==0 and not q["CloudActivated"] and
+        [s["Shard"] for s in q["WeekSources"]]==[4,5,6] and
+        len({s["Protected"][0] for s in q["WeekSources"]})==3 and
+        not any(s["Protected"][0] in prior for s in q["WeekSources"]),"CANONICAL_INCREMENT_SCOPE")
+    start=time.monotonic();store=Store(work/"partitions",compact=True)
+    key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode();sources=[]
+    for s in q["WeekSources"]:
+        a=week_source(s,store,work,key);sources.append(a)
+        print("CANONICAL_INCREMENT_INGEST",a["Artifact"],a["Ticks"],flush=True)
+    result=store.finish()
+    expected=sum(a["Ticks"] for a in sources)
+    actual=sum(v["ObservationRecords"] for k,v in result["BySemantic"].items() if k.startswith("TICK_"))
+    need(expected==actual,"CANONICAL_INCREMENT_TOTAL")
+    return dict(Sources=sources,ExpectedAcceptedTicks=expected,IntegratedTickObservations=actual,
+        Scope="CAMPAIGN_04_06_ONLY",PriorReadbackRun=q["PriorReadbackRun"],PriorSourcesReprocessed=0,
+        PriorPartitionBytesRestored=False,GlobalCrossBatchDeduplicationCertified=False,
+        IncrementRegistrationSHA256=sha(INCREMENT),WallSeconds=round(time.monotonic()-start,3),
+        MaximumProcessRSSKiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        DurableCustodyQualified=False,AnnualGlobalCoverageCertified=False,**result)
 def pairs(path):
     with path.open("rb") as f:
         while chunk:=f.read(16*65536):
@@ -223,16 +276,27 @@ def historical(p,work):
     return dict(Sources=files,Scope="CURRENT_AND_EARLIER_VERIFIED_PROTECTION_CACHE_LANES",
         CrossSourceAccountInstrumentIdentityNotCertified=True,**result)
 def main():
-    a=argparse.ArgumentParser();a.add_argument("mode",choices=["check","annual","historical"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("mode",choices=["check","annual","historical","incremental"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path);v=a.parse_args()
     p=check()
-    if v.mode=="check":return
+    if v.mode=="check":
+        if INCREMENT.exists():
+            import tempfile
+            with tempfile.TemporaryDirectory() as tmp:
+                store=Store(Path(tmp),compact=True)
+                domain=dict(Semantic="SYNTHETIC")
+                store.add(domain,dict(Source="cross-day"),"A",DAY-2,DAY+2,DAY+3,True,
+                    [(DAY+1,7),(DAY-1,8),(DAY+1,7),(DAY-2,9)],2)
+                result=store.finish()
+                need(result["CrossDaySourcesRestored"]==1 and result["BySemantic"]["SYNTHETIC"]["ObservationRecords"]==4,
+                    "CROSS_DAY_ORACLE")
+        return
     need(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF")=="refs/heads/main" and
         os.environ.get("GITHUB_ACTOR")=="mariancradulescu" and os.environ.get("GITHUB_ACTOR_ID")=="322088485" and
         os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and not any(os.environ.get(k) for k in
         ("R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_OAUTH_PAIR_V1","R3_CTRADER_CLIENT_SECRET","R3_CTRADER_CLI_PASSWORD")),
         "CANONICAL_READBACK_SCOPE")
     v.work.mkdir(mode=0o700,parents=True);v.out.parent.mkdir(parents=True,exist_ok=True)
-    result=(annual if v.mode=="annual" else historical)(p,v.work)
+    result={"annual":annual,"historical":historical,"incremental":incremental}[v.mode](p,v.work)
     result.update(Study=p["Study"],Mode=v.mode,RegistrationSHA256=sha(REG),OriginalArchivesUnchanged=True,
         Orders=0,BrokerRequests=0,CloudActivated=False,DurableCustodyQualified=False,
         PublicContainsRawRecords=False,CanonicalStoreLifetime="PROTECTED_RUNNER_ONLY",OriginalSourceAccessionIdentityPreserved=True)

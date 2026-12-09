@@ -1,0 +1,66 @@
+{
+  "Study": "OWNER_CANONICAL_INCREMENT_04_06_1",
+  "PriorReadbackRun": 48324831169,
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false,
+  "WeekSources": [
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 4,
+      "Protected": [
+        16288742438,
+        48267496770,
+        "1e5a4923216c868fa94fba3e9cbbb557fe99f08281d93d0689fb9101fb05586d"
+      ],
+      "Public": [
+        16291081670,
+        48267496770,
+        "586e1429f347452437c5c083189e885ea261a10338f85457e11baa2c55d2236e"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 5,
+      "Protected": [
+        16294670426,
+        48267496770,
+        "fd29b42cf2be5d309f658aed1597b5c89e48411138ed2b2ca9bebcd3d205ef98"
+      ],
+      "Public": [
+        16294411053,
+        48267496770,
+        "54a2921600c399aecf58c3b31645e9f6d35e3585d6bccbcd8a709727637f5dd3"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 6,
+      "Protected": [
+        16300384686,
+        48267496770,
+        "8abcb9885b6bad120ef292dc5c22702c520b205e9b440c292231f581a7f027e2"
+      ],
+      "Public": [
+        16302010253,
+        48267496770,
+        "a22ad607a051fa968f3be9f0dc970349c4b70864f6c375d789fda2978e95d1c9"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 name: OWNER canonical official source accession and projection readback
 on:
   pull_request:
-    paths: ['research/owner_canonical_source*.py','ops/canonical-source-20261209-01.json','.github/workflows/owner-canonical-source.yml']
+    paths: ['research/owner_canonical_source*.py','ops/canonical-source-20261209-01.json','ops/canonical-source-20261209-02.json','.github/workflows/owner-canonical-source.yml']
   push:
     branches: [main]
-    paths: ['ops/canonical-source-20261209-01.json']
+    paths: ['ops/canonical-source-20261209-02.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [annual, historical]
+        mode: [incremental]
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 90
