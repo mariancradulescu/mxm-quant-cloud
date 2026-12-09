@@ -1,0 +1,167 @@
+{
+  "scope": "Exact existing public historical postimages; inert snapshots only, no workflow activation, no automatic qualification",
+  "files": [
+    {
+      "n": 423,
+      "original": ".github/workflows/p05-economics-offline.yml",
+      "sha": "447fb51eb0b7b540c722de454e949677249f65a4",
+      "path": "evidence/historical-drafts/pr423/.github/workflows/p05-economics-offline.yml.snapshot"
+    },
+    {
+      "n": 423,
+      "original": ".github/workflows/p05-live-readonly-source.yml",
+      "sha": "89c49531fe7a11f90f89408606993d52e8e56abc",
+      "path": "evidence/historical-drafts/pr423/.github/workflows/p05-live-readonly-source.yml.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "DECISIONS.md",
+      "sha": "6273b126fdc9917d8bbc9f8eddc853c26c0a3885",
+      "path": "evidence/historical-drafts/pr423/DECISIONS.md.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "RESULTS.md",
+      "sha": "eec7beb434eb4982c788e47e8af6c37aa8045822",
+      "path": "evidence/historical-drafts/pr423/RESULTS.md.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "ops/p05-live-readonly-authorized-once.txt",
+      "sha": "7260b58b25cb29435d50f5c3c1e2d6127682da21",
+      "path": "evidence/historical-drafts/pr423/ops/p05-live-readonly-authorized-once.txt.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "reports/P05_BROKER_UNIVERSE_M15_D1_PRESOURCE_20261123.md",
+      "sha": "a2514b819817ba7cab8001154600f5fc29fe19ba",
+      "path": "evidence/historical-drafts/pr423/reports/P05_BROKER_UNIVERSE_M15_D1_PRESOURCE_20261123.md.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "reports/P05_HARD21_COST_PROXY_FRONTIER_20261123.md",
+      "sha": "729dd3e162d3fe895160d075be396ab4490d14b2",
+      "path": "evidence/historical-drafts/pr423/reports/P05_HARD21_COST_PROXY_FRONTIER_20261123.md.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "reports/P0_5_H1_COST_TO_MOVE_PRELIM_20261123.md",
+      "sha": "70835206011c3646624971b068cd834b161257c8",
+      "path": "evidence/historical-drafts/pr423/reports/P0_5_H1_COST_TO_MOVE_PRELIM_20261123.md.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "research/p05_economic_screen.py",
+      "sha": "bcbaf5307dc4a1bb58077d216b625fcad977904a",
+      "path": "evidence/historical-drafts/pr423/research/p05_economic_screen.py.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "research/p05_live_source.py",
+      "sha": "097f107fe8bf4566cd3d07c0d50f8356cc981f84",
+      "path": "evidence/historical-drafts/pr423/research/p05_live_source.py.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "research/p05_safe_transport.py",
+      "sha": "e9ba5ea396bef3727b2670e1bfd38c059d5b6a86",
+      "path": "evidence/historical-drafts/pr423/research/p05_safe_transport.py.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "research/test_p05_economic_screen.py",
+      "sha": "48af8fa7a36be414b7a5a7437cbb05c2ccfc7d46",
+      "path": "evidence/historical-drafts/pr423/research/test_p05_economic_screen.py.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "research/test_p05_live_source.py",
+      "sha": "14d67bf3651a2d99a943dcdf21a6ba060524784f",
+      "path": "evidence/historical-drafts/pr423/research/test_p05_live_source.py.snapshot"
+    },
+    {
+      "n": 423,
+      "original": "research/test_p05_readonly_wire.py",
+      "sha": "7a10b09df1a215426bb2038e2b2e820924fc7b16",
+      "path": "evidence/historical-drafts/pr423/research/test_p05_readonly_wire.py.snapshot"
+    },
+    {
+      "n": 440,
+      "original": ".github/workflows/pel1-one-passive-liquidity-economics.yml",
+      "sha": "1f2bcda0f29ef72cae81ca6ee5267f4b9b99a2a1",
+      "path": "evidence/historical-drafts/pr440/.github/workflows/pel1-one-passive-liquidity-economics.yml.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "research/PEL1_FROZEN_PASSIVE_LIQUIDITY_20261123.md",
+      "sha": "97d9ac68075d13bdf51a4c56c07d798e29a8acc4",
+      "path": "evidence/historical-drafts/pr440/research/PEL1_FROZEN_PASSIVE_LIQUIDITY_20261123.md.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "research/PEL1_PRESOURCE_LIMIT_LEDGER_INTERFACE_20261123.md",
+      "sha": "c8a7d42eb391b92c83d69a05f54fd753e6d03ca1",
+      "path": "evidence/historical-drafts/pr440/research/PEL1_PRESOURCE_LIMIT_LEDGER_INTERFACE_20261123.md.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "research/pel1_one_execution.py",
+      "sha": "4128ba524d7893b88c957be50fd485b9b0427bd3",
+      "path": "evidence/historical-drafts/pr440/research/pel1_one_execution.py.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "src/Mxm.Core/NativeFundedLedger.cs",
+      "sha": "dc0d894308bf80795b6b117b2d147b0846b55153",
+      "path": "evidence/historical-drafts/pr440/src/Mxm.Core/NativeFundedLedger.cs.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "src/Mxm.Core/NativePel1Economic.cs",
+      "sha": "467a774ba4b4e1a6c2db79b81925c42371294c0a",
+      "path": "evidence/historical-drafts/pr440/src/Mxm.Core/NativePel1Economic.cs.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "src/Mxm.Replay/Program.cs",
+      "sha": "6a309fe6b2356da0779a5dd71d31e78dfa211203",
+      "path": "evidence/historical-drafts/pr440/src/Mxm.Replay/Program.cs.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "tests/Mxm.Checks/NativePel1IntegratedChecks.cs",
+      "sha": "5f52f408e66dc21e1fffe695bf3125394c2c9c61",
+      "path": "evidence/historical-drafts/pr440/tests/Mxm.Checks/NativePel1IntegratedChecks.cs.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "tests/Mxm.Checks/NativePel1SafetyChecks.cs",
+      "sha": "dc2a7ab6052ce46a7d9dbb0bd7c926129d8f0a2d",
+      "path": "evidence/historical-drafts/pr440/tests/Mxm.Checks/NativePel1SafetyChecks.cs.snapshot"
+    },
+    {
+      "n": 440,
+      "original": "tests/Mxm.Checks/Program.cs",
+      "sha": "a493b6f80de8f0708d0c5d73b73cbffc1e4634d0",
+      "path": "evidence/historical-drafts/pr440/tests/Mxm.Checks/Program.cs.snapshot"
+    },
+    {
+      "n": 493,
+      "original": ".github/workflows/owner-eur-dense-week-continuation.yml",
+      "sha": "9d4a7ac82241e094f5bca9c3cdf9c80e818de377",
+      "path": "evidence/historical-drafts/pr493/.github/workflows/owner-eur-dense-week-continuation.yml.snapshot"
+    },
+    {
+      "n": 493,
+      "original": "research/official_eur_dense_monetary_3.json",
+      "sha": "40f5243c7e108752b0916f4eb15c6a1ba8676880",
+      "path": "evidence/historical-drafts/pr493/research/official_eur_dense_monetary_3.json.snapshot"
+    },
+    {
+      "n": 493,
+      "original": "research/owner_eur_dense_monetary.py",
+      "sha": "076da86926bd011df4d3edfa4f6c832354095f65",
+      "path": "evidence/historical-drafts/pr493/research/owner_eur_dense_monetary.py.snapshot"
+    }
+  ]
+}
