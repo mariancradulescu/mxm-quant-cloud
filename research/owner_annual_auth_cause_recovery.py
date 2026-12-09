@@ -19,6 +19,15 @@ from .decode import need
 from .guard import require_read_only_request
 REG=Path("ops/annual-auth-cause-recovery-20261208.json")
 OUT=Path("annual-recovery")
+MANUAL_REQUEST=Path("ops/annual-manual-view-collection-request-20261209.json")
+MANUAL_REGISTRATION={"Purpose":"OWNER_MANUAL_VIEW_GRANT_ANNUAL_M15_TICK_UNCOLLECTED_PARTITIONS",
+    "PriorAuthDeniedRun":48053883124,"Scope":"accounts","OriginalPartitions":[0,1,2],
+    "RefreshAuthorized":False,"PairMigrationCompleted":False,"Orders":0,"CloudActivated":False}
+def manual_request():
+    need(read(MANUAL_REQUEST)==MANUAL_REGISTRATION,"MANUAL_VIEW_REQUEST_BINDING")
+def require_manual_view(response):
+    need(type(response) is m.ProtoOAGetAccountListByAccessTokenRes and response.HasField("permissionScope") and
+        response.permissionScope==e.SCOPE_VIEW,"MANUAL_VIEW_SCOPE_UNPROVEN")
 STAGES={"ProtoOAApplicationAuthReq":"APPLICATION","ProtoOAGetAccountListByAccessTokenReq":"ACCESS_TOKEN_ACCOUNT_LIST","ProtoOAAccountAuthReq":"ORIGINAL_ACCOUNT_AUTH"}
 OFFICIAL_CODES=frozenset(("OA_AUTH_TOKEN_EXPIRED","CH_ACCESS_TOKEN_INVALID","ACCOUNT_NOT_AUTHORIZED","RET_NO_SUCH_LOGIN","RET_ACCOUNT_DISABLED","CH_CLIENT_AUTH_FAILURE","CH_CLIENT_NOT_AUTHENTICATED","CH_CLIENT_ALREADY_AUTHENTICATED","CONNECTIONS_LIMIT_EXCEEDED","TIMEOUT_ERROR","CANT_ROUTE_REQUEST","BLOCKED_PAYLOAD_TYPE","FRAME_TOO_LONG","INVALID_REQUEST","ALREADY_LOGGED_IN"))
 LOCAL_CODES=frozenset(("APPLICATION_AUTH_FAILED","TOKEN_INVALID_OR_EXPIRED","UNKNOWN_EXPLICIT_PERMISSION_SCOPE","ACCOUNT_BINDING_FAILED","ACCOUNT_AUTH_FAILED","ANNUAL_ORIGINAL_ACCOUNT"))
@@ -33,15 +42,18 @@ def response_receipt(response):
         row["PermissionScope"]=("VIEW" if response.permissionScope==e.SCOPE_VIEW else "TRADE_CAPABLE" if response.permissionScope==e.SCOPE_TRADE else "UNRECOGNIZED") if response.HasField("permissionScope") else "NOT_ATTESTED"
     return row
 class ObservedAuth:
-    def __init__(self,t):
-        self.t=t;self.rows=[]
+    def __init__(self,t,manual_view=False):
+        self.t=t;self.rows=[];self.manual_view=manual_view
     def request(self,q):
         require_read_only_request(q)
         need(type(q).__name__ in STAGES and len(self.rows)<3,"AUTH_RECOVERY_REQUEST_LIMIT")
         row=dict(Stage=STAGES[type(q).__name__],ResponseType=None,OfficialCode=None)
         self.rows.append(row)
         try:
-            r=self.t.request(q);row.update(response_receipt(r));return r
+            r=self.t.request(q);row.update(response_receipt(r))
+            if self.manual_view and type(q) is m.ProtoOAGetAccountListByAccessTokenReq and type(r) is m.ProtoOAGetAccountListByAccessTokenRes:
+                require_manual_view(r)
+            return r
         except Exception as exc:
             row["TransportExceptionType"]=type(exc).__name__
             raise
@@ -55,22 +67,39 @@ def check():
     r.errorCode="UNRECOGNIZED_SECRET_LIKE_CODE"
     need(response_receipt(r)["OfficialCode"]=="UNRECOGNIZED_OR_UNDISCLOSED","AUTH_SAFE_UNKNOWN")
     return p
-def capture():
+def check_manual_view():
+    check()
+    for scope in (e.SCOPE_VIEW,e.SCOPE_TRADE,None):
+        response=m.ProtoOAGetAccountListByAccessTokenRes()
+        if scope is not None:response.permissionScope=scope
+        accepted=False
+        try:require_manual_view(response);accepted=True
+        except Exception:pass
+        need(accepted==(scope==e.SCOPE_VIEW),"MANUAL_VIEW_SCOPE_CONTROL")
+    print("MANUAL_VIEW_SCOPE_CONTROL_PASS",flush=True)
+def capture(manual_view=False):
     p=check();reg=original.check()
+    if manual_view:
+        manual_request()
+        need(os.environ.get("GITHUB_ACTOR_ID")=="322088485","MANUAL_VIEW_OWNER_ID")
+        need(not any(os.environ.get(k) for k in ("R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_OAUTH_PAIR_V1",
+            "R3_GITHUB_OAUTH_WRITER_APP_ID","R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY")),"MANUAL_VIEW_CREDENTIAL_SEPARATION")
     need(os.environ["GITHUB_EVENT_NAME"]=="push" and os.environ["GITHUB_REF"]=="refs/heads/main" and
         os.environ["GITHUB_RUN_ATTEMPT"]=="1" and os.environ["GITHUB_ACTOR"]=="mariancradulescu","AUTH_RECOVERY_OWNER_EVENT")
     run=os.environ["GITHUB_RUN_ID"];recipient=checked_public(Path("new-recipient-output"),run)
     OUT.mkdir(exist_ok=True)
-    t=P05ReadOnlyTransport(response_timeout=20);observed=ObservedAuth(t)
+    t=P05ReadOnlyTransport(response_timeout=20);observed=ObservedAuth(t,manual_view)
     receipt=dict(Study=p["Study"],RunId=run,FailedRun=p["FailedRun"],AuthRequests=observed.rows,
         AccountAuthenticated=False,CompletedPartitions=[],HistoricalRequests=0,RefreshAttempted=False,
         RawAuthPayloadPublished=False,Orders=0,CloudActivated=False)
+    if manual_view:receipt.update(ManualOwnerViewGrant=True,ProviderViewScopeVerified=False,PairMigrationCompleted=False)
     dest=OUT/"auth-diagnostic.json"
     try:
         try:
             account=auth.authenticate(observed)
             need(src.original_account(account),"ANNUAL_ORIGINAL_ACCOUNT")
             receipt["AccountAuthenticated"]=True
+            if manual_view:receipt["ProviderViewScopeVerified"]=True
         except Exception as exc:
             receipt["FailureType"]=type(exc).__name__
             receipt["LocalCode"]=str(exc) if str(exc) in LOCAL_CODES else "DETAIL_WITHHELD"
@@ -97,8 +126,13 @@ def capture():
             receipt["CompletedPartitions"].append(index);write(dest,receipt)
     finally:
         t.close();write(dest,receipt)
-def verify():
+def verify(manual_view=False):
     receipt=read(OUT/"auth-diagnostic.json")
+    if manual_view:
+        manual_request()
+        need(receipt.get("ManualOwnerViewGrant") is True and receipt.get("PairMigrationCompleted") is False and
+            (not receipt["AccountAuthenticated"] or receipt.get("ProviderViewScopeVerified") is True and
+             any(x.get("Stage")=="ACCESS_TOKEN_ACCOUNT_LIST" and x.get("PermissionScope")=="VIEW" for x in receipt["AuthRequests"])),"MANUAL_VIEW_READBACK_BINDING")
     need(receipt["RunId"]==os.environ["GITHUB_RUN_ID"] and receipt["Study"]==check()["Study"] and
         len(receipt["AuthRequests"])<=3 and receipt["Orders"]==0 and not receipt["CloudActivated"] and
         not receipt["RefreshAttempted"],"AUTH_RECOVERY_RECEIPT")
@@ -111,7 +145,10 @@ def verify():
     original.PARTS=OUT
     original.verify()
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","capture","verify"]);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","capture","verify","check-manual-view","capture-manual-view","verify-manual-view"]);v=a.parse_args()
     if v.stage=="check":check()
     elif v.stage=="capture":capture()
-    else:verify()
+    elif v.stage=="verify":verify()
+    elif v.stage=="check-manual-view":check_manual_view()
+    elif v.stage=="capture-manual-view":capture(manual_view=True)
+    else:verify(manual_view=True)
