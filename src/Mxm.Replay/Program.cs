@@ -1,5 +1,7 @@
 using System.Text.Json;
 using System.Security.Cryptography;
+if(args is ["--owner-official-deal-money-readback",var odInput,var odOutput])
+    return OwnerOfficialDealMoneyReadback.Run(odInput,odOutput);
 if(args is ["--owner-economic-decision-audit",var edInput,var edBoundaries,var edOutput])
     return IntegratedEconomicReplay.RunEconomicDecisionAudit(edInput,edBoundaries,edOutput);
 if(args is ["--owner-original-stage-surface",var esInput,var esOutput])
