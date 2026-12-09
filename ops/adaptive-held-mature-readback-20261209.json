@@ -1,0 +1,12 @@
+{
+  "Study": "OWNER_ADAPTIVE_HELD_MATURE_READBACK_1",
+  "OriginalRun": 48141115399,
+  "OriginalArtifact": 16207785962,
+  "OriginalZipSha256": "7833f999b051a8d4674c37242e4536462c64780ce7712297bcbfc96d4253e442",
+  "OriginalLabels": 1582,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

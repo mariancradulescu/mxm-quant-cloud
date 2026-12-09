@@ -32,9 +32,9 @@ public static class NativePooledRemainingLearning
         s.State.GeometryContext.Length==3;
     public static NativePooledRemainingEstimate? Estimate(IEnumerable<NativePooledRemainingFeedback> prefix,
         NativePooledRemainingState current,NativeEconomicActionInformation info,
-        int minimumOrigins=24,int minimumDays=5,int maximumOrigins=168)
+        int minimumOrigins=24,int minimumDays=5,int? maximumOrigins=null)
     {
-        if(minimumOrigins<2||minimumDays<2||maximumOrigins<minimumOrigins)
+        if(minimumOrigins<2||minimumDays<2||maximumOrigins is int limit&&limit<minimumOrigins)
             throw new ArgumentException("POOLED_REMAINING_SUPPORT_MINIMA");
         var c=current.State;
         if(!Valid(current)||!NativeEconomicActionInformationWeights.Supports(c.MarketContext,info))return null;
@@ -45,8 +45,11 @@ public static class NativePooledRemainingLearning
             .OrderBy(x=>x.State.State.Origin).ThenBy(x=>x.State.State.Identity,StringComparer.Ordinal).ToArray();
         if(eligible.Select(x=>x.State.State.Identity).Distinct(StringComparer.Ordinal).Count()!=eligible.Length)
             throw new ArgumentException("POOLED_REMAINING_DUPLICATE_STATE");
-        var rows=eligible.GroupBy(x=>x.State.State.Origin).TakeLast(maximumOrigins).SelectMany(x=>x)
-            .Where(x=>NativeEconomicActionInformationWeights.Supports(x.State.State.MarketContext,info)).ToArray();
+        // Incompatible origins cannot consume the compatible-history budget.
+        // Equal origin/day mass remains the unit of information, not row count.
+        var compatible=eligible.Where(x=>NativeEconomicActionInformationWeights.Supports(x.State.State.MarketContext,info))
+            .GroupBy(x=>x.State.State.Origin);
+        var rows=(maximumOrigins is int bound?compatible.TakeLast(bound):compatible).SelectMany(x=>x).ToArray();
         var origins=rows.GroupBy(x=>x.State.State.Origin).ToArray();
         var days=origins.GroupBy(x=>x.Key/86400000L).ToArray();
         if(origins.Length<minimumOrigins||days.Length<minimumDays)return null;
