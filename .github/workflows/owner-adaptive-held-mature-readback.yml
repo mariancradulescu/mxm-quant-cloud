@@ -1,0 +1,82 @@
+name: OWNER compatible mature held learning authentic conserved-label readback
+on:
+  pull_request:
+    paths: ['research/AdaptiveHeldMatureReadback/**','.github/workflows/owner-adaptive-held-mature-readback.yml','ops/adaptive-held-mature-readback-20261209.json','src/Mxm.Core/NativeRemainingActionLearning.cs','src/Mxm.Core/NativePooledRemainingLearning.cs']
+  push:
+    branches: [main]
+    paths: ['ops/adaptive-held-mature-readback-20261209.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      evaluate: ${{ steps.scope.outputs.evaluate }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet build research/AdaptiveHeldMatureReadback -c Release
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'evaluate=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/adaptive-held-mature-readback-20261209.json'; then
+            echo 'evaluate=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: adaptive-held-mature-executable
+          path: research/AdaptiveHeldMatureReadback/bin/Release/net10.0/
+          retention-days: 90
+  evaluate:
+    needs: technical
+    if: needs.technical.outputs.evaluate == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor_id == '322088485' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: adaptive-held-mature-executable
+          path: research/AdaptiveHeldMatureReadback/bin/Release/net10.0/
+      - run: python -m pip install -r research/requirements.txt
+      - name: Recover exact registered public label archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,subprocess
+          from research.owner_earlier_lifecycle_digest_recovery import verified_download
+          p=json.loads(Path('ops/adaptive-held-mature-readback-20261209.json').read_bytes())
+          assert p=={"Study":"OWNER_ADAPTIVE_HELD_MATURE_READBACK_1","OriginalRun":48141115399,"OriginalArtifact":16207785962,"OriginalZipSha256":"7833f999b051a8d4674c37242e4536462c64780ce7712297bcbfc96d4253e442","OriginalLabels":1582,"OriginalPoliciesReplayed":0,"OriginalLabelsRegenerated":0,"SourceBrokerRequests":0,"Orders":0,"CloudActivated":False}
+          dest=Path('held-original-labels')
+          verified_download(p['OriginalArtifact'],p['OriginalRun'],p['OriginalZipSha256'],dest)
+          subprocess.run(['sha256sum','-c','SHA256SUMS'],cwd=dest,check=True)
+          s=json.loads((dest/'summary.json').read_bytes())
+          assert s['Study']=='OWNER_NATIVE_ADAPTIVE_FUNDED_REMAINING_LABELS_1' and sum(b['FundedLabels'] for b in s['Books'])==p['OriginalLabels']
+          PY
+      - name: Evaluate native corrected learning on identical matured labels
+        run: |
+          dotnet research/AdaptiveHeldMatureReadback/bin/Release/net10.0/AdaptiveHeldMatureReadback.dll held-original-labels evidence/adaptive-held-mature-readback
+          cp ops/adaptive-held-mature-readback-20261209.json evidence/adaptive-held-mature-readback/registration.json
+          git rev-parse HEAD > evidence/adaptive-held-mature-readback/revision.txt
+          (cd evidence/adaptive-held-mature-readback && sha256sum summary.json registration.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: adaptive-held-mature-readback
+          path: evidence/adaptive-held-mature-readback/
+          retention-days: 90
