@@ -49,7 +49,16 @@ public sealed record LedgerState(string Version,decimal InitialCashEur,decimal C
     public List<LedgerClosedFundingSettlement>? ClosedFunding { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string,int>? FundingPositionSides { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FinalizeClockSampling {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public long? LastFinalizedClock {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ContinuousPeakUnbounded {get;init;}
 }
+public sealed record NativeModelPeakEvidence(long At,decimal ObservedFinalizedPeakEur,
+    decimal? CompleteSampledPeakEur,decimal? DemonstrableContinuousUpperEur,long? LastFinalizedClock,
+    bool MissingSampledHistory,bool UnboundedExposedInterval);
 public sealed record LedgerSummary(decimal CashEur,decimal? LiquidationEquityEur,decimal? UsedMarginEur,
     decimal? FreeMarginEur,decimal ObservedPeakEur,decimal MaximumSampledDrawdown,int OpenPositions,int PendingIntents,
     int CompleteRoundTrips,decimal ClosedNetEur,bool HistoryEvidenceIncomplete,string EventChainHash,
@@ -76,10 +85,11 @@ public sealed partial class NativeFundedLedger
                 fill.Units>0m&&fill.Units<request.Units
             :fill.Units==request.Units;
 
-    public NativeFundedLedger(long maximumStalenessMs=1000)
+    public NativeFundedLedger(long maximumStalenessMs=1000,bool finalizeClockSampling=false)
     {
         if(maximumStalenessMs<0)throw new ArgumentException("NATIVE_LEDGER_STALENESS");
         this.maximumStalenessMs=maximumStalenessMs;
+        if(finalizeClockSampling)state=state with{FinalizeClockSampling=true};
     }
     // Historical immutable receipt verifier only: never used by broker recovery,
     // prospectively funded decisions, or the observation-only cBot. Its EUR200
@@ -210,6 +220,10 @@ public sealed partial class NativeFundedLedger
         if(string.IsNullOrWhiteSpace(e.EventId) || e.At<0 || e.At<state.Clock || e.EvidenceHash.Length!=64 ||
             !e.EvidenceHash.All(Uri.IsHexDigit) || e.Quotes.Select(q=>q.Symbol).Distinct().Count()!=e.Quotes.Length)
             throw new ArgumentException("NATIVE_LEDGER_EVENT_CONTRACT");
+        if(state.FinalizeClockSampling && (state.LastFinalizedClock==e.At ||
+            e.At>state.Clock&&state.Clock>=0&&state.LastFinalizedClock!=state.Clock))
+            throw new InvalidOperationException("MODEL_CLOCK_MUST_BE_FINALIZED_BEFORE_ADVANCE_OR_REOPEN");
+        bool unboundedBetweenClocks=state.FinalizeClockSampling&&e.At>state.Clock&&state.Positions.Count>0;
         var quotes=new Dictionary<string,LedgerQuote>(state.Quotes,StringComparer.Ordinal);
         foreach(var q in e.Quotes)
         {
@@ -249,6 +263,18 @@ public sealed partial class NativeFundedLedger
                     (e.Side!=closePosition.Side || e.Units<=0m || e.Units>=closePosition.Units))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_INTENT");
                 state.Pending.Add(e.PositionId,e);break;
+            case "MODEL_GLOBAL_PROTECTION_SUPERSEDE":
+                // Only a local, never-transmitted economic reduction may be
+                // replaced. Native stop/full protective instructions are not cancelled.
+                if(!state.Positions.TryGetValue(e.PositionId,out var superseded)||
+                    !state.Pending.TryGetValue(e.PositionId,out var priorReduction)||
+                    priorReduction.Kind!="REQUEST_CLOSE"||priorReduction.Reason!=NativeRemainingReductionExecution.Reason||
+                    e.Symbol!=superseded.Symbol||e.Side!=superseded.Side||e.Units!=superseded.Units||
+                    e.At<priorReduction.At||e.LatencyMs<=0||
+                    e.Reason!=NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason||
+                    e.ExecutionPrice!=0m||e.FeeEur!=0m||e.SignedFinancingEur!=0m||e.Quotes.Length!=0)
+                    throw new ArgumentException("MODEL_GLOBAL_PROTECTION_SUPERSESSION_INVALID");
+                state.Pending[e.PositionId]=e with{Kind="REQUEST_CLOSE"};break;
             case "MODEL_NATIVE_STOP_TRIGGER":
                 if(state.MonetaryDomain!="MODEL_REPLAY" ||
                    !state.Positions.TryGetValue(e.PositionId,out var protectedPosition) ||
@@ -412,8 +438,9 @@ public sealed partial class NativeFundedLedger
             case "MARK":break;
             default:throw new ArgumentException("NATIVE_LEDGER_UNKNOWN_EVENT");
         }
-        state=state with {Quotes=quotes,Clock=e.At,EventChainHash=Hash(state.EventChainHash+hash)};
-        if(e.Kind is "MARK" or "OPEN_FILL" or "CLOSE_FILL" or "FINANCING" or "CLOSED_FUNDING_SETTLEMENT")
+        state=state with {Quotes=quotes,Clock=e.At,EventChainHash=Hash(state.EventChainHash+hash),
+            ContinuousPeakUnbounded=state.ContinuousPeakUnbounded||unboundedBetweenClocks};
+        if(!state.FinalizeClockSampling&&(e.Kind is "MARK" or "OPEN_FILL" or "CLOSE_FILL" or "FINANCING" or "CLOSED_FUNDING_SETTLEMENT"))
         {
             try
             {
@@ -438,6 +465,43 @@ public sealed partial class NativeFundedLedger
         }
         closedNetEur=settledNet;
         heldLateFundingEur=heldFundingAfter;
+    }
+    // Only the finalized, fully funded clock contributes to sampled peak/DD.
+    // Intra-clock MARK/FUNDING/fill ordering cannot create a fictitious peak.
+    // No continuous historical upper bound is inferred from sampled marks.
+    public void FinalizeModelClock(long at,bool fundingComplete)
+    {
+        if(!state.FinalizeClockSampling||state.MonetaryDomain!="MODEL_REPLAY"||
+            state.Clock!=at||state.LastFinalizedClock==at)
+            throw new InvalidOperationException("MODEL_CLOCK_FINALIZATION_IDENTITY");
+        decimal? equity=fundingComplete?Summary(at).LiquidationEquityEur:null;
+        if(equity is decimal eq)
+        {
+            decimal peak=Math.Max(state.ObservedPeakEur,eq);
+            state=state with{ObservedPeakEur=peak,MaximumSampledDrawdown=Math.Max(state.MaximumSampledDrawdown,1m-eq/peak)};
+        }
+        else state=state with{HistoryEvidenceIncomplete=true,ContinuousPeakUnbounded=true};
+        state=state with{LastFinalizedClock=at};
+    }
+    public NativeModelPeakEvidence ModelPeakEvidence(long at,bool fundingComplete)
+    {
+        if(!state.FinalizeClockSampling||state.Clock!=at)
+            throw new InvalidOperationException("MODEL_PEAK_CLOCK_IDENTITY");
+        var eq=fundingComplete?Summary(at).LiquidationEquityEur:null;
+        bool sampledComplete=!state.HistoryEvidenceIncomplete&&eq.HasValue;
+        // The current fully funded valuation is a conservative floor on the
+        // sampled peak for an intra-clock underwriting calculation, not a
+        // persisted final peak. Never label that floor a global upper bound.
+        decimal? sampled=sampledComplete?Math.Max(state.ObservedPeakEur,eq!.Value):null;
+        decimal? upper=sampledComplete&&!state.ContinuousPeakUnbounded&&state.Positions.Count==0&&
+            state.LastFinalizedClock==at?sampled:null;
+        // At entry no exposure has yet existed. Pending intent alone does not
+        // change equity; this permits a first conditional exposure without
+        // claiming an upper bound after any exposed interval.
+        if(sampledComplete&&!state.ContinuousPeakUnbounded&&state.Positions.Count==0&&
+            state.Closed.Count==0)upper=sampled;
+        return new(at,state.ObservedPeakEur,sampled,upper,state.LastFinalizedClock,
+            state.HistoryEvidenceIncomplete,state.ContinuousPeakUnbounded);
     }
     public LedgerSummary Summary(long? observedAt=null)
     {
@@ -535,6 +599,9 @@ public sealed partial class NativeFundedLedger
         restored=restored with {Version=Version,MonetaryDomain=restored.MonetaryDomain??"MODEL_REPLAY"};
         if(restored.MonetaryDomain is not ("MODEL_REPLAY" or "BROKER_EXECUTION_FACT" or "FROZEN_MODELED_SETTLEMENT"))
             throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_MONETARY_DOMAIN");
+        if(restored.FinalizeClockSampling&&(restored.LastFinalizedClock>restored.Clock||
+            restored.LastFinalizedClock is null&&restored.Clock>=0&&restored.AppliedEventHashes.Count==0))
+            throw new ArgumentException("MODEL_CLOCK_CHECKPOINT_IDENTITY");
         foreach(var key in restored.Positions.Keys.ToArray())restored.Positions[key]=restored.Positions[key] with {MonetaryDomain=restored.Positions[key].MonetaryDomain??"MODEL_REPLAY"};
         var ledger=new NativeFundedLedger(root.GetProperty("MaximumStalenessMs").GetInt64()){state=restored};
         ledger.RebuildSettlementTotals();

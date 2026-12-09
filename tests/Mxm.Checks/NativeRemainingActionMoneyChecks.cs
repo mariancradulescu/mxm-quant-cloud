@@ -6,6 +6,17 @@ public static class NativeRemainingActionMoneyChecks
     public static void Run(Action<bool,string> check)
     {
         const long at=1000000;
+        // Segment accounting oracle: 10 EUR reference, a 7 EUR loss at fill
+        // and 3 EUR late debit produce a 10 EUR loss, not an entry-life comparison.
+        var f=new LedgerClosedFragment("segment","X",10,30,2m,3m,0m,0m,0m,0m,0m,3m,true,"TEST");
+        var segment=new NativeExposureSegmentReceipt("segment",20,30,2m,2m,10m,8m,3m,0m,false,"RESIDUAL_LIQUIDATION");
+        var unsettled=NativeExposureSegmentAccounting.Reconcile(segment,new(f,0m),false);
+        var settled=NativeExposureSegmentAccounting.Reconcile(segment,new(f,-3m),true);
+        check(unsettled.FinalOverrunEur is null&&unsettled.OverrunAtFillEur is null&&
+            settled.FinalSegmentLossEur==10m&&settled.FinalOverrunEur==2m,"late funding changes reconciled segment overrun; unknown remains unknown");
+        var partialSegment=segment with{OriginalUnits=4m,ReferenceLifetimeNetEur=12m,ResidualLifetimeNetAtFillEur=7m,FundingKnownAtFill=true};
+        var partialResult=NativeExposureSegmentAccounting.Reconcile(partialSegment,new(f with{CompletesRoundTrip=false},0m),true);
+        check(partialResult.FinalSegmentLossEur==2m&&partialResult.FinalOverrunEur==0m,"partial segment includes residual liquidation exactly once");
         LedgerQuote Q(long time,decimal bid,decimal ask)=>new("X",time,bid,ask,1m,1m,.1m,1m,2m)
             {LiquidationSlippagePerSide=0m};
         var held=new LedgerPosition("held","X",1,4m,100m,100L,2m,2m,0m,Q(100,99m,100m),-3m);
@@ -68,6 +79,22 @@ public static class NativeRemainingActionMoneyChecks
         // Exercise the same ledger-to-decision authority called by Replay.
         LedgerEvent Fact(string id,long t,string kind,LedgerQuote quote,decimal price=0m,decimal fee=0m)=>
             new(id,t,kind,"held","X",1,4m,price,fee,2m,0m,t-1,t-1,1,"SYNTHETIC",new string('0',64),new[]{quote});
+        var atomic=new NativeFundedLedger(0,finalizeClockSampling:true);
+        atomic.Apply(Fact("atomic-request",100,"REQUEST_OPEN",Q(100,99m,100m)));
+        atomic.FinalizeModelClock(100,true);
+        atomic.Apply(Fact("atomic-fill",101,"OPEN_FILL",Q(101,99m,100m),100m,1m));
+        atomic.FinalizeModelClock(101,true);
+        atomic.Apply(Fact("atomic-mark",102,"MARK",Q(102,110m,111m)));
+        check(atomic.Summary().ObservedPeakEur==300m,"intra-clock mark does not create permanent peak");
+        atomic.Apply(Fact("atomic-funding",102,"FINANCING",Q(102,110m,111m)) with{SignedFinancingEur=-40m});
+        atomic.FinalizeModelClock(102,true);
+        check(atomic.Summary().ObservedPeakEur==300m&&atomic.ModelPeakEvidence(102,true).DemonstrableContinuousUpperEur is null,
+            "funded final clock does not retain pre-funding fictitious peak or certify continuous bound");
+        var restoredAtomic=NativeFundedLedger.Restore(atomic.Checkpoint());
+        check(restoredAtomic.ModelPeakEvidence(102,true)==atomic.ModelPeakEvidence(102,true),"finalized clock and peak uncertainty survive restart");
+        atomic.Apply(Fact("atomic-next",103,"MARK",Q(103,110m,111m)));
+        atomic.FinalizeModelClock(103,false);
+        check(atomic.ModelPeakEvidence(103,false).CompleteSampledPeakEur is null,"unknown funding blocks sampled peak support");
         var ledger=new NativeFundedLedger(0);
         ledger.Apply(Fact("request",100,"REQUEST_OPEN",Q(100,99m,100m)));
         ledger.Apply(Fact("fill",101,"OPEN_FILL",Q(101,99m,100m),100m,1m));
@@ -157,6 +184,12 @@ public static class NativeRemainingActionMoneyChecks
         var laterState=jointLedger.RemainingMoneyState("held",later,1m,1m)!;
         var laterBatch=Joint(laterState,laterBudget);
         var laterProposals=NativeRemainingJointEvidence.Build(laterState,laterBudget,laterBatch,2,1);
+        var protective=NativeFundedLedger.Restore(jointLedger.Checkpoint());
+        var beforeProtective=protective.Summary();
+        protective.Apply(new LedgerEvent("global-replace",later,"MODEL_GLOBAL_PROTECTION_SUPERSEDE","held","X",1,4m,
+            0m,0m,0m,0m,later,later,1,NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason,new string('a',64),Array.Empty<LedgerQuote>()));
+        check(protective.Summary().CashEur==beforeProtective.CashEur&&protective.Summary().UsedMarginEur==beforeProtective.UsedMarginEur&&
+            protective.Summary().PendingIntents==1,"global protection atomically supersedes REDUCE without releasing exposure");
         var beforeFailedFill=jointLedger.Summary();
         check(NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
             laterProposals,true,true,1000m,"joint-rejected")==null&&jointLedger.Summary()==beforeFailedFill,
