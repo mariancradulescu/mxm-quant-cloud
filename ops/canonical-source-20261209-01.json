@@ -1,0 +1,151 @@
+{
+  "Study": "OWNER_CANONICAL_SOURCE_ACCESSIONS_1",
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false,
+  "DurableCustodyQualified": false,
+  "Initial": {
+    "Protected": [
+      16249914975,
+      48232076758,
+      "4b326edf6997ac70e91846d4db2fd643cad2e477a0fd2faf238da02129998659"
+    ],
+    "Public": [
+      16250624392,
+      48232076758,
+      "c066bfdeefbf8fdf93e73b12f2606ca19adbbbd20ad72ca495f6d821ae3a855c"
+    ]
+  },
+  "WeekSources": [
+    {
+      "Study": "OWNER_ANNUAL_VIEW_TICK_WEEK_CONTINUATION_1",
+      "Protected": [
+        16252658541,
+        48237176242,
+        "e52255ed487a53a7cdfa207355e7d82a5c2bc25820d4fca39f66f744036bf788"
+      ],
+      "Public": [
+        16254411446,
+        48237176242,
+        "7ca82e47d4061f5856449a7ef3f0939ee7779a7781da595f36c4fa18b76888fb"
+      ],
+      "Plan": [
+        16252961839,
+        48237176242,
+        "0c45cd6c524e829a8dfb804fc083f11bfba2e846c24ff796f2bd7c8336456c47"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_TARGETED_RESUME_2",
+      "Protected": [
+        16260042829,
+        48249056357,
+        "93d1ff5d6ad719234190201d19e66e87d9894696531e4b27a9105e60778c28c3"
+      ],
+      "Public": [
+        16260621464,
+        48249056357,
+        "c9f2ada7a3e516824f2737d8329d4f235cbec3208de47dcc4d2c3a70f883adcd"
+      ],
+      "Plan": [
+        16259620121,
+        48249056357,
+        "8a60191d059f9e18c33cdedc0165a79690aec70fa55369f158455faee7358d11"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_TARGETED_RESUME_2",
+      "Protected": [
+        16263068438,
+        48258891485,
+        "7cd061bb7a8c1bc973e56ea74c3148d3866b10575d01eec7b3ce31a6759be17e"
+      ],
+      "Public": [
+        16262904346,
+        48258891485,
+        "cf0933d8a6c3dec1821d1bc3ff83c6bfe91432037fba53a2ca1a8b0939900e91"
+      ],
+      "Plan": [
+        16262316141,
+        48258891485,
+        "3e2c48f9b155a5e326faa200142991729d5e8b9cdd2ded5b66127c40ebfd668a"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 0,
+      "Protected": [
+        16269251675,
+        48267496770,
+        "69d0ae2540d54ffaa54c9cb8c0936af81f5e9c7cc7726103654e58e6d0a2034c"
+      ],
+      "Public": [
+        16270315426,
+        48267496770,
+        "46e4c5e2a1652d0881bd8ffe7c4762a06fb370c677ec81f352a631bee8865d19"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 1,
+      "Protected": [
+        16274131306,
+        48267496770,
+        "e2d1005a22aba6c31932baf28e5ccf46ffde6d95d0b0d5f2ae5c899340ba1bc1"
+      ],
+      "Public": [
+        16273917344,
+        48267496770,
+        "9f073348c5db0986018b12ea050ada0a0eea2f6b0d672bb87319f55db026981a"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 2,
+      "Protected": [
+        16278809867,
+        48267496770,
+        "50eeff096a1b45ad27429a84f4ca6228f5e658fac6787129565d9f803c25d5bb"
+      ],
+      "Public": [
+        16276914731,
+        48267496770,
+        "6eaa8687df0ad64e2a50d9a83dfc03c4864a022e9c6c2abe27c333798398f6f4"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 3,
+      "Protected": [
+        16283482376,
+        48267496770,
+        "13f5ac78eb5d7fa875aec3db52b2626dbf3b09dd57e3dff706585205c5da210a"
+      ],
+      "Public": [
+        16285361321,
+        48267496770,
+        "99ca86d16438c2f4a72247255132bc53b45b8060da2b25b0316edf6f22980f8b"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    }
+  ]
+}

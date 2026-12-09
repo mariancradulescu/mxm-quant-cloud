@@ -57,9 +57,13 @@ internal static partial class IntegratedEconomicReplay
             public void Dispose(){view?.Dispose();map?.Dispose();file?.Dispose();}
         }
 
-        sealed class SideTape(TickStore ticks,Span[] coverage):IDisposable
+        sealed class SideTape(TickStore ticks,Span[] coverage,int sourceRecordCount=-1):IDisposable
         {
-            public int TickCount=>ticks.Length;
+            // TickCount remains the original observation count for historical
+            // reports. The compact valuation projection is NOT a tick-event
+            // census and must never serve volume/intensity training.
+            public int TickCount=>sourceRecordCount<0?ticks.Length:sourceRecordCount;
+            public int ProjectedTickCount=>ticks.Length;
             public long ManagedTickBytes=>ticks.ManagedBytes;
             public long MappedTickBytes=>ticks.MappedBytes;
             public void Dispose()=>ticks.Dispose();
@@ -117,9 +121,23 @@ internal static partial class IntegratedEconomicReplay
             }
         }
 
+        // Equality of (time, raw) is only equality of a quote value. Keep
+        // all distinct prices at a timestamp, including conflicting quotes.
+        // No order at equal timestamps is inferred, and original source
+        // files, multiplicities and provenance remain unchanged.
+        static void CompactValuationProjection(List<Tick> ticks)
+        {
+            ticks.Sort((a,b)=>a.At!=b.At?a.At.CompareTo(b.At):a.Raw.CompareTo(b.Raw));
+            int write=0;
+            for(int read=0;read<ticks.Count;read++)
+                if(write==0||ticks[read]!=ticks[write-1])ticks[write++]=ticks[read];
+            if(write<ticks.Count)ticks.RemoveRange(write,ticks.Count-write);
+            ticks.TrimExcess();
+        }
         readonly Dictionary<(string Symbol,bool Bid),SideTape> sides=new();
         public object StorageFootprint()=>new {Sides=sides.Count,Ticks=sides.Values.Sum(x=>(long)x.TickCount),
-            ManagedTickBytes=sides.Values.Sum(x=>x.ManagedTickBytes),MappedTickBytes=sides.Values.Sum(x=>x.MappedTickBytes)};
+            ProjectedTicks=sides.Values.Sum(x=>(long)x.ProjectedTickCount),
+            ValuationProjectionOnly=true,ManagedTickBytes=sides.Values.Sum(x=>x.ManagedTickBytes),MappedTickBytes=sides.Values.Sum(x=>x.MappedTickBytes)};
         public void Dispose(){foreach(var side in sides.Values)side.Dispose();sides.Clear();}
         public static object StorageParity()
         {
@@ -128,16 +146,25 @@ internal static partial class IntegratedEconomicReplay
             var coverage=new[]{new Span(1_000L,1_000L+2_000_000L),new Span(2_001_040L,6_001_000L)};
             using var plain=new SideTape(new TickStore(ticks,false),coverage);
             using var mapped=new SideTape(new TickStore(ticks,true),coverage);
+            var projection=new List<Tick>(ticks);
+            CompactValuationProjection(projection);
+            using var compact=new SideTape(new TickStore(projection,true),coverage,ticks.Count);
             long compared=0;
             for(long at=1_000;at<=5_100_000;at+=137)
             {
-                if(plain.QuoteAt(at)!=mapped.QuoteAt(at)||plain.Covers(at-100,at)!=mapped.Covers(at-100,at)||
-                    !plain.Events(at-100,at+100).SequenceEqual(mapped.Events(at-100,at+100)))
+                var old=plain.InspectQuoteAt(at,QuoteAgeMs,out bool oldConflict);
+                var projected=compact.InspectQuoteAt(at,QuoteAgeMs,out bool newConflict);
+                if(old!=projected||oldConflict!=newConflict||old!=mapped.QuoteAt(at)||
+                    plain.Covers(at-100,at)!=mapped.Covers(at-100,at)||plain.Covers(at-100,at)!=compact.Covers(at-100,at)||
+                    !plain.Events(at-100,at+100).SequenceEqual(mapped.Events(at-100,at+100))||
+                    !plain.Events(at-100,at+100).SequenceEqual(compact.Events(at-100,at+100)))
                     throw new InvalidDataException("MAPPED_PROTECTION_PARITY");
                 compared++;
             }
             return new {Ticks=ticks.Count,ComparedQueries=compared,PlainManagedBytes=plain.ManagedTickBytes,
-                MappedManagedBytes=mapped.ManagedTickBytes,MappedFileBytes=mapped.MappedTickBytes,ExactParity=true};
+                MappedManagedBytes=mapped.ManagedTickBytes,MappedFileBytes=mapped.MappedTickBytes,
+                ProjectedTicks=compact.ProjectedTickCount,ProjectedMappedBytes=compact.MappedTickBytes,
+                OriginalMultiplicitiesNotCertifiedAsDuplicates=true,ExactParity=true};
         }
 
         static void ReadPairs(string path,Action<long,long> read)
@@ -176,9 +203,10 @@ internal static partial class IntegratedEconomicReplay
                 if(merged.Count==0 || span.Start>merged[^1].End+1)merged.Add(span);
                 else if(span.End>merged[^1].End)merged[^1]=merged[^1] with {End=span.End};
             }
-            ticks.Sort((a,b)=>a.At.CompareTo(b.At));
+            int sourceCount=ticks.Count;
+            CompactValuationProjection(ticks);
             bool mapped=Environment.GetEnvironmentVariable("MXM_ECONOMIC_MAPPED_PROTECTION")=="1"&&ticks.Count>=250_000;
-            var result=new SideTape(new TickStore(ticks,mapped),merged.ToArray());
+            var result=new SideTape(new TickStore(ticks,mapped),merged.ToArray(),sourceCount);
             sides.Add(key,result);
             return result;
         }
