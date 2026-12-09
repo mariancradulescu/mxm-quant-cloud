@@ -1,0 +1,172 @@
+[
+  {
+    "File": "targets-0000.json",
+    "Rows": 1024,
+    "Sha256": "239e6d0ef3d6f7c01ce242d598ca47f4727a4b9d995d775eb0a977d7f01b3414"
+  },
+  {
+    "File": "targets-0001.json",
+    "Rows": 1024,
+    "Sha256": "673fc13dfcdf60b6f1bbc1f21efc09d5c861acb168dcab2af1242d43ae02b35b"
+  },
+  {
+    "File": "targets-0002.json",
+    "Rows": 1024,
+    "Sha256": "10e89bb2c3cd557f678d92b961f912b109987593aba8cfcaec77755ac3930348"
+  },
+  {
+    "File": "targets-0003.json",
+    "Rows": 1024,
+    "Sha256": "4af4b9d215332063cc59b578c315c945f4041bb14335d3e09d031692dac31b56"
+  },
+  {
+    "File": "targets-0004.json",
+    "Rows": 1024,
+    "Sha256": "e59fc23ca9753cbfa17da6eda2a67934081efef2d2aa774ecd5336346dca75b4"
+  },
+  {
+    "File": "targets-0005.json",
+    "Rows": 1024,
+    "Sha256": "a9b3bde764161eeac7bc6e2ffc8c825abb91a430f6eb5008a5126a2418f412f1"
+  },
+  {
+    "File": "targets-0006.json",
+    "Rows": 1024,
+    "Sha256": "8755f1d0484035c16f6658bc9327d2198cc1741dd43a530782b32f85f1774236"
+  },
+  {
+    "File": "targets-0007.json",
+    "Rows": 1024,
+    "Sha256": "b9bb05ef16910ac48d38006740a011fbd46100a2f0265a173321a711ff167f6e"
+  },
+  {
+    "File": "targets-0008.json",
+    "Rows": 1024,
+    "Sha256": "fc82dd873ccee3d07a28a22dabd7a6596249b4dd3a1df5747270abd8981dd07f"
+  },
+  {
+    "File": "targets-0009.json",
+    "Rows": 1024,
+    "Sha256": "919cb4b540eeead2b7391df40a7d7d4a33b0a4bbdddec481cc98191be079278e"
+  },
+  {
+    "File": "targets-0010.json",
+    "Rows": 1024,
+    "Sha256": "298a78428806895d00396cbe9775869ae27dbb04e182627769b17864adeb4f20"
+  },
+  {
+    "File": "targets-0011.json",
+    "Rows": 1024,
+    "Sha256": "f6c2df97358ac87d533769c967146116b7b0dd438fb53ff163d1fbd130367449"
+  },
+  {
+    "File": "targets-0012.json",
+    "Rows": 1024,
+    "Sha256": "a532839a815fd2b4cb89d138de3b99ad2c30f7dee87284d02721767719420454"
+  },
+  {
+    "File": "targets-0013.json",
+    "Rows": 1024,
+    "Sha256": "a23db4e56c638e777c1db965c61d3018bd0606778624ac911ddd06048c2b64d0"
+  },
+  {
+    "File": "targets-0014.json",
+    "Rows": 1024,
+    "Sha256": "b44dc5fd7b053ab5685c88e8c0ba80d6d7e27c2a3891af38b17e5155408f5500"
+  },
+  {
+    "File": "targets-0015.json",
+    "Rows": 1024,
+    "Sha256": "239c31fe798dee62c2002a010a8473fd806095f37145d0809bc2b1717321dc1f"
+  },
+  {
+    "File": "targets-0016.json",
+    "Rows": 1024,
+    "Sha256": "6900600b6dedd50405d13aeeb4a192e88cd0b33d4d62cb5ad4b2c64fd005670a"
+  },
+  {
+    "File": "targets-0017.json",
+    "Rows": 1024,
+    "Sha256": "4b3aff5a0d375f56cdd25d9b422599200d99da213ce86112d5db9927fe874aea"
+  },
+  {
+    "File": "targets-0018.json",
+    "Rows": 1024,
+    "Sha256": "7da11b8aff8d1bb646922cd0893fac15415caa0bfa9c5aff77d521a965aa41e4"
+  },
+  {
+    "File": "targets-0019.json",
+    "Rows": 1024,
+    "Sha256": "8c7b74f3e778d8ee170c7ccf01258655e6cf14764f717d4bfb38eb0525a72521"
+  },
+  {
+    "File": "targets-0020.json",
+    "Rows": 1024,
+    "Sha256": "a846ca23534440ce6a675469a7be97c4f31e1af9b978c73c4dc0e9a235132946"
+  },
+  {
+    "File": "targets-0021.json",
+    "Rows": 1024,
+    "Sha256": "f9754faf1a48340b05713d765483f9d917e7ae85aa13124e3ecf8ee117239846"
+  },
+  {
+    "File": "targets-0022.json",
+    "Rows": 1024,
+    "Sha256": "b97f3c1e29dcd63186389bcbf81f3cddfb45fe8f547582048fc5944fd1b6ecd3"
+  },
+  {
+    "File": "targets-0023.json",
+    "Rows": 1024,
+    "Sha256": "a97730eebc5d136f515f3487b6e2bf964255216656ffd9afd47beb8b02d48dbd"
+  },
+  {
+    "File": "targets-0024.json",
+    "Rows": 1024,
+    "Sha256": "5d4133d0eb2a94b31b4383820f13c6a3870b8524ed4465c8cf4cf671185cad32"
+  },
+  {
+    "File": "targets-0025.json",
+    "Rows": 1024,
+    "Sha256": "b0b2b1c1584a0d0e2fdca7a591c6fd0002fcbf4631a1425e4d1aed94db13a2d7"
+  },
+  {
+    "File": "targets-0026.json",
+    "Rows": 1024,
+    "Sha256": "a731c170f9ba43661d38961ea2fe43fbf79247d5783278767521360d880e97d7"
+  },
+  {
+    "File": "targets-0027.json",
+    "Rows": 1024,
+    "Sha256": "d24bf79baef49b75696046c1f8e947c0b7f11e3ee6c9a4f39ff0b8a784f02268"
+  },
+  {
+    "File": "targets-0028.json",
+    "Rows": 1024,
+    "Sha256": "fa77d244c69ac044d1db5f7c575f789a3bd3433c47e6acd7b0cb23e39f83aa19"
+  },
+  {
+    "File": "targets-0029.json",
+    "Rows": 1024,
+    "Sha256": "9539b5200b5d011c8096c4b4a4959fcfc344bf53463619fbff30fbf2ab1207a3"
+  },
+  {
+    "File": "targets-0030.json",
+    "Rows": 1024,
+    "Sha256": "d8e07976d0ee0c39b49960e2dd0a26b15141a576473bc26576093fd850c8e364"
+  },
+  {
+    "File": "targets-0031.json",
+    "Rows": 1024,
+    "Sha256": "ed76d307c5e958c0391c1e4e15ad683e4eadcde2b97f1c60ffb1b4daa37e705e"
+  },
+  {
+    "File": "targets-0032.json",
+    "Rows": 1024,
+    "Sha256": "768e9e22599c43f928f1eaaac8b49c0a4596a46a2930a67438aba9b795b1b360"
+  },
+  {
+    "File": "targets-0033.json",
+    "Rows": 682,
+    "Sha256": "05316ed8fc0985b40437f24a2b61941fd5809803d37c52825ddd40ab3f86aff8"
+  }
+]

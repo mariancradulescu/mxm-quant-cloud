@@ -1,0 +1,86 @@
+[
+  {
+    "Symbol": "EURUSD",
+    "ShortAllowed": true,
+    "TradingMode": 0,
+    "EnabledAtCapture": true,
+    "CanEnterLong": true,
+    "CanEnterShort": true,
+    "LegacyNeutralGateExcludedEligibleLong": false,
+    "LocalStates": 1784,
+    "CompleteLocalStates": 1617,
+    "NeutralMoneyFrames": 1481
+  },
+  {
+    "Symbol": "GBPUSD",
+    "ShortAllowed": true,
+    "TradingMode": 0,
+    "EnabledAtCapture": true,
+    "CanEnterLong": true,
+    "CanEnterShort": true,
+    "LegacyNeutralGateExcludedEligibleLong": false,
+    "LocalStates": 1784,
+    "CompleteLocalStates": 1617,
+    "NeutralMoneyFrames": 1481
+  },
+  {
+    "Symbol": "XAUUSD",
+    "ShortAllowed": true,
+    "TradingMode": 0,
+    "EnabledAtCapture": true,
+    "CanEnterLong": true,
+    "CanEnterShort": true,
+    "LegacyNeutralGateExcludedEligibleLong": false,
+    "LocalStates": 1647,
+    "CompleteLocalStates": 821,
+    "NeutralMoneyFrames": 1363
+  },
+  {
+    "Symbol": "SpotBrent",
+    "ShortAllowed": true,
+    "TradingMode": 0,
+    "EnabledAtCapture": true,
+    "CanEnterLong": true,
+    "CanEnterShort": true,
+    "LegacyNeutralGateExcludedEligibleLong": false,
+    "LocalStates": 1526,
+    "CompleteLocalStates": 700,
+    "NeutralMoneyFrames": 1256
+  },
+  {
+    "Symbol": "US500",
+    "ShortAllowed": true,
+    "TradingMode": 0,
+    "EnabledAtCapture": true,
+    "CanEnterLong": true,
+    "CanEnterShort": true,
+    "LegacyNeutralGateExcludedEligibleLong": false,
+    "LocalStates": 1645,
+    "CompleteLocalStates": 819,
+    "NeutralMoneyFrames": 1361
+  },
+  {
+    "Symbol": "AAPL.US",
+    "ShortAllowed": true,
+    "TradingMode": 0,
+    "EnabledAtCapture": true,
+    "CanEnterLong": true,
+    "CanEnterShort": true,
+    "LegacyNeutralGateExcludedEligibleLong": false,
+    "LocalStates": 444,
+    "CompleteLocalStates": 0,
+    "NeutralMoneyFrames": 320
+  },
+  {
+    "Symbol": "AUDUSD",
+    "ShortAllowed": true,
+    "TradingMode": 0,
+    "EnabledAtCapture": true,
+    "CanEnterLong": true,
+    "CanEnterShort": true,
+    "LegacyNeutralGateExcludedEligibleLong": false,
+    "LocalStates": 1784,
+    "CompleteLocalStates": 1617,
+    "NeutralMoneyFrames": 1481
+  }
+]

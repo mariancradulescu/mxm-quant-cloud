@@ -1,0 +1,1266 @@
+[
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785715215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "f657be7770a765b2a4fb41564326e9389e793fd0e6136ad60a882856f8aa9b01"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785718815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "91488cc5c1571843fcaaa2bc57eaae5371bddbaad8bbb6e4dfea88680544aa48"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785726015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "fc2b9890b2eb9906e811618bd88bf9eed32bcd1a2073f5c06f8c63c624860bce"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785733215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "4c93a237455b0e0ecf24df8c308427f342b95334da2206b2e7066e059c79f756"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785736815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0b4e7747b297b227510060422d4ab439e8b386538c6f7e6dc7b9a96043095157"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785744015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "fb7d5a315d27e6dff21977df5e1316212ddb7b5204a97a6ea11342825067edfc"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785751215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "5a785b082aeaba9b50b9cf825ae2e17ebaf72f3089c3578eb0090249183924f7"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785758415000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "24d744d9eda7aed1207ab7cf1676c8b6c9cd67461ae566e7f3d338abf57ed98a"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785762015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "7f5426d77caa1893d813b0331682922abd2e410d56cbeb18c7f137fd809f85d2"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785765615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "b43b05c934518947f52a0afd73433ca1be29929428ab831685b56ac64b0f43eb"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785772815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "ff77811a72662a26aa479e428af33f2dee800a91e80241629a9be6a414e1f37e"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785780015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "b608758fa197bd7455dce024912f0f8cdbb0289a2651fedd924c5aa49727c4ff"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785783615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "881c4ade6ab2c75011c2979dbcdac3332c343ab4b59112e6a86f144cbd3fa594"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785787215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "2b67a414d79bb728fa17fba89ef3eca5dc0b88898bdf755750880c8e68586cd6"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785805215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "b581a68328edebb48f5659d92ae2b3b720822782c46724f4772120c780e037f7"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785808815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "c445ac923d9cc5102ab6c889f663228293da1813808d9a7afd283d6a08f1d5be"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785816015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "76ba38fa4584cd9b382954ec761c73b347480a89a7da679bcc71257a405f91cd"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785826815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "238bf868b49f434c960f307a3e25107a0964b65d82027540e8353b6864ba67ca"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785830415000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "9b54964115903688772dd40a7b50c4f63b885cb8725af201974676b12ba252e1"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785834015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "1d9299446f69bc1a2ef3d982844c65582b3e49c6c1f001c4a7d6301e640504fe"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785837615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "29d214726bde8a8f2d28be5d4b0cf2d395a7cdb35e6442e56ef8e334a77dfdc0"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785841215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "48a7b396935d3b427b0087da276700bdf74552008581178937e19e5a386a1d58"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785859215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "09e84b4e8d0945f2bb7cd74729a37ebe5d6b512e791d0af34b4a4762affd0d7e"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785866415000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "bee7b328b9d558a3da783c821d479a3eb91eb5a0585bc24a42f989024813f6f9"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785870015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0570c328c8e0f5294f99c1136bb41706c33854742258467d8dbe94c274fdb21b"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785888015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "04f45900a3b5736b4a0a6fbafdb93193ce49523dd2ee042fa89d386069779b37"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785898815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "72c0d9176cfb3f375c78a9612359ffb6c84f6d90ae0707d114c9f9bd0c6e4477"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785909615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "39c3d922296150154a40a3725b9e96c67d0893bea3412b030bc6863a2b414859"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785916815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "3d13017853bd4e2066f169905bd096ea632b5c40c9c72cfa1fae5d5da506e994"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785934815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "04fac6d3bd8763f1e66e2658a60c81ec44ac20eaec326971fe0c6fcef44f23e0"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785938415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "92e4196a04f5e4229631f759ead9a4e70e7d306cf6d30cc6b2138d2406a255a3"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1785985215000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "930385b042bee943fdf4266f3fbc04c3ab629774a1486b6b0e4031f589fd2b81"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786100415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "9992f0df4886441de54442617d86b5c229b122dc022f5f4e391165595afb79cd"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786334415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "dec49e2e178ebb2aff5681e7de7466dfb9ff1228456ce7b8780f9e2381a58fc8"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786345215000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "5bbcf4e5ed4f798be06bc3c480bc270e334a5bf67278ad8da16bfd4b981bf5d0"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786356015000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "ebe248c5534d05f1346c687f37690f0d2136bc8cd58f5cc6f2f2afc0d111dce6"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786410015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "c34c1042fa205ed095203c5b48cf2342137de44f43ec906559620a48c7fcae77"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786413615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "6dcc686ca4b3469eed9a74859e84c7b9ca556b788cc035cfbe2bd22027b62d9d"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786420815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "984230a95004be909bb0242c1bc5298bf1c3d35aee64f06b251db683d5923b84"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786442415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "91fbb68e80a52358346c708ef2a6f67c83dde22844ce668adcb427fb6e0d2e63"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786449615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "830195d8bc194da9917a63b67262ba44be4251a7be5f901b16989247692965d0"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786449615000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "8f7e52f488d174355d6837fc917d97fc25303e3b5627e551140ed7dece0da859"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786460415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "adb1e8ffe51ba58f4b369820b8fe01f949d9a2030d54d10ae4c59d3d98711496"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786500015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "c42e1d39542b769b6efc8352d70ed4df2cb8c27b2568b54f65194549775e7760"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786510815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "6afd90c658f7f47b6debeda3af480461719ab1850822561c0908ca217c02b806"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786514415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "dc23e13cac8711b1bd16927f66d658ccbe499f8737df0a07d11bb5264967560a"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786525215000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "1b149c73f9f1d366276182ebb15e631797ba71adbc1f192804e97bc4ab94885c"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786528815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "c2b15c8bb4e839c91c3065233cb1388b762c85bb8fd478476da57a3cbbc3d863"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786543215000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "e0cf42742f34f6edb36ce28b646f4e0e54b6ceb64508176b2f65c0946162dfba"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786582815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "83878d7abc487e6fd712678f75dba7680736e2795c976531397561d49e318041"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786604415000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "f36a7894b65904ced1f7128ca85893749304826f3ffbc2d92364044ecacd81ca"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1786611615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "609cb2a472524f3d5f22e58c73adf37472c9f0acbdbda5a195271128506760c0"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1787112015000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "e92d67bd63cab041d6e3aeb8aa7d6675e561bc3433be6b71ba72bbf0f10a57cc"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1787702415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "12ddc9dbbea67ee9ad6a8d02f159b0348e35ae619d1eb28bc0d3d43bb7380ed5"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1787709615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0cb7937064856d845ac1ce03377285d9165d645a29a0807f3d23439258be6fa8"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1787756415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "d29df3ef74519dfba3ae6a1077d3428ec2b8fca9bd150fee0945b320f44c70fd"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790352015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "594d6b0ebc33a7cdc7fe807b648b98954acb5e4a47e5a1d55c8f573a88b66a4f"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790355615000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "a71e2528766600a0a87b84f09cacbe0d94f33f1d587f6432a5e420283a89d111"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790366415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "c4e790c6461e6ba7d62af8e3435aa4b7ef3b86248cb1668b8abb7c34cc204e51"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790560815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "6278cde19e373df5fe626fd85279d4d740c4fe3014ab759496d05a1b8d548b39"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790564415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "ec64243c0f252532c663aee7bcbda2faee6273a2ca6a3c013936eb6eaa29350f"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790582415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "b69980dc96b095a953a1e1d2c32d2915b9ad9886a90e334382c492eb8abb650c"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790586015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "23caf35f3c96ca0dfdabd2fc7a6c4084042f764004a88df88e776ea44da36f11"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790589615000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "df9276be0208e85397b9d6ba18ea7535370bbb92c8facc3951cfabe7fceaf0dd"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790600415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "6ca146ee771d16f59ba2aa88c92facf5f15c9358b66661df5ec9f06fb262ff94"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790607615000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "1a7ceef1e8a715e4a2a5a38d49e3ae6ef327380c92a2c89c9b6dd69d5b6718ab"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790856015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "3fe30ac912c9ef1a64cf4350713b0da11f34001aeb1f97441c76751dd75614ed"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790859615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "1b270d3b9211a26e997e2698604a137cab5c97f3a4878ef6cf68312376e64d8f"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1790863215000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "a5b9eb820cf701e678e2884307d65dc422891fbc998c4fd5c3428206fccd8935"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1791939615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "72d11de24d4a6242813114d7a23aacd2b5fff82197a2a49f1d25b37065f1a89f"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1791950415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "4b88bf984f2ef463b228fdc11881241d3a4a67ecc7573630576722093eb63070"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1791968415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "81f52608e4a52a8a0937311398ea8b67c0caee63150dd9afca9e6bc11563fa5e"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1791972015000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "89a6981dbffcd4cac8531833f77f1afd9f044b02085556e70049ec26355645f1"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1791986415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "6d3ecf2bd36801f89af0866a722c6bfbc91fab4bc44001998b8f68e6faacdb66"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1792764015000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "ed612c1f53c2344b4ef8ba0981addd5c3a5fbefb07817eab21962129d459b5df"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1792774815000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "4c2837e30fd42158b0804fe5eb8079e5ccdf2801a8326fe3cd76b0a5e830f379"
+  },
+  {
+    "PositionId": "ACTION_PRIOR/S2/1792785615000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "c7d87078c0989e9be921a01a40258da8c331e43f5139abd227aa40662b550bbb"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785754815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "8585353cfebb86b6f36ba7145d9f95716e914979470d7601d14aa54f0be0007e"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785758415000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "cd932fe7bc2a773eba85c0f3759a613c03d75a589699daa766c5a263c721bf09"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785758415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "4f3bfec3e6f49a5c62817060b47dd7a7086e211fac069aede86824e64c7b9137"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785762015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "c4d63183fdf955eaff60c17e1fea80a28cc4a934c8cc5ca7cc5b6e1a5fdbfa42"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785765615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "28eaa57338777db2d2879561b88cce982e8f4b318933e6bd6b823c12d7612575"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785772815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "63a1717df7550421f722bef232d514af28224753ff2c72a48e8d32551ad1495a"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785780015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "8868bdd628ae8b58fa27a5a98b0e737ef9cb31cef34df754358802e2c905a096"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785783615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "50991d040a84f41fc7fe1289d4fccda408df18d0014a230dc1939e88a1090531"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785787215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "b8aa974e700c5f038ddeec51f9b07c0381da802d41a38d32caac49ded0da767f"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785841215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "59ba2945415261a06afee73d3078b7bb056a9c565a4ac541711aba2008509f30"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785844815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "cf08a15d3e09b2b139965dc843881e6ecbca7e68d1e81b328699f039c4193880"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785852015000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "3d337474543e7c275f1c8392af264a79772b74e93e1458e5daf2ed94ff28676f"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785855615000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "dc7985d240a29778fc565c1e1b9529b0870ec88a2fb44bfba20e8f0094b266b7"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785859215000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "978698b8c101170cd7d877687691a89904dbb2b0e3f30c1c260040ae7ffb3254"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785866415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "e9a213a1bd5aae5d9d5add8fe37b1ec00378fb2bfa874cf9ea65dbc92d261e61"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785866415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "e26b52048375147e2ffc5b54ab32513e412efca0215249380ac14721a61a9eef"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785927615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "0b61d0f483786df3528a90f02625a27714e582065e6ef9a85c43ae58092dd4a3"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785927615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "7255fa9662d29b9f54cc1d6f259684ffefc22bb89281aee37edbdd9402eb8f5d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785931215000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "fa072506ced58ac4fdebef42f78b6731bc204818d9ef6fb30ceea138ec072ad0"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785938415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0d1f8221b1059070136fada89fed43b5fa7d5e891ea43548d8ca07199f782e6d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785942015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "cbf640f2d8e82f382525abb69eb0ebbba5fda2fa325cf00ed6cc2eaa9f8df830"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785949215000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "a96430509eaa4845e4316eba1af078e4535072c8fecb8e2020a771a4aee3641e"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1785952815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "a9231712fa8386394825104cd3ef74b00bc90ddb684eff38fc1f90310a61963b"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786014015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "9a86676d19967f2df50502da9e0f4fc2006ced1171707cd1b1a53482f00b9e04"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786017615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "6ad3e1ca62b83d03337a6a607aec37b22a161d025088536250afbf6e4778f008"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786021215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "a8ef3fd4708f51cf677abbca6ede504604a615e86da96cbd12a1ee4ad9b1bc3d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786024815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "d55f7a4feb65dec26b8299bba6e629bf3f26a07255d80cba1e18329785848923"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786032015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "71391994967090261c050e943e84bb1b691cb787b8a31332ba034087672f8275"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786035615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0a23552f2a6030ac8ef9a292decffcf520a586bc5f0d52f71cbb47bb1bf2c169"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786039215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "784089a7db29e19c1f59c6b19185ff17f2b52c813bc2e15f9fbf2daaa058032b"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786046415000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "ebce237af9e10dfd5f3ab8501af1ccb36502892f0dfa5b48ebdfdf1a04339e5c"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786107615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "5a269fa8ef10eef86173af6810e6f882bcfa268c2361c6c9617f909eed672a4e"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786107615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "92725868245ac69e24974d3e3312f86abf89f086f1f06f4a732754a4465887d0"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786114815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "b1112c0421827ef981d12a10da105487a1183766a1b077b912106ebf4f675772"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786125615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "4e543f943d43a9c20345f2d6521995a9456561dc7bcb9f641e2fe04e826b1b19"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786132815000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "4d54113b8de1501f8a441731acbd61e18b427a094c642a9594e33587ed83a72d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786359615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "fe303395fd2e1113b36eb35081609f268a5c5603f45a42c60684918a7a6a95a6"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786363215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "f4c0256e6d493e5ad7892e6995bbc0e218ceebc5b691288af8d21763cc491524"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786370415000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "85c627f7caf9a884caec6e6fdcf0d8decf853422f7ebfc97298079ff02d8b722"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786374015000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "e1e5162b22bc7d0766ff9efe6e0f0b93cdb63184b47d63c3229d45df033c6ff8"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786377615000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "2e55e809da50fc0095b0250f91fbb7282bd5a08a4207dc8f2ed1316337fe8475"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786453215000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "d12b4955fa766599a6d675eca77ff69b4cd24e3778204f9aadca7858c58c0539"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786456815000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "8972c7688c72327c4b59333a3045f7ca509b419a624ab5f7a9122a456300b9f3"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1786543215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "f0008d9ffe31a1c049ff5c9a18a7518b5bb0a3b41f681971d87e9217a6d33b1d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788271215000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0192a06a874633ceda2df20c4c141ab296046c2c929e4cb4777d6eb6b756485b"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788274815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "fc61d85a5a5c2073cef39abb7b948eda69b67dff8fe064b6b1da54ca46dc6a7d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788285615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "538b779b7b1c7f28d9e4a1cf36d9a21efe57705d1799adeceefcf9c8733c834d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788289215000/US500/H2",
+    "Tested": false,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": null,
+    "ActionIdentity": "37ec6ac8d3ecf1884f0e4a11e56b7620abb7d02ceb419bf251051e0f990f7f0e"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788350415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "07565e45a57f734b80159492247737e578ec54c44aed07354dcd6d724b3a2c42"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788368415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "ebf7f3d390855d71b8193150b987f658ae5e0b153528d788639b52a0a7e91ea5"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788379215000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "56fbb4f5d164dd3de756d1f11ba83322c9cc03311d95a8cd099c460d07cab3b1"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788433215000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0ca2b656c7d51b2fe4b038c13d30e8bd728c3834987461a7596a68103bc7abbe"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788436815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "a61c08d80708cc0942a745a11b862bc7af3cb5f62d757f42addf7196fe16ec56"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788444015000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "e53244d5614d0768768708c50f43b9d632a14d3e17a9fd30a47f832d93166490"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788526815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "59adcbc8594a4a7eb5db8f79080e8e7d41e538f6153d508aa9f9ebdbbbd1cc3d"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788534015000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "878b07cc66d7c60d3e88c4d9570c414f18fea128a73a37ada0f6c6ebe67c6098"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788541215000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "5e4dc0a986c7cabff68d0036336cee07e21191dafdbbb6fd2d624762e06e7689"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788544815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "a42f6ebf5f2d982200b20acbd9467eda52b6a7f45e5338d4db9ade16fcd8b7b8"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788778815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "50c921345d4ef785362f3bba3e8c60225a80f66f8c9c7355b1b8a1585232adf3"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1788966015000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "f7f42eb70cb1e5b5b68c6b3b08e9860f00cc6013d50a6e3bd3769a3195e9181c"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789045215000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "567f93a38790b927d92c3011b84d235c5c24351c0c6a728b662d019a5fc938ac"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789056015000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "752be652f58bb515e5b500120395050723d76d5aa063d3b88f5960c9f3127b2e"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789066815000/SpotBrent/H2",
+    "Tested": false,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": null,
+    "ActionIdentity": "8ac1dd8df88f2951e6d160997aadd36fa3c6e51dab0b6632066f0fae9fbc1d80"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789131615000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "2cb0958d7f6306fd858965b63cbe3fb8abbde1baf84e2ab5c9d2f50b006356ec"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789142415000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "a1aded1ff97cad66090bdd967a3ea2f24709db408de19aa0f4e3135b80380676"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789387215000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "fb5533f379135562a5123d388f3cb064eefbec3be3cae4a0cefaf7adbe5445ba"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789398015000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "621ab4f224dab93161a75b97371049892f546aab3a238adfad266a7b2fd98630"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789401615000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "c3378ee00e93882fa6dfdcc0379940224dd5fdb8d0e490f1b3d6341c096e5363"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789480815000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "0a31d89cd5496a9c476b25c680461d3245a4c7fa7e7ee96d995487f665b90119"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789484415000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "595cc0554be74887ac17c5675319396f43a7e118419098bfea3266e95746a8d7"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1789653615000/SpotBrent/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "4bd28d0515ee9e194cd9898a1d799f86b0b8074d8f28288c28f5f31a6fd808b0"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1791291615000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "d3a49c7933625d96d098dbc6c989f3223a4992d32e6616c2ad6b11405d92dc86"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1791295215000/XAUUSD/H1",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "bedde5c65f43766cb499d519336a664658bcb3332bcf0f1f422a5867b0092678"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1791302415000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "9f74befd4dafa3daf16d5e03e82c09bb8eb6ce43e7f40dfd10b7c5de818d0337"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1791306015000/XAUUSD/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.000000000000000000000000000,
+    "ActionIdentity": "d2e9a78fa50a3aedc7969cc7be871785f061a6258e2a8fa1422065b2bb79c74f"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1791802815000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "5541dfd774f6e8c5e19fb3166c181915a34a4bb5b49244959fb03a1330fe9adf"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1791806415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "8acc2691d24833d13134ce43a230a0b7d3d6961be8ff2e7fe406d99d2f94bae3"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1791914415000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "973ce6dd4ff1dea9e275851267bbbdf30954b8815a85b2693530f19feb867646"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1792062015000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "6cea56acef490a339145d3d4bd303d45bbcb4effd9d8a2a899a4b8144cbcaaf6"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1792065615000/US500/H2",
+    "Tested": true,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": 0.0000000000000000000000000000,
+    "ActionIdentity": "d02e4fbddab04bd07e7049d5ad9afe1f34f508bc97e3640b4700b4e22179e84b"
+  },
+  {
+    "PositionId": "ACTION_LOCAL/S2/1792094415000/US500/H2",
+    "Tested": false,
+    "SameEntry": true,
+    "SameClose": true,
+    "DeltaNet": null,
+    "ActionIdentity": "3417de223489ebff45054189861ada8fe9e5fed23017a46c6afcb0f958f2d0d8"
+  }
+]

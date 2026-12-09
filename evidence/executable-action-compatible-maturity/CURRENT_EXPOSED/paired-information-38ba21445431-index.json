@@ -1,0 +1,42 @@
+[
+  {
+    "File": "paired-information-38ba21445431-0000.json",
+    "Rows": 1024,
+    "Sha256": "d179fcea12328bfa4a07886a7adb28387e34b1c02b913b8a50b4d5420dee9ddc"
+  },
+  {
+    "File": "paired-information-38ba21445431-0001.json",
+    "Rows": 1024,
+    "Sha256": "5dc6debdeebc3eed4108f014a14439199c2fd29257fbdf6cac35d7f764631857"
+  },
+  {
+    "File": "paired-information-38ba21445431-0002.json",
+    "Rows": 1024,
+    "Sha256": "a1a95315f4b19566e626f4f9e4510777692dc07efcd24f0e973d35426a6dee2b"
+  },
+  {
+    "File": "paired-information-38ba21445431-0003.json",
+    "Rows": 1024,
+    "Sha256": "f1319118ee2193462b937083e18c9c4a276a1a020930fe67aa0a6977ca018c42"
+  },
+  {
+    "File": "paired-information-38ba21445431-0004.json",
+    "Rows": 1024,
+    "Sha256": "8a8475d29ff4c6b07d79ee92e21c945a1689b68fd7c24af3103627cd2717b6ef"
+  },
+  {
+    "File": "paired-information-38ba21445431-0005.json",
+    "Rows": 1024,
+    "Sha256": "869414c1344d399e073d545f25d41f34536dff3cb2b7bcd59888a2f1e6ebb2d1"
+  },
+  {
+    "File": "paired-information-38ba21445431-0006.json",
+    "Rows": 1024,
+    "Sha256": "281ac8bcf146004aabfd467a42eb78a66aa7d147167d51570d6e70dda6fe463a"
+  },
+  {
+    "File": "paired-information-38ba21445431-0007.json",
+    "Rows": 380,
+    "Sha256": "235d6b27f8540e13a99cf99d2814986282201553fad96ae3cee5384d1952d2ea"
+  }
+]
