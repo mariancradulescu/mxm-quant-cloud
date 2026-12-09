@@ -71,6 +71,18 @@ public static class NativeRemainingActionEconomics
         return RebaseLifetimeDifference(current,adverse);
     }
 
+    // A prior conditional entry-life reserve is not a bound from the current
+    // liquidation equity. Protect accrued gains without treating an unrealized
+    // loss as permission to release the existing reserve. Unknown funding or
+    // current valuation must not create headroom. This remains a conditional
+    // reserve proxy, not a certified all-in future loss bound.
+    public static decimal? ConservativeCurrentReserve(NativeRemainingMoneyState? s,
+        decimal entryLifeReserve,bool fundingThroughDecisionKnown)
+    {
+        if(s is null||!StateValid(s)||entryLifeReserve<=0m||!fundingThroughDecisionKnown)return null;
+        return Math.Max(entryLifeReserve,RebaseLifetimeDifference(CurrentLifetimeNet(s),-entryLifeReserve).AdditionalDownsideEur);
+    }
+
     // Cash reconciliation includes the booked entry conversion separately.
     // These functions are also used by frozen modeled-fact readback.
     public static decimal CurrentLifetimeNet(NativeRemainingMoneyState s)

@@ -6,8 +6,15 @@ namespace Mxm.Core;
 public sealed record BrokerOrderIdentity(string OrderId,string ClientIntentId,string PositionId,string Symbol,int Side,
     decimal RequestedUnits,decimal ExecutedUnits,bool? Closing,string Status,long UpdatedAt,
     long? SubmittedAt=null);
+// Independent normalized witness from authenticated financial evidence, not
+// a receipt manufactured from a ledger fact. Null means not monetarily proven.
+public sealed record BrokerDealEconomicEvidence(decimal? ExecutionPrice,MonetaryLeg? Gross,
+    MonetaryLeg? Commission,MonetaryLeg? ConversionFee,long KnownAt,string EvidenceHash);
 public sealed record BrokerDealIdentity(string DealId,string OrderId,string PositionId,string Symbol,int Side,
-    decimal Units,bool Closing,long At);
+    decimal Units,bool Closing,long At)
+{
+    public BrokerDealEconomicEvidence? MoneyEvidence {get;init;}
+}
 public sealed record BrokerPositionIdentity(string PositionId,string Symbol,int Side,decimal Units);
 public sealed record LocalIntentIdentity(string IntentId,string OrderId,string PositionId,string Symbol,int Side,
     decimal RequestedUnits,bool Closing,long SubmittedAt,string LedgerPositionId="");
@@ -102,15 +109,23 @@ public sealed partial class NativeFundedSession
         if(string.IsNullOrWhiteSpace(accountBinding))throw new ArgumentException("SESSION_ACCOUNT_BINDING");
         AccountBinding=accountBinding;PortfolioObservation=new(accountBinding);Ledger=ledger??new();Intents=intents??Array.Empty<LocalIntentIdentity>();JournalContinuityProven=journalContinuityProven;
     }
-    public NativeSessionReport Observe(BrokerIdentitySnapshot snapshot,decimal? brokerCash)
+    public NativeSessionReport Observe(BrokerIdentitySnapshot snapshot,decimal? brokerCash,AttributedMoneyFact[]? observedMoney=null)
     {
         if(snapshot.AccountBinding!=AccountBinding)throw new InvalidOperationException("SESSION_ACCOUNT_MISMATCH");
         var identity=BrokerIdentityReconciliation.Assess(snapshot,Intents);var book=Ledger.Summary(snapshot.At);
         var settled=identity.Intents.Select(r=>{
             var executions=snapshot.Deals.Where(d=>d.OrderId==r.OrderId).ToArray();
-            bool imported=identity.SnapshotConsistent&&r.LedgerImportRequired&&
+            var intent=Intents.SingleOrDefault(i=>i.IntentId==r.IntentId);
+            bool imported=identity.SnapshotConsistent&&r.LedgerImportRequired&&intent is not null&&
                 Ledger.MonetaryDomain is ("BROKER_EXECUTION_FACT" or "FROZEN_MODELED_SETTLEMENT")&&executions.Length>0&&
-                executions.All(d=>Ledger.FactHashes.ContainsKey("MONEY/deal/"+d.DealId));
+                executions.All(d=>{
+                    var matches=(observedMoney??Array.Empty<AttributedMoneyFact>()).Where(f=>f.EventId=="deal/"+d.DealId).ToArray();
+                    return matches.Length>0&&matches.Select(NativeFundedLedger.EconomicFactHash).Distinct().Count()==1&&
+                        matches.All(f=>f.LedgerPositionId==intent.LedgerPositionId&&
+                            NativeFundedLedger.DealFactMatches(d,f,AccountBinding,Ledger.MonetaryDomain,snapshot.At)&&
+                            Ledger.FactHashes.TryGetValue("MONEY/"+f.EventId,out var stored)&&
+                            stored==NativeFundedLedger.EconomicFactHash(f));
+                });
             return imported?r with {LedgerImportRequired=false,State=r.PositiveTerminalEvidence?"TERMINAL_EXECUTIONS_MONETARILY_RECONCILED":"ACTIVE_PARTIAL_BOOKED_NO_RESUBMIT"}:r;
         }).ToArray();
         identity=identity with {Intents=settled,UnresolvedIntents=settled.Count(r=>!r.PositiveTerminalEvidence||r.LedgerImportRequired)};

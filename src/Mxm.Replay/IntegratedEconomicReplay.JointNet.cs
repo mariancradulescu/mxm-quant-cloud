@@ -153,6 +153,14 @@ internal static partial class IntegratedEconomicReplay
         catch(InvalidDataException){rejected=true;}
         if(!rejected)throw new InvalidDataException("NET_COST_MATURITY_BOUNDARY");
 
+        var q=new LedgerQuote("X",1000,120m,121m,1m,1m,0m,0m,1m){LiquidationSlippagePerSide=0m};
+        var held=new LedgerPosition("P","X",1,1m,100m,100,1m,1m,0m,q,0m);
+        var rs=new NativeRemainingMoneyState(held,q,1000,1000,"S",1m,1m);
+        if(NativeRemainingActionEconomics.ConservativeCurrentReserve(rs,10m,true)!=29m||
+            NativeRemainingActionEconomics.ConservativeCurrentReserve(rs with {CurrentMark=q with{Bid=90m,Ask=91m}},10m,true)!=10m||
+            NativeRemainingActionEconomics.ConservativeCurrentReserve(rs,10m,false) is not null||
+            NativeRemainingActionEconomics.ConservativeCurrentReserve(null,10m,true) is not null)
+            throw new InvalidDataException("NET_CURRENT_LIQUIDATION_RESERVE_GUARD_LITERAL");
         var nl=new NativeFundedLedger(0);
         var nq=new LedgerQuote("X",100,1m,1.1m,1m,1m,0m,0m,1m);
         var request=new LedgerEvent("request",100,"REQUEST_OPEN","P","X",1,1m,0m,0m,1m,.1m,
@@ -312,10 +320,19 @@ internal static partial class IntegratedEconomicReplay
             Study=study,SourceSha256=FactorialFileSha(sourcePath),ProtocolSha256=FactorialFileSha(planPath),
             Reports=reports,PairedAttribution=pairs,Coverage=coverage,OpportunityStageCompleted=true,
             PortfolioStageCompleted=false,IndependentConfirmation=false,Orders=0,CloudActivated=false},Json));
-        var book=NRunBooks(input,evidence,rows.ToArray(),outdir);
+        var selectedRows=rows.ToArray();
+        var book=NRunBooks(input,evidence,selectedRows,outdir);
+        object? riskBooks=null;
+        if(compatibleHistory)
+        {
+            string riskDir=Path.Combine(outdir,"preventive-current-liquidation");Directory.CreateDirectory(riskDir);
+            // Same forecasts and opportunities; each separate conditional
+            // portfolio starts from one EUR300, no old policy is replayed.
+            riskBooks=NRunBooks(input,evidence,selectedRows,riskDir,currentLiquidationRisk:true);
+        }
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=study,SourceSha256=FactorialFileSha(sourcePath),
             ProtocolSha256=FactorialFileSha(planPath),PriorStudyReexecuted=false,RelativeInvestigationReexecuted=false,
-            Reports=reports,PairedAttribution=pairs,Coverage=coverage,CommonBooks=book,
+            Reports=reports,PairedAttribution=pairs,Coverage=coverage,CommonBooks=book,PreventiveCurrentLiquidationBooks=riskBooks,
             SourceGranularity=input.Markets.Select(m=>new{Symbol=m.Market.Name,ClosedH1=m.Market.H1.Length,
                 ClosedM5=m.Market.M5.Length,ClosedM15=m.Market.M15.Length,
                 Additional=m.Market.AdditionalTimeframes?.Select(k=>new{Timeframe=k.Key,ClosedBars=k.Value.Bars.Length}),
