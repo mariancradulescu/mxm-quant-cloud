@@ -133,7 +133,7 @@ def load_plan(reg):
         v["PriorPublicSha256"]==p["Prior"][-1]["Sha256"] and v["PriorSummaries"]==summaries and
         v["Rows"]==rows and v["Orders"]==0 and not v["CloudActivated"] and not v["GlobalSourceInventoryComplete"],
         "RESUME_PLAN_BINDING")
-    return p,v
+    return dict(p,PriorPublicSha256=p["Prior"][-1]["Sha256"]),v
 def verify(reg):
     p,v=load_plan(reg)
     week.verify(lambda:load_plan(reg))
