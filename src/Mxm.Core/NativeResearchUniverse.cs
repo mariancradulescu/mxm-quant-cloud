@@ -14,6 +14,37 @@ public static class NativeResearchUniverse
     public const int MaxResearchSymbols = 32;
     public const int MaxConfiguredResearchSymbols = 256;
 
+    // Official inventory is a separate input from the legacy manually configured
+    // list. Bound expensive observation work per cycle, not inventory membership.
+    // Priorities are observational only, never permission to fund an order.
+    public static NativeResearchUniversePlan ResolveInventory(IEnumerable<string> inventory,
+        string chartSymbol,IEnumerable<string>? exposureSymbols,Func<string,bool> isAvailable,
+        long sweep,int observationBudget)
+    {
+        if(inventory is null||isAvailable is null)throw new ArgumentNullException();
+        var forced=(exposureSymbols??Array.Empty<string>()).Append(chartSymbol)
+            .Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToArray();
+        if(sweep<0||observationBudget<1||observationBudget>MaxResearchSymbols)
+            return new(forced,Array.Empty<string>(),Array.Empty<string>(),"NATIVE_INVENTORY_RESOURCE_BUDGET_INVALID");
+        // Preserve the supplied official names verbatim. Stable order permits
+        // full coverage for a stable roster; changes in roster are not claimed
+        // to preserve observation continuity. No 256-symbol inventory ceiling.
+        var names=inventory.Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal)
+            .Where(x=>!forced.Contains(x,StringComparer.Ordinal)).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+        if(names.Length==0)return new(forced,Array.Empty<string>(),Array.Empty<string>(),"NATIVE_INVENTORY_EMPTY");
+        var length=Math.Min(observationBudget,names.Length);
+        // Modulo first to avoid overflow in a long-lived observation session.
+        long offset=(sweep%names.Length*length)%names.Length;
+        var available=new List<string>();var unavailable=new List<string>();
+        for(int i=0;i<length;i++)
+        {
+            var name=names[(int)((offset+i)%names.Length)];
+            if(isAvailable(name))available.Add(name);else unavailable.Add(name);
+        }
+        return new(forced.Concat(available).ToArray(),available.ToArray(),unavailable.ToArray(),
+            unavailable.Count>0?"NATIVE_INVENTORY_PARTIAL_AVAILABILITY":"NATIVE_INVENTORY_BOUNDED_OBSERVATION_ONLY");
+    }
+
     public static NativeResearchUniversePlan Resolve(string? requested,string chartSymbol,
         IEnumerable<string>? exposureSymbols,Func<string,bool> isAvailable,int sweep=0)
     {
@@ -88,5 +119,54 @@ public static class NativeResearchMarketCapacity
         return new(t.Symbol,10000m*(ask-bid)/((ask+bid)/2m),true,
             Math.Min(buy,sell)<=initial,Math.Max(buy,sell)<=stressed,
             "BROKER_PRESENT_SNAPSHOT_ONLY_NOT_FINANCED_NET");
+    }
+}
+
+public sealed record NativeResearchSurveyEvidence(string Symbol,long AttemptAt,
+    long? SupportedAt=null,long? SessionKnownAt=null,bool? SessionOpen=null,long? SessionBoundaryAt=null,
+    long? MarginKnownAt=null,decimal? MinimumMarginEur=null,long? PayoffKnownAt=null,decimal? NetLowerPerMargin=null);
+public sealed record NativeResearchSurveyPayoff(string Symbol,long At,decimal NetLowerPerMargin);
+public sealed record NativeResearchSurveyPlan(string[] Forced,string[] Selected,int Inventory,
+    int DeferredClosed,int PreviouslyAttempted,int PreviouslySupported,long MaximumAttemptAgeMs,int CoverageCycles);
+
+// Observation scheduling only. Nothing here creates a financeability or order
+// permission. Previously observed margin is not a current portfolio margin.
+public static class NativeResearchSurvey
+{
+    public static NativeResearchSurveyPlan Plan(IEnumerable<string> inventory,IEnumerable<string> forced,
+        IEnumerable<NativeResearchSurveyEvidence> history,long at,long step,int budget,decimal? priorFreeMargin)
+    {
+        if(at<=0||step<=0||budget<1||budget>NativeResearchUniverse.MaxResearchSymbols)
+            throw new ArgumentException("SURVEY_RESOURCE_OR_CLOCK");
+        var mandatory=forced.Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToArray();
+        var roster=inventory.Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).ToArray();
+        var seen=history.Where(x=>x.AttemptAt>0&&x.AttemptAt<at)
+            .GroupBy(x=>x.Symbol,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.OrderByDescending(x=>x.AttemptAt).First(),StringComparer.Ordinal);
+        var names=roster.Except(mandatory,StringComparer.Ordinal).ToArray();
+        bool Known(long? t)=>t is >0&&t<at;
+        bool? Open(NativeResearchSurveyEvidence? e)=>e is not null&&Known(e.SessionKnownAt)&&
+            e.SessionBoundaryAt>at?e.SessionOpen:null;
+        bool Affordable(NativeResearchSurveyEvidence? e)=>priorFreeMargin is >0m&&e is not null&&
+            Known(e.MarginKnownAt)&&e.MinimumMarginEur is >0m&&e.MinimumMarginEur<priorFreeMargin;
+        decimal? Payoff(NativeResearchSurveyEvidence? e)=>e is not null&&Known(e.PayoffKnownAt)?e.NetLowerPerMargin:null;
+        var eligible=names.Select(n=>(Name:n,E:seen.GetValueOrDefault(n)))
+            .Where(x=>Open(x.E)!=false).ToArray();
+        int cycles=(int)Math.Max(1L,(eligible.LongLength+budget-1)/budget);
+        long ageLimit=step>long.MaxValue/cycles?long.MaxValue:step*cycles;
+        bool Due(NativeResearchSurveyEvidence? e)=>e is null||at-e.AttemptAt>=ageLimit;
+        // Coverage deadlines take precedence. When capacity is available,
+        // favour a witnessed open market and supported economic value per
+        // occupied margin. Unknown and unaffordable markets remain researchable.
+        var selected=eligible.OrderByDescending(x=>Due(x.E))
+            .ThenBy(x=>Due(x.E)?x.E?.AttemptAt??0:0)
+            .ThenByDescending(x=>Open(x.E)==true)
+            .ThenByDescending(x=>Affordable(x.E)&&Payoff(x.E)>0m)
+            .ThenByDescending(x=>Affordable(x.E)?Payoff(x.E):null)
+            .ThenBy(x=>x.E?.AttemptAt??0)
+            .ThenBy(x=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(x.Name))),StringComparer.Ordinal)
+            .Take(budget).Select(x=>x.Name).ToArray();
+        return new(mandatory,selected,roster.Length,names.Length-eligible.Length,names.Count(seen.ContainsKey),
+            names.Count(n=>seen.TryGetValue(n,out var e)&&Known(e.SupportedAt)),
+            names.Where(seen.ContainsKey).Select(n=>at-seen[n].AttemptAt).DefaultIfEmpty(0L).Max(),cycles);
     }
 }

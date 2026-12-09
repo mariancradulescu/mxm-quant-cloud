@@ -37,6 +37,7 @@ public sealed class NativeUnifiedCloudParityAdapter
     public void CalibrateEurRankFrom(NativeUnifiedCloudParityAdapter first)=>engine.CalibrateEurRankFrom(first.engine);
     public void LoadEurCalibration(NativeEurCalibration calibration)=>engine.LoadEurCalibration(calibration);
     public long LastObservationAt=>engine.LastObservationAt;
+    public NativeResearchSurveyPayoff[] LatestEurSurveyPayoffs(long at)=>engine.LatestEurSurveyPayoffs(at);
     public string PolicyName=>engine.PolicyName;
     public NativeFundingExposure[] FundingExposureSnapshot()=>engine.FundingExposureSnapshot();
     public string[] ActiveSymbols=>engine.ActiveSymbols;

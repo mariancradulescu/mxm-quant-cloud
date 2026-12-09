@@ -41,6 +41,13 @@ public partial class MxmCloud
     int _eurLastClosed=-1;
     EurNoChargeInterval[] _eurFunding=Array.Empty<EurNoChargeInterval>();
     readonly Dictionary<string,string> _eurClasses=new(StringComparer.Ordinal);
+    // Volatile survey priorities are not funding or checkpoint authority.
+    readonly Dictionary<string,NativeResearchSurveyEvidence> _eurSurvey=new(StringComparer.Ordinal);
+    decimal? _eurSurveyFreeMargin;
+    bool AdaptiveEurSurvey => DiscoverOfficialResearchInventory&&EurResearchPolicy.Trim() is
+        (NativeUnifiedPortfolioEngine.EurGeneralProbe or NativeUnifiedPortfolioEngine.EurGeneralSelect or
+         NativeUnifiedPortfolioEngine.EurGeneralPooled or NativeUnifiedPortfolioEngine.EurGeneralCash);
+
 
     sealed record EurRecovery(string Epoch,string Engine);
     sealed record EurNoChargeInterval(string Symbol,string AccountBinding,long From,long Through,long AvailableAt,
@@ -115,7 +122,8 @@ public partial class MxmCloud
                     _eurClasses[x.Symbol]=x.OfficialAssetClass!;
             }
 
-            _eurEpoch=EurHash(_accountBinding+"|"+mode+"|"+_eurFirstClock+"|"+EurCalibrationSha256.Trim().ToLowerInvariant());
+            _eurEpoch=EurHash(_accountBinding+"|"+mode+"|"+_eurFirstClock+"|"+EurCalibrationSha256.Trim().ToLowerInvariant()+
+                (AdaptiveEurSurvey?"|ADAPTIVE_OFFICIAL_SURVEY_V1":""));
             // cTrader Cloud keeps LocalStorage only for the current run.
             // Preserve the epoch requirement if there is no recoverable snapshot.
             string? storage=null;
@@ -284,13 +292,50 @@ public partial class MxmCloud
         long begin=Stamp(Server.TimeInUtc);
         long slot=NativeClosedMarketContext.LatestClock(begin,EurNativeStep,EurNativeOffset);
         if(slot<_eurFirstClock||slot<=_eurLastSlot)return;
-        var names=adapter.ActiveSymbols.Concat(researched)
+        NativeResearchSurveyPlan? survey=null;
+        if(AdaptiveEurSurvey)
+            survey=NativeResearchSurvey.Plan(Symbols.Enabled,
+                adapter.ActiveSymbols.Concat(Positions.Select(x=>x.SymbolName)).Concat(PendingOrders.Select(x=>x.SymbolName)),
+                _eurSurvey.Values,begin,EurNativeStep,NativeResearchUniverse.MaxResearchSymbols,_eurSurveyFreeMargin);
+        var names=survey is null?adapter.ActiveSymbols.Concat(researched)
             .Concat(ReadOnlyResearchUniverse.Split(',',StringSplitOptions.RemoveEmptyEntries).Select(s=>s.Trim()))
-            .Distinct(StringComparer.Ordinal);
+            .Distinct(StringComparer.Ordinal):survey.Forced.Concat(survey.Selected);
         var raw=new List<EurNativeMark>();
         foreach(var name in names)
         {
-            try {if(ReadNativeEurMark(name) is { } mark)raw.Add(mark);}
+            if(survey is not null)
+            {
+                var old=_eurSurvey.GetValueOrDefault(name)??new NativeResearchSurveyEvidence(name,begin);
+                _eurSurvey[name]=old with {AttemptAt=begin};
+                try
+                {
+                    if(Symbols.Exists(name))
+                    {
+                        var hours=Symbols.GetSymbol(name).MarketHours;
+                        bool open=hours.IsOpened();
+                        var until=open?hours.TimeTillClose():hours.TimeTillOpen();
+                        long known=Stamp(Server.TimeInUtc);
+                        long? boundary=until.TotalMilliseconds>0&&until.TotalMilliseconds<long.MaxValue-known
+                            ?known+(long)until.TotalMilliseconds:null;
+                        _eurSurvey[name]=_eurSurvey[name] with {SessionKnownAt=known,SessionOpen=open,SessionBoundaryAt=boundary};
+                    }
+                    else _eurSurvey[name]=_eurSurvey[name] with {SessionKnownAt=null,SessionOpen=null,SessionBoundaryAt=null};
+                }
+                catch(Exception) { _eurSurvey[name]=_eurSurvey[name] with {SessionKnownAt=null,SessionOpen=null,SessionBoundaryAt=null}; }
+            }
+            try
+            {
+                if(ReadNativeEurMark(name) is { } mark)
+                {
+                    raw.Add(mark);
+                    if(survey is not null)
+                    {
+                        var minimum=mark.Margin.Where(x=>x.Units==mark.Terms.MinimumUnits).ToArray();
+                        if(minimum.Length>0)_eurSurvey[name]=_eurSurvey[name] with
+                            {MarginKnownAt=minimum.Max(x=>x.ObservedAt),MinimumMarginEur=minimum.Min(x=>x.MarginEur)};
+                    }
+                }
+            }
             catch(ArgumentException) { }
             catch(InvalidOperationException) { }
             catch(OverflowException) { }
@@ -312,6 +357,18 @@ public partial class MxmCloud
                 funding.Add(new(x.PositionId,x.Symbol,x.Side,x.Units,x.FromExclusive,through,at,0m,null,proof.SourceSha256));
         }
         var result=adapter.Observe(new(at,markets.ToArray(),broker){FundingEvidence=funding.ToArray()});
+        if(survey is not null)
+        {
+            _eurSurveyFreeMargin=result.FundingCapital?.DemonstrableFreeMarginEur;
+            foreach(var market in markets)
+                _eurSurvey[market.Symbol]=_eurSurvey[market.Symbol] with {SupportedAt=at,PayoffKnownAt=null,NetLowerPerMargin=null};
+            foreach(var value in adapter.LatestEurSurveyPayoffs(at))
+                if(_eurSurvey.TryGetValue(value.Symbol,out var e))
+                    _eurSurvey[value.Symbol]=e with {PayoffKnownAt=value.At,NetLowerPerMargin=value.NetLowerPerMargin};
+            Print("MXM adaptive survey: inventory {0}; forced {1}; additional {2}; supported {3}; deferred known-closed {4}; prior coverage cycles {5}; elapsed ms {6}; prior max attempted age ms {7}. Observation only.",
+                survey.Inventory,survey.Forced.Length,survey.Selected.Length,markets.Count,survey.DeferredClosed,survey.CoverageCycles,
+                Stamp(Server.TimeInUtc)-begin,survey.MaximumAttemptAgeMs);
+        }
         _eurLastSlot=slot;
         _eurUnsaved=PackEurRecovery(new(_eurEpoch,adapter.Checkpoint()));
         SaveEurCheckpoint();

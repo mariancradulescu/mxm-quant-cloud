@@ -139,6 +139,23 @@ public sealed partial class NativeUnifiedPortfolioEngine
         NativeIntegratedPlan Geometry,NativeEurOpportunity Receipt);
     readonly Dictionary<(string Family,int Side),List<NativeEurCalibrationOutcome>> eurHistory=new();
     readonly List<NativeEurOpportunity> eurOpportunities=new();
+    // Observation scheduling uses only previously issued, causally supported
+    // forecasts. This is not a new admission rule or a realized return.
+    public NativeResearchSurveyPayoff[] LatestEurSurveyPayoffs(long at)
+    {
+        var values=new Dictionary<string,decimal>(StringComparer.Ordinal);
+        for(int i=eurOpportunities.Count-1;i>=0;i--)
+        {
+            var o=eurOpportunities[i];
+            if(o.At<at)break;
+            if(o.At!=at||o.CurrentMarginEstimateEur is not >0m||
+                o.Payoff is not {LatestEligibleObservationAt:>0} p||p.LatestEligibleObservationAt>=at)continue;
+            decimal ratio=p.NetLowerEur/o.CurrentMarginEstimateEur.Value;
+            if(!values.TryGetValue(o.Symbol,out var previous)||ratio>previous)values[o.Symbol]=ratio;
+        }
+        return values.OrderBy(x=>x.Key,StringComparer.Ordinal).Select(x=>new NativeResearchSurveyPayoff(x.Key,at,x.Value)).ToArray();
+    }
+
     readonly List<Ucp1EurDecisionActivity> eurDecisionActivity=new();
     internal Ucp1EurDecisionActivity[] EurDecisionActivity => eurDecisionActivity.ToArray();
     NativeEurCalibration? eurCalibration;

@@ -37,6 +37,29 @@ public static class NativeResearchUniverseChecks
             Array.Empty<string>(),_=>true);
         check(malformed.ResearchSymbols.Length==0&&malformed.Symbols.Length==1,
             "invalid research name fails closed without suppressing chart monitoring");
+        var inventory=Enumerable.Range(1,5343).Select(i=>"OFFICIAL"+i).ToArray();
+        var survey=Enumerable.Range(0,(inventory.Length+31)/32).Select(i=>
+            NativeResearchUniverse.ResolveInventory(inventory,"CHART",new[]{"HELD","PENDING"},
+                _=>true,i,32)).ToArray();
+        check(survey.All(w=>w.ResearchSymbols.Length<=32&&w.Symbols.Contains("HELD")&&w.Symbols.Contains("PENDING"))&&
+            survey.SelectMany(w=>w.ResearchSymbols).Distinct().Count()==5343,
+            "official 5343-name inventory has full rotating observation coverage without 256 cap; held pending retained");
+        var roster=new[]{"A","B","C","D"};
+        var history=new[]{
+            new NativeResearchSurveyEvidence("A",900,900,900,true,2000,900,240,900,2),
+            new NativeResearchSurveyEvidence("B",900,900,900,true,2000,900,20,900,1),
+            new NativeResearchSurveyEvidence("C",900,900,900,false,1500),
+            new NativeResearchSurveyEvidence("D",1200,1200,1200,true,2000,1200,1,1200,100)};
+        var low=NativeResearchSurvey.Plan(roster,new[]{"HELD","PENDING"},history,1000,100,2,100);
+        check(low.Forced.SequenceEqual(new[]{"HELD","PENDING"})&&low.DeferredClosed==1&&low.Selected.Contains("D"),
+            "survey forces held pending, defers only known closed and ignores future observation");
+        var reopened=NativeResearchSurvey.Plan(roster,Array.Empty<string>(),history,1600,100,4,300);
+        check(reopened.Selected.Contains("C")&&reopened.DeferredClosed==0,
+            "expired official closed-session evidence cannot exclude market");
+        var candidates=history.Take(2).ToArray();
+        check(NativeResearchSurvey.Plan(new[]{"A","B"},Array.Empty<string>(),candidates,1000,1000,1,100).Selected.Single()=="B"&&
+            NativeResearchSurvey.Plan(new[]{"A","B"},Array.Empty<string>(),candidates,1000,1000,1,300).Selected.Single()=="A",
+            "previous common free margin changes observation priority, never funding eligibility");
         var terms=new NativeResearchMarketTerms("EURUSD",true,
             1.1000,1.1001,1000,23,25);
         var screen=NativeResearchMarketCapacity.Screen(terms);
