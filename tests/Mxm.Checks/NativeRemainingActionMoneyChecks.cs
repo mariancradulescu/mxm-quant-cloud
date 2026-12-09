@@ -217,12 +217,27 @@ public static class NativeRemainingActionMoneyChecks
         check(NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
             laterProposals,true,true,null,"joint-pending-unknown")==null&&jointLedger.Summary()==beforeFailedFill,
             "unknown pending resources do not authorize a reduction fill");
+        // 290 EUR pre-equity, 350 upper, 45 headroom; one additional exit
+        // fee leaves 289 and only 44 headroom. A 44.5 reserve must fail,
+        // although substituting the 300 observed peak would accept it.
+        var highPeak=laterBudget with{PeakEquity=350m};
+        var highProposals=NativeRemainingJointEvidence.Build(laterState,highPeak,Joint(laterState,highPeak),2,1);
+        check(highPeak.Headroom==45m&&NativeRemainingActionAuthority.Decide(jointLedger,highPeak,newHeld,laterExecution,later+100,1m,1m,
+            highProposals,true).Decision.Action=="REDUCE","higher upper still permits the pre-settlement economic instruction");
+        check(NativeRemainingReductionExecution.Fill(jointLedger,intent,highPeak,newHeld,laterExecution,later+100,1m,1m,
+            highProposals,true,true,0m,"peak-upper-post-fee-rejected",_=>44.5m)==null&&jointLedger.Summary()==beforeFailedFill,
+            "post-reduction risk must keep the conservative peak after additional exit fee");
+        var explicitUpper=highPeak with{RequiresContinuousPeakUpper=true};
+        check(!jointLedger.MatchesRiskPeak(explicitUpper)&&jointLedger.RebaseRiskAfterSettlement(explicitUpper,explicitUpper.HeldAndPending) is null,
+            "legacy ledger cannot certify a continuous upper merely from a supplied number");
         var jointFill=NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
             laterProposals,true,true,0m,"joint-fill");
         check(jointFill is not null&&jointFill.ResidualState.Position.Units==2m&&
             jointLedger.Summary() is {CashEur:294m,UsedMarginEur:4m,PendingIntents:0,OpenPositions:1,CompleteRoundTrips:0},
             "actual economic reduction fill settles common cash and retains residual exposure");
         if(jointFill is null)throw new InvalidOperationException("SYNTHETIC_JOINT_FILL");
+        var rebased=NativeFundedLedger.Restore(jointLedger.Checkpoint()).RebaseRiskAfterSettlement(highPeak,new[]{jointFill.ResidualRisk});
+        check(rebased is {PeakEquity:350m,Headroom:44m},"same-clock settlement and checkpoint preserve conservative risk reference");
         check(jointLedger.MatchesExposureRoster(laterBudget with{LiquidationEquity=jointFill.Summary.LiquidationEquityEur,
             HeldAndPending=new[]{jointFill.ResidualRisk}}),"next allocation sees only the confirmed residual roster");
 

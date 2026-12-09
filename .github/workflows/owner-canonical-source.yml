@@ -48,3 +48,22 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/canonical-private"
+
+  ghcr_environment_readback:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m research.owner_ghcr_environment_differential
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: owner-ghcr-environment-differential
+          path: ${{ runner.temp }}/ghcr-differential/
+          if-no-files-found: error
+          retention-days: 90

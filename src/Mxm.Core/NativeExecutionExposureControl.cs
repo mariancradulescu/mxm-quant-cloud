@@ -27,6 +27,10 @@ public sealed record NativeExposureLoss(string Identity,string Symbol,bool Pendi
 public sealed record NativePortfolioLossBudget(long At,decimal? LiquidationEquity,decimal? PeakEquity,
     NativeExposureLoss[] HeldAndPending,bool LiquidationSupported,bool PeakSupported)
 {
+    // Default remains explicitly conditional legacy for frozen experiments.
+    // Continuous-upper authority must be bound to the ledger at every transition.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequiresContinuousPeakUpper {get;init;}
     public decimal? Headroom=>LiquidationSupported&&PeakSupported&&LiquidationEquity is >0m&&
         PeakEquity is >0m&&PeakEquity>=LiquidationEquity
         ?LiquidationEquity-.70m*PeakEquity:null;

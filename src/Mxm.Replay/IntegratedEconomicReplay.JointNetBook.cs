@@ -247,7 +247,8 @@ internal static partial class IntegratedEconomicReplay
                     var s=ledger.Summary(at);
                     decimal? peak=BudgetPeak();
                     return new(at,fundingKnown&&RiskReady()?s.LiquidationEquityEur:null,peak,
-                        plans.Values.Select(x=>Loss(x)).ToArray(),fundingKnown&&RiskReady()&&s.LiquidationEquityEur.HasValue,peak.HasValue);
+                        plans.Values.Select(x=>Loss(x)).ToArray(),fundingKnown&&RiskReady()&&s.LiquidationEquityEur.HasValue,peak.HasValue)
+                        {RequiresContinuousPeakUpper=remainingProposalSource is not null};
                 }
                 NativeExposureVerdict Control(NPlan p,bool replacing,decimal? revalidatedReserve=null)=>
                     NativeExecutionExposureControl.Underwrite(Budget(),Loss(p,revalidatedReserve),Execution(p),Commitment(p),replacing?p.Id:null);

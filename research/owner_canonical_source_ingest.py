@@ -2,7 +2,7 @@
 Original archives are not modified; public receipt contains counts and digests, no prices.
 The store is scratch until durable custody is qualified.
 """
-import argparse,collections,hashlib,json,os,re,shutil,struct,subprocess
+import argparse,array,base64,collections,hashlib,json,os,re,shutil,struct,subprocess,sys,zlib
 from pathlib import Path
 from . import owner_canonical_source_store as core
 from . import owner_annual_view_tick_week as week
@@ -39,7 +39,10 @@ class Store:
     def add(self,domain,source,lane,lo,hi,available,complete,rows,width):
         # Split by UTC day; no global file or monolithic ZIP rewriting.
         groups=collections.defaultdict(list)
-        for row in rows:groups[row[0]//DAY*DAY].append(row)
+        ordinals=collections.defaultdict(list)
+        for ordinal,row in enumerate(rows):
+            day=row[0]//DAY*DAY
+            groups[day].append(row);ordinals[day].append(ordinal)
         need(all(lo<=r[0]<=hi for r in rows),"CANONICAL_WINDOW_SCOPE")
         for day in range(lo//DAY*DAY,hi//DAY*DAY+DAY,DAY):
             identity=core.digest(core.canon([domain,day]));self.domains[identity]=(domain,day)
@@ -47,8 +50,15 @@ class Store:
                 if len(self.active)>=32:
                     self.active.pop(next(iter(self.active))).close()
                 self.active[identity]=core.Partition(self.root,domain,day)
-            self.active[identity].add(dict(source,Day=day),lane,max(day,lo),min(day+DAY-1,hi),available,
-                complete,groups.get(day,[]),width)
+            order=ordinals.get(day,[])
+            if not order or order[-1]-order[0]+1==len(order):
+                mapping=dict(Start=order[0] if order else 0,Count=len(order))
+            else:
+                a=array.array("I",order)
+                if sys.byteorder!="little":a.byteswap()
+                mapping=dict(LE32Zlib=base64.b64encode(zlib.compress(a.tobytes(),3)).decode("ascii"))
+            self.active[identity].add(dict(source,Day=day,SourceRecordCount=len(rows),SourceOrdinals=mapping),lane,
+                max(day,lo),min(day+DAY-1,hi),available,complete,groups.get(day,[]),width)
     def finish(self):
         for p in self.active.values():p.close()
         self.active={}
@@ -61,7 +71,8 @@ class Store:
         numeric=["Accessions","ObservationRecords","UniqueOrderedPayloadObjects","RepeatedExactSequenceAccessions",
             "UncompressedInputBytes","UniqueSequenceBytes","CompressedObjectBytes","ValueGroups",
             "WithinLaneRepeatedValueOccurrences","CrossLaneEqualValueMultiplicityCandidates",
-            "ConflictingValueTimestamps","CoveredMillisUnion","CrossLaneCoverageMultiplicityMillis","UnknownAvailabilityAccessions"]
+            "ConflictingValueTimestamps","CoveredMillisUnion","CrossLaneCoverageMultiplicityMillis","UnknownAvailabilityAccessions",
+            "DictionaryAndSequenceBytes"]
         by={}
         for semantic in sorted({s["Semantic"] for s in result}):
             rs=[s for s in result if s["Semantic"]==semantic]
@@ -193,13 +204,13 @@ def historical(p,work):
             # only coverage accession records assert complete intervals.
             n=0;chunk=[]
             def ingest(chunk,start):
-                grouped=collections.defaultdict(list)
-                for at,raw in chunk:
-                    need(at>0 and raw>0,"CANONICAL_HISTORICAL_PAIR")
-                    grouped[at//DAY*DAY].append((at,raw))
-                for day,rs in grouped.items():
-                    store.add(domain,dict(Source=source_sha,File=file.name,SHA256=fd,Ordinal=start),lane,
-                        day,day+DAY-1,None,False,rs,2)
+                for at,raw in chunk:need(at>0 and raw>0,"CANONICAL_HISTORICAL_PAIR")
+                # The exact per-chunk source order is retained across the day
+                # split via the accession ordinal map. Scope of these data
+                # accessions is not a coverage claim.
+                lo=min(x[0] for x in chunk);hi=max(x[0] for x in chunk)
+                store.add(domain,dict(Source=source_sha,File=file.name,SHA256=fd,Ordinal=start),lane,
+                    lo,hi,None,False,chunk,2)
             for pair in pairs(file):
                 chunk.append(pair);n+=1
                 if len(chunk)==65536:ingest(chunk,n-len(chunk));chunk=[]
