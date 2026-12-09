@@ -87,6 +87,8 @@ internal sealed class NativePartialPricePanel
         return new(state.Origin,end,endpoint,up,down,order);
     }
 }
+internal enum NativePartialHistorySelection { Compatible72, HistoricalRaw72 }
+
 internal static class NativePartialPriceModel
 {
     internal static int[] Columns(int mask)=>new[]{0}.Concat((mask&1)!=0?new[]{1,2}:Array.Empty<int>())
@@ -95,15 +97,27 @@ internal static class NativePartialPriceModel
     internal static bool Supports(NativePartialPriceState state,int mask)
         =>mask is >=0 and <=15&&state.Features.Length==9&&Columns(mask).All(i=>state.Features[i].HasValue);
     internal static NativePartialPriceForecast? Estimate(IEnumerable<NativePartialPriceRow> history,NativePartialPriceState target,
-        long decisionAt,NativePriceComponent component,int mask,int supportMask)
+        long decisionAt,NativePriceComponent component,int mask,int supportMask,
+        NativePartialHistorySelection selection=NativePartialHistorySelection.Compatible72)
     {
         if(mask is <-1 or >15||supportMask is <0 or >15||mask>=0&&(mask&supportMask)!=mask||target.Origin>=decisionAt)
             throw new ArgumentException("PARTIAL_PRICE_MODEL_BINDING");
         if(!Supports(target,supportMask))return null;
-        var rows=history.Where(r=>r.State.Symbol==target.Symbol&&r.State.Origin==r.Label.Origin&&r.State.Origin<r.Label.AvailableAt&&
-            r.Label.AvailableAt<decisionAt&&r.State.Origin<target.Origin).OrderBy(r=>r.State.Origin).TakeLast(72)
-            .Where(r=>Supports(r.State,supportMask)&&r.Label.Value(component).HasValue).ToArray();
-        if(rows.Select(r=>r.State.Origin).Distinct().Count()!=rows.Length)throw new ArgumentException("PARTIAL_PRICE_DUPLICATE_ORIGIN");
+        var causal=history.Where(r=>r.State.Symbol==target.Symbol&&r.State.Origin==r.Label.Origin&&r.State.Origin<r.Label.AvailableAt&&
+            r.Label.AvailableAt<decisionAt&&r.State.Origin<target.Origin).OrderBy(r=>r.State.Origin);
+        bool Compatible(NativePartialPriceRow r)=>Supports(r.State,supportMask)&&r.Label.Value(component).HasValue;
+        // The 72-row relevance/resource comparison is retained. Only the
+        // eligible mature population can consume that budget. The historical
+        // ordering is explicitly named for immutable experiment reproduction.
+        var eligible=selection switch
+        {
+            NativePartialHistorySelection.Compatible72=>causal.Where(Compatible).ToArray(),
+            NativePartialHistorySelection.HistoricalRaw72=>causal.TakeLast(72).Where(Compatible).ToArray(),
+            _=>throw new ArgumentException("PARTIAL_PRICE_HISTORY_SELECTION")
+        };
+        if(eligible.Select(r=>r.State.Origin).Distinct().Count()!=eligible.Length)
+            throw new ArgumentException("PARTIAL_PRICE_DUPLICATE_ORIGIN");
+        var rows=eligible.TakeLast(72).ToArray();
         var byDay=rows.GroupBy(r=>r.Label.AvailableAt/NativePartialPricePanel.Day).ToDictionary(g=>g.Key,g=>g.Count());
         if(rows.Length<16||byDay.Count<3)return null;
         int[] columns=mask<0?Array.Empty<int>():Columns(mask);

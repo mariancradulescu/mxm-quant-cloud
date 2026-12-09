@@ -27,7 +27,10 @@ if(args is ["--owner-conditional-trajectory",var ctPlan,var ctSource,var ctOutpu
     return IntegratedEconomicReplay.RunConditionalTrajectory(ctPlan,ctSource,ctOutput);
 
 if(args is ["--owner-partial-price-components",var ppPlan,var ppSource,var ppOutput])
-    return IntegratedEconomicReplay.RunPartialPriceComponents(ppPlan,ppSource,ppOutput);
+    return IntegratedEconomicReplay.RunPartialPriceComponents(ppPlan,ppSource,ppOutput,historicalRawWindow:true);
+
+if(args is ["--owner-partial-price-components-valid72",var validPpPlan,var validPpSource,var validPpOutput])
+    return IntegratedEconomicReplay.RunPartialPriceComponents(validPpPlan,validPpSource,validPpOutput);
 
 if(args is ["--owner-complementary-information",var ciPlan,var ciSource,var ciOutput])
     return IntegratedEconomicReplay.RunComplementaryInformation(ciPlan,ciSource,ciOutput);

@@ -97,8 +97,8 @@ internal static class AnnualH1Predictive
                         // Exactly the conserved 72-row local/empirical method
                         // remains a reference, not a limit on the full expert.
                         var history=rows.Skip(Math.Max(0,i-74)).Take(Math.Min(i,74));
-                        var local=NativePartialPriceModel.Estimate(history,state,at,target,0,0);
-                        var prior72=NativePartialPriceModel.Estimate(history,state,at,target,-1,0);
+                        var local=NativePartialPriceModel.Estimate(history,state,at,target,0,0,NativePartialHistorySelection.HistoricalRaw72);
+                        var prior72=NativePartialPriceModel.Estimate(history,state,at,target,-1,0,NativePartialHistorySelection.HistoricalRaw72);
                         if(local is not null&&prior72 is not null&&expandingMean.HasValue&&expandingProbability.HasValue)
                         {
                             Check(local.Samples==prior72.Samples&&local.LatestAvailableAt==prior72.LatestAvailableAt&&
