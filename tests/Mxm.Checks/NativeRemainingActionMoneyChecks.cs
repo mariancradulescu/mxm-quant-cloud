@@ -161,6 +161,12 @@ public static class NativeRemainingActionMoneyChecks
         check(NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
             laterProposals,true,true,1000m,"joint-rejected")==null&&jointLedger.Summary()==beforeFailedFill,
             "fill revalidation includes competing pending margin and is nonmutating on rejection");
+        check(NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
+            laterProposals,true,true,0m,"joint-risk-rejected",_=>1000m)==null&&jointLedger.Summary()==beforeFailedFill,
+            "actual residual price and cost floor is underwritten before settlement");
+        check(NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
+            laterProposals,true,true,null,"joint-pending-unknown")==null&&jointLedger.Summary()==beforeFailedFill,
+            "unknown pending resources do not authorize a reduction fill");
         var jointFill=NativeRemainingReductionExecution.Fill(jointLedger,intent,laterBudget,newHeld,laterExecution,later+100,1m,1m,
             laterProposals,true,true,0m,"joint-fill");
         check(jointFill is not null&&jointFill.ResidualState.Position.Units==2m&&

@@ -247,6 +247,21 @@ internal static partial class IntegratedEconomicReplay
                     var state=ledger.RemainingMoneyState(p.Id,at,c.MinimumUnits,c.VolumeStepUnits);
                     return state is null?Array.Empty<NativeRemainingActionProposal>():remainingProposalSource(state,budget);
                 }
+                decimal? ExactPendingCapital()
+                {
+                    decimal total=0m;
+                    foreach(var pending in plans.Values.Where(x=>x.OpenAt==0))
+                    {
+                        if(!marks.TryGetValue(pending.Row.Symbol,out var mark))return null;
+                        var terms=markets[pending.Row.Symbol].Market.DatedDevelopment!;
+                        var witness=NativeAdaptiveVolumeDomain.Find(terms.Contract,terms.Margin,mark,
+                            pending.Row.Forecast.Geometry.Side,pending.Units,terms.Digest);
+                        if(witness is null)return null;
+                        total+=witness.ConservativeMarginEur+NativeFundedLedger.Fee(mark,pending.Units,
+                            pending.Row.Forecast.Geometry.Side);
+                    }
+                    return total;
+                }
                 bool CurrentBasis()=>remainingProposalSource is not null&&RiskReady()&&fundingKnown;
                 if(!fundingKnown)unknownFundingClocks++;
                 // The raw quote event simulator schedules execution evidence only.
@@ -290,7 +305,8 @@ internal static partial class IntegratedEconomicReplay
                     var budget=Budget();var proposals=Proposals(plan,budget);
                     var filled=NativeRemainingReductionExecution.Fill(ledger,intent,budget,Loss(plan),Execution(plan),
                         Commitment(plan),c.MinimumUnits,c.VolumeStepUnits,proposals,CurrentBasis(),fundingKnown,
-                        PendingMargin(marks),mode+"/S"+cost+"/"+(++sequence));
+                        ExactPendingCapital(),mode+"/S"+cost+"/"+(++sequence),
+                        additionalHeldPriceCostFloor is null?null:s=>additionalHeldPriceCostFloor(s,plan.Stop,cost));
                     if(filled is null){Count("ECONOMIC_REDUCTION_FILL_REVALIDATION_DECLINED");continue;}
                     // Only the confirmed conditional model fill changes held
                     // units and starts a new funding segment. Already-booked
@@ -300,9 +316,8 @@ internal static partial class IntegratedEconomicReplay
                     plan.ReservedRisk=filled.ResidualRisk.Total!.Value;
                     plan.ResidualRiskReferenceReserve=plan.ReservedRisk;
                     plan.ResidualRiskReferenceNet=NativeRemainingActionEconomics.CurrentLifetimeNet(filled.ResidualState);
-                    if(additionalHeldPriceCostFloor is not null&&
-                        additionalHeldPriceCostFloor(filled.ResidualState,plan.Stop,cost) is decimal newFloor)
-                        plan.HeldPriceCostFloor=newFloor;
+                    // This exact floor was included in the pre-commit risk revalidation.
+                    plan.HeldPriceCostFloor=filled.ResidualRisk.StopAndCostLoss;
                     plan.CurrentLiquidationRiskReserve=plan.ReservedRisk;plan.CurrentRiskKnownAt=at;
                     plan.CloseRequestedAt=0;plan.EconomicReduction=null;
                     Count("ECONOMIC_REDUCTION_FILL_CONFIRMED");
@@ -397,6 +412,7 @@ internal static partial class IntegratedEconomicReplay
                         if(h is not null)Protective(h,"LIQUIDATION_BUDGET_PROTECTION");
                     }
                 }
+                var economicHoldThisClock=new HashSet<string>(StringComparer.Ordinal);
                 if(executionControl&&onGrid)
                     foreach(var plan in plans.Values.Where(p=>p.OpenAt>0&&p.CloseRequestedAt==0).ToArray())
                     {
@@ -416,6 +432,9 @@ internal static partial class IntegratedEconomicReplay
                                 action.EconomicDominanceDemonstrated,action.ComparableSubsetSuperiority,action.ContractVolumeDomainComplete,
                                 ProposalCount=proposals.Length,review.MonetaryStatus,review.MatchedScenarioSupport});
                         }
+                        if(remainingProposalSource is not null&&action.Action=="HOLD"&&review.MatchedScenarioSupport&&
+                            action.ComparableSubsetSuperiority&&!action.ProtectiveActionRequired)
+                            economicHoldThisClock.Add(plan.Id);
                         if(action.Action=="REDUCE")
                         {
                             var intent=NativeRemainingReductionExecution.Request(ledger,budget,Loss(plan),Execution(plan),
@@ -445,7 +464,7 @@ internal static partial class IntegratedEconomicReplay
                     decimal px=side>0?q.Bid:q.Ask;
                     string? closeReason=NativeActionTargets.CloseReason(side,px,plan.Stop,plan.Target,
                         plan.Row.Forecast.EndpointOnly,at,plan.Row.State.Origin+plan.Row.H*InfoHour+EurOffset);
-                    if(closeReason is null)continue;
+                    if(closeReason is null||closeReason=="REGISTERED_DIAGNOSTIC_HORIZON"&&economicHoldThisClock.Contains(plan.Id))continue;
                     bool stop=closeReason=="OBSERVED_QUOTE_ADVERSE",target=closeReason=="OBSERVED_QUOTE_FAVORABLE";
                     closeReason=NativeActionTargets.ModelCloseRequestReason(closeReason,nativeTape is not null);
                     Event(at,"REQUEST_CLOSE",plan,new[]{q},reason:closeReason);

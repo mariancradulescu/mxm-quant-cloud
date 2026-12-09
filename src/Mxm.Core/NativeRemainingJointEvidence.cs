@@ -141,14 +141,15 @@ public static class NativeRemainingReductionExecution
             close,residual,at,checked(at+ResponseWindowMs),evidenceHash);
         ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
             close,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
-            new[]{state.CurrentMark}));
+            Array.Empty<LedgerQuote>()));
         return intent;
     }
 
     public static NativeEconomicReductionFill? Fill(NativeFundedLedger ledger,NativeEconomicReductionIntent intent,
         NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
-        bool currentRiskBasis,bool fundingKnown,decimal? pendingOpenMargin,string eventId)
+        bool currentRiskBasis,bool fundingKnown,decimal? pendingOpenMargin,string eventId,
+        Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null)
     {
         long at=budget.At;
         if(!fundingKnown||!currentRiskBasis||pendingOpenMargin is not >=0m||
@@ -181,13 +182,21 @@ public static class NativeRemainingReductionExecution
         var after=preview.Summary(at);
         if(after.LiquidationEquityEur is not decimal eq||after.FreeMarginEur is not decimal free||
             free<=pendingOpenMargin.Value||after.MaximumSampledDrawdown>=.30m)return null;
+        var residualState=preview.RemainingMoneyState(held.Identity,at,minimumUnits,unitStep);
+        if(residualState is null||residualState.Position.Units!=intent.ResidualUnits)return null;
+        // The current residual price/cost floor must be priced on the actual
+        // previewed residual, not the pre-reduction full volume.
+        if(residualPriceCostFloor is not null)
+        {
+            if(residualPriceCostFloor(residualState) is not decimal floor||floor<0m||
+                residual.StopAndCostLoss is not decimal priorFloor)return null;
+            residual=residual with{StopAndCostLoss=Math.Max(priorFloor,floor)};
+        }
         var post=budget with{LiquidationEquity=eq,PeakEquity=after.ObservedPeakEur,
             HeldAndPending=budget.HeldAndPending.Select(x=>x.Identity==held.Identity?residual:x).ToArray()};
         if(!preview.MatchesExposureRoster(post)||
             !NativeExecutionExposureControl.Underwrite(post,residual,execution,commitmentUntil,held.Identity).Eligible)
             return null;
-        var residualState=preview.RemainingMoneyState(held.Identity,at,minimumUnits,unitStep);
-        if(residualState is null||residualState.Position.Units!=intent.ResidualUnits)return null;
         ledger.Apply(fact);
         var settled=ledger.Summary(at);
         if(settled!=after)throw new InvalidOperationException("REDUCE_PREVIEW_COMMIT_DIVERGENCE");
