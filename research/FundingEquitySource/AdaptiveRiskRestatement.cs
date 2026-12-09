@@ -6,6 +6,19 @@ internal static partial class IntegratedEconomicReplay
     const string AdaptiveRiskRestatementStudy="OWNER_ADAPTIVE_FUNDED_EQUITY_RESERVE_RESTATEMENT_1";
     const string AdaptiveRiskPolicy="ADAPTIVE_DOMAIN_VOLUME_REGIME_COMPONENT_UTILITY_RISK";
 
+    static long AdaptiveRiskTriggerAt(JsonElement record)=>record.GetProperty("NativeTriggerAt").GetInt64();
+    public static void AdaptiveRiskSerializationProof()
+    {
+        long trigger;
+        using(var doc=JsonDocument.Parse("""{"NativeTriggerAt":123456789}"""))
+            trigger=AdaptiveRiskTriggerAt(doc.RootElement);
+        // No retained JsonElement survives document disposal.
+        var serialized=JsonSerializer.SerializeToUtf8Bytes(new{NativeTriggerAt=trigger},Json);
+        using var readback=JsonDocument.Parse(serialized);
+        FrozenSourceNeed(readback.RootElement.GetProperty("NativeTriggerAt").GetInt64()==123456789,
+            "ADAPTIVE_RISK_SERIALIZATION_AFTER_DISPOSAL");
+    }
+    
     // Read-only restatement of previously unknown valuation clocks; original
     // policy, fills, cash and known equity are conserved. No execution rights.
     public static int RunAdaptiveRiskRestatement(string manifestPath,string output)
@@ -88,7 +101,7 @@ internal static partial class IntegratedEconomicReplay
                     decimal? exitDisplacement=identity?hypothetical-actual:null;
                     overruns.Add(new{Source=spec.Label,Cost=cost,fragment.PositionId,fragment.Symbol,o.Side,o.Units,
                         OpenAt=o.At,RequestedAt=c.RequestedAt,CloseAt=c.At,DelayMs=c.At-c.RequestedAt,
-                        NativeStop=record.GetProperty("NativeStop").GetBoolean(),NativeTriggerAt=record.GetProperty("NativeTriggerAt"),
+                        NativeStop=record.GetProperty("NativeStop").GetBoolean(),NativeTriggerAt=AdaptiveRiskTriggerAt(record),
                         FundingReconciledAtClose=record.GetProperty("FundingReconciled").GetBoolean(),
                         RecordedNet=fragment.NetEur,ReconstructedNet=actual,MonetaryIdentity=identity,ReserveEur=reserve,ExcessEur=excess,
                         StopReferenceNetEur=identity?hypothetical:(decimal?)null,StopReferenceExcessEur=stopReferenceExcess,
