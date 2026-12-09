@@ -2,6 +2,9 @@
 
 Actualizare executivă 2026-12-07. Autoritate: OWNER_SPEC (blob 03fee95eb7cf43ebd8232c27c54773b586ea9041), mandatul matematic transversal și addendumurile permanente. Acest registru indexează dovezile, nu înlocuiește mandatele. Nu este o nouă competiție ori o nouă calificare.
 
+
+**Actualizare 2026-12-09 — continuare, fără închidere:** #935 și #937 integrate; main d735ccda7db9da0d5475cddfa06ade57ded0c471. Prima pornire VIEW #48248370365 a eșuat înainte de joburi; corecția #937 verifică planul și dovedește zero joburi în tentativa de recuperat, fără repetarea surselor complete. Noua execuție #48249056357 nu este încă certificată. PARAM-01: #934 sincronizat, corecția suportului de preț neintegrată încă la acest checkpoint; calea executable-action V3 separă maturitatea și compatibilitatea de capul 168 și ponderile zilnice, păstrează reconstrucția V2, iar JointNet oferă construcție compatibilă distinctă. MonetaryTransfer / MonetaryFundingTransfer păstrează RAW168 doar pentru paritatea referințelor înghețate. MANAGEMENT/RISK/FUND: #936 extins pentru CLOSE la rezidual zero și reconcilierea dealurilor parțiale; nu certifică managementul economic comun sau execuții broker. CI: #938 propune consolidarea a trei workflow-uri PR, 17→10 comenzi distincte, verificare și integrare restante. Nicio calificare nouă, nicio problemă închisă, OWNER_SPEC neschimbat.
+
 **Stări:** D = deficiență demonstrată; R = risc condițional; H = ipoteză; C = capacitate insuficient dezvoltată. Prioritate P0 = fundație/integritate critică, P1 = avantaj economic/decizional, P2 = eficiență/continuitate. Tehnic și economic sunt independente. Închiderea cere dovada prevăzută în col. „Criteriu”; testele sintetice nu certifică autenticitatea operațională. Auditorul decide independent, iar lipsa unui verdict nu este acceptare.
 
 | ID / tip / prioritate | Cauză, dependență și dovadă originală | Remediere și regresie necesare | Criteriu de închidere / stadiu și impact |
