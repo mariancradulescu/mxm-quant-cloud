@@ -20,6 +20,11 @@ PUBLIC=week.PUBLIC
 def check(reg):
     need(re.fullmatch(r"ops/annual-view-tick-resume-[0-9]{8}-[0-9]{2}\.json",str(reg)) is not None,"RESUME_MARKER_PATH")
     p=read(reg);old=original.check();readiness.registered()
+    if "Recovery" in p:
+        prior=Path("ops/annual-view-tick-resume-20261209-01.json")
+        need(p["Recovery"]==dict(FailedRun=48248370365,FailedRevision="ccd93aff0f08ea651db148105f440336a4129aba",JobsStarted=0,OriginalRegistration=str(prior)) and
+            {k:v for k,v in p.items() if k!="Recovery"}==read(prior),
+            "RESUME_RECOVERY_EXACT_UNSTARTED_SCOPE")
     need(p["Study"]=="OWNER_ANNUAL_VIEW_TARGETED_RESUME_2" and p["Scope"]=="accounts" and
         p["InitialFullDayRun"]==48232076758 and p["InitialFullDayPublicArtifact"]==16250624392 and
         p["InitialFullDayPublicSha256"]=="c066bfdeefbf8fdf93e73b12f2606ca19adbbbd20ad72ca495f6d821ae3a855c" and
@@ -108,6 +113,16 @@ def load_prior(reg,p,old):
     return rows,summaries
 def plan(reg):
     p,old=check(reg);PLAN.mkdir(exist_ok=False)
+    if "Recovery" in p:
+        import urllib.request,json
+        base="https://api.github.com/repos/mariancradulescu/mxm-quant-cloud/actions/runs/"+str(p["Recovery"]["FailedRun"])
+        def get(url):
+            req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json","User-Agent":"MXM-readonly-recovery"})
+            with urllib.request.urlopen(req,timeout=30) as reply:return json.load(reply)
+        run=get(base);jobs=get(base+"/jobs")
+        need(run["head_sha"]==p["Recovery"]["FailedRevision"] and run["status"]=="completed" and run["conclusion"]=="failure" and
+            jobs["total_count"]==0 and not jobs["jobs"],"RESUME_RECOVERY_NO_EXECUTION")
+
     initial=PLAN/"initial-original"
     verified_download(p["InitialFullDayPublicArtifact"],p["InitialFullDayRun"],p["InitialFullDayPublicSha256"],initial)
     s=read(initial/"summary.json");a=read(initial/"auth-diagnostic.json")
