@@ -52,14 +52,14 @@ internal static partial class IntegratedEconomicReplay
                 if(items.Any(x=>x.Target.Action!=a))throw new InvalidDataException("POOLED_CAPITAL_ACTION_COLLISION");
                 bool conflicting=items.Any(x=>x.Target.Outcome!=y||x.Target.Status!=item.Target.Status);
                 NativeOpportunityObservation? obs=null;string status=conflicting?"CONFLICTING_LATER_OUTCOME":"OUTCOME_UNSUPPORTED";
-                var decision=NCurrent(evidence,market,a.DecisionAt,2);
+                var decision=NCurrent(evidence,market,a.DecisionAt,2,a.Side);
                 if(decision is null)throw new InvalidDataException("POOLED_CAPITAL_DECISION_MARK");
                 if(!conflicting&&y is {Net:{ },ProtectionPathComplete:true,FundingComplete:true})
                 {
-                    var entry=NCurrent(evidence,market,y.OpenedAt,2);
+                    var entry=NCurrent(evidence,market,y.OpenedAt,2,a.Side);
                     var raw=y.ExitReason=="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"?
-                        SCurrent(evidence,tape,market,y.ClosedAt,2,0,out _):null;
-                    var grid=NCurrent(evidence,market,y.ClosedAt,2);
+                        SCurrent(evidence,tape,market,y.ClosedAt,2,a.Side,out _,heldExit:true):null;
+                    var grid=NCurrent(evidence,market,y.ClosedAt,2,a.Side,heldExit:true);
                     var coverage=tape.ActionSideCoverage(a.Symbol,a.Side,y.OpenedAt+1,
                         y.ExitReason=="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"?y.CloseRequestedAt:y.ClosedAt);
                     LedgerQuote? match=null;
