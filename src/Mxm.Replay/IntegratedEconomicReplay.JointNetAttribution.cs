@@ -131,8 +131,8 @@ internal static partial class IntegratedEconomicReplay
             var market=input.Markets.Single(m=>m.Market.Name==f.Symbol);var terms=market.Market.DatedDevelopment!;
             var g=r.Forecast.Geometry;int side=g.Side;
             long? diagnosticExit=r.Actual is null?null:r.At+r.Actual.Step*InfoHour;
-            var q0=NCurrent(evidence,market,r.At,2);var qd=diagnosticExit is long dx?NCurrent(evidence,market,dx,2):null;
-            var qa=NCurrent(evidence,market,f.OpenedAt,2);var qb=NCurrent(evidence,market,f.ClosedAt,2);
+            var q0=NCurrent(evidence,market,r.At,2,side);var qd=diagnosticExit is long dx?NCurrent(evidence,market,dx,2,side,heldExit:true):null;
+            var qa=NCurrent(evidence,market,f.OpenedAt,2,side);var qb=NCurrent(evidence,market,f.ClosedAt,2,side,heldExit:true);
             if(q0 is null||qa is null||qb is null)
             {bridge.Add(new{f.PositionId,Supported=false,Reason="MATCHED_DIAGNOSTIC_OR_QUOTE_TARGET_UNKNOWN"});continue;}
             decimal planned=q0.LiquidationSlippagePerSide??0m;
@@ -152,7 +152,7 @@ internal static partial class IntegratedEconomicReplay
             long? requestAt=null;LedgerQuote? requestQuote=null;string cause="UNRESOLVED";
             foreach(long at in clocks.Where(at=>at>f.OpenedAt&&at<f.ClosedAt))
             {
-                var q=NCurrent(evidence,market,at,2);if(q is null)continue;
+                var q=NCurrent(evidence,market,at,2,side,heldExit:true);if(q is null)continue;
                 decimal px=side>0?q.Bid:q.Ask;
                 bool adverse=side>0?px<=stop:px>=stop,favorable=side>0?px>=target:px<=target;
                 bool horizon=at>=r.State.Origin+r.H*InfoHour+EurOffset;
@@ -197,7 +197,7 @@ internal static partial class IntegratedEconomicReplay
                 var receipt=markEvidence.InspectHeldMark(f.Symbol,at,1m,true);receipts.Add(new{f.PositionId,Receipt=receipt});
                 if(receipt.Quote is not { } q){complete=false;continue;}
                 var market=input.Markets.Single(m=>m.Market.Name==f.Symbol);
-                var entry=NCurrent(evidence,market,f.OpenedAt,2)!;var original=NCurrent(evidence,market,r.At,2)!;
+                var entry=NCurrent(evidence,market,f.OpenedAt,2,r.Forecast.Geometry.Side)??throw new InvalidDataException("FROZEN_ENTRY_AUTHORITY_UNKNOWN");var original=NCurrent(evidence,market,r.At,2,r.Forecast.Geometry.Side)??throw new InvalidDataException("FROZEN_DECISION_AUTHORITY_UNKNOWN");
                 decimal ep=NativeExecutableEconomics.EntryPrice(entry,r.Forecast.Geometry.Side,original.LiquidationSlippagePerSide??0m);
                 decimal xp=NativeExecutableEconomics.ExitPrice(r.Forecast.Geometry.Side>0?q.Bid:q.Ask,r.Forecast.Geometry.Side,q.LiquidationSlippagePerSide??0m);
                 floating+=NativeFundedLedger.ConvertQuote(q,r.Forecast.Geometry.Side*f.Units*(xp-ep))-NativeFundedLedger.Fee(q,f.Units,-r.Forecast.Geometry.Side);

@@ -194,6 +194,82 @@ def restore_chain(p,work,out):
         ExactLogicalUnionRestored=True,PriorSourcesReprocessed=0,GlobalCrossBatchDeduplicationCertified=False,
         DurableCustodyQualified=False,Orders=0,BrokerRequests=0,CloudActivated=False))
 
+def increment_c_registration():
+    c=read(Path("ops/canonical-source-20261210-05.json"));prior=read(REG)
+    need(c["Study"]=="OWNER_CANONICAL_CHAIN_INCREMENT_C_1" and c["Orders"]==c["BrokerRequests"]==0 and
+        not c["CloudActivated"] and c["ParentObservationRecords"]==84035284 and
+        c["ParentLogicalManifestSha256"]=="d5b8bfd83516ad2b37c7ac746419f2c58f22376bbe948a0ea40343958985eb2f" and
+        [s["Protected"][0] for s in c["WeekSources"]]==[16338407207,16367562633,16369863316,16374896807] and
+        not ({s["Protected"][0] for s in prior["WeekSources"]}&{s["Protected"][0] for s in c["WeekSources"]}),
+        "CANONICAL_C_REGISTRATION")
+    return c
+
+def increment_c(p,work,out):
+    owner_scope();reg=increment_c_registration();chain=chain_registration();key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
+    run=os.environ["GITHUB_RUN_ID"];oldrun=str(chain["OriginalRun"])
+    work.mkdir(mode=0o700,parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=False)
+    ingest.verified_download(*reg["ParentReadback"],work/"parent-proof")
+    proof=read(work/"parent-proof"/"summary.json")
+    need(proof["ExactLogicalUnionRestored"] and proof["LogicalManifestSHA256"]==reg["ParentLogicalManifestSha256"] and
+        proof["ObservationRecords"]==reg["ParentObservationRecords"] and proof["A"]==chain["A"] and proof["B"]==chain["B"],
+        "CANONICAL_C_PARENT_PROOF")
+    for label in ("A","B"):ingest.verified_download(*chain[label],work/("sealed-"+label))
+    first=restore_store(work/"sealed-A",work/"a",key,oldrun,"A",[x["Protected"][0] for x in p["WeekSources"][:2]])
+    delta=restore_store(work/"sealed-B",work/"b",key,oldrun,"B",[x["Protected"][0] for x in p["WeekSources"][2:]])
+    aid,arun,asha=chain["A"]
+    need(first["Parent"] is None and delta["Parent"]==dict(Artifact=aid,Run=arun,SHA256=asha),
+        "CANONICAL_C_PARENT_CHAIN")
+    combined,overlap=overlay_checkpoints(first,work/"a",delta,work/"b",work/"logical")
+    identity=[{k:x[k] for k in ("Partition","Bytes","SHA256","Version","ProjectionSHA256","ObservationRecords")} for x in combined]
+    need(core.digest(core.canon(identity))==reg["ParentLogicalManifestSha256"] and
+        sum(x["ObservationRecords"] for x in combined)==reg["ParentObservationRecords"],"CANONICAL_C_LOGICAL_PARENT")
+    for name in ("sealed-A","sealed-B","a","b"):shutil.rmtree(work/name)
+    parent=dict(A=chain["A"],B=chain["B"],LogicalManifestSHA256=reg["ParentLogicalManifestSha256"],
+        Proof=reg["ParentReadback"])
+    store=IncrementalStore(work/"partitions",dict(Partitions=combined),work/"logical")
+    sources=[]
+    for s in reg["WeekSources"]:
+        a=ingest.week_source(s,store,work,key);sources.append(a)
+        print("CANONICAL_C_NEW_ACCESSION",a["Artifact"],a["Ticks"],flush=True)
+    summary=store.finish();expected=sum(a["Ticks"] for a in sources)
+    actual=sum(v["ObservationRecords"] for k,v in summary["BySemantic"].items() if k.startswith("TICK_"))
+    need(expected+summary["PriorTouchedObservations"]==actual,"CANONICAL_C_NEW_RECORD_RECONCILIATION")
+    ids=[x["Protected"][0] for x in reg["WeekSources"]]
+    receipt=seal_store(store.root,summary,out/"sealed",key,run,"C",ids,parent)
+    touched=[{k:x[k] for k in ("Partition","Version","ProjectionSHA256","ObservationRecords")} for x in store.reused.values()]
+    summary.update(Study=reg["Study"],Stage="C",Sources=sources,NewAcceptedTicks=expected,
+        Parent=parent,ParentTouchedVersions=touched,ParentLogicalRecords=reg["ParentObservationRecords"],
+        LogicalRecordsAfter=reg["ParentObservationRecords"]+expected,CheckpointReceipt=receipt,
+        PriorSourcesReprocessed=0,GlobalCrossBatchDeduplicationCertified=False,DurableCustodyQualified=False,
+        Orders=0,BrokerRequests=0,CloudActivated=False,PublicContainsRawRecords=False)
+    write(out/"summary.json",summary)
+
+def restore_c(work,out,artifact,digest,aggregate,aggregate_digest):
+    owner_scope();reg=increment_c_registration();run=os.environ["GITHUB_RUN_ID"]
+    work.mkdir(mode=0o700,parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=False)
+    for i,h in ((artifact,digest),(aggregate,aggregate_digest)):
+        need(i.isdecimal() and re.fullmatch(r"[a-f0-9]{64}",h.removeprefix("sha256:")),"CANONICAL_C_ARTIFACT_ID")
+    ingest.verified_download(int(artifact),int(run),digest.removeprefix("sha256:"),work/"sealed")
+    ingest.verified_download(int(aggregate),int(run),aggregate_digest.removeprefix("sha256:"),work/"aggregate")
+    report=read(work/"aggregate"/"summary.json")
+    ids=[x["Protected"][0] for x in reg["WeekSources"]]
+    m=restore_store(work/"sealed",work/"restored",os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode(),run,"C",ids)
+    need(m["Parent"]==report["Parent"] and m["Parent"]["LogicalManifestSHA256"]==reg["ParentLogicalManifestSha256"] and
+        m["AggregateManifestSHA256"]==report["ManifestSHA256"],"CANONICAL_C_RESTORE_BINDING")
+    for row in report["ParentTouchedVersions"]:
+        with sqlite3.connect((work/"restored"/(row["Partition"]+".sqlite3")).resolve().as_uri()+"?mode=ro",uri=True) as db:
+            domain,day=json.loads(db.execute("SELECT identity FROM domain").fetchone()[0])
+            p=core.Partition.__new__(core.Partition);p.db=db;p.domain=domain;p.day=day;p.compact=True
+            need(p.restore_compact(row["Version"])==row["ProjectionSHA256"],"CANONICAL_C_RESTORED_ANCESTOR")
+    records=sum(x["ObservationRecords"] for x in m["Partitions"]);ancestors=sum(x["ObservationRecords"] for x in report["ParentTouchedVersions"])
+    need(records-ancestors==report["NewAcceptedTicks"] and
+        report["LogicalRecordsAfter"]==reg["ParentObservationRecords"]+records-ancestors,"CANONICAL_C_RESTORE_RECORDS")
+    write(out/"summary.json",dict(Study=reg["Study"],Stage="C",Artifact=int(artifact),SHA256=digest.removeprefix("sha256:"),
+        Parent=m["Parent"],Partitions=len(m["Partitions"]),NewAcceptedTicks=records-ancestors,
+        ParentLogicalRecords=reg["ParentObservationRecords"],LogicalRecordsAfter=report["LogicalRecordsAfter"],
+        ExactPartitionRestore=True,PriorVersionProofs=len(report["ParentTouchedVersions"]),PriorSourcesReprocessed=0,
+        GlobalCrossBatchDeduplicationCertified=False,DurableCustodyQualified=False,Orders=0,BrokerRequests=0,CloudActivated=False))
+
 def check():
     p=read(REG);ingest.check()
     need(p["Study"]=="OWNER_CANONICAL_CHECKPOINT_07_10_1" and p["PriorReadbackRun"]==48343267900 and
@@ -275,9 +351,11 @@ def final_restore(p,work,out,prior_id,prior_sha,first_id,first_sha):
         PriorSourcesReprocessed=0,DistinctRunnerRestore=True,GlobalCrossBatchDeduplicationCertified=False,
         DurableCustodyQualified=False,Orders=0,BrokerRequests=0,CloudActivated=False))
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","A","B","restore","chain"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path)
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","A","B","restore","chain","C","restore-C"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path)
     a.add_argument("--prior-id");a.add_argument("--prior-sha");a.add_argument("--first-id");a.add_argument("--first-sha");v=a.parse_args()
     p=check()
     if v.stage=="restore":final_restore(p,v.work,v.out,v.prior_id,v.prior_sha,v.first_id,v.first_sha)
     elif v.stage=="chain":restore_chain(p,v.work,v.out)
+    elif v.stage=="C":increment_c(p,v.work,v.out)
+    elif v.stage=="restore-C":restore_c(v.work,v.out,v.prior_id,v.prior_sha,v.first_id,v.first_sha)
     elif v.stage!="check":run_stage(p,v.stage,v.work,v.out,v.prior_id,v.prior_sha)
