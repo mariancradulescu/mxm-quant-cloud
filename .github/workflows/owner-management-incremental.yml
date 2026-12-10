@@ -75,10 +75,15 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PHASE" = branches ]; then test -n "$RESUME_SPEC"; fi
-          python -m research.owner_remaining_incremental prepare --work "$RUNNER_TEMP/remaining-incremental"
           if [ -n "$RESUME_SPEC" ]; then
             python -m research.owner_remaining_incremental restore --work "$RUNNER_TEMP/remaining-incremental" --spec "$RESUME_SPEC"
+          else
+            python -m research.owner_remaining_incremental prepare --work "$RUNNER_TEMP/remaining-incremental"
           fi
+      - name: Conserve authenticated source before the first native increment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
       - name: First bounded native increment, both separate continuous cost books
         env:
           PHASE: ${{ inputs.phase }}
