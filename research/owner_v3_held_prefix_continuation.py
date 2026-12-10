@@ -7,6 +7,7 @@ from pathlib import Path
 from . import owner_v3_held_alternative_prefix as prior
 from . import owner_v3_held_mark_repair as repair
 from . import owner_eq_source_provenance as provenance
+from .owner_eq_prefix_index import PrefixIndex
 from .owner_earlier_lifecycle_digest_recovery import verified_download
 from .custody_new import derive_recipient
 from .custody import seal_new
@@ -92,42 +93,43 @@ def evaluate(work):
     used={(r['Symbol'],r['At']) for r in base['Receipts'] if r['RecoveredBothCostSettings']}
     manifest=read(work/'source/v3-manifest.json');iterations=[];stop='EXPLICIT_EVALUATION_RESOURCE_LIMIT'
     raw=work/'iterations';raw.mkdir()
-    for index in range(p['MaximumNewAffectedEvaluations']):
-        book=read(book_path);targets=held_demands(book)
-        for r in targets:
-            for side in ('BID','ASK'):demands[r['Symbol'],side].add(r['At'])
-        matches,conflicts,count=provenance.scan_alternative(registry,demands,prior.check()['ExpectedRegistryRows'])
-        matches={k:x for k,x in matches.items() if not any((k[0],k[1])==(s,d) and
-            x['Witness']['At']<=t<=x['Witness']['SearchThrough'] for s,d,t in conflicts)}
-        paired={(r['Symbol'],r['At']) for r in targets if all((r['Symbol'],side,r['At']) in matches for side in ('BID','ASK'))}
-        new=paired-used
-        if not new:stop='NO_NEW_PAIRED_AUTHENTIC_PREFIX_SUPPORT';break
-        used|=paired
-        unique={json.dumps(x,sort_keys=True,default=str):x for x in matches.values()}
-        selected=work/f'selected-{index}.json';write(selected,dict(Rows=list(unique.values())))
-        run_manifest=work/'source'/f'continuation-{index}.json'
-        write(run_manifest,dict(manifest,RecoverHeldCoveredValuations=True,RecoverClosedCoveredValuations=True,
-            RecoveryAffectedBooks={p['AffectedSource']:[p['AffectedCost']]},
-            RecoveryRegistry=str(selected.resolve()),RecoveryRegistrySha256=sha(selected)))
-        output=raw/str(index)
-        subprocess.run(['dotnet',str(Path('research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll').resolve()),
-            '--v3-causal-expert',str(run_manifest),str(output)],check=True)
-        summary=read(output/'summary.json')
-        need(summary['ManifestSha256']==sha(run_manifest) and summary['OriginalPoliciesReplayed']==
-            summary['OriginalPredictorsRefitted']==summary['OriginalLabelsRegenerated']==summary['SourceBrokerRequests']==
-            summary['Orders']==0 and not summary['CloudActivated'] and len(summary['Sources'])==1 and
-            summary['Sources'][0]['Source']==p['AffectedSource'],'V3_PREFIX_NATIVE_RESULT_BINDING')
-        changed=output/p['AffectedSource']/'book-V3_COHERENT_EXPERT-S0.json';after=read(changed)
-        held_demands(after)
-        def stats(b):
-            return dict(Closed=len(b['Closed']),NetEur=sum(x['NetEur'] for x in b['Closed']),
-                UnknownEquityClocks=sum(x['ConditionalEquityEur'] is None for x in b['Curve']),
-                RecoveredHeldMarks=len(b['HeldValuationRecoveries']))
-        iterations.append(dict(Index=index,RegistryRowsScanned=count,NewPairedDemandClocks=len(new),
-            ConflictingDemandSides=len(conflicts),SelectedRegistrySha256=sha(selected),
-            BeforeBookSha256=sha(book_path),AfterBookSha256=sha(changed),Before=stats(book),After=stats(after)))
-        book_path=changed
-        if all(r['ConditionalEquityEur'] is not None for r in after['Curve']):stop='AFFECTED_BOOK_SAMPLED_EQUITY_COMPLETE';break
+    with PrefixIndex(registry,work/'continuation-prefix.sqlite',prior.check()['ExpectedRegistryRows']) as indexer:
+        for index in range(p['MaximumNewAffectedEvaluations']):
+            book=read(book_path);targets=held_demands(book)
+            for r in targets:
+                for side in ('BID','ASK'):demands[r['Symbol'],side].add(r['At'])
+            matches,conflicts,count=indexer.query(demands)
+            matches={k:x for k,x in matches.items() if not any((k[0],k[1])==(s,d) and
+                x['Witness']['At']<=t<=x['Witness']['SearchThrough'] for s,d,t in conflicts)}
+            paired={(r['Symbol'],r['At']) for r in targets if all((r['Symbol'],side,r['At']) in matches for side in ('BID','ASK'))}
+            new=paired-used
+            if not new:stop='NO_NEW_PAIRED_AUTHENTIC_PREFIX_SUPPORT';break
+            used|=paired
+            unique={json.dumps(x,sort_keys=True,default=str):x for x in matches.values()}
+            selected=work/f'selected-{index}.json';write(selected,dict(Rows=list(unique.values())))
+            run_manifest=work/'source'/f'continuation-{index}.json'
+            write(run_manifest,dict(manifest,RecoverHeldCoveredValuations=True,RecoverClosedCoveredValuations=True,
+                RecoveryAffectedBooks={p['AffectedSource']:[p['AffectedCost']]},
+                RecoveryRegistry=str(selected.resolve()),RecoveryRegistrySha256=sha(selected)))
+            output=raw/str(index)
+            subprocess.run(['dotnet',str(Path('research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll').resolve()),
+                '--v3-causal-expert',str(run_manifest),str(output)],check=True)
+            summary=read(output/'summary.json')
+            need(summary['ManifestSha256']==sha(run_manifest) and summary['OriginalPoliciesReplayed']==
+                summary['OriginalPredictorsRefitted']==summary['OriginalLabelsRegenerated']==summary['SourceBrokerRequests']==
+                summary['Orders']==0 and not summary['CloudActivated'] and len(summary['Sources'])==1 and
+                summary['Sources'][0]['Source']==p['AffectedSource'],'V3_PREFIX_NATIVE_RESULT_BINDING')
+            changed=output/p['AffectedSource']/'book-V3_COHERENT_EXPERT-S0.json';after=read(changed)
+            held_demands(after)
+            def stats(b):
+                return dict(Closed=len(b['Closed']),NetEur=sum(x['NetEur'] for x in b['Closed']),
+                    UnknownEquityClocks=sum(x['ConditionalEquityEur'] is None for x in b['Curve']),
+                    RecoveredHeldMarks=len(b['HeldValuationRecoveries']))
+            iterations.append(dict(Index=index,RegistryRowsIndexed=count,RegistryCandidateRowsCumulative=indexer.candidate_rows,NewPairedDemandClocks=len(new),
+                ConflictingDemandSides=len(conflicts),SelectedRegistrySha256=sha(selected),
+                BeforeBookSha256=sha(book_path),AfterBookSha256=sha(changed),Before=stats(book),After=stats(after)))
+            book_path=changed
+            if all(r['ConditionalEquityEur'] is not None for r in after['Curve']):stop='AFFECTED_BOOK_SAMPLED_EQUITY_COMPLETE';break
     OUT.mkdir(parents=True,exist_ok=False);SEALED.mkdir(exist_ok=False)
     packed=Path(shutil.make_archive(str(work/'iteration-books'),'zip',raw))
     cipher=seal_new(packed.read_bytes(),(work/'recipient.pem').read_bytes(),os.environ['GITHUB_RUN_ID'])

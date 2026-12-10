@@ -1,7 +1,7 @@
 name: OWNER selective remaining held VIEW source and affected-book recovery
 on:
   pull_request:
-    paths: ['research/owner_v3_selective_held_source.py','research/test_owner_v3_selective_held_source.py','research/owner_v3_held_prefix_continuation.py','ops/v3-selective-held-source-20261210.json','.github/workflows/owner-v3-selective-held-source.yml']
+    paths: ['research/owner_v3_selective_held_source.py','research/test_owner_v3_selective_held_source.py','research/owner_eq_prefix_index.py','research/test_owner_eq_prefix_index.py','research/owner_v3_held_prefix_continuation.py','ops/v3-selective-held-source-20261210.json','.github/workflows/owner-v3-selective-held-source.yml']
   push:
     branches: [main]
     paths: ['ops/v3-selective-held-source-20261210.json']
@@ -24,7 +24,7 @@ jobs:
           python-version: '3.12'
       - run: |
           python -m pip install -r research/requirements.txt
-          python -m unittest research.test_owner_v3_selective_held_source research.test_owner_v3_held_prefix_continuation
+          python -m unittest research.test_owner_v3_selective_held_source research.test_owner_v3_held_prefix_continuation research.test_owner_eq_prefix_index
           python -m research.owner_v3_selective_held_source check
           python -m research.owner_annual_view_tick_week check
       - id: scope

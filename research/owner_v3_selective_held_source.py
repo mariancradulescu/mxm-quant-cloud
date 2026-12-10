@@ -9,6 +9,7 @@ from . import owner_v3_held_alternative_prefix as prior
 from . import owner_v3_held_mark_repair as repair
 from . import owner_v3_held_prefix_continuation as continuation
 from . import owner_eq_source_provenance as provenance
+from .owner_eq_prefix_index import PrefixIndex
 from . import source_history_universe as src
 from . import owner_eer1_source as custody
 from . import owner_eur_rollover_continuity as roll
@@ -161,49 +162,50 @@ def evaluate(work):
         for name,costs in p['AffectedBooks'].items() for cost in costs}
     used=collections.defaultdict(set);iterations=[];stop='EXPLICIT_AFFECTED_EVALUATION_RESOURCE_LIMIT'
     registry=work/'alternative/verified-valuation-registry.json'
-    for index in range(p['MaximumAffectedEvaluationBatches']):
-        targets={k:continuation.held_demands(read(path),k[1]) for k,path in books.items()}
-        for rs in targets.values():
-            for r in rs:
-                for side in ('BID','ASK'):demands[r['Symbol'],side].add(r['At'])
-        matches,conflicts,count=provenance.scan_alternative(registry,demands,prior.check()['ExpectedRegistryRows'])
-        matches={k:x for k,x in matches.items() if not any((k[0],k[1])==(n,s) and x['Witness']['At']<=at<=x['Witness']['SearchThrough'] for n,s,at in conflicts)}
-        unique={json.dumps(x,sort_keys=True,default=str):x for x in matches.values()}
-        selected=work/f'selected-{index}.json';write(selected,dict(Rows=list(unique.values())))
-        candidate=dict(manifest,RecoverHeldCoveredValuations=True,RecoverClosedCoveredValuations=True,
-            RecoveryRegistry=str(selected.resolve()),RecoveryRegistrySha256=sha(selected))
-        if index==0:
-            path=source/'selective-readback.json';write(path,candidate)
-            proof=OUT/'original-gap-readback.json'
-            subprocess.run(['dotnet',dll,'--v3-held-gap-readback',str(path),str(repair.RESIDUAL),str(proof)],check=True)
-            assessment=read(proof)
-            affected={(r['Source'],r['Cost']) for r in assessment['AffectedBooks']} & set(books)
-        else:
-            paired={k:{(r['Symbol'],r['At']) for r in rs if all((r['Symbol'],side,r['At']) in matches for side in ('BID','ASK'))} for k,rs in targets.items()}
-            affected={k for k in books if paired[k]-used[k]}
-            for k in affected:used[k]|=paired[k]
-        if not affected:stop='NO_NEW_SUPPORTED_AFFECTED_BOOK';break
-        for k in affected:
-            used[k].update((r['Symbol'],r['At']) for r in targets[k] if all((r['Symbol'],side,r['At']) in matches for side in ('BID','ASK')))
-        candidate['RecoveryAffectedBooks']={name:sorted(cost for label,cost in affected if label==name) for name in sorted({k[0] for k in affected})}
-        path=source/f'selective-{index}.json';write(path,candidate);output=raw/str(index)
-        subprocess.run(['dotnet',dll,'--v3-causal-expert',str(path),str(output)],check=True)
-        summary=read(output/'summary.json')
-        need(summary['ManifestSha256']==sha(path) and summary['OriginalPoliciesReplayed']==summary['OriginalPredictorsRefitted']==
-            summary['OriginalLabelsRegenerated']==summary['SourceBrokerRequests']==summary['Orders']==0 and not summary['CloudActivated'] and
-            {r['Source'] for r in summary['Sources']}==set(candidate['RecoveryAffectedBooks']),'V3_SELECTIVE_FROZEN_RESULT')
-        comparison=[]
-        def stats(b):return dict(Closed=len(b['Closed']),NetEur=sum(x['NetEur'] for x in b['Closed']),
-            UnknownEquityClocks=sum(x['ConditionalEquityEur'] is None for x in b['Curve']))
-        for k in sorted(affected):
-            changed=output/k[0]/f'book-V3_COHERENT_EXPERT-S{k[1]}.json'
-            after=read(changed);continuation.held_demands(after,k[1])
-            comparison.append(dict(Source=k[0],Cost=k[1],Before=stats(read(books[k])),After=stats(after),
-                BeforeBookSha256=sha(books[k]),AfterBookSha256=sha(changed)))
-            books[k]=changed
-        iterations.append(dict(Index=index,RegistryRowsScanned=count,Comparisons=comparison,ConflictingDemandSides=len(conflicts)))
-        if all(not continuation.held_demands(read(path),k[1]) and all(r['ConditionalEquityEur'] is not None for r in read(path)['Curve']) for k,path in books.items()):
-            stop='ALL_THREE_TARGET_BOOKS_SAMPLED_EQUITY_COMPLETE';break
+    with PrefixIndex(registry,work/'selective-prefix.sqlite',prior.check()['ExpectedRegistryRows']) as indexer:
+        for index in range(p['MaximumAffectedEvaluationBatches']):
+            targets={k:continuation.held_demands(read(path),k[1]) for k,path in books.items()}
+            for rs in targets.values():
+                for r in rs:
+                    for side in ('BID','ASK'):demands[r['Symbol'],side].add(r['At'])
+            matches,conflicts,count=indexer.query(demands)
+            matches={k:x for k,x in matches.items() if not any((k[0],k[1])==(n,s) and x['Witness']['At']<=at<=x['Witness']['SearchThrough'] for n,s,at in conflicts)}
+            unique={json.dumps(x,sort_keys=True,default=str):x for x in matches.values()}
+            selected=work/f'selected-{index}.json';write(selected,dict(Rows=list(unique.values())))
+            candidate=dict(manifest,RecoverHeldCoveredValuations=True,RecoverClosedCoveredValuations=True,
+                RecoveryRegistry=str(selected.resolve()),RecoveryRegistrySha256=sha(selected))
+            if index==0:
+                path=source/'selective-readback.json';write(path,candidate)
+                proof=OUT/'original-gap-readback.json'
+                subprocess.run(['dotnet',dll,'--v3-held-gap-readback',str(path),str(repair.RESIDUAL),str(proof)],check=True)
+                assessment=read(proof)
+                affected={(r['Source'],r['Cost']) for r in assessment['AffectedBooks']} & set(books)
+            else:
+                paired={k:{(r['Symbol'],r['At']) for r in rs if all((r['Symbol'],side,r['At']) in matches for side in ('BID','ASK'))} for k,rs in targets.items()}
+                affected={k for k in books if paired[k]-used[k]}
+                for k in affected:used[k]|=paired[k]
+            if not affected:stop='NO_NEW_SUPPORTED_AFFECTED_BOOK';break
+            for k in affected:
+                used[k].update((r['Symbol'],r['At']) for r in targets[k] if all((r['Symbol'],side,r['At']) in matches for side in ('BID','ASK')))
+            candidate['RecoveryAffectedBooks']={name:sorted(cost for label,cost in affected if label==name) for name in sorted({k[0] for k in affected})}
+            path=source/f'selective-{index}.json';write(path,candidate);output=raw/str(index)
+            subprocess.run(['dotnet',dll,'--v3-causal-expert',str(path),str(output)],check=True)
+            summary=read(output/'summary.json')
+            need(summary['ManifestSha256']==sha(path) and summary['OriginalPoliciesReplayed']==summary['OriginalPredictorsRefitted']==
+                summary['OriginalLabelsRegenerated']==summary['SourceBrokerRequests']==summary['Orders']==0 and not summary['CloudActivated'] and
+                {r['Source'] for r in summary['Sources']}==set(candidate['RecoveryAffectedBooks']),'V3_SELECTIVE_FROZEN_RESULT')
+            comparison=[]
+            def stats(b):return dict(Closed=len(b['Closed']),NetEur=sum(x['NetEur'] for x in b['Closed']),
+                UnknownEquityClocks=sum(x['ConditionalEquityEur'] is None for x in b['Curve']))
+            for k in sorted(affected):
+                changed=output/k[0]/f'book-V3_COHERENT_EXPERT-S{k[1]}.json'
+                after=read(changed);continuation.held_demands(after,k[1])
+                comparison.append(dict(Source=k[0],Cost=k[1],Before=stats(read(books[k])),After=stats(after),
+                    BeforeBookSha256=sha(books[k]),AfterBookSha256=sha(changed)))
+                books[k]=changed
+            iterations.append(dict(Index=index,RegistryRowsIndexed=count,RegistryCandidateRowsCumulative=indexer.candidate_rows,Comparisons=comparison,ConflictingDemandSides=len(conflicts)))
+            if all(not continuation.held_demands(read(path),k[1]) and all(r['ConditionalEquityEur'] is not None for r in read(path)['Curve']) for k,path in books.items()):
+                stop='ALL_THREE_TARGET_BOOKS_SAMPLED_EQUITY_COMPLETE';break
     packed=Path(shutil.make_archive(str(work/'affected-books'),'zip',raw))
     cipher=seal_new(packed.read_bytes(),(work/'recipient.pem').read_bytes(),os.environ['GITHUB_RUN_ID']);(SEALED/'affected-books.sealed').write_bytes(cipher)
     write(OUT/'summary.json',dict(Study=p['Study'],Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
