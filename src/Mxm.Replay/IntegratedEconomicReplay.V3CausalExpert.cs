@@ -6,6 +6,7 @@ internal static partial class IntegratedEconomicReplay
     const string V3CoherentStudy="OWNER_V3_COHERENT_RESIDUAL_EXPERT_1";
     const string V3JointStudy="OWNER_V3_JOINT_ALTERNATIVE_FRONTIER_1";
     const string V3RegimeStudy="OWNER_V3_SELECTED_ACTION_REGIME_VETO_1";
+    const string V3PairedRegimeStudy="OWNER_V3_PAIRED_REGIME_MEMORY_1";
     sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study,bool RecoverHeldCoveredValuations=false,bool RecoverClosedCoveredValuations=false,
         Dictionary<string,int[]>? RecoveryAffectedBooks=null,
         string? RecoveryRegistry=null,string? RecoveryRegistrySha256=null,int? JointSearchWidth=null);
@@ -56,6 +57,18 @@ internal static partial class IntegratedEconomicReplay
             NativeSelectedActionRegime.Assess(adverse,1,null,decision).Veto||
             NativeSelectedActionRegime.Assess(adverse.Select(x=>x with{Gross=-2m,Net=-3m}),1,"1/1",decision).Veto)
             throw new InvalidDataException("V3_CAUSAL_SELECTED_REGIME_VETO");
+        var ps=new NativePairedRegimeState(1,1,1,1,1,null);
+        var pl=Enumerable.Range(0,40).SelectMany(i=>{
+            long at=day*(1+i/2)+i*10;
+            return new[]{new NativePairedRegimeLabel("B"+i,"earlier","B","BG"+i,at,at+1,ps,1m,0m),
+                new NativePairedRegimeLabel("A"+i,"earlier","A","AG"+i,at,at+2,ps,3m+(i/2%2)*.1m,2m+(i/2%2)*.2m)};
+        }).ToArray();
+        var pv=NativePairedRegimeMemory.Compare(pl,"B","A",ps,22*day,"later");
+        if(!pv.Switch||pv.TransferredPairs!=pv.Pairs||pv.LookbackDays==7||
+            NativePairedRegimeMemory.Compare(pl,"A","B",ps,22*day,"later").Switch||
+            NativePairedRegimeMemory.Compare(pl.Reverse(),"B","A",ps,22*day,"later")!=pv||
+            NativePairedRegimeMemory.Compare(pl.Append(pl[0] with{Origin=22*day-1,AvailableAt=22*day}),"B","A",ps,22*day,"later")!=pv)
+            throw new InvalidDataException("V3_CAUSAL_PAIRED_REGIME_MEMORY");
         return JointNetProof();
     }
     static NativeReusableValuationRegistry? V3RecoveryRegistry(V3Manifest m)
@@ -70,7 +83,8 @@ internal static partial class IntegratedEconomicReplay
     {
         var m=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
         bool regime=m.Study==V3RegimeStudy;
-        bool joint=m.Study==V3JointStudy||regime;
+        bool paired=m.Study==V3PairedRegimeStudy;
+        bool joint=m.Study==V3JointStudy||regime||paired;
         bool coherent=m.Study==V3CoherentStudy||joint;
         if(joint!=(m.JointSearchWidth is >0)||joint&&(!m.RecoverClosedCoveredValuations||m.RecoveryAffectedBooks is not null))
             throw new InvalidDataException("V3_JOINT_EXPLICIT_SCOPE");
@@ -83,7 +97,9 @@ internal static partial class IntegratedEconomicReplay
         Directory.CreateDirectory(output);var results=new List<object>();
         using var frozen=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(m.FrozenDirectory,"summary.json")));
         if(frozen.RootElement.GetProperty("Study").GetString()!=CompatibleActionStudy)throw new InvalidDataException("V3_REFERENCE_STUDY");
-        foreach(var spec in m.Sources)
+        var sharedPairHistory=new Dictionary<(string Symbol,int H),List<NativePairedRegimeLabel>>();
+        var orderedSources=paired?m.Sources.OrderBy(x=>JsonSerializer.Deserialize<PavMarketPlan>(File.ReadAllBytes(x.Plan),Json)!.SelectionFrom).ThenBy(x=>x.SourceSha256,StringComparer.Ordinal).ToArray():m.Sources;
+        foreach(var spec in orderedSources)
         {
             if(m.RecoveryAffectedBooks is not null&&!m.RecoveryAffectedBooks.ContainsKey(spec.Label))continue;
             var original=frozen.RootElement.GetProperty("Sources").EnumerateArray().Single(x=>x.GetProperty("Source").GetString()==spec.Label);
@@ -130,9 +146,9 @@ internal static partial class IntegratedEconomicReplay
                             x.ActualGross.Value,x.ActualNet.Value,f.Gross>0m&&f.Lower>0m,correctedGross.Value>0m&&correctedLower.Value>0m));
                 }
             }
-            var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();var forecastOfferReceipts=new List<object>();
+            var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();var forecastOfferReceipts=new List<object>();var pairedReceipts=new List<object>();
             string expertMode=coherent?"V3_COHERENT_EXPERT":"V3_CAUSAL_EXPERT";
-            var modes=regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
+            var modes=paired?new[]{"V3_JOINT_PAIRED_REGIME"}:regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
             foreach(var group in adjusted.GroupBy(x=>(x.Original.Symbol,x.Original.H)))
             {
                 var market=input.Markets.Single(x=>x.Market.Name==group.Key.Symbol);int h=group.Key.H;
@@ -143,6 +159,8 @@ internal static partial class IntegratedEconomicReplay
                 var paths=states.Where(x=>x.Origin+h*InfoHour<input.End).Select(x=>JReadPath(panel,bars,x,h)).OfType<JPath>().ToArray();
                 var simulator=new XSimulator(input,market,evidence,funding,tape,clocks,spec.SourceSha256);
                 var selectedHistory=new List<NativeSelectedActionFeedback>();
+                if(!sharedPairHistory.TryGetValue(group.Key,out var pairHistory))sharedPairHistory.Add(group.Key,pairHistory=new());
+                string PairKey(XScored x)=>x.Side+"/"+x.Role;
                 foreach(var origin in group.GroupBy(x=>x.Original.At).OrderBy(x=>x.Key))
                 {
                     long at=origin.Key;var state=byAt[at];
@@ -184,10 +202,44 @@ internal static partial class IntegratedEconomicReplay
                             choice.Forecast.ConditionalDistributionIdentity,choice.Forecast.LatestEvidenceAt});
                         if(choice.Selected&&a.Gross>0m)offers.Add((a,choice));
                     }
+                    NativePairedRegimeState? pairState=paired?NativePairedRegimeMemory.State(state.Features):null;
+                    if(pairState is not null)
+                    {
+                        // All known labels in the frozen roster, even if no
+                        // current offer passes. Compare excludes every label
+                        // whose actual availability is at or after decision.
+                        foreach(var a in origin)
+                        {
+                            var x=a.Original;
+                            if(x.ActualGross.HasValue&&x.ActualNet.HasValue&&x.ActualAvailableAt.HasValue)
+                                pairHistory.Add(new(Id(x),spec.Label,PairKey(x),NativeActionTargets.Hash(new{x.Side,x.Target,x.Risk,x.Forecast.TargetKey}),
+                                    x.At,x.ActualAvailableAt.Value,pairState,x.ActualGross.Value,x.ActualNet.Value));
+                        }
+                    }
                     if(offers.Count==0)continue;
                     var best=offers.OrderByDescending(x=>x.A.Lower).ThenByDescending(x=>x.A.Gross)
                         .ThenBy(x=>x.Row.ReservedRisk).ThenBy(x=>x.A.Original.Model,StringComparer.Ordinal).First();
-                    if(regime)
+                    if(paired)
+                    {
+                        var baseAction=best.A.Original;
+                        var evaluated=offers.Where(x=>PairKey(x.A.Original)!=PairKey(baseAction)&&
+                            (x.A.Original.Side!=baseAction.Side||x.A.Original.Risk!=baseAction.Risk||x.A.Original.Target!=baseAction.Target))
+                            .GroupBy(x=>PairKey(x.A.Original)).Select(g=>g.OrderByDescending(x=>x.A.Lower)
+                                .ThenBy(x=>Id(x.A.Original),StringComparer.Ordinal).First())
+                            .Select(x=>(Offer:x,Verdict:NativePairedRegimeMemory.Compare(pairHistory,PairKey(baseAction),
+                                PairKey(x.A.Original),pairState,at,spec.Label))).ToArray();
+                        var winner=evaluated.Where(x=>x.Verdict.Switch).OrderByDescending(x=>x.Verdict.NetAdjusted)
+                            .ThenByDescending(x=>x.Verdict.GrossAdjusted).ThenByDescending(x=>x.Offer.A.Lower)
+                            .ThenBy(x=>Id(x.Offer.A.Original),StringComparer.Ordinal).ToArray();
+                        var chosen=winner.Length>0?winner[0].Offer:best;
+                        candidates.Add(chosen.Row with{Model=modes[0]});
+                        pairedReceipts.Add(new{At=at,Symbol=baseAction.Symbol,H=h,State=pairState,
+                            BaselineIdentity=Id(baseAction),ChosenIdentity=Id(chosen.A.Original),BaselineSide=baseAction.Side,
+                            ChosenSide=chosen.A.Original.Side,Switched=winner.Length>0,
+                            Comparisons=evaluated.Select(x=>new{Identity=Id(x.Offer.A.Original),Action=PairKey(x.Offer.A.Original),x.Verdict}),
+                            ActualOutcomeNotUsed=true});
+                    }
+                    else if(regime)
                     {
                         var chosen=best.A.Original;
                         string? shape=NativeSelectedActionRegime.State(chosen.Side,state.Features);
@@ -232,6 +284,7 @@ internal static partial class IntegratedEconomicReplay
             else XWriteShards(local,"calibration",adjusted);
             File.WriteAllBytes(Path.Combine(local,"expert-selection.json"),JsonSerializer.SerializeToUtf8Bytes(selection,Json));
             if(joint)XWriteShards(local,"forecast-offer-identity",forecastOfferReceipts);
+            if(paired)File.WriteAllBytes(Path.Combine(local,"paired-regime.json"),JsonSerializer.SerializeToUtf8Bytes(pairedReceipts,Json));
             if(regime)File.WriteAllBytes(Path.Combine(local,"regime-veto.json"),JsonSerializer.SerializeToUtf8Bytes(vetoReceipts,Json));
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
                 registeredStartAt:plan.SelectionFrom,requestedCosts:m.RecoveryAffectedBooks?.GetValueOrDefault(spec.Label),
