@@ -31,9 +31,9 @@ internal static partial class IntegratedEconomicReplay
         var entries=heldIndex.ToDictionary(f=>f.PositionId,f=>{
             var identity=NPositionOrigin(f.PositionId);int side=sides[identity];
             var market=input.Markets.Single(m=>m.Market.Name==f.Symbol);
-            var decision=NCurrent(original,market,identity.At,2)!;
-            var fill=NCurrent(original,market,f.OpenedAt,2)!;
-            var exit=NCurrent(original,market,f.ClosedAt,2)!;
+            var decision=NCurrent(original,market,identity.At,2,side)??throw new InvalidDataException("SUPPORT_TICK_FROZEN_OPEN_AUTHORITY_UNKNOWN");
+            var fill=NCurrent(original,market,f.OpenedAt,2,side)??throw new InvalidDataException("SUPPORT_TICK_FROZEN_OPEN_FILL_AUTHORITY_UNKNOWN");
+            var exit=NCurrent(original,market,f.ClosedAt,2,side,heldExit:true)??throw new InvalidDataException("SUPPORT_TICK_FROZEN_CLOSE_FILL_AUTHORITY_UNKNOWN");
             decimal slip=decision.LiquidationSlippagePerSide??0m;
             var bridge=NBridge(fill,exit,side,f.Units,slip,exit.LiquidationSlippagePerSide??0m,-f.FinancingEur);
             if(Math.Abs(bridge.Net-f.NetEur)>1e-15m)throw new InvalidDataException("SUPPORT_TICK_FROZEN_ENTRY_IDENTITY");
@@ -87,7 +87,7 @@ internal static partial class IntegratedEconomicReplay
             {
                 foreach(long at in tape.ObservedQuoteClocks(symbol,trigger+1,f.ClosedAt))
                 {
-                    quote=SCurrent(new EerEvidence(input){ValuationTape=tape},tape,market,at,2,side,out _);
+                    quote=SCurrent(new EerEvidence(input){ValuationTape=tape},tape,market,at,2,side,out _,heldExit:true);
                     if(quote is null)continue;
                     fillAt=at;break;
                 }
