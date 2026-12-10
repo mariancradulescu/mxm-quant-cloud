@@ -1,5 +1,7 @@
 name: OWNER exact restoration from accepted draft custody
 on:
+  push:
+    branches: ['development/owner-durable-archive-restore-20261210']
   pull_request:
     paths: ['research/durable_research_archive.py','research/test_durable_research_archive.py','research/owner_v3_joint_economic_readback.py','.github/workflows/owner-durable-archive-restore.yml']
 permissions:
@@ -18,7 +20,7 @@ jobs:
           python -m unittest research.test_durable_research_archive -v
   restore:
     needs: technical
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485'
+    if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
