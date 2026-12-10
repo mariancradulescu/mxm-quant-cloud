@@ -88,6 +88,8 @@ internal static partial class IntegratedEconomicReplay
             var decisions=new List<object>();
             var managementReceipts=new List<object>();
             var allocationReceipts=new List<object>();
+            var allocationAlternativeReceipts=new List<object>();
+            int alternativeRoster=0;
             var valuationRecoveries=new List<object>();
             void Event(long at,string kind,NPlan? plan,LedgerQuote[] quotes,decimal price=0m,decimal fee=0m,
                 decimal signedFunding=0m,string reason="CONDITIONAL_JOINT_NET_RESEARCH",decimal? exitSlip=null)
@@ -643,10 +645,17 @@ internal static partial class IntegratedEconomicReplay
                         .ThenBy(r=>r.Symbol,StringComparer.Ordinal).ThenBy(r=>r.H).ThenBy(r=>r.ProposedUnits).ThenBy(r=>r.Forecast.Geometry.Risk).ThenBy(r=>r.Forecast.Geometry.Target).ToArray();
                     Count("CLOCK_WITH_COMPETING_OPPORTUNITIES");
                     HashSet<NRow>? jointSelected=null;
+                    Dictionary<NRow,string>? preflight=null;
+                    string AlternativeId(NRow x)=>NativeActionTargets.Hash(new {x.At,x.Symbol,x.H,x.Model,x.Phase,x.ProposedUnits,
+                        x.ScenarioCost,x.VolumeEvidenceIdentity,x.Forecast,x.State.Origin,x.State.Anchor,x.State.Scale});
                     if(combinedSearchWidth is int width)
                     {
                         if(!executionControl||width<1)throw new InvalidDataException("COMBINED_ALLOCATION_SCOPE");
                         var choices=new List<(NRow Row,NPlan Plan,decimal MarginCost)>();
+                        preflight=new Dictionary<NRow,string>();
+                        if(ordered.Select(AlternativeId).Distinct(StringComparer.Ordinal).Count()!=ordered.Length)
+                            throw new InvalidDataException("COMBINED_ALTERNATIVE_IDENTITY_COLLISION");
+                        alternativeRoster+=ordered.Length;
                         decimal pendingBase=PendingMargin(marks);
                         var budget=Budget();
                         decimal? free=summary.FreeMarginEur is decimal fm?fm-pendingBase:null;
@@ -655,9 +664,14 @@ internal static partial class IntegratedEconomicReplay
                         {
                             foreach(var r in ordered)
                             {
-                                if(r.Forecast.DecisionValue<=0m||combinedRequireOccupancy&&r.Forecast.ExpectedCapitalHours is not >0m||
-                                    !NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)||plans.Values.Any(p=>p.Row.Symbol==r.Symbol)||
-                                    !marks.TryGetValue(r.Symbol,out var mark)||!VolumeSupported(r,mark,Units(r))||r.Margin is not >0m)continue;
+                                string? refusal=r.Forecast.DecisionValue<=0m?"NONPOSITIVE_DECISION_VALUE":
+                                    combinedRequireOccupancy&&r.Forecast.ExpectedCapitalHours is not >0m?"OCCUPANCY_UNSUPPORTED":
+                                    !NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)?"DIRECTION_NOT_ELIGIBLE":
+                                    plans.Values.Any(p=>p.Row.Symbol==r.Symbol)?"HELD_OR_PENDING_SYMBOL_ALREADY_EXPOSED":null;
+                                if(refusal is not null){preflight.Add(r,refusal);continue;}
+                                if(!marks.TryGetValue(r.Symbol,out var mark)){preflight.Add(r,"CURRENT_MONETARY_FRAME_UNKNOWN");continue;}
+                                if(!VolumeSupported(r,mark,Units(r))){preflight.Add(r,"EXACT_VOLUME_MARGIN_UNSUPPORTED");continue;}
+                                if(r.Margin is not >0m){preflight.Add(r,"MARGIN_UNSUPPORTED");continue;}
                                 decimal reserve=r.ReservedRisk;
                                 if(additionalPriceCostFloor is not null)
                                 {
@@ -668,11 +682,22 @@ internal static partial class IntegratedEconomicReplay
                                 decimal mc=r.Margin.Value+Math.Max(0m,r.ImmediateCost??0m);
                                 var p=new NPlan{Row=r,Id=mode+"/S"+cost+"/"+r.At+"/"+r.Symbol+"/H"+r.H,
                                     Units=Units(r),ReservedRisk=reserve};
-                                if(reserve<=0m||mc>=free.Value||plans.Values.Sum(x=>x.ExposureReserve)+reserve>=headroom||
-                                    !Control(p,false).Eligible)continue;
+                                string? denied=reserve<=0m?"NONPOSITIVE_RESERVE":mc>=free.Value?"MARGIN_CAPACITY":
+                                    plans.Values.Sum(x=>x.ExposureReserve)+reserve>=headroom?"RISK_HEADROOM":null;
+                                if(denied is null){var guard=Control(p,false);if(!guard.Eligible)denied=guard.Reason;}
+                                if(denied is not null){preflight.Add(r,denied);continue;}
+                                preflight.Add(r,"INDIVIDUALLY_FEASIBLE");
                                 choices.Add((r,p,mc));
                             }
                         }
+                        else
+                        {
+                            string denied=!fundingKnown?"FUNDING_UNKNOWN":!RiskReady()?"CURRENT_LIQUIDATION_RISK_UNKNOWN":
+                                free is not >0m?"FREE_MARGIN_UNAVAILABLE":headroom<=0m?"RISK_HEADROOM_UNAVAILABLE":"SAMPLED_DRAWDOWN_LIMIT";
+                            foreach(var r in ordered)preflight.Add(r,denied);
+                        }
+                        if(preflight.Count!=ordered.Length||preflight.Values.Count(x=>x=="INDIVIDUALLY_FEASIBLE")!=choices.Count)
+                            throw new InvalidDataException("COMBINED_ALTERNATIVE_PREFLIGHT_ROSTER");
                         bool Fits((NRow Row,NPlan Plan,decimal MarginCost) item,IReadOnlyList<(NRow Row,NPlan Plan,decimal MarginCost)> prefix)
                         {
                             if(free is not decimal capacity||prefix.Sum(x=>x.MarginCost)+item.MarginCost>=capacity||
@@ -755,6 +780,17 @@ internal static partial class IntegratedEconomicReplay
                             plans.Add(plan.Id,plan);Count("REQUEST_OPEN");
                         }
                         else Count(why);
+                        if(preflight is not null)
+                        {
+                            var g=r.Forecast.Geometry;
+                            allocationAlternativeReceipts.Add(new{Identity=AlternativeId(r),r.At,r.Symbol,r.H,r.Model,r.Phase,
+                                g.Side,g.Risk,g.Target,r.State.Anchor,r.State.Scale,Units=Units(r),r.ProposedUnits,r.ScenarioCost,
+                                r.VolumeEvidenceIdentity,r.Forecast.ConditionalDistributionIdentity,r.Forecast.LatestEvidenceAt,
+                                r.Forecast.DecisionValue,r.Forecast.Gross,r.Forecast.Net,r.Forecast.ExpectedCapitalHours,r.Margin,
+                                OriginalReserve=r.ReservedRisk,AdmissionReserve=proposedReserve,Preflight=preflight[r],
+                                FrontierSelected=jointSelected!.Contains(r),AdmissionRank=rank,Admitted=admit,AdmissionReason=why,
+                                FreeMarginBefore=allocationBefore.FreeMarginEur,PendingMarginBefore=pendingBefore,RiskBefore=riskBefore});
+                        }
                         decisions.Add(new{r.At,r.Symbol,r.H,Admitted=admit,Reason=why,ExpectedNet=r.Forecast.Net,
                             r.Margin,ReservedRisk=proposedReserve,Rank=rank,ConcurrentOffered=ordered.Length,
                             ProposedUnits=r.ProposedUnits,ScenarioCost=r.ScenarioCost,VolumeEvidenceIdentity=r.VolumeEvidenceIdentity,
@@ -816,6 +852,11 @@ internal static partial class IntegratedEconomicReplay
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough})},Json));
             if(combinedSearchWidth.HasValue)File.WriteAllBytes(Path.Combine(outputDirectory,"allocation-"+mode+"-S"+cost+".json"),
                 JsonSerializer.SerializeToUtf8Bytes(allocationReceipts,Json));
+            if(combinedSearchWidth.HasValue)
+            {
+                if(alternativeRoster!=allocationAlternativeReceipts.Count)throw new InvalidDataException("COMBINED_ALTERNATIVE_FINAL_ROSTER");
+                XWriteShards(outputDirectory,"allocation-alternatives-"+mode+"-S"+cost,allocationAlternativeReceipts);
+            }
             var policyReceipt=new{Policy=mode,Cost=cost,InitialCapitalEur=OwnerRiskAuthority.InitialCapitalEur,Summary=end,DetailsFile=details,
                 ClosedGross=fragments.Sum(x=>x.GrossEur),ClosedSpread=fragments.Sum(x=>x.SpreadEur??0m),
                 ClosedSlippage=fragments.Sum(x=>x.SlippageEur??0m),ClosedConversion=fragments.Sum(x=>x.ConversionEur??0m),
