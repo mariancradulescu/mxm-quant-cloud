@@ -34,10 +34,11 @@ public static class NativeFundedActionResearch
     // Normal protection and other admissions continue; censoring is not an exit.
     internal static RemainingBatch PairedRemaining(string checkpoint,NativeFundedActionOffer offer,
         Ucp1Frame[] frames,int first,IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,
-        long untilExclusive,int maximumAlternatives)
+        long untilExclusive,int maximumAlternatives,int? maximumTotalAlternatives=null)
     {
+        int totalLimit=maximumTotalAlternatives??maximumAlternatives;
         if(first<0||first>=frames.Length||offer.Kind!=NativeFundedActionValue.Close||
-            frames[first].At!=offer.At||untilExclusive<=offer.At||maximumAlternatives<2)
+            frames[first].At!=offer.At||untilExclusive<=offer.At||maximumAlternatives<2||totalLimit<maximumAlternatives)
             throw new ArgumentException("REMAINING_FORK_SCOPE");
         string identity=NativeActionTargets.Hash(checkpoint);
         RemainingBatch No(string status,decimal count=0m)=>new(identity,offer.At,null,status,count,Array.Empty<RemainingBranch>());
@@ -51,12 +52,15 @@ public static class NativeFundedActionResearch
             return No("HELD_FORK_CONTRACT_UNSUPPORTED");
         decimal minSteps=decimal.Ceiling(min/step),lastStep=units/step-minSteps;
         decimal count=2m+Math.Max(0m,lastStep-minSteps+1m);
-        if(count>maximumAlternatives)return No("EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN",count);
+        if(count>totalLimit)return No("EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN",count);
         var volumes=new List<decimal>{0m};
         for(decimal s=minSteps;s<=lastStep;s++)volumes.Add(s*step);
         volumes.Add(units);
         string fork=seed.ActionForkCheckpoint();
         int oldFragments=seed.ModelClosedFragments().Length,oldTrips=seed.CompleteModelTrips.Length;
+        if(count>maximumAlternatives)
+            return PairedRemainingChunked(identity,offer,frames,first,contracts,untilExclusive,maximumAlternatives,
+                count,volumes,units,fork,oldFragments,oldTrips);
         var branches=volumes.Select(u=>(Residual:u,Engine:NativeUnifiedPortfolioEngine.Restore(fork),
             Probe:new NativeFundedActionProbe{RemainingPosition=offer.Key,RemainingResidualUnits=u})).ToArray();
         bool gap=false,risk=false;
@@ -105,6 +109,109 @@ public static class NativeFundedActionResearch
         return No("RIGHT_CENSORED",count);
     }
 
+    // Research-only bounded concurrent volume domain. Each chunk advances to
+    // its next common flat clock, then lagging chunks resume from their exact
+    // checkpoint until the earliest globally common flat clock is found.
+    // No independent maturity, no branch truncation, no artificial exit.
+    // Checkpoint strings are retained for the registered total domain; only
+    // one chunk's live engines are materialized at a time.
+    sealed record RemainingChunk(decimal[] Volumes,string[]? Checkpoints,int LastIndex,
+        bool Gap,bool Risk,string? Failure);
+
+    static RemainingBatch PairedRemainingChunked(string identity,NativeFundedActionOffer offer,
+        Ucp1Frame[] frames,int first,IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,
+        long untilExclusive,int maximumConcurrent,decimal count,List<decimal> volumes,
+        decimal units,string fork,int oldFragments,int oldTrips)
+    {
+        RemainingBatch No(string status)=>new(identity,offer.At,null,status,count,Array.Empty<RemainingBranch>());
+        RemainingChunk AdvanceChunk(RemainingChunk state,int frontier)
+        {
+            bool initial=state.Checkpoints is null;
+            var engines=(initial?state.Volumes.Select(_=>NativeUnifiedPortfolioEngine.Restore(fork)):
+                state.Checkpoints!.Select(x=>NativeUnifiedPortfolioEngine.Restore(x))).ToArray();
+            var probes=state.Volumes.Select(u=>new NativeFundedActionProbe{RemainingPosition=offer.Key,RemainingResidualUnits=u}).ToArray();
+            bool gap=state.Gap,risk=state.Risk;
+            for(int i=state.LastIndex+1;i<frames.Length&&frames[i].At<untilExclusive;i++)
+            {
+                var frame=frames[i];bool flat=true;
+                for(int j=0;j<engines.Length;j++)
+                {
+                    var engine=engines[j];var probe=probes[j];
+                    var result=initial&&i==first?Observe(engine,frame,probe):engine.Advance(frame);
+                    if(initial&&i==first&&(!probe.RemainingInterventionObserved||
+                        !probe.Available.Any(x=>x.Kind==offer.Kind&&x.Key==offer.Key)))
+                        return state with{Failure="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE"};
+                    flat&=result.Held+result.Pending==0;
+                    gap|=result.Held>0&&result.ModelBook.LiquidationEquityEur is null||
+                        engine.ActiveSymbols.Any(symbol=>!frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true));
+                    risk|=result.ModelBook.MaximumSampledDrawdown>=.30m;
+                }
+                if(flat&&i>=frontier)
+                {
+                    // Full state, not a second asResearchFork projection:
+                    // any causally accumulated decision memory must survive.
+                    return new(state.Volumes,engines.Select(x=>x.Checkpoint()).ToArray(),i,gap,risk,null);
+                }
+            }
+            return state with{Failure="RIGHT_CENSORED",Gap=gap,Risk=risk};
+        }
+        var chunks=volumes.Chunk(maximumConcurrent).Select(v=>new RemainingChunk(v,null,first-1,false,false,null))
+            .Select(v=>AdvanceChunk(v,first)).ToArray();
+        // Preserve the original first-frame intervention rejection priority,
+        // even if an earlier chunk already exhausted its maturity horizon.
+        if(chunks.Any(x=>x.Failure=="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE"))
+            return No("REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE");
+        if(chunks.Any(x=>x.Failure is not null))return No("RIGHT_CENSORED");
+        while(true)
+        {
+            int frontier=chunks.Max(x=>x.LastIndex);
+            if(chunks.All(x=>x.LastIndex==frontier))break;
+            for(int i=0;i<chunks.Length;i++)
+            {
+                if(chunks[i].LastIndex==frontier)continue;
+                chunks[i]=AdvanceChunk(chunks[i],frontier);
+                if(chunks[i].Failure is not null)return No(chunks[i].Failure!);
+                frontier=Math.Max(frontier,chunks[i].LastIndex);
+            }
+        }
+        if(chunks.Any(x=>x.Risk))return No("REMAINING_FORK_SAMPLED_RISK_BREACH");
+        if(chunks.Any(x=>x.Gap))return No("REMAINING_FORK_PATH_OR_FUNDING_UNSUPPORTED");
+        var results=new List<RemainingBranch>();string? firstFailure=null;
+        foreach(var chunk in chunks)
+        {
+            for(int i=0;i<chunk.Volumes.Length;i++)
+            {
+                var engine=NativeUnifiedPortfolioEngine.Restore(chunk.Checkpoints![i]);
+                if(engine.CompleteModelTrips.Skip(oldTrips).Any(t=>t.CrossedUnknownHistory||
+                    !contracts.TryGetValue(t.Symbol,out var contract)||NativeStructuralResearch.FinancingUnverified(t,contract)))
+                    return No("REMAINING_FORK_PATH_OR_FUNDING_UNSUPPORTED");
+                // All branches' funding checks precede any volume/confirmation
+                // failure in the original algorithm. Keep that precedence.
+                var residual=chunk.Volumes[i];
+                var fragments=engine.ModelClosedFragments().Skip(oldFragments).ToArray();
+                var managed=fragments.Where(f=>f.PositionId==offer.Key).ToArray();
+                if(managed.Sum(f=>f.Units)!=units)
+                {firstFailure??="REMAINING_FORK_VOLUME_NOT_RECONCILED";continue;}
+                decimal requested=units-residual;
+                string reason=residual==0m?"MODEL_UNTRANSMITTED_INTEGRATED_RESEARCH_REMAINING_CLOSE":
+                    "MODEL_UNTRANSMITTED_"+NativeSimulatedCloseLifecycle.ResearchRemainingReduction;
+                bool confirmed=requested==0m||managed.Any(f=>f.Units==requested&&f.ClosedAt>offer.At&&
+                    f.ClosedAt<=offer.At+NativeSimulatedCloseLifecycle.ModelCloseResponseWindowMs&&f.Reason==reason);
+                if(!confirmed){firstFailure??="REMAINING_FORK_REQUEST_NOT_CONFIRMED";continue;}
+                var end=engine.ModelSummary;
+                results.Add(new(residual,end.CashEur,managed.Sum(f=>f.NetEur),
+                    fragments.Where(f=>f.PositionId!=offer.Key).Sum(f=>f.NetEur),end.EventChainHash,
+                    end.MaximumSampledDrawdown,confirmed));
+            }
+        }
+        if(firstFailure is not null)return No(firstFailure);
+        var reference=results[0];
+        if(results.Any(b=>Math.Abs((b.FinalCashEur-reference.FinalCashEur)-
+            (b.ManagedNetEur-reference.ManagedNetEur+b.OtherPortfolioNetEur-reference.OtherPortfolioNetEur))>1e-12m))
+            return No("REMAINING_FORK_COMMON_MONEY_BRIDGE_UNSUPPORTED");
+        return new(identity,offer.At,frames[chunks[0].LastIndex].At,"SETTLED_MATCHED_COMMON_BOOK",count,results.ToArray());
+    }
+
     internal sealed record Label(NativeFundedActionOffer Offer, long SettledAt, decimal DeltaEur)
     {
         public NativeCompleteSample Sample => new(Offer.Symbol, Offer.At, SettledAt, Offer.Features, DeltaEur / Offer.ScaleEur);
@@ -127,9 +234,9 @@ public static class NativeFundedActionResearch
     // pilot stays one continuous book; each alternative inherits its exact book.
     // Branch outcomes are labels, never summed into the pilot's portfolio PNL.
     public static object RunRemainingPopulation(Ucp1Frame[] frames,long start,long end,
-        IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,int maximumAlternatives=64)
+        IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,int maximumAlternatives=64,int? maximumTotalAlternatives=null)
     {
-        if(maximumAlternatives<2||!CompleteClock(frames,start,end))
+        if(maximumAlternatives<2||(maximumTotalAlternatives??maximumAlternatives)<maximumAlternatives||!CompleteClock(frames,start,end))
             throw new ArgumentException("REMAINING_POPULATION_SOURCE_OR_RESOURCE_DOMAIN");
         object Scenario(string suffix)
         {
@@ -153,7 +260,7 @@ public static class NativeFundedActionResearch
                     .OrderBy(x=>x.Key,StringComparer.Ordinal))
                 {
                     heldOfferAppearances++;
-                    var batch=PairedRemaining(checkpoint,offer,frames,i,contracts,end,maximumAlternatives);
+                    var batch=PairedRemaining(checkpoint,offer,frames,i,contracts,end,maximumAlternatives,maximumTotalAlternatives);
                     if(!seeds.TryAdd(batch.InitialBookIdentity,checkpoint)&&seeds[batch.InitialBookIdentity]!=checkpoint)
                         throw new InvalidOperationException("REMAINING_POPULATION_SEED_IDENTITY_CONFLICT");
                     counts[batch.Status]=counts.GetValueOrDefault(batch.Status)+1;
@@ -176,6 +283,7 @@ public static class NativeFundedActionResearch
                 SettledBatches=population.Count(x=>x.Batch.Status=="SETTLED_MATCHED_COMMON_BOOK"),
                 SettledAlternativeBranches=completeAlternatives,Observations=observations,
                 MaximumAlternativesOperationalLimit=maximumAlternatives,
+                MaximumTotalAlternativesOperationalLimit=maximumTotalAlternatives??maximumAlternatives,
                 RejectedAlternativesAreNotInferior=true,BranchCashIsNotAdditivePortfolioProfit=true,
                 CurrentDecisionAuthorityTransferQualified=false};
         }

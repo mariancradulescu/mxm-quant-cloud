@@ -126,6 +126,15 @@ internal static class NativeFundedActionChecks
         var limited=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[^1].At+1,2);
         check(limited.Status=="EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN"&&limited.ContractAlternatives==3m&&limited.Branches.Length==0,
             "resource limit cannot silently truncate a contract volume domain");
+        var chunked=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[^1].At+1,2,8);
+        check(JsonSerializer.Serialize(chunked)==JsonSerializer.Serialize(three),
+            "bounded concurrent volume chunks preserve exact common maturity, branch money, risk and event hashes");
+        var totalLimited=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[^1].At+1,2,2);
+        check(totalLimited.Status==limited.Status&&totalLimited.ContractAlternatives==limited.ContractAlternatives&&totalLimited.Branches.Length==0,
+            "the separate total resource budget remains explicit and cannot silently omit volumes");
+        var chunkCensored=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[1].At+1,2,8);
+        check(chunkCensored.Status=="RIGHT_CENSORED"&&chunkCensored.AvailableAt is null&&chunkCensored.Branches.Length==0,
+            "a chunked unresolved full domain remains censored, not independently matured or monetized");
         var censored=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[1].At+1,8);
         check(censored.Status=="RIGHT_CENSORED"&&censored.AvailableAt is null&&censored.Branches.Length==0,
             "unfinished branches cannot become mature economic labels");
