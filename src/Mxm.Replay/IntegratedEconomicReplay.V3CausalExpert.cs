@@ -4,9 +4,10 @@ internal static partial class IntegratedEconomicReplay
 {
     const string V3CausalExpertStudy="OWNER_V3_CAUSAL_EXPERT_ACTIVE_PROTECTION_1";
     const string V3CoherentStudy="OWNER_V3_COHERENT_RESIDUAL_EXPERT_1";
+    const string V3JointStudy="OWNER_V3_JOINT_ALTERNATIVE_FRONTIER_1";
     sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study,bool RecoverHeldCoveredValuations=false,bool RecoverClosedCoveredValuations=false,
         Dictionary<string,int[]>? RecoveryAffectedBooks=null,
-        string? RecoveryRegistry=null,string? RecoveryRegistrySha256=null);
+        string? RecoveryRegistry=null,string? RecoveryRegistrySha256=null,int? JointSearchWidth=null);
     sealed record V3Adjusted(XScored Original,NativeFrozenActionAdjustment? Adjustment,bool AdjustmentAuthorized,decimal Gross,decimal Lower)
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -53,7 +54,10 @@ internal static partial class IntegratedEconomicReplay
     public static int RunV3CausalExpert(string manifestPath,string output)
     {
         var m=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
-        bool coherent=m.Study==V3CoherentStudy;
+        bool joint=m.Study==V3JointStudy;
+        bool coherent=m.Study==V3CoherentStudy||joint;
+        if(joint!=(m.JointSearchWidth is >0)||joint&&(!m.RecoverClosedCoveredValuations||m.RecoveryAffectedBooks is not null))
+            throw new InvalidDataException("V3_JOINT_EXPLICIT_SCOPE");
         if((!coherent&&m.Study!=V3CausalExpertStudy)||m.Sources.Length!=2||m.RecoverHeldCoveredValuations&&!coherent||m.RecoverClosedCoveredValuations&&!m.RecoverHeldCoveredValuations)throw new InvalidDataException("V3_FROZEN_SCOPE");
         if(m.RecoveryAffectedBooks is not null&&(!m.RecoverClosedCoveredValuations||
             m.RecoveryAffectedBooks.Count==0||m.RecoveryAffectedBooks.Any(x=>!m.Sources.Any(s=>s.Label==x.Key)||
@@ -112,7 +116,7 @@ internal static partial class IntegratedEconomicReplay
             }
             var candidates=new List<NRow>();var selection=new List<object>();
             string expertMode=coherent?"V3_COHERENT_EXPERT":"V3_CAUSAL_EXPERT";
-            var modes=coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
+            var modes=joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
             foreach(var group in adjusted.GroupBy(x=>(x.Original.Symbol,x.Original.H)))
             {
                 var market=input.Markets.Single(x=>x.Market.Name==group.Key.Symbol);int h=group.Key.H;
@@ -162,7 +166,17 @@ internal static partial class IntegratedEconomicReplay
                     if(offers.Count==0)continue;
                     var best=offers.OrderByDescending(x=>x.A.Lower).ThenByDescending(x=>x.A.Gross)
                         .ThenBy(x=>x.Row.ReservedRisk).ThenBy(x=>x.A.Original.Model,StringComparer.Ordinal).First();
-                    candidates.Add(best.Row);
+                    if(joint)
+                    {
+                        // Same guarded mature forecast population, same common finance.
+                        // Preserve all distinct executable geometries until the portfolio frontier.
+                        candidates.Add(best.Row with{Model=modes[0]});
+                        var distinct=offers.GroupBy(x=>(x.Row.Forecast.Geometry.Side,x.Row.Forecast.Geometry.Risk,x.Row.Forecast.Geometry.Target))
+                            .Select(g=>g.OrderByDescending(x=>x.A.Lower).ThenByDescending(x=>x.A.Gross)
+                                .ThenBy(x=>x.Row.ReservedRisk).ThenBy(x=>x.A.Original.Model,StringComparer.Ordinal).First());
+                        foreach(var alternative in distinct)candidates.Add(alternative.Row with{Model=modes[1]});
+                    }
+                    else candidates.Add(best.Row);
                     selection.Add(new{At=at,Symbol=group.Key.Symbol,H=h,Expert=best.A.Original.Model,
                         best.A.AdjustmentAuthorized,best.A.Gross,best.A.Lower,Alternatives=offers.Count,
                         ConditionalDistributionIdentity=best.Row.Forecast.ConditionalDistributionIdentity,
@@ -171,7 +185,7 @@ internal static partial class IntegratedEconomicReplay
                 }
             }
             if(!coherent&&candidates.Count(x=>x.Model!=expertMode)!=scores.Length||
-                coherent&&candidates.Any(x=>x.Model!=expertMode))throw new InvalidDataException("V3_FROZEN_ROSTER");
+                coherent&&!joint&&candidates.Any(x=>x.Model!=expertMode))throw new InvalidDataException("V3_FROZEN_ROSTER");
             // Store compact distribution receipts rather than every residual
             // scenario repeatedly. Exact input scores remain digest-bound.
             if(coherent)
@@ -184,10 +198,12 @@ internal static partial class IntegratedEconomicReplay
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
                 registeredStartAt:plan.SelectionFrom,requestedCosts:m.RecoveryAffectedBooks?.GetValueOrDefault(spec.Label),
                 currentLiquidationRisk:true,activeHeldProtection:true,
-                heldValuationRecovery:recovery is null?null:recovery.RecoverJointHeldMark);
+                heldValuationRecovery:recovery is null?null:recovery.RecoverJointHeldMark,
+                executionControl:joint,combinedSearchWidth:m.JointSearchWidth,combinedRequireOccupancy:!joint);
             results.Add(new{Source=spec.Label,SourceSha256=spec.SourceSha256,FrozenForecasts=scores.Length,
                 AdjustedSupported=adjusted.Count(x=>x.Adjustment is not null||x.Coherent is not null),AdjustedAuthorized=adjusted.Count(x=>x.AdjustmentAuthorized),
-                ExpertSelected=selection.Count,FrozenSelectionParity=true,OriginalBooks=original.GetProperty("Book").Clone(),
+                ExpertSelected=selection.Count,FrozenSelectionParity=true,
+                JointCandidateCounts=joint?candidates.GroupBy(x=>x.Model).ToDictionary(g=>g.Key,g=>g.Count()):null,OriginalBooks=original.GetProperty("Book").Clone(),
                 Books=books,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,ManagementEconomicComparisonCertified=false});
         }
         File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=m.Study,

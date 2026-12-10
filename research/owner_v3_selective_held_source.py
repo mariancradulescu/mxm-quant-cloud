@@ -79,9 +79,9 @@ def remaining_rows(report,coverage,p):
 def configure():
     week.PLAN=PLAN;week.OUT=CAP;week.PUBLIC=PUBLIC
 
-def load_plan():
+def load_plan(historical_run=None):
     p=check();v=read(PLAN/'plan.json')
-    need(v['Study']==p['Study'] and v['RunId']==os.environ['GITHUB_RUN_ID'] and v['RegistrationSha256']==sha(REG) and
+    need(v['Study']==p['Study'] and v['RunId']==(str(historical_run) if historical_run is not None else os.environ['GITHUB_RUN_ID']) and v['RegistrationSha256']==sha(REG) and
         v['PriorPublicSha256']==p['PreviousPublic'][2] and v['Rows']==p['ExpectedRows'] and
         v['PlanDerivedFromExactVerifiedPrior'] and v['Orders']==0 and not v['CloudActivated'],'V3_SELECTIVE_PLAN_BINDING')
     return dict(p,PriorPublicSha256=p['PreviousPublic'][2]),v
@@ -105,8 +105,8 @@ def verify():
     write(PUBLIC/'summary.json',s)
     with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('complete='+str(s['ScopeComplete']).lower()+'\n')
 
-def prepare(work):
-    p,v=load_plan();s=read(PUBLIC/'summary.json')
+def prepare(work,historical_run=None):
+    p,v=load_plan(historical_run);s=read(PUBLIC/'summary.json')
     need(s['ScopeComplete'] and s['ProviderViewScopeVerified'] and s['UnverifiedPackets']==0 and
         s['PlanSha256']==sha(PLAN/'plan.json'),'V3_SELECTIVE_COMPLETE_PACKET_READBACK_REQUIRED')
     work.mkdir(mode=0o700,parents=True,exist_ok=False)
@@ -116,7 +116,7 @@ def prepare(work):
     (work/'recipient.pem').write_bytes(public)
     receipt=read(CAP/'receipt.json');materialized=[];manifest=read(work/'source/v3-manifest.json')
     for d in receipt['Days']:
-        q=custody.unpack(CAP,d['Sealed'],key,os.environ['GITHUB_RUN_ID'])
+        q=custody.unpack(CAP,d['Sealed'],key,str(historical_run) if historical_run is not None else os.environ['GITHUB_RUN_ID'])
         packets=q['Packets'];need(packets and q['Rows'],'V3_SELECTIVE_AUTHENTIC_PACKET_INPUT')
         account=src.decode(packets[0]['reqType'],packets[0]['req']).ctidTraderAccountId
         need(src.original_account(account),'V3_SELECTIVE_ORIGINAL_ACCOUNT')
