@@ -55,6 +55,8 @@ public static class NativeRemainingJointEvidence
                 string.IsNullOrWhiteSpace(t.EvidenceIdentity)||!t.FinanciallyFeasible.HasValue||
                 !t.ExecutionFeasible.HasValue||t.Transition is null))return No();
         var paths=templates.ToDictionary(t=>t.ResidualUnits,_=>new List<NativeRemainingActionPath>());
+        var physical=new HashSet<(long Origin,string Book,long From,long Through)>();
+        var receipts=new HashSet<string>(StringComparer.Ordinal);
         foreach(var scenario in batch.Scenarios.OrderBy(x=>x.Identity,StringComparer.Ordinal))
         {
             if(string.IsNullOrWhiteSpace(scenario.Identity)||scenario.Branches.Length!=templates.Length)return No();
@@ -63,11 +65,12 @@ public static class NativeRemainingJointEvidence
             var first=legs[0];var common=first.Path;
             if(string.IsNullOrWhiteSpace(first.CommonInitialBookIdentity)||common.SourceOrigin<=0||
                 common.SourceOrigin>first.PortfolioFrom||first.PortfolioFrom>=first.PortfolioThrough||
-                common.PathIdentity!=scenario.Identity||common.Weight<=0m)return No();
+                common.PathIdentity!=scenario.Identity||common.Weight<=0m||
+                !physical.Add((common.SourceOrigin,first.CommonInitialBookIdentity,first.PortfolioFrom,first.PortfolioThrough)))return No();
             foreach(var leg in legs)
             {
                 var p=leg.Path;
-                if(p.PathIdentity!=scenario.Identity||p.PositionIdentity!=state.Position.Id||
+                if(!receipts.Add(leg.BranchReceiptIdentity)||p.PathIdentity!=scenario.Identity||p.PositionIdentity!=state.Position.Id||
                     p.ComparisonKey!=batch.ComparisonKey||p.SourceOrigin!=common.SourceOrigin||
                     p.Weight!=common.Weight||string.IsNullOrWhiteSpace(p.EvidenceIdentity)||
                     p.AvailableAt<=p.SourceOrigin||p.AvailableAt>=state.DecisionAt||
@@ -99,9 +102,15 @@ public static class NativeRemainingJointEvidence
         }
         var support=paths[0m];
         if(support.Select(x=>x.SourceOrigin).Distinct().Count()<minimumOrigins||
-            support.Select(x=>x.AvailableAt/86400000L).Distinct().Count()<minimumDays)return No();
+            support.Select(x=>x.SourceOrigin/86400000L).Distinct().Count()<minimumDays)return No();
+        // Equal physical-day and origin mass; scenario weights express only
+        // relative importance within one origin. Maturity remains a strict gate.
+        var weights=support.GroupBy(x=>x.SourceOrigin/86400000L).SelectMany(day=>
+            day.GroupBy(x=>x.SourceOrigin).SelectMany(origin=>origin.Select(p=>
+                (p.PathIdentity,Weight:p.Weight/origin.Sum(q=>q.Weight)/day.Select(q=>q.SourceOrigin).Distinct().Count()))))
+            .ToDictionary(x=>x.PathIdentity,x=>x.Weight,StringComparer.Ordinal);
         var proposals=templates.Select(t=>new NativeRemainingActionProposal(t.ResidualUnits,
-            paths[t.ResidualUnits].ToArray(),t.ResidualRisk,t.FinanciallyFeasible,t.ExecutionFeasible,
+            paths[t.ResidualUnits].Select(p=>p with {Weight=weights[p.PathIdentity]}).ToArray(),t.ResidualRisk,t.FinanciallyFeasible,t.ExecutionFeasible,
             t.EvidenceIdentity,t.KnownAt,true,true){Transition=t.Transition}).ToArray();
         // Validate the actual native monetary calculation for every branch.
         return proposals.All(p=>NativeRemainingActionEconomics.Evaluate(state,p.Paths) is not null)?proposals:No();
