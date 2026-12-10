@@ -7,6 +7,14 @@ from .cli_security_contracts import remove_and_verify
 OUT=Path("evidence/cli-parent-worker-hardening")
 def permitted(args):
     return bool(args) and args[0] in ("build","metadata","--commands","--help")
+def protected_worker_observed(row,child_profile):
+    return (row.get("WorkerProcess") is True and row.get("PrivateSyntheticDenied") is True
+        and row.get("PrivateSyntheticReadable") is False
+        and row.get("EnvironmentInheritedBeforeSanitization") is False
+        and row.get("EnvironmentSyntheticVisible") is False
+        and row.get("ParentPid",0)>0
+        and all(row.get(k)=="ACCESS_DENIED" for k in ("ParentEnvironmentOpen","ParentCommandLineOpen","ParentMemoryOpen","ParentDescriptorsOpen"))
+        and child_profile in (row.get("AppArmorProfile") or ""))
 def main():
     if any(k in os.environ for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_CLI_PASSWORD","R3_CTRADER_CLI_CTID","R3_CTRADER_CLI_ACCOUNT")):raise ValueError("PARENT_CONTRACT_NO_CREDENTIAL_ENV")
     OUT.mkdir(parents=True,exist_ok=True)
@@ -17,7 +25,7 @@ def main():
     names=[];stages=[];observed=[];loaded=[]
     profile="mxm-cli-parent-"+os.environ["GITHUB_RUN_ID"];child_profile="mxm-cli-worker-"+os.environ["GITHUB_RUN_ID"]
     profile_file=root/"worker.apparmor";profile_loaded=False
-    result=dict(Study="CLI_NET10_PARENT_WORKER_COMPILER_HARDENING_1",Revision=os.environ["GITHUB_SHA"],Run=os.environ["GITHUB_RUN_ID"],
+    result=dict(Study="CLI_NET10_PARENT_WORKER_COMPILER_HARDENING_2",Revision=os.environ["GITHUB_SHA"],Run=os.environ["GITHUB_RUN_ID"],
         OfficialImage=IMAGE,RealCredentialsUsed=False,AuthenticationRepeated=False,AuthV7Changed=False,AccountContextSupplied=False,
         AlgorithmExecutionSessionStarted=False,ActualAlgorithmWorkerExecuted=False,OnStartExecuted=False,
         CredentialIsolationCertified=False,OperationalQualification=False,Orders=0,SourceBrokerRequests=0,CloudActivated=False,
@@ -28,9 +36,9 @@ def main():
         extra=[]
         if parent:
             extra=["-e","DOTNET_STARTUP_HOOKS=/work/hook/NativeCliParentObserver.dll",
-                "-e","MXM_PARENT_SYNTHETIC_SECRET=MXM_SYNTHETIC_CONTROL_ONLY",
                 "--mount","type=bind,source="+str(private.resolve())+",target=/parent-private,readonly",
                 "--mount","type=bind,source="+str((public/"publication").resolve())+",target=/tmp/net10-home/cAlgo/Sources/Robots"]
+        if parent and not hardened:extra+=["-e","MXM_PARENT_SYNTHETIC_SECRET=MXM_SYNTHETIC_CONTROL_ONLY"]
         if hardened:extra+=["--security-opt","apparmor="+profile,"-e","MXM_HARDENED_CHILD=1"]
         command=["docker","run","--name",name,*flags(public.resolve(),os.getuid(),network),*extra]
         if entry:command+=["--entrypoint",entry]
@@ -70,7 +78,7 @@ def main():
         call("official-commands",["--commands"],parent=True,required=False)
         call("official-metadata",["metadata","/work/"+str(algos[0].relative_to(public))],parent=True)
         build_rc=call("official-parent-build",["build","/work/cli-source/CliCompileOnlyProbe.csproj"],parent=True,required=False)
-        profile_file.write_text("profile "+profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> "+profile+"//&"+child_profile+",\n}\nprofile "+child_profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny /parent-private/** rwklm,\n deny /proc/1/** rwklm,\n deny ptrace (read,trace),\n}\n")
+        profile_file.write_text("profile "+profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> "+profile+"//&"+child_profile+",\n}\nprofile "+child_profile+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny /parent-private/** rwklm,\n deny /proc/1/** rwklm,\n deny /proc/[0-9]*/environ r,\n deny /proc/[0-9]*/cmdline r,\n deny /proc/[0-9]*/mem rw,\n deny /proc/[0-9]*/fd/ r,\n deny /proc/[0-9]*/fd/** rwklm,\n deny ptrace (read,trace),\n}\n")
         subprocess.run(["sudo","apparmor_parser","-r",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30)
         profile_loaded=True
         (OUT/"synthetic-boundary.apparmor").write_bytes(profile_file.read_bytes())
@@ -79,7 +87,10 @@ def main():
         (OUT/"kernel-boundary-diagnostics.txt").write_text("\n".join(line for line in diagnostics.stdout.decode(errors="replace").splitlines() if profile in line or child_profile in line))
         protected=[r for r in observed if r["Stage"]=="protected-parent-build" and r.get("WorkerProcess")]
         result["HardenedBuildExitCode"]=hardened_rc
-        result["KernelChildBoundaryPassed"]=bool(protected) and all(r["PrivateSyntheticDenied"] and not r["PrivateSyntheticReadable"] and not r["EnvironmentSyntheticVisible"] and child_profile in (r["AppArmorProfile"] or "") for r in protected)
+        result["KernelChildBoundaryPassed"]=bool(protected) and all(protected_worker_observed(r,child_profile) for r in protected)
+        result["EnvironmentControlInjectedOnlyInUnprotectedStages"]=True
+        result["EnvironmentSanitizedInWorker"]=False
+        result["ActualParentProcProbeUsesOpenOnly"]=True
         result["ObservedProcesses"]=observed;result["ObservedOfficialAssemblies"]=[x for x in loaded if x["Path"].startswith("/app/")]
         workers=[r for r in observed if "algohost" in (r["ProcessPath"] or "").lower()]
         result.update(OfficialMetadataCompleted=True,OfficialParentBuildExitCode=build_rc,

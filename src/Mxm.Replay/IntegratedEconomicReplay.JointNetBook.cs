@@ -419,7 +419,7 @@ internal static partial class IntegratedEconomicReplay
                     var filled=NativeRemainingReductionExecution.Fill(ledger,intent,budget,Loss(plan),Execution(plan),
                         Commitment(plan),c.MinimumUnits,c.VolumeStepUnits,proposals,CurrentBasis(),fundingKnown,
                         ExactPendingCapital(),mode+"/S"+cost+"/"+(++sequence),
-                        additionalHeldPriceCostFloor is null?null:s=>additionalHeldPriceCostFloor(s,plan.Stop,cost));
+                        additionalHeldPriceCostFloor is null?null:s=>additionalHeldPriceCostFloor(s,plan.Stop,cost),requireDependenceSupport:true);
                     if(filled is null){Count("ECONOMIC_REDUCTION_FILL_REVALIDATION_DECLINED");continue;}
                     // Only the confirmed conditional model fill changes held
                     // units and starts a new funding segment. Already-booked
@@ -505,14 +505,14 @@ internal static partial class IntegratedEconomicReplay
                         // supplies matched, fully priced mature branch evidence.
                         var budget=Budget();var proposals=Proposals(plan,budget);
                         var review=NativeRemainingActionAuthority.Decide(ledger,budget,Loss(plan),Execution(plan),Commitment(plan),
-                            contract.MinimumUnits,contract.VolumeStepUnits,proposals,CurrentBasis());
+                            contract.MinimumUnits,contract.VolumeStepUnits,proposals,CurrentBasis(),requireDependenceSupport:remainingProposalSource is not null);
                         var action=review.Decision;
                         if(remainingProposalSource is not null)
                         {
                             Count(proposals.Length>0?"ECONOMIC_REMAINING_PROPOSALS_SUPPORTED":"ECONOMIC_REMAINING_PROPOSALS_UNSUPPORTED");
                             managementReceipts.Add(new{plan.Id,At=at,action.Action,action.Reason,action.ResidualUnits,
                                 action.EconomicDominanceDemonstrated,action.ComparableSubsetSuperiority,action.ContractVolumeDomainComplete,
-                                ProposalCount=proposals.Length,review.MonetaryStatus,review.MatchedScenarioSupport});
+                                ProposalCount=proposals.Length,review.MonetaryStatus,review.MatchedScenarioSupport,review.DependenceGuardApplied,review.PairedComparisons});
                         }
                         if(remainingProposalSource is not null&&action.Action=="HOLD"&&review.MatchedScenarioSupport&&
                             action.ComparableSubsetSuperiority&&!action.ProtectiveActionRequired)
@@ -521,7 +521,7 @@ internal static partial class IntegratedEconomicReplay
                         {
                             var intent=NativeRemainingReductionExecution.Request(ledger,budget,Loss(plan),Execution(plan),
                                 Commitment(plan),contract.MinimumUnits,contract.VolumeStepUnits,proposals,CurrentBasis(),fundingKnown,
-                                mode+"/S"+cost+"/"+(++sequence),digest);
+                                mode+"/S"+cost+"/"+(++sequence),digest,requireDependenceSupport:true);
                             if(intent is null){Count("ECONOMIC_REDUCTION_REQUEST_UNSUPPORTED");continue;}
                             plan.EconomicReduction=intent;plan.CloseRequestedAt=at;
                             Count("ECONOMIC_REDUCTION_REQUEST_NO_RELEASE");

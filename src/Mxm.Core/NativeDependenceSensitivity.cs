@@ -24,8 +24,40 @@ public sealed record NativeDependenceSensitivityResult(int Rows,int Origins,int 
 // Missing days are not interpolated and negative autocovariance cannot make
 // the reported uncertainty smaller. The lag rule is predeclared, not tuned
 // against the outcome. These are sensitivity measures, NOT confidence bounds.
+public sealed record NativePairedAdvantageSensitivity(decimal MeanAdvantage,decimal? Uncertainty,
+    decimal? AdjustedAdvantage,bool Eligible,string Status,NativeDependenceSensitivityResult? Support)
+{
+    public bool ConfidenceCoverageCertified=>false;
+}
 public static class NativeDependenceSensitivity
 {
+    // Conditional policy guard, not a significance test or a confidence interval.
+    // The existing five-day maturity floor is applied also to the dependence
+    // support proxy. It must not be interpreted as five independent observations.
+    public static NativePairedAdvantageSensitivity PairedAdvantage(IEnumerable<NativeDependenceObservation> source,long decisionAt)
+    {
+        var rows=source.OrderBy(x=>x.Origin).ThenBy(x=>x.AvailableAt).ToArray();
+        var support=Assess(rows,decisionAt);
+        if(support is null)return new(0m,null,null,false,"NO_MATCHED_MATURE_SUPPORT",null);
+        decimal mass=rows.Sum(x=>x.Weight),mean=rows.Sum(x=>x.Value*x.Weight)/mass;
+        if(support.LagSupportLimited||support.CombinedSupportProxy is not >=5m||
+            support.PositiveBartlettStandardError is not decimal hac)
+            return new(mean,null,null,false,"DEPENDENCE_SUPPORT_INSUFFICIENT",support);
+        long through=rows[0].AvailableAt;decimal score=0m;var components=new List<decimal>();
+        foreach(var row in rows)
+        {
+            if(row.Origin>through){components.Add(score);score=0m;through=row.AvailableAt;}
+            through=Math.Max(through,row.AvailableAt);
+            score+=row.Weight/mass*(row.Value-mean);
+        }
+        components.Add(score);
+        if(components.Count<2)return new(mean,null,null,false,"DEPENDENCE_SUPPORT_INSUFFICIENT",support);
+        decimal overlap=(decimal)Math.Sqrt((double)(components.Count/(decimal)(components.Count-1)*components.Sum(x=>x*x)));
+        decimal uncertainty=Math.Max(hac,overlap),adjusted=mean-uncertainty;
+        return new(mean,uncertainty,adjusted,adjusted>0m,
+            adjusted>0m?"POSITIVE_CONDITIONAL_PAIRED_SENSITIVITY":"NONPOSITIVE_PAIRED_SENSITIVITY",support);
+    }
+
     const long Day=86400000L;
     public static NativeDependenceSensitivityResult? Assess(IEnumerable<NativeDependenceObservation> source,long decisionAt)
     {

@@ -52,6 +52,9 @@ internal sealed class NativeFundedActionProbe
     internal string? Enter { get; init; }
     internal string? Close { get; init; }
     internal bool Wait { get; init; }
+    internal string? RemainingPosition { get; init; }
+    internal decimal? RemainingResidualUnits { get; init; }
+    internal bool RemainingInterventionObserved { get; set; }
 }
 
 public static class NativeFundedActionValue

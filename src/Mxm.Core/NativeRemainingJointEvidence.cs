@@ -136,13 +136,13 @@ public static class NativeRemainingReductionExecution
     public static NativeEconomicReductionIntent? Request(NativeFundedLedger ledger,
         NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
-        bool currentRiskBasis,bool fundingKnown,string eventId,string evidenceHash)
+        bool currentRiskBasis,bool fundingKnown,string eventId,string evidenceHash,bool requireDependenceSupport=false)
     {
         if(!fundingKnown||!currentRiskBasis)return null;
         var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
         if(state is null)return null;
         var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
-            minimumUnits,unitStep,proposals,currentRiskBasis);
+            minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
         decimal residual=review.Decision.ResidualUnits;
         if(residual<=0m||residual>=held.Units||!Authorized(review,residual))return null;
         decimal close=held.Units-residual;
@@ -159,7 +159,7 @@ public static class NativeRemainingReductionExecution
         NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
         bool currentRiskBasis,bool fundingKnown,decimal? pendingOpenMargin,string eventId,
-        Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null)
+        Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null,bool requireDependenceSupport=false)
     {
         long at=budget.At;
         if(!fundingKnown||!currentRiskBasis||pendingOpenMargin is not >=0m||
@@ -170,7 +170,7 @@ public static class NativeRemainingReductionExecution
         if(state is null||state.Position.Side!=intent.Side||state.Position.Units!=intent.OriginalUnits||
             state.CurrentMark.LiquidationSlippagePerSide is not decimal slip)return null;
         var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
-            minimumUnits,unitStep,proposals,currentRiskBasis);
+            minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
         if(!Authorized(review,intent.ResidualUnits))return null;
         var selected=proposals.SingleOrDefault(p=>p.ResidualUnits==intent.ResidualUnits);
         var residual=selected?.ResidualRisk;
