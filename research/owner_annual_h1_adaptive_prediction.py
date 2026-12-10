@@ -80,8 +80,28 @@ def evaluate(work):
         s["Orders"]==s["SourceBrokerRequests"]==s["OriginalPoliciesReplayed"]==0 and
         not s["PortfolioEvaluated"] and not s["IndependentConfirmation"] and not s["CloudActivated"],"ANNUAL_PREDICTIVE_RESULT_SCOPE")
     for row in s["Overall"]:print("ANNUAL_H1_PREDICTIVE",row,flush=True)
+
+PEER_REG=Path("ops/annual-h1-peer-state-20261211.json")
+PEER_OUT=Path("evidence/annual-h1-peer-state")
+PEER_EXPECTED={"Study":"OWNER_ANNUAL_H1_PEER_STATE_1","ParentRegistration":"ops/annual-h1-adaptive-prediction-20261208.json","InputBars":78605,"InputSymbols":13,"HorizonsHours":[1,2],"MinimumRows":24,"MinimumDays":5,"MinimumPeers":2,"PeerShrinkageDays":5,"State":"SIGNED_CLOSED_H1_NORMALIZED_MOVE","Fit":"STRICTLY_PRIOR_COMPLETED_MATURITY_DAYS","Comparison":"MATCHED_PEER_PRESENCE_LOCAL_VS_SHRUNK_PAIR_CONDITIONAL","SourceBrokerRequests":0,"Orders":0,"PortfolioEvaluated":False,"CloudActivated":False,"IndependentConfirmation":False}
+def peer_check():
+    p=read(PEER_REG);need(p==PEER_EXPECTED,"PEER_REGISTRATION");check();return p
+def peer_evaluate(work):
+    p=peer_check()
+    need(not any(k in os.environ for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD","R3_CTRADER_OAUTH_PAIR_V1")),"PEER_CREDENTIAL_FREE")
+    provenance=read(work/"provenance.json");need(provenance["DerivedSourceSha256"]==sha(work/"source.json"),"PEER_SOURCE_HASH")
+    PEER_OUT.mkdir(parents=True,exist_ok=False)
+    (PEER_OUT/"provenance.json").write_bytes((work/"provenance.json").read_bytes())
+    (PEER_OUT/"registration.json").write_bytes(PEER_REG.read_bytes())
+    subprocess.run(["dotnet","research/AnnualH1Predictive/bin/Release/net10.0/Mxm.Replay.dll","--peer",str(work/"source.json"),str(PEER_OUT)],check=True)
+    s=read(PEER_OUT/"summary.json")
+    need(s["Study"]==p["Study"] and s["SourceSha256"]==EXPECTED["OriginalPlainSha256"] and s["InputBars"]==p["InputBars"] and s["InputSymbols"]==p["InputSymbols"] and s["Orders"]==s["SourceBrokerRequests"]==s["OriginalPoliciesReplayed"]==0 and s["SameSupport"] and not s["PortfolioEvaluated"] and not s["IndependentConfirmation"] and not s["CloudActivated"],"PEER_RESULT_SCOPE")
+    for row in s["Overall"]:print("ANNUAL_H1_PEER_STATE",row,flush=True)
+
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","peer-check","peer-evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
     check()
     if v.stage=="prepare":prepare(v.work)
     elif v.stage=="evaluate":evaluate(v.work)
+    elif v.stage=="peer-check":peer_check()
+    elif v.stage=="peer-evaluate":peer_evaluate(v.work)

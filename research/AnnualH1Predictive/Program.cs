@@ -43,8 +43,9 @@ internal static class AnnualH1Predictive
             var b=new Daily();b.Add(new Pair(200,0,1,-1));b.Add(new Pair(201,0,1,-1));
             Check(Blend(new[]{a})==1m&&Blend(new[]{a,b})==0m,"ANNUAL_BLEND_DAY_BALANCE");
             Check(Mix(new(300,100,0,.2m),new(300,200,2,.8m),.25m)==new Forecast(300,200,.5m,.35m),"ANNUAL_MIX_IDENTITY");
-            Console.WriteLine("ANNUAL_H1_ADAPTIVE_LITERAL_PASS");return 0;
+            PeerStateStudy.SelfTest();Console.WriteLine("ANNUAL_H1_ADAPTIVE_LITERAL_PASS");return 0;
         }
+        bool peer=args.Length==3&&args[0]=="--peer";if(peer)args=args.Skip(1).ToArray();
         Check(args.Length==2,"ANNUAL_PREDICTIVE_ARGUMENTS");
         var input=JsonSerializer.Deserialize<Input>(File.ReadAllBytes(args[0]))!;
         Check(input.Study==Study&&input.SourceSha256=="e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9"&&
@@ -53,6 +54,7 @@ internal static class AnnualH1Predictive
             input.Series.All(s=>s.AssetClass is null&&s.Bars.All(b=>b.OpenAt>=input.From&&b.CloseAt<=input.Until&&b.CloseAt-b.OpenAt==Hour&&
                 b.Low>0m&&b.Open>=b.Low&&b.Close>=b.Low&&b.High>=Math.Max(b.Open,b.Close)&&b.TickVolume>=0)&&
                 s.Bars.Zip(s.Bars.Skip(1)).All(x=>x.First.CloseAt<=x.Second.OpenAt)),"ANNUAL_PREDICTIVE_SOURCE_IDENTITY");
+        if(peer)return PeerStateStudy.Run(input.Series,input.From,input.Until,input.SourceSha256,args[1]);
         var panel=new NativePartialPricePanel(input.Series);
         var daily=new Dictionary<(string Symbol,int H,string Target,string Model,long Day),Score>();
         var census=new List<object>();var forecasts=new List<object>();
