@@ -1,0 +1,92 @@
+{
+  "Study": "OWNER_REMAINING_VERSIONED_NATIVE_WORKER_1",
+  "CurrentRevision": "d7e3f9766c27693e091189f023a1634638473aff",
+  "SourceRevision": "67d2b4ceee2d0d8861c7964b42275a17bf5d2d92",
+  "NativeCodeSha256": "7df2833d423266d5098c93b1c936e55fd3170adfac61c82d74ac32c9d101b8fd",
+  "CustodyReceipts": [
+    {
+      "OriginalRun": 48627769973,
+      "ReleaseId": 477215672,
+      "Tag": "research-custody-remaining-incremental-48627769973",
+      "Manifest": {
+        "Name": "manifest-000064-05422e64f3f2.json",
+        "AssetId": 862301161,
+        "Bytes": 85444,
+        "Sha256": "05422e64f3f2910d058871c75813017a0720d193cde342d06133f895ec9d7dd7"
+      },
+      "SealedIncrements": 64,
+      "FullPilotGenerationComplete": true,
+      "SampledAdverseDrawdownAboveLimit": true,
+      "PolicyQualified": false,
+      "EntirePopulationCompleteAsserted": false,
+      "CapitalResetAuthorized": false,
+      "Orders": 0,
+      "CloudActivated": false
+    },
+    {
+      "OriginalRun": "48643951517",
+      "ReleaseId": 477307469,
+      "Tag": "research-custody-remaining-incremental-48643951517",
+      "Manifest": {
+        "Name": "manifest-000096-05846c89e7c7.json",
+        "AssetId": 862370596,
+        "Bytes": 101452,
+        "Sha256": "05846c89e7c7517e4cc8fc261cb19d09510a8c4878441ce741ec1b0255862c40"
+      },
+      "SealedIncrements": 96,
+      "SourceCheckpointItems": 14,
+      "CompleteRemoteReadbackVerified": true,
+      "Published": false,
+      "SourceDecrypted": false,
+      "Orders": 0,
+      "CloudActivated": false
+    }
+  ],
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Files": [
+    {
+      "Name": "Mxm.Core.dll",
+      "Bytes": 5438976,
+      "Sha256": "91d90cffffcc6d971dc1787e5033cd4c3e48548e6b91175651c31da3bdbdb3ac"
+    },
+    {
+      "Name": "Mxm.Core.pdb",
+      "Bytes": 875088,
+      "Sha256": "6f8d9c6e6ad4a218ee1ad5e795cbc7c39d8560854d23eeab48e27106946a3731"
+    },
+    {
+      "Name": "Mxm.Replay",
+      "Bytes": 78192,
+      "Sha256": "66e36be1248506e30c6c25c7abc341218a05194183a6f07bc4c7284112104415"
+    },
+    {
+      "Name": "Mxm.Replay.deps.json",
+      "Bytes": 757,
+      "Sha256": "aa3207d21088f0aec7656188639976cae3f72021a943efbc505540ab512de610"
+    },
+    {
+      "Name": "Mxm.Replay.dll",
+      "Bytes": 4688384,
+      "Sha256": "21858222c96e72a6aa8602e5648e04507c593a6a8663822bd5ecc1ca14ff0094"
+    },
+    {
+      "Name": "Mxm.Replay.pdb",
+      "Bytes": 528592,
+      "Sha256": "f1e259fe142498549ca548a5c2014ec0e17bb4a5dd4e6a7ace3d112dfe272a96"
+    },
+    {
+      "Name": "Mxm.Replay.runtimeconfig.json",
+      "Bytes": 330,
+      "Sha256": "9950d4583cfc9a106857c0d5b8a75b53e8774852b57b80bc3823a74d44a4d87f"
+    }
+  ],
+  "TargetFramework": "net10.0",
+  "NativeSourceRestoredFromGit": true,
+  "RealCredentialsUsed": false,
+  "OfficialAlgorithmWorkerExecuted": false,
+  "OnStartExecuted": false,
+  "EconomicQualification": false,
+  "OperationalQualification": false
+}
