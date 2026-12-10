@@ -1,0 +1,273 @@
+name: OWNER final CURRENT EQ exact VIEW source and affected-book recovery
+on:
+  pull_request:
+    paths: ['research/owner_v3_final_current_eq_source.py','ops/v3-final-current-eq-source-20261210.json','.github/workflows/owner-v3-final-current-eq-source.yml']
+  push:
+    branches: [main]
+    paths: ['ops/v3-final-current-eq-source-20261210.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      authorized: ${{ steps.scope.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install -r research/requirements.txt
+          python -m unittest research.test_owner_v3_selective_held_source research.test_owner_v3_held_prefix_continuation research.test_owner_eq_prefix_index
+          python -m research.owner_v3_final_current_eq_source check
+          python -m research.owner_annual_view_tick_week check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR" = mariancradulescu ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/v3-final-current-eq-source-20261210\.json'; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
+  recipient:
+    needs: technical
+    if: needs.technical.outputs.authorized == 'true'
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_v3_final_current_eq_source plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: python -m research.custody_new
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-current-eq-plan
+          path: v3-final-current-eq-plan/
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-current-eq-recipient
+          path: new-recipient-output/
+          retention-days: 90
+  capture:
+    needs: recipient
+    environment: mxm-r3-pepperstone-v1
+    concurrency:
+      group: mxm-existing-oauth-read-only
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      artifact: ${{ steps.raw.outputs.artifact-id }}
+      digest: ${{ steps.raw.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-final-current-eq-plan
+          path: v3-final-current-eq-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-final-current-eq-recipient
+          path: new-recipient-output
+      - name: Capture two exact missing side windows with explicit VIEW and no refresh
+        run: python -m research.owner_v3_final_current_eq_source capture
+        env:
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
+      - id: raw
+        if: always() && hashFiles('v3-final-current-eq-protected/receipt.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-current-eq-protected
+          path: v3-final-current-eq-protected/
+          retention-days: 90
+  verify:
+    needs: capture
+    if: always() && needs.capture.outputs.artifact != ''
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      complete: ${{ steps.verify.outputs.complete }}
+      artifact: ${{ steps.public.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-final-current-eq-plan
+          path: v3-final-current-eq-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-final-current-eq-protected
+          path: v3-final-current-eq-protected
+      - id: verify
+        run: python -m research.owner_v3_final_current_eq_source verify
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - id: public
+        if: always() && hashFiles('v3-final-current-eq-public/summary.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-current-eq-public
+          path: v3-final-current-eq-public/
+          retention-days: 90
+  ciphertext_custody:
+    needs: capture
+    if: always() && needs.capture.outputs.artifact != ''
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      artifact: ${{ steps.proof.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_v3_final_current_eq_source preserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CAPTURE_ARTIFACT_ID: ${{ needs.capture.outputs.artifact }}
+          CAPTURE_ARTIFACT_DIGEST: ${{ needs.capture.outputs.digest }}
+      - id: proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-current-eq-ciphertext-custody
+          path: evidence/v3-final-current-eq-source/source-custody.json
+          retention-days: 90
+  evaluate:
+    needs: verify
+    if: needs.verify.outputs.complete == 'true'
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    outputs:
+      artifact: ${{ steps.proof.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: |
+          set -euo pipefail
+          sdkroot="$RUNNER_TEMP/final-current-eq-sdk10"
+          mkdir -p "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable","allowPrerelease":false}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          test "$(dotnet --version)" = 10.0.404
+          dotnet build "$GITHUB_WORKSPACE/research/JointNetCapital" -c Release -p:MxmTargetFramework=net10.0
+          cd "$GITHUB_WORKSPACE"
+          python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-final-current-eq-plan
+          path: v3-final-current-eq-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-final-current-eq-protected
+          path: v3-final-current-eq-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-final-current-eq-public
+          path: v3-final-current-eq-public
+      - run: python -m research.owner_v3_final_current_eq_source prepare --work "$RUNNER_TEMP/final-current-eq-private"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - run: |
+          MXM_ECONOMIC_MAPPED_PROTECTION=1 python -m research.owner_v3_final_current_eq_source evaluate --work "$RUNNER_TEMP/final-current-eq-private"
+          (cd evidence/v3-final-current-eq-source && sha256sum *.json > SHA256SUMS)
+      - id: proof
+        if: always() && hashFiles('evidence/v3-final-current-eq-source/summary.json') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-current-eq-evaluation
+          path: evidence/v3-final-current-eq-source/
+          retention-days: 90
+      - if: always() && hashFiles('v3-final-current-eq-sealed/affected-books.sealed') != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-current-eq-sealed
+          path: v3-final-current-eq-sealed/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/final-current-eq-private"
+  conserve:
+    needs: [capture,verify,ciphertext_custody,evaluate]
+    if: always() && (needs.verify.outputs.artifact != '' || needs.ciphertext_custody.outputs.artifact != '' || needs.evaluate.outputs.artifact != '')
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Conserve exact public proof and immutable protected artifact identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED: ${{ needs.verify.outputs.artifact }}
+          CUSTODY: ${{ needs.ciphertext_custody.outputs.artifact }}
+          EVALUATED: ${{ needs.evaluate.outputs.artifact }}
+          CAPTURE_ID: ${{ needs.capture.outputs.artifact }}
+          CAPTURE_SHA: ${{ needs.capture.outputs.digest }}
+        run: |
+          set -euo pipefail
+          target="evidence/v3-final-current-eq-source/$GITHUB_RUN_ID"
+          mkdir -p "$target"
+          if [ -n "$VERIFIED" ]; then gh run download "$GITHUB_RUN_ID" --name v3-final-current-eq-public --dir "$target/verified-source"; fi
+          if [ -n "$CUSTODY" ]; then gh run download "$GITHUB_RUN_ID" --name v3-final-current-eq-ciphertext-custody --dir "$target/ciphertext-custody"; fi
+          if [ -n "$EVALUATED" ]; then gh run download "$GITHUB_RUN_ID" --name v3-final-current-eq-evaluation --dir "$target/affected-evaluation"; fi
+          python - "$target" <<'PY'
+          import json,os,sys
+          from pathlib import Path
+          d={k:os.environ[k] for k in ('GITHUB_RUN_ID','GITHUB_SHA','CAPTURE_ID','CAPTURE_SHA','VERIFIED','CUSTODY','EVALUATED')}
+          d.update(Orders=0,CloudActivated=False,ContinuousDrawdownCertified=False)
+          (Path(sys.argv[1])/'artifact-identities.json').write_text(json.dumps(d,sort_keys=True)+'\n')
+          PY
+          (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/v3-final-current-eq-source-$GITHUB_RUN_ID"
+          git add -f "$target"
+          git commit -m 'Conserve selective official VIEW source custody and affected frozen-book proof'
+          git push origin "HEAD:refs/heads/evidence/v3-final-current-eq-source-$GITHUB_RUN_ID"
