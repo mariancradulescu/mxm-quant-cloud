@@ -217,33 +217,46 @@ def evaluate(work):
     print('V3_SELECTIVE_HELD_EVALUATION',len(iterations),stop,flush=True)
 
 def preserve():
-    check();remote.need(os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('GITHUB_REF')=='refs/heads/main' and
+    p=check()
+    return preserve_registered_source(p, OUT, TAG, TITLE, BODY, int(os.environ['CAPTURE_ARTIFACT_ID']),
+        os.environ['CAPTURE_ARTIFACT_DIGEST'], int(os.environ['GITHUB_RUN_ID']), os.environ['GITHUB_SHA'])
+
+def preserve_registered_source(p, out, tag, title, body, aid, digest, original_run, original_revision, expected_bytes=None):
+    # Callers validate their immutable registration before entering this route.
+    # Never replace the module's check or the identity of the executing job.
+    remote.need(os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('GITHUB_REF')=='refs/heads/main' and
         os.environ.get('GITHUB_ACTOR_ID')=='322088485' and not any(os.environ.get(k) for k in
         ('R3_CUSTODY_PRIVATE_KEY_PEM','R3_CTRADER_ACCESS_TOKEN','R3_CTRADER_CLIENT_SECRET','R3_CTRADER_CLI_PASSWORD',
         'R3_CTRADER_REFRESH_TOKEN','R3_CTRADER_OAUTH_PAIR_V1','R3_GITHUB_OAUTH_WRITER_PRIVATE_KEY')),
         'V3_SELECTIVE_CIPHERTEXT_CUSTODY_SCOPE')
-    aid=int(os.environ['CAPTURE_ARTIFACT_ID']);digest=os.environ['CAPTURE_ARTIFACT_DIGEST'].removeprefix('sha256:')
+    digest=digest.removeprefix('sha256:')
     meta=remote.api(f'actions/artifacts/{aid}')
-    remote.need(meta['workflow_run']['id']==int(os.environ['GITHUB_RUN_ID']) and meta['workflow_run']['head_sha']==os.environ['GITHUB_SHA'] and
-        meta['digest']=='sha256:'+digest and not meta['expired'],'V3_SELECTIVE_CUSTODY_SOURCE_BINDING')
-    OUT.mkdir(parents=True,exist_ok=True)
+    remote.need(meta['workflow_run']['id']==original_run and meta['workflow_run']['head_sha']==original_revision and
+        meta['digest']=='sha256:'+digest and not meta['expired'] and
+        (expected_bytes is None or meta['size_in_bytes']==expected_bytes),'V3_SELECTIVE_CUSTODY_SOURCE_BINDING')
+    out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory() as work:
-        path=Path(work)/('eq-selective-'+os.environ['GITHUB_RUN_ID']+'-original.zip')
+        path=Path(work)/('eq-selective-'+str(original_run)+'-original.zip')
         with path.open('wb') as f:remote.gh(['api',f'repos/{remote.REPO}/actions/artifacts/{aid}/zip'],f)
         remote.need(remote.sha(path)==digest and path.stat().st_size==meta['size_in_bytes'],'V3_SELECTIVE_ORIGINAL_ARCHIVE')
         with zipfile.ZipFile(path) as z:
             names=z.namelist();remote.need(z.testzip() is None and len(names)==len(set(names)) and
+                'receipt.json' in names and any(re.fullmatch(r'day-\d+\.sealed',n) for n in names) and
                 all(n=='receipt.json' or re.fullmatch(r'day-\d+\.sealed',n) for n in names),'V3_SELECTIVE_SEALED_ONLY_CUSTODY')
         releases=json.loads(remote.gh(['api','--paginate','--slurp',f'repos/{remote.REPO}/releases?per_page=100']))
-        found=[r for page in releases for r in page if r['tag_name']==TAG];remote.need(len(found)<=1,'V3_SELECTIVE_UNIQUE_DRAFT')
+        found=[r for page in releases for r in page if r['tag_name']==tag];remote.need(len(found)<=1,'V3_SELECTIVE_UNIQUE_DRAFT')
         if found:r=found[0]
         else:
-            request=Path(work)/'draft.json';remote.write(request,dict(tag_name=TAG,target_commitish=os.environ['GITHUB_SHA'],name=TITLE,body=BODY,draft=True,prerelease=True,make_latest='false'))
+            request=Path(work)/'draft.json';remote.write(request,dict(tag_name=tag,target_commitish=os.environ['GITHUB_SHA'],name=title,body=body,draft=True,prerelease=True,make_latest='false'))
             r=json.loads(remote.gh(['api','--method','POST',f'repos/{remote.REPO}/releases','--input',str(request)]))
-        remote.need(r['draft'] and r['published_at'] is None and r['name']==TITLE and r['body']==BODY,'V3_SELECTIVE_UNPUBLISHED_RESEARCH_CUSTODY')
-        asset=remote.upload(path,r['id'],tag=TAG);remote.remote_readback(asset,hashlib.sha256())
-        current=remote.api(f"releases/{r['id']}");remote.need(current['draft'] and current['published_at'] is None,'V3_SELECTIVE_DRAFT_RETAINED')
-        remote.write(OUT/'source-custody.json',dict(Study=check()['Study'],Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
+        remote.need(r['draft'] and r['published_at'] is None and r['name']==title and r['body']==body,'V3_SELECTIVE_UNPUBLISHED_RESEARCH_CUSTODY')
+        asset=remote.upload(path,r['id'],tag=tag);whole=hashlib.sha256()
+        remote.need(remote.remote_readback(asset,whole)==meta['size_in_bytes'] and whole.hexdigest()==digest,
+            'V3_SELECTIVE_COMPLETE_REMOTE_ORIGINAL')
+        current=remote.api(f"releases/{r['id']}");remote.need(current['draft'] and current['published_at'] is None and current['tag_name']==tag and
+            current['name']==title and current['body']==body,'V3_SELECTIVE_DRAFT_RETAINED')
+        remote.write(out/'source-custody.json',dict(Study=p['Study'],Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
+            OriginalRun=original_run,OriginalRevision=original_revision,
             OriginalArtifact=aid,ArchiveSha256=digest,ReleaseId=r['id'],Asset=asset,CompleteRemoteReadbackVerified=True,
             SourceDecrypted=False,Published=False,Orders=0,CloudActivated=False))
 
