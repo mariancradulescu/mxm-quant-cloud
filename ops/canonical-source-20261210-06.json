@@ -1,0 +1,14 @@
+{
+  "Study": "OWNER_CANONICAL_DURABLE_CIPHERTEXT_1",
+  "Checkpoints": [
+    ["A", 16364340844, 48465931815, 226993049, "092f050f9ef8b784475ad8fc8a6b1288350d895b3cdc111016c5e1195aaa1eb0"],
+    ["B", 16364262735, 48465931815, 268797540, "627eb0dbbdafb16ce20f93e2fabba7e0af24eab7e26669de3fff81eafcafc806"],
+    ["C", 16379551366, 48495994362, 559825791, "7b44296bccc51e67fd87d53ec98a7484b7f5116163a7b0e70dbca67eb1ad29e0"]
+  ],
+  "AcceptedLogicalObservationRecords": 178313012,
+  "PriorSemanticRestoreWitnesses": [16368498823, 16380081307],
+  "RepeatSemanticRestore": false,
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false
+}
