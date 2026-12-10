@@ -28,6 +28,28 @@ internal static partial class NativeFundedActionChecks
                 state.Branches.Length==state.ContractAlternatives,
                 "every branch is flat at the same clock before a matched economic label is available");
         }
+        // An already observed irreversible witness must not restore or advance
+        // the domain again. Inject the sticky flags in a serialized synthetic
+        // prefix with genuine native checkpoints; this is not broker evidence.
+        var prefix=NativeFundedActionResearch.AdvanceRemainingWork(initial,frames,contracts,1);
+        check(!prefix.Complete&&prefix.Chunks[0].Checkpoints is not null,
+            "one valid chunk-frame produces a resumable prefix");
+        foreach(bool breach in new[]{false,true})
+        {
+            var chunks=prefix.Chunks.ToArray();
+            chunks[0]=chunks[0] with{Gap=true,Risk=breach};
+            var witness=prefix with{Chunks=chunks};
+            witness=JsonSerializer.Deserialize<NativeFundedActionResearch.RemainingWork>(JsonSerializer.Serialize(witness))!;
+            var stopped=NativeFundedActionResearch.AdvanceRemainingWork(witness,frames,contracts,20);
+            check(stopped.Complete&&stopped.Status==(breach?"REMAINING_FORK_EARLY_SAMPLED_RISK_BREACH":
+                "REMAINING_FORK_EARLY_PATH_UNSUPPORTED")&&stopped.AvailableAt is null&&stopped.Branches.Length==0&&
+                stopped.AdvancedFrames==witness.AdvancedFrames&&
+                stopped.ContractAlternatives==witness.ContractAlternatives&&
+                JsonSerializer.Serialize(stopped.Chunks)==JsonSerializer.Serialize(witness.Chunks),
+                "irreversible observed evidence stops label-only work without erasing any volume, checkpoint, or risk witness");
+            check(JsonSerializer.Serialize(NativeFundedActionResearch.AdvanceRemainingWork(stopped,frames,contracts,1))==
+                JsonSerializer.Serialize(stopped),"terminal research refusals are idempotent");
+        }
         var refused=NativeFundedActionResearch.BeginRemainingWork(checkpoint,offer,frames,0,frames[^1].At+1,2,2);
         check(refused.Complete&&refused.Status=="EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN"&&refused.Branches.Length==0,
             "uncomputed full-volume domains remain explicit refusals with no invented zero outcome");
