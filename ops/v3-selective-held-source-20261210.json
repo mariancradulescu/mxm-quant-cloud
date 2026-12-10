@@ -1,0 +1,86 @@
+{
+  "Study": "OWNER_V3_SELECTIVE_HELD_SOURCE_1",
+  "PreviousPublic": [
+    16386881032,
+    48506513404,
+    "340e70f9327f22144642c09afd59cbe09e2111632d5eb6562f99d4cfe68b04bf"
+  ],
+  "ExpectedRemainingClocks": 23,
+  "ExpectedRemainingAppearances": 34,
+  "ExpectedSideDays": 4,
+  "PageBudgetPerSymbolSideDay": 16,
+  "MaximumRequestsPerDay": 64,
+  "DayDeadlineSeconds": 120,
+  "MaximumAffectedEvaluationBatches": 3,
+  "AffectedBooks": {
+    "CURRENT_EXPOSED": [
+      0,
+      2
+    ],
+    "EARLIER_13W_EXPOSED": [
+      2
+    ]
+  },
+  "RefreshAuthorized": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ContinuousDrawdownCertified": false,
+  "ExpectedRows": [
+    {
+      "Day": 1785888000000,
+      "Symbol": "XAUUSD",
+      "Side": "ASK",
+      "Windows": [
+        [
+          1785963600000,
+          1785967199999
+        ]
+      ],
+      "AffectedSources": [
+        "EARLIER_13W_EXPOSED"
+      ]
+    },
+    {
+      "Day": 1785888000000,
+      "Symbol": "XAUUSD",
+      "Side": "BID",
+      "Windows": [
+        [
+          1785963600000,
+          1785967199999
+        ]
+      ],
+      "AffectedSources": [
+        "EARLIER_13W_EXPOSED"
+      ]
+    },
+    {
+      "Day": 1793836800000,
+      "Symbol": "US500",
+      "Side": "ASK",
+      "Windows": [
+        [
+          1793916000000,
+          1793919315000
+        ]
+      ],
+      "AffectedSources": [
+        "CURRENT_EXPOSED"
+      ]
+    },
+    {
+      "Day": 1793836800000,
+      "Symbol": "US500",
+      "Side": "BID",
+      "Windows": [
+        [
+          1793916000000,
+          1793919315000
+        ]
+      ],
+      "AffectedSources": [
+        "CURRENT_EXPOSED"
+      ]
+    }
+  ]
+}

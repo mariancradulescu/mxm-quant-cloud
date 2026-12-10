@@ -30,9 +30,9 @@ def check():
         'V3_PREFIX_CONTINUATION_REGISTRATION')
     return p
 
-def held_demands(book):
+def held_demands(book,expected_cost=0):
     """Reconcile exact held identities from confirmed fragments, never requests."""
-    need(book['Cost']==0,'V3_PREFIX_BOOK_COST')
+    need(expected_cost in (0,2) and book['Cost']==expected_cost,'V3_PREFIX_BOOK_COST')
     fills=sorted(enumerate(book['Fills']),key=lambda x:(x[1]['At'],x[0]))
     curve=book['Curve'];need(all(a['At']<b['At'] for a,b in zip(curve,curve[1:])), 'V3_PREFIX_CURVE_ORDER')
     held={};cursor=0;rows=[]
