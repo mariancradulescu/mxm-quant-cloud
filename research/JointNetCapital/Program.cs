@@ -1,3 +1,5 @@
+if(args is ["--common-book-remaining-population",var remainingInput,var remainingOutput])
+    return IntegratedEconomicReplay.RunFundedActionValue(remainingInput,remainingOutput,historical:true,conditionalCosts:true,remainingPopulation:true);
 if(args is ["--adaptive-combined-frozen",var combinedManifest,var combinedOutput])return IntegratedEconomicReplay.RunAdaptiveCombinedFrozen(combinedManifest,combinedOutput);
 if(args is ["--adaptive-volume-domain",var volumeManifest,var volumeOutput])return IntegratedEconomicReplay.RunAdaptiveVolumeDomain(volumeManifest,volumeOutput);
 if(args is ["--pooled-action-capital",var pooledManifest,var pooledOutput])return IntegratedEconomicReplay.RunPooledActionCapital(pooledManifest,pooledOutput);

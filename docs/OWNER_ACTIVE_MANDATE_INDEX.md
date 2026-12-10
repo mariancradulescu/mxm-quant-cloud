@@ -4,7 +4,7 @@ The original documents and blobs remain immutable. Later explicit OWNER decision
 
 | Authority | Original identity | Scope |
 | --- | --- | --- |
-| [OWNER_SPEC](OWNER_SPEC.md) | Current2306b83383c559279b079d126e54dcf8478a2020; original03fee95eb7cf43ebd8232c27c54773b586ea9041 | Original 12 sections, reconciled by section 13 (8 December); economics, autonomy and seven priorities |
+| [OWNER_SPEC](OWNER_SPEC.md) | Current 2306b83383c559279b079d126e54dcf8478a2020; original 03fee95eb7cf43ebd8232c27c54773b586ea9041 | Original 12 sections, reconciled by section 13 (8 December); economics, autonomy and seven priorities |
 | [Machine-side](OWNER_MACHINE_SIDE_MANDATE_20261202.md) | 980f34cde92cf328ed22a4b177739f8ae818d8f8 | No OWNER PC, supported official .NET8/tool investigation, one Android-managed .algo |
 | [Stateless autonomy/parity](OWNER_STATELESS_AUTONOMY_PARITY_MANDATE_20261203.md) | ba90d14229e924c683bcd9cb1aedbdb4f84f389b | Total local-state loss, historical present, no permanent external runtime dependencies |
 | [Official authority/economic intelligence](OWNER_OFFICIAL_AUTHORITY_AND_ECONOMIC_INTELLIGENCE_20261203.md) | aa10e0179a8582238ca6829e583320e0d3ca91dc | Official docs, no artificial restrictions, resources, alternative value, twenty directions and five observations; current global DD strictly <30% |
@@ -28,4 +28,4 @@ OWNER clarification, 8 December 2026: historical qualification requires at least
 
 The machine-side and stateless addenda are reconciled on the same limited qualification point; their original blobs remain accessible at the recorded identities. The mandatory policy verifier now checks the new annual historical criterion and the unchanged non-promotion/immutable-evidence protections rather than requiring the superseded sentence.
 
-OWNER executive transfer,10 December2026: [continuity and actual completion](OWNER_DIRECTOR_CONTINUITY_20261210.md) conserves the unchanged strategy, autonomous executive responsibility, all unresolved findings and the three complementary fronts. The prior independent main anchor is historical only. Existing unique closure register remains authoritative for cumulative progress; no new problem register is introduced.
+OWNER executive transfer, 10 December 2026: [continuity and actual completion](OWNER_DIRECTOR_CONTINUITY_20261210.md) conserves the unchanged strategy, autonomous executive responsibility, all unresolved findings and the three complementary fronts. The prior independent main anchor is historical only. Existing unique closure register remains authoritative for cumulative progress; no new problem register is introduced.
