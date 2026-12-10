@@ -24,23 +24,23 @@ ASSET='v3-joint-alternatives-16404622523-original.zip'
 def check():
     p=read(REG);need(p==PINS,'V3_JOINT_READBACK_REGISTRATION');return p
 def digest(b):return hashlib.sha256(b).hexdigest()
-def member(path,p):
+def member(path,p,member_name='joint-books.sealed'):
     need(path.stat().st_size==p['ArchiveBytes'] and sha(path)==p['ArchiveSha'],'V3_JOINT_EXACT_ORIGINAL_ARCHIVE')
     with zipfile.ZipFile(path) as z:
-        need(z.namelist()==['joint-books.sealed'] and z.testzip() is None,'V3_JOINT_SEALED_ONLY_CRC')
-        b=z.read('joint-books.sealed')
+        need(z.namelist()==[member_name] and z.testzip() is None,'V3_JOINT_SEALED_ONLY_CRC')
+        b=z.read(member_name)
     need(digest(b)==p['SealedSha'],'V3_JOINT_SEALED_MEMBER');return b
-def download(path,p):
+def download(path,p,member_name='joint-books.sealed'):
     a=remote.api(f"actions/artifacts/{p['SealedArtifact']}")
     need(a['workflow_run']['id']==p['Run'] and a['workflow_run']['head_sha']==p['Revision'] and
         a['size_in_bytes']==p['ArchiveBytes'] and a['digest']=='sha256:'+p['ArchiveSha'] and not a['expired'],'V3_JOINT_ARTIFACT_BINDING')
     with path.open('wb') as f:remote.gh(['api',f"repos/{remote.REPO}/actions/artifacts/{p['SealedArtifact']}/zip"],f)
-    return member(path,p)
-def preserve():
+    return member(path,p,member_name)
+def preserve(member_name='joint-books.sealed'):
     p=check();residual.authority();need(not os.environ.get('R3_CUSTODY_PRIVATE_KEY_PEM'),'V3_JOINT_CIPHERTEXT_ONLY')
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as d:
-        path=Path(d)/ASSET;download(path,p)
+        path=Path(d)/ASSET;download(path,p,member_name)
         releases=json.loads(remote.gh(['api','--paginate','--slurp',f'repos/{remote.REPO}/releases?per_page=100']))
         found=[x for page in releases for x in page if x['tag_name']==TAG];need(len(found)<=1,'V3_JOINT_UNIQUE_DRAFT')
         if found:r=found[0]
