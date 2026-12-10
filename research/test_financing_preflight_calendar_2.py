@@ -15,6 +15,21 @@ class FundingCalendar(unittest.TestCase):
             'NO_WEEKEND_SWAP_CONDITIONAL','NO_WEEKEND_SWAP_CONDITIONAL','MISSING_EVIDENCE_ON_ELIGIBLE_CLOCK'])
     def test_utc_clock_alignment(self):
         self.assertEqual(list(clocks(1786140000000-12345,1786140000000,1320)),[1786140000000])
+    def test_subdaily_clock_phase_and_explicit_zero(self):
+        from .owner_financing_preflight_calendar_2 import valid_schedule,explicit_zero_contract
+        start=1785715200000
+        c=dict(SwapPeriodHours=4,SwapTimeUtcMinute=120,ChargeSwapAtWeekends=False,SkipSwapPeriods=1,
+            LongSwap=0,ShortSwap=0,SwapCalculationType=0)
+        terms=dict(AccountSwapFree=False)
+        self.assertTrue(valid_schedule(c,terms))
+        self.assertEqual(list(clocks(start,start+86400000-1,120,4)),
+                         [start+x*3600000 for x in (2,6,10,14,18,22)])
+        c['SwapTimeUtcMinute']=1320
+        self.assertFalse(valid_schedule(c,terms))
+        self.assertTrue(explicit_zero_contract(c,terms))
+        c['SwapCalculationType']=None
+        self.assertFalse(explicit_zero_contract(c,terms))
+        with self.assertRaises(ValueError):list(clocks(start,start+86400000,1320,4))
     def test_shared_fx_deduplicates(self):
         c=dict(SwapPeriodHours=24,SwapTimeUtcMinute=1320,ChargeSwapAtWeekends=False,SkipSwapPeriods=0,
             LongSwap=1,ShortSwap=-1,TripleSwapWeekday=3,SwapCalculationType=0,QuoteAsset='USD')

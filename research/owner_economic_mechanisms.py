@@ -19,6 +19,7 @@ from . import owner_official_eur_source as wire
 from .ctrader_proto import OpenApiMessages_pb2 as m
 from .custody_new import checked_public
 from .decode import need
+from .owner_financing_preflight_calendar_2 import valid_schedule,clocks,explicit_zero_contract,unsupported_charge
 from .owner_readonly_auth import authenticate
 
 REGISTRY=Path("research/economic_mechanisms_1.json")
@@ -77,17 +78,19 @@ def financing_plan(source):
     for name,entry in entries.items():
         terms=entry["Market"]["DatedDevelopment"];c=terms["Contract"]
         minute=c.get("SwapTimeUtcMinute")
-        if not (c.get("SwapPeriodHours")==24 and isinstance(c.get("ChargeSwapAtWeekends"),bool) and
-                terms.get("AccountSwapFree") is False and c.get("SkipSwapPeriods") is not None and
-                isinstance(minute,int) and 0<=minute<1440):
+        if explicit_zero_contract(c,terms):
+            audits.append(dict(Symbol=name,Status="CONDITIONAL_EXPLICIT_ZERO_RATES",Requirements=[]));continue
+        if not valid_schedule(c,terms):
             audits.append(dict(Symbol=name,Status="CONTRACT_SCHEDULE_UNRESOLVED",Requirements=[]))
             continue # Preserve the exact gap; common C# guards decide this market.
         # All eligible clocks are audited preventively, regardless of old trades.
         # Skip periods depend on entry time; collecting this superset is safe.
-        for day in range(source["Start"],source["End"],DAY):
-            at=day+minute*60000
+        for at in clocks(source["Start"],source["End"]-1,minute,c["SwapPeriodHours"]):
             if not c["ChargeSwapAtWeekends"] and datetime.fromtimestamp(at/1000,timezone.utc).weekday()>=5:continue
-            if all(c.get(k) is not None and Decimal(str(c[k]))==0 for k in ("LongSwap","ShortSwap")):continue
+            if c.get("SwapCalculationType") not in (0,1,2) or any(c.get(k) is None for k in ("LongSwap","ShortSwap")):
+                audits.append(dict(Symbol=name,ChargeAt=at,Status="UNRESOLVED_CONTRACT_RATE",Requirements=[]));continue
+            if unsupported_charge(c,at):
+                audits.append(dict(Symbol=name,ChargeAt=at,Status="UNRESOLVED_SUBDAILY_CHARGE",Requirements=[]));continue
             needs=[(name,False)] if c["SwapCalculationType"]==1 else []
             currency=c["QuoteAsset"]
             if currency!="EUR" and currency not in source["Routes"]:

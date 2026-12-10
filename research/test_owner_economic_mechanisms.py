@@ -18,6 +18,15 @@ class PreventiveFunding(unittest.TestCase):
         self.assertEqual(len(plan['Audit']),10)
         self.assertEqual(len(plan['Targets']),10)
         self.assertEqual({x['Symbol'] for x in plan['Targets']},{'US500','EURUSD'})
+    def test_subdaily_zero_and_ambiguous_clock_do_not_invent_rates(self):
+        source=self.fixture()
+        c=source['Markets'][0]['Market']['DatedDevelopment']['Contract']
+        c.update(SwapPeriodHours=4,SwapTimeUtcMinute=1320,SwapCalculationType=0,LongSwap=0,ShortSwap=0)
+        plan=financing_plan(source)
+        self.assertEqual(plan['Audit'][0]['Status'],'CONDITIONAL_EXPLICIT_ZERO_RATES')
+        self.assertEqual(len(plan['Targets']),5)
+        c['SwapCalculationType']=None
+        self.assertEqual(financing_plan(source)['Audit'][0]['Status'],'CONTRACT_SCHEDULE_UNRESOLVED')
     def test_missing_side_stale_future_and_conflict_are_not_zero(self):
         at=10_000_000
         q=dict(RequestedCoverage=True,Bid='2',Ask='3',BidAt=at,AskAt=at)

@@ -22,14 +22,28 @@ def calendar_status(at,weekends):
 def valid_schedule(c,terms):
     minute=c.get('SwapTimeUtcMinute')
     skip=c.get('SkipSwapPeriods')
-    return (terms.get('AccountSwapFree') is False and c.get('SwapPeriodHours')==24
+    period=c.get('SwapPeriodHours')
+    return (terms.get('AccountSwapFree') is False and type(period) is int and period>0 and 24%period==0
         and type(c.get('ChargeSwapAtWeekends')) is bool and type(skip) is int and skip>=0
-        and type(minute) is int and 0<=minute<1440)
+        and type(minute) is int and 0<=minute<period*60)
 
-def clocks(start,end,minute):
+def clocks(start,end,minute,period=24):
+    if type(period) is not int or period<=0 or 24%period or type(minute) is not int or not 0<=minute<period*60:
+        raise ValueError('PREFLIGHT_UNSUPPORTED_CLOCK_PHASE')
+    interval=period*3600000
     first=start//DAY*DAY+minute*60000
-    if first<start:first+=DAY
-    return range(first,end+1,DAY)
+    if first<start:first+=((start-first+interval-1)//interval)*interval
+    return range(first,end+1,interval)
+
+def explicit_zero_contract(c,terms):
+    # The input must already have resolved original-wire type provenance.
+    return (terms.get('AccountSwapFree') is False and type(c.get('SwapCalculationType')) is int
+        and c['SwapCalculationType'] in (0,1,2)
+        and all(c.get(k) is not None and Decimal(str(c[k]))==0 for k in ('LongSwap','ShortSwap')))
+
+def unsupported_charge(c,at):
+    if c['SwapPeriodHours']==24:return False
+    return c.get('SwapCalculationType')==1 or c.get('TripleSwapWeekday')==datetime.fromtimestamp(at/1000,timezone.utc).isoweekday()
 
 def preflight(source,valid_mark):
     entries={x['Market']['Name']:x for x in source['Markets']}
@@ -41,14 +55,18 @@ def preflight(source,valid_mark):
     for name,entry in entries.items():
         terms=entry['Market'].get('DatedDevelopment') or {}
         c=terms.get('Contract') or {}
+        if explicit_zero_contract(c,terms):
+            local.append(dict(Symbol=name,Status='CONDITIONAL_EXPLICIT_ZERO_RATES'));continue
         if not valid_schedule(c,terms):
             local.append(dict(Symbol=name,Status='UNRESOLVED_CONTRACT_SCHEDULE'));continue
         rate=[c.get('LongSwap'),c.get('ShortSwap')]
         if any(x is None for x in rate) or c.get('TripleSwapWeekday') not in range(8) or c.get('SwapCalculationType') not in (0,1,2):
             local.append(dict(Symbol=name,Status='UNRESOLVED_CONTRACT_RATE'));continue
-        for at in clocks(source['Start'],source['End'],c['SwapTimeUtcMinute']):
+        for at in clocks(source['Start'],source['End'],c['SwapTimeUtcMinute'],c['SwapPeriodHours']):
             if calendar_status(at,c['ChargeSwapAtWeekends'])!='ELIGIBLE_CLOCK' or all(Decimal(str(x))==0 for x in rate):
                 excluded+=1;continue
+            if unsupported_charge(c,at):
+                local.append(dict(Symbol=name,At=at,Status='UNRESOLVED_SUBDAILY_CHARGE'));continue
             currency=c.get('QuoteAsset')
             route=[] if currency=='EUR' else source['Routes'].get(currency)
             if route is None or (currency!='EUR' and not route):
