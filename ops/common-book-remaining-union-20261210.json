@@ -1,0 +1,41 @@
+{
+  "Purpose": "EXACT_FRONTIER_UNION_RESTORE_ONLY_NO_RECOMPUTATION",
+  "Frontiers": [
+    {
+      "OriginalRun": 48627769973,
+      "ReleaseId": 477215672,
+      "Tag": "research-custody-remaining-incremental-48627769973",
+      "Manifest": {
+        "Name": "manifest-000064-05422e64f3f2.json",
+        "AssetId": 862301161,
+        "Bytes": 85444,
+        "Sha256": "05422e64f3f2910d058871c75813017a0720d193cde342d06133f895ec9d7dd7"
+      },
+      "SealedIncrements": 64,
+      "FullPilotGenerationComplete": true,
+      "SampledAdverseDrawdownAboveLimit": true,
+      "PolicyQualified": false,
+      "EntirePopulationCompleteAsserted": false,
+      "CapitalResetAuthorized": false,
+      "Orders": 0,
+      "CloudActivated": false
+    },
+    {
+      "OriginalRun": 48643951517,
+      "ReleaseId": 477307469,
+      "Tag": "research-custody-remaining-incremental-48643951517",
+      "Manifest": {
+        "Name": "manifest-000064-c00a47d7d958.json",
+        "AssetId": 862327322,
+        "Bytes": 73466,
+        "Sha256": "c00a47d7d9580c344608cd2f1d9f446c425333d4411ffa8c8b504a28dbfbeabf"
+      },
+      "SealedIncrements": 64
+    }
+  ],
+  "CapitalResets": 0,
+  "CounterfactualProfitsSummed": false,
+  "AllRemainingDomainsCompleteAsserted": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
