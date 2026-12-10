@@ -1,0 +1,42 @@
+{
+  "Study": "OWNER_V3_HELD_RESIDUAL_REPAIR_1",
+  "OriginalRun": 48465617973,
+  "OriginalArtifact": 16363238813,
+  "OriginalZipSha256": "01baec78f747a65d658ed9278bcc8ac9328372859872ec4436022e5a76eeed38",
+  "Targets": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Symbol": "US500",
+      "At": 1793916315000,
+      "PriorClock": 1793915880190,
+      "ProtectiveFillAt": 1793919601034,
+      "Count": 11,
+      "Costs": [
+        0,
+        2
+      ]
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Symbol": "US500",
+      "At": 1788296715000,
+      "PriorClock": 1788296304532,
+      "ProtectiveFillAt": 1788300001108,
+      "Count": 11,
+      "Costs": [
+        0
+      ]
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Symbol": "XAUUSD",
+      "At": 1785963915000,
+      "PriorClock": 1785963539049,
+      "ProtectiveFillAt": 1785967260734,
+      "Count": 12,
+      "Costs": [
+        2
+      ]
+    }
+  ]
+}
