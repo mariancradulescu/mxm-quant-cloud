@@ -39,3 +39,16 @@ class NativeSegmentMoney(unittest.TestCase):
         self.assertEqual(public['ExactClosingFillFacts'],1)
         self.assertEqual(public['ObservedNativeStopFillDelayMs'],1)
         self.assertTrue(public['OverrunAlreadyPresentAtFill'])
+    def test_reservation_change_is_not_a_changed_modeled_fill(self):
+        a=dict(Id='OLD/p',Kind='CLOSE_FILL',At=2,Side=1,Units=1,Price=D('1.23'),Stop=1,Target=2,
+            RequestedAt=1,ReservedRisk=1,FundingReconciled=True,NativeStop=True,NativeTriggerAt=1,Quote={'Symbol':'EURUSD'})
+        b=dict(a,Id='NEW/p',ReservedRisk=2)
+        self.assertNotEqual(module.original.fill_sig(a),module.original.fill_sig(b))
+        self.assertEqual(module.execution_signature(a),module.execution_signature(b))
+        self.assertNotEqual(module.execution_signature(a),module.execution_signature(dict(b,Price=D('1.24'))))
+    def test_same_reason_counts_do_not_prove_same_admission_identities(self):
+        a=[dict(At=1,Symbol='EURUSD',H=1,ProposedUnits=1,Admitted=True,Reason='ADMITTED')]
+        b=[dict(a[0],At=2)]
+        result=module.decision_identity_comparison(a,b)
+        self.assertEqual(result['OnlyOldGroups'],1);self.assertEqual(result['OnlyNewGroups'],1)
+        self.assertFalse(result['CompleteOpportunityIdentityAvailable'])
