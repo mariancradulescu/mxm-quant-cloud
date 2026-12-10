@@ -126,6 +126,74 @@ class IncrementalStore(ingest.Store):
         result["PriorTouchedPartitions"]=len(self.reused)
         result["PriorTouchedObservations"]=sum(x["ObservationRecords"] for x in self.reused.values())
         return result
+def overlay_checkpoints(first,first_dir,delta,delta_dir,dest):
+    """Restore a logical union of immutable checkpoints, not just the delta.
+    On an overlapping partition prove the older version still exists in the
+    newer bytes before allowing it to replace the earlier physical partition.
+    """
+    base={row["Partition"]:row for row in first["Partitions"]}
+    newer={row["Partition"]:row for row in delta["Partitions"]}
+    need(len(base)==len(first["Partitions"]) and len(newer)==len(delta["Partitions"]),
+        "CANONICAL_CHAIN_DUPLICATE_PARTITION")
+    overlap=set(base)&set(newer)
+    for name in sorted(overlap):
+        old=base[name];new=newer[name];path=delta_dir/(name+".sqlite3")
+        db=sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)
+        try:
+            domain,day=json.loads(db.execute("SELECT identity FROM domain").fetchone()[0])
+            partition=core.Partition.__new__(core.Partition);partition.db=db
+            partition.domain=domain;partition.day=day;partition.compact=True
+            need(partition.restore_compact(old["Version"])==old["ProjectionSHA256"] and
+                new["ObservationRecords"]>=old["ObservationRecords"],"CANONICAL_CHAIN_PARENT_VERSION")
+        finally:db.close()
+        verify_partition(path,new)
+    dest.mkdir(mode=0o700,parents=True,exist_ok=False)
+    combined=[]
+    for name in sorted(set(base)|set(newer)):
+        row=newer[name] if name in newer else base[name]
+        directory=delta_dir if name in newer else first_dir
+        target=dest/(name+".sqlite3")
+        shutil.copyfile(directory/target.name,target);verify_partition(target,row)
+        combined.append(row)
+    need({x.name for x in dest.glob("*.sqlite3")}=={x["Partition"]+".sqlite3" for x in combined},
+        "CANONICAL_CHAIN_LOGICAL_ROSTER")
+    return combined,overlap
+
+def chain_registration():
+    p=read(Path("ops/canonical-source-20261210-04.json"))
+    need(p==dict(Study="OWNER_CANONICAL_CHAIN_RESTORE_1",OriginalRun=48465931815,
+        A=[16364340844,48465931815,"092f050f9ef8b784475ad8fc8a6b1288350d895b3cdc111016c5e1195aaa1eb0"],
+        B=[16364262735,48465931815,"627eb0dbbdafb16ce20f93e2fabba7e0af24eab7e26669de3fff81eafcafc806"],
+        Orders=0,BrokerRequests=0,CloudActivated=False),"CANONICAL_CHAIN_REGISTRATION")
+    return p
+
+def restore_chain(p,work,out):
+    owner_scope();reg=chain_registration();key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
+    work.mkdir(mode=0o700,parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=False)
+    run=str(reg["OriginalRun"]);a_dir=work/"a";b_dir=work/"b"
+    for label in ("A","B"):
+        ingest.verified_download(*reg[label],work/("sealed-"+label))
+    first=restore_store(work/"sealed-A",a_dir,key,run,"A",[x["Protected"][0] for x in p["WeekSources"][:2]])
+    delta=restore_store(work/"sealed-B",b_dir,key,run,"B",[x["Protected"][0] for x in p["WeekSources"][2:]])
+    a_id,a_run,a_sha=reg["A"]
+    need(first["Parent"] is None and delta["Parent"]==dict(Artifact=a_id,Run=a_run,SHA256=a_sha),
+        "CANONICAL_CHAIN_PARENT_BINDING")
+    combined,overlap=overlay_checkpoints(first,a_dir,delta,b_dir,work/"logical")
+    first_records=sum(x["ObservationRecords"] for x in first["Partitions"])
+    delta_records=sum(x["ObservationRecords"] for x in delta["Partitions"])
+    repeated=sum(x["ObservationRecords"] for x in first["Partitions"] if x["Partition"] in overlap)
+    records=sum(x["ObservationRecords"] for x in combined)
+    need(records==first_records+delta_records-repeated,"CANONICAL_CHAIN_RECORD_RECONCILIATION")
+    # Observation records retain original accessions; do not claim unique ticks.
+    identity=[{k:x[k] for k in ("Partition","Bytes","SHA256","Version","ProjectionSHA256","ObservationRecords")} for x in combined]
+    write(out/"summary.json",dict(Study=reg["Study"],OriginalRun=reg["OriginalRun"],A=reg["A"],B=reg["B"],
+        LogicalManifestSHA256=core.digest(core.canon(identity)),LogicalPartitions=len(combined),
+        OverlappingPartitions=len(overlap),PriorVersionProofs=len(overlap),ObservationRecords=records,
+        FirstObservationRecords=first_records,DeltaObservationRecords=delta_records,
+        AncestorObservationsIncludedInDelta=repeated,PlainBytes=sum(x["Bytes"] for x in combined),
+        ExactLogicalUnionRestored=True,PriorSourcesReprocessed=0,GlobalCrossBatchDeduplicationCertified=False,
+        DurableCustodyQualified=False,Orders=0,BrokerRequests=0,CloudActivated=False))
+
 def check():
     p=read(REG);ingest.check()
     need(p["Study"]=="OWNER_CANONICAL_CHECKPOINT_07_10_1" and p["PriorReadbackRun"]==48343267900 and
@@ -146,6 +214,17 @@ def check():
         need(second["PriorTouchedPartitions"]==1 and second["PriorTouchedObservations"]==3 and
             second["BySemantic"]["SYNTHETIC"]["ObservationRecords"]==5,"CANONICAL_INCREMENT_RESTORED_ORACLE")
         original=prior["Partitions"][0];verify_partition(root/"restored"/(original["Partition"]+".sqlite3"),original)
+        seal_store(b.root,second,root/"sealed-b",key,"1","B",[2],dict(Artifact=1,Run=1,SHA256="a"*64))
+        delta=restore_store(root/"sealed-b",root/"restored-b",key,"1","B",[2])
+        union,overlap=overlay_checkpoints(prior,root/"restored",delta,root/"restored-b",root/"logical")
+        need(len(union)==len(overlap)==1 and union[0]["ObservationRecords"]==5,
+            "CANONICAL_CHAIN_OVERLAP_ORACLE")
+        c=IncrementalStore(root/"c");c.add(dict(Semantic="OTHER"),dict(Source="c"),"C",1,3,4,True,[(1,12)],2)
+        third=c.finish();seal_store(c.root,third,root/"sealed-c",key,"1","C",[3],None)
+        disjoint=restore_store(root/"sealed-c",root/"restored-c",key,"1","C",[3])
+        union,overlap=overlay_checkpoints(prior,root/"restored",disjoint,root/"restored-c",root/"logical-disjoint")
+        need(len(union)==2 and not overlap and sum(x["ObservationRecords"] for x in union)==4,
+            "CANONICAL_CHAIN_DISJOINT_ORACLE")
     return p
 def owner_scope():
     need(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF")=="refs/heads/main" and
@@ -196,8 +275,9 @@ def final_restore(p,work,out,prior_id,prior_sha,first_id,first_sha):
         PriorSourcesReprocessed=0,DistinctRunnerRestore=True,GlobalCrossBatchDeduplicationCertified=False,
         DurableCustodyQualified=False,Orders=0,BrokerRequests=0,CloudActivated=False))
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","A","B","restore"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path)
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","A","B","restore","chain"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path)
     a.add_argument("--prior-id");a.add_argument("--prior-sha");a.add_argument("--first-id");a.add_argument("--first-sha");v=a.parse_args()
     p=check()
     if v.stage=="restore":final_restore(p,v.work,v.out,v.prior_id,v.prior_sha,v.first_id,v.first_sha)
+    elif v.stage=="chain":restore_chain(p,v.work,v.out)
     elif v.stage!="check":run_stage(p,v.stage,v.work,v.out,v.prior_id,v.prior_sha)
