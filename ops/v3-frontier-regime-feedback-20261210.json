@@ -1,0 +1,13 @@
+{
+  "Study": "OWNER_V3_FRONTIER_REGIME_FEEDBACK_1",
+  "OriginalRun": 48540662257,
+  "OriginalPublicArtifact": 16403913267,
+  "OriginalPublicSha": "ed21ef986af9bb4a03c44e1a798ef6bf6ebedcd96bd03f925de34e346d79db4b",
+  "OriginalRegistrySha": "f592b3e0e884168abf7354e60c5bedbe5ae75b3030b9fecffd238baaca5e3245",
+  "SearchWidth": 32,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalPredictorsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
