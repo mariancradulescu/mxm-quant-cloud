@@ -210,4 +210,44 @@ internal static partial class IntegratedEconomicReplay
             SourceBrokerRequests=0,PolicyEvaluations=0,Orders=0,CloudActivated=false,ContinuousDrawdownCertified=false},Json));
         return 0;
     }
+    sealed record V3RemainingDemand(string Symbol,long At,int Cost,string Position);
+    public static int RunV3RemainingTrajectoryReadback(string manifestPath,string demandsPath,string output)
+    {
+        var manifest=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
+        var demands=JsonSerializer.Deserialize<V3RemainingDemand[]>(File.ReadAllBytes(demandsPath),Json)!;
+        if(manifest.Study!=V3JointStudy||manifest.RecoveryRegistrySha256!="f592b3e0e884168abf7354e60c5bedbe5ae75b3030b9fecffd238baaca5e3245"||
+            demands.Length!=24||demands.Count(x=>x.Cost==0)!=12||demands.Count(x=>x.Cost==2)!=12||
+            demands.Select(x=>(x.Cost,x.At,x.Position)).Distinct().Count()!=24||
+            demands.Any(x=>x.At<=0||string.IsNullOrWhiteSpace(x.Position)||string.IsNullOrWhiteSpace(x.Symbol)))
+            throw new InvalidDataException("V3_REMAINING_TRAJECTORY_EXACT_SCOPE");
+        var spec=manifest.Sources.Single(x=>x.Label=="CURRENT_EXPOSED");
+        if(FactorialFileSha(spec.Source)!=spec.SourceSha256)throw new InvalidDataException("V3_REMAINING_TRAJECTORY_SOURCE");
+        var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(spec.Source),Json)!;
+        using var tape=new EerProtectionTape(spec.TickDirectory);
+        var original=new EerEvidence(input);
+        var recovery=new EerEvidence(input){ValuationTape=tape,RecoverClosedCoveredHeldMarks=true,
+            HeldRegistry=V3RecoveryRegistry(manifest),RecoveryRegistryIdentity=manifest.RecoveryRegistrySha256};
+        var receipts=new List<object>();
+        foreach(var d in demands.OrderBy(x=>x.At).ThenBy(x=>x.Cost))
+        {
+            var market=input.Markets.Single(x=>x.Market.Name==d.Symbol);
+            if(market.Market.DatedDevelopment is not {} terms)throw new InvalidDataException("V3_REMAINING_TRAJECTORY_TERMS");
+            var assets=new[]{terms.Contract.QuoteAsset,"USD",terms.Contract.MinimumCommissionAsset}
+                .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+            var symbols=assets.SelectMany(x=>input.Routes.GetValueOrDefault(x)??Array.Empty<EerHop>()).Select(x=>x.Symbol)
+                .Append(d.Symbol).Distinct(StringComparer.Ordinal).ToArray();
+            var q=SCurrent(original,tape,market,d.At,d.Cost,0,out string reason,valuationOnly:true);
+            var r=recovery.RecoverJointHeldMark(market,d.At,d.Cost);
+            receipts.Add(new{d.Symbol,d.At,d.Cost,d.Position,OriginalMarkSupported=q is not null,
+                OriginalStatus=reason.StartsWith("CONTRACT_FEE_ROUTE/",StringComparison.Ordinal)?"CONTRACT_FEE_ROUTE":reason,
+                RecoveryStatus=r.Status,RecoveredValuation=r.Quote is not null,r.EvidenceIdentity,r.BidAt,r.AskAt,
+                SourceSides=symbols.Select(s=>new{Symbol=s,Bid=tape.ValuationSideEvidence(s,true,d.At),
+                    Ask=tape.ValuationSideEvidence(s,false,d.At),RawPairAvailable=tape.QuoteAt(s,d.At) is not null,
+                    ClosedCalendar=original.VerifiedClosedNow(s,d.At)}).ToArray(),ExecutionPermission=false});
+        }
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Source=spec.Label,SourceSha256=spec.SourceSha256,
+            DemandsSha256=FactorialFileSha(demandsPath),RegistrySha256=manifest.RecoveryRegistrySha256,Receipts=receipts,
+            Orders=0,PolicyEvaluations=0,SourceBrokerRequests=0,CloudActivated=false},Json));return 0;
+    }
+
 }
