@@ -5,7 +5,11 @@ using System.IO;
 namespace Mxm.Core;
 
 public sealed record NativeRecoveryPosition(string Id,string Symbol,int Side,decimal Units,long EntryAt,
-    decimal EntryPrice,decimal NetEur,decimal MarginEur,decimal? StopLoss,decimal? TakeProfit,string Label,string Comment);
+    decimal EntryPrice,decimal NetEur,decimal MarginEur,decimal? StopLoss,decimal? TakeProfit,string Label,string Comment)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? BrokerReportedSwapEur {get;init;}
+}
 public sealed record NativeRecoveryPending(string Id,string Symbol,int Side,decimal Units,decimal Target,
     long SubmittedAt,decimal? EstimatedMarginEur,decimal? StopLoss,decimal? TakeProfit,string Label,string Comment);
 public sealed record NativeRecoveryOrder(string Id,string Symbol,string PositionId,int Side,decimal Requested,
@@ -34,7 +38,11 @@ public sealed record NativeAcquiredRecovery(string Status,NativeRecoverySnapshot
     string[] ProtectionReviewPositionIds,string? CanonicalIdentitySha256,
     bool CompleteLifetimeHistoryProven=false,bool HistoricalEquityPeakReconstructed=false,
     bool UnconfirmedLocalIntentsReconstructed=false,bool OriginalAdaptiveStateReconstructed=false,
-    bool MayRetryUnconfirmedOrder=false,bool OrdersEnabled=false);
+    bool MayRetryUnconfirmedOrder=false,bool OrdersEnabled=false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? BrokerReportedHeldSwapEur {get;init;}
+}
 
 // Acquisition is part of the production call, not a preassembled event prefix.
 // Every invocation can run in a fresh process. Current facts are never imported
@@ -104,7 +112,9 @@ public static class NativeAutonomousRecovery
             var review=now.Positions.Where(p=>p.StopLoss is null||now.EquityEur<=0m||now.FreeMarginEur<=0m).Select(p=>p.Id).ToArray();
             string status=!stable?"RETRY_NATIVE_INVENTORY_CHANGED":
                 !equity||!free?"RETRY_NATIVE_MONETARY_IDENTITY":"CURRENT_NATIVE_FACTS_REBUILT_HISTORY_AND_PEAK_UNPROVEN";
-            return new(status,now,stable,equity,free,cash,duplicates,missingLinks,pending,review,SnapshotIdentitySha256(now));
+            return new(status,now,stable,equity,free,cash,duplicates,missingLinks,pending,review,SnapshotIdentitySha256(now))
+                {BrokerReportedHeldSwapEur=stable&&equity&&free?
+                    NativePortfolioFunding.BrokerReportedHeldSwap(now.Positions.Select(p=>p.BrokerReportedSwapEur)):null};
         }
         catch(Exception ex) when(ex is not OutOfMemoryException)
         {

@@ -157,6 +157,7 @@ public sealed partial class MxmCloud
         {
             SymbolSwapCalculationType.Pips=>0,
             SymbolSwapCalculationType.Percentage=>1,
+            _ when market.SwapCalculationType.ToString()=="Points"=>2,
             _=>null
         };
         return new(market.Name,market.QuoteAsset.Name,at,(decimal)market.VolumeInUnitsMin,

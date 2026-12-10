@@ -129,6 +129,38 @@ static class NativeContractCostChecks
             "original open binds reduced volume and signed debit/credit conversion on remaining eligible rollover days");
         check(NativeBrokerContractCosts.ObservedDailySwapChargeClocks(skipTerms with {ObservedAtUtcMs=wed+1},wedCharge,wedCharge+day,1,5m,false,wed) is null,
             "contract snapshot after economic opening cannot certify skipped periods");
+        // Literal intraday oracle. Friday 02 exempt, then five charges;
+        // weekend excluded, Monday two charges. REDUCE preserves opening.
+        const long hour=3_600_000L;
+        long friday=new DateTimeOffset(2026,11,6,0,0,0,TimeSpan.Zero).ToUnixTimeMilliseconds();
+        var intraday=skipTerms with {ObservedAtUtcMs=wed,SwapPeriodHours=4,SwapTimeUtcMinute=120,
+            SwapCalculationType=2,LongSwap=-1m,ShortSwap=1m,SkipSwapPeriods=1};
+        var expectedIntraday=new[]{friday+6*hour,friday+10*hour,friday+14*hour,friday+18*hour,friday+22*hour,
+            friday+3*day+2*hour,friday+3*day+6*hour};
+        long end=friday+3*day+6*hour,split=friday+10*hour;
+        var intradayAll=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(intraday,friday,end,1,10m,false,friday);
+        var intradayFirst=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(intraday,friday,split,1,10m,false,friday);
+        var intradaySecond=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(intraday,split,end,1,5m,false,friday);
+        check(intradayAll!.SequenceEqual(expectedIntraday)&&
+            intradayFirst!.Concat(intradaySecond!).SequenceEqual(expectedIntraday),"subdaily skip/weekend/partial-volume clock conservation");
+        decimal? Intraday(NativeObservedContractTerms c,long a,long b,int side,decimal units)=>
+            NativeBrokerContractCosts.ObservedDailySwapEur(c,a,b,side,units,false,0,2,2,_=>rolloverQuote,friday);
+        check(Intraday(intraday,friday,end,1,10m)==-.7m&&
+            Intraday(intraday,friday,split,1,10m)==-.2m&&Intraday(intraday,split,end,1,5m)==-.25m&&
+            Intraday(intraday,friday,end,-1,10m)==.63m,"per-charge half-up, direction and reduced units on supported intraday schedule");
+        var ambiguous=intraday with {SwapTimeUtcMinute=1320};
+        check(NativeBrokerContractCosts.NextScheduledSwapCharge(ambiguous,friday) is null&&
+            NativeBrokerContractCosts.ObservedDailySwapChargeClocks(ambiguous,friday,friday+3*hour,1,10m,false,friday) is null,
+            "ambiguous 4h/22UTC cannot certify a fictitious no-charge interval");
+        check(Intraday(intraday with {SwapCalculationType=1},friday,end,1,10m) is null&&
+            Intraday(intraday with {TripleSwapWeekday=5},friday,end,1,10m) is null,
+            "intraday percentage and triple-slot distribution not invented");
+        check(Intraday(ambiguous with {LongSwap=0m},friday,end,1,10m)==0m&&
+            Intraday(ambiguous with {LongSwap=null},friday,end,1,10m) is null&&
+            Intraday(ambiguous with {LongSwap=0m,SwapCalculationType=null},friday,end,1,10m) is null,
+            "explicit zero in known type distinct from missing rate or type");
+        check(NativeBrokerContractCosts.ObservedDailySwapChargeClocks(intraday,friday,end,1,10m,true,friday) is null,
+            "swap-free administrative fees must not be interpreted as standard swap zero");
         var feeFloor=terms with {PreciseRateWire=0,PreciseMinimumWire=2000000L};
         var min=NativeBrokerContractCosts.Quote(feeFloor,context);
         check(min.OneSideCommissionEur==.018m,

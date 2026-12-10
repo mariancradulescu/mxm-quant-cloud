@@ -423,7 +423,7 @@ public partial class MxmCloud : Robot
                         p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,
                         (decimal)p.VolumeInUnits,Stamp(p.EntryTime),(decimal)p.EntryPrice,
                         (decimal)p.Margin,(decimal)p.NetProfit,
-                        (decimal?)p.StopLoss,(decimal?)p.TakeProfit)).ToArray()));
+                        (decimal?)p.StopLoss,(decimal?)p.TakeProfit){BrokerReportedSwapEur=(decimal)p.Swap}).ToArray()));
             BrokerFlatReadbackReport? flat=null;
             if(cashSnapshotStable && positions.Length==0 && pending.Length==0)
                 flat=_fundedSession?.ReconcileBrokerFlat(new BrokerFlatReadback(
