@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 from . import durable_research_archive as access
 from .owner_v3_joint_economic_readback import member
+from .guard import CaptureContractError
 
 class DurableOriginalArchive(unittest.TestCase):
     def setUp(self):
@@ -46,13 +47,13 @@ class DurableOriginalArchive(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError,'HTTP 403'):self.run_restore(error='Forbidden (HTTP 403)')
     def test_original_identity_failure_never_falls_back(self):
         self.artifact['workflow_run']['head_sha']='b'*40
-        with self.assertRaisesRegex(RuntimeError,'ORIGINAL_IDENTITY'):self.run_restore()
+        with self.assertRaisesRegex(CaptureContractError,'ORIGINAL_IDENTITY'):self.run_restore()
     def test_published_or_changed_asset_is_rejected(self):
         self.release['draft']=False
-        with self.assertRaisesRegex(RuntimeError,'RELEASE_IDENTITY'):self.run_restore()
+        with self.assertRaisesRegex(CaptureContractError,'RELEASE_IDENTITY'):self.run_restore()
         self.release['draft']=True;self.release['assets'][0]['digest']='sha256:'+'0'*64
-        with self.assertRaisesRegex(RuntimeError,'ASSET_IDENTITY'):self.run_restore()
+        with self.assertRaisesRegex(CaptureContractError,'ASSET_IDENTITY'):self.run_restore()
     def test_corrupt_archive_never_becomes_a_usable_destination(self):
-        with self.assertRaisesRegex(RuntimeError,'EXACT_ORIGINAL_ARCHIVE'):self.run_restore(raw=self.raw[:-1])
+        with self.assertRaisesRegex(CaptureContractError,'EXACT_ORIGINAL_ARCHIVE'):self.run_restore(raw=self.raw[:-1])
 
 if __name__=='__main__':unittest.main()

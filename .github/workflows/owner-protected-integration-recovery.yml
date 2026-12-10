@@ -1,0 +1,45 @@
+name: OWNER native GitHub protected integration recovery
+on:
+  push:
+    branches: ['development/owner-protected-integration-20261210']
+permissions:
+  contents: read
+jobs:
+  integrate:
+    if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Apply only the pinned already green PR through the normal protected merge endpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json,subprocess,pathlib
+          repo='mariancradulescu/mxm-quant-cloud'
+          def api(path,*args):
+              p=subprocess.run(['gh','api','repos/'+repo+'/'+path,*args],capture_output=True,text=True)
+              if p.returncode:raise RuntimeError(p.stderr[-2000:])
+              return json.loads(p.stdout)
+          p=api('pulls/1021')
+          expected='283eee30e53f120a84f5d7e3dccec5df258a040f'
+          assert p['head']['sha']==expected and p['base']['ref']=='main' and p['head']['repo']['full_name']==repo
+          assert api('branches/main')['protected'] is True
+          checks=api('commits/'+expected+'/check-runs?per_page=100')
+          assert checks['total_count']==len(checks['check_runs'])
+          assert any(x['name']=='verify' and x['conclusion']=='success' for x in checks['check_runs'])
+          assert all(x['status']=='completed' and x['conclusion'] in ('success','skipped','neutral') for x in checks['check_runs'])
+          result=api('pulls/1021/merge','--method','PUT','-f','sha='+expected,'-f','merge_method=merge') if not p['merged'] else dict(merged=True,sha=p['merge_commit_sha'],AlreadyMerged=True)
+          pathlib.Path('integration.json').write_text(json.dumps(result,indent=2)+'\n')
+          assert result['merged'] is True
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owner-protected-integration-result
+          path: integration.json
+          if-no-files-found: warn
