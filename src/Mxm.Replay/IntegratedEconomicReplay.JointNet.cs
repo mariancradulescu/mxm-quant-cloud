@@ -138,6 +138,13 @@ internal static partial class IntegratedEconomicReplay
             Top10=top.Select(x=>new{x.Symbol,x.At,Net=x.Money2!.Net,x.ReservedRisk}),
             ConditionalAtMinimumVolume=true,PortfolioProfit=false,UnknownResultsNotImputed=true};
     }
+    // Valuation-only marks have no authority to populate the executable book.
+    static void NAddHeldValuation(List<LedgerQuote> valuation,LedgerQuote quote,long at,string symbol)
+    {
+        if(quote.At!=at||quote.Symbol!=symbol||valuation.Any(q=>q.Symbol==symbol))
+            throw new InvalidDataException("NET_HELD_VALUATION_IDENTITY");
+        valuation.Add(quote);
+    }
     public static int JointNetProof()
     {
         var state=new NativePartialPriceState("X",100,1m,1m,new decimal?[9]);
@@ -160,6 +167,15 @@ internal static partial class IntegratedEconomicReplay
         if(!rejected)throw new InvalidDataException("NET_COST_MATURITY_BOUNDARY");
 
         var q=new LedgerQuote("X",1000,120m,121m,1m,1m,0m,0m,1m){LiquidationSlippagePerSide=0m};
+        var executionMarks=new Dictionary<string,LedgerQuote>(StringComparer.Ordinal);
+        var valuationMarks=executionMarks.Values.ToList();
+        NAddHeldValuation(valuationMarks,q,1000,"X");
+        if(executionMarks.ContainsKey("X")||valuationMarks.Count!=1||valuationMarks[0]!=q)
+            throw new InvalidDataException("NET_VALUATION_ONLY_NOT_EXECUTABLE");
+        bool duplicateValuationRefused=false;
+        try{NAddHeldValuation(valuationMarks,q,1000,"X");}
+        catch(InvalidDataException){duplicateValuationRefused=true;}
+        if(!duplicateValuationRefused)throw new InvalidDataException("NET_HELD_VALUATION_DUPLICATE_GUARD");
         var held=new LedgerPosition("P","X",1,1m,100m,100,1m,1m,0m,q,0m);
         var rs=new NativeRemainingMoneyState(held,q,1000,1000,"S",1m,1m);
         if(NativeRemainingActionEconomics.ConservativeCurrentReserve(rs,10m,true)!=29m||
