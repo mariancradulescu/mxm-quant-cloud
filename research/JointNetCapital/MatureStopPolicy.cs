@@ -33,9 +33,43 @@ internal static partial class IntegratedEconomicReplay
         throw new InvalidDataException("MATURE_STOP_PREFIX_SUPPORT_INCONSISTENT");
     }
 
+    // A fit depends on which witnesses have FillAt < at, not on elapsed CPU
+    // clocks between two maturities. Retain native validation and witness order;
+    // only the decision-clock binding changes when this exact set is unchanged.
+    internal sealed class MatureStopFitCache
+    {
+        readonly string source;
+        readonly Dictionary<(string,int),NativeStopQuoteWitness[]> bank;
+        readonly Dictionary<(string,int),long[]> clocks;
+        readonly Dictionary<(string,int,int),(int Count,NativeStopQuoteSupport? Fit)> cache=new();
+        public long Evaluations {get;private set;}
+        public long ExactSetReuses {get;private set;}
+        public MatureStopFitCache(Dictionary<(string,int),NativeStopQuoteWitness[]> rows,string identity)
+        {
+            source=identity;
+            bank=rows.ToDictionary(p=>p.Key,p=>p.Value.ToArray());
+            clocks=bank.ToDictionary(p=>p.Key,p=>p.Value.Select(w=>w.FillAt).OrderBy(x=>x).ToArray());
+        }
+        public NativeStopQuoteSupport? Fit(string symbol,int side,int cost,long at)
+        {
+            var key=(symbol,side,cost);var times=clocks.GetValueOrDefault((symbol,side))??Array.Empty<long>();
+            int low=0,high=times.Length;
+            while(low<high){int mid=low+(high-low)/2;if(times[mid]<at)low=mid+1;else high=mid;}
+            NativeStopQuoteSupport? fit;
+            if(at>0&&cache.TryGetValue(key,out var prior)&&prior.Count==low)
+            {ExactSetReuses++;fit=prior.Fit;}
+            else
+            {
+                Evaluations++;fit=MatureStopFit(bank.GetValueOrDefault((symbol,side))??Array.Empty<NativeStopQuoteWitness>(),
+                    source,symbol,side,cost,at);cache[key]=(low,fit);
+            }
+            return fit is null?null:fit with{At=at};
+        }
+    }
+
     sealed class MatureStopEvidence
     {
-        readonly string source;readonly Dictionary<(string,int),NativeStopQuoteWitness[]> bank;
+        readonly string source;readonly MatureStopFitCache mature;
         readonly Dictionary<(string,int,int),NativeStopQuoteSupport?> cache=new();
         long clock,entryCalls,entrySupported,heldCalls,heldSupported,expandedFits,unsupportedFits;
         int maximumTriggers;long latestWitness;
@@ -44,9 +78,10 @@ internal static partial class IntegratedEconomicReplay
             // Reuse the original loader's full source/index/model validation.
             _=V3StopReserveEvidence.Load(root,indices,label,source);
             this.source=source;
-            bank=XFrozenRows(Path.Combine(root,label),"stop-witnesses")
+            var bank=XFrozenRows(Path.Combine(root,label),"stop-witnesses")
                 .Select(x=>x.Deserialize<NativeStopQuoteWitness>(Json)!).GroupBy(w=>(w.Symbol,w.Side))
                 .ToDictionary(g=>g.Key,g=>g.ToArray());
+            mature=new(bank,source);
         }
         NativeStopQuoteSupport? Fit(string symbol,int side,int cost,long at)
         {
@@ -54,8 +89,7 @@ internal static partial class IntegratedEconomicReplay
             var key=(symbol,side,cost);
             if(!cache.TryGetValue(key,out var fit))
             {
-                fit=MatureStopFit(bank.GetValueOrDefault((symbol,side))??Array.Empty<NativeStopQuoteWitness>(),
-                    source,symbol,side,cost,at);cache.Add(key,fit);
+                fit=mature.Fit(symbol,side,cost,at);cache.Add(key,fit);
                 if(fit is null)unsupportedFits++;
                 else {if(fit.Triggers>168)expandedFits++;maximumTriggers=Math.Max(maximumTriggers,fit.Triggers);
                     latestWitness=Math.Max(latestWitness,fit.LatestAvailableAt);}
@@ -84,6 +118,7 @@ internal static partial class IntegratedEconomicReplay
         public object Receipt()=>new{SourceSha256=source,EntryCalls=entryCalls,EntrySupported=entrySupported,
             HeldCalls=heldCalls,HeldSupported=heldSupported,ExpandedFits=expandedFits,UnsupportedFits=unsupportedFits,
             MaximumRetainedTriggers=maximumTriggers,LatestMatureWitnessAt=latestWitness,
+            MatureFitEvaluations=mature.Evaluations,ExactMatureSetReuses=mature.ExactSetReuses,
             CountsAreCallsNotIndependentEvents=true,GuaranteedStopBound=false,FundingDebitCeilingCertified=false};
     }
 
@@ -101,6 +136,21 @@ internal static partial class IntegratedEconomicReplay
             MatureStopFit(rows.Select(w=>w with{FillAt=at}).ToArray(),source,"X",1,0,at) is not null||
             MatureStopFit(rows.Append(rows[0] with{ExitBid=9.99m,ExitAsk=10.09m}).ToArray(),source,"X",1,0,at) is not null)
             throw new InvalidDataException("MATURE_STOP_BUDGET_CAUSAL_SUPPORT_PROOF");
+        var cached=new MatureStopFitCache(new(){[("X",1)]=rows},source);
+        long[] clocks={at,at+1,rows[0].FillAt,rows[0].FillAt+1,at,at-1,at+2,at+3,at+3};
+        foreach(long clock in clocks)
+        foreach(int cost in new[]{0,2})
+        {
+            var expected=MatureStopFit(rows,source,"X",1,cost,clock);
+            var actual=cached.Fit("X",1,cost,clock);
+            if(JsonSerializer.Serialize(actual,Json)!=JsonSerializer.Serialize(expected,Json))
+                throw new InvalidDataException("MATURE_STOP_CACHE_EXACT_CLOCK_OR_COST_PARITY");
+        }
+        var conflict=rows.Append(rows[0] with{ExitBid=9.99m,ExitAsk=10.09m}).ToArray();
+        var conflicts=new MatureStopFitCache(new(){[("X",1)]=conflict},source);
+        if(conflicts.Fit("X",1,0,at) is not null||conflicts.Fit("X",1,0,at+1) is not null||cached.ExactSetReuses<4)
+            throw new InvalidDataException("MATURE_STOP_CACHE_CONFLICT_OR_REUSE_PROOF");
+        Console.WriteLine("MATURE_STOP_EXACT_MATURE_SET_CACHE_PARITY_SUCCESS_NO_ECONOMIC_RERUN");
         Console.WriteLine("MATURE_STOP_BUDGET_SYNTHETIC_PROOF_SUCCESS_NO_ECONOMIC_QUALIFICATION");return 0;
     }
 
