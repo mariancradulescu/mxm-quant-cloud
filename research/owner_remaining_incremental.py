@@ -4,7 +4,7 @@ Source preparation and restore use the existing protected custody environment.
 The long-lived .NET worker receives no credentials and loads the source once.
 Every acknowledged output is sealed immediately; publication is a separate step.
 """
-import argparse,hashlib,io,json,os,re,selectors,subprocess,tempfile,zipfile
+import argparse,hashlib,io,json,os,re,selectors,subprocess,tempfile,time,zipfile
 from decimal import Decimal
 from pathlib import Path
 from . import owner_common_remaining_population as original
@@ -106,6 +106,7 @@ def bound_native_ack(path,request,journal):
             if request['Stage']=='seeds' else result['Status'])
 
 def conserve_result(work,request,key,journal,by,ack):
+    began=time.monotonic()
     path=work/request['Output'];bound=bound_native_ack(path,request,journal)
     need(all(ack[k]==bound[k] for k in bound),'REMAINING_INCREMENTAL_NATIVE_ACK')
     raw=path.read_bytes();archive=packed(raw);cipher=seal_new(archive,(work/'recipient.pem').read_bytes(),os.environ['GITHUB_RUN_ID'])
@@ -113,6 +114,9 @@ def conserve_result(work,request,key,journal,by,ack):
     row=dict(Path=request['Output'],Stage=request['Stage'],CostScenario=request['CostScenario'],ContextRun=os.environ['GITHUB_RUN_ID'],
         RawSha256=ack['Sha256'],PlainZipSha256=hashlib.sha256(archive).hexdigest(),SealedName=name,
         SealedSha256=hashlib.sha256(cipher).hexdigest(),Bytes=len(cipher),Complete=ack['Complete'],Status=ack['Status'],
+        RequestedFrameBudget=request['FrameBudget'],
+        ObservedNativeRequestWallMs=ack.get('ObservedNativeRequestWallMs'),
+        ObservedLocalPackingSealingWallMs=int((time.monotonic()-began)*1000),
         PreviousSha256=request.get('PreviousSha256'),SeedSha256=request.get('SeedSha256'),OfferIndex=request.get('OfferIndex'))
     if request['Stage']=='seeds':row['PilotBook']=ack['PilotBook']
     journal['Files'].append(row);by[row['Path']]=row
@@ -183,13 +187,16 @@ def next_request(journal,work,cost,phase,by,p):
     if previous:result.update(Previous=previous,PreviousSha256=by[previous]['RawSha256'])
     return result,key
 
-def step(work,cost,phase,slices):
+def step(work,cost,phase,slices,seconds=600,frame_budget=None):
     p=check();authority()
+    need(slices>=1 and seconds>0 and (frame_budget is None or frame_budget>=1),'REMAINING_INCREMENTAL_OPERATIONAL_BUDGET')
+    if frame_budget is not None:
+        p=dict(p);p['SeedFrameBudget' if phase=='seeds' else 'BranchFrameBudget']=frame_budget
     need(not any(os.environ.get(k) for k in ('GH_TOKEN','R3_CUSTODY_PRIVATE_KEY_PEM')),'REMAINING_INCREMENTAL_CREDENTIAL_FREE_COMPUTE')
     journal=json.loads((work/'journal.json').read_text(),parse_float=Decimal);by=verify_journal(journal,work)
     SEALED.mkdir(exist_ok=True);PUBLIC.mkdir(exist_ok=True)
     env={k:os.environ[k] for k in ('PATH','HOME','DOTNET_ROOT','DOTNET_ROOT_X64','DOTNET_CLI_TELEMETRY_OPTOUT') if k in os.environ}
-    completed=0
+    completed=0;session_began=time.monotonic()
     with (work/'native-private.log').open('a') as logs:
         worker=subprocess.Popen(['dotnet',str(original.source.EVALUATOR.resolve()),'--common-book-remaining-work-server',
             str((work/'source.json').resolve()),str(work.resolve())],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
@@ -198,11 +205,14 @@ def step(work,cost,phase,slices):
         try:
             need(read_line(worker,600)=='REMAINING_WORK_SERVER_READY','REMAINING_INCREMENTAL_READY')
             for _ in range(slices):
+                if time.monotonic()-session_began>=seconds:
+                    print('REMAINING_INCREMENTAL_OPERATIONAL_PAUSE',phase,cost,completed,flush=True);break
                 request,key=next_request(journal,work,cost,phase,by,p)
                 if request is None:break
                 path=work/request['Output'];intent=path.with_name(path.name+'.request')
                 if intent.exists():need(json.loads(intent.read_text())==request,'REMAINING_INCREMENTAL_UNCERTAIN_REQUEST_CHANGED')
                 else:write(intent,request)
+                began=time.monotonic()
                 if path.exists():
                     # The native writer committed the complete file atomically
                     # before an ACK was lost. Adopt only that exact bound result.
@@ -211,7 +221,12 @@ def step(work,cost,phase,slices):
                     path.with_name(path.name+'.partial').unlink(missing_ok=True)
                     worker.stdin.write(json.dumps(request)+'\n');worker.stdin.flush()
                     ack=json.loads(read_line(worker,600),parse_float=Decimal)
-                conserve_result(work,request,key,journal,by,ack);completed+=1;request=None
+                ack['ObservedNativeRequestWallMs']=int((time.monotonic()-began)*1000)
+                conserve_result(work,request,key,journal,by,ack);completed+=1;row=by[request['Output']]
+                print('REMAINING_INCREMENTAL_SLICE_CONSERVED',request['Stage'],cost,request['Output'],
+                    ack['Sha256'],ack['Complete'],ack['Status'],row['ObservedNativeRequestWallMs'],
+                    row['ObservedLocalPackingSealingWallMs'],flush=True)
+                request=None
         except Exception as error:
             # Stop the writer before checking its atomically committed output.
             if worker.poll() is None:worker.kill();worker.wait()
@@ -343,9 +358,10 @@ def restore(work,spec):
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','prepare','step','preserve','restore'])
     a.add_argument('--work',type=Path);a.add_argument('--cost',choices=['CENTRAL','ADVERSE']);a.add_argument('--phase',choices=['seeds','branches'])
-    a.add_argument('--slices',type=int,default=16);a.add_argument('--spec',type=Path);v=a.parse_args()
+    a.add_argument('--slices',type=int,default=16);a.add_argument('--seconds',type=int,default=600)
+    a.add_argument('--frame-budget',type=int);a.add_argument('--spec',type=Path);v=a.parse_args()
     if v.stage=='check':check()
     elif v.stage=='preserve':preserve(v.work)
-    elif v.stage=='step':step(v.work,v.cost,v.phase,v.slices)
+    elif v.stage=='step':step(v.work,v.cost,v.phase,v.slices,v.seconds,v.frame_budget)
     elif v.stage=='restore':restore(v.work,v.spec)
     else:prepare(v.work)

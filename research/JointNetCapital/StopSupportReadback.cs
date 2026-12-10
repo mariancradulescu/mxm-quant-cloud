@@ -31,13 +31,26 @@ internal static class StopSupportReadback
             var bank=source.Witnesses.Where(w=>w.Symbol==c.Symbol&&w.Side==c.Side).ToArray();
             var mature=bank.Where(w=>w.FillAt<c.At).ToArray();
             int conflicts=mature.GroupBy(w=>w.FillAt).Count(g=>g.Select(w=>(w.ExitBid,w.ExitAsk)).Distinct().Count()!=1);
-            var groups=mature.GroupBy(w=>w.TriggerAt).OrderBy(g=>g.Key).TakeLast(168).ToArray();
+            var allGroups=mature.GroupBy(w=>w.TriggerAt).OrderBy(g=>g.Key).ToArray();
+            var groups=allGroups.TakeLast(168).ToArray();
             int days=groups.Select(g=>g.Max(w=>w.FillAt)/86400000L).Distinct().Count();
             var fit=NativeStopQuoteScenarioRisk.Fit(bank,source.Identity,c.Symbol,c.Side,c.Cost,c.At,true);
+            var fullFit=NativeStopQuoteScenarioRisk.Fit(bank,source.Identity,c.Symbol,c.Side,c.Cost,c.At,true,maximumEvents:int.MaxValue);
+            int fullDays=allGroups.Select(g=>g.Max(w=>w.FillAt)/86400000L).Distinct().Count();
+            // Observation-only alternatives. The expanded cap depends on
+            // available clocks/days, never on the winning realized outcome.
+            int? supportCap=null;
+            if(fullFit is not null)
+                for(int n=168;n<=Math.Max(168,allGroups.Length);n++)
+                    if(allGroups.TakeLast(n).Select(g=>g.Max(w=>w.FillAt)/86400000L).Distinct().Count()>=5)
+                    {supportCap=n;break;}
+            var expandedFit=supportCap is int cap?NativeStopQuoteScenarioRisk.Fit(bank,source.Identity,c.Symbol,
+                c.Side,c.Cost,c.At,true,maximumEvents:cap):null;
             string status=conflicts>0?"CONTRADICTORY_MATURE_FILL_QUOTES":groups.Length<24?"INSUFFICIENT_MATURE_TRIGGERS":
                 days<5?"INSUFFICIENT_MATURE_DAYS":"SUPPORTED_NATIVE_FIT";
             if((fit is not null)!=(status=="SUPPORTED_NATIVE_FIT"))throw new InvalidDataException("STOP_SUPPORT_NATIVE_GUARD_PARITY");
-            NativeStopQuoteProjection? projection=null;decimal? floor=null;bool? stopAhead=null;
+            NativeStopQuoteProjection? projection=null,fullProjection=null,expandedProjection=null;
+            decimal? floor=null,fullFloor=null,expandedFloor=null;bool? stopAhead=null;
             if(c.FillQuote is {} q)
             {
                 if(q.Symbol!=c.Symbol)throw new InvalidDataException("STOP_SUPPORT_QUOTE_SYMBOL");
@@ -48,21 +61,35 @@ internal static class StopSupportReadback
                 var position=new LedgerPosition("PROJECTION",c.Symbol,c.Side,c.Units,c.EntryPrice,c.EntryAt,0m,
                     q.MarginPerUnit,plannedSlip,q,0m);
                 var state=new NativeRemainingMoneyState(position,q,c.At,c.At,source.Identity,c.Units,c.Units);
-                if(fit is not null)projection=NativeStopQuoteScenarioRisk.Project(state,c.Stop,fit,null,null);
-                if(projection is not null)
-                    floor=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,c.Side,c.Units,c.EntryPrice,
-                        c.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??0m)+projection.PriceCostDownside);
+                decimal? Floor(NativeStopQuoteSupport? support,out NativeStopQuoteProjection? projected)
+                {
+                    projected=support is null?null:NativeStopQuoteScenarioRisk.Project(state,c.Stop,support,null,null);
+                    return projected is null?null:Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,c.Side,c.Units,c.EntryPrice,
+                        c.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??0m)+projected.PriceCostDownside);
+                }
+                floor=Floor(fit,out projection);fullFloor=Floor(fullFit,out fullProjection);
+                expandedFloor=Floor(expandedFit,out expandedProjection);
             }
             reports.Add(new{c.Identity,c.Source,c.Symbol,c.Side,c.Cost,c.At,c.Role,SourceIdentity=source.Identity,
                 SourceWitnessRows=source.Witnesses.Length,InstrumentSideWitnessRows=bank.Length,
                 MatureWitnessRows=mature.Length,ConflictingMatureFillClocks=conflicts,
                 DistinctMatureTriggers=mature.Select(w=>w.TriggerAt).Distinct().Count(),RetainedTriggers=groups.Length,
+                FullMatureDaysBeforeCap=fullDays,UncappedNativeFitSupported=fullFit is not null,
+                UncappedLatestAvailableAt=fullFit?.LatestAvailableAt,
+                SupportPreservingMaximumEvents=supportCap,ExpandedNativeFitSupported=expandedFit is not null,
+                ExpandedRetainedTriggers=expandedFit?.Triggers,ExpandedRetainedDays=expandedFit?.Days,
                 RetainedMaturityDays=days,Status=status,NativeFitSupported=fit is not null,
                 LatestAvailableAt=fit?.LatestAvailableAt,ActualFillQuoteAvailable=c.FillQuote is not null,
                 StopAheadOfCurrentExecutableSide=stopAhead,NativeProjectionSupported=projection is not null,
                 NativePriceCostDownsideEur=projection?.PriceCostDownside,NativeGapAllowanceEur=projection?.GapAllowance,
                 NativeEntryFloorEur=floor,StoredReserveEur=c.StoredReserve,
                 EntryFloorAboveStoredReserveEur=floor is decimal f?Math.Max(0m,f-c.StoredReserve):(decimal?)null,
+                UncappedNativeEntryFloorEur=fullFloor,UncappedNativeProjectionSupported=fullProjection is not null,
+                ExpandedNativeEntryFloorEur=expandedFloor,
+                ExpandedEntryFloorAboveStoredReserveEur=expandedFloor is decimal e?Math.Max(0m,e-c.StoredReserve):(decimal?)null,
+                ExpandedNativeProjectionSupported=expandedProjection is not null,
+                ExpandedWorstMatureTriggerAt=expandedProjection?.WorstTriggerAt,
+                ParameterOnlyCounterfactual=true,ReserveAppliedToOriginalBook=false,
                 WorstMatureTriggerAt=projection?.WorstTriggerAt,FundingDebitCeilingKnown=false,
                 OriginalPerCallReceiptRecovered=false,FullPerCallCoverageCertified=false});
         }

@@ -1,5 +1,6 @@
 import hashlib,json,os,subprocess,tempfile,unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from decimal import Decimal
@@ -21,6 +22,33 @@ def synthetic_source(path):
     return dict(Start=start,End=start+60000,SourceRun='1',ProtocolSha256='a'*64)
 
 class IncrementalConservation(unittest.TestCase):
+    def test_wall_budget_pauses_only_after_a_conserved_native_slice_and_resumes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root=Path(folder);work=root/'work';work.mkdir();public=root/'public';sealed=root/'sealed'
+            binding=synthetic_source(work/'source.json');_,recipient=key_pair();(work/'recipient.pem').write_bytes(recipient)
+            journal=dict(Study=module.STUDY,Run='9',Revision='b'*40,InputSha256=module.sha(work/'source.json'),
+                SourceBinding=binding,SourcePins=module.original.PINS,NativeCodeSha256=module.native_fingerprint(),
+                RegistrationSha256=module.sha(module.REG),Files=[],SeedHeads={},BranchHeads={},SeedGenerationComplete={},
+                Orders=0,SourceBrokerRequests=0,CloudActivated=False)
+            module.write(work/'journal.json',journal)
+            parameters=dict(SeedFrameBudget=8192,BranchFrameBudget=64,ConcurrentLimit=2,TotalDomainLimit=12)
+            elapsed=SimpleNamespace(value=0);conserve=module.conserve_result
+            def conserve_then_pause(*args):
+                value=conserve(*args);elapsed.value=2;return value
+            with patch.object(module,'authority'),patch.object(module,'check',return_value=parameters),\
+                patch.object(module,'PUBLIC',public),patch.object(module,'SEALED',sealed),\
+                patch.dict(os.environ,dict(GITHUB_RUN_ID='9',GH_TOKEN='',R3_CUSTODY_PRIVATE_KEY_PEM='')):
+                with patch.object(module,'time',SimpleNamespace(monotonic=lambda:elapsed.value)),\
+                    patch.object(module,'conserve_result',side_effect=conserve_then_pause):
+                    module.step(work,'CENTRAL','seeds',16,seconds=1,frame_budget=1)
+                first=json.loads((public/'manifest.json').read_text(),parse_float=Decimal)
+                self.assertEqual(len(first['Files']),1);self.assertFalse(first['SeedGenerationComplete']['CENTRAL'])
+                prior=first['Files'][0]['RawSha256'];self.assertEqual(first['Files'][0]['RequestedFrameBudget'],1)
+                module.step(work,'CENTRAL','seeds',16,seconds=30,frame_budget=1)
+            final=json.loads((public/'manifest.json').read_text(),parse_float=Decimal)
+            self.assertEqual(len(final['Files']),2);self.assertTrue(final['SeedGenerationComplete']['CENTRAL'])
+            self.assertEqual(final['Files'][1]['PreviousSha256'],prior)
+            self.assertEqual(final['Files'][1]['PilotBook']['CashEur'],300)
     def test_real_native_worker_emits_one_json_line_and_resumes_exactly(self):
         # A real cross-process regression for the authentic JSON framing fault.
         # Empty synthetic quotes cannot create a funded economic opportunity.
