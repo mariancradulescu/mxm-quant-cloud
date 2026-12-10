@@ -1,7 +1,7 @@
 name: OWNER exact restoration from accepted draft custody
 on:
   push:
-    branches: ['development/owner-durable-archive-restore-20261210']
+    branches: ['development/owner-durable-archive-restore-20261210', 'development/owner-durable-archive-restore-20261210-proof']
   pull_request:
     paths: ['research/durable_research_archive.py','research/test_durable_research_archive.py','research/owner_v3_joint_economic_readback.py','.github/workflows/owner-durable-archive-restore.yml']
 permissions:
