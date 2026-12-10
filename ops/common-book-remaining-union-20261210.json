@@ -1,5 +1,5 @@
 {
-  "Purpose": "EXACT_FRONTIER_UNION_RESTORE_ONLY_NO_RECOMPUTATION",
+  "Purpose": "EXACT_FINAL_SEED_64_AND_BRANCH_96_FRONTIER_UNION_RESTORE_AND_CONSERVED_STATE_READBACK",
   "Frontiers": [
     {
       "OriginalRun": 48627769973,
@@ -21,16 +21,22 @@
       "CloudActivated": false
     },
     {
-      "OriginalRun": 48643951517,
+      "OriginalRun": "48643951517",
       "ReleaseId": 477307469,
       "Tag": "research-custody-remaining-incremental-48643951517",
       "Manifest": {
-        "Name": "manifest-000064-c00a47d7d958.json",
-        "AssetId": 862327322,
-        "Bytes": 73466,
-        "Sha256": "c00a47d7d9580c344608cd2f1d9f446c425333d4411ffa8c8b504a28dbfbeabf"
+        "Name": "manifest-000096-05846c89e7c7.json",
+        "AssetId": 862370596,
+        "Bytes": 101452,
+        "Sha256": "05846c89e7c7517e4cc8fc261cb19d09510a8c4878441ce741ec1b0255862c40"
       },
-      "SealedIncrements": 64
+      "SealedIncrements": 96,
+      "SourceCheckpointItems": 14,
+      "CompleteRemoteReadbackVerified": true,
+      "Published": false,
+      "SourceDecrypted": false,
+      "Orders": 0,
+      "CloudActivated": false
     }
   ],
   "CapitalResets": 0,
