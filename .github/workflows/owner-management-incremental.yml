@@ -40,34 +40,10 @@ jobs:
           python -m research.owner_remaining_incremental check
           python -m unittest research.test_owner_remaining_incremental research.test_owner_remaining_frontier research.test_owner_remaining_worker research.test_owner_common_remaining_population -v
       - id: worker_source
-        name: Select the exact conserved worker revision without decrypting sources
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RESUME_SPEC: ${{ github.event_name == 'workflow_dispatch' && inputs.resume_spec || '' }}
-        run: |
-          if [ -n "$RESUME_SPEC" ]; then
-            python -m research.owner_remaining_worker select --spec "$RESUME_SPEC" --selection remaining-worker-selection.json
-          else
-            python -m research.owner_remaining_worker select --selection remaining-worker-selection.json
-          fi
-      - if: steps.worker_source.outputs.frozen == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ steps.worker_source.outputs.revision }}
-          path: .remaining-native-source
-          persist-credentials: false
-      - if: steps.worker_source.outputs.frozen == 'true'
-        name: Rebuild only the exact version-bound research worker without credentials
-        run: dotnet build .remaining-native-source/src/Mxm.Replay -c Release
+        name: Select only the current public worker for technical verification
+        run: python -m research.owner_remaining_worker select --selection remaining-worker-selection.json
       - name: Bind all native binaries to their source revision and hashes
-        env:
-          FROZEN: ${{ steps.worker_source.outputs.frozen }}
-        run: |
-          if [ "$FROZEN" = true ]; then
-            python -m research.owner_remaining_worker stage --source-root .remaining-native-source --selection remaining-worker-selection.json
-          else
-            python -m research.owner_remaining_worker stage --selection remaining-worker-selection.json
-          fi
+        run: python -m research.owner_remaining_worker stage --selection remaining-worker-selection.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: remaining-incremental-native-net10
@@ -102,6 +78,47 @@ jobs:
           name: remaining-incremental-native-net10
           path: src/Mxm.Replay/bin/Release/net10.0/
       - run: python -m pip install -r research/requirements.txt
+      - id: custody_worker_source
+        name: Read the exact draft manifest within the existing custody authority
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESUME_SPEC: ${{ inputs.resume_spec }}
+        run: |
+          if [ -n "$RESUME_SPEC" ]; then
+            python -m research.owner_remaining_worker select --spec "$RESUME_SPEC" --selection remaining-worker-selection.json
+          else
+            python -m research.owner_remaining_worker select --selection remaining-worker-selection.json
+          fi
+      - if: steps.custody_worker_source.outputs.frozen == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ steps.custody_worker_source.outputs.revision }}
+          path: .remaining-native-source
+          persist-credentials: false
+      - if: steps.custody_worker_source.outputs.frozen == 'true'
+        name: Compile and stage only the exact conserved revision without credentials
+        run: |
+          dotnet build .remaining-native-source/src/Mxm.Replay -c Release
+          python -m research.owner_remaining_worker stage --source-root .remaining-native-source --selection remaining-worker-selection.json --output remaining-conserved-worker-bin
+      - name: Verify installed worker binaries before any source key is supplied
+        env:
+          FROZEN: ${{ steps.custody_worker_source.outputs.frozen }}
+        run: |
+          python - <<'PY'
+          import os,shutil
+          from pathlib import Path
+          from research.owner_remaining_worker import verify_installed,RECEIPT
+          from research.owner_remaining_incremental import native_fingerprint
+          target=Path('src/Mxm.Replay/bin/Release/net10.0')
+          if os.environ['FROZEN']=='true':
+              source=Path('remaining-conserved-worker-bin');verify_installed(source,lambda:None)
+              for path in target.iterdir():
+                  if path.is_file():path.unlink()
+              for path in source.iterdir():shutil.copyfile(path,target/path.name)
+          verify_installed(target,native_fingerprint)
+          proof=Path('remaining-incremental-public');proof.mkdir(exist_ok=True)
+          shutil.copyfile(target/RECEIPT,proof/'worker-binding.json')
+          PY
       - name: Authenticate existing source and restore only the registered exact prefix
         env:
           GH_TOKEN: ${{ github.token }}
