@@ -38,7 +38,7 @@ internal static partial class IntegratedEconomicReplay
         Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null,
         int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null,bool currentLiquidationRisk=false,bool activeHeldProtection=false,
         Func<NativeRemainingMoneyState,NativePortfolioLossBudget,NativeRemainingActionProposal[]>? remainingProposalSource=null,
-        Func<EerMarket,long,int,HeldRecoveryReceipt>? heldValuationRecovery=null)
+        Func<EerMarket,long,int,HeldRecoveryReceipt>? heldValuationRecovery=null,bool combinedRequireOccupancy=true)
     {
         if(remainingProposalSource is not null&&(!executionControl||!currentLiquidationRisk||!activeHeldProtection||nativeTape is null))
             throw new InvalidDataException("ECONOMIC_REMAINING_COMMON_BOOK_SCOPE");
@@ -655,7 +655,7 @@ internal static partial class IntegratedEconomicReplay
                         {
                             foreach(var r in ordered)
                             {
-                                if(r.Forecast.DecisionValue<=0m||r.Forecast.ExpectedCapitalHours is not >0m||
+                                if(r.Forecast.DecisionValue<=0m||combinedRequireOccupancy&&r.Forecast.ExpectedCapitalHours is not >0m||
                                     !NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)||plans.Values.Any(p=>p.Row.Symbol==r.Symbol)||
                                     !marks.TryGetValue(r.Symbol,out var mark)||!VolumeSupported(r,mark,Units(r))||r.Margin is not >0m)continue;
                                 decimal reserve=r.ReservedRisk;
@@ -681,7 +681,7 @@ internal static partial class IntegratedEconomicReplay
                             return NativeExecutionExposureControl.Underwrite(preview,Loss(item.Plan),Execution(item.Plan),Commitment(item.Plan)).Eligible;
                         }
                         var choice=NativeResourceFrontier.Search(choices,x=>x.Row.Symbol,x=>x.Row.Forecast.DecisionValue,
-                            x=>x.MarginCost,x=>x.Plan.ExposureReserve,Fits,width,capitalHours:x=>x.Row.Forecast.ExpectedCapitalHours!.Value);
+                            x=>x.MarginCost,x=>x.Plan.ExposureReserve,Fits,width,capitalHours:combinedRequireOccupancy?x=>x.Row.Forecast.ExpectedCapitalHours!.Value:null);
                         var frontierBounds=NativeResourceFrontier.Certify(choices,x=>x.Row.Symbol,x=>x.Row.Forecast.DecisionValue,Fits,choice,128);
                         jointSelected=choice.Items.Select(x=>x.Row).ToHashSet();
                         allocationReceipts.Add(new{At=at,Offered=ordered.Length,IndividuallyFeasible=choices.Count,
