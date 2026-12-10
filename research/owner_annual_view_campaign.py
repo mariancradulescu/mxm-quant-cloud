@@ -171,6 +171,10 @@ def verify(reg,index):
     s["ScopeComplete"]=not s["MissingRanges"] and s["UnverifiedPackets"]==0 and s["AccountAuthenticated"] and s["ProviderViewScopeVerified"]
     resume.inspect_summary(dict(Study=STUDY,Run=int(os.environ["GITHUB_RUN_ID"])),s,original.check())
     write(week.PUBLIC/"summary.json",s)
+    # A dynamic shard may differ from its initial manifest slot. Preserve
+    # its actual byte-exact capture plan for downstream canonical ingestion.
+    shutil.copyfile(week.PLAN/"plan.json",week.PUBLIC/"actual-plan.json")
+    need(sha(week.PUBLIC/"actual-plan.json")==s["PlanSha256"],"CAMPAIGN_ACTUAL_PLAN_CONSERVATION")
     print("CAMPAIGN_READBACK",index,s["ScopeComplete"],s["NewAcceptedTickRecords"],s["MissingWindowFragments"],flush=True)
 def check_literals():
     rows=[dict(Day=i*week.DAY,Symbol="X",Side="BID",Windows=[[i*week.DAY,i*week.DAY+10]]) for i in range(31)]

@@ -1,10 +1,10 @@
 name: OWNER canonical official source accession and projection readback
 on:
   pull_request:
-    paths: ['research/owner_canonical_source*.py','research/owner_canonical_partition_checkpoint.py','ops/canonical-source-20261209-01.json','ops/canonical-source-20261209-02.json','ops/canonical-source-20261209-03.json','ops/canonical-source-20261210-04.json','.github/workflows/owner-canonical-source.yml']
+    paths: ['research/owner_canonical_source*.py','research/owner_canonical_partition_checkpoint.py','ops/canonical-source-20261209-01.json','ops/canonical-source-20261209-02.json','ops/canonical-source-20261209-03.json','ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','.github/workflows/owner-canonical-source.yml']
   push:
     branches: [main]
-    paths: ['ops/canonical-source-20261210-04.json']
+    paths: ['ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json']
 permissions:
   contents: read
   actions: read
@@ -18,7 +18,7 @@ jobs:
       - run: python3 -m pip install -r research/requirements.txt
       - run: python3 -m research.owner_canonical_source_ingest check
       - run: python3 -m research.owner_canonical_partition_checkpoint check
-      - run: python3 -c 'from research.owner_canonical_partition_checkpoint import chain_registration; chain_registration()'
+      - run: python3 -c 'from research.owner_canonical_partition_checkpoint import chain_registration,increment_c_registration; chain_registration(); increment_c_registration()'
   integrate:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && false
@@ -180,7 +180,7 @@ jobs:
 
   checkpoint_chain:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1
+    if: false
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 90
@@ -199,6 +199,73 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: canonical-checkpoint-logical-chain-aggregate
+          path: ${{ runner.temp }}/canonical-output/
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/canonical-private" "$RUNNER_TEMP/canonical-output"
+
+  checkpoint_c:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    outputs:
+      sealed_id: ${{ steps.sealed.outputs.artifact-id }}
+      sealed_sha: ${{ steps.sealed.outputs.artifact-digest }}
+      aggregate_id: ${{ steps.aggregate.outputs.artifact-id }}
+      aggregate_sha: ${{ steps.aggregate.outputs.artifact-digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: python3 -m research.owner_canonical_partition_checkpoint C --work "$RUNNER_TEMP/canonical-private" --out "$RUNNER_TEMP/canonical-output"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - id: sealed
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: canonical-checkpoint-C
+          path: ${{ runner.temp }}/canonical-output/sealed/
+          if-no-files-found: error
+          retention-days: 90
+      - id: aggregate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: canonical-checkpoint-C-aggregate
+          path: ${{ runner.temp }}/canonical-output/summary.json
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/canonical-private" "$RUNNER_TEMP/canonical-output"
+  checkpoint_c_restore:
+    needs: checkpoint_c
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: |
+          set -euo pipefail
+          python3 -m research.owner_canonical_partition_checkpoint restore-C --work "$RUNNER_TEMP/canonical-private" --out "$RUNNER_TEMP/canonical-output" --prior-id "$SEALED_ID" --prior-sha "$SEALED_SHA" --first-id "$AGG_ID" --first-sha "$AGG_SHA"
+          (cd "$RUNNER_TEMP/canonical-output" && sha256sum summary.json > SHA256SUMS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+          SEALED_ID: ${{ needs.checkpoint_c.outputs.sealed_id }}
+          SEALED_SHA: ${{ needs.checkpoint_c.outputs.sealed_sha }}
+          AGG_ID: ${{ needs.checkpoint_c.outputs.aggregate_id }}
+          AGG_SHA: ${{ needs.checkpoint_c.outputs.aggregate_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: canonical-checkpoint-C-distinct-restore
           path: ${{ runner.temp }}/canonical-output/
           if-no-files-found: error
           retention-days: 90
