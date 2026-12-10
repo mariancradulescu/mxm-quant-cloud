@@ -126,3 +126,45 @@ public static class NativeFrozenActionCalibration
             days.Average(d=>d.Average(x=>Change(x)*x.ActualNet))>0m;
     }
 }
+
+public sealed record NativeSelectedActionFeedback(string Identity,int Side,string Regime,long Origin,long AvailableAt,
+    decimal Gross,decimal Net);
+public sealed record NativeSelectedActionVeto(bool Veto,string Status,int Rows,int Days,long? LatestAvailableAt,
+    decimal? GrossWaitAdvantage,decimal? NetWaitAdvantage,decimal? GrossAdjusted,decimal? NetAdjusted,
+    string? SupportIdentity)
+{
+    public bool ConfidenceCoverageCertified=>false;
+}
+// Separate conditional action-label veto. No counterfactual fill or common
+// portfolio profit is claimed. Missing support preserves the existing policy.
+public static class NativeSelectedActionRegime
+{
+    const long Day=86400000L;
+    public static string? State(int side,decimal?[] features)
+    {
+        if(side is not (1 or -1)||features.Length!=9||features[1] is not decimal trend||
+            features[4] is not decimal range)return null;
+        return Math.Sign(side*trend)+"/"+Math.Sign(range);
+    }
+    public static NativeSelectedActionVeto Assess(IEnumerable<NativeSelectedActionFeedback> prefix,
+        int side,string? regime,long decisionAt)
+    {
+        if(regime is null)return new(false,"MISSING_REGIME_CONTEXT",0,0,null,null,null,null,null,null);
+        var rows=prefix.Where(x=>x.Side==side&&x.Regime==regime&&x.Origin>0&&x.Origin<x.AvailableAt&&
+            x.AvailableAt<decisionAt).OrderBy(x=>x.AvailableAt).ThenBy(x=>x.Identity,StringComparer.Ordinal).TakeLast(168).ToArray();
+        if(rows.Select(x=>x.Identity).Distinct(StringComparer.Ordinal).Count()!=rows.Length||
+            rows.Select(x=>x.Origin).Distinct().Count()!=rows.Length)
+            throw new ArgumentException("SELECTED_ACTION_VETO_DUPLICATE_ORIGIN");
+        var days=rows.GroupBy(x=>x.Origin/Day).ToDictionary(g=>g.Key,g=>g.Count());
+        if(rows.Length<24||days.Count<5)return new(false,"INSUFFICIENT_MATURE_REGIME_SUPPORT",rows.Length,days.Count,
+            rows.Length==0?null:rows.Max(x=>x.AvailableAt),null,null,null,null,null);
+        NativePairedAdvantageSensitivity Measure(Func<NativeSelectedActionFeedback,decimal> amount)=>
+            NativeDependenceSensitivity.PairedAdvantage(rows.Select(x=>new NativeDependenceObservation(x.Origin,x.AvailableAt,
+                1m/days[x.Origin/Day],-amount(x))),decisionAt);
+        var gross=Measure(x=>x.Gross);var net=Measure(x=>x.Net);
+        bool veto=gross.Eligible&&net.Eligible;
+        return new(veto,veto?"SUPPORTED_WAIT_OVER_SELECTED_ACTION":"NO_SUPPORTED_JOINT_GROSS_NET_WAIT_ADVANTAGE",
+            rows.Length,days.Count,rows.Max(x=>x.AvailableAt),gross.MeanAdvantage,net.MeanAdvantage,
+            gross.AdjustedAdvantage,net.AdjustedAdvantage,NativeActionTargets.Hash(new{side,regime,decisionAt,rows}));
+    }
+}
