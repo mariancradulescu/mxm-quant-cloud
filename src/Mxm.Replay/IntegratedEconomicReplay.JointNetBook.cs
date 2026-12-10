@@ -20,6 +20,7 @@ internal static partial class IntegratedEconomicReplay
         public decimal ExposureReserve=>Math.Max(LegacyExposureReserve,CurrentLiquidationRiskReserve??0m);
         public long OpenAt,FundingThrough,CloseRequestedAt,FundingSegmentFrom;
         public NativeEconomicReductionIntent? EconomicReduction;
+        public NativeEconomicCloseIntent? EconomicClose;
         public decimal? ResidualRiskReferenceNet,ResidualRiskReferenceReserve;
         public decimal BookedFunding;
         public decimal Stop,Target;
@@ -124,7 +125,8 @@ internal static partial class IntegratedEconomicReplay
                 bool nativeClock=triggered.Any(t=>plans.TryGetValue(t.Id,out var p)&&p.OpenAt>0&&!p.NativeStop)||
                     (nativeFills.GetValueOrDefault(at)?.Any(id=>plans.ContainsKey(id))??false);
                 bool riskClock=activeHeldProtection&&monitored.Any(id=>plans.TryGetValue(id,out var h)&&h.OpenAt>0);
-                bool reductionClock=remainingProposalSource is not null&&plans.Values.Any(p=>p.EconomicReduction is { } x&&at>x.ExpiresAt);
+                bool reductionClock=remainingProposalSource is not null&&plans.Values.Any(p=>
+                    p.EconomicReduction is { } x&&at>x.ExpiresAt||p.EconomicClose is { } c&&at>c.ExpiresAt);
                 if(!onGrid&&!nativeClock&&!riskClock&&!reductionClock)continue;
                 if(riskClock)Count("ACTIVE_HELD_INTERGRID_MONITOR_CLOCK");
                 long priorClock=previous;
@@ -330,6 +332,7 @@ internal static partial class IntegratedEconomicReplay
                     Event(at,"MODEL_NATIVE_STOP_TRIGGER",protectedPlan,Array.Empty<LedgerQuote>(),
                         reason:NativeUnifiedPortfolioEngine.NativeStopModelReason);
                     protectedPlan.EconomicReduction=null;
+                    protectedPlan.EconomicClose=null;
                     protectedPlan.NativeStop=true;protectedPlan.NativeTriggerAt=at;protectedPlan.CloseRequestedAt=at;
                     Count("OBSERVED_NATIVE_STOP_TRIGGER");
                     if(!t.Evidence.CoverageComplete)Count("NATIVE_STOP_EARLIER_SIDE_COVERAGE_INCOMPLETE");
@@ -348,15 +351,16 @@ internal static partial class IntegratedEconomicReplay
                     void Protective(NPlan h,string reason)
                     {
                         if(h.OpenAt==0||h.NativeStop||h.ProtectiveClose||
-                            h.CloseRequestedAt!=0&&h.EconomicReduction is null)return;
+                            h.CloseRequestedAt!=0&&h.EconomicReduction is null&&h.EconomicClose is null)return;
                         var q=exitMarks.GetValueOrDefault(h.Row.Symbol);
-                        bool supersedes=h.EconomicReduction is not null;
+                        bool supersedes=h.EconomicReduction is not null||h.EconomicClose is not null;
                         if(supersedes)
                         {
                             Event(at,"MODEL_GLOBAL_PROTECTION_SUPERSEDE",h,Array.Empty<LedgerQuote>(),
                                 reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason);
                             h.EconomicReduction=null;
-                            Count("GLOBAL_PROTECTION_SUPERSEDES_REDUCE_NO_RELEASE");
+                            h.EconomicClose=null;
+                            Count("GLOBAL_PROTECTION_SUPERSEDES_ECONOMIC_INTENT_NO_RELEASE");
                         }
                         else Event(at,"REQUEST_CLOSE",h,q is null?Array.Empty<LedgerQuote>():new[]{q},
                             reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason);
@@ -367,7 +371,8 @@ internal static partial class IntegratedEconomicReplay
                             CurrentMarkKnown=q is not null,InterGrid=!onGrid,FillConfirmed=false,SupersedesReduction=supersedes});
                         ScheduleNativeFill(h,at+1,NextGrid(at));
                     }
-                    var eligible=plans.Values.Where(x=>x.OpenAt>0&&(x.CloseRequestedAt==0||x.EconomicReduction is not null)).ToArray();
+                    var eligible=plans.Values.Where(x=>x.OpenAt>0&&(x.CloseRequestedAt==0||
+                        x.EconomicReduction is not null||x.EconomicClose is not null)).ToArray();
                     if(!commonKnown)
                     {
                         foreach(var h in eligible)
@@ -448,16 +453,31 @@ internal static partial class IntegratedEconomicReplay
                         filled.Summary.FreeMarginEur,filled.Summary.LiquidationEquityEur,
                         BrokerActionTransmitted=false});
                 }
+                foreach(var plan in plans.Values.Where(p=>p.EconomicClose is { } c&&at>c.ExpiresAt).ToArray())
+                    if(NativeRemainingCloseExecution.Expire(ledger,plan.EconomicClose!,at,mode+"/S"+cost+"/"+(++sequence)))
+                    {plan.EconomicClose=null;plan.CloseRequestedAt=0;Count("ECONOMIC_CLOSE_EXPIRED_NO_RELEASE");}
                 // Existing close requests remain held and consume risk/margin.
                 foreach(var plan in NReadyCloses(plans.Values,exitMarks,at).Where(x=>x.EconomicReduction is null&&
-                    (onGrid||x.NativeStop||activeHeldProtection&&x.ProtectiveClose&&
+                    (onGrid||x.NativeStop||activeHeldProtection&&(x.ProtectiveClose||x.EconomicClose is not null)&&
                     (nativeFills.GetValueOrDefault(at)?.Contains(x.Id)??false))))
                 {
                     if(!exitMarks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
                     decimal slip=q.LiquidationSlippagePerSide??0m;
                     decimal px=NativeExecutableEconomics.ExitPrice(side>0?q.Bid:q.Ask,side,slip);
-                    Event(at,"CLOSE_FILL",plan,new[]{q},px,NativeFundedLedger.Fee(q,plan.Units,-side),
+                    if(plan.EconomicClose is { } economicClose)
+                    {
+                        var terms=markets[plan.Row.Symbol].Market.DatedDevelopment!;
+                        if(!NativeDirectionalEligibility.AllowsHeldClose(terms.TradingMode,
+                            markets[plan.Row.Symbol].Market.EnabledAtCapture,side))continue;
+                        var budget=Budget();var proposals=Proposals(plan,budget);
+                        var economicFill=NativeRemainingCloseExecution.Fill(ledger,economicClose,budget,Loss(plan),Execution(plan),
+                            Commitment(plan),terms.Contract.MinimumUnits,terms.Contract.VolumeStepUnits,proposals,
+                            CurrentBasis(),fundingKnown,mode+"/S"+cost+"/"+(++sequence));
+                        if(economicFill is null){Count("ECONOMIC_CLOSE_FILL_REVALIDATION_DECLINED");continue;}
+                        Count("ECONOMIC_CLOSE_FILL_CONFIRMED");
+                    }
+                    else Event(at,"CLOSE_FILL",plan,new[]{q},px,NativeFundedLedger.Fee(q,plan.Units,-side),
                         reason:plan.NativeStop?NativeUnifiedPortfolioEngine.NativeStopModelReason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",exitSlip:slip);
                     if(plan.FundingThrough!=at)
                     {
@@ -530,9 +550,20 @@ internal static partial class IntegratedEconomicReplay
                             continue;
                         }
                         if(action.Action!="CLOSE")continue;
-                        Event(at,"REQUEST_CLOSE",plan,new[]{exitMarks[plan.Row.Symbol]},reason:NativeActionTargets.ModelCloseRequestReason(action.Reason,nativeTape is not null));
+                        bool economic=remainingProposalSource is not null&&action.ComparableSubsetSuperiority&&!action.ProtectiveActionRequired;
+                        if(economic)
+                        {
+                            var intent=NativeRemainingCloseExecution.Request(ledger,budget,Loss(plan),Execution(plan),Commitment(plan),
+                                contract.MinimumUnits,contract.VolumeStepUnits,proposals,CurrentBasis(),fundingKnown,
+                                mode+"/S"+cost+"/"+(++sequence),digest);
+                            if(intent is null){Count("ECONOMIC_CLOSE_REQUEST_UNSUPPORTED");continue;}
+                            plan.EconomicClose=intent;
+                            ScheduleNativeFill(plan,at+1,Math.Min(intent.ExpiresAt,NextGrid(at)));
+                            if(intent.ExpiresAt<last)agenda.Add(intent.ExpiresAt+1);
+                        }
+                        else Event(at,"REQUEST_CLOSE",plan,new[]{exitMarks[plan.Row.Symbol]},reason:NativeActionTargets.ModelCloseRequestReason(action.Reason,nativeTape is not null));
                         plan.CloseRequestedAt=at;
-                        Count(remainingProposalSource is not null&&action.ComparableSubsetSuperiority&&!action.ProtectiveActionRequired
+                        Count(economic
                             ?"ECONOMIC_REMAINING_CLOSE_REQUEST":"EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST");
                         managementReceipts.Add(new{plan.Id,At=at,action.Action,action.Reason,action.EconomicDominanceDemonstrated,
                             Execution=Execution(plan),Loss=Loss(plan),Budget=Budget().Headroom,plan.HeldPriceCostFloor});

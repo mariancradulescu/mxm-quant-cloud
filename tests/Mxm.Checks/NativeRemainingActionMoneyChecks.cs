@@ -278,6 +278,53 @@ public static class NativeRemainingActionMoneyChecks
         check(jointLedger.MatchesExposureRoster(laterBudget with{LiquidationEquity=jointFill.Summary.LiquidationEquityEur,
             HeldAndPending=new[]{jointFill.ResidualRisk}}),"next allocation sees only the confirmed residual roster");
 
+        // CLOSE has the same later-quote economic veto as REDUCE. Small fixture
+        // disables only the separately tested dependence gate, not money/risk.
+        NativeRemainingActionProposal[] CloseBest(NativeFundedLedger l,NativePortfolioLossBudget b)
+        {
+            var s=l.RemainingMoneyState("held",b.At,1m,1m)!;
+            var batch=Joint(s,b);
+            batch=batch with{Scenarios=batch.Scenarios.Select(x=>x with{Branches=x.Branches.Select(y=>y with{
+                OtherPortfolioNet=0m,Path=y.Path.ResidualUnits==0m?y.Path:y.Path with{
+                    ResidualExitProjection=Q(b.At+100,90m,91m)}}).ToArray()}).ToArray()};
+            return NativeRemainingJointEvidence.Build(s,b,batch,2,1);
+        }
+        var closeLedger=NativeFundedLedger.Restore(ledger.Checkpoint());
+        var closeBest=CloseBest(closeLedger,budget);
+        var closeBefore=closeLedger.Summary();
+        check(NativeRemainingCloseExecution.Request(closeLedger,budget,riskHeld,execution,at+100,1m,1m,
+            closeBest,true,true,"close-dependence-refused",new string('b',64)) is null&&closeLedger.Summary()==closeBefore,
+            "economic CLOSE cannot bypass the default dependence authority");
+        var closeIntent=NativeRemainingCloseExecution.Request(closeLedger,budget,riskHeld,execution,at+100,1m,1m,
+            closeBest,true,true,"close-request",new string('b',64),requireDependenceSupport:false);
+        check(closeIntent is not null&&closeLedger.Summary() is {CashEur:299m,UsedMarginEur:8m,PendingIntents:1},
+            "economic CLOSE request retains all capital and exposure");
+        if(closeIntent is null)throw new InvalidOperationException("SYNTHETIC_ECONOMIC_CLOSE_INTENT");
+        var protectiveClose=NativeFundedLedger.Restore(closeLedger.Checkpoint());
+        protectiveClose.Apply(new LedgerEvent("protective-close-supersede",at,"MODEL_GLOBAL_PROTECTION_SUPERSEDE","held","X",1,4m,
+            0m,0m,0m,0m,at,at,1,NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason,new string('b',64),Array.Empty<LedgerQuote>()));
+        check(protectiveClose.Summary().CashEur==299m&&protectiveClose.Summary().UsedMarginEur==8m&&
+            protectiveClose.Summary().PendingIntents==1,"protective CLOSE supersedes economic intent without a statistical veto or risk release");
+        var expiredClose=NativeFundedLedger.Restore(closeLedger.Checkpoint());
+        check(NativeRemainingCloseExecution.Expire(expiredClose,closeIntent,closeIntent.ExpiresAt+1,"close-expired")&&
+            expiredClose.Summary().CashEur==299m&&expiredClose.Summary().OpenPositions==1&&expiredClose.Summary().PendingIntents==0,
+            "untransmitted economic close expiry retains the held position after restoration");
+        closeLedger=NativeFundedLedger.Restore(closeLedger.Checkpoint());
+        closeLedger.Apply(new LedgerEvent("economic-close-mark",later,"MARK","","",0,0m,0m,0m,0m,0m,later,later,0,
+            "SYNTHETIC",new string('b',64),new[]{Q(later,98m,99m)}));
+        var closeBudget=laterBudget with{PeakEquity=310m,LiquidationEquity=closeLedger.Summary().LiquidationEquityEur};
+        var closeFillBefore=closeLedger.Summary();
+        var changed=NativeRemainingJointEvidence.Build(closeLedger.RemainingMoneyState("held",later,1m,1m)!,closeBudget,
+            Joint(closeLedger.RemainingMoneyState("held",later,1m,1m)!,closeBudget),2,1);
+        check(NativeRemainingCloseExecution.Fill(closeLedger,closeIntent,closeBudget,newHeld,laterExecution,later+100,1m,1m,
+            changed,true,true,"economic-close-changed",requireDependenceSupport:false) is null&&closeLedger.Summary()==closeFillBefore,
+            "changed later-quote economic authority rejects CLOSE without ledger mutation");
+        var closeFill=NativeRemainingCloseExecution.Fill(closeLedger,closeIntent,closeBudget,newHeld,laterExecution,later+100,1m,1m,
+            CloseBest(closeLedger,closeBudget),true,true,"economic-close-fill",requireDependenceSupport:false);
+        check(closeFill is not null&&closeLedger.Summary() is {CashEur:290m,UsedMarginEur:0m,PendingIntents:0,OpenPositions:0,CompleteRoundTrips:1}&&
+            NativeFundedLedger.Restore(closeLedger.Checkpoint()).RetainedUnderwritingPeakFloorEur==310m,
+            "only economically revalidated full CLOSE settles one trip and preserves the conservative peak");
+
         // A modeled REDUCE must settle its own requested volume and reason.
         // Rejected events cannot mutate money, positions, pending or event chain.
         const string reductionReason="MODEL_UNTRANSMITTED_INTEGRATED_FAVORABLE_REDUCTION";
