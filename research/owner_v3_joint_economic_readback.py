@@ -31,11 +31,8 @@ def member(path,p,member_name='joint-books.sealed'):
         b=z.read(member_name)
     need(digest(b)==p['SealedSha'],'V3_JOINT_SEALED_MEMBER');return b
 def download(path,p,member_name='joint-books.sealed'):
-    a=remote.api(f"actions/artifacts/{p['SealedArtifact']}")
-    need(a['workflow_run']['id']==p['Run'] and a['workflow_run']['head_sha']==p['Revision'] and
-        a['size_in_bytes']==p['ArchiveBytes'] and a['digest']=='sha256:'+p['ArchiveSha'] and not a['expired'],'V3_JOINT_ARTIFACT_BINDING')
-    with path.open('wb') as f:remote.gh(['api',f"repos/{remote.REPO}/actions/artifacts/{p['SealedArtifact']}/zip"],f)
-    return member(path,p,member_name)
+    from .durable_research_archive import restore
+    return restore(path,p,lambda archive:member(archive,p,member_name))
 def preserve(member_name='joint-books.sealed'):
     p=check();residual.authority();need(not os.environ.get('R3_CUSTODY_PRIVATE_KEY_PEM'),'V3_JOINT_CIPHERTEXT_ONLY')
     OUT.mkdir(exist_ok=True)
