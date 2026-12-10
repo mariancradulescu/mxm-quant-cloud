@@ -13,7 +13,14 @@ internal static class NativeCommonBookFitnessChecks
             new Ucp1CurvePoint(from+i*300_000L,i==0?300m:342m,i==0?300m:342m,0m,0,0,
                 trips.Count(x=>x.CloseAt<=from+i*300_000L))
                 {PlannedAggregateRiskEur=0m}).ToArray();
-        var input=new NativeCommonBookFitnessInput(300m,book,path,trips,new[]{"XAUUSD","EURUSD"},true,true,0);
+        var fragments=trips.Select(x=>new LedgerClosedFragment(x.PositionId,x.Symbol,x.OpenAt,x.CloseAt,x.Units,
+            x.GrossEur,0m,0m,0m,1m,0m,x.NetEur,true,x.ExitReason)).ToArray();
+        LedgerEvent Fact(Ucp1Episode x,bool open)=>new(x.PositionId+(open?"/OPEN":"/CLOSE"),open?x.OpenAt:x.CloseAt,
+            open?"OPEN_FILL":"CLOSE_FILL",x.PositionId,x.Symbol,x.Side,x.Units,1m,0m,0m,0m,
+            open?x.OpenAt:x.CloseAt,0,1,open?"MODEL_OPEN":x.ExitReason,new string('b',64),Array.Empty<LedgerQuote>());
+        var fills=trips.SelectMany(x=>new[]{Fact(x,true),Fact(x,false)}).ToArray();
+        var input=new NativeCommonBookFitnessInput(300m,book,path,trips,new[]{"XAUUSD","EURUSD"},true,true,0)
+            {ClosedFragments=fragments,ClosedFunding=Array.Empty<LedgerClosedFundingSettlement>(),AppliedFillFacts=fills};
         var request=new NativeCommonBookFitnessRequest(from,to,new[]{"EURUSD","XAUUSD"});
         NativeCommonBookFitnessReceipt Eval(NativeCommonBookFitnessInput row)=>NativeCommonBookFitness.Evaluate(row,request);
         var ok=Eval(input);
@@ -93,6 +100,22 @@ internal static class NativeCommonBookFitnessChecks
         var zeroVolume=Eval(input with {Trips=trips.Select((p,i)=>i==0?p with {Units=0m}:p).ToArray()});
         check(!zeroVolume.SearchEligible&&zeroVolume.Rejections.Contains("INVALID_OR_UNKNOWN_FINANCED_EPISODES"),
             "a zero-volume label is not a funded completed episode");
+        check(!Eval(input with {ClosedFragments=null}).SearchEligible,"no individual ledger witness means no qualification");
+        var swapped=trips.Select((x,i)=>i==0?x with{NetEur=2m}:i==1?x with{NetEur=0m}:x).ToArray();
+        check(Eval(input with {Trips=swapped}).Rejections.Contains("INDIVIDUAL_EPISODE_LEDGER_MONEY_MISMATCH"),
+            "same aggregate profit cannot hide changed individual amounts");
+        var forged=trips.Select((x,i)=>i==0?x with{PositionId="forged"}:x).ToArray();
+        check(Eval(input with {Trips=forged}).Rejections.Contains("INDIVIDUAL_EPISODE_LEDGER_ROSTER_MISMATCH"),
+            "same counts and clocks cannot hide a substituted position identity");
+        var wrongDirection=trips.Select((x,i)=>i==0?x with{Side=-1}:x).ToArray();
+        check(Eval(input with {Trips=wrongDirection}).Rejections.Contains("INDIVIDUAL_EPISODE_FILL_IDENTITY_MISMATCH"),
+            "direction must match the actual ledger fill facts");
+        var late=new LedgerClosedFundingSettlement("late",trips[0].PositionId,trips[0].Symbol,1,1m,
+            trips[0].OpenAt,trips[0].CloseAt,trips[0].CloseAt+1,trips[0].CloseAt+2,-.25m,new string('c',64));
+        check(Eval(input with {ClosedFunding=new[]{late},Book=book with {ClosedNetEur=41.75m}}).SearchEligible,
+            "late funding reconciles separately without rewriting the original episode NET");
+        check(Eval(input with {ClosedFunding=new[]{late}}).Rejections.Contains("INDIVIDUAL_LEDGER_CLOSED_NET_MISMATCH"),
+            "late funding cannot disappear from the final closed ledger");
         check(ok.ConditionalClosedGrossEur==84m&&ok.ConditionalClosedNetEur==42m,
             "gross opportunity reward and reconciled closed net remain distinct from liquidation objective");
     }
