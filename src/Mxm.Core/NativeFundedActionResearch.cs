@@ -123,6 +123,65 @@ public static class NativeFundedActionResearch
     static Ucp1FrameResult Observe(NativeUnifiedPortfolioEngine engine, Ucp1Frame frame, NativeFundedActionProbe probe)
         => engine.Advance(frame, NativeStructuralOpportunity.Describe, NativeImpulseExhaustionResearch.Describe, probe);
 
+    // Authentic source adapter calls this distinct research path. The observation
+    // pilot stays one continuous book; each alternative inherits its exact book.
+    // Branch outcomes are labels, never summed into the pilot's portfolio PNL.
+    public static object RunRemainingPopulation(Ucp1Frame[] frames,long start,long end,
+        IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,int maximumAlternatives=64)
+    {
+        if(maximumAlternatives<2||!CompleteClock(frames,start,end))
+            throw new ArgumentException("REMAINING_POPULATION_SOURCE_OR_RESOURCE_DOMAIN");
+        object Scenario(string suffix)
+        {
+            var engine=Pilot(suffix,generalized:true);
+            var observations=new List<object>();var counts=new Dictionary<string,int>(StringComparer.Ordinal);
+            var population=new List<(NativeFundedActionOffer Offer,RemainingBatch Batch)>();
+            int observationClocks=0,heldOfferAppearances=0;long completeAlternatives=0;
+            for(int i=0;i<frames.Length;i++)
+            {
+                var frame=frames[i];
+                if(frame.At%Hour!=NativeIntegratedEconomicPolicy.ClockOffsetMs||
+                    !frame.Markets.Any(NativeStructuralOpportunity.ContextReady))
+                {engine.Advance(frame);continue;}
+                observationClocks++;
+                string checkpoint=engine.ActionForkCheckpoint();
+                var before=engine.ModelSummary;var probe=new NativeFundedActionProbe();
+                Observe(engine,frame,probe);
+                // Every held offer, not just the first action or profitable leg.
+                foreach(var offer in probe.Available.Where(x=>x.Kind==NativeFundedActionValue.Close)
+                    .OrderBy(x=>x.Key,StringComparer.Ordinal))
+                {
+                    heldOfferAppearances++;
+                    var batch=PairedRemaining(checkpoint,offer,frames,i,contracts,end,maximumAlternatives);
+                    counts[batch.Status]=counts.GetValueOrDefault(batch.Status)+1;
+                    if(batch.Status=="SETTLED_MATCHED_COMMON_BOOK")completeAlternatives+=batch.Branches.Length;
+                    population.Add((offer,batch));
+                    decimal? closeCash=batch.Branches.SingleOrDefault(x=>x.ResidualUnits==0m)?.FinalCashEur;
+                    observations.Add(new{Offer=offer,batch.InitialBookIdentity,batch.DecisionAt,batch.AvailableAt,
+                        batch.Status,batch.ContractAlternatives,InitialCashEur=before.CashEur,
+                        HeldBefore=before.OpenPositions,PendingBefore=before.PendingIntents,
+                        Branches=batch.Branches.Select(x=>new{x.ResidualUnits,x.FinalCashEur,x.ManagedNetEur,
+                            x.OtherPortfolioNetEur,CommonBookDeltaVersusClose=closeCash is decimal c?x.FinalCashEur-c:(decimal?)null,
+                            x.EventChainHash,x.MaximumSampledDrawdown,x.RequestedFragmentConfirmed}).ToArray()});
+                }
+            }
+            var book=NativeStructuralResearch.DevelopmentBook(engine,start,end,contracts,includeEquityTrace:false);
+            return new{CostScenario=suffix==""?"CENTRAL":"ADVERSE",InitialCommonCapitalEur=300,
+                CapitalResets=0,ContinuousObservationBook=book.Report,ObservationClocks=observationClocks,
+                HeldOfferAppearances=heldOfferAppearances,StatusCounts=counts,
+                SettledBatches=population.Count(x=>x.Batch.Status=="SETTLED_MATCHED_COMMON_BOOK"),
+                SettledAlternativeBranches=completeAlternatives,Observations=observations,
+                MaximumAlternativesOperationalLimit=maximumAlternatives,
+                RejectedAlternativesAreNotInferior=true,BranchCashIsNotAdditivePortfolioProfit=true,
+                CurrentDecisionAuthorityTransferQualified=false};
+        }
+        return new{Study="OWNER_COMMON_BOOK_REMAINING_POPULATION_1",SourceStart=start,SourceEnd=end,
+            Central=Scenario(""),Adverse=Scenario("_ADVERSE"),ExactOriginalPolicyBooksReplayed=0,
+            NewContinuousObservationBooksExecuted=2,ExistingControlFamilyReused=true,
+            OriginalPredictorsRefitted=0,Orders=0,BrokerRequests=0,CloudActivated=false,
+            ContinuousDrawdownCertified=false,IndependentConfirmation=false};
+    }
+
     internal static (decimal? DeltaEur, long At, string Status) Paired(string checkpoint, NativeFundedActionOffer offer,
         Ucp1Frame[] frames, int first, IReadOnlyDictionary<string, NativeObservedContractTerms> contracts,
         long untilExclusive = long.MaxValue)
