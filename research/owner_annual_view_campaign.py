@@ -156,7 +156,7 @@ def advance(reg,index):
         PublicSummarySha256=sha(Path("annual-campaign-public/summary.json")),RemainingRows=left,
         ContinuationAllowed=True,Orders=0,CloudActivated=False))
     with open(os.environ["GITHUB_OUTPUT"],"a") as out:
-        out.write("remaining="+str(bool(left)).lower()+"\\ncheckpoint_sha="+sha(f)+"\\n")
+        out.write("remaining="+str(bool(left)).lower()+"\ncheckpoint_sha="+sha(f)+"\n")
     need(not left or index+1<p["MaxShards"],"CAMPAIGN_CHECKPOINT_SLOT_LIMIT")
 
 def verify(reg,index):
