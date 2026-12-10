@@ -1,10 +1,11 @@
 name: OWNER V3 adaptation support original readback
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['research/owner_v3_adaptation_support_readback.py','.github/workflows/owner-v3-adaptation-support-readback.yml','ops/v3-adaptation-support-readback-20261210.json']
   push:
-    branches: [main]
-    paths: ['ops/v3-adaptation-support-readback-20261210.json']
+    branches: [main,'development/owner-original-money-readback-20261210-*']
+    paths: ['ops/v3-adaptation-support-readback-20261210.json','research/owner_original_readback_authority.py','research/test_owner_original_readback_authority.py','.github/workflows/owner-v3-adaptation-support-readback.yml']
 permissions:
   contents: read
   actions: read
@@ -22,11 +23,15 @@ jobs:
       - run: |
           python -m pip install -r research/requirements.txt
           python -m research.owner_v3_adaptation_support_readback check
+          python -m unittest research.test_owner_original_readback_authority -v
       - id: scope
         env:
           BEFORE: ${{ github.event.before }}
         run: |
           echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/v3-adaptation-support-readback-20261210.json'; then
             echo 'authorized=true' >> "$GITHUB_OUTPUT"
           fi
@@ -36,6 +41,9 @@ jobs:
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
     outputs:
       artifact: ${{ steps.proof.outputs.artifact-id }}
     steps:

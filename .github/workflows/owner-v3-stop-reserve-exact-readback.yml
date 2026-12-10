@@ -1,10 +1,11 @@
 name: OWNER V3 stop reserve exact readback and ciphertext custody
 on:
+  workflow_dispatch:
   pull_request:
     paths: ['research/owner_v3_stop_reserve_exact_readback.py','.github/workflows/owner-v3-stop-reserve-exact-readback.yml','ops/v3-stop-reserve-exact-readback-20261210.json']
   push:
-    branches: [main]
-    paths: ['ops/v3-stop-reserve-exact-readback-20261210.json']
+    branches: [main,'development/owner-original-money-readback-20261210-*']
+    paths: ['ops/v3-stop-reserve-exact-readback-20261210.json','research/owner_v3_stop_reserve_exact_readback.py','research/owner_original_readback_authority.py','research/ExactExposureSegmentReadback/**','.github/workflows/owner-v3-stop-reserve-exact-readback.yml']
 permissions:
   contents: read
   actions: read
@@ -22,17 +23,27 @@ jobs:
       - run: |
           python -m pip install -r research/requirements.txt
           python -m research.owner_v3_stop_reserve_exact_readback check
+          python -m unittest research.test_owner_original_readback_authority -v
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: |
+          dotnet build research/ExactExposureSegmentReadback -c Release
+          dotnet research/ExactExposureSegmentReadback/bin/Release/net10.0/ExactExposureSegmentReadback.dll --check
       - id: scope
         env:
           BEFORE: ${{ github.event.before }}
         run: |
           echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/v3-stop-reserve-exact-readback-20261210.json'; then
             echo 'authorized=true' >> "$GITHUB_OUTPUT"
           fi
   custody:
     needs: technical
-    if: needs.technical.outputs.authorized == 'true'
+    if: needs.technical.outputs.authorized == 'true' && github.event_name == 'push'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -59,6 +70,9 @@ jobs:
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
     outputs:
       artifact: ${{ steps.proof.outputs.artifact-id }}
     steps:
@@ -66,6 +80,10 @@ jobs:
         with:
           persist-credentials: false
       - run: python -m pip install -r research/requirements.txt
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: dotnet build research/ExactExposureSegmentReadback -c Release
       - run: python -m research.owner_v3_stop_reserve_exact_readback prepare --work "$RUNNER_TEMP/stop-reserve-exact"
         env:
           GH_TOKEN: ${{ github.token }}
