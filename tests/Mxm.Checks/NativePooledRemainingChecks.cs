@@ -77,6 +77,20 @@ public static class NativePooledRemainingChecks
         var constant=NativeDependenceSensitivity.Assess(correlated.Select(x=>x with {Value=1m}),28*day);
         check(constant is not null&&constant.AutocorrelationAdjustedDayProxy is null,
             "zero empirical variance does not certify effective independent support");
+        check(constant is {ObservedVarianceStatus:"CONSTANT_NONZERO"}&&
+            NativeDependenceSensitivity.PairedAdvantage(correlated.Select(x=>x with{Value=1m}),28*day).Status==
+                "CONSTANT_NONZERO_UNCERTAINTY_UNRESOLVED",
+            "constant nonzero advantage is distinguished without manufacturing zero uncertainty");
+        check(dep is not null&&dep.DirectOverlapWeightSupportProxy>dep.ComponentWeightConcentration&&
+            split is not null&&Math.Abs(split.DirectOverlapWeightSupportProxy-dep.DirectOverlapWeightSupportProxy)<.00000000000000000001m&&
+            Math.Abs(split.DirectOverlapScoreStandardError!.Value-dep.DirectOverlapScoreStandardError!.Value)<.00000000000000000001m,
+            "direct temporal intersections differ from transitive connectedness and preserve split-mass sensitivity");
+        var cancellation=NativeDependenceSensitivity.Assess(Enumerable.Range(1,8).SelectMany(i=>new[]{
+            new NativeDependenceObservation(i*day,i*day+1,1m,1m),
+            new NativeDependenceObservation(i*day,i*day+1,1m,-1m)}),10*day);
+        check(cancellation is {ObservedVarianceStatus:"WITHIN_DAY_SCORE_CANCELLATION"}&&
+            cancellation.DirectOverlapScoreStandardError>0m&&cancellation.DayScoreStandardError==0m,
+            "zero aggregate daily score can conceal real within-day monetary variation");
         bool nonmature=false;try{NativeDependenceSensitivity.Assess(correlated,25*day);}catch(ArgumentException){nonmature=true;}
         check(nonmature,"dependence measure cannot see future matured outcomes");
         var longPrefix=Enumerable.Range(1,170).Select(i=>new NativePooledRemainingFeedback(S("M"+i,i*day,0m),i*day+1,0m,i)).ToArray();
@@ -159,12 +173,32 @@ public static class NativePooledRemainingChecks
                 both.Average(x=>Sq(f(x.Estimate!)-x.ObservedAdvantage!.Value));
             decimal? Value(Func<NativePooledRemainingEstimate,decimal> f)=>both.Length==0?null:
                 both.Where(x=>f(x.Estimate!)>0m).Sum(x=>x.ObservedAdvantage!.Value);
+            object Dependence(Func<NativePooledRemainingEstimate,NativePooledRemainingMoment> select)
+            {
+                var estimates=g.Where(x=>x.Estimate is not null).Select(x=>select(x.Estimate!)).ToArray();
+                var d=estimates.Select(x=>x.Dependence).OfType<NativeDependenceSensitivityResult>().ToArray();
+                return new{Estimates=estimates.Length,Assessed=d.Length,
+                    OneTransitiveComponent=d.Count(x=>x.OverlapComponents==1),
+                    CombinedSupportBelowFive=d.Count(x=>x.CombinedSupportProxy is <5m),
+                    CombinedSupportUnavailable=d.Count(x=>x.CombinedSupportProxy is null),
+                    LagSupportLimited=d.Count(x=>x.LagSupportLimited),
+                    ActiveSupportEligible=d.Count(x=>!x.LagSupportLimited&&x.CombinedSupportProxy is >=5m),
+                    DirectOverlapSensitivitySupportEligible=d.Count(x=>!x.LagSupportLimited&&x.DirectOverlapCombinedSupportProxy is >=5m),
+                    TransitiveOnlySupportRefusals=d.Count(x=>!x.LagSupportLimited&&x.CombinedSupportProxy is <5m&&
+                        x.DirectOverlapCombinedSupportProxy is >=5m),
+                    VarianceStatuses=d.GroupBy(x=>x.ObservedVarianceStatus).ToDictionary(x=>x.Key,x=>x.Count()),
+                    DistinctIntervalsTotal=d.Sum(x=>(long)x.DistinctInformationIntervals),
+                    DirectOverlapIsDiagnosticOnly=true,StatisticalIndependenceCertified=false,
+                    ActualManagementDecisionsChanged=0};
+            }
             return new{Rows=g.Length,Forecasts=g.Count(x=>x.Estimate is not null),Comparable=both.Length,
                 PriorMse=Mse(x=>x.Prior.Advantage),GeometryMse=Mse(x=>x.Geometry.Advantage),ContextMse=Mse(x=>x.Context.Advantage),
                 GeometryChanges=both.Count(x=>(x.Estimate!.Prior.Advantage>0m)!=(x.Estimate.Geometry.Advantage>0m)),
                 ContextChanges=both.Count(x=>(x.Estimate!.Prior.Advantage>0m)!=(x.Estimate.Context.Advantage>0m)),
                 PriorIsolatedAdvantage=Value(x=>x.Prior.Advantage),GeometryIsolatedAdvantage=Value(x=>x.Geometry.Advantage),
-                ContextIsolatedAdvantage=Value(x=>x.Context.Advantage),NotPortfolioProfit=true};
+                ContextIsolatedAdvantage=Value(x=>x.Context.Advantage),
+                PriorDependence=Dependence(x=>x.Prior),GeometryDependence=Dependence(x=>x.Geometry),
+                ContextDependence=Dependence(x=>x.Context),NotPortfolioProfit=true};
         }
         File.WriteAllText(Path.Combine(output,"scores.json"),JsonSerializer.Serialize(scores,Json));
         File.WriteAllText(Path.Combine(output,"identity-conflicts.json"),JsonSerializer.Serialize(conflicts,Json));
