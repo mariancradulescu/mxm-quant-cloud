@@ -7,7 +7,7 @@ from pathlib import Path
 from . import owner_v3_held_alternative_prefix as prior
 from . import owner_v3_held_mark_repair as repair
 from . import owner_eq_source_provenance as provenance
-from .owner_eq_prefix_index import PrefixIndex
+from .owner_eq_prefix_index import AdaptivePrefixQuery
 from .owner_earlier_lifecycle_digest_recovery import verified_download
 from .custody_new import derive_recipient
 from .custody import seal_new
@@ -93,7 +93,7 @@ def evaluate(work):
     used={(r['Symbol'],r['At']) for r in base['Receipts'] if r['RecoveredBothCostSettings']}
     manifest=read(work/'source/v3-manifest.json');iterations=[];stop='EXPLICIT_EVALUATION_RESOURCE_LIMIT'
     raw=work/'iterations';raw.mkdir()
-    with PrefixIndex(registry,work/'continuation-prefix.sqlite',prior.check()['ExpectedRegistryRows']) as indexer:
+    with AdaptivePrefixQuery(registry,work/'continuation-prefix.sqlite',prior.check()['ExpectedRegistryRows'],p['MaximumNewAffectedEvaluations']) as indexer:
         for index in range(p['MaximumNewAffectedEvaluations']):
             book=read(book_path);targets=held_demands(book)
             for r in targets:
@@ -125,7 +125,7 @@ def evaluate(work):
                 return dict(Closed=len(b['Closed']),NetEur=sum(x['NetEur'] for x in b['Closed']),
                     UnknownEquityClocks=sum(x['ConditionalEquityEur'] is None for x in b['Curve']),
                     RecoveredHeldMarks=len(b['HeldValuationRecoveries']))
-            iterations.append(dict(Index=index,RegistryRowsIndexed=count,RegistryCandidateRowsCumulative=indexer.candidate_rows,NewPairedDemandClocks=len(new),
+            iterations.append(dict(Index=index,**indexer.receipt(),NewPairedDemandClocks=len(new),
                 ConflictingDemandSides=len(conflicts),SelectedRegistrySha256=sha(selected),
                 BeforeBookSha256=sha(book_path),AfterBookSha256=sha(changed),Before=stats(book),After=stats(after)))
             book_path=changed
