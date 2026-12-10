@@ -269,16 +269,19 @@ public sealed partial class NativeFundedLedger
             case "REQUEST_CLOSE":
                 if(!state.Positions.TryGetValue(e.PositionId,out var closePosition) || closePosition.Symbol!=e.Symbol ||
                     e.LatencyMs<=0 || state.Pending.ContainsKey(e.PositionId) ||
+                    e.Reason==NativeRemainingCloseExecution.Reason&&
+                    (e.Side!=closePosition.Side||e.Units!=closePosition.Units)||
                     NativeSimulatedCloseLifecycle.IsReductionReason(e.Reason) &&
                     (e.Side!=closePosition.Side || e.Units<=0m || e.Units>=closePosition.Units))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_INTENT");
                 state.Pending.Add(e.PositionId,e);break;
             case "MODEL_GLOBAL_PROTECTION_SUPERSEDE":
-                // Only a local, never-transmitted economic reduction may be
+                // Only a local, never-transmitted economic intent may be
                 // replaced. Native stop/full protective instructions are not cancelled.
                 if(!state.Positions.TryGetValue(e.PositionId,out var superseded)||
                     !state.Pending.TryGetValue(e.PositionId,out var priorReduction)||
-                    priorReduction.Kind!="REQUEST_CLOSE"||priorReduction.Reason!=NativeRemainingReductionExecution.Reason||
+                    priorReduction.Kind!="REQUEST_CLOSE"||
+                    (priorReduction.Reason!=NativeRemainingReductionExecution.Reason&&priorReduction.Reason!=NativeRemainingCloseExecution.Reason)||
                     e.Symbol!=superseded.Symbol||e.Side!=superseded.Side||e.Units!=superseded.Units||
                     e.At<priorReduction.At||e.LatencyMs<=0||
                     e.Reason!=NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason||
@@ -323,6 +326,8 @@ public sealed partial class NativeFundedLedger
                     (e.Reason!=close.Reason || e.Units!=close.Units) ||
                     NativeSimulatedCloseLifecycle.IsReductionReason(e.Reason) &&
                     e.Reason!=close.Reason ||
+                    close.Reason==NativeRemainingCloseExecution.Reason&&
+                    (e.Reason!=close.Reason||e.Units!=close.Units||e.Side!=closedPosition.Side)||
                     close.Reason==NativeUnifiedPortfolioEngine.NativeStopModelReason &&
                     (e.Reason!=close.Reason || e.Units!=closedPosition.Units || e.Side!=closedPosition.Side))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_FILL");
