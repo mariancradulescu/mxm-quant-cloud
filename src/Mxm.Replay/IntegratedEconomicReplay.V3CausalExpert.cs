@@ -7,6 +7,7 @@ internal static partial class IntegratedEconomicReplay
     const string V3JointStudy="OWNER_V3_JOINT_ALTERNATIVE_FRONTIER_1";
     const string V3RegimeStudy="OWNER_V3_SELECTED_ACTION_REGIME_VETO_1";
     const string V3PairedRegimeStudy="OWNER_V3_PAIRED_REGIME_MEMORY_1";
+    const string V3FrontierRegimeStudy="OWNER_V3_FRONTIER_REGIME_FEEDBACK_1";
     sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study,bool RecoverHeldCoveredValuations=false,bool RecoverClosedCoveredValuations=false,
         Dictionary<string,int[]>? RecoveryAffectedBooks=null,
         string? RecoveryRegistry=null,string? RecoveryRegistrySha256=null,int? JointSearchWidth=null);
@@ -69,6 +70,19 @@ internal static partial class IntegratedEconomicReplay
             NativePairedRegimeMemory.Compare(pl.Reverse(),"B","A",ps,22*day,"later")!=pv||
             NativePairedRegimeMemory.Compare(pl.Append(pl[0] with{Origin=22*day-1,AvailableAt=22*day}),"B","A",ps,22*day,"later")!=pv)
             throw new InvalidDataException("V3_CAUSAL_PAIRED_REGIME_MEMORY");
+        var fs=new decimal?[]{1m,1m,1m,1m,1m,null,null,null,null};
+        var fl=Enumerable.Range(0,40).Select(i=>{
+            long at=day*(1+i/2)+i*10;
+            return new NativeFrontierRegimeLabel("F"+i,"policy","geometry"+i,"earlier",at,at+1,1m,2m,fs,4m,3m,
+                1m+(i/2%2)*.1m,(i/2%2)*.2m);
+        }).ToArray();
+        var fv=NativeFrontierRegimeFeedback.Assess(fl,"policy",1m,2m,fs,22*day,"later");
+        if(fv.Delta>=0m||fv.TransferredRows!=40||fv.LatestAvailableAt>=22*day||
+            NativeFrontierRegimeFeedback.Assess(fl.Reverse(),"policy",1m,2m,fs,22*day,"later")!=fv||
+            NativeFrontierRegimeFeedback.Assess(fl,"other",1m,2m,fs,22*day,"later").Delta!=0m||
+            NativeFrontierRegimeFeedback.Assess(fl,"policy",4m,2m,fs,22*day,"later").Delta!=0m||
+            NativeFrontierRegimeFeedback.Assess(fl.Append(fl[0] with{Origin=22*day-1,AvailableAt=22*day}),"policy",1m,2m,fs,22*day,"later")!=fv)
+            throw new InvalidDataException("V3_CAUSAL_FRONTIER_REGIME_FEEDBACK");
         return JointNetProof();
     }
     static NativeReusableValuationRegistry? V3RecoveryRegistry(V3Manifest m)
@@ -84,7 +98,8 @@ internal static partial class IntegratedEconomicReplay
         var m=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
         bool regime=m.Study==V3RegimeStudy;
         bool paired=m.Study==V3PairedRegimeStudy;
-        bool joint=m.Study==V3JointStudy||regime||paired;
+        bool frontier=m.Study==V3FrontierRegimeStudy;
+        bool joint=m.Study==V3JointStudy||regime||paired||frontier;
         bool coherent=m.Study==V3CoherentStudy||joint;
         if(joint!=(m.JointSearchWidth is >0)||joint&&(!m.RecoverClosedCoveredValuations||m.RecoveryAffectedBooks is not null))
             throw new InvalidDataException("V3_JOINT_EXPLICIT_SCOPE");
@@ -98,7 +113,8 @@ internal static partial class IntegratedEconomicReplay
         using var frozen=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(m.FrozenDirectory,"summary.json")));
         if(frozen.RootElement.GetProperty("Study").GetString()!=CompatibleActionStudy)throw new InvalidDataException("V3_REFERENCE_STUDY");
         var sharedPairHistory=new Dictionary<(string Symbol,int H),List<NativePairedRegimeLabel>>();
-        var orderedSources=paired?m.Sources.OrderBy(x=>JsonSerializer.Deserialize<PavMarketPlan>(File.ReadAllBytes(x.Plan),Json)!.SelectionFrom).ThenBy(x=>x.SourceSha256,StringComparer.Ordinal).ToArray():m.Sources;
+        var frontierHistory=new Dictionary<(string Symbol,int H),List<NativeFrontierRegimeLabel>>();
+        var orderedSources=paired||frontier?m.Sources.OrderBy(x=>JsonSerializer.Deserialize<PavMarketPlan>(File.ReadAllBytes(x.Plan),Json)!.SelectionFrom).ThenBy(x=>x.SourceSha256,StringComparer.Ordinal).ToArray():m.Sources;
         foreach(var spec in orderedSources)
         {
             if(m.RecoveryAffectedBooks is not null&&!m.RecoveryAffectedBooks.ContainsKey(spec.Label))continue;
@@ -146,9 +162,9 @@ internal static partial class IntegratedEconomicReplay
                             x.ActualGross.Value,x.ActualNet.Value,f.Gross>0m&&f.Lower>0m,correctedGross.Value>0m&&correctedLower.Value>0m));
                 }
             }
-            var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();var forecastOfferReceipts=new List<object>();var pairedReceipts=new List<object>();
+            var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();var forecastOfferReceipts=new List<object>();var pairedReceipts=new List<object>();var frontierReceipts=new List<object>();int changedFrontierValues=0;
             string expertMode=coherent?"V3_COHERENT_EXPERT":"V3_CAUSAL_EXPERT";
-            var modes=paired?new[]{"V3_JOINT_PAIRED_REGIME"}:regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
+            var modes=frontier?new[]{"V3_JOINT_FRONTIER_REGIME"}:paired?new[]{"V3_JOINT_PAIRED_REGIME"}:regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
             foreach(var group in adjusted.GroupBy(x=>(x.Original.Symbol,x.Original.H)))
             {
                 var market=input.Markets.Single(x=>x.Market.Name==group.Key.Symbol);int h=group.Key.H;
@@ -161,6 +177,9 @@ internal static partial class IntegratedEconomicReplay
                 var selectedHistory=new List<NativeSelectedActionFeedback>();
                 if(!sharedPairHistory.TryGetValue(group.Key,out var pairHistory))sharedPairHistory.Add(group.Key,pairHistory=new());
                 string PairKey(XScored x)=>x.Side+"/"+x.Role;
+                if(!frontierHistory.TryGetValue(group.Key,out var economicHistory))frontierHistory.Add(group.Key,economicHistory=new());
+                string MonetaryBasis=NativeActionTargets.Hash(market.Market.DatedDevelopment!.Contract with{ObservedAtUtcMs=0});
+                string PolicyKey(XScored x)=>NativeActionTargets.Hash(new{x.Model,x.Forecast.TargetKey,MonetaryBasis});
                 foreach(var origin in group.GroupBy(x=>x.Original.At).OrderBy(x=>x.Key))
                 {
                     long at=origin.Key;var state=byAt[at];
@@ -200,6 +219,12 @@ internal static partial class IntegratedEconomicReplay
                             a.AdjustmentAuthorized,choice.Selected,choice.SelectionStatus,PositiveGross=a.Gross>0m,
                             RetainedForExpertRanking=choice.Selected&&a.Gross>0m,a.Gross,a.Lower,
                             choice.Forecast.ConditionalDistributionIdentity,choice.Forecast.LatestEvidenceAt});
+                        if(frontier&&x.ActualGross.HasValue&&x.ActualNet.HasValue&&x.ActualAvailableAt.HasValue)
+                        {
+                            var action=simulator.Action(state,h,matching[0],2);
+                            economicHistory.Add(new(Id(x),PolicyKey(x),action.Identity,spec.Label,x.At,x.ActualAvailableAt.Value,
+                                x.Risk,x.Target,state.Features,corrected.Gross,corrected.Net,x.ActualGross.Value,x.ActualNet.Value));
+                        }
                         if(choice.Selected&&a.Gross>0m)offers.Add((a,choice));
                     }
                     NativePairedRegimeState? pairState=paired?NativePairedRegimeMemory.State(state.Features):null;
@@ -219,7 +244,28 @@ internal static partial class IntegratedEconomicReplay
                     if(offers.Count==0)continue;
                     var best=offers.OrderByDescending(x=>x.A.Lower).ThenByDescending(x=>x.A.Gross)
                         .ThenBy(x=>x.Row.ReservedRisk).ThenBy(x=>x.A.Original.Model,StringComparer.Ordinal).First();
-                    if(paired)
+                    if(frontier)
+                    {
+                        // Same physical offer deduplication as original JOINT
+                        // ALTERNATIVES. Keep all distinct geometries to finance,
+                        // even if individually lower-ranked than the champion.
+                        var physical=offers.GroupBy(x=>(x.Row.Forecast.Geometry.Side,x.Row.Forecast.Geometry.Risk,x.Row.Forecast.Geometry.Target))
+                            .Select(g=>g.OrderByDescending(x=>x.A.Lower).ThenByDescending(x=>x.A.Gross)
+                                .ThenBy(x=>x.Row.ReservedRisk).ThenBy(x=>x.A.Original.Model,StringComparer.Ordinal).First()).ToArray();
+                        foreach(var x in physical)
+                        {
+                            var f=x.A.Original;
+                            var delta=NativeFrontierRegimeFeedback.Assess(economicHistory,PolicyKey(f),f.Risk,f.Target,state.Features,at,spec.Label);
+                            decimal prior=x.Row.Forecast.DecisionValue,value=prior+delta.Delta;
+                            if(value!=prior)changedFrontierValues++;
+                            var geometry=grid.Single(g=>g.Role==f.Role&&g.Geometry.Side==f.Side&&g.Geometry.Risk==f.Risk&&g.Geometry.Target==f.Target);
+                            var action=simulator.Action(state,h,geometry,2);
+                            candidates.Add(x.Row with{Model=modes[0],Forecast=x.Row.Forecast with{ExpectedIntentValue=value}});
+                            frontierReceipts.Add(new{At=at,Symbol=f.Symbol,H=h,ForecastIdentity=Id(f),PolicyIdentity=PolicyKey(f),
+                                GeometryIdentity=action.Identity,f.Side,f.Risk,f.Target,OriginalValue=prior,AdjustedValue=value,Adjustment=delta});
+                        }
+                    }
+                    else if(paired)
                     {
                         var baseAction=best.A.Original;
                         var evaluated=offers.Where(x=>PairKey(x.A.Original)!=PairKey(baseAction)&&
@@ -284,16 +330,19 @@ internal static partial class IntegratedEconomicReplay
             else XWriteShards(local,"calibration",adjusted);
             File.WriteAllBytes(Path.Combine(local,"expert-selection.json"),JsonSerializer.SerializeToUtf8Bytes(selection,Json));
             if(joint)XWriteShards(local,"forecast-offer-identity",forecastOfferReceipts);
+            if(frontier)XWriteShards(local,"frontier-regime",frontierReceipts);
             if(paired)File.WriteAllBytes(Path.Combine(local,"paired-regime.json"),JsonSerializer.SerializeToUtf8Bytes(pairedReceipts,Json));
             if(regime)File.WriteAllBytes(Path.Combine(local,"regime-veto.json"),JsonSerializer.SerializeToUtf8Bytes(vetoReceipts,Json));
-            var books=NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
+            // No policy replay when the new objective is unchanged on the
+            // exact original alternative roster; compare the conserved book.
+            var books=frontier&&changedFrontierValues==0?null:NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
                 registeredStartAt:plan.SelectionFrom,requestedCosts:m.RecoveryAffectedBooks?.GetValueOrDefault(spec.Label),
                 currentLiquidationRisk:true,activeHeldProtection:true,
                 heldValuationRecovery:recovery is null?null:recovery.RecoverJointHeldMark,
                 executionControl:joint,combinedSearchWidth:m.JointSearchWidth,combinedRequireOccupancy:!joint);
             results.Add(new{Source=spec.Label,SourceSha256=spec.SourceSha256,FrozenForecasts=scores.Length,
                 AdjustedSupported=adjusted.Count(x=>x.Adjustment is not null||x.Coherent is not null),AdjustedAuthorized=adjusted.Count(x=>x.AdjustmentAuthorized),
-                ExpertSelected=selection.Count,FrozenSelectionParity=true,
+                ExpertSelected=selection.Count,FrozenSelectionParity=true,ChangedFrontierValues=changedFrontierValues,
                 JointCandidateCounts=joint?candidates.GroupBy(x=>x.Model).ToDictionary(g=>g.Key,g=>g.Count()):null,OriginalBooks=original.GetProperty("Book").Clone(),
                 Books=books,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,ManagementEconomicComparisonCertified=false});
         }
