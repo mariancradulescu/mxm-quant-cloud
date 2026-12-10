@@ -1,0 +1,20 @@
+{
+  "ArchiveSha256": "029752020b19b9d7f3260efbe7bbefc7a25a94c0e1493ca27588ec6b2b6d7c15",
+  "Asset": {
+    "AssetId": 859983685,
+    "Bytes": 71960176,
+    "Name": "v3-selective-held-evaluation-16397345897-original.zip",
+    "Sha256": "029752020b19b9d7f3260efbe7bbefc7a25a94c0e1493ca27588ec6b2b6d7c15"
+  },
+  "CloudActivated": false,
+  "CompleteRemoteReadbackVerified": true,
+  "Orders": 0,
+  "OriginalArtifact": 16397345897,
+  "OriginalRun": 48522948287,
+  "Published": false,
+  "ReleaseId": 476542499,
+  "Revision": "0edab12d112bbcc47908fec2af2bb10e5c4875fe",
+  "Run": "48531663104",
+  "SealedMemberSha256": "505eb2f7e33e7573b3a059b9d7bd8c984611e913bcc92ebbf7b9b497ec5b2ba2",
+  "SourceDecrypted": false
+}
