@@ -27,6 +27,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
@@ -36,6 +37,9 @@ jobs:
           python-version: '3.12'
       - name: Independently frozen source protocol unchanged
         run: |
+          test "$(git rev-parse --is-shallow-repository)" = false
+          test "$(git config --get remote.origin.partialclonefilter)" = blob:none
+          git count-objects -v
           git merge-base --is-ancestor 0c0de1b7f1d819f4180f549eeba34d9862818ea9 HEAD
           git show 0c0de1b7f1d819f4180f549eeba34d9862818ea9:research/SIR1_SOURCE_WITNESS_FROZEN_20261119.md > /tmp/sir1-source-freeze
           cmp /tmp/sir1-source-freeze research/SIR1_SOURCE_WITNESS_FROZEN_20261119.md

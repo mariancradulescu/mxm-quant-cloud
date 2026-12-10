@@ -12,6 +12,7 @@ public sealed record NativeCommonBookFitnessInput(decimal InitialCapitalEur,Ledg
     public LedgerClosedFragment[]? ClosedFragments {get;init;}
     public LedgerClosedFundingSettlement[]? ClosedFunding {get;init;}
     public LedgerEvent[]? AppliedFillFacts {get;init;}
+    public NativeCommonBookTerminalEvidence? TerminalMoney {get;init;}
 }
 public sealed record NativeCommonBookResearchDiagnostics(int CompleteIsoWeekCount,int WeeksBelowHard21,
     int AdditionalRoundTripsToMeetCompleteWeekCounts,decimal SampledDrawdownExcessAboveLimit,
@@ -28,7 +29,7 @@ public sealed record NativeCommonBookFitnessReceipt(double Score,bool SearchElig
 
 // Single common-book custom objective; mandatory gates are not penalty weights.
 // A development score is not a continuous-risk or independent certificate.
-public static class NativeCommonBookFitness
+public static partial class NativeCommonBookFitness
 {
     public static NativeCommonBookFitnessReceipt Reject(string reason)=>new(double.MinValue,false,
         new[]{reason},null,0m,0m,null,0,new(),Array.Empty<string>());
@@ -214,6 +215,8 @@ public static class NativeCommonBookFitness
             }
             if(netClosed!=input.Book.ClosedNetEur)
                 reject.Add("INDIVIDUAL_LEDGER_CLOSED_NET_MISMATCH");
+            if(input.Book.OpenPositions>0||input.Book.PendingIntents>0)
+                reject.AddRange(ReconcileTerminal(input,request,netClosed));
             // No held entry charges or floating value can survive a flat
             // terminal book. Use the same decimal tolerance as the ledger.
             if(input.Book.OpenPositions==0&&(Math.Abs(input.Book.CashEur-input.InitialCapitalEur-netClosed)>.000000001m||
@@ -269,7 +272,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
         {
             ClosedFragments=model.Ledger.ClosedFragments(),
             ClosedFunding=model.Ledger.ClosedFundingSettlements(),
-            AppliedFillFacts=facts.Where(x=>x.Kind is "OPEN_FILL" or "CLOSE_FILL").ToArray()
+            AppliedFillFacts=facts.Where(x=>x.Kind is "OPEN_FILL" or "CLOSE_FILL").ToArray(),
+            TerminalMoney=model.Ledger.CommonBookTerminalEvidence(facts.Where(x=>
+                x.Kind is "OPEN_FILL" or "CLOSE_FILL" or "FINANCING" or "CLOSED_FUNDING_SETTLEMENT").ToArray())
         },request);
     }
 }
