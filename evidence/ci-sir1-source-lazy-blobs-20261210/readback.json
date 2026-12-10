@@ -1,0 +1,53 @@
+{
+  "Study": "OWNER_SIR1_FULL_ANCESTRY_LAZY_BLOB_CHECKOUT_20261210",
+  "Observations": [
+    {
+      "run": 48613402337,
+      "job": 149391600064,
+      "revision": "23039b2c8c1656e144a94705a01fd7d8dfa93308",
+      "filter": false,
+      "CheckoutStart": "2026-12-10T18:19:11.2562893Z",
+      "NextSetupStart": "2026-12-10T18:29:39.3886209Z",
+      "ObservedCheckoutSpanMs": 628132,
+      "VerificationSucceeded": true,
+      "ProofLines": [
+        "2026-12-10T18:29:40.9443550Z ##[group]Run git merge-base --is-ancestor 0c0de1b7f1d819f4180f549eeba34d9862818ea9 HEAD",
+        "2026-12-10T18:29:40.9444315Z \u001b[36;1mgit merge-base --is-ancestor 0c0de1b7f1d819f4180f549eeba34d9862818ea9 HEAD\u001b[0m",
+        "2026-12-10T18:29:40.9445081Z \u001b[36;1mgit show 0c0de1b7f1d819f4180f549eeba34d9862818ea9:research/SIR1_SOURCE_WITNESS_FROZEN_20261119.md > /tmp/sir1-source-freeze\u001b[0m",
+        "2026-12-10T18:29:40.9445788Z \u001b[36;1mcmp /tmp/sir1-source-freeze research/SIR1_SOURCE_WITNESS_FROZEN_20261119.md\u001b[0m",
+        "2026-12-10T18:30:23.8565857Z Build succeeded."
+      ]
+    },
+    {
+      "run": 48616780976,
+      "job": 149403779474,
+      "revision": "2fc84f0fa7720bb6100aba7595e6ba961d091027",
+      "filter": true,
+      "CheckoutStart": "2026-12-10T18:32:08.1982920Z",
+      "NextSetupStart": "2026-12-10T18:32:12.6073402Z",
+      "ObservedCheckoutSpanMs": 4409,
+      "VerificationSucceeded": true,
+      "ProofLines": [
+        "2026-12-10T18:32:08.5640394Z [command]/usr/bin/git -c protocol.version=2 fetch --prune --no-recurse-submodules --filter=blob:none origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/* +e4ad9166924040fdc9414bfa121c2be413cdbc6b:refs/remotes/pull/1024/merge",
+        "2026-12-10T18:32:14.6913900Z ##[group]Run test \"$(git rev-parse --is-shallow-repository)\" = false",
+        "2026-12-10T18:32:14.6914441Z \u001b[36;1mtest \"$(git rev-parse --is-shallow-repository)\" = false\u001b[0m",
+        "2026-12-10T18:32:14.6914733Z \u001b[36;1mtest \"$(git config --get remote.origin.partialclonefilter)\" = blob:none\u001b[0m",
+        "2026-12-10T18:32:14.6915213Z \u001b[36;1mgit merge-base --is-ancestor 0c0de1b7f1d819f4180f549eeba34d9862818ea9 HEAD\u001b[0m",
+        "2026-12-10T18:32:14.6915635Z \u001b[36;1mgit show 0c0de1b7f1d819f4180f549eeba34d9862818ea9:research/SIR1_SOURCE_WITNESS_FROZEN_20261119.md > /tmp/sir1-source-freeze\u001b[0m",
+        "2026-12-10T18:32:14.6916043Z \u001b[36;1mcmp /tmp/sir1-source-freeze research/SIR1_SOURCE_WITNESS_FROZEN_20261119.md\u001b[0m",
+        "2026-12-10T18:32:14.7166338Z in-pack: 23516",
+        "2026-12-10T18:32:14.7166699Z size-pack: 51299",
+        "2026-12-10T18:32:43.1881434Z Build succeeded."
+      ]
+    }
+  ],
+  "SameNativeCoreReplaySources": true,
+  "OnlyWorkflowCheckoutChanged": true,
+  "CompleteCommitAncestryVerified": true,
+  "OriginalFrozenProtocolBytesCompared": true,
+  "SameRunnerControlledBenchmark": false,
+  "WholeProjectCpuOrBillingSavingsCertified": false,
+  "ProtectedOriginalSourceWitnessReplayed": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

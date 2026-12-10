@@ -19,6 +19,7 @@ The original documents and blobs remain immutable. Later explicit OWNER decision
 | [Economic mechanisms](OWNER_ECONOMIC_MECHANISMS_20261126.md) | Preserved original Git document | Distinct monetary mechanisms and controlled comparisons |
 | [Method reconciliation](OWNER_METHOD_RECONCILIATION_20261125.md) | Preserved original Git document | Compatible older mandates and original methodological changes |
 | [Informational value](OWNER_INFORMATIONAL_EDGE_STAGE_20261201.md) | Preserved original Git document | Genuine marginal information, protected confirmation and equity unknowns |
+| [Executive freedom and completion](OWNER_EXECUTIVE_FREEDOM_AND_COMPLETION_20261210.md) | Explicit OWNER transfer, 10 December 2026, independent historical anchor 64a0445a9c6b3f47c543e0bf61a1b19143cc740f | Methodological freedom, useful historical mechanisms, all responsibilities, actual annual completion and architectural MANAGEMENT remedy; no immutable experimental architecture |
 
 Current safety/qualification interpretation: one continuous EUR300 book per alternative; Held + Pending; contractual increments and fill revalidation; HARD21 without forced trading; global drawdown strictly below 30% including floating and costs; minimum twelve months integrated authentic historical evaluation, independent audit, separate transparent generalization/overfitting assessment. Original protocols/results retain their exact prior DD definition and verdict.
 

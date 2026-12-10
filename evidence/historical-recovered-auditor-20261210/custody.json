@@ -1,0 +1,69 @@
+{
+  "Study": "OWNER_EXACT_RECOVERED_AUDITOR_ARCHIVES_1",
+  "PackageSHA256": "4470b04448953e7e51c9e98323a1e443fec5c337d19d2dc960f38fc7b27133d7",
+  "PackageBytes": 7870,
+  "Archives": [
+    {
+      "Artifact": 10270747583,
+      "Bytes": 2129,
+      "SHA256": "6a6b193dcff58526bf2c8f2b2fdf26e656ae6d326b8273277b482df19aaee629",
+      "Member": "A116_ROLE_SUPPLY_INTEGRITY_RESULT.json",
+      "MemberSHA256": "68148cc50b4e2d0531e4deafc23c335642498c60dde07bb666a78661104b6c31",
+      "CRCVerified": true
+    },
+    {
+      "Artifact": 10270867544,
+      "Bytes": 2135,
+      "SHA256": "40b8dbbd5cc9a2a171478a47e4cd57d6c1ccd87d77d6f6b7c125b04e14c5a28a",
+      "Member": "A116_ROLE_SUPPLY_INTEGRITY_RESULT.json",
+      "MemberSHA256": "7db7c257889b5509bc47fc04f66c21b2708feff4cd316adba7dbe1f54786b8c2",
+      "CRCVerified": true
+    },
+    {
+      "Artifact": 10270727747,
+      "Bytes": 2135,
+      "SHA256": "fe561560e32b65ad0c0262b481a0bceb75a83cd5b543343071eee582d3db8d18",
+      "Member": "A116_ROLE_SUPPLY_INTEGRITY_RESULT.json",
+      "MemberSHA256": "7db7c257889b5509bc47fc04f66c21b2708feff4cd316adba7dbe1f54786b8c2",
+      "CRCVerified": true
+    }
+  ],
+  "LastTwoOriginalZipBytesDistinct": true,
+  "LastTwoJsonPayloadBytesIdentical": true,
+  "OriginalReconstructed": false,
+  "ExistingFiveArchivesUnchanged": true,
+  "MarketData": false,
+  "PredictiveQualification": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "Repository": "mariancradulescu/mxm-quant-director",
+  "Branch": "evidence/owner-historical-expiry-20261210",
+  "PreviousHead": "8291ab17d8d0dacdde6c9b6faec5c80702d11d16",
+  "CustodyHead": "2385d8a95a0dc021ff3f375bcd44e60673b728a6",
+  "ExactRemoteOriginalReadbacks": [
+    {
+      "path": "evidence/owner-historical-expiry-20261210/10270747583.zip",
+      "sha": "600a949208c162981ed1e388042a23b713b6658f",
+      "bytes": 2129,
+      "exact": true
+    },
+    {
+      "path": "evidence/owner-historical-expiry-20261210/10270867544.zip",
+      "sha": "2451db2696f36655104072669884e3d176ac9866",
+      "bytes": 2135,
+      "exact": true
+    },
+    {
+      "path": "evidence/owner-historical-expiry-20261210/10270727747.zip",
+      "sha": "a8c79247f31249b9ae37065da1326bac447e324f",
+      "bytes": 2135,
+      "exact": true
+    },
+    {
+      "path": "evidence/owner-historical-expiry-20261210/MXM_3_arhive_istorice_recuperate.zip",
+      "sha": "48a2a172f6da0db77cfd3d2928e3eeb9742c5412",
+      "bytes": 7870,
+      "exact": true
+    }
+  ]
+}
