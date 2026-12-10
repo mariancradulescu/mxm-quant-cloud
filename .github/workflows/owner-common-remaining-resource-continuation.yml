@@ -2,6 +2,9 @@ name: OWNER exact remaining resource continuation
 on:
   pull_request:
     paths: ['research/owner_common_remaining_resource_continuation.py','ops/common-book-remaining-resource-continuation-20261210.json','.github/workflows/owner-common-remaining-resource-continuation.yml','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.ClosedMarketContext.cs']
+  push:
+    branches: [main]
+    paths: ['ops/common-book-remaining-resource-fallback-48516796391.json']
   workflow_run:
     workflows: ['OWNER common-book remaining branch population from authenticated history']
     types: [completed]
@@ -11,13 +14,23 @@ permissions:
   actions: read
 jobs:
   technical:
-    if: github.event_name == 'pull_request' || (github.event.workflow_run.id == 48516796391 && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'f2897643b67c04e87a8ef55ac23dad21e72fa962' && github.event.workflow_run.actor.id == 322088485 && github.event.workflow_run.run_attempt == 1)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.actor_id == '322088485' && github.run_attempt == 1) || (github.event.workflow_run.id == 48516796391 && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'f2897643b67c04e87a8ef55ac23dad21e72fa962' && github.event.workflow_run.actor.id == 322088485 && github.event.workflow_run.run_attempt == 1)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      fallback: ${{ steps.scope.outputs.fallback }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'fallback=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/common-book-remaining-resource-fallback-48516796391.json'; then
+            echo 'fallback=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '10.0.404'
@@ -32,7 +45,7 @@ jobs:
           retention-days: 7
   evaluate:
     needs: technical
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.id == 48516796391 && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'f2897643b67c04e87a8ef55ac23dad21e72fa962' && github.event.workflow_run.actor.id == 322088485 && github.event.workflow_run.run_attempt == 1 && github.run_attempt == 1
+    if: (github.event_name == 'push' && needs.technical.outputs.fallback == 'true') || (github.event_name == 'workflow_run' && github.event.workflow_run.id == 48516796391 && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == 'f2897643b67c04e87a8ef55ac23dad21e72fa962' && github.event.workflow_run.actor.id == 322088485 && github.event.workflow_run.run_attempt == 1 && github.run_attempt == 1)
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 350
