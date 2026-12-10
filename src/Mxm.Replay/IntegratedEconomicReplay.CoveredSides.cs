@@ -67,6 +67,8 @@ internal static partial class IntegratedEconomicReplay
                 if(tc||rc||tick is not null&&registered is not null&&(tick.At!=registered.At||tick.Price!=registered.Price))
                 {bad=true;return null;}
                 var p=tick??registered;
+                if(registered is not null&&ValuationTape?.ContradictsPrefix(name,bid,registered,at)==true)
+                {bad=true;return null;}
                 if(p is null||NativeMarketTimeFx.ResolveClosedCovered(p,at,calendar) is null)return null;
                 var grid=At(name,at);
                 if(grid is not null)
