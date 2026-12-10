@@ -1,0 +1,19 @@
+{
+  "ArchiveSha256": "2ae796fda619a147307276e5f100ffeb9ae51530d76fda3abba9eae7feb5e763",
+  "Asset": {
+    "AssetId": 859842975,
+    "Bytes": 444088,
+    "Name": "eq-selective-48522948287-original.zip",
+    "Sha256": "2ae796fda619a147307276e5f100ffeb9ae51530d76fda3abba9eae7feb5e763"
+  },
+  "CloudActivated": false,
+  "CompleteRemoteReadbackVerified": true,
+  "Orders": 0,
+  "OriginalArtifact": 16391679985,
+  "Published": false,
+  "ReleaseId": 476498674,
+  "Revision": "3fb599cd24d0699db143f5afb8a12099bb08bb58",
+  "Run": "48522948287",
+  "SourceDecrypted": false,
+  "Study": "OWNER_V3_SELECTIVE_HELD_SOURCE_1"
+}
