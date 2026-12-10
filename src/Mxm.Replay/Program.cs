@@ -250,6 +250,8 @@ if(args.Length==3 && args[0]=="--post415-exhaustion-development")
 
 if(args.Length==3 && args[0]=="--funded-action-value")
     return IntegratedEconomicReplay.RunFundedActionValue(args[1],args[2]);
+if(args is ["--common-book-remaining-resume",var resumeInput,var resumePrior,var resumeOutput])
+    return IntegratedEconomicReplay.RunFundedActionValue(resumeInput,resumeOutput,historical:true,conditionalCosts:true,remainingPopulation:true,remainingResumeFile:resumePrior);
 if(args is ["--common-book-remaining-population",var remainingInput,var remainingOutput])
     return IntegratedEconomicReplay.RunFundedActionValue(remainingInput,remainingOutput,historical:true,conditionalCosts:true,remainingPopulation:true);
 if(args.Length==3 && args[0]=="--funded-action-value-historical")
