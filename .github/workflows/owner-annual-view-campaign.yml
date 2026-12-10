@@ -39,7 +39,7 @@ jobs:
           echo 'count=0' >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then base="$PR_BASE"; else base="$BEFORE"; fi
           mapfile -t regs < <(git diff --diff-filter=A --name-only "$base" "$GITHUB_SHA" | grep -E '^ops/annual-view-campaign-[0-9]{8}-[0-9]{2}\.json$' || true)
-          if [ "${#regs[@]}" = 0 ]; then exit 0; fi
+          if [ "${#regs[@]}" = 0 ]; then python -m research.owner_annual_view_campaign check --registration ops/annual-view-campaign-20261210-03.json; exit 0; fi
           test "${#regs[@]}" = 1
           python -m research.owner_annual_view_campaign plan --registration "${regs[0]}"
           count=$(python -c 'import json;print(len(json.load(open("annual-campaign-plan/manifest.json"))["Shards"]))')
@@ -163,6 +163,9 @@ jobs:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -204,10 +207,24 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 0
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-00
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_01:
     needs: [technical, recipient, conserve_00]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 1
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_00.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -233,9 +250,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-00
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 1
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_00.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -248,7 +270,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_01:
-    needs: [technical, capture_01]
+    needs: [technical, conserve_00, capture_01]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_01.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -272,9 +294,14 @@ jobs:
         with:
           name: annual-campaign-protected-01
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-00
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 1
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_00.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -284,13 +311,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_01:
-    needs: [technical, capture_01, verify_01]
+    needs: [technical, conserve_00, capture_01, verify_01]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_01.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -301,6 +331,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-00
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_01.outputs.artifact }}
@@ -332,10 +366,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 1
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_00.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-01
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_02:
     needs: [technical, recipient, conserve_01]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 2
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_01.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -361,9 +410,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-01
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 2
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_01.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -376,7 +430,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_02:
-    needs: [technical, capture_02]
+    needs: [technical, conserve_01, capture_02]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_02.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -400,9 +454,14 @@ jobs:
         with:
           name: annual-campaign-protected-02
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-01
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 2
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_01.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -412,13 +471,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_02:
-    needs: [technical, capture_02, verify_02]
+    needs: [technical, conserve_01, capture_02, verify_02]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_02.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -429,6 +491,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-01
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_02.outputs.artifact }}
@@ -460,10 +526,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 2
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_01.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-02
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_03:
     needs: [technical, recipient, conserve_02]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 3
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_02.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -489,9 +570,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-02
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 3
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_02.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -504,7 +590,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_03:
-    needs: [technical, capture_03]
+    needs: [technical, conserve_02, capture_03]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_03.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -528,9 +614,14 @@ jobs:
         with:
           name: annual-campaign-protected-03
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-02
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 3
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_02.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -540,13 +631,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_03:
-    needs: [technical, capture_03, verify_03]
+    needs: [technical, conserve_02, capture_03, verify_03]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_03.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -557,6 +651,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-02
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_03.outputs.artifact }}
@@ -588,10 +686,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 3
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_02.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-03
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_04:
     needs: [technical, recipient, conserve_03]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 4
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_03.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -617,9 +730,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-03
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 4
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_03.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -632,7 +750,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_04:
-    needs: [technical, capture_04]
+    needs: [technical, conserve_03, capture_04]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_04.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -656,9 +774,14 @@ jobs:
         with:
           name: annual-campaign-protected-04
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-03
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 4
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_03.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -668,13 +791,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_04:
-    needs: [technical, capture_04, verify_04]
+    needs: [technical, conserve_03, capture_04, verify_04]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_04.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -685,6 +811,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-03
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_04.outputs.artifact }}
@@ -716,10 +846,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 4
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_03.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-04
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_05:
     needs: [technical, recipient, conserve_04]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 5
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_04.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -745,9 +890,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-04
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 5
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_04.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -760,7 +910,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_05:
-    needs: [technical, capture_05]
+    needs: [technical, conserve_04, capture_05]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_05.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -784,9 +934,14 @@ jobs:
         with:
           name: annual-campaign-protected-05
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-04
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 5
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_04.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -796,13 +951,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_05:
-    needs: [technical, capture_05, verify_05]
+    needs: [technical, conserve_04, capture_05, verify_05]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_05.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -813,6 +971,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-04
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_05.outputs.artifact }}
@@ -844,10 +1006,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 5
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_04.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-05
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_06:
     needs: [technical, recipient, conserve_05]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 6
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_05.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -873,9 +1050,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-05
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 6
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_05.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -888,7 +1070,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_06:
-    needs: [technical, capture_06]
+    needs: [technical, conserve_05, capture_06]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_06.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -912,9 +1094,14 @@ jobs:
         with:
           name: annual-campaign-protected-06
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-05
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 6
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_05.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -924,13 +1111,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_06:
-    needs: [technical, capture_06, verify_06]
+    needs: [technical, conserve_05, capture_06, verify_06]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_06.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -941,6 +1131,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-05
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_06.outputs.artifact }}
@@ -972,10 +1166,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 6
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_05.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-06
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_07:
     needs: [technical, recipient, conserve_06]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 7
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_06.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1001,9 +1210,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-06
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 7
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_06.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1016,7 +1230,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_07:
-    needs: [technical, capture_07]
+    needs: [technical, conserve_06, capture_07]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_07.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1040,9 +1254,14 @@ jobs:
         with:
           name: annual-campaign-protected-07
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-06
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 7
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_06.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1052,13 +1271,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_07:
-    needs: [technical, capture_07, verify_07]
+    needs: [technical, conserve_06, capture_07, verify_07]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_07.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1069,6 +1291,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-06
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_07.outputs.artifact }}
@@ -1100,10 +1326,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 7
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_06.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-07
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_08:
     needs: [technical, recipient, conserve_07]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 8
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_07.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1129,9 +1370,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-07
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 8
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_07.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1144,7 +1390,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_08:
-    needs: [technical, capture_08]
+    needs: [technical, conserve_07, capture_08]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_08.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1168,9 +1414,14 @@ jobs:
         with:
           name: annual-campaign-protected-08
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-07
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 8
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_07.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1180,13 +1431,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_08:
-    needs: [technical, capture_08, verify_08]
+    needs: [technical, conserve_07, capture_08, verify_08]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_08.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1197,6 +1451,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-07
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_08.outputs.artifact }}
@@ -1228,10 +1486,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 8
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_07.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-08
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_09:
     needs: [technical, recipient, conserve_08]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 9
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_08.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1257,9 +1530,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-08
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 9
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_08.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1272,7 +1550,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_09:
-    needs: [technical, capture_09]
+    needs: [technical, conserve_08, capture_09]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_09.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1296,9 +1574,14 @@ jobs:
         with:
           name: annual-campaign-protected-09
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-08
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 9
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_08.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1308,13 +1591,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_09:
-    needs: [technical, capture_09, verify_09]
+    needs: [technical, conserve_08, capture_09, verify_09]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_09.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1325,6 +1611,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-08
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_09.outputs.artifact }}
@@ -1356,10 +1646,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 9
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_08.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-09
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_10:
     needs: [technical, recipient, conserve_09]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 10
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_09.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1385,9 +1690,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-09
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 10
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_09.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1400,7 +1710,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_10:
-    needs: [technical, capture_10]
+    needs: [technical, conserve_09, capture_10]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_10.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1424,9 +1734,14 @@ jobs:
         with:
           name: annual-campaign-protected-10
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-09
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 10
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_09.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1436,13 +1751,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_10:
-    needs: [technical, capture_10, verify_10]
+    needs: [technical, conserve_09, capture_10, verify_10]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_10.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1453,6 +1771,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-09
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_10.outputs.artifact }}
@@ -1484,10 +1806,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 10
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_09.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-10
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_11:
     needs: [technical, recipient, conserve_10]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 11
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_10.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1513,9 +1850,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-10
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 11
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_10.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1528,7 +1870,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_11:
-    needs: [technical, capture_11]
+    needs: [technical, conserve_10, capture_11]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_11.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1552,9 +1894,14 @@ jobs:
         with:
           name: annual-campaign-protected-11
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-10
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 11
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_10.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1564,13 +1911,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_11:
-    needs: [technical, capture_11, verify_11]
+    needs: [technical, conserve_10, capture_11, verify_11]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_11.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1581,6 +1931,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-10
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_11.outputs.artifact }}
@@ -1612,10 +1966,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 11
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_10.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-11
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_12:
     needs: [technical, recipient, conserve_11]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 12
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_11.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1641,9 +2010,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-11
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 12
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_11.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1656,7 +2030,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_12:
-    needs: [technical, capture_12]
+    needs: [technical, conserve_11, capture_12]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_12.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1680,9 +2054,14 @@ jobs:
         with:
           name: annual-campaign-protected-12
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-11
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 12
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_11.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1692,13 +2071,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_12:
-    needs: [technical, capture_12, verify_12]
+    needs: [technical, conserve_11, capture_12, verify_12]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_12.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1709,6 +2091,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-11
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_12.outputs.artifact }}
@@ -1740,10 +2126,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 12
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_11.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-12
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_13:
     needs: [technical, recipient, conserve_12]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 13
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_12.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1769,9 +2170,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-12
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 13
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_12.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1784,7 +2190,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_13:
-    needs: [technical, capture_13]
+    needs: [technical, conserve_12, capture_13]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_13.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1808,9 +2214,14 @@ jobs:
         with:
           name: annual-campaign-protected-13
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-12
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 13
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_12.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1820,13 +2231,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_13:
-    needs: [technical, capture_13, verify_13]
+    needs: [technical, conserve_12, capture_13, verify_13]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_13.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1837,6 +2251,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-12
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_13.outputs.artifact }}
@@ -1868,10 +2286,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 13
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_12.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-13
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_14:
     needs: [technical, recipient, conserve_13]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 14
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_13.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -1897,9 +2330,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-13
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 14
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_13.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -1912,7 +2350,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_14:
-    needs: [technical, capture_14]
+    needs: [technical, conserve_13, capture_14]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_14.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -1936,9 +2374,14 @@ jobs:
         with:
           name: annual-campaign-protected-14
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-13
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 14
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_13.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -1948,13 +2391,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_14:
-    needs: [technical, capture_14, verify_14]
+    needs: [technical, conserve_13, capture_14, verify_14]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_14.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -1965,6 +2411,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-13
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_14.outputs.artifact }}
@@ -1996,10 +2446,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 14
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_13.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-14
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_15:
     needs: [technical, recipient, conserve_14]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 15
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_14.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2025,9 +2490,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-14
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 15
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_14.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2040,7 +2510,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_15:
-    needs: [technical, capture_15]
+    needs: [technical, conserve_14, capture_15]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_15.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2064,9 +2534,14 @@ jobs:
         with:
           name: annual-campaign-protected-15
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-14
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 15
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_14.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2076,13 +2551,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_15:
-    needs: [technical, capture_15, verify_15]
+    needs: [technical, conserve_14, capture_15, verify_15]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_15.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2093,6 +2571,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-14
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_15.outputs.artifact }}
@@ -2124,10 +2606,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 15
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_14.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-15
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_16:
     needs: [technical, recipient, conserve_15]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 16
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_15.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2153,9 +2650,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-15
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 16
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_15.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2168,7 +2670,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_16:
-    needs: [technical, capture_16]
+    needs: [technical, conserve_15, capture_16]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_16.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2192,9 +2694,14 @@ jobs:
         with:
           name: annual-campaign-protected-16
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-15
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 16
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_15.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2204,13 +2711,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_16:
-    needs: [technical, capture_16, verify_16]
+    needs: [technical, conserve_15, capture_16, verify_16]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_16.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2221,6 +2731,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-15
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_16.outputs.artifact }}
@@ -2252,10 +2766,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 16
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_15.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-16
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_17:
     needs: [technical, recipient, conserve_16]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 17
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_16.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2281,9 +2810,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-16
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 17
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_16.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2296,7 +2830,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_17:
-    needs: [technical, capture_17]
+    needs: [technical, conserve_16, capture_17]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_17.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2320,9 +2854,14 @@ jobs:
         with:
           name: annual-campaign-protected-17
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-16
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 17
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_16.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2332,13 +2871,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_17:
-    needs: [technical, capture_17, verify_17]
+    needs: [technical, conserve_16, capture_17, verify_17]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_17.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2349,6 +2891,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-16
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_17.outputs.artifact }}
@@ -2380,10 +2926,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 17
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_16.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-17
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_18:
     needs: [technical, recipient, conserve_17]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 18
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_17.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2409,9 +2970,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-17
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 18
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_17.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2424,7 +2990,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_18:
-    needs: [technical, capture_18]
+    needs: [technical, conserve_17, capture_18]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_18.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2448,9 +3014,14 @@ jobs:
         with:
           name: annual-campaign-protected-18
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-17
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 18
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_17.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2460,13 +3031,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_18:
-    needs: [technical, capture_18, verify_18]
+    needs: [technical, conserve_17, capture_18, verify_18]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_18.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2477,6 +3051,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-17
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_18.outputs.artifact }}
@@ -2508,10 +3086,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 18
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_17.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-18
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_19:
     needs: [technical, recipient, conserve_18]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 19
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_18.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2537,9 +3130,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-18
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 19
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_18.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2552,7 +3150,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_19:
-    needs: [technical, capture_19]
+    needs: [technical, conserve_18, capture_19]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_19.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2576,9 +3174,14 @@ jobs:
         with:
           name: annual-campaign-protected-19
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-18
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 19
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_18.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2588,13 +3191,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_19:
-    needs: [technical, capture_19, verify_19]
+    needs: [technical, conserve_18, capture_19, verify_19]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_19.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2605,6 +3211,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-18
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_19.outputs.artifact }}
@@ -2636,10 +3246,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 19
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_18.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-19
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_20:
     needs: [technical, recipient, conserve_19]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 20
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_19.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2665,9 +3290,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-19
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 20
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_19.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2680,7 +3310,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_20:
-    needs: [technical, capture_20]
+    needs: [technical, conserve_19, capture_20]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_20.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2704,9 +3334,14 @@ jobs:
         with:
           name: annual-campaign-protected-20
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-19
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 20
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_19.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2716,13 +3351,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_20:
-    needs: [technical, capture_20, verify_20]
+    needs: [technical, conserve_19, capture_20, verify_20]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_20.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2733,6 +3371,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-19
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_20.outputs.artifact }}
@@ -2764,10 +3406,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 20
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_19.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-20
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_21:
     needs: [technical, recipient, conserve_20]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 21
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_20.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2793,9 +3450,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-20
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 21
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_20.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2808,7 +3470,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_21:
-    needs: [technical, capture_21]
+    needs: [technical, conserve_20, capture_21]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_21.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2832,9 +3494,14 @@ jobs:
         with:
           name: annual-campaign-protected-21
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-20
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 21
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_20.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2844,13 +3511,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_21:
-    needs: [technical, capture_21, verify_21]
+    needs: [technical, conserve_20, capture_21, verify_21]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_21.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2861,6 +3531,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-20
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_21.outputs.artifact }}
@@ -2892,10 +3566,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 21
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_20.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-21
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_22:
     needs: [technical, recipient, conserve_21]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 22
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_21.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -2921,9 +3610,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-21
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 22
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_21.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -2936,7 +3630,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_22:
-    needs: [technical, capture_22]
+    needs: [technical, conserve_21, capture_22]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_22.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -2960,9 +3654,14 @@ jobs:
         with:
           name: annual-campaign-protected-22
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-21
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 22
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_21.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -2972,13 +3671,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_22:
-    needs: [technical, capture_22, verify_22]
+    needs: [technical, conserve_21, capture_22, verify_22]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_22.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -2989,6 +3691,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-21
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_22.outputs.artifact }}
@@ -3020,10 +3726,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 22
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_21.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-22
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_23:
     needs: [technical, recipient, conserve_22]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 23
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_22.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -3049,9 +3770,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-22
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 23
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_22.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -3064,7 +3790,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_23:
-    needs: [technical, capture_23]
+    needs: [technical, conserve_22, capture_23]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_23.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -3088,9 +3814,14 @@ jobs:
         with:
           name: annual-campaign-protected-23
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-22
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 23
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_22.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -3100,13 +3831,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_23:
-    needs: [technical, capture_23, verify_23]
+    needs: [technical, conserve_22, capture_23, verify_23]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_23.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -3117,6 +3851,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-22
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_23.outputs.artifact }}
@@ -3148,10 +3886,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 23
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_22.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-23
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_24:
     needs: [technical, recipient, conserve_23]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 24
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_23.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -3177,9 +3930,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-23
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 24
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_23.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -3192,7 +3950,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_24:
-    needs: [technical, capture_24]
+    needs: [technical, conserve_23, capture_24]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_24.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -3216,9 +3974,14 @@ jobs:
         with:
           name: annual-campaign-protected-24
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-23
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 24
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_23.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -3228,13 +3991,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_24:
-    needs: [technical, capture_24, verify_24]
+    needs: [technical, conserve_23, capture_24, verify_24]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_24.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -3245,6 +4011,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-23
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_24.outputs.artifact }}
@@ -3276,10 +4046,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 24
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_23.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-24
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_25:
     needs: [technical, recipient, conserve_24]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 25
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_24.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -3305,9 +4090,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-24
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 25
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_24.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -3320,7 +4110,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_25:
-    needs: [technical, capture_25]
+    needs: [technical, conserve_24, capture_25]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_25.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -3344,9 +4134,14 @@ jobs:
         with:
           name: annual-campaign-protected-25
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-24
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 25
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_24.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -3356,13 +4151,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_25:
-    needs: [technical, capture_25, verify_25]
+    needs: [technical, conserve_24, capture_25, verify_25]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_25.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -3373,6 +4171,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-24
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_25.outputs.artifact }}
@@ -3404,10 +4206,25 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 25
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_24.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-25
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error
   capture_26:
     needs: [technical, recipient, conserve_25]
-    if: needs.technical.outputs.authorized == 'true' && fromJSON(needs.technical.outputs.count) > 26
+    if: needs.technical.outputs.authorized == 'true' && needs.conserve_25.outputs.remaining == 'true'
     environment: mxm-r3-pepperstone-v1
     concurrency:
       group: mxm-existing-oauth-read-only
@@ -3433,9 +4250,14 @@ jobs:
         with:
           name: annual-campaign-recipient
           path: new-recipient-output
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-25
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign capture --registration "$REGISTRATION" --shard 26
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_25.outputs.checkpoint_sha }}
           R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
           R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
           R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
@@ -3448,7 +4270,7 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify_26:
-    needs: [technical, capture_26]
+    needs: [technical, conserve_25, capture_26]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.capture_26.outputs.artifact != ''
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
@@ -3472,9 +4294,14 @@ jobs:
         with:
           name: annual-campaign-protected-26
           path: annual-week-protected
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-25
+          path: annual-campaign-prior-checkpoint
       - run: python -m research.owner_annual_view_campaign verify --registration "$REGISTRATION" --shard 26
         env:
           REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_25.outputs.checkpoint_sha }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -3484,13 +4311,16 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   conserve_26:
-    needs: [technical, capture_26, verify_26]
+    needs: [technical, conserve_25, capture_26, verify_26]
     if: always() && needs.technical.outputs.authorized == 'true' && needs.verify_26.outputs.artifact != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       actions: read
     timeout-minutes: 10
+    outputs:
+      remaining: ${{ steps.advance.outputs.remaining }}
+      checkpoint_sha: ${{ steps.advance.outputs.checkpoint_sha }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
@@ -3501,6 +4331,10 @@ jobs:
         with:
           name: annual-campaign-plan
           path: annual-campaign-plan
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: annual-campaign-checkpoint-25
+          path: annual-campaign-prior-checkpoint
       - name: Conserve public readback and exact custody artifact identities
         env:
           PUBLIC_ID: ${{ needs.verify_26.outputs.artifact }}
@@ -3532,4 +4366,19 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve verified annual VIEW shard public receipt'
           git push origin "HEAD:refs/heads/$branch"
-          python -c 'import json; s=json.load(open("annual-campaign-public/summary.json")); assert s["ScopeComplete"] and not s["MissingRanges"] and s["UnverifiedPackets"]==0'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - id: advance
+        run: python -m research.owner_annual_view_campaign advance --registration "$REGISTRATION" --shard 26
+        env:
+          REGISTRATION: ${{ needs.technical.outputs.registration }}
+          PRIOR_CHECKPOINT_SHA: ${{ needs.conserve_25.outputs.checkpoint_sha }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('annual-campaign-checkpoint/checkpoint.json') != ''
+        with:
+          name: annual-campaign-checkpoint-26
+          path: annual-campaign-checkpoint/
+          retention-days: 90
+          if-no-files-found: error

@@ -79,21 +79,86 @@ def plan(reg):
             SymbolSideDays=len(batch),Windows=sum(len(r["Windows"]) for r in batch)))
     write(ROOT/"manifest.json",manifest)
     print("CAMPAIGN_PLAN",len(batches),len(rows),manifest["RemainingWindows"],flush=True)
+def checkpoint_queue(reg,index):
+    p,o=check(reg);m=read(ROOT/"manifest.json")
+    need(m["Study"]==STUDY and m["RunId"]==os.environ["GITHUB_RUN_ID"] and
+        m["RegistrationSha256"]==sha(reg) and m["Orders"]==0 and not m["CloudActivated"],
+        "CAMPAIGN_CHECKPOINT_MANIFEST")
+    initial=[]
+    for i,part in enumerate(m["Shards"]):
+        f=ROOT/f"shard-{i:02}.json";v=read(f)
+        need(part["Index"]==i and sha(f)==part["Sha256"] and v["Shard"]==i and
+            v["RunId"]==m["RunId"] and v["RegistrationSha256"]==sha(reg),"CAMPAIGN_CHECKPOINT_BASE")
+        initial.extend(v["Rows"])
+    need(len(initial)==len({resume.key(x) for x in initial})==m["RemainingSymbolSideDays"],
+        "CAMPAIGN_CHECKPOINT_INITIAL_ROSTER")
+    if index==0:return p,o,m,initial,None
+    f=Path("annual-campaign-prior-checkpoint/checkpoint.json")
+    expected=os.environ.get("PRIOR_CHECKPOINT_SHA","")
+    need(re.fullmatch("[0-9a-f]{64}",expected) is not None and sha(f)==expected,
+        "CAMPAIGN_CHECKPOINT_DIGEST")
+    c=read(f)
+    need(c["Study"]==STUDY and c["RunId"]==m["RunId"] and c["Shard"]==index-1 and
+        c["ManifestSha256"]==sha(ROOT/"manifest.json") and c["RegistrationSha256"]==sha(reg) and
+        c["Orders"]==0 and not c["CloudActivated"] and c["ContinuationAllowed"] is True,
+        "CAMPAIGN_CHECKPOINT_IDENTITY")
+    remaining=c["RemainingRows"];allowed={resume.key(x):x["Windows"] for x in initial}
+    need(len(remaining)==len({resume.key(x) for x in remaining}) and all(
+        resume.key(x) in allowed and x["Windows"] and
+        all(any(a<=lo<=hi<=b for a,b in allowed[resume.key(x)]) for lo,hi in x["Windows"]) for x in remaining),
+        "CAMPAIGN_CHECKPOINT_REMAINING_SCOPE")
+    return p,o,m,remaining,expected
+
 def load(reg,index):
-    p,o=check(reg);m=read(ROOT/"manifest.json");f=ROOT/f"shard-{index:02}.json";v=read(f)
-    need(m["Study"]==v["Study"]==STUDY and m["RunId"]==v["RunId"]==os.environ["GITHUB_RUN_ID"] and
-        m["RegistrationSha256"]==v["RegistrationSha256"]==sha(reg) and 0<=index<len(m["Shards"]) and
-        m["Shards"][index]["Index"]==v["Shard"]==index and sha(f)==m["Shards"][index]["Sha256"] and
-        v["PriorPublicSha256"]==p["Prior"][-1]["Sha256"] and v["Orders"]==m["Orders"]==0 and
-        not v["CloudActivated"] and not m["CloudActivated"] and not v["GlobalSourceInventoryComplete"],"CAMPAIGN_PLAN_BINDING")
-    allowed={resume.key(x):x["Windows"] for x in resume.grid(p,o)}
-    rows=v["Rows"];q=m["Shards"][index]
-    need(len(rows)==len({resume.key(x) for x in rows})==q["SymbolSideDays"] and
-        0<len({x["Day"] for x in rows})==q["Days"]<=p["ShardDays"] and sum(len(x["Windows"]) for x in rows)==q["Windows"] and
-        all(resume.key(x) in allowed and x["Windows"] and all(any(a<=lo<=hi<=b for a,b in allowed[resume.key(x)]) for lo,hi in x["Windows"]) for x in rows),"CAMPAIGN_SHARD_SCOPE")
+    p,o,m,queue,parent=checkpoint_queue(reg,index)
+    need(0<=index<p["MaxShards"] and bool(queue),"CAMPAIGN_CHECKPOINT_SLOT")
+    rows=shards(queue,p["ShardDays"])[0]
+    v=dict(Study=STUDY,RunId=m["RunId"],RegistrationSha256=sha(reg),
+        PriorPublicSha256=p["Prior"][-1]["Sha256"],Rows=rows,Shard=index,
+        PriorProbeWindowsExcluded=True,GlobalSourceInventoryComplete=False,Orders=0,CloudActivated=False,
+        ParentCheckpointSha256=parent)
     week.PLAN.mkdir(exist_ok=True)
-    (week.PLAN/"plan.json").write_bytes(f.read_bytes())
+    write(week.PLAN/"plan.json",v)
     return dict(p,PriorPublicSha256=p["Prior"][-1]["Sha256"]),v
+
+def coverage_units(rows):
+    return sum(hi-lo+1 for r in rows for lo,hi in r["Windows"])
+
+def advance_queue(queue,planned,summary,covered):
+    # Only a completely read-back scope or explicitly budget-limited terminal
+    # leaves may advance. Authentication, response and integrity failures stop.
+    need(summary["ProcessVerified"] is True and summary["AccountAuthenticated"] is True and
+        summary["ProviderViewScopeVerified"] is True and summary["UnverifiedPackets"]==0 and
+        summary["PlannedRows"]==planned and len(summary["Rows"])==len(planned) and
+        summary["VerifiedPackets"]>0,"CAMPAIGN_CONTINUATION_CRITICAL")
+    statuses=[leaf[2] for r in summary["Rows"] for w in r["Windows"] for leaf in w["Leaves"]]
+    need(all(s in week.GOOD or s=="PENDING_BUDGET" for s in statuses),
+        "CAMPAIGN_CONTINUATION_UNSAFE_LEAF")
+    missing=resume.remaining(planned,covered)
+    need(missing==summary["MissingRanges"] and summary["ScopeComplete"]==(not missing) and
+        (not missing or "PENDING_BUDGET" in statuses),"CAMPAIGN_CONTINUATION_COVERAGE")
+    left=resume.remaining(queue,covered)
+    need(coverage_units(left)<coverage_units(queue),"CAMPAIGN_CONTINUATION_NO_PROGRESS")
+    return left
+
+def advance(reg,index):
+    p,o,m,queue,parent=checkpoint_queue(reg,index)
+    _,v=load(reg,index)
+    s=read(Path("annual-campaign-public/summary.json"))
+    need(s["Shard"]==index and s["RegistrationSha256"]==sha(reg) and
+        s["CampaignManifestSha256"]==sha(ROOT/"manifest.json") and
+        s["PlanSha256"]==sha(week.PLAN/"plan.json"),"CAMPAIGN_CONTINUATION_PLAN_BINDING")
+    covered=resume.inspect_summary(dict(Study=STUDY,Run=int(m["RunId"])),s,o)
+    left=advance_queue(queue,v["Rows"],s,covered)
+    f=Path("annual-campaign-checkpoint/checkpoint.json");f.parent.mkdir(exist_ok=False)
+    write(f,dict(Study=STUDY,RunId=m["RunId"],Shard=index,ManifestSha256=sha(ROOT/"manifest.json"),
+        RegistrationSha256=sha(reg),ParentCheckpointSha256=parent,
+        PublicSummarySha256=sha(Path("annual-campaign-public/summary.json")),RemainingRows=left,
+        ContinuationAllowed=True,Orders=0,CloudActivated=False))
+    with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+        out.write("remaining="+str(bool(left)).lower()+"\ncheckpoint_sha="+sha(f)+"\n")
+    need(not left or index+1<p["MaxShards"],"CAMPAIGN_CHECKPOINT_SLOT_LIMIT")
+
 def verify(reg,index):
     p,v=load(reg,index);week.verify(lambda:load(reg,index))
     s=read(week.PUBLIC/"summary.json");s["PlannedRows"]=v["Rows"];s["ProcessVerified"]=True;s["Shard"]=index
@@ -111,11 +176,26 @@ def check_literals():
     rows=[dict(Day=i*week.DAY,Symbol="X",Side="BID",Windows=[[i*week.DAY,i*week.DAY+10]]) for i in range(31)]
     r=resume.remaining(rows,{resume.key(rows[0]):rows[0]["Windows"],resume.key(rows[1]):[[week.DAY,week.DAY+4]]})
     need(len(r)==30 and r[0]["Windows"]==[[week.DAY+5,week.DAY+10]] and [len(x) for x in shards(r,14)]==[14,14,2],"CAMPAIGN_RESUME_LITERAL")
+    planned=rows[:14];cover={resume.key(x):x["Windows"] for x in planned[:-1]}
+    last=planned[-1];lo,hi=last["Windows"][0];cover[resume.key(last)]=[[lo,hi-1]]
+    missing=resume.remaining(planned,cover)
+    summary=dict(ProcessVerified=True,AccountAuthenticated=True,ProviderViewScopeVerified=True,
+        UnverifiedPackets=0,VerifiedPackets=14,PlannedRows=planned,ScopeComplete=False,MissingRanges=missing,
+        Rows=[dict(x,Windows=[dict(Leaves=[[0,0,"PENDING_BUDGET",None,0]])]) for x in planned])
+    left=advance_queue(rows,planned,summary,cover)
+    need(left[0]["Windows"]==[[hi,hi]] and len(left)==18 and
+        coverage_units(left)==coverage_units(rows)-coverage_units(planned)+1,"CAMPAIGN_CHECKPOINT_LITERAL")
+    for bad in (dict(summary,UnverifiedPackets=1),dict(summary,AccountAuthenticated=False),
+                dict(summary,Rows=[dict(Windows=[dict(Leaves=[[0,0,"UNVERIFIED_RESPONSE",None,0]])])]+summary["Rows"][1:])):
+        try:advance_queue(rows,planned,bad,cover)
+        except Exception:continue
+        raise AssertionError("CAMPAIGN_CRITICAL_MUST_STOP")
 def main():
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","plan","capture","verify","coverage"]);a.add_argument("--registration",type=Path,required=True);a.add_argument("--shard",type=int,default=0);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","plan","capture","verify","coverage","advance"]);a.add_argument("--registration",type=Path,required=True);a.add_argument("--shard",type=int,default=0);v=a.parse_args()
     check(v.registration);check_literals()
     if v.stage=="plan":plan(v.registration)
     elif v.stage=="capture":week.capture(lambda:load(v.registration,v.shard))
     elif v.stage=="verify":verify(v.registration,v.shard)
     elif v.stage=="coverage":resume.coverage()
+    elif v.stage=="advance":advance(v.registration,v.shard)
 if __name__=="__main__":main()
