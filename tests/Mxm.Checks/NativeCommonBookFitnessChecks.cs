@@ -7,11 +7,12 @@ internal static class NativeCommonBookFitnessChecks
         const long day=86_400_000;
         long from=DateTimeOffset.Parse("2026-11-02T00:00:00Z").ToUnixTimeMilliseconds(),to=from+14*day;
         var book=new LedgerSummary(342m,342m,0m,342m,342m,0m,0,0,42,42m,false,new string('a',64));
-        var path=Enumerable.Range(0,(int)((to-from)/300_000)).Select(i=>
-            new Ucp1CurvePoint(from+i*300_000L,i==0?300m:342m,i==0?300m:342m,0m,0,0,i==0?0:42)
-                {PlannedAggregateRiskEur=0m}).ToArray();
         var trips=Enumerable.Range(0,42).Select(i=>new Ucp1Episode("p"+i,i%2==0?"EURUSD":"XAUUSD","F",1,
             from+i/21*7*day+1,from+i/21*7*day+1000+i,1m,1m,2m,1m,1m,2m,-1m,"MODEL",false)).ToArray();
+        var path=Enumerable.Range(0,(int)((to-from)/300_000)).Select(i=>
+            new Ucp1CurvePoint(from+i*300_000L,i==0?300m:342m,i==0?300m:342m,0m,0,0,
+                trips.Count(x=>x.CloseAt<=from+i*300_000L))
+                {PlannedAggregateRiskEur=0m}).ToArray();
         var input=new NativeCommonBookFitnessInput(300m,book,path,trips,new[]{"XAUUSD","EURUSD"},true,true,0);
         var request=new NativeCommonBookFitnessRequest(from,to,new[]{"EURUSD","XAUUSD"});
         NativeCommonBookFitnessReceipt Eval(NativeCommonBookFitnessInput row)=>NativeCommonBookFitness.Evaluate(row,request);
@@ -44,7 +45,7 @@ internal static class NativeCommonBookFitnessChecks
         var duplicate=Eval(input with {Curve=path.Concat(new[]{path[0]}).ToArray()});
         check(!duplicate.SearchEligible&&duplicate.PathCoverage is {DuplicateClocks:1,StrictlyOrdered:false},
             "duplicates and unordered marks cannot inflate path coverage");
-        var shifted=NativeCommonBookFitness.Evaluate(input with {Curve=path.Select(p=>p with {At=p.At+15000}).ToArray()},
+        var shifted=NativeCommonBookFitness.Evaluate(input with {Curve=path.Select(p=>p with {At=p.At+15000,Completed=trips.Count(x=>x.CloseAt<=p.At+15000)}).ToArray()},
             request with {DecisionOffsetMs=15000});
         check(shifted.SearchEligible&&shifted.PathCoverage?.MissingClocks==0,
             "the EUR adapter's actual fifteen-second clock offset is explicitly registered");
@@ -80,6 +81,18 @@ internal static class NativeCommonBookFitnessChecks
         check(!Eval(input with {SourceUnknownClocks=1}).SearchEligible,"source gaps remain distinct from positive realized monetary statistics");
         check(!Eval(input with {Trips=trips.Concat(new[]{trips[0]}).ToArray()}).SearchEligible,
             "duplicate episode identities cannot inflate HARD21");
+        var wrongLedger=Eval(input with {Book=book with {CompleteRoundTrips=41}});
+        check(!wrongLedger.SearchEligible&&wrongLedger.Rejections.Contains("COMPLETED_EPISODE_LEDGER_COUNT_MISMATCH"),
+            "an episode roster cannot inflate HARD21 beyond the common ledger's fully completed trips");
+        var wrongClock=Eval(input with {Curve=path.Select((p,i)=>i==1?p with {Completed=42}:p).ToArray()});
+        check(!wrongClock.SearchEligible&&wrongClock.Rejections.Contains("COMPLETED_EPISODE_CLOCK_COUNT_MISMATCH"),
+            "future or partial closure counts cannot be credited at an earlier sampled clock");
+        var offUniverse=Eval(input with {Trips=trips.Select((p,i)=>i==0?p with {Symbol="UNREGISTERED"}:p).ToArray()});
+        check(!offUniverse.SearchEligible&&offUniverse.Rejections.Contains("INVALID_OR_UNKNOWN_FINANCED_EPISODES"),
+            "unregistered instruments cannot supply common-book HARD21 trades");
+        var zeroVolume=Eval(input with {Trips=trips.Select((p,i)=>i==0?p with {Units=0m}:p).ToArray()});
+        check(!zeroVolume.SearchEligible&&zeroVolume.Rejections.Contains("INVALID_OR_UNKNOWN_FINANCED_EPISODES"),
+            "a zero-volume label is not a funded completed episode");
         check(ok.ConditionalClosedGrossEur==84m&&ok.ConditionalClosedNetEur==42m,
             "gross opportunity reward and reconciled closed net remain distinct from liquidation objective");
     }

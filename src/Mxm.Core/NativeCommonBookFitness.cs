@@ -89,9 +89,28 @@ public static class NativeCommonBookFitness
         }
         if(dd>=OwnerRiskAuthority.MaximumSystemDrawdown)reject.Add("DRAWDOWN_NOT_STRICTLY_BELOW_OWNER_LIMIT");
         var trips=input.Trips;
+        var universe=new HashSet<string>(expected,StringComparer.Ordinal);
         if(trips.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=trips.Length||
-            trips.Any(x=>x.CloseAt<x.OpenAt||x.OpenAt<request.From||x.CloseAt>=request.To||x.CrossedUnknownHistory))
+            trips.Any(x=>string.IsNullOrWhiteSpace(x.PositionId)||!universe.Contains(x.Symbol)||
+                x.Side is not (1 or -1)||x.Units<=0m||x.CloseAt<x.OpenAt||
+                x.OpenAt<request.From||x.CloseAt>=request.To||x.CrossedUnknownHistory))
             reject.Add("INVALID_OR_UNKNOWN_FINANCED_EPISODES");
+        // HARD21 counts fully completed common-ledger trips, not merely
+        // independently supplied labels. Bind the episode roster to the
+        // final ledger and every recorded cumulative closure clock. A
+        // partial reduction must not fabricate a completed trip.
+        if(input.Book.CompleteRoundTrips!=trips.Length)
+            reject.Add("COMPLETED_EPISODE_LEDGER_COUNT_MISMATCH");
+        var closureTimes=trips.Select(x=>x.CloseAt).OrderBy(x=>x).ToArray();
+        int completed=0;
+        foreach(var point in curve)
+        {
+            while(completed<closureTimes.Length&&closureTimes[completed]<=point.At)completed++;
+            if(point.Completed!=completed)
+                reject.Add("COMPLETED_EPISODE_CLOCK_COUNT_MISMATCH");
+        }
+        if(completed!=trips.Length)
+            reject.Add("COMPLETED_EPISODE_OUTSIDE_SAMPLED_PATH");
         var weeks=new Dictionary<string,int>();
         var first=DateTimeOffset.FromUnixTimeMilliseconds(request.From).UtcDateTime.Date;
         int offset=((int)first.DayOfWeek+6)%7;
