@@ -53,6 +53,17 @@ public static class NativePooledRemainingChecks
         var pair=NativeRemainingActionLearning.Estimate(new[]{a,b,bad,future}.Select(Pair),c.State,NativeEconomicActionInformation.Local,2,2,2);
         check(pair is {Rows:2,DistinctOrigins:2,Days:2}&&pair.MatchedPrior.MeanAdvantage==0m&&pair.LatestAvailableAt<c.State.DecisionAt,
             "pair bound applied after filtering incompatible mature rows; current label never enters prefix");
+        // Same physical day, two distinct origins: duplicating a geometry
+        // at one origin cannot give that origin more prior mass.
+        var sameDay=Pair(b) with {State=b.State.State with {Origin=a.State.State.Origin+1,DecisionAt=day+1}};
+        var original=NativeRemainingActionLearning.Estimate(new[]{Pair(a),sameDay,Pair(b)},c.State,NativeEconomicActionInformation.Local,2,2);
+        var repeated=NativeRemainingActionLearning.Estimate(new[]{Pair(a),Pair(alternate),sameDay,Pair(b)},c.State,NativeEconomicActionInformation.Local,2,2);
+        check(original is not null&&repeated is not null&&original.MatchedPrior.MeanAdvantage==repeated.MatchedPrior.MeanAdvantage&&
+            original.MatchedPrior.EffectiveOrigins==repeated.MatchedPrior.EffectiveOrigins&&repeated.MatchedPrior.EffectiveDays==2m,
+            "remaining pair prior allocates day and physical origin mass, not geometry row mass");
+        var delayed=Pair(a) with {AvailableAt=2*day+1};
+        check(NativeRemainingActionLearning.Estimate(new[]{delayed,Pair(b)},c.State,NativeEconomicActionInformation.Local,2,2) is {Days:2},
+            "maturation clock does not redefine the physical origin day");
         var longPrefix=Enumerable.Range(1,170).Select(i=>new NativePooledRemainingFeedback(S("M"+i,i*day,0m),i*day+1,0m,i)).ToArray();
         var later=S("LATER",172*day,0m);
         check(NativePooledRemainingLearning.Estimate(longPrefix,later,NativeEconomicActionInformation.Local,2,2) is {DistinctOrigins:170}&&
