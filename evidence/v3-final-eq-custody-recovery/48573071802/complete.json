@@ -1,0 +1,51 @@
+{
+  "CloudActivated": false,
+  "ContinuousDrawdownCertified": false,
+  "Economic": {
+    "ArchiveSha256": "3bd48abb09d0cd580a918c2e869b4d10b7f146ac6f73ca8680ba4ab39c398ab9",
+    "Asset": {
+      "AssetId": 860854356,
+      "Bytes": 16003431,
+      "Name": "v3-final-eq-16414289905-original.zip",
+      "Sha256": "3bd48abb09d0cd580a918c2e869b4d10b7f146ac6f73ca8680ba4ab39c398ab9"
+    },
+    "CloudActivated": false,
+    "CompleteRemoteReadbackVerified": true,
+    "Orders": 0,
+    "OriginalArtifact": 16414289905,
+    "OriginalRun": 48564117596,
+    "Published": false,
+    "ReleaseId": 476836573,
+    "Revision": "cce32ecc6d5cd0e972efed9b19f508bf433573c6",
+    "Run": "48573071802",
+    "SealedMemberSha256": "94dcb5cc0b7c0aaa4e9be2cefe0cebb5146a25f7e1203490b55f2efa34360a5d",
+    "SourceDecrypted": false
+  },
+  "Orders": 0,
+  "OriginalRevision": "518d7f05708ee47418de62f77b48a272ceffadac",
+  "OriginalRun": 48564117596,
+  "PolicyEvaluations": 0,
+  "Source": {
+    "ArchiveSha256": "14348c7c3929c2d35faf099d43ba88fc1a86df33b9c5ce094099bbda91ca3c81",
+    "Asset": {
+      "AssetId": 860853848,
+      "Bytes": 222341,
+      "Name": "eq-selective-48564117596-original.zip",
+      "Sha256": "14348c7c3929c2d35faf099d43ba88fc1a86df33b9c5ce094099bbda91ca3c81"
+    },
+    "CloudActivated": false,
+    "CompleteRemoteReadbackVerified": true,
+    "Orders": 0,
+    "OriginalArtifact": 16416450563,
+    "OriginalRevision": "518d7f05708ee47418de62f77b48a272ceffadac",
+    "OriginalRun": 48564117596,
+    "Published": false,
+    "ReleaseId": 476836399,
+    "Revision": "cce32ecc6d5cd0e972efed9b19f508bf433573c6",
+    "Run": "48573071802",
+    "SourceDecrypted": false,
+    "Study": "OWNER_V3_FINAL_CURRENT_EQ_SOURCE_1"
+  },
+  "SourceBrokerRequests": 0,
+  "Study": "OWNER_V3_FINAL_EQ_CUSTODY_RECOVERY_1"
+}

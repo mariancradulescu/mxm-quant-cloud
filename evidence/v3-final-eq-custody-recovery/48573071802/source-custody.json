@@ -1,0 +1,21 @@
+{
+  "ArchiveSha256": "14348c7c3929c2d35faf099d43ba88fc1a86df33b9c5ce094099bbda91ca3c81",
+  "Asset": {
+    "AssetId": 860853848,
+    "Bytes": 222341,
+    "Name": "eq-selective-48564117596-original.zip",
+    "Sha256": "14348c7c3929c2d35faf099d43ba88fc1a86df33b9c5ce094099bbda91ca3c81"
+  },
+  "CloudActivated": false,
+  "CompleteRemoteReadbackVerified": true,
+  "Orders": 0,
+  "OriginalArtifact": 16416450563,
+  "OriginalRevision": "518d7f05708ee47418de62f77b48a272ceffadac",
+  "OriginalRun": 48564117596,
+  "Published": false,
+  "ReleaseId": 476836399,
+  "Revision": "cce32ecc6d5cd0e972efed9b19f508bf433573c6",
+  "Run": "48573071802",
+  "SourceDecrypted": false,
+  "Study": "OWNER_V3_FINAL_CURRENT_EQ_SOURCE_1"
+}
