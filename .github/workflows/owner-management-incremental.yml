@@ -11,12 +11,15 @@ on:
         description: Committed exact custody receipt path, blank only for the initial seed generation
         type: string
         default: ''
-  push:
-    branches: ['development/owner-management-incremental-20261210-validate*']
   pull_request:
     paths: ['src/Mxm.Core/NativeFundedRemainingWork.cs','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.RemainingWork.cs','src/Mxm.Replay/Program.cs','tests/Mxm.Checks/NativeFundedActionChecks*','research/owner_remaining_incremental.py','research/test_owner_remaining_incremental.py','.github/workflows/owner-management-incremental.yml']
 permissions:
   contents: read
+# Superseded technical PR attempts may stop; authentic manual executions retain
+# unique workflow groups and the existing protected computation concurrency.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   verify:
     runs-on: ubuntu-24.04
