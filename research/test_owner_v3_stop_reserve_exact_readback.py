@@ -26,3 +26,13 @@ class NativeSegmentMoney(unittest.TestCase):
         module.checkbook(book,dict(RiskOverruns=1,NET=D(-2),BRUT=D(-1)),native)
         segment['FinalOverrunEur']=D('2.1234567890123456789012345688')
         with self.assertRaises(CaptureContractError):module.checkbook(book,dict(RiskOverruns=1,NET=D(-2),BRUT=D(-1)),native)
+    def test_public_residual_attribution_does_not_publish_source_prices(self):
+        r=dict(PositionId='p',From=1,Through=2,ClosedUnits=1,ReferenceBasis='FIXTURE',ReserveEur=1,
+            FundingKnownAtFill=True,FragmentNetAtFillEur=-2)
+        segment=dict(Receipt=r,FinalSegmentLossEur=3,FinalOverrunEur=2,OverrunAtFillEur=2)
+        fragment=dict(Symbol='EURUSD',NetEur=-2,GrossEur=-1,FinancingEur=0,Reason='MODEL')
+        book=dict(Fills=[dict(Id='p',Kind='CLOSE',At=2,Side=1,Units=1,Price=99,Stop=90,Target=110,NativeStop=True)])
+        public=module.detail(book,segment,{('p',2,1):fragment})
+        self.assertEqual(public['Fills'][0]['At'],2)
+        self.assertFalse(set(public['Fills'][0])&{'Price','Stop','Target'})
+        self.assertTrue(public['Fills'][0]['NativeStop'])

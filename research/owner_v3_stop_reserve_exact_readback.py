@@ -68,7 +68,9 @@ def checkbook(b,summary,native):
     return {key(s):s for s in segments},by
 def detail(b,s,by):
     r=s['Receipt'];pid=norm(r['PositionId']);f=by[(pid,r['Through'],r['ClosedUnits'])]
-    fills=[{k:x.get(k) for k in ('Kind','At','Side','Units','Price','Stop','Target','ReservedRisk','RequestedAt','NativeStop','NativeTriggerAt','FundingReconciled')} for x in b['Fills'] if norm(x['Id'])==pid]
+    # Exact private fill signatures are compared below; public attribution
+    # retains monetary amounts and clocks without exposing source prices.
+    fills=[{k:x.get(k) for k in ('Kind','At','Side','Units','ReservedRisk','RequestedAt','NativeStop','NativeTriggerAt','FundingReconciled')} for x in b['Fills'] if norm(x['Id'])==pid]
     return dict(Position=pid,Symbol=f['Symbol'],From=r['From'],Through=r['Through'],Units=r['ClosedUnits'],ReferenceBasis=r['ReferenceBasis'],
         Reserve=r['ReserveEur'],FinalLoss=s['FinalSegmentLossEur'],FinalOverrun=s['FinalOverrunEur'],
         AtFillOverrun=s['OverrunAtFillEur'],FundingKnownAtFill=r['FundingKnownAtFill'],
