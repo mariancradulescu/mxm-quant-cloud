@@ -431,15 +431,71 @@ def restore_union(work,spec):
         merged.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
             NativeCodeRevision=worker_revision(),RestoredFrom=spec)
         verify_journal(merged,work);write(work/'journal.json',merged);write(PUBLIC/'manifest.json',merged)
-        from .owner_remaining_state_readback import readback
-        write(PUBLIC/'native-state-readback.json',readback(merged,work))
+        from .owner_remaining_state_readback import readback,NativeIdentityOracle
+        with NativeIdentityOracle() as identity:
+            write(PUBLIC/'native-state-readback.json',readback(merged,work,identity.hash))
         write(PUBLIC/'frontier-reconciliation.json',dict(Study=STUDY,Run=os.environ['GITHUB_RUN_ID'],
             InputSha256=merged['InputSha256'],NativeCodeSha256=merged['NativeCodeSha256'],
             **merged['FrontierReconciliation'],SourceRestorations=1,OriginalSourceRematerializations=0,
             NativeStatesRecomputed=0,Orders=0,CloudActivated=False))
 
+def readback_existing(work,spec):
+    """Reuse the completed exact union; decrypt only its diagnostic dependency set."""
+    from .owner_remaining_worker import journal_blob
+    from .owner_remaining_state_readback import NativeIdentityOracle,readback
+    check();authority();p=json.loads(spec.read_text());journal=journal_blob(p)
+    need(journal['Study']==STUDY and journal['SourcePins']==original.PINS and
+        journal['RegistrationSha256']==sha(REG) and journal['NativeCodeSha256']==worker_fingerprint() and
+        journal['Orders']==journal['SourceBrokerRequests']==0 and not journal['CloudActivated'],
+        'REMAINING_READBACK_SOURCE_BINDING')
+    by={r['Path']:r for r in journal['Files']};hashes={r['RawSha256']:r for r in journal['Files']}
+    wanted=set(journal['BranchHeads'].values())
+    for path in tuple(wanted):wanted.add(hashes[by[path]['SeedSha256']]['Path'])
+    need(wanted and not work.exists() and len(wanted)==p['ExpectedDiagnosticStates'] and
+        len(wanted)<len(journal['Files']),'REMAINING_READBACK_PROPER_SUBSET')
+    work.mkdir(mode=0o700);proof=[]
+    with tempfile.TemporaryDirectory() as folder:
+        for path in sorted(wanted):
+            row=by[path];need(SAFE.fullmatch(path) is not None,'REMAINING_READBACK_SUBSET_PATH')
+            location=row['Custody'];release=remote.api(f"releases/{location['ReleaseId']}")
+            need(release['draft'] and release['published_at'] is None and release['tag_name']==location['Tag'],
+                'REMAINING_READBACK_SUBSET_DRAFT')
+            a=remote.api(f"releases/assets/{location['AssetId']}")
+            need(a['name']==row['SealedName'] and a['size']==row['Bytes'] and
+                a['digest']=='sha256:'+row['SealedSha256'],'REMAINING_READBACK_SUBSET_ASSET')
+            cipher=Path(folder)/'cipher'
+            with cipher.open('xb') as out:remote.gh(['api','-H','Accept: application/octet-stream',
+                f"repos/{remote.REPO}/releases/assets/{a['id']}"],out)
+            need(cipher.stat().st_size==row['Bytes'] and sha(cipher)==row['SealedSha256'],
+                'REMAINING_READBACK_SUBSET_CIPHER')
+            raw=unpacked(unseal_new(cipher.read_bytes(),os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),
+                str(row['ContextRun'])),row['PlainZipSha256'],row['RawSha256']);cipher.unlink()
+            native=json.loads(raw,parse_float=Decimal)
+            need(native['Study']==STUDY and native['InputSha256']==journal['InputSha256'] and
+                all(native[k]==v for k,v in journal['SourceBinding'].items()) and
+                native['Stage']==row['Stage'] and native['CostScenario']==row['CostScenario'] and
+                native['PreviousSha256']==row['PreviousSha256'] and native['SeedSha256']==row['SeedSha256'] and
+                native['OfferIndex']==(row['OfferIndex'] or 0) and native['Result']['Complete']==row['Complete'] and
+                native['Orders']==native['BrokerRequests']==0 and not native['CloudActivated'],
+                'REMAINING_READBACK_SUBSET_NATIVE_HEADER')
+            (work/path).write_bytes(raw);proof.append(dict(Path=path,RawSha256=row['RawSha256'],
+                RawBytes=len(raw),CipherBytes=row['Bytes'],ZipCrcVerified=True,Custody=location))
+            print('REMAINING_READBACK_EXACT_STATE',len(proof),len(wanted),path,len(raw),flush=True)
+    original_run=journal['Run'];journal.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'])
+    PUBLIC.mkdir(exist_ok=True)
+    write(PUBLIC/'subset-restoration.json',dict(Study=STUDY,Run=journal['Run'],
+        CompletedReconciliationRun=original_run,ReadbackJournal=p['ReadbackJournal'],
+        NativeStatesInCompletedUnion=len(journal['Files']),RestoredDiagnosticStates=proof,
+        SourceMarketFileRestored=False,OriginalSourceRematerializations=0,NativeStatesRecomputed=0,
+        ComputationContinuationAuthorized=False,Orders=0,CloudActivated=False))
+    with NativeIdentityOracle() as identity:
+        result=readback(journal,work,identity.hash)
+        result.update(NativeIdentityMethod='Mxm.Core.NativeActionTargets.Hash(object)',
+            NativeIdentityCoreBinarySha256=identity.core_sha256,NativeIdentityOracleSha256=identity.oracle_sha256)
+        write(PUBLIC/'native-state-readback.json',result)
+
 if __name__=='__main__':
-    a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','prepare','step','preserve','restore'])
+    a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','prepare','step','preserve','restore','readback'])
     a.add_argument('--work',type=Path);a.add_argument('--cost',choices=['CENTRAL','ADVERSE']);a.add_argument('--phase',choices=['seeds','branches'])
     a.add_argument('--slices',type=int,default=16);a.add_argument('--seconds',type=int,default=600)
     a.add_argument('--frame-budget',type=int);a.add_argument('--spec',type=Path);v=a.parse_args()
@@ -447,5 +503,6 @@ if __name__=='__main__':
     elif v.stage=='preserve':preserve(v.work)
     elif v.stage=='step':step(v.work,v.cost,v.phase,v.slices,v.seconds,v.frame_budget)
     elif v.stage=='restore':restore(v.work,v.spec)
+    elif v.stage=='readback':readback_existing(v.work,v.spec)
     else:prepare(v.work)
 

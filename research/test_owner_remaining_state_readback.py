@@ -18,9 +18,9 @@ def checkpoint(at,cash,unknown=False):
         Trips=[dict(CrossedUnknownHistory=True)] if unknown else [],
         Curve=[dict(At=at,Held=1,EquityEur=None)] if unknown else []))
 
-def fixture(work,settled=False):
+def fixture(work,identity_hash,settled=False):
     initial=checkpoint(9,Decimal('301.1234567890123456789012345'))
-    identity=hashlib.sha256(initial.encode()).hexdigest();offer=dict(At=10,Key='P')
+    identity=identity_hash(initial);offer=dict(At=10,Key='P')
     seed=dict(Offers=[dict(Offer=offer,InitialBookIdentity=identity,
         InitialCashEur=Decimal('301.1234567890123456789012345'),HeldBefore=1,PendingBefore=0)],Seeds={identity:initial})
     seedpath=work/'seed-CENTRAL-000000.json';write(seedpath,dict(Result=seed));seedhash=module.sha(seedpath)
@@ -41,9 +41,16 @@ def fixture(work,settled=False):
         SeedHeads=dict(CENTRAL=seedpath.name),BranchHeads={seedhash+'/0':branchpath.name}),native
 
 class ConservedStateReadback(unittest.TestCase):
+    def setUp(self):self.oracle=module.NativeIdentityOracle().__enter__()
+    def tearDown(self):self.oracle.__exit__()
+    def test_real_native_identity_hashes_the_json_string_object_not_raw_text(self):
+        text='{"quoted":"+ < Șelimbăr >","cash":300.1234567890123456789}'
+        value=self.oracle.hash(text)
+        self.assertNotEqual(value,hashlib.sha256(text.encode()).hexdigest())
+        self.assertEqual(value,self.oracle.hash(text))
     def test_native_unsupported_causes_preserve_initial_money_and_do_not_invent_quote_causes(self):
         with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder);journal,_=fixture(root);r=module.readback(journal,root);d=r['Domains'][0]
+            root=Path(folder);journal,_=fixture(root,self.oracle.hash);r=module.readback(journal,root,self.oracle.hash);d=r['Domains'][0]
             self.assertEqual(d['InitialCashEur'],Decimal('301.1234567890123456789012345'))
             self.assertEqual(d['NativeCauseFlags']['GapChunks'],1)
             self.assertEqual(d['EndpointWitnesses'][0]['NewSourceUnknownClocks'],2)
@@ -52,19 +59,19 @@ class ConservedStateReadback(unittest.TestCase):
             self.assertFalse(r['LearningPromotionPerformed']);self.assertFalse(r['PerClockQuoteFailureCausesRecovered'])
     def test_common_cash_delta_is_one_domain_comparison_not_additive_portfolio_profit(self):
         with tempfile.TemporaryDirectory() as folder:
-            root=Path(folder);journal,_=fixture(root,True);r=module.readback(journal,root)
+            root=Path(folder);journal,_=fixture(root,self.oracle.hash,True);r=module.readback(journal,root,self.oracle.hash)
             self.assertEqual(r['Domains'][0]['CommonMoneyBridge'][1]['DeltaCommonCashVersusClose'],1)
             self.assertEqual(r['Domains'][0]['CommonMoneyBridge'][1]['DeltaManaged'],Decimal('.5'))
             self.assertFalse(r['CounterfactualCashOrProfitSummed'])
     def test_unreconciled_money_and_false_maturity_are_rejected(self):
         for change in ('money','maturity'):
             with self.subTest(change=change),tempfile.TemporaryDirectory() as folder:
-                root=Path(folder);journal,native=fixture(root,True)
+                root=Path(folder);journal,native=fixture(root,self.oracle.hash,True)
                 if change=='money':native['Branches'][1]['FinalCashEur']+=1
                 else:native['AvailableAt']=native['Offer']['At']
                 path=root/journal['Files'][1]['Path'];write(path,dict(Result=native))
                 journal['Files'][1]['RawSha256']=module.sha(path)
-                with self.assertRaises(CaptureContractError):module.readback(journal,root)
+                with self.assertRaises(CaptureContractError):module.readback(journal,root,self.oracle.hash)
     def test_nested_ledger_envelope_tampering_is_rejected(self):
         text=checkpoint(9,300);outer=module.document(text);session=module.document(outer['Session'])
         session['Payload']+=' ';outer['Session']=exact_json(session)

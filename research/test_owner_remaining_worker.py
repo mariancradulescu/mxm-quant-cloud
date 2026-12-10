@@ -6,6 +6,19 @@ from . import owner_remaining_incremental as host
 from .guard import CaptureContractError
 
 class VersionedWorker(unittest.TestCase):
+    def test_completed_union_git_blob_preserves_native_decimal_money_and_refuses_wrong_identity(self):
+        from .merge_eur_scenarios import exact_json
+        from decimal import Decimal
+        import base64,hashlib
+        journal=dict(Run='9',Files=[{}],InputSha256='a'*64,PilotCash=Decimal('301.1234567890123456789012345'),
+            FrontierReconciliation=dict(UniqueNativeStates=1,NativeBytesChanged=0,DivergentContinuationsAccepted=0))
+        raw=exact_json(journal).encode();digest=hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()
+        spec=dict(ReadbackJournal=dict(GitBlobSha=digest,OriginalRun=9,NativeStates=1,SourceSha256='a'*64))
+        blob=dict(encoding='base64',content=base64.b64encode(raw).decode(),size=len(raw),sha=digest)
+        with patch.object(module.remote,'api',return_value=blob):
+            self.assertEqual(module.journal_blob(spec)['PilotCash'],journal['PilotCash'])
+            blob['sha']='0'*40
+            with self.assertRaisesRegex(CaptureContractError,'GIT_HASH'):module.journal_blob(spec)
     def test_real_net10_build_is_staged_and_hash_bound_then_corruption_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);selection=root/'selection.json';output=root/'bin'
