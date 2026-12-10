@@ -1,24 +1,44 @@
 name: OWNER canonical official source accession and projection readback
 on:
   pull_request:
-    paths: ['research/owner_canonical_source*.py','research/owner_canonical_partition_checkpoint.py','ops/canonical-source-20261209-01.json','ops/canonical-source-20261209-02.json','ops/canonical-source-20261209-03.json','ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','.github/workflows/owner-canonical-source.yml']
+    paths: ['research/owner_canonical_source*.py','research/owner_canonical_partition_checkpoint.py','research/owner_canonical_durable_custody.py','research/owner_terminal_ciphertext_custody.py','ops/canonical-source-20261209-01.json','ops/canonical-source-20261209-02.json','ops/canonical-source-20261209-03.json','ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','ops/canonical-source-20261210-06.json','.github/workflows/owner-canonical-source.yml']
   push:
     branches: [main]
-    paths: ['ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json']
+    paths: ['ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','ops/canonical-source-20261210-06.json']
 permissions:
   contents: read
   actions: read
 jobs:
   verify:
     runs-on: ubuntu-24.04
+    outputs:
+      new_c: ${{ steps.scope.outputs.new_c }}
+      durable: ${{ steps.scope.outputs.durable }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'new_c=false' >> "$GITHUB_OUTPUT"
+          echo 'durable=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/canonical-source-20261210-05.json'; then
+              echo 'new_c=true' >> "$GITHUB_OUTPUT"
+            fi
+            if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/canonical-source-20261210-06.json'; then
+              echo 'durable=true' >> "$GITHUB_OUTPUT"
+            fi
+          fi
       - run: python3 -m pip install -r research/requirements.txt
       - run: python3 -m research.owner_canonical_source_ingest check
       - run: python3 -m research.owner_canonical_partition_checkpoint check
       - run: python3 -c 'from research.owner_canonical_partition_checkpoint import chain_registration,increment_c_registration; chain_registration(); increment_c_registration()'
+      - run: python3 -m research.owner_canonical_durable_custody check
+      - run: python3 -m unittest research.test_owner_canonical_durable_custody -v
   integrate:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && false
@@ -207,7 +227,7 @@ jobs:
 
   checkpoint_c:
     needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.new_c == 'true'
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 180
@@ -271,3 +291,78 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/canonical-private" "$RUNNER_TEMP/canonical-output"
+
+  durable_checkpoint_publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.durable == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: mxm-canonical-durable-checkpoint-publish
+      cancel-in-progress: false
+    outputs:
+      release_id: ${{ steps.publish.outputs.release_id }}
+      manifest_id: ${{ steps.publish.outputs.manifest_id }}
+      manifest_sha: ${{ steps.publish.outputs.manifest_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: publish
+        run: python3 -m research.owner_canonical_durable_custody publish --work "$RUNNER_TEMP/canonical-encrypted"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/canonical-encrypted"
+
+  durable_checkpoint_readback:
+    needs: durable_checkpoint_publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      # Draft releases are visible only with push access. Code below only reads.
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m research.owner_canonical_durable_custody readback --work "$RUNNER_TEMP/canonical-remote" --release-id "$RELEASE_ID" --manifest-id "$MANIFEST_ID" --manifest-sha "$MANIFEST_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.durable_checkpoint_publish.outputs.release_id }}
+          MANIFEST_ID: ${{ needs.durable_checkpoint_publish.outputs.manifest_id }}
+          MANIFEST_SHA: ${{ needs.durable_checkpoint_publish.outputs.manifest_sha }}
+      - run: |
+          cd evidence/canonical-durable-custody
+          sha256sum *.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: canonical-durable-custody-readback
+          path: evidence/canonical-durable-custody/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/canonical-remote"
+
+  durable_checkpoint_conserve:
+    needs: durable_checkpoint_readback
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: canonical-durable-custody-readback
+          path: evidence/canonical-durable-custody
+      - run: |
+          set -euo pipefail
+          (cd evidence/canonical-durable-custody && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/canonical-durable-custody-$GITHUB_RUN_ID"
+          git add -f evidence/canonical-durable-custody
+          git commit -m 'Conserve distinct-runner exact encrypted canonical release readback'
+          git push origin "HEAD:refs/heads/evidence/canonical-durable-custody-$GITHUB_RUN_ID"

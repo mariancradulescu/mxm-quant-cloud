@@ -58,11 +58,11 @@ def assets(release_id):
     pages=json.loads(gh(['api','--paginate','--slurp',f'repos/{REPO}/releases/{release_id}/assets?per_page=100']))
     return [r for page in pages for r in page]
 
-def upload(path,release_id):
+def upload(path,release_id,tag=TAG):
     expected=sha(path);existing=[a for a in assets(release_id) if a['name']==path.name]
     need(len(existing)<=1,'CUSTODY_UNIQUE_ASSET_NAME')
     if not existing:
-        gh(['release','upload',TAG,str(path),'--repo',REPO]) # Never --clobber or publish.
+        gh(['release','upload',tag,str(path),'--repo',REPO]) # Never --clobber or publish.
         existing=[a for a in assets(release_id) if a['name']==path.name]
     need(len(existing)==1,'CUSTODY_UPLOADED_ASSET_EXISTS')
     a=existing[0];need(a['state']=='uploaded' and a['size']==path.stat().st_size and a['digest']=='sha256:'+expected,
