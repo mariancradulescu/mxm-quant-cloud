@@ -28,6 +28,7 @@ public sealed record NativeRemainingPairMoment(decimal MeanAdvantage,decimal Mea
 {
     public decimal EffectiveOrigins {get;init;}
     public decimal EffectiveDays {get;init;}
+    public NativeDependenceSensitivityResult? Dependence {get;init;}
 }
 public sealed record NativeRemainingPairEstimate(string ComparisonKey,decimal AlternativeResidualUnits,long DecisionAt,
     string Information,int Rows,int DistinctOrigins,int Days,long LatestAvailableAt,
@@ -105,7 +106,9 @@ public static class NativeRemainingActionLearning
                 total*total/weighted.Sum(x=>x.W*x.W),se)
             {
                 EffectiveOrigins=total*total/weighted.GroupBy(x=>x.Row.State.Origin).Sum(g=>{decimal w=g.Sum(x=>x.W);return w*w;}),
-                EffectiveDays=total*total/weighted.GroupBy(x=>x.Row.State.Origin/86400000L).Sum(g=>{decimal w=g.Sum(x=>x.W);return w*w;})
+                EffectiveDays=total*total/weighted.GroupBy(x=>x.Row.State.Origin/86400000L).Sum(g=>{decimal w=g.Sum(x=>x.W);return w*w;}),
+                Dependence=NativeDependenceSensitivity.Assess(weighted.Select(x=>new NativeDependenceObservation(
+                    x.Row.State.Origin,x.Row.AvailableAt,x.W,x.Row.Advantage)),current.DecisionAt)
             };
         }
         return new(current.ComparisonKey,current.AlternativeResidualUnits,current.DecisionAt,information.ToString(),

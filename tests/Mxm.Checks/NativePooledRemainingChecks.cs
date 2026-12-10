@@ -64,6 +64,21 @@ public static class NativePooledRemainingChecks
         var delayed=Pair(a) with {AvailableAt=2*day+1};
         check(NativeRemainingActionLearning.Estimate(new[]{delayed,Pair(b)},c.State,NativeEconomicActionInformation.Local,2,2) is {Days:2},
             "maturation clock does not redefine the physical origin day");
+        var correlated=Enumerable.Range(1,24).Select(i=>new NativeDependenceObservation(i*day,(i+2L)*day,1m,i<13?1m:-1m,i%2==0?"X":"Y")).ToArray();
+        var dep=NativeDependenceSensitivity.Assess(correlated,28*day);
+        check(dep is {Rows:24,OriginDays:24,ObservedInstruments:2,OverlapComponents:1,RequiredLagDays:4,LagSupportLimited:false}&&
+            dep.PositiveBartlettStandardError>dep.DayScoreStandardError&&dep.AutocorrelationAdjustedDayProxy<dep.DayWeightConcentration&&
+            dep.CombinedSupportProxy==1m&&!dep.StatisticalIndependenceCertified,
+            "overlapping cross-instrument intervals and serial covariance do not create independent days");
+        var split=NativeDependenceSensitivity.Assess(correlated.SelectMany(x=>new[]{x with {Weight=.5m},x with {Weight=.5m}}),28*day);
+        check(split is not null&&dep is not null&&split.DayWeightConcentration==dep.DayWeightConcentration&&
+            split.PositiveBartlettStandardError==dep.PositiveBartlettStandardError&&split.CombinedSupportProxy==dep.CombinedSupportProxy,
+            "splitting observation mass does not increase dependence-adjusted support");
+        var constant=NativeDependenceSensitivity.Assess(correlated.Select(x=>x with {Value=1m}),28*day);
+        check(constant is not null&&constant.AutocorrelationAdjustedDayProxy is null,
+            "zero empirical variance does not certify effective independent support");
+        bool nonmature=false;try{NativeDependenceSensitivity.Assess(correlated,25*day);}catch(ArgumentException){nonmature=true;}
+        check(nonmature,"dependence measure cannot see future matured outcomes");
         var longPrefix=Enumerable.Range(1,170).Select(i=>new NativePooledRemainingFeedback(S("M"+i,i*day,0m),i*day+1,0m,i)).ToArray();
         var later=S("LATER",172*day,0m);
         check(NativePooledRemainingLearning.Estimate(longPrefix,later,NativeEconomicActionInformation.Local,2,2) is {DistinctOrigins:170}&&

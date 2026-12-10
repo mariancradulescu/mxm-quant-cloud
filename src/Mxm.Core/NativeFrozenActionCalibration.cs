@@ -20,6 +20,7 @@ public sealed record NativeFrozenConditionalDistribution(decimal Gross,decimal D
     long LatestAvailableAt,string EvidenceIdentity,NativeFrozenConditionalScenario[] Scenarios)
 {
     public decimal Lower=>Net-Uncertainty;
+    public NativeDependenceSensitivityResult? Dependence {get;init;}
     // Residual scenarios are not a pathwise executable loss bound.
     public bool ContinuousRiskCertified=>false;
 }
@@ -108,7 +109,9 @@ public static class NativeFrozenActionCalibration
         return new(mg,md,mn,md-(gross-net),Mean(x=>Math.Max(0m,-x.Net)),worst,
             Math.Max(worst,originalWorstLoss),originalUncertainty+se,Mean(x=>x.Net>0m?1m:0m),
             Quantile(.1m),Quantile(.5m),Quantile(.9m),rows.Length,days.Length,days.Length/inflation,
-            rows.Max(x=>x.AvailableAt),id,scenarios);
+            rows.Max(x=>x.AvailableAt),id,scenarios)
+        {Dependence=NativeDependenceSensitivity.Assess(rows.Select(x=>new NativeDependenceObservation(
+            x.DecisionAt,x.AvailableAt,1m/days.Single(d=>d.Key==x.AvailableAt/Day).Count(),G(x)-D(x))),at)};
     }
 
     public static bool UseAdjustment(IEnumerable<NativeFrozenActionCalibrationTrial> prefix,string key,string expert,long at)
