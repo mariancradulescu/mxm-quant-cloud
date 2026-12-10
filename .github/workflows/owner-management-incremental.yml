@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: Generate conserved pilot seeds or advance existing branch domains
+        description: Generate pilot seeds, advance branches, or verify exact frontier restoration without compute
         type: choice
-        options: [seeds, branches]
+        options: [seeds, branches, restore]
         default: seeds
       resume_spec:
         description: Committed exact custody receipt path, blank only for the initial seed generation
@@ -110,7 +110,7 @@ jobs:
           PHASE: ${{ inputs.phase }}
         run: |
           set -euo pipefail
-          if [ "$PHASE" = branches ]; then test -n "$RESUME_SPEC"; fi
+          if [ "$PHASE" != seeds ]; then test -n "$RESUME_SPEC"; fi
           if [ -n "$RESUME_SPEC" ]; then
             python -m research.owner_remaining_incremental restore --work "$RUNNER_TEMP/remaining-incremental" --spec "$RESUME_SPEC"
           else
@@ -121,24 +121,26 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
       - name: First bounded native increment, both separate continuous cost books
+        if: inputs.phase != 'restore'
         env:
           PHASE: ${{ inputs.phase }}
         run: |
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost CENTRAL --slices 16
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost ADVERSE --slices 16
       - name: Preserve exact acknowledged increments before further computation
-        if: always()
+        if: always() && inputs.phase != 'restore'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
       - name: Continue only the unfinished native domains
+        if: inputs.phase != 'restore'
         env:
           PHASE: ${{ inputs.phase }}
         run: |
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost CENTRAL --slices 16
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost ADVERSE --slices 16
       - name: Preserve the next append-only frontier
-        if: always()
+        if: always() && inputs.phase != 'restore'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
