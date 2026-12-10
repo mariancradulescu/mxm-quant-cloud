@@ -100,52 +100,66 @@ internal static partial class IntegratedEconomicReplay
         }
     }
 
-    sealed record V3GapTarget(string Source,string Symbol,long At,long PriorClock,long ProtectiveFillAt);
+    sealed record V3GapTarget(string Source,string Symbol,long At,long PriorClock,long ProtectiveFillAt,int Count=1,int[]? Costs=null);
     sealed record V3GapRegistration(string Study,long OriginalRun,long OriginalArtifact,string OriginalZipSha256,V3GapTarget[] Targets);
     public static int RunV3HeldGapReadback(string manifestPath,string registrationPath,string output)
     {
         var manifest=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
         var registration=JsonSerializer.Deserialize<V3GapRegistration>(File.ReadAllBytes(registrationPath),Json)!;
-        if(manifest.Study!=V3CoherentStudy||registration.Study!="OWNER_V3_HELD_MARK_REPAIR_1"||
-            registration.OriginalArtifact!=16305211778||registration.Targets.Length!=2)
+        bool residual=registration.Study=="OWNER_V3_HELD_RESIDUAL_REPAIR_1";
+        if(manifest.Study!=V3CoherentStudy||
+            (residual?registration.OriginalArtifact!=16363238813||registration.Targets.Length!=3||
+                registration.Targets.Sum(t=>t.Count)!=34||registration.Targets.Sum(t=>t.Count*(t.Costs?.Length??0))!=45:
+                registration.Study!="OWNER_V3_HELD_MARK_REPAIR_1"||registration.OriginalArtifact!=16305211778||registration.Targets.Length!=2))
             throw new InvalidDataException("V3_HELD_GAP_SCOPE");
-        var receipts=new List<object>();int recovered=0;
-        foreach(var target in registration.Targets)
+        var receipts=new List<object>();int recovered=0,appearances=0;
+        var targets=registration.Targets.SelectMany(t=>Enumerable.Range(0,t.Count).Select(i=>t with {
+            At=t.At+i*EurStep,PriorClock=i==0?t.PriorClock:t.At+(i-1)*EurStep,Count=1})).ToArray();
+        if(targets.Select(t=>(t.Source,t.Symbol,t.At)).Distinct().Count()!=targets.Length||
+            targets.Any(t=>t.PriorClock>=t.At||t.At>=t.ProtectiveFillAt))throw new InvalidDataException("V3_GAP_CLOCK_SCOPE");
+        // Open and index each authentic source only once, not once per gap.
+        foreach(var group in targets.GroupBy(t=>t.Source))
         {
-            var spec=manifest.Sources.Single(x=>x.Label==target.Source);
+            var spec=manifest.Sources.Single(x=>x.Label==group.Key);
             if(FactorialFileSha(spec.Source)!=spec.SourceSha256)throw new InvalidDataException("V3_HELD_GAP_SOURCE");
             var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(spec.Source),Json)!;
-            var market=input.Markets.Single(x=>x.Market.Name==target.Symbol);
-            if(market.Market.DatedDevelopment is not {} terms)throw new InvalidDataException("V3_HELD_GAP_TERMS");
             using var tape=new EerProtectionTape(spec.TickDirectory);
             var original=new EerEvidence(input);
-            var recovery=new EerEvidence(input){ValuationTape=tape};
+            var previous=new EerEvidence(input){ValuationTape=tape};
+            var recovery=new EerEvidence(input){ValuationTape=tape,RecoverClosedCoveredHeldMarks=residual};
+            foreach(var target in group)
+            {
+            var market=input.Markets.Single(x=>x.Market.Name==target.Symbol);
+            if(market.Market.DatedDevelopment is not {} terms)throw new InvalidDataException("V3_HELD_GAP_TERMS");
             var assets=new[]{terms.Contract.QuoteAsset,"USD",terms.Contract.MinimumCommissionAsset}
                 .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
             var symbols=assets.SelectMany(x=>input.Routes.GetValueOrDefault(x)??Array.Empty<EerHop>()).Select(x=>x.Symbol)
                 .Append(target.Symbol).Distinct(StringComparer.Ordinal).ToArray();
-            var clocks=new[]{target.PriorClock,target.At,target.ProtectiveFillAt};
+            var clocks=residual?new[]{target.At}:new[]{target.PriorClock,target.At,target.ProtectiveFillAt};
             foreach(long at in clocks)
             {
                 var q=SCurrent(original,tape,market,at,2,0,out string reason,valuationOnly:true);
                 var candidate=recovery.RecoverJointHeldMark(market,at,2);
                 // The targeted recovery must be valid at both cost settings.
                 var zero=recovery.RecoverJointHeldMark(market,at,0);
-                bool support=q is null&&candidate.Quote is not null&&zero.Quote is not null;
-                if(at==target.At&&support)recovered++;
+                var prior=previous.RecoverJointHeldMark(market,at,2);
+                bool support=q is null&&candidate.Quote is not null&&zero.Quote is not null&&
+                    (!residual||prior.Quote is null);
+                if(at==target.At&&support){recovered++;appearances+=target.Costs?.Length??2;}
                 receipts.Add(new{target.Source,target.Symbol,At=at,IsOriginalGap=at==target.At,
                     OriginalMarkSupported=q is not null,OriginalStatus=reason.StartsWith("CONTRACT_FEE_ROUTE/",StringComparison.Ordinal)?"CONTRACT_FEE_ROUTE":reason,
-                    RecoveryStatus=candidate.Status,RecoveredBothCostSettings=support,candidate.BidAt,candidate.AskAt,candidate.EvidenceIdentity,
+                    PreviousRecoveryStatus=prior.Status,RecoveryStatus=candidate.Status,RecoveredBothCostSettings=support,candidate.BidAt,candidate.AskAt,candidate.EvidenceIdentity,
                     OriginalFX=assets.Select(a=>new{Asset=a,Supported=original.ConversionAt(a,at,false,tape) is not null}).ToArray(),
                     SourceSides=symbols.Select(s=>new{Symbol=s,Bid=tape.ValuationSideEvidence(s,true,at),
                         Ask=tape.ValuationSideEvidence(s,false,at),RawPairAvailable=tape.QuoteAt(s,at) is not null,
                         GridPairAvailable=JFresh(original.At(s,at),at),ClosedCalendar=original.VerifiedClosedNow(s,at)}).ToArray(),
                     ExecutionPermission=false});
             }
+            }
         }
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{registration.Study,registration.OriginalArtifact,
-            OriginalZipSha256=registration.OriginalZipSha256,Targets=registration.Targets.Length,RecoveredOriginalGaps=recovered,
-            BothOriginalGapsRecovered=recovered==registration.Targets.Length,Receipts=receipts,
+            OriginalZipSha256=registration.OriginalZipSha256,Targets=targets.Length,RecoveredOriginalGaps=recovered,
+            BothOriginalGapsRecovered=recovered==targets.Length,RecoveredAffectedAppearances=appearances,Receipts=receipts,
             SourceBrokerRequests=0,PolicyEvaluations=0,Orders=0,CloudActivated=false,ContinuousDrawdownCertified=false},Json));
         return 0;
     }
