@@ -14,6 +14,7 @@ if(args is ["--monetary-support-proof"])return IntegratedEconomicReplay.Monetary
 if(args is ["--monetary-support-audit",var supportManifest,var supportOutput])return IntegratedEconomicReplay.RunMonetarySupportAudit(supportManifest,supportOutput);
 if(args is ["--v3-causal-expert-proof"])return IntegratedEconomicReplay.V3CausalExpertProof();
 if(args is ["--v3-causal-expert",var v3Manifest,var v3Output])return IntegratedEconomicReplay.RunV3CausalExpert(v3Manifest,v3Output);
+if(args is ["--v3-held-gap-readback",var gapManifest,var gapRegistration,var gapOutput])return IntegratedEconomicReplay.RunV3HeldGapReadback(gapManifest,gapRegistration,gapOutput);
 if(args is ["--joint-net-proof"])return IntegratedEconomicReplay.JointNetProof();
 if(args is ["--net-attribution-proof"])return IntegratedEconomicReplay.NetAttributionProof();
 if(args is ["--joint-net-compatible",var compatiblePlan,var compatibleSource,var compatibleOutput])return IntegratedEconomicReplay.RunJointNet(compatiblePlan,compatibleSource,compatibleOutput,compatibleHistory:true);

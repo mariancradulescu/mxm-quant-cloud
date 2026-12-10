@@ -92,6 +92,19 @@ internal static partial class IntegratedEconomicReplay
                 return lo<coverage.Length && coverage[lo].Start<=from && coverage[lo].End>=through;
             }
 
+            public object ValuationSideEvidence(long at)
+            {
+                int i=LowerBound(at+1)-1;
+                if(i<0)return new{LastObservationAt=(long?)null,AgeMs=(long?)null,CompleteThroughClock=false,
+                    DistinctLatestValues=0,FreshSupported=false,CoveredWithinExistingValuationAge=false};
+                long stamp=ticks[i].At,age=at-stamp;
+                int distinct=1;
+                for(int j=i-1;j>=0&&ticks[j].At==stamp;j--)if(ticks[j].Raw!=ticks[j+1].Raw)distinct++;
+                bool covered=Covers(stamp,at);
+                return new{LastObservationAt=(long?)stamp,AgeMs=(long?)age,CompleteThroughClock=covered,
+                    DistinctLatestValues=distinct,FreshSupported=covered&&age<=QuoteAgeMs&&distinct==1,
+                    CoveredWithinExistingValuationAge=covered&&age<=7_200_000L&&distinct==1};
+            }
             public Tick? QuoteAt(long at,long maximumAge=QuoteAgeMs)=>InspectQuoteAt(at,maximumAge,out _);
             public Tick? InspectQuoteAt(long at,long maximumAge,out bool conflict)
             {
