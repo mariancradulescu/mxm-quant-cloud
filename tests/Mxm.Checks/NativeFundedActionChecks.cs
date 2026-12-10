@@ -112,6 +112,23 @@ internal static class NativeFundedActionChecks
         check(comparison.DeltaEur < 0m && comparison.At == holdFrames[^1].At,
             "early exit versus continuation measures the difference after both books settle");
 
+        var two=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,holdFrames,0,contracts,holdFrames[^1].At+1,8);
+        check(two.Status=="SETTLED_MATCHED_COMMON_BOOK"&&two.ContractAlternatives==2m&&
+            two.Branches.Length==2&&two.AvailableAt==comparison.At&&
+            two.Branches[0].FinalCashEur-two.Branches[1].FinalCashEur==comparison.DeltaEur,
+            "remaining branch generator reuses the inherited common ledger and exact HOLD/CLOSE comparison");
+        var finer=holdFrames.Select(frame=>frame with{Markets=frame.Markets.Select(m=>m with
+            {Contract=m.Contract with{MinimumUnits=.125m,VolumeStepUnits=.125m}}).ToArray()}).ToArray();
+        var three=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[^1].At+1,8);
+        check(three.Status=="SETTLED_MATCHED_COMMON_BOOK"&&three.ContractAlternatives==3m&&
+            three.Branches.Select(x=>x.ResidualUnits).SequenceEqual(new[]{0m,.125m,.25m})&&
+            three.Branches.All(x=>x.RequestedFragmentConfirmed),"same fork executes REDUCE on later quote and retains residual to normal settlement");
+        var limited=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[^1].At+1,2);
+        check(limited.Status=="EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN"&&limited.ContractAlternatives==3m&&limited.Branches.Length==0,
+            "resource limit cannot silently truncate a contract volume domain");
+        var censored=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[1].At+1,8);
+        check(censored.Status=="RIGHT_CENSORED"&&censored.AvailableAt is null&&censored.Branches.Length==0,
+            "unfinished branches cannot become mature economic labels");
         var holdModel = Fit(held, .35m);
         var joint = fitted[0] with { Actions = fitted[0].Actions.Concat(holdModel.Actions).ToDictionary(x => x.Key, x => x.Value) };
         string withManagement = NativeStructuralOpportunity.Prefix + NativeFundedActionValue.Context;

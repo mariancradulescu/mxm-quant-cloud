@@ -19,6 +19,92 @@ public static class NativeFundedActionResearch
     public static readonly IReadOnlyList<string> Universe = Array.AsReadOnly(new[]
         { "EURUSD", "GBPUSD", "XAUUSD", "SpotBrent", "US500", "AAPL.US" });
 
+    // Raw settled alternatives; not projected future quotes or independently funded trades.
+    internal sealed record RemainingBranch(decimal ResidualUnits,decimal FinalCashEur,
+        decimal ManagedNetEur,decimal OtherPortfolioNetEur,string EventChainHash,
+        decimal MaximumSampledDrawdown,bool RequestedFragmentConfirmed);
+    internal sealed record RemainingBatch(string InitialBookIdentity,long DecisionAt,long? AvailableAt,
+        string Status,decimal ContractAlternatives,RemainingBranch[] Branches)
+    {
+        public bool ContinuousDrawdownCertified=>false;
+        public bool PortfolioPolicyQualified=>false;
+    }
+
+    // Existing funded-action fork, same inherited ledger in every alternative.
+    // Normal protection and other admissions continue; censoring is not an exit.
+    internal static RemainingBatch PairedRemaining(string checkpoint,NativeFundedActionOffer offer,
+        Ucp1Frame[] frames,int first,IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,
+        long untilExclusive,int maximumAlternatives)
+    {
+        if(first<0||first>=frames.Length||offer.Kind!=NativeFundedActionValue.Close||
+            frames[first].At!=offer.At||untilExclusive<=offer.At||maximumAlternatives<2)
+            throw new ArgumentException("REMAINING_FORK_SCOPE");
+        string identity=NativeActionTargets.Hash(checkpoint);
+        RemainingBatch No(string status,decimal count=0m)=>new(identity,offer.At,null,status,count,Array.Empty<RemainingBranch>());
+        var seed=NativeUnifiedPortfolioEngine.Restore(checkpoint);
+        var position=seed.ModelHeldPosition(offer.Key);
+        var market=frames[first].Markets.SingleOrDefault(m=>m.Symbol==offer.Symbol);
+        if(position is null||position.Symbol!=offer.Symbol||position.Side!=offer.Side||market is null||
+            position.EntryAt>=offer.At||seed.ModelSummary.OrdersEnabled)return No("HELD_FORK_IDENTITY_UNSUPPORTED");
+        decimal units=position.Units,min=market.Contract.MinimumUnits,step=market.Contract.VolumeStepUnits;
+        if(min<=0m||step<=0m||units<min||units/step!=decimal.Truncate(units/step))
+            return No("HELD_FORK_CONTRACT_UNSUPPORTED");
+        decimal minSteps=decimal.Ceiling(min/step),lastStep=units/step-minSteps;
+        decimal count=2m+Math.Max(0m,lastStep-minSteps+1m);
+        if(count>maximumAlternatives)return No("EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN",count);
+        var volumes=new List<decimal>{0m};
+        for(decimal s=minSteps;s<=lastStep;s++)volumes.Add(s*step);
+        volumes.Add(units);
+        string fork=seed.ActionForkCheckpoint();
+        int oldFragments=seed.ModelClosedFragments().Length,oldTrips=seed.CompleteModelTrips.Length;
+        var branches=volumes.Select(u=>(Residual:u,Engine:NativeUnifiedPortfolioEngine.Restore(fork),
+            Probe:new NativeFundedActionProbe{RemainingPosition=offer.Key,RemainingResidualUnits=u})).ToArray();
+        bool gap=false,risk=false;
+        for(int i=first;i<frames.Length&&frames[i].At<untilExclusive;i++)
+        {
+            var frame=frames[i];bool flat=true;
+            foreach(var b in branches)
+            {
+                var result=i==first?Observe(b.Engine,frame,b.Probe):b.Engine.Advance(frame);
+                if(i==first&&(!b.Probe.RemainingInterventionObserved||
+                    !b.Probe.Available.Any(x=>x.Kind==offer.Kind&&x.Key==offer.Key)))
+                    return No("REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE",count);
+                flat&=result.Held+result.Pending==0;
+                gap|=result.Held>0&&result.ModelBook.LiquidationEquityEur is null||
+                    b.Engine.ActiveSymbols.Any(symbol=>!frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true));
+                risk|=result.ModelBook.MaximumSampledDrawdown>=.30m;
+            }
+            if(!flat)continue;
+            if(risk)return No("REMAINING_FORK_SAMPLED_RISK_BREACH",count);
+            if(gap||branches.Any(b=>b.Engine.CompleteModelTrips.Skip(oldTrips).Any(t=>t.CrossedUnknownHistory||
+                !contracts.TryGetValue(t.Symbol,out var contract)||NativeStructuralResearch.FinancingUnverified(t,contract))))
+                return No("REMAINING_FORK_PATH_OR_FUNDING_UNSUPPORTED",count);
+            var results=new List<RemainingBranch>();
+            foreach(var b in branches)
+            {
+                var fragments=b.Engine.ModelClosedFragments().Skip(oldFragments).ToArray();
+                var managed=fragments.Where(f=>f.PositionId==offer.Key).ToArray();
+                if(managed.Sum(f=>f.Units)!=units)return No("REMAINING_FORK_VOLUME_NOT_RECONCILED",count);
+                decimal requested=units-b.Residual;
+                string reason=b.Residual==0m?"MODEL_UNTRANSMITTED_INTEGRATED_RESEARCH_REMAINING_CLOSE":
+                    "MODEL_UNTRANSMITTED_"+NativeSimulatedCloseLifecycle.ResearchRemainingReduction;
+                bool confirmed=requested==0m||managed.Any(f=>f.Units==requested&&f.ClosedAt>offer.At&&
+                    f.ClosedAt<=offer.At+NativeSimulatedCloseLifecycle.ModelCloseResponseWindowMs&&f.Reason==reason);
+                if(!confirmed)return No("REMAINING_FORK_REQUEST_NOT_CONFIRMED",count);
+                var end=b.Engine.ModelSummary;
+                results.Add(new(b.Residual,end.CashEur,managed.Sum(f=>f.NetEur),
+                    fragments.Where(f=>f.PositionId!=offer.Key).Sum(f=>f.NetEur),end.EventChainHash,
+                    end.MaximumSampledDrawdown,confirmed));
+            }
+            var reference=results[0];
+            if(results.Any(b=>Math.Abs((b.FinalCashEur-reference.FinalCashEur)-
+                (b.ManagedNetEur-reference.ManagedNetEur+b.OtherPortfolioNetEur-reference.OtherPortfolioNetEur))>1e-12m))
+                return No("REMAINING_FORK_COMMON_MONEY_BRIDGE_UNSUPPORTED",count);
+            return new(identity,offer.At,frame.At,"SETTLED_MATCHED_COMMON_BOOK",count,results.ToArray());
+        }
+        return No("RIGHT_CENSORED",count);
+    }
+
     internal sealed record Label(NativeFundedActionOffer Offer, long SettledAt, decimal DeltaEur)
     {
         public NativeCompleteSample Sample => new(Offer.Symbol, Offer.At, SettledAt, Offer.Features, DeltaEur / Offer.ScaleEur);
