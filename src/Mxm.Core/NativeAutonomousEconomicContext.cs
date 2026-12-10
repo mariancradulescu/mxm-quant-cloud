@@ -44,10 +44,16 @@ public static class NativeAutonomousEconomicContext
         if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
            frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
             throw new ArgumentException("AUTONOMOUS_ECONOMIC_SNAPSHOT_NOT_CAUSAL");
+        var heldMarks=frame.ConditionalHoldingValuations??Array.Empty<LedgerQuote>();
+        if(heldMarks.Any(q=>q.At!=frame.At||q.Bid<=0m||q.Ask<q.Bid||q.EurCredit<=0m||q.EurDebit<=0m||
+            frame.Markets.Any(m=>m.Symbol==q.Symbol)||!account.Positions.Any(p=>p.Symbol==q.Symbol))||
+            heldMarks.Select(q=>q.Symbol).Distinct(StringComparer.Ordinal).Count()!=heldMarks.Length)
+            throw new ArgumentException("AUTONOMOUS_HELD_VALUATION_IDENTITY");
         // Market acquisition order has no economic semantics. Canonicalize it
         // before binding the exact frame, preserving existing restart parity.
         frame=frame with {Markets=frame.Markets.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray(),
-            ContextualH1Sources=frame.ContextualH1Sources?.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray()};
+            ContextualH1Sources=frame.ContextualH1Sources?.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray(),
+            ConditionalHoldingValuations=frame.ConditionalHoldingValuations?.OrderBy(q=>q.Symbol,StringComparer.Ordinal).ToArray()};
         var gate=NativeRestartExposureReconciliation.DecisionGate(account,exposure);
         geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
         if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
@@ -78,20 +84,21 @@ public static class NativeAutonomousEconomicContext
         }
         var values=account.Positions.Select(p=>
         {
-            var m=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol);
+            var q=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol)?.Quote??
+                frame.ConditionalHoldingValuations?.SingleOrDefault(x=>x.Symbol==p.Symbol);
             decimal? Delta(decimal? destination)
             {
-                if(m is null||destination is not decimal px)return null;
-                decimal now=p.Side>0?m.Quote.Bid:m.Quote.Ask;
-                return NativeFundedLedger.ConvertQuote(m.Quote,p.Side*p.Units*(px-now));
+                if(q is null||destination is not decimal px)return null;
+                decimal now=p.Side>0?q.Bid:q.Ask;
+                return NativeFundedLedger.ConvertQuote(q,p.Side*p.Units*(px-now));
             }
             var forecast=models.SingleOrDefault(f=>f.Symbol==p.Symbol&&f.Source==NativeReconstructibleInnovation.Peer);
             return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),
                 forecast is null?"NATIVE_CURRENT_NET_EXPECTED_REMAINING_VALUE_UNKNOWN":
                     "CONDITIONAL_BID_PATH_CONSTANT_SPREAD_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")
-            {ConditionalRemainingGrossEur=forecast is null||m is null?null:
-                NativeInnovationRemainingValue.CompareLiquidation(forecast,frame.At,m.Quote.Bid,m.Quote.Ask,p.Side,p.Units,m.Quote.EurCredit,m.Quote.EurDebit,null,null)?.GrossIncrementEur,
-             MeanUncertaintyEur=forecast is null||m is null?null:p.Units*forecast.MeanUncertainty*m.Quote.EurDebit,
+            {ConditionalRemainingGrossEur=forecast is null||q is null?null:
+                NativeInnovationRemainingValue.CompareLiquidation(forecast,frame.At,q.Bid,q.Ask,p.Side,p.Units,q.EurCredit,q.EurDebit,null,null)?.GrossIncrementEur,
+             MeanUncertaintyEur=forecast is null||q is null?null:p.Units*forecast.MeanUncertainty*q.EurDebit,
              ForecastThrough=forecast?.Through};
         }).ToArray();
         var result=new NativeAutonomousEconomicReport(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
