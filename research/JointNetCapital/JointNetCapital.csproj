@@ -13,5 +13,6 @@
     <Compile Include="../../src/Mxm.Cloud/NativeCloudResearchParityAdapter.cs" Link="NativeCloudResearchParityAdapter.cs" />
     <Compile Include="../../src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs" Link="NativeUnifiedCloudParityAdapter.cs" />
     <Compile Include="Program.cs" />
+    <Compile Include="StopSupportReadback.cs" />
   </ItemGroup>
 </Project>
