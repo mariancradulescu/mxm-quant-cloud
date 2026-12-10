@@ -26,6 +26,19 @@ internal static class NativeMarketTimeFxChecks
         var duplicate=new NativeMarketTimeCalendar(fri-86400000L,mon+86400000L,open.Append(open[^1]).ToArray(),Array.Empty<long>(),new string('b',64));
         check(!duplicate.Valid&&NativeMarketTimeFx.Resolve(Prefix(sat),sat,duplicate) is null,
             "Duplicate or unsorted calendar clocks cannot silently erase open trading time");
+        long closedAt=sat+15000L;
+        var lastOpen=fri-300000L+15000L;
+        var covered=new NativeHistoricalFundingPrefix("AUTHENTIC_LATEST_PREFIX",lastOpen,closedAt,lastOpen,1.1m,true,true);
+        check(NativeMarketTimeFx.ResolveClosedCovered(covered,closedAt,calendar) is {UsedClosedSessions:true,Price:1.1m},
+            "closed covered valuation preserves original observed price, conditional on exact prefix and calendar");
+        check(NativeMarketTimeFx.ResolveClosedCovered(covered with {SearchThrough=closedAt-1},closedAt,calendar) is null&&
+            NativeMarketTimeFx.ResolveClosedCovered(covered with {LeadingTimestampComplete=false},closedAt,calendar) is null&&
+            NativeMarketTimeFx.ResolveClosedCovered(covered,closedAt,ambiguous) is null,
+            "closed calendar cannot replace missing or ambiguous prefix coverage");
+        var reopened=new NativeMarketTimeCalendar(fri-86400000L,mon+86400000L,
+            open.Append(fri+15000L).OrderBy(x=>x).ToArray(),Array.Empty<long>(),new string('b',64));
+        check(NativeMarketTimeFx.ResolveClosedCovered(covered,closedAt,reopened) is null,
+            "closed-prefix recovery never bridges a reopened scheduled grid");
         check(NativeMarketTimeFx.Resolve(Prefix(sat),sat+1,calendar) is null,
             "Latest-prefix search end must bind to the exact valuation or charge time");
     }

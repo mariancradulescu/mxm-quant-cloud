@@ -4,7 +4,8 @@ internal static partial class IntegratedEconomicReplay
 {
     const string V3CausalExpertStudy="OWNER_V3_CAUSAL_EXPERT_ACTIVE_PROTECTION_1";
     const string V3CoherentStudy="OWNER_V3_COHERENT_RESIDUAL_EXPERT_1";
-    sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study,bool RecoverHeldCoveredValuations=false);
+    sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study,bool RecoverHeldCoveredValuations=false,bool RecoverClosedCoveredValuations=false,
+        Dictionary<string,int[]>? RecoveryAffectedBooks=null);
     sealed record V3Adjusted(XScored Original,NativeFrozenActionAdjustment? Adjustment,bool AdjustmentAuthorized,decimal Gross,decimal Lower)
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -44,12 +45,17 @@ internal static partial class IntegratedEconomicReplay
     {
         var m=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
         bool coherent=m.Study==V3CoherentStudy;
-        if((!coherent&&m.Study!=V3CausalExpertStudy)||m.Sources.Length!=2||m.RecoverHeldCoveredValuations&&!coherent)throw new InvalidDataException("V3_FROZEN_SCOPE");
+        if((!coherent&&m.Study!=V3CausalExpertStudy)||m.Sources.Length!=2||m.RecoverHeldCoveredValuations&&!coherent||m.RecoverClosedCoveredValuations&&!m.RecoverHeldCoveredValuations)throw new InvalidDataException("V3_FROZEN_SCOPE");
+        if(m.RecoveryAffectedBooks is not null&&(!m.RecoverClosedCoveredValuations||
+            m.RecoveryAffectedBooks.Count==0||m.RecoveryAffectedBooks.Any(x=>!m.Sources.Any(s=>s.Label==x.Key)||
+                x.Value.Length==0||x.Value.Distinct().Count()!=x.Value.Length||x.Value.Any(c=>c is not (0 or 2)))))
+            throw new InvalidDataException("V3_AFFECTED_BOOK_SCOPE");
         Directory.CreateDirectory(output);var results=new List<object>();
         using var frozen=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(m.FrozenDirectory,"summary.json")));
         if(frozen.RootElement.GetProperty("Study").GetString()!=CompatibleActionStudy)throw new InvalidDataException("V3_REFERENCE_STUDY");
         foreach(var spec in m.Sources)
         {
+            if(m.RecoveryAffectedBooks is not null&&!m.RecoveryAffectedBooks.ContainsKey(spec.Label))continue;
             var original=frozen.RootElement.GetProperty("Sources").EnumerateArray().Single(x=>x.GetProperty("Source").GetString()==spec.Label);
             if(FactorialFileSha(spec.Source)!=spec.SourceSha256||original.GetProperty("SourceSha256").GetString()!=spec.SourceSha256)
                 throw new InvalidDataException("V3_FROZEN_SOURCE");
@@ -59,7 +65,7 @@ internal static partial class IntegratedEconomicReplay
                 plan.SourceProtocolSha256!=input.ProtocolSha256)throw new InvalidDataException("V3_FROZEN_PROTOCOL");
             var evidence=new EerEvidence(input);using var tape=new EerProtectionTape(spec.TickDirectory);
             var funding=new EerEvidence(input){ValuationTape=tape,MarketTimeFx=true};
-            var recovery=m.RecoverHeldCoveredValuations?new EerEvidence(input){ValuationTape=tape}:null;
+            var recovery=m.RecoverHeldCoveredValuations?new EerEvidence(input){ValuationTape=tape,RecoverClosedCoveredHeldMarks=m.RecoverClosedCoveredValuations}:null;
             var panel=new NativePartialPricePanel(input.Markets.Select(x=>new NativeSourceSeries(x.Market.Name,x.Market.OfficialAssetClass,x.Market.H1)));
             var clocks=input.Tapes.SelectMany(t=>t.Quotes.Select(q=>q.At)).Distinct().OrderBy(x=>x).ToArray();
             string frozenDir=Path.Combine(m.FrozenDirectory,spec.Label),local=Path.Combine(output,spec.Label);
@@ -165,7 +171,8 @@ internal static partial class IntegratedEconomicReplay
             else XWriteShards(local,"calibration",adjusted);
             File.WriteAllBytes(Path.Combine(local,"expert-selection.json"),JsonSerializer.SerializeToUtf8Bytes(selection,Json));
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
-                registeredStartAt:plan.SelectionFrom,currentLiquidationRisk:true,activeHeldProtection:true,
+                registeredStartAt:plan.SelectionFrom,requestedCosts:m.RecoveryAffectedBooks?.GetValueOrDefault(spec.Label),
+                currentLiquidationRisk:true,activeHeldProtection:true,
                 heldValuationRecovery:recovery is null?null:recovery.RecoverJointHeldMark);
             results.Add(new{Source=spec.Label,SourceSha256=spec.SourceSha256,FrozenForecasts=scores.Length,
                 AdjustedSupported=adjusted.Count(x=>x.Adjustment is not null||x.Coherent is not null),AdjustedAuthorized=adjusted.Count(x=>x.AdjustmentAuthorized),
@@ -175,6 +182,6 @@ internal static partial class IntegratedEconomicReplay
         File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=m.Study,
             ManifestSha256=FactorialFileSha(manifestPath),Sources=results,OriginalPoliciesReplayed=0,
             OriginalPredictorsRefitted=0,OriginalLabelsRegenerated=0,Orders=0,SourceBrokerRequests=0,CloudActivated=false,
-            IndependentConfirmation=false,ContinuousDrawdownCertified=false,ExactCoveredHeldValuationRepair=m.RecoverHeldCoveredValuations},Json));return 0;
+            IndependentConfirmation=false,ContinuousDrawdownCertified=false,ExactCoveredHeldValuationRepair=m.RecoverHeldCoveredValuations,ClosedCoveredHeldValuationRepair=m.RecoverClosedCoveredValuations},Json));return 0;
     }
 }

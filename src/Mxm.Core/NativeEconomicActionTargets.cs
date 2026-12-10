@@ -17,6 +17,11 @@ public static class NativeDirectionalEligibility
 
     // Distinguish provider-accepted pending orders from local model intents.
     // This is a permission classification, not a fill or a cancellation fact.
+    // Symbolic Algo names only. Unknown names do not acquire any authority.
+    public static int FromAlgoTradingMode(string mode)=>mode switch
+    {
+        "FullAccess"=>0,"CloseOnly"=>1,"DisabledWithPendingOrderExecution"=>2,"FullyDisabled"=>3,_=>-1
+    };
     public static bool AllowsAcceptedPendingExecution(int tradingMode)
         =>tradingMode is 0 or 2;
     public static bool CancelsAcceptedPending(int tradingMode)=>tradingMode==3;

@@ -19,6 +19,17 @@ public sealed class NativeMarketTimeCalendar
     }
     static int Upper(long[] rows,long at)
     {int i=Array.BinarySearch(rows,at);return i<0?~i:i+1;}
+    // A conservative decision-grid closure, not proof of actual historical
+    // broker schedule. Require no reopened grid after the observation grid,
+    // no ambiguous grid in the interval, and no unknown boundary.
+    public bool ClosedPrefixWithoutReopen(long observed,long at)
+    {
+        if(!Valid||observed<from||at>=through||observed>at)return false;
+        long lo=observed-(observed-OffsetMs)%StepMs,hi=at-(at-OffsetMs)%StepMs;
+        if(lo<from||hi<from||Array.BinarySearch(opened,hi)>=0||Array.BinarySearch(ambiguous,hi)>=0)
+            return false;
+        return Upper(opened,hi)==Upper(opened,lo)&&Upper(ambiguous,hi)==Upper(ambiguous,lo-1);
+    }
     public long? OpenAge(long observed,long at)
     {
         if(!Valid||observed<from||at>=through||at<observed)return null;
@@ -31,6 +42,16 @@ public sealed record NativeMarketTimePrice(decimal Price,long ObservedAt,long Wa
     long OpenAgeMs,bool UsedClosedSessions,string CalendarSha256);
 public static class NativeMarketTimeFx
 {
+    public static NativeMarketTimePrice? ResolveClosedCovered(NativeHistoricalFundingPrefix prefix,long at,
+        NativeMarketTimeCalendar? calendar)
+    {
+        // Exact inclusive latest-prefix coverage is mandatory. A schedule
+        // alone cannot convert an uncollected interval into no quote.
+        if(calendar is null||!calendar.ClosedPrefixWithoutReopen(prefix.At,at)||
+            prefix.PriceAtCharge(at,345600000L) is not decimal price||
+            calendar.OpenAge(prefix.At,at) is not long age||age>7200000L)return null;
+        return new(price,prefix.At,at-prefix.At,age,true,calendar.EvidenceSha256);
+    }
     public static NativeMarketTimePrice? Resolve(NativeHistoricalFundingPrefix prefix,long at,
         NativeMarketTimeCalendar? calendar,long maximumOpenAgeMs=7200000L)
     {
