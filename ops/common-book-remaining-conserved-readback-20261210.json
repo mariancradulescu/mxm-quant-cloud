@@ -1,0 +1,14 @@
+{
+  "Purpose": "NATIVE_IDENTITY_AND_CAUSE_READBACK_FROM_COMPLETED_EXACT_UNION",
+  "ReadbackJournal": {
+    "GitBlobSha": "e074feaf0fa780b5809eb8f13af0c940b397c0ac",
+    "OriginalRun": 48651822724,
+    "NativeStates": 128,
+    "SourceSha256": "6850a4dc2f41db29430a9e404422a5277100f78b330e6161dab3c057bd6e0616"
+  },
+  "ExpectedDiagnosticStates": 14,
+  "OriginalSourceRematerializations": 0,
+  "NativeStateSimulationReplays": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

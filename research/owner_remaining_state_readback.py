@@ -3,11 +3,39 @@
 No counterfactual profit is added to another. Cause flags and counters have
 their native limited meaning; they do not reconstruct missing quote receipts.
 """
-import hashlib,json
+import hashlib,json,os,subprocess
 from collections import Counter
 from decimal import Decimal,localcontext
 from .decode import need
 from .verified_research_cache import sha
+from pathlib import Path
+
+class NativeIdentityOracle:
+    """The verified frozen Core owns Hash(object), including JSON-string bytes."""
+    def __enter__(self):
+        from .owner_remaining_incremental import worker_fingerprint,original,read_line
+        worker_fingerprint()
+        core=original.source.EVALUATOR.parent/'Mxm.Core.dll'
+        oracle=Path('research/NativeRemainingIdentity/bin/Release/net10.0/NativeRemainingIdentity.dll')
+        need(core.is_file() and oracle.is_file(),'REMAINING_NATIVE_IDENTITY_BINARY')
+        self.core_sha256=sha(core);self.oracle_sha256=sha(oracle)
+        env={k:os.environ[k] for k in ('PATH','HOME','DOTNET_ROOT','DOTNET_ROOT_X64') if k in os.environ}
+        self.worker=subprocess.Popen(['dotnet',str(oracle.resolve()),str(core.resolve())],env=env,
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,bufsize=1)
+        self.read_line=read_line
+        need(read_line(self.worker,30)=='NATIVE_REMAINING_IDENTITY_READY','REMAINING_NATIVE_IDENTITY_READY')
+        return self
+    def hash(self,text):
+        self.worker.stdin.write(json.dumps(text)+'\n');self.worker.stdin.flush()
+        value=self.read_line(self.worker,30)
+        need(len(value)==64 and all(c in '0123456789abcdef' for c in value),'REMAINING_NATIVE_IDENTITY_REPLY')
+        return value
+    def __exit__(self,*_):
+        self.worker.stdin.close()
+        try:self.worker.wait(timeout=30)
+        except subprocess.TimeoutExpired:self.worker.kill();self.worker.wait()
+        self.worker.stdout.close();self.worker.stderr.close()
+        need(self.worker.returncode==0,'REMAINING_NATIVE_IDENTITY_EXIT')
 
 def document(text):return json.loads(text,parse_float=Decimal)
 
@@ -22,7 +50,7 @@ def book(text):
         'REMAINING_READBACK_COMMON_CAPITAL_DOMAIN')
     return engine,ledger
 
-def readback(journal,work):
+def readback(journal,work,identity):
     by={r['Path']:r for r in journal['Files']};raw_by={r['RawSha256']:r for r in journal['Files']}
     def state(row):
         path=work/row['Path'];need(sha(path)==row['RawSha256'],'REMAINING_READBACK_STATE_HASH')
@@ -35,7 +63,7 @@ def readback(journal,work):
     for key,path in journal['BranchHeads'].items():
         row=by[path];native=state(row);seed=state(raw_by[row['SeedSha256']]);offer=seed['Offers'][row['OfferIndex']]
         initial=seed['Seeds'][offer['InitialBookIdentity']]
-        need(hashlib.sha256(initial.encode()).hexdigest()==offer['InitialBookIdentity'] and
+        need(identity(initial)==offer['InitialBookIdentity'] and
             native['InitialBookIdentity']==offer['InitialBookIdentity'] and native['Offer']==offer['Offer'],
             'REMAINING_READBACK_INITIAL_IDENTITY')
         engine,ledger=book(initial)

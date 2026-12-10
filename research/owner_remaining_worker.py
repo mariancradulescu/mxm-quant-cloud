@@ -5,12 +5,32 @@ The only remote read here is the exact committed ciphertext custody manifest.
 """
 import argparse,json,os,re,shutil,subprocess,tempfile
 from pathlib import Path
+from decimal import Decimal
 from .decode import need
 from .verified_research_cache import sha
 from . import owner_terminal_ciphertext_custody as remote
 
 RECEIPT='remaining-worker-binding.json'
 STUDY='OWNER_REMAINING_VERSIONED_NATIVE_WORKER_1'
+
+def journal_blob(spec):
+    """Exact Git object from the already conserved complete restoration proof."""
+    p=spec['ReadbackJournal'];digest=p['GitBlobSha']
+    need(re.fullmatch(r'[0-9a-f]{40}',digest) is not None,'REMAINING_WORKER_JOURNAL_BLOB_ID')
+    value=remote.api('git/blobs/'+digest)
+    import base64,hashlib
+    raw=base64.b64decode(value['content'])
+    need(value['encoding']=='base64' and value['sha']==digest and value['size']==len(raw) and
+        hashlib.sha1(b'blob '+str(len(raw)).encode()+b'\0'+raw).hexdigest()==digest,
+        'REMAINING_WORKER_JOURNAL_GIT_HASH')
+    journal=json.loads(raw,parse_float=Decimal)
+    need(str(journal['Run'])==str(p['OriginalRun']) and len(journal['Files'])==p['NativeStates'] and
+        journal['InputSha256']==p['SourceSha256'] and
+        journal['FrontierReconciliation']['UniqueNativeStates']==p['NativeStates'] and
+        journal['FrontierReconciliation']['NativeBytesChanged']==0 and
+        journal['FrontierReconciliation']['DivergentContinuationsAccepted']==0,
+        'REMAINING_WORKER_RECONCILED_JOURNAL')
+    return journal
 
 def select(spec,target):
     from . import owner_remaining_incremental as host
@@ -22,8 +42,9 @@ def select(spec,target):
         receipts=document.get('Frontiers',[document]);need(receipts and all('Frontiers' not in r for r in receipts),
             'REMAINING_WORKER_EXACT_RECEIPTS')
         manifests=[]
+        if 'ReadbackJournal' in document:manifests=[journal_blob(document)]
         with tempfile.TemporaryDirectory() as folder:
-            for number,p in enumerate(receipts):
+            for number,p in enumerate([] if manifests else receipts):
                 release=remote.api(f"releases/{p['ReleaseId']}")
                 need(release['draft'] and release['published_at'] is None and release['tag_name']==p['Tag']==
                     'research-custody-remaining-incremental-'+str(p['OriginalRun']),'REMAINING_WORKER_UNPUBLISHED_CUSTODY')
@@ -37,6 +58,9 @@ def select(spec,target):
                     journal['Orders']==journal['SourceBrokerRequests']==0 and not journal['CloudActivated'],
                     'REMAINING_WORKER_MANIFEST_SOURCE')
                 manifests.append(journal)
+        need(all(j['Study']==host.STUDY and j['RegistrationSha256']==sha(host.REG) and
+            j['SourcePins']==host.original.PINS and j['Orders']==j['SourceBrokerRequests']==0 and
+            not j['CloudActivated'] for j in manifests),'REMAINING_WORKER_MANIFEST_BINDING')
         digest=manifests[0]['NativeCodeSha256'];revision=manifests[0].get('NativeCodeRevision',manifests[0]['Revision'])
         need(re.fullmatch(r'[0-9a-f]{40}',revision) is not None and re.fullmatch(r'[0-9a-f]{64}',digest) is not None and
             all(m['NativeCodeSha256']==digest for m in manifests),'REMAINING_WORKER_NATIVE_IDENTITY')

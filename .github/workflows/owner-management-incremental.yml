@@ -3,16 +3,16 @@ on:
   workflow_dispatch:
     inputs:
       phase:
-        description: Generate pilot seeds, advance branches, or verify exact frontier restoration without compute
+        description: Generate seeds, advance branches, verify restoration, or read conserved diagnostics
         type: choice
-        options: [seeds, branches, restore]
+        options: [seeds, branches, restore, readback]
         default: seeds
       resume_spec:
         description: Committed exact custody receipt path, blank only for the initial seed generation
         type: string
         default: ''
   pull_request:
-    paths: ['src/Mxm.Core/NativeFundedRemainingWork.cs','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.RemainingWork.cs','src/Mxm.Replay/Program.cs','tests/Mxm.Checks/NativeFundedActionChecks*','research/owner_remaining_incremental.py','research/test_owner_remaining_incremental.py','research/owner_remaining_frontier.py','research/test_owner_remaining_frontier.py','research/owner_remaining_worker.py','research/test_owner_remaining_worker.py','research/owner_remaining_state_readback.py','research/test_owner_remaining_state_readback.py','.github/workflows/owner-management-incremental.yml']
+    paths: ['src/Mxm.Core/NativeFundedRemainingWork.cs','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.RemainingWork.cs','src/Mxm.Replay/Program.cs','tests/Mxm.Checks/NativeFundedActionChecks*','research/owner_remaining_incremental.py','research/test_owner_remaining_incremental.py','research/owner_remaining_frontier.py','research/test_owner_remaining_frontier.py','research/owner_remaining_worker.py','research/test_owner_remaining_worker.py','research/owner_remaining_state_readback.py','research/test_owner_remaining_state_readback.py','research/NativeRemainingIdentity/**','.github/workflows/owner-management-incremental.yml']
 permissions:
   contents: read
 # Superseded technical PR attempts may stop; authentic manual executions retain
@@ -35,6 +35,8 @@ jobs:
         run: dotnet run --project tests/Mxm.Checks -c Release
       - name: Build exact-source streaming worker
         run: dotnet build src/Mxm.Replay -c Release
+      - name: Build the native checkpoint identity oracle without an algorithm session
+        run: dotnet build research/NativeRemainingIdentity -c Release
       - run: |
           python -m pip install -r research/requirements.txt
           python -m research.owner_remaining_incremental check
@@ -48,6 +50,12 @@ jobs:
         with:
           name: remaining-incremental-native-net10
           path: remaining-worker-bin/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: remaining-native-identity-net10
+          path: research/NativeRemainingIdentity/bin/Release/net10.0/
           if-no-files-found: error
           retention-days: 7
   observe_or_continue:
@@ -77,6 +85,10 @@ jobs:
         with:
           name: remaining-incremental-native-net10
           path: src/Mxm.Replay/bin/Release/net10.0/
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: remaining-native-identity-net10
+          path: research/NativeRemainingIdentity/bin/Release/net10.0/
       - run: python -m pip install -r research/requirements.txt
       - id: custody_worker_source
         name: Read the exact draft manifest within the existing custody authority
@@ -128,36 +140,39 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$PHASE" != seeds ]; then test -n "$RESUME_SPEC"; fi
-          if [ -n "$RESUME_SPEC" ]; then
+          if [ "$PHASE" = readback ]; then
+            python -m research.owner_remaining_incremental readback --work "$RUNNER_TEMP/remaining-incremental" --spec "$RESUME_SPEC"
+          elif [ -n "$RESUME_SPEC" ]; then
             python -m research.owner_remaining_incremental restore --work "$RUNNER_TEMP/remaining-incremental" --spec "$RESUME_SPEC"
           else
             python -m research.owner_remaining_incremental prepare --work "$RUNNER_TEMP/remaining-incremental"
           fi
       - name: Conserve authenticated source before the first native increment
+        if: inputs.phase != 'readback'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
       - name: First bounded native increment, both separate continuous cost books
-        if: inputs.phase != 'restore'
+        if: inputs.phase == 'seeds' || inputs.phase == 'branches'
         env:
           PHASE: ${{ inputs.phase }}
         run: |
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost CENTRAL --slices 16
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost ADVERSE --slices 16
       - name: Preserve exact acknowledged increments before further computation
-        if: always() && inputs.phase != 'restore'
+        if: always() && (inputs.phase == 'seeds' || inputs.phase == 'branches')
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
       - name: Continue only the unfinished native domains
-        if: inputs.phase != 'restore'
+        if: inputs.phase == 'seeds' || inputs.phase == 'branches'
         env:
           PHASE: ${{ inputs.phase }}
         run: |
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost CENTRAL --slices 16
           python -m research.owner_remaining_incremental step --work "$RUNNER_TEMP/remaining-incremental" --phase "$PHASE" --cost ADVERSE --slices 16
       - name: Preserve the next append-only frontier
-        if: always() && inputs.phase != 'restore'
+        if: always() && (inputs.phase == 'seeds' || inputs.phase == 'branches')
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
