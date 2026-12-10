@@ -119,7 +119,7 @@ public static class NativeCommonBookFitness
         // Use the authoritative same-engine settlements and fill facts. An
         // equal count or aggregate NET cannot hide substituted episode IDs,
         // swapped amounts, partial reductions or a fabricated closure.
-        if(input.ClosedFragments is not {} fragments||input.ClosedFunding is not {} funding||
+        if(input.ClosedFragments is not {} fragments||input.ClosedFunding is not {} fundingSettlements||
             input.AppliedFillFacts is not {} fills)
             reject.Add("INDIVIDUAL_LEDGER_EVIDENCE_UNAVAILABLE");
         else
@@ -161,7 +161,7 @@ public static class NativeCommonBookFitness
             // separately; do not credit them as completed HARD21 episodes.
             decimal netClosed=fragments.Sum(f=>f.NetEur);
             var fundingIds=new HashSet<string>(StringComparer.Ordinal);
-            foreach(var f in funding)
+            foreach(var f in fundingSettlements)
             {
                 if(!fundingIds.Add(f.EventId)||f.Units<=0m||f.AvailableAt>f.PostedAt||
                     f.ThroughInclusive>f.AvailableAt||f.PostedAt>=request.To||
