@@ -21,6 +21,12 @@ internal static class BrokerOpenReadbackChecks
             "two actual broker open positions can be monitored without reconstructing their missing execution journal");
         check(session.Ledger.Summary().CashEur==300m&&session.Ledger.Summary().OpenPositions==0,
             "unproven open fills never mutate the existing native EUR300 ledger or invent recovered capital");
+        var reported=observed with {Positions=new[]{two[0] with {BrokerReportedSwapEur=-.12m},two[1] with {BrokerReportedSwapEur=.03m}}};
+        var reportedResult=session.ReconcileBrokerOpen(reported);
+        check(reportedResult.BrokerReportedHeldSwapEur==-.09m&&reportedResult.BrokerEquityIdentityMatched&&
+            session.Ledger.Summary().CashEur==300m,"broker position swap observed separately, never booked again");
+        check(session.ReconcileBrokerOpen(observed with {Positions=new[]{reported.Positions[0],two[1]}}).BrokerReportedHeldSwapEur is null,
+            "partial broker swap roster is unknown, not zero");
         check(session.ReconcileBrokerOpen(observed with {Positions=two.Reverse().ToArray()}).OpenExposureMonitoringReady,
             "native open positions are stable independent of collection order");
         check(!session.ReconcileBrokerOpen(observed with {AccountBinding="OTHER_ACCOUNT"}).OpenExposureMonitoringReady,

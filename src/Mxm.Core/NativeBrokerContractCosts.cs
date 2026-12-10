@@ -300,11 +300,18 @@ public static class NativeBrokerContractCosts
             throw new ArgumentException("NATIVE_DAILY_SWAP_INPUT_INVALID");
         long opened=economicOpenedAt??from;
         if(opened<=0||opened>from)throw new ArgumentException("NATIVE_SWAP_ORIGINAL_OPEN");
-        if(terms.ObservedAtUtcMs>opened||accountSwapFree is not false||
-            NextScheduledSwapCharge(terms,from) is not long first)return null;
+        if(terms.ObservedAtUtcMs>opened||accountSwapFree is not false)return null;
+        // A zero explicitly reported for a documented calculation type is
+        // invariant under a finite count of charges. Conditional tariff only;
+        // absence of rate/type or swap-free account is not a zero witness.
+        if(terms.SwapCalculationType is 0 or 1 or 2&&
+            (side>0?terms.LongSwap:terms.ShortSwap)==0m)return Array.Empty<long>();
+        if(NextScheduledSwapCharge(terms,from) is not long first)return null;
         if(first>through)return Array.Empty<long>();
-        if(terms.SwapPeriodHours!=24||terms.ChargeSwapAtWeekends is not bool weekends||
+        if(terms.ChargeSwapAtWeekends is not bool weekends||
             terms.SkipSwapPeriods is not int skip||skip<0)return null;
+        long interval=terms.SwapPeriodHours!.Value*3_600_000L;
+        long daySlots=86_400_000L/interval,weekSlots=7L*daySlots;
         // Count initial eligible rollovers already consumed in the economic
         // position, not in this accounting window. Weekends excluded by the
         // observed contract never consume an exemption.
@@ -313,19 +320,19 @@ public static class NativeBrokerContractCosts
             long originalFirst=NextScheduledSwapCharge(terms,opened)!.Value;
             if(originalFirst<=from)
             {
-                long periods=(from-originalFirst)/86_400_000L+1L;
-                long consumed=weekends?periods:(periods/7)*5;
+                long periods=(from-originalFirst)/interval+1L;
+                long consumed=weekends?periods:(periods/weekSlots)*5L*daySlots;
                 if(!weekends)
-                    for(long j=0;j<periods%7;j++)
+                    for(long j=0;j<periods%weekSlots;j++)
                     {
-                        var d=DateTimeOffset.FromUnixTimeMilliseconds(originalFirst+j*86_400_000L).DayOfWeek;
+                        var d=DateTimeOffset.FromUnixTimeMilliseconds(originalFirst+j*interval).DayOfWeek;
                         if(d is not (DayOfWeek.Saturday or DayOfWeek.Sunday))consumed++;
                     }
                 skip=(int)Math.Max(0L,skip-consumed);
             }
         }
         var clocks=new List<long>();
-        for(long charge=first;charge<=through;charge+=86_400_000L)
+        for(long charge=first;charge<=through;charge+=interval)
         {
             var weekday=DateTimeOffset.FromUnixTimeMilliseconds(charge).DayOfWeek;
             if(!weekends&&weekday is (DayOfWeek.Saturday or DayOfWeek.Sunday))continue;
@@ -348,6 +355,11 @@ public static class NativeBrokerContractCosts
         {
             var weekday=DateTimeOffset.FromUnixTimeMilliseconds(charge).DayOfWeek;
             decimal swap=(side>0?terms.LongSwap:terms.ShortSwap)!.Value;
+            // Do not assume annual percentage prorating or distribution of
+            // a triple charge over multiple intraday slots.
+            int iso=weekday==DayOfWeek.Sunday?7:(int)weekday;
+            if(terms.SwapPeriodHours!=24&&(terms.SwapCalculationType==1||
+                terms.TripleSwapWeekday==iso))return null;
             if(accountType is not (0 or 1)||moneyDigits is not (>=0 and <=18))return null;
             var quote=quoteAt(charge);
             if(quote.QuoteToEur is not {CreditToEur:>0m,DebitToEur:>0m} fx||
@@ -360,7 +372,6 @@ public static class NativeBrokerContractCosts
                 _=>null
             };
             if(perUnit is null)return null;
-            int iso=weekday==DayOfWeek.Sunday?7:(int)weekday;
             decimal amount=perUnit.Value*units*(iso==terms.TripleSwapWeekday?3m:1m);
             total+=decimal.Round(amount*(amount>=0m?fx.CreditToEur:fx.DebitToEur),
                 moneyDigits.Value,MidpointRounding.AwayFromZero);
@@ -372,6 +383,10 @@ public static class NativeBrokerContractCosts
     {
         if(fromExclusive<0||terms.SwapPeriodHours is not int hours||hours<=0||24%hours!=0||
             terms.SwapTimeUtcMinute is not (>=0 and <1440))return null;
+        // A first UTC charge beyond one period makes daily-reset and
+        // continuous-phase readings disagree (actual 4h/22:00 case).
+        // Refuse rather than certify a false no-charge window.
+        if(terms.SwapTimeUtcMinute.Value>=hours*60)return null;
         long interval=hours*3_600_000L;
         long dayStart=fromExclusive/86_400_000L*86_400_000L;
         long first=dayStart+terms.SwapTimeUtcMinute.Value*60_000L;

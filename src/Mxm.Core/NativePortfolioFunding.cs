@@ -107,6 +107,14 @@ internal sealed class NativePortfolioFunding
     readonly Dictionary<string,List<long>> positionWindows=new(StringComparer.Ordinal);
     readonly SortedSet<(string PositionId,long From)> needingEvidence=new(ExposureOrder);
     int exactWindows;
+    // Observation only: the broker's position NET and equity already include
+    // reported swap. Do not book the subtotal again or assign it to modeled
+    // accounting windows.
+    internal static decimal? BrokerReportedHeldSwap(IEnumerable<decimal?> values)
+    {
+        var roster=values.ToArray();
+        return roster.All(x=>x.HasValue)?roster.Sum(x=>x!.Value):null;
+    }
     decimal postedFinancingEur;
     decimal maximumSampledFundingAdjustedDrawdown;
 

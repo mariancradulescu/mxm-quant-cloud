@@ -64,7 +64,7 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
             (decimal)Account.Margin,(decimal)Account.FreeMargin,(decimal)Account.Credit,
             positions.Select(p=>new NativeRecoveryPosition(p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,
                 (decimal)p.VolumeInUnits,Stamp(p.EntryTime),(decimal)p.EntryPrice,(decimal)p.NetProfit,(decimal)p.Margin,
-                Price(p.StopLoss),Price(p.TakeProfit),p.Label??"",p.Comment??"")).ToArray(),
+                Price(p.StopLoss),Price(p.TakeProfit),p.Label??"",p.Comment??""){BrokerReportedSwapEur=(decimal)p.Swap}).ToArray(),
             pending.Select(p=>new NativeRecoveryPending(p.Id.ToString(),p.SymbolName,p.TradeType==TradeType.Buy?1:-1,
                 (decimal)p.VolumeInUnits,(decimal)p.TargetPrice,Stamp(p.SubmittedTime),Estimate(p),
                 Price(p.StopLoss),Price(p.TakeProfit),p.Label??"",p.Comment??"")).ToArray(),
