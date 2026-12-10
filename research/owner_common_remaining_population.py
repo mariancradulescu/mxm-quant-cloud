@@ -29,10 +29,14 @@ def check():
     return p
 
 def prepare(work):
-    p=check();work.mkdir(mode=0o700,parents=True,exist_ok=False)
+    p=check()
     need(os.environ.get("GITHUB_EVENT_NAME")=="push" and os.environ.get("GITHUB_REF")=="refs/heads/main" and
         os.environ.get("GITHUB_ACTOR")=="mariancradulescu" and os.environ.get("GITHUB_ACTOR_ID")=="322088485" and
         os.environ.get("GITHUB_RUN_ATTEMPT")=="1","COMMON_REMAINING_OWNER_SCOPE")
+    prepare_source(work,p)
+
+def prepare_source(work,p):
+    need(p==check(),"COMMON_REMAINING_SOURCE_REGISTRATION");work.mkdir(mode=0o700,parents=True,exist_ok=False)
     for k,dest in (("OriginalSource",source.CIPHER_DIR),("OriginalPublic",source.PUBLIC_DIR),("OriginalRecovery",source.RECOVERY_DIR)):
         verified_download(*PINS[k],dest)
     original,manifest,selected=source.verify_recovery_binding((source.PUBLIC_DIR/"source.json").read_bytes(),

@@ -135,6 +135,20 @@ internal static class NativeFundedActionChecks
         var chunkCensored=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[1].At+1,2,8);
         check(chunkCensored.Status=="RIGHT_CENSORED"&&chunkCensored.AvailableAt is null&&chunkCensored.Branches.Length==0,
             "a chunked unresolved full domain remains censored, not independently matured or monetized");
+        var seedId=NativeActionTargets.Hash(heldCheckpoint);
+        // Synthetic continuation population: a 64-limit rejection must
+        // never be relabeled as an eligible small domain.
+        var oldObservation=new{Offer=held,InitialBookIdentity=seedId,DecisionAt=held.At,
+            Status="EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN",ContractAlternatives=3m,Branches=Array.Empty<object>()};
+        object Old(string cost)=>new{CostScenario=cost,MaximumAlternativesOperationalLimit=64,CapitalResets=0,
+            InitialCommonCapitalEur=300m,HeldOfferAppearances=1,SeedCheckpointsByIdentity=new Dictionary<string,string>{{seedId,heldCheckpoint}},
+            Observations=new[]{oldObservation}};
+        var oldPopulation=JsonSerializer.SerializeToElement(new{Study="OWNER_COMMON_BOOK_REMAINING_POPULATION_1",
+            SourceStart=holdFrames[0].At-15000,SourceEnd=holdFrames[^1].At+15000,Central=Old("CENTRAL"),Adverse=Old("ADVERSE")});
+        bool smallRejected=false;
+        try{NativeFundedActionResearch.ResumeRemainingPopulation(finer,holdFrames[0].At-15000,holdFrames[^1].At+15000,contracts,oldPopulation,64,512);}
+        catch(InvalidDataException){smallRejected=true;}
+        check(smallRejected,"resource continuation refuses a forged small-domain original refusal");
         var censored=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[1].At+1,8);
         check(censored.Status=="RIGHT_CENSORED"&&censored.AvailableAt is null&&censored.Branches.Length==0,
             "unfinished branches cannot become mature economic labels");

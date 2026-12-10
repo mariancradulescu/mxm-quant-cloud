@@ -1,3 +1,5 @@
+if(args is ["--common-book-remaining-resume",var resumeInput,var resumePrior,var resumeOutput])
+    return IntegratedEconomicReplay.RunFundedActionValue(resumeInput,resumeOutput,historical:true,conditionalCosts:true,remainingPopulation:true,remainingResumeFile:resumePrior);
 if(args is ["--common-book-remaining-population",var remainingInput,var remainingOutput])
     return IntegratedEconomicReplay.RunFundedActionValue(remainingInput,remainingOutput,historical:true,conditionalCosts:true,remainingPopulation:true);
 if(args is ["--adaptive-combined-frozen",var combinedManifest,var combinedOutput])return IntegratedEconomicReplay.RunAdaptiveCombinedFrozen(combinedManifest,combinedOutput);

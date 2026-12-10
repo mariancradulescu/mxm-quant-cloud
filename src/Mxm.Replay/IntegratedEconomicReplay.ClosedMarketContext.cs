@@ -193,7 +193,8 @@ internal static partial class IntegratedEconomicReplay
     }
 
     public static int RunFundedActionValue(string inputFile, string outputFile, bool historical = false,
-        bool conditionalCosts = false, bool independentCohorts = false, bool generalized = false,bool remainingPopulation=false)
+        bool conditionalCosts = false, bool independentCohorts = false, bool generalized = false,bool remainingPopulation=false,
+        string? remainingResumeFile=null)
     {
         using var input = File.OpenRead(inputFile);
         var inputHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input)).ToLowerInvariant();
@@ -217,6 +218,18 @@ internal static partial class IntegratedEconomicReplay
             throw new ArgumentException("FUNDED_GENERAL_ONLY_HISTORICAL_CONDITIONAL_COHORTS");
         if(remainingPopulation&&(!historical||!conditionalCosts||independentCohorts||generalized))
             throw new ArgumentException("REMAINING_POPULATION_CONTINUOUS_SOURCE_SCOPE");
+        JsonDocument? remainingResume=null;
+        if(remainingResumeFile is not null)
+        {
+            if(!remainingPopulation)throw new ArgumentException("REMAINING_RESUME_SCOPE");
+            remainingResume=JsonDocument.Parse(File.ReadAllBytes(remainingResumeFile));
+            var prior=remainingResume.RootElement;
+            if(prior.GetProperty("InputSha256").GetString()!=inputHash||prior.GetProperty("SourceRun").GetString()!=source.SourceRun||
+                prior.GetProperty("ProtocolSha256").GetString()!=source.ProtocolSha256||prior.GetProperty("Start").GetInt64()!=source.Start||
+                prior.GetProperty("End").GetInt64()!=source.End||prior.GetProperty("ResearchMechanism").GetString()!="COMMON_BOOK_REMAINING_BRANCH_POPULATION_NOT_ORIGINAL_REPLAY")
+                throw new InvalidDataException("REMAINING_RESUME_EXACT_ORIGINAL_SOURCE");
+        }
+        using var priorPopulation=remainingResume;
         var frames = new List<Ucp1Frame>();
         for (long at = source.Start + NativeIntegratedEconomicPolicy.ClockOffsetMs; at < source.End;
              at += NativeIntegratedLifecycle.IntervalMs)
@@ -235,7 +248,9 @@ internal static partial class IntegratedEconomicReplay
         {
             var contracts = source.Markets.ToDictionary(m => m.Name, m => m.Contract, StringComparer.Ordinal);
             result = remainingPopulation
-                ? NativeFundedActionResearch.RunRemainingPopulation(frames.ToArray(),source.Start,source.End,contracts)
+                ? priorPopulation is not null
+                    ? NativeFundedActionResearch.ResumeRemainingPopulation(frames.ToArray(),source.Start,source.End,contracts,priorPopulation.RootElement.GetProperty("Result"),64,512)
+                    : NativeFundedActionResearch.RunRemainingPopulation(frames.ToArray(),source.Start,source.End,contracts)
                 : historical
                 ? generalized
                     ? NativeFundedActionResearch.RunHistoricalGeneral(
@@ -253,7 +268,7 @@ internal static partial class IntegratedEconomicReplay
         using var output = File.Create(outputFile);
         JsonSerializer.Serialize(output, new { source.SourceRun, source.ProtocolSha256, InputSha256 = inputHash,
             source.Start, source.End,
-            ResearchMechanism = remainingPopulation?"COMMON_BOOK_REMAINING_BRANCH_POPULATION_NOT_ORIGINAL_REPLAY":
+            ResearchMechanism = priorPopulation is not null?"COMMON_BOOK_REMAINING_RESOURCE_CONTINUATION_NOT_PILOT_REPLAY":remainingPopulation?"COMMON_BOOK_REMAINING_BRANCH_POPULATION_NOT_ORIGINAL_REPLAY":
                 generalized ? "GENERAL_CLOSED_STATE_BIDIRECTIONAL_NEW_RESEARCH_NOT_ORIGINAL_RUN" :
                 "EXACT_LEGACY_FUNDED_ACTION_RESEARCH",
             CostEvidence = conditionalCosts ? "CONDITIONAL_COST_MODEL_FIXED_ORIGINAL_BROKER_SNAPSHOT" : "OBSERVED_TERMS_AS_OF_DECISION",

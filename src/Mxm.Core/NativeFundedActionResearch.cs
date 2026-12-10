@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 
 namespace Mxm.Core;
 
@@ -210,6 +211,81 @@ public static class NativeFundedActionResearch
             (b.ManagedNetEur-reference.ManagedNetEur+b.OtherPortfolioNetEur-reference.OtherPortfolioNetEur))>1e-12m))
             return No("REMAINING_FORK_COMMON_MONEY_BRIDGE_UNSUPPORTED");
         return new(identity,offer.At,frames[chunks[0].LastIndex].At,"SETTLED_MATCHED_COMMON_BOOK",count,results.ToArray());
+    }
+
+    // Resume only whole contract domains refused by the original operational
+    // 64-branch budget. Seeds and monetary outcomes of accepted domains are
+    // immutable. Chronological priority is fixed before any new outcomes.
+    public static object ResumeRemainingPopulation(Ucp1Frame[] frames,long start,long end,
+        IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,JsonElement previous,
+        int concurrentLimit,int branchBudgetPerScenario)
+    {
+        if(concurrentLimit<2||branchBudgetPerScenario<concurrentLimit||!CompleteClock(frames,start,end)||
+            previous.GetProperty("Study").GetString()!="OWNER_COMMON_BOOK_REMAINING_POPULATION_1"||
+            previous.GetProperty("SourceStart").GetInt64()!=start||previous.GetProperty("SourceEnd").GetInt64()!=end)
+            throw new ArgumentException("REMAINING_RESUME_SOURCE_SCOPE");
+        var byClock=frames.Select((f,i)=>(f.At,i)).ToDictionary(x=>x.At,x=>x.i);
+        object Scenario(string name,string cost)
+        {
+            var old=previous.GetProperty(name);
+            if(old.GetProperty("CostScenario").GetString()!=cost||
+                old.GetProperty("MaximumAlternativesOperationalLimit").GetInt32()!=64||
+                old.GetProperty("CapitalResets").GetInt32()!=0||old.GetProperty("InitialCommonCapitalEur").GetDecimal()!=300m)
+                throw new InvalidDataException("REMAINING_RESUME_ORIGINAL_SCENARIO");
+            var seeds=old.GetProperty("SeedCheckpointsByIdentity");
+            var observations=old.GetProperty("Observations").EnumerateArray().ToArray();
+            if(observations.Length!=old.GetProperty("HeldOfferAppearances").GetInt32())
+                throw new InvalidDataException("REMAINING_RESUME_ORIGINAL_ROSTER");
+            var refused=observations.Where(x=>x.GetProperty("Status").GetString()=="EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN")
+                .Select(x=>(Original:x,Offer:x.GetProperty("Offer").Deserialize<NativeFundedActionOffer>()??throw new InvalidDataException("REMAINING_RESUME_OFFER")))
+                .OrderBy(x=>x.Offer.At).ThenBy(x=>x.Offer.Key,StringComparer.Ordinal).ToArray();
+            if(refused.Select(x=>(x.Offer.At,x.Offer.Key)).Distinct().Count()!=refused.Length)
+                throw new InvalidDataException("REMAINING_RESUME_DUPLICATE_OFFER");
+            int remaining=branchBudgetPerScenario;var output=new List<object>();var counts=new Dictionary<string,int>(StringComparer.Ordinal);
+            decimal domain=0m;int evaluated=0,settled=0;long settledBranches=0;
+            foreach(var x in refused)
+            {
+                var oldRow=x.Original;var offer=x.Offer;
+                string seedId=oldRow.GetProperty("InitialBookIdentity").GetString()!;
+                decimal size=oldRow.GetProperty("ContractAlternatives").GetDecimal();
+                if(size<=64m||size!=decimal.Truncate(size)||oldRow.GetProperty("DecisionAt").GetInt64()!=offer.At||
+                    oldRow.GetProperty("Branches").GetArrayLength()!=0||!byClock.TryGetValue(offer.At,out int first)||
+                    !seeds.TryGetProperty(seedId,out var seed)||seed.GetString() is not string checkpoint||
+                    NativeActionTargets.Hash(checkpoint)!=seedId)
+                    throw new InvalidDataException("REMAINING_RESUME_ORIGINAL_REFUSAL_IDENTITY");
+                domain+=size;string status;RemainingBatch? batch=null;long elapsed=0;
+                if(size>remaining)status="NOT_RUN_EXPLICIT_SCENARIO_BRANCH_BUDGET";
+                else
+                {
+                    var clock=System.Diagnostics.Stopwatch.StartNew();
+                    batch=PairedRemaining(checkpoint,offer,frames,first,contracts,end,concurrentLimit,remaining);
+                    elapsed=clock.ElapsedMilliseconds;
+                    if(batch.InitialBookIdentity!=seedId||batch.ContractAlternatives!=size||batch.DecisionAt!=offer.At)
+                        throw new InvalidDataException("REMAINING_RESUME_CONTRACT_DOMAIN_CHANGED");
+                    remaining-=checked((int)size);evaluated++;status=batch.Status;
+                    if(status=="SETTLED_MATCHED_COMMON_BOOK")
+                    {settled++;settledBranches+=batch.Branches.Length;}
+                }
+                counts[status]=counts.GetValueOrDefault(status)+1;
+                decimal? close=batch?.Branches.SingleOrDefault(b=>b.ResidualUnits==0m)?.FinalCashEur;
+                decimal? hold=batch?.Branches.OrderByDescending(b=>b.ResidualUnits).FirstOrDefault()?.FinalCashEur;
+                decimal? best=batch is {Branches.Length:>0}?batch.Branches.Max(b=>b.FinalCashEur):null;
+                output.Add(new{Offer=offer,InitialBookIdentity=seedId,OriginalStatus=oldRow.GetProperty("Status").GetString(),
+                    ContractAlternatives=size,Status=status,ElapsedMilliseconds=elapsed,AvailableAt=batch?.AvailableAt,
+                    Branches=batch?.Branches??Array.Empty<RemainingBranch>(),CloseCash=close,HoldCash=hold,
+                    HindsightBestCash=best,HindsightBestMinusClose=best-close,HindsightBestMinusHold=best-hold,
+                    HindsightOnlyNotDecisionOrPortfolioProfit=true});
+            }
+            return new{CostScenario=cost,OriginalHeldOffers=observations.Length,OriginalResourceRefusals=refused.Length,
+                RefusedDomainBranches=domain,NewEvaluatedOffers=evaluated,NewSettledBatches=settled,NewSettledBranches=settledBranches,
+                BranchBudget=branchBudgetPerScenario,BranchBudgetConsumed=branchBudgetPerScenario-remaining,ConcurrentLimit=concurrentLimit,
+                StatusCounts=counts,Observations=output,OriginalAcceptedOffersReevaluated=0,
+                OriginalObservationBookReplayed=false,CurrentDecisionAuthorityTransferQualified=false};
+        }
+        return new{Study="OWNER_COMMON_BOOK_REMAINING_RESOURCE_CONTINUATION_1",SourceStart=start,SourceEnd=end,
+            Central=Scenario("Central","CENTRAL"),Adverse=Scenario("Adverse","ADVERSE"),
+            NewContinuousObservationBooksExecuted=0,OriginalPoliciesReplayed=0,Orders=0,BrokerRequests=0,CloudActivated=false,
+            ContinuousDrawdownCertified=false,IndependentConfirmation=false};
     }
 
     internal sealed record Label(NativeFundedActionOffer Offer, long SettledAt, decimal DeltaEur)
