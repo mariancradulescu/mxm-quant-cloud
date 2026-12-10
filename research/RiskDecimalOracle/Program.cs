@@ -18,14 +18,30 @@ if(args.Length==1&&args[0]=="--check")
     const decimal net=-7.1234567890123456789012345678m;
     const decimal expected=6.1234567890123456789012345678m;
     if(Beyond(net,1m)!=expected||Beyond(null,1m)!=null||
-       Beyond(-3m,4m)!=0m||Beyond(-7m,4m)!=3m)
+       Beyond(-3m,4m)!=0m||Beyond(-7m,4m)!=3m||
+       1.1234567890123456789012345678m-(-2m)!=3.1234567890123456789012345678m)
         throw new InvalidOperationException("RISK_NATIVE_DECIMAL_FIXTURE");
     Console.WriteLine("RISK_NATIVE_DECIMAL_FIXTURE_SUCCESS");
     return;
 }
-if(args.Length!=2)throw new ArgumentException("RISK_ORACLE_ARGUMENTS");
+if(args.Length!=2&&!(args.Length==3&&args[0]=="--exposure-segments"))throw new ArgumentException("RISK_ORACLE_ARGUMENTS");
 try
 {
+    if(args.Length==3)
+    {
+        using var source=JsonDocument.Parse(File.ReadAllText(args[1]));var values=new List<object>();
+        foreach(var x in source.RootElement.EnumerateArray())
+        {
+            decimal reference=Value(x,"Reference")!.Value,residual=Value(x,"Residual")!.Value,
+                reserve=Value(x,"Reserve")!.Value;
+            decimal Loss(decimal net)=>Math.Max(0m,reference-net-residual);
+            decimal final=Loss(Value(x,"Final")!.Value),fill=Loss(Value(x,"Fill")!.Value);
+            bool known=x.GetProperty("FundingKnown").GetBoolean();
+            values.Add(new{FinalLoss=final,FinalOverrun=Math.Max(0m,final-reserve),
+                FillLoss=known?(decimal?)fill:null,FillOverrun=known?(decimal?)Math.Max(0m,fill-reserve):null});
+        }
+        File.WriteAllBytes(args[2],JsonSerializer.SerializeToUtf8Bytes(values));return;
+    }
     using var stream=File.OpenRead(args[0]);
     using var doc=JsonDocument.Parse(stream);
     var rows=new List<object>();
