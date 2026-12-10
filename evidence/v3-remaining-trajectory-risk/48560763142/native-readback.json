@@ -1,0 +1,1404 @@
+{
+  "Source": "CURRENT_EXPOSED",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "DemandsSha256": "ca17e23a85cbb6fe82dc6cb8e306469525b6a935fc23b0c0223406521bc8a27c",
+  "RegistrySha256": "f592b3e0e884168abf7354e60c5bedbe5ae75b3030b9fecffd238baaca5e3245",
+  "Receipts": [
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794521115000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794521100661,
+            "AgeMs": 14339,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794521084454,
+            "AgeMs": 30546,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794521115000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794521100661,
+            "AgeMs": 14339,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794521084454,
+            "AgeMs": 30546,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794521415000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794521411164,
+            "AgeMs": 3836,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794521411164,
+            "AgeMs": 3836,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794521415000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794521411164,
+            "AgeMs": 3836,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794521411164,
+            "AgeMs": 3836,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794521715000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794521714185,
+            "AgeMs": 815,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794521714185,
+            "AgeMs": 815,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 976320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 976320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794521715000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794521714185,
+            "AgeMs": 815,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794521714185,
+            "AgeMs": 815,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 976320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 976320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522015000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522014245,
+            "AgeMs": 755,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522014245,
+            "AgeMs": 755,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1276320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1276320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522015000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522014245,
+            "AgeMs": 755,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522014245,
+            "AgeMs": 755,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1276320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1276320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522315000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522311958,
+            "AgeMs": 3042,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522311958,
+            "AgeMs": 3042,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1576320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1576320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522315000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522311958,
+            "AgeMs": 3042,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522311958,
+            "AgeMs": 3042,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1576320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1576320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522615000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522610240,
+            "AgeMs": 4760,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522610240,
+            "AgeMs": 4760,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1876320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1876320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522615000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522610240,
+            "AgeMs": 4760,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522610240,
+            "AgeMs": 4760,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1876320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 1876320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522915000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522911961,
+            "AgeMs": 3039,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522911961,
+            "AgeMs": 3039,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2176320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2176320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794522915000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794522911961,
+            "AgeMs": 3039,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794522911961,
+            "AgeMs": 3039,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2176320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2176320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794523215000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794523214290,
+            "AgeMs": 710,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794523214290,
+            "AgeMs": 710,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2476320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2476320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794523215000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794523214290,
+            "AgeMs": 710,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794523214290,
+            "AgeMs": 710,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2476320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2476320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794523515000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794523503350,
+            "AgeMs": 11650,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794523503350,
+            "AgeMs": 11650,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2776320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2776320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794523515000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794523503350,
+            "AgeMs": 11650,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794523503350,
+            "AgeMs": 11650,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2776320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 2776320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794523815000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794523814335,
+            "AgeMs": 665,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794523814335,
+            "AgeMs": 665,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3076320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3076320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794523815000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794523814335,
+            "AgeMs": 665,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794523814335,
+            "AgeMs": 665,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3076320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3076320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794524115000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794524114354,
+            "AgeMs": 646,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794524114354,
+            "AgeMs": 646,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794524115000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794524114354,
+            "AgeMs": 646,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794524114354,
+            "AgeMs": 646,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3376320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794524415000,
+      "Cost": 0,
+      "Position": "V3_COHERENT_EXPERT/S0/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794524412757,
+            "AgeMs": 2243,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794524412556,
+            "AgeMs": 2444,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    },
+    {
+      "Symbol": "XAUUSD",
+      "At": 1794524415000,
+      "Cost": 2,
+      "Position": "V3_COHERENT_EXPERT/S2/1794517215000/XAUUSD/H2",
+      "OriginalMarkSupported": false,
+      "OriginalStatus": "FRESH_BID_ASK_PAIR_MISSING",
+      "RecoveryStatus": "CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED",
+      "RecoveredValuation": false,
+      "EvidenceIdentity": null,
+      "BidAt": null,
+      "AskAt": null,
+      "SourceSides": [
+        {
+          "Symbol": "EURUSD",
+          "Bid": {
+            "LastObservationAt": 1794524412757,
+            "AgeMs": 2243,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "Ask": {
+            "LastObservationAt": 1794524412556,
+            "AgeMs": 2444,
+            "CompleteThroughClock": true,
+            "DistinctLatestValues": 1,
+            "FreshSupported": true,
+            "CoveredWithinExistingValuationAge": true
+          },
+          "RawPairAvailable": true,
+          "ClosedCalendar": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Bid": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "Ask": {
+            "LastObservationAt": 1794520738680,
+            "AgeMs": 3676320,
+            "CompleteThroughClock": false,
+            "DistinctLatestValues": 1,
+            "FreshSupported": false,
+            "CoveredWithinExistingValuationAge": false
+          },
+          "RawPairAvailable": false,
+          "ClosedCalendar": true
+        }
+      ],
+      "ExecutionPermission": false
+    }
+  ],
+  "Orders": 0,
+  "PolicyEvaluations": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}
