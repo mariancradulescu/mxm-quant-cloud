@@ -1,7 +1,7 @@
 import unittest
 
 from .ctrader_proto import OpenApiMessages_pb2 as messages, OpenApiModelMessages_pb2 as models
-from .owner_source_history_use import calculation_type, fields_of, inspect_bars
+from .owner_source_history_use import calculation_type, effective_calculation_type, fields_of, inspect_bars
 
 
 class OriginalSourceUseChecks(unittest.TestCase):
@@ -15,6 +15,22 @@ class OriginalSourceUseChecks(unittest.TestCase):
         # Field 29, wire type 0. An unrecognized enum is retained as unknown.
         contract.MergeFromString(bytes([0xe8, 0x01, 0x09]))
         self.assertEqual(calculation_type(contract), ("UNKNOWN_WIRE_ENUM", None, [9]))
+
+    def test_economic_type_uses_declared_default_without_erasing_wire_presence(self):
+        contract = models.ProtoOASymbol(symbolId=1, digits=3, pipPosition=2)
+        self.assertEqual(effective_calculation_type(contract),
+                         (0, "PROTO2_DECLARED_DEFAULT_PIPS_FROM_ORIGINAL_WIRE"))
+        self.assertNotIn("swapCalculationType", fields_of(contract))
+        self.assertEqual(calculation_type(contract), ("ABSENT_ON_WIRE", None, []))
+        contract.swapCalculationType = models.PERCENTAGE
+        self.assertEqual(effective_calculation_type(contract), (1, None))
+        contract.ClearField("swapCalculationType")
+        contract.MergeFromString(bytes([0xe8, 0x01, 0x09]))
+        self.assertEqual(effective_calculation_type(contract), (None, None))
+        self.assertEqual(effective_calculation_type(models.ProtoOASymbol()), (None, None))
+        malformed = models.ProtoOASymbol(symbolId=1, digits=3, pipPosition=2)
+        malformed.MergeFromString(bytes([0xea, 0x01, 0x00]))
+        self.assertEqual(effective_calculation_type(malformed), (None, None))
 
     def request(self):
         return messages.ProtoOAGetTrendbarsReq(ctidTraderAccountId=1, symbolId=3, period=models.H4,

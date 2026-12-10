@@ -114,6 +114,24 @@ def calculation_type(contract):
     return models.ProtoOASwapCalculationType.Name(value), value, []
 
 
+def effective_calculation_type(contract):
+    """Economic type of an initialized original decoded wire contract.
+
+    Keep calculation_type() as the presence/unknown-enum audit.
+    Never apply a Protobuf default to an arbitrary null normalized field.
+    """
+    kind, value, unknown = calculation_type(contract)
+    field = contract.DESCRIPTOR.fields_by_name["swapCalculationType"]
+    if not contract.IsInitialized() or unknown or any(
+            f.field_number == field.number for f in UnknownFieldSet(contract)):
+        return None, None
+    if kind == "ABSENT_ON_WIRE":
+        if field.has_default_value and field.default_value == models.PIPS and contract.swapCalculationType == models.PIPS:
+            return int(models.PIPS), "PROTO2_DECLARED_DEFAULT_PIPS_FROM_ORIGINAL_WIRE"
+        return None, None
+    return value, None
+
+
 def fields_of(message):
     result = {}
     for field, value in message.ListFields():

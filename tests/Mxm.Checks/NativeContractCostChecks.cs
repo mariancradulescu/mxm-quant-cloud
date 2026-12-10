@@ -159,6 +159,16 @@ static class NativeContractCostChecks
             Intraday(ambiguous with {LongSwap=null},friday,end,1,10m) is null&&
             Intraday(ambiguous with {LongSwap=0m,SwapCalculationType=null},friday,end,1,10m) is null,
             "explicit zero in known type distinct from missing rate or type");
+        var originalDefault=ambiguous with {SwapCalculationType=0,LongSwap=0m,ShortSwap=0m,
+            SwapCalculationTypeAuthority="PROTO2_DECLARED_DEFAULT_PIPS_FROM_ORIGINAL_WIRE"};
+        check(Intraday(originalDefault,friday,end,1,10m)==0m&&
+            Intraday(originalDefault,friday,end,-1,10m)==0m&&
+            Intraday(originalDefault with {LongSwap=null},friday,end,1,10m) is null,
+            "original declared PIPS default plus explicit zero, not absent rate, qualifies conditional zero");
+        bool badDefault=false;
+        try{NativeBrokerContractCosts.Validate(originalDefault with {SwapCalculationType=1},10m);}
+        catch(ArgumentException){badDefault=true;}
+        check(badDefault,"declared default authority cannot attest a different calculation type");
         check(NativeBrokerContractCosts.ObservedDailySwapChargeClocks(intraday,friday,end,1,10m,true,friday) is null,
             "swap-free administrative fees must not be interpreted as standard swap zero");
         var feeFloor=terms with {PreciseRateWire=0,PreciseMinimumWire=2000000L};

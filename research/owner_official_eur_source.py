@@ -369,7 +369,8 @@ def decoded_packets(original):
 
 def terms_input(contract, symbol, asset, at):
     terms=history.fields_of(contract)
-    kind,value,unknown=history.calculation_type(contract)
+    kind,_,unknown=history.calculation_type(contract)
+    value,authority=history.effective_calculation_type(contract)
     required=("minVolume","maxVolume","stepVolume","lotSize","commissionType",
         "preciseTradingCommissionRate","minCommissionType","preciseMinCommission","pnlConversionFeeRate")
     if asset is None or not all(k in terms for k in required):
@@ -385,6 +386,8 @@ def terms_input(contract, symbol, asset, at):
         SwapTimeUtcMinute=terms.get("swapTime"),TripleSwapWeekday=terms.get("swapRollover3Days"),
         ChargeSwapAtWeekends=terms.get("chargeSwapAtWeekends"),SkipSwapPeriods=terms.get("skipSWAPPeriods"),
         OriginalBrokerAuthenticated=True,HistoricalTariffContinuityCertified=False)
+    if authority is not None:
+        result["SwapCalculationTypeAuthority"]=authority
     return result,terms,kind,unknown
 
 
