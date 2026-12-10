@@ -112,10 +112,27 @@ internal static class NativeCommonBookFitnessChecks
             "direction must match the actual ledger fill facts");
         var late=new LedgerClosedFundingSettlement("late",trips[0].PositionId,trips[0].Symbol,1,1m,
             trips[0].OpenAt,trips[0].CloseAt,trips[0].CloseAt+1,trips[0].CloseAt+2,-.25m,new string('c',64));
-        check(Eval(input with {ClosedFunding=new[]{late},Book=book with {ClosedNetEur=41.75m}}).SearchEligible,
+        check(Eval(input with {ClosedFunding=new[]{late},Book=book with {ClosedNetEur=41.75m,CashEur=341.75m,LiquidationEquityEur=341.75m,FreeMarginEur=341.75m}}).SearchEligible,
             "late funding reconciles separately without rewriting the original episode NET");
         check(Eval(input with {ClosedFunding=new[]{late}}).Rejections.Contains("INDIVIDUAL_LEDGER_CLOSED_NET_MISMATCH"),
             "late funding cannot disappear from the final closed ledger");
+        // A terminal held position has one real reduction, not a completed trip.
+        var open=Fact(trips[0] with{PositionId="partial",OpenAt=to-2000,Units=2m},true);
+        var close=Fact(trips[0] with{PositionId="partial",CloseAt=to-1000,Units=1m,ExitReason="REDUCE"},false);
+        var partial=new LedgerClosedFragment("partial",open.Symbol,open.At,close.At,1m,3m,0m,0m,0m,1m,0m,2m,false,"REDUCE");
+        var partialInput=input with{Book=book with{OpenPositions=1,ClosedNetEur=44m},ClosedFragments=fragments.Append(partial).ToArray(),
+            AppliedFillFacts=fills.Concat(new[]{open,close}).ToArray()};
+        var pr=Eval(partialInput);
+        check(pr.SearchEligible&&pr.ConditionalClosedGrossEur==87m&&pr.ConditionalClosedNetEur==44m&&
+            pr.CompleteIsoWeeks.Values.All(x=>x==21),"partial closure adds actual BRUT and NET, not a HARD21 trip");
+        check(Eval(partialInput with{AppliedFillFacts=fills}).Rejections.Contains("ALL_FRAGMENT_FILL_ROSTER_MISMATCH"),
+            "partial fragment without actual open and close fills is rejected even when aggregate net matches");
+        check(Eval(partialInput with{Book=partialInput.Book with{OpenPositions=0}}).Rejections.Contains("TERMINAL_HELD_FILL_ROSTER_MISMATCH"),
+            "a residual position cannot disappear at terminal optimization");
+        check(Eval(input with{Book=book with{CashEur=343m}}).Rejections.Contains("FLAT_TERMINAL_CASH_OR_EQUITY_MISMATCH"),
+            "flat cash identity is not inferred from a positive liquidation score");
+        check(Eval(input with{AppliedFillFacts=fills.Append(fills[0]).ToArray()}).Rejections.Contains("ALL_FILL_IDENTITY_OR_INTERVAL_MISMATCH"),
+            "duplicate actual fill identity cannot enter optimizer");
         check(ok.ConditionalClosedGrossEur==84m&&ok.ConditionalClosedNetEur==42m,
             "gross opportunity reward and reconciled closed net remain distinct from liquidation objective");
     }

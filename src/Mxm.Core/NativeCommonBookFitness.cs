@@ -129,6 +129,41 @@ public static class NativeCommonBookFitness
             var events=fills.Where(f=>f.Kind is "OPEN_FILL" or "CLOSE_FILL")
                 .GroupBy(f=>f.PositionId,StringComparer.Ordinal)
                 .ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
+            // Reconcile ALL applied openings and fragments, including
+            // reductions that have not completed a HARD21 round trip.
+            if(fills.Select(x=>x.EventId).Distinct(StringComparer.Ordinal).Count()!=fills.Length||
+                fills.Any(x=>x.Kind is not ("OPEN_FILL" or "CLOSE_FILL")||
+                    string.IsNullOrWhiteSpace(x.EventId)||string.IsNullOrWhiteSpace(x.PositionId)||
+                    x.At<request.From||x.At>=request.To||x.AvailableAt>x.At||x.Units<=0m||
+                    x.Side is not (1 or -1)||!universe.Contains(x.Symbol)))
+                reject.Add("ALL_FILL_IDENTITY_OR_INTERVAL_MISMATCH");
+            int residualPositions=0;
+            foreach(var pair in events)
+            {
+                var legs=pair.Value;var opens=legs.Where(f=>f.Kind=="OPEN_FILL").ToArray();
+                var closes=legs.Where(f=>f.Kind=="CLOSE_FILL").ToArray();
+                var parts=groups.GetValueOrDefault(pair.Key)??Array.Empty<LedgerClosedFragment>();
+                if(opens.Length!=1){reject.Add("ALL_FRAGMENT_OPEN_IDENTITY_MISMATCH");continue;}
+                var open=opens[0];decimal remaining=open.Units;
+                if(legs[0]!=open||legs.Any(f=>f.Symbol!=open.Symbol||f.Side!=open.Side)||
+                    closes.Length!=parts.Length||!closes.Select(f=>(f.At,f.Units,f.Reason))
+                        .SequenceEqual(parts.Select(f=>(f.ClosedAt,f.Units,f.Reason))))
+                {reject.Add("ALL_FRAGMENT_FILL_IDENTITY_MISMATCH");continue;}
+                foreach(var part in parts)
+                {
+                    if(part.Symbol!=open.Symbol||part.OpenedAt!=open.At||part.ClosedAt<open.At||
+                        part.Units<=0m||part.Units>remaining)
+                    {reject.Add("ALL_FRAGMENT_VOLUME_OR_CLOCK_MISMATCH");break;}
+                    remaining-=part.Units;
+                    if(part.CompletesRoundTrip!=(remaining==0m))
+                        reject.Add("ALL_FRAGMENT_COMPLETION_MISMATCH");
+                }
+                if(remaining>0m)residualPositions++;
+            }
+            if(groups.Keys.Any(x=>!events.ContainsKey(x)))
+                reject.Add("ALL_FRAGMENT_FILL_ROSTER_MISMATCH");
+            if(residualPositions!=input.Book.OpenPositions)
+                reject.Add("TERMINAL_HELD_FILL_ROSTER_MISMATCH");
             var fullyClosed=groups.Where(g=>g.Value.Any(f=>f.CompletesRoundTrip)).Select(g=>g.Key).ToHashSet(StringComparer.Ordinal);
             if(!fullyClosed.SetEquals(trips.Select(x=>x.PositionId)))
                 reject.Add("INDIVIDUAL_EPISODE_LEDGER_ROSTER_MISMATCH");
@@ -168,6 +203,10 @@ public static class NativeCommonBookFitness
                     !groups.TryGetValue(f.PositionId,out var parts)||
                     parts.Any(x=>x.Symbol!=f.Symbol))
                 {reject.Add("INDIVIDUAL_LEDGER_FUNDING_IDENTITY_MISMATCH");continue;}
+                var opening=events.GetValueOrDefault(f.PositionId)?.FirstOrDefault(x=>x.Kind=="OPEN_FILL");
+                if(opening is null||opening.Side!=f.Side||opening.Symbol!=f.Symbol||
+                    f.FromExclusive<opening.At||f.ThroughInclusive<=f.FromExclusive)
+                {reject.Add("INDIVIDUAL_LEDGER_FUNDING_OPEN_BINDING_MISMATCH");continue;}
                 decimal units=parts.Where(x=>x.ClosedAt>=f.ThroughInclusive).Sum(x=>x.Units);
                 if(units<=0m||units>f.Units)
                 {reject.Add("INDIVIDUAL_LEDGER_FUNDING_VOLUME_MISMATCH");continue;}
@@ -175,6 +214,11 @@ public static class NativeCommonBookFitness
             }
             if(netClosed!=input.Book.ClosedNetEur)
                 reject.Add("INDIVIDUAL_LEDGER_CLOSED_NET_MISMATCH");
+            // No held entry charges or floating value can survive a flat
+            // terminal book. Use the same decimal tolerance as the ledger.
+            if(input.Book.OpenPositions==0&&(Math.Abs(input.Book.CashEur-input.InitialCapitalEur-netClosed)>.000000001m||
+                input.Book.LiquidationEquityEur is decimal finalEq&&Math.Abs(finalEq-input.Book.CashEur)>.000000001m))
+                reject.Add("FLAT_TERMINAL_CASH_OR_EQUITY_MISMATCH");
         }
         var weeks=new Dictionary<string,int>();
         var first=DateTimeOffset.FromUnixTimeMilliseconds(request.From).UtcDateTime.Date;
@@ -201,7 +245,7 @@ public static class NativeCommonBookFitness
         decimal? net=input.Book.LiquidationEquityEur-input.InitialCapitalEur;
         var reasons=reject.Distinct(StringComparer.Ordinal).ToArray();
         return new(reasons.Length==0&&net.HasValue?(double)net.Value:double.MinValue,reasons.Length==0,
-            reasons,net,trips.Sum(x=>x.GrossEur),input.Book.ClosedNetEur,dd,unknown,weeks,observed,
+            reasons,net,input.ClosedFragments?.Sum(x=>x.GrossEur)??trips.Sum(x=>x.GrossEur),input.Book.ClosedNetEur,dd,unknown,weeks,observed,
             PathCoverage:coverage,ResearchDiagnostics:new(
                 weeks.Count,weeks.Values.Count(n=>n<21),weeks.Values.Sum(n=>Math.Max(0,21-n)),
                 Math.Max(0m,dd-OwnerRiskAuthority.MaximumSystemDrawdown),
