@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_V3_FRONTIER_REGIME_CIPHERTEXT_CUSTODY_1",
+  "Run": 48565481660,
+  "Revision": "7865f182cbbc8770471662f10b320d5373a7579a",
+  "PublicArtifact": 16414988150,
+  "PublicSha": "25329d5ce7b379c4b1024eb0f28b9643ef3d0cdcaeca4c7d2c084efa4612cee5",
+  "SealedArtifact": 16416535963,
+  "ArchiveBytes": 33436744,
+  "ArchiveSha": "d53a2c777fb3c68b148b04d6fe3ef5405d7f6e406aa526f0719f2c9c2482901f",
+  "SealedSha": "18ddc15072632d63e0ae8d9cdfeb11f377334e0199616f905b99f114e65179e2",
+  "RawSha": "fa38e05cf693714283f300e9794b2459702c59fba530252c13d3b80703b7ad83",
+  "PolicyEvaluations": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
