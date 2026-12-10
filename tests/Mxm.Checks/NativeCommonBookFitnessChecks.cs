@@ -18,7 +18,7 @@ internal static class NativeCommonBookFitnessChecks
         LedgerEvent Fact(Ucp1Episode x,bool open)=>new(x.PositionId+(open?"/OPEN":"/CLOSE"),open?x.OpenAt:x.CloseAt,
             open?"OPEN_FILL":"CLOSE_FILL",x.PositionId,x.Symbol,x.Side,x.Units,1m,0m,0m,0m,
             open?x.OpenAt:x.CloseAt,0,1,open?"MODEL_OPEN":x.ExitReason,new string('b',64),Array.Empty<LedgerQuote>());
-        var fills=trips.SelectMany(x=>new[]{Fact(x,true),Fact(x,false)}).ToArray();
+        var fills=trips.SelectMany(x=>new[]{Fact(x,true),Fact(x,false)}).OrderBy(x=>x.At).ToArray();
         var input=new NativeCommonBookFitnessInput(300m,book,path,trips,new[]{"XAUUSD","EURUSD"},true,true,0)
             {ClosedFragments=fragments,ClosedFunding=Array.Empty<LedgerClosedFundingSettlement>(),AppliedFillFacts=fills};
         var request=new NativeCommonBookFitnessRequest(from,to,new[]{"EURUSD","XAUUSD"});
@@ -117,10 +117,16 @@ internal static class NativeCommonBookFitnessChecks
         check(Eval(input with {ClosedFunding=new[]{late}}).Rejections.Contains("INDIVIDUAL_LEDGER_CLOSED_NET_MISMATCH"),
             "late funding cannot disappear from the final closed ledger");
         // A terminal held position has one real reduction, not a completed trip.
-        var open=Fact(trips[0] with{PositionId="partial",OpenAt=to-2000,Units=2m},true);
+        var open=Fact(trips[0] with{PositionId="partial",OpenAt=to-2000,Units=2m},true) with{MarginPerUnit=2m};
         var close=Fact(trips[0] with{PositionId="partial",CloseAt=to-1000,Units=1m,ExitReason="REDUCE"},false);
         var partial=new LedgerClosedFragment("partial",open.Symbol,open.At,close.At,1m,3m,0m,0m,0m,1m,0m,2m,false,"REDUCE");
-        var partialInput=input with{Book=book with{OpenPositions=1,ClosedNetEur=44m},ClosedFragments=fragments.Append(partial).ToArray(),
+        var mark=new LedgerQuote(open.Symbol,to-1,1m,1m,1m,1m,.5m,0m,2m);
+        var held=new LedgerPosition("partial",open.Symbol,1,1m,1m,open.At,0m,2m,0m,mark,0m);
+        var terminal=new NativeCommonBookTerminalEvidence(to-1,1000,book.EventChainHash,new[]{held},
+            Array.Empty<LedgerEvent>(),new[]{mark},fills.Concat(new[]{open,close}).ToArray());
+        var partialInput=input with{Book=book with{OpenPositions=1,ClosedNetEur=44m,CashEur=344m,
+                LiquidationEquityEur=343.5m,UsedMarginEur=2m,FreeMarginEur=341.5m},
+            ClosedFragments=fragments.Append(partial).ToArray(),TerminalMoney=terminal,
             AppliedFillFacts=fills.Concat(new[]{open,close}).ToArray()};
         var pr=Eval(partialInput);
         check(pr.SearchEligible&&pr.ConditionalClosedGrossEur==87m&&pr.ConditionalClosedNetEur==44m&&
@@ -129,6 +135,28 @@ internal static class NativeCommonBookFitnessChecks
             "partial fragment without actual open and close fills is rejected even when aggregate net matches");
         check(Eval(partialInput with{Book=partialInput.Book with{OpenPositions=0}}).Rejections.Contains("TERMINAL_HELD_FILL_ROSTER_MISMATCH"),
             "a residual position cannot disappear at terminal optimization");
+        check(!Eval(partialInput with{TerminalMoney=null}).SearchEligible,
+            "a residual count without individual terminal monetary evidence cannot optimize");
+        check(Eval(partialInput with{Book=partialInput.Book with{CashEur=342m}}).Rejections.Contains("TERMINAL_CASH_WITH_RESIDUAL_MONEY_MISMATCH"),
+            "the original count-only fixture's wrong cash is now rejected despite unchanged complete trips");
+        check(!Eval(partialInput with{TerminalMoney=terminal with{Held=new[]{held with{Units=2m}}}}).SearchEligible,
+            "same residual count cannot hide a doubled remaining exposure");
+        check(!Eval(partialInput with{TerminalMoney=terminal with{Marks=new[]{mark with{At=to-1002}}}}).SearchEligible,
+            "terminal conversion and executable marks retain the original one-second freshness rule");
+        check(Eval(partialInput with{Book=partialInput.Book with{UsedMarginEur=0m}}).Rejections.Contains("TERMINAL_LIQUIDATION_EQUITY_OR_MARGIN_MISMATCH"),
+            "residual contractual margin cannot disappear from terminal objective");
+        var financing=open with{EventId="partial/FUNDING",Kind="FINANCING",At=to-500,AvailableAt=to-500,SignedFinancingEur=-.25m};
+        var financed=terminal with{Held=new[]{held with{FinancingRemaining=-.25m}},MonetaryFacts=terminal.MonetaryFacts.Append(financing).ToArray()};
+        check(Eval(partialInput with{TerminalMoney=financed,Book=partialInput.Book with{CashEur=343.75m,
+            LiquidationEquityEur=343.25m,FreeMarginEur=341.25m}}).SearchEligible,
+            "posted held financing changes cash and equity without becoming closed episode profit");
+        check(!Eval(partialInput with{TerminalMoney=financed}).SearchEligible,
+            "a held funding debit cannot be hidden behind unchanged terminal cash");
+        var pendingOpen=open with{EventId="pending/REQUEST",PositionId="pending",Kind="REQUEST_OPEN",At=to-1,
+            AvailableAt=to-1,Units=200m,MarginPerUnit=2m};
+        check(!Eval(partialInput with{Book=partialInput.Book with{PendingIntents=1},
+            TerminalMoney=terminal with{Pending=new[]{pendingOpen}}}).SearchEligible,
+            "pending commitments are reserved jointly with held margin even beyond the last sampled clock");
         check(Eval(input with{Book=book with{CashEur=343m}}).Rejections.Contains("FLAT_TERMINAL_CASH_OR_EQUITY_MISMATCH"),
             "flat cash identity is not inferred from a positive liquidation score");
         check(Eval(input with{AppliedFillFacts=fills.Append(fills[0]).ToArray()}).Rejections.Contains("ALL_FILL_IDENTITY_OR_INTERVAL_MISMATCH"),

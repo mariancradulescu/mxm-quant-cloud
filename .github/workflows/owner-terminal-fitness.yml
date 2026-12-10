@@ -1,0 +1,23 @@
+name: OWNER individual terminal money in native GetFitness
+on:
+  push:
+    branches: ['development/owner-terminal-fitness-20261210-*']
+  pull_request:
+    paths: ['src/Mxm.Core/NativeCommonBookFitness*','tests/Mxm.Checks/NativeCommonBookFitnessChecks.cs','.github/workflows/owner-terminal-fitness.yml']
+permissions:
+  contents: read
+jobs:
+  terminal-money:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Native common-book monetary regressions
+        run: dotnet run --project tests/Mxm.Checks -c Release
+      - name: Build observation-only native product
+        run: dotnet build src/Mxm.Cloud -c Release
