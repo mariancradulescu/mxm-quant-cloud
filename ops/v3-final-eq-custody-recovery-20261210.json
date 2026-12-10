@@ -1,0 +1,21 @@
+{
+  "Study": "OWNER_V3_FINAL_EQ_CUSTODY_RECOVERY_1",
+  "Run": 48564117596,
+  "Revision": "518d7f05708ee47418de62f77b48a272ceffadac",
+  "SourceArtifact": 16416450563,
+  "SourceBytes": 222341,
+  "SourceSha": "14348c7c3929c2d35faf099d43ba88fc1a86df33b9c5ce094099bbda91ca3c81",
+  "VerifiedArtifact": 16416580058,
+  "VerifiedSha": "1921311851f1b7c05c16600c7b5acf660644b859f500c595a1621b706d7115bd",
+  "PublicArtifact": 16416541999,
+  "PublicSha": "d3cd1bf861272a12618d058be86e13929f0e5f7cfd5a6be50624ae7e0b051b59",
+  "SealedArtifact": 16414289905,
+  "ArchiveBytes": 16003431,
+  "ArchiveSha": "3bd48abb09d0cd580a918c2e869b4d10b7f146ac6f73ca8680ba4ab39c398ab9",
+  "SealedSha": "94dcb5cc0b7c0aaa4e9be2cefe0cebb5146a25f7e1203490b55f2efa34360a5d",
+  "RawSha": "683d962e8c58fed26b28f2d6a3009cb4a9930c56b98ac65744797d4cb5680c9c",
+  "Orders": 0,
+  "CloudActivated": false,
+  "PolicyEvaluations": 0,
+  "SourceBrokerRequests": 0
+}
