@@ -84,17 +84,49 @@ def preserve():
             Published=False,SourceDecrypted=False,Orders=0,CloudActivated=False,Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA']))
         with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write(f"release_id={r['id']}\nasset_id={asset['AssetId']}\n")
 
-def prepare(work):
-    s,p=check();authority();work.mkdir(mode=0o700,parents=True,exist_ok=False)
-    rid=int(os.environ['BOOKS_RELEASE_ID']);aid=int(os.environ['BOOKS_ASSET_ID'])
+RESTORE_REG=Path('ops/v3-current-residual-restore-20261210.json')
+RESTORE_RECEIPT=Path('evidence/v3-current-residual/48531663104/books-custody.json')
+RESTORE_OUT=Path('v3-current-restored-ciphertext')
+
+def restore_registration():
+    p=read(RESTORE_REG);proof=read(RESTORE_RECEIPT)
+    need(p==dict(Study='OWNER_V3_CURRENT_RESIDUAL_RESTORE_1',OriginalCustodyRun=48531663104,OriginalCustodyArtifact=16398049853,
+        ReleaseId=476542499,AssetId=859983685,ArchiveBytes=SIZE,ArchiveSha256=ARCHIVE_SHA,Orders=0,CloudActivated=False,ReuploadReleaseAsset=False)
+        and proof['Run']==str(p['OriginalCustodyRun']) and proof['ReleaseId']==p['ReleaseId'] and proof['Asset']['AssetId']==p['AssetId']
+        and proof['Asset']['Bytes']==SIZE and proof['ArchiveSha256']==ARCHIVE_SHA and proof['CompleteRemoteReadbackVerified']
+        and proof['Published'] is False and proof['SourceDecrypted'] is False,'CURRENT_RESIDUAL_RESUME_EXACT_CUSTODY_BINDING')
+    return p
+
+def restore():
+    check();authority();need(not os.environ.get('R3_CUSTODY_PRIVATE_KEY_PEM'),'CURRENT_RESTORE_CIPHERTEXT_ONLY_NO_KEY')
+    if os.environ.get('RESTORE_MODE')=='resume':
+        p=restore_registration();rid=p['ReleaseId'];aid=p['AssetId']
+    else:
+        need(os.environ.get('RESTORE_MODE')=='initial','CURRENT_RESTORE_EXPLICIT_MODE')
+        rid=int(os.environ['BOOKS_RELEASE_ID']);aid=int(os.environ['BOOKS_ASSET_ID'])
     validate_release(remote.api(f'releases/{rid}'))
     matches=[x for x in remote.assets(rid) if x['id']==aid and x['name']==ASSET]
     need(len(matches)==1 and matches[0]['size']==SIZE and matches[0]['digest']=='sha256:'+ARCHIVE_SHA,'CURRENT_RESIDUAL_RESTORE_ASSET')
-    path=work/ASSET
+    RESTORE_OUT.mkdir(mode=0o700,exist_ok=False);path=RESTORE_OUT/ASSET
     with path.open('wb') as f:remote.gh(['api','-H','Accept: application/octet-stream',f'repos/{remote.REPO}/releases/assets/{aid}'],f)
+    sealed_member(path);validate_release(remote.api(f'releases/{rid}'))
+    OUT.mkdir(exist_ok=True)
+    record=dict(OriginalRun=RUN,OriginalArtifact=AID,ReleaseId=rid,AssetId=aid,ArchiveBytes=SIZE,ArchiveSha256=ARCHIVE_SHA,
+        SealedMemberSha256=SEALED_SHA,RestoredFromDraft=True,ReuploadReleaseAsset=False,Published=False,
+        SourceDecrypted=False,Orders=0,CloudActivated=False,Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'])
+    write(RESTORE_OUT/'restore-receipt.json',record);write(OUT/'restore-receipt.json',record)
+
+def prepare(work):
+    s,p=check();authority();work.mkdir(mode=0o700,parents=True,exist_ok=False)
+    restored=Path(os.environ['RESTORED_BOOKS_DIRECTORY']);proof=read(restored/'restore-receipt.json')
+    need(proof['Run']==os.environ['GITHUB_RUN_ID'] and proof['Revision']==os.environ['GITHUB_SHA'] and
+        proof['OriginalArtifact']==AID and proof['OriginalRun']==RUN and proof['ArchiveBytes']==SIZE and
+        proof['ArchiveSha256']==ARCHIVE_SHA and proof['SealedMemberSha256']==SEALED_SHA and proof['RestoredFromDraft'] and
+        not proof['Published'] and not proof['SourceDecrypted'] and not proof['ReuploadReleaseAsset'],'CURRENT_RESIDUAL_RESTORED_CIPHERTEXT_HANDOFF')
+    rid=proof['ReleaseId'];aid=proof['AssetId'];path=restored/ASSET
     raw=unseal_new(sealed_member(path),os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),str(RUN))
     need(hashlib.sha256(raw).hexdigest()==RAW_SHA,'CURRENT_RESIDUAL_RAW_ZIP_EXACT')
-    (work/'books.zip').write_bytes(raw);path.unlink()
+    (work/'books.zip').write_bytes(raw)
     verified_download(p['OriginalArtifact'],p['OriginalRun'],p['OriginalZipSha256'],work/'baseline')
     verified_download(*prior.ALTERNATIVE,work/'alternative')
     write(work/'binding.json',dict(ReleaseId=rid,AssetId=aid,RawSha256=RAW_SHA,
@@ -174,6 +206,8 @@ def diagnose(work):
             WholeEstateCoverageCertified=False,Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA']))
 
 if __name__=='__main__':
-    a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','preserve','prepare','diagnose']);a.add_argument('--work',type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','preserve','restore','prepare','diagnose']);a.add_argument('--work',type=Path);v=a.parse_args()
     if v.stage in ('prepare','diagnose'):globals()[v.stage](v.work)
-    else:globals()[v.stage]()
+    else:
+        globals()[v.stage]()
+        if v.stage=='check' and RESTORE_REG.exists():restore_registration()
