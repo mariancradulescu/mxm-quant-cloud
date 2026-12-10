@@ -9,7 +9,7 @@ from . import owner_v3_held_alternative_prefix as prior
 from . import owner_v3_held_mark_repair as repair
 from . import owner_v3_held_prefix_continuation as continuation
 from . import owner_eq_source_provenance as provenance
-from .owner_eq_prefix_index import PrefixIndex
+from .owner_eq_prefix_index import AdaptivePrefixQuery
 from . import source_history_universe as src
 from . import owner_eer1_source as custody
 from . import owner_eur_rollover_continuity as roll
@@ -162,7 +162,7 @@ def evaluate(work):
         for name,costs in p['AffectedBooks'].items() for cost in costs}
     used=collections.defaultdict(set);iterations=[];stop='EXPLICIT_AFFECTED_EVALUATION_RESOURCE_LIMIT'
     registry=work/'alternative/verified-valuation-registry.json'
-    with PrefixIndex(registry,work/'selective-prefix.sqlite',prior.check()['ExpectedRegistryRows']) as indexer:
+    with AdaptivePrefixQuery(registry,work/'selective-prefix.sqlite',prior.check()['ExpectedRegistryRows'],p['MaximumAffectedEvaluationBatches']) as indexer:
         for index in range(p['MaximumAffectedEvaluationBatches']):
             targets={k:continuation.held_demands(read(path),k[1]) for k,path in books.items()}
             for rs in targets.values():
@@ -203,7 +203,7 @@ def evaluate(work):
                 comparison.append(dict(Source=k[0],Cost=k[1],Before=stats(read(books[k])),After=stats(after),
                     BeforeBookSha256=sha(books[k]),AfterBookSha256=sha(changed)))
                 books[k]=changed
-            iterations.append(dict(Index=index,RegistryRowsIndexed=count,RegistryCandidateRowsCumulative=indexer.candidate_rows,Comparisons=comparison,ConflictingDemandSides=len(conflicts)))
+            iterations.append(dict(Index=index,**indexer.receipt(),Comparisons=comparison,ConflictingDemandSides=len(conflicts)))
             if all(not continuation.held_demands(read(path),k[1]) and all(r['ConditionalEquityEur'] is not None for r in read(path)['Curve']) for k,path in books.items()):
                 stop='ALL_THREE_TARGET_BOOKS_SAMPLED_EQUITY_COMPLETE';break
     packed=Path(shutil.make_archive(str(work/'affected-books'),'zip',raw))

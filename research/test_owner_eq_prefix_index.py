@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from decimal import Decimal
 from .bounded_exact_json import write
 from .owner_eq_source_provenance import scan_alternative
-from .owner_eq_prefix_index import PrefixIndex
+from .owner_eq_prefix_index import PrefixIndex,AdaptivePrefixQuery
 
 def row(symbol,side,at,end,price,identity):
     return dict(Symbol=symbol,Side=side,EvidenceSha256=f'{identity:064x}',
@@ -41,4 +41,18 @@ class PrefixIndexParity(unittest.TestCase):
             with self.assertRaises(Exception):PrefixIndex(source,root/'a.db',2)
             r['Witness']['LeadingTimestampComplete']=False;write(source,dict(Rows=[r]))
             with self.assertRaises(Exception):PrefixIndex(source,root/'b.db',1)
+    def test_adaptive_cost_and_parity(self):
+        with TemporaryDirectory() as d:
+            root=Path(d);source=root/'r.json';write(source,dict(Rows=[row('X','BID',10,20,'1',1)]))
+            demand={('X','BID'):{10,15}}
+            expected=scan_alternative(source,demand,1)
+            with AdaptivePrefixQuery(source,root/'a.db',1,3) as q:
+                self.assertEqual(q.query(demand),expected);self.assertEqual(q.mode,'STREAM_ORACLE')
+                self.assertEqual(q.receipt()['RegistryRowsIndexed'],0)
+                self.assertEqual(q.receipt()['FullScanRowsCumulative'],1)
+            self.assertFalse((root/'a.db').exists())
+            with AdaptivePrefixQuery(source,root/'b.db',1,20,index_query_seconds=.01) as q:
+                self.assertEqual(q.query(demand),expected);self.assertEqual(q.mode,'PRIVATE_INTERVAL_INDEX')
+                self.assertEqual(q.receipt()['RegistryRowsIndexed'],1)
+                self.assertEqual(q.receipt()['FullScanRowsCumulative'],0)
 if __name__=='__main__':unittest.main()
