@@ -11,13 +11,16 @@ from . import owner_common_remaining_population as original
 from . import owner_terminal_ciphertext_custody as remote
 from .custody import seal_new,unseal_new
 from .decode import need
-from .verified_research_cache import sha
+from .verified_research_cache import sha,seal_files
+from .owner_pav1_market_time import restore_checkpoint
+from .custody_new import derive_recipient
 from .bounded_exact_json import dump as exact_dump
 
 REG=Path('ops/common-book-remaining-incremental-20261210.json')
 STUDY='OWNER_COMMON_BOOK_REMAINING_INCREMENTAL_1'
 PUBLIC=Path('remaining-incremental-public');SEALED=Path('remaining-incremental-sealed')
 SAFE=re.compile(r'(seed|branch)-(CENTRAL|ADVERSE)-[0-9]{6}\.json')
+CACHE_SAFE=re.compile(r'(part-[0-9]{6}\.sealed|manifest\.sealed|checkpoint-receipt\.json)')
 
 def native_fingerprint():
     paths=sorted(p for p in Path('src').rglob('*') if p.is_file() and p.suffix in ('.cs','.csproj') and
@@ -35,6 +38,9 @@ def check():
     p=json.loads(REG.read_text());original.check()
     need(p['Study']==STUDY and p['SourceRegistration']==str(original.REG) and
         p['FailedOriginalRun']==48516796391 and p['LostOriginalResultRecovered'] is False and
+        p['FailedTransportRun']==48620190158 and p['NativeAcknowledgementFraming']=='ONE_JSON_OBJECT_PER_LINE' and
+        p['SourceCheckpointSchema']=='MXM_BOUNDED_FILE_CHECKPOINT_V1' and
+        p['SourceConservedBeforeNativeCompute'] and p['AtomicNativeOutputConservedAfterInvalidAck'] and
         p['SeedFrameBudget']>0 and p['BranchFrameBudget']>0 and 2<=p['ConcurrentLimit']<=p['TotalDomainLimit'] and
         p['InitialCommonCapitalEur']==300 and p['CapitalResets']==p['Orders']==p['SourceBrokerRequests']==0 and
         not p['CloudActivated'] and not p['CurrentDecisionAuthorityTransferQualified'],'REMAINING_INCREMENTAL_REGISTRATION')
@@ -58,17 +64,74 @@ def prepare(work):
         'REMAINING_INCREMENTAL_LOST_RESULT_NOT_CONSERVED')
     original.prepare_source(work,original.check())
     provenance=json.loads((work/'provenance.json').read_text())
+    # materialize_replay writes these authenticated header fields before the
+    # potentially very large market array; avoid loading that array again.
+    with (work/'source.json').open() as source:header=source.read(4096)
+    need(',"Markets":' in header,'REMAINING_INCREMENTAL_SOURCE_HEADER')
+    binding=json.loads(header.split(',"Markets":',1)[0]+'}')
+    binding={k:binding[k] for k in ('SourceRun','ProtocolSha256','Start','End')}
+    need(binding['SourceRun']==original.source.ORIGINAL_RUN and
+        (binding['Start'],binding['End'])==(original.source.FUNDED_HISTORY.start,original.source.FUNDED_HISTORY.end),
+        'REMAINING_INCREMENTAL_SOURCE_CLOCK')
+    cache=work/'source-checkpoint'
+    seal_files([(work/'source.json','source.json'),(work/'provenance.json','provenance.json')],cache,
+        (work/'recipient.pem').read_bytes(),os.environ['GITHUB_RUN_ID'],STUDY,provenance['InputSha256'])
     journal=dict(Study=STUDY,Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
         InputSha256=sha(work/'source.json'),SourcePins=original.PINS,RegistrationSha256=sha(REG),
-        NativeCodeSha256=native_fingerprint(),
+        NativeCodeSha256=native_fingerprint(),SourceBinding=binding,
+        SourceCheckpoint=dict(ContextRun=os.environ['GITHUB_RUN_ID'],Items=[dict(Name=path.name,
+            Bytes=path.stat().st_size,Sha256=sha(path)) for path in sorted(cache.iterdir())]),
         RecipientFingerprint=provenance['RecipientFingerprint'],Files=[],SeedHeads={},BranchHeads={},
         SeedGenerationComplete={},LostResultJustification=dict(Run=failed['id'],Revision=failed['head_sha'],
             Conclusion=failed['conclusion'],EconomicArtifactsPresent=False),Orders=0,SourceBrokerRequests=0,CloudActivated=False)
     write(work/'journal.json',journal)
+    PUBLIC.mkdir(exist_ok=True);write(PUBLIC/'manifest.json',journal)
+
+def bound_native_ack(path,request,journal):
+    """Adopt only an atomic complete output bound to the exact persisted request."""
+    need(path.name==request['Output'] and SAFE.fullmatch(path.name) is not None,
+        'REMAINING_INCREMENTAL_RESULT_PATH')
+    native=json.loads(path.read_text(),parse_float=Decimal);result=native['Result']
+    need(native['Study']==STUDY and native['InputSha256']==journal['InputSha256'] and
+        all(native[k]==v for k,v in journal['SourceBinding'].items()) and
+        native['Stage']==request['Stage'] and native['CostScenario']==request['CostScenario'] and
+        native['PreviousSha256']==request.get('PreviousSha256') and
+        native['SeedSha256']==request.get('SeedSha256') and native['OfferIndex']==request.get('OfferIndex',0) and
+        native['ConcurrentLimit']==request['ConcurrentLimit'] and native['TotalLimit']==request['TotalLimit'] and
+        native['Orders']==native['BrokerRequests']==0 and not native['CloudActivated'] and
+        not native['CurrentDecisionAuthorityTransferQualified'] and not native['ContinuousDrawdownCertified'] and
+        isinstance(result['Complete'],bool),'REMAINING_INCREMENTAL_ORPHAN_BINDING')
+    return dict(Path=path.name,Sha256=sha(path),Complete=result['Complete'],PilotBook=result.get('PilotBook'),
+        Status=('OBSERVATION_COMPLETE' if result['Complete'] else 'OBSERVATION_PREFIX_CONSERVED')
+            if request['Stage']=='seeds' else result['Status'])
+
+def conserve_result(work,request,key,journal,by,ack):
+    path=work/request['Output'];bound=bound_native_ack(path,request,journal)
+    need(all(ack[k]==bound[k] for k in bound),'REMAINING_INCREMENTAL_NATIVE_ACK')
+    raw=path.read_bytes();archive=packed(raw);cipher=seal_new(archive,(work/'recipient.pem').read_bytes(),os.environ['GITHUB_RUN_ID'])
+    name=request['Output']+'.sealed';(SEALED/name).write_bytes(cipher)
+    row=dict(Path=request['Output'],Stage=request['Stage'],CostScenario=request['CostScenario'],ContextRun=os.environ['GITHUB_RUN_ID'],
+        RawSha256=ack['Sha256'],PlainZipSha256=hashlib.sha256(archive).hexdigest(),SealedName=name,
+        SealedSha256=hashlib.sha256(cipher).hexdigest(),Bytes=len(cipher),Complete=ack['Complete'],Status=ack['Status'],
+        PreviousSha256=request.get('PreviousSha256'),SeedSha256=request.get('SeedSha256'),OfferIndex=request.get('OfferIndex'))
+    if request['Stage']=='seeds':row['PilotBook']=ack['PilotBook']
+    journal['Files'].append(row);by[row['Path']]=row
+    journal['SeedHeads' if request['Stage']=='seeds' else 'BranchHeads'][key]=row['Path']
+    if request['Stage']=='seeds':journal['SeedGenerationComplete'][request['CostScenario']]=ack['Complete']
+    write(work/'journal.json',journal);write(PUBLIC/'manifest.json',journal)
+
+def conserve_atomic_output(work,request,key,journal,by):
+    # A transport error must not discard a native result that was fsynced and
+    # renamed before its ACK. No incomplete .partial file can be adopted.
+    path=work/request['Output'];intent=path.with_name(path.name+'.request')
+    if not path.exists():return False
+    need(intent.exists() and json.loads(intent.read_text())==request,'REMAINING_INCREMENTAL_ORPHAN_INTENT')
+    conserve_result(work,request,key,journal,by,bound_native_ack(path,request,journal));return True
 
 def verify_journal(journal,work):
     need(journal['Study']==STUDY and journal['InputSha256']==sha(work/'source.json') and
         journal['NativeCodeSha256']==native_fingerprint() and
+        journal['RegistrationSha256']==sha(REG) and
         journal['SourcePins']=={k:v for k,v in original.PINS.items()} and journal['Orders']==0 and
         journal['SourceBrokerRequests']==0 and not journal['CloudActivated'],'REMAINING_INCREMENTAL_JOURNAL_SOURCE')
     files=journal['Files'];need(len({x['Path'] for x in files})==len(files),'REMAINING_INCREMENTAL_UNIQUE_FILES')
@@ -131,6 +194,7 @@ def step(work,cost,phase,slices):
         worker=subprocess.Popen(['dotnet',str(original.source.EVALUATOR.resolve()),'--common-book-remaining-work-server',
             str((work/'source.json').resolve()),str(work.resolve())],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,
             stderr=logs,text=True,bufsize=1)
+        request=None;key=None
         try:
             need(read_line(worker,600)=='REMAINING_WORK_SERVER_READY','REMAINING_INCREMENTAL_READY')
             for _ in range(slices):
@@ -142,35 +206,25 @@ def step(work,cost,phase,slices):
                 if path.exists():
                     # The native writer committed the complete file atomically
                     # before an ACK was lost. Adopt only that exact bound result.
-                    native=json.loads(path.read_text(),parse_float=Decimal);result=native['Result']
-                    need(native['InputSha256']==journal['InputSha256'] and native['Stage']==request['Stage'] and
-                        native['CostScenario']==cost and native['PreviousSha256']==request.get('PreviousSha256') and
-                        native['SeedSha256']==request.get('SeedSha256') and
-                        native['OfferIndex']==request.get('OfferIndex',0),'REMAINING_INCREMENTAL_ORPHAN_BINDING')
-                    ack=dict(Path=request['Output'],Sha256=sha(path),Complete=result['Complete'],
-                        PilotBook=result.get('PilotBook'),
-                        Status=('OBSERVATION_COMPLETE' if result['Complete'] else 'OBSERVATION_PREFIX_CONSERVED') if phase=='seeds' else result['Status'])
+                    ack=bound_native_ack(path,request,journal)
                 else:
                     path.with_name(path.name+'.partial').unlink(missing_ok=True)
                     worker.stdin.write(json.dumps(request)+'\n');worker.stdin.flush()
                     ack=json.loads(read_line(worker,600),parse_float=Decimal)
-                need(ack['Path']==request['Output'] and sha(path)==ack['Sha256'],'REMAINING_INCREMENTAL_NATIVE_ACK')
-                raw=path.read_bytes();archive=packed(raw);cipher=seal_new(archive,(work/'recipient.pem').read_bytes(),os.environ['GITHUB_RUN_ID'])
-                name=request['Output']+'.sealed';(SEALED/name).write_bytes(cipher)
-                row=dict(Path=request['Output'],Stage=request['Stage'],CostScenario=cost,ContextRun=os.environ['GITHUB_RUN_ID'],
-                    RawSha256=ack['Sha256'],PlainZipSha256=hashlib.sha256(archive).hexdigest(),SealedName=name,
-                    SealedSha256=hashlib.sha256(cipher).hexdigest(),Bytes=len(cipher),Complete=ack['Complete'],Status=ack['Status'],
-                    PreviousSha256=request.get('PreviousSha256'),SeedSha256=request.get('SeedSha256'),OfferIndex=request.get('OfferIndex'))
-                if phase=='seeds':row['PilotBook']=ack['PilotBook']
-                journal['Files'].append(row);by[row['Path']]=row
-                journal['SeedHeads' if phase=='seeds' else 'BranchHeads'][key]=row['Path']
-                if phase=='seeds':journal['SeedGenerationComplete'][cost]=ack['Complete']
-                write(work/'journal.json',journal);completed+=1
-                # The public manifest contains hashes/provenance only. Native
-                # financial state, quotes and offer features remain sealed.
-                write(PUBLIC/'manifest.json',journal)
+                conserve_result(work,request,key,journal,by,ack);completed+=1;request=None
+        except Exception as error:
+            # Stop the writer before checking its atomically committed output.
+            if worker.poll() is None:worker.kill();worker.wait()
+            adopted=False
+            if request is not None and request['Output'] not in by:
+                adopted=conserve_atomic_output(work,request,key,journal,by)
+            write(PUBLIC/'compute-failure.json',dict(Study=STUDY,Run=os.environ['GITHUB_RUN_ID'],
+                ErrorType=type(error).__name__,AtomicNativeOutputConserved=adopted,
+                ConservedIncrements=len(journal['Files']),PrivateStderrPublished=False,Orders=0,CloudActivated=False))
+            raise
         finally:
-            worker.stdin.close()
+            try:worker.stdin.close()
+            except BrokenPipeError:pass
             try:worker.wait(timeout=10)
             except subprocess.TimeoutExpired:worker.kill();worker.wait()
     print('REMAINING_INCREMENTAL_ACKNOWLEDGED_SLICES',phase,cost,completed,flush=True)
@@ -194,21 +248,24 @@ def preserve(work):
             release=json.loads(remote.gh(['api','--method','POST',f'repos/{remote.REPO}/releases','--input',str(path)]))
     need(release['draft'] and release['published_at'] is None and release['name']==title and release['body']==body,
         'REMAINING_INCREMENTAL_DRAFT_ONLY')
-    available={a['name']:a for a in remote.assets(release['id'])};receipts=[]
-    for row in journal['Files']:
-        name=row['SealedName'];path=SEALED/name
+    available={a['name']:a for a in remote.assets(release['id'])}
+    cache=journal['SourceCheckpoint']
+    need(len({x['Name'] for x in cache['Items']})==len(cache['Items']) and
+        all(CACHE_SAFE.fullmatch(x['Name']) for x in cache['Items']),'REMAINING_INCREMENTAL_CACHE_ROSTER')
+    rows=[(row,work/'source-checkpoint'/row['Name'],row['Name'],row['Sha256']) for row in cache['Items']]
+    rows += [(row,SEALED/row['SealedName'],row['SealedName'],row['SealedSha256']) for row in journal['Files']]
+    for row,path,name,expected in rows:
         if not path.exists():
             if row.get('Custody'):
                 a=remote.api(f"releases/assets/{row['Custody']['AssetId']}")
             else:a=available.get(name)
-            need(a and a['size']==row['Bytes'] and a['digest']=='sha256:'+row['SealedSha256'] and a['name']==name,
+            need(a and a['size']==row['Bytes'] and a['digest']=='sha256:'+expected and a['name']==name,
                 'REMAINING_INCREMENTAL_PRIOR_DURABLE_INCREMENT')
             row.setdefault('Custody',dict(ReleaseId=release['id'],Tag=tag,AssetId=a['id']))
             continue
-        need(path.stat().st_size==row['Bytes'] and sha(path)==row['SealedSha256'],'REMAINING_INCREMENTAL_SEALED_LOCAL')
+        need(path.stat().st_size==row['Bytes'] and sha(path)==expected,'REMAINING_INCREMENTAL_SEALED_LOCAL')
         asset=remote.upload(path,release['id'],tag=tag)
         need(remote.remote_readback(asset,hashlib.sha256())==row['Bytes'],'REMAINING_INCREMENTAL_REMOTE_INCREMENT')
-        receipts.append(asset)
         row['Custody']=dict(ReleaseId=release['id'],Tag=tag,AssetId=asset['AssetId'])
     write(PUBLIC/'manifest.json',journal)
     if work is not None:
@@ -221,9 +278,25 @@ def preserve(work):
     if not manifest.exists():manifest.write_bytes((PUBLIC/'manifest.json').read_bytes())
     asset=remote.upload(manifest,release['id'],tag=tag);remote.remote_readback(asset,hashlib.sha256())
     write(PUBLIC/'latest-custody.json',dict(OriginalRun=run,ReleaseId=release['id'],Tag=tag,Manifest=asset,
-        SealedIncrements=len(journal['Files']),CompleteRemoteReadbackVerified=True,Published=False,
+        SealedIncrements=len(journal['Files']),SourceCheckpointItems=len(cache['Items']),CompleteRemoteReadbackVerified=True,Published=False,
         SourceDecrypted=False,Orders=0,CloudActivated=False))
-    for row in journal['Files']:(SEALED/row['SealedName']).unlink(missing_ok=True)
+    for row,path,name,expected in rows:path.unlink(missing_ok=True)
+
+def restore_source_checkpoint(cache,work,folder,key,input_sha):
+    need(not work.exists(),'REMAINING_INCREMENTAL_FRESH_RESTORE_DESTINATION')
+    authenticated=restore_checkpoint(folder,work,key,str(cache['ContextRun']),input_sha)
+    need({x['Path'] for x in authenticated['Files']}=={'source.json','provenance.json'} and
+        authenticated['ExpectedFiles']==2 and authenticated['Study']==STUDY,
+        'REMAINING_INCREMENTAL_RESTORE_SOURCE_ROSTER')
+    expected={'manifest.sealed','checkpoint-receipt.json'}|{p['File'] for f in authenticated['Files'] for p in f['Parts']}
+    need({x['Name'] for x in cache['Items']}==expected,'REMAINING_INCREMENTAL_RESTORE_SOURCE_PARTS')
+    provenance=json.loads((work/'provenance.json').read_text())
+    need(provenance['Study']==original.check()['Study'] and provenance['Sources']==original.PINS and
+        provenance['InputSha256']==input_sha and provenance['BrokerRequests']==provenance['Orders']==0 and
+        not provenance['CloudActivated'],'REMAINING_INCREMENTAL_RESTORED_PROVENANCE')
+    public,fingerprint=derive_recipient(key)
+    need(fingerprint==provenance['RecipientFingerprint'],'REMAINING_INCREMENTAL_RESTORE_RECIPIENT')
+    (work/'recipient.pem').write_bytes(public)
 
 def restore(work,spec):
     check();authority();p=json.loads(spec.read_text());release=remote.api(f"releases/{p['ReleaseId']}")
@@ -236,8 +309,20 @@ def restore(work,spec):
     with tempfile.TemporaryDirectory() as folder:
         manifest=Path(folder)/'manifest.json';download(p['Manifest'],manifest);journal=json.loads(manifest.read_text(),parse_float=Decimal)
         need(str(journal['Run'])==str(p['OriginalRun']),'REMAINING_INCREMENTAL_RESTORE_RUN')
-        need(journal['InputSha256']==sha(work/'source.json') and journal['SourcePins']==original.PINS,
-            'REMAINING_INCREMENTAL_RESTORE_SOURCE')
+        need(journal['SourcePins']==original.PINS and journal['NativeCodeSha256']==native_fingerprint() and
+            journal['RegistrationSha256']==sha(REG),'REMAINING_INCREMENTAL_RESTORE_SOURCE')
+        cache=journal['SourceCheckpoint'];cache_folder=Path(folder)/'source-checkpoint';cache_folder.mkdir()
+        need(len({x['Name'] for x in cache['Items']})==len(cache['Items']) and
+            all(CACHE_SAFE.fullmatch(x['Name']) for x in cache['Items']),'REMAINING_INCREMENTAL_RESTORE_CACHE_PATHS')
+        for item in cache['Items']:
+            location=item['Custody'];held=remote.api(f"releases/{location['ReleaseId']}")
+            need(held['draft'] and held['published_at'] is None and held['tag_name']==location['Tag'],
+                'REMAINING_INCREMENTAL_ORIGINAL_SOURCE_CUSTODY')
+            a=remote.api(f"releases/assets/{location['AssetId']}")
+            need(a['name']==item['Name'] and a['size']==item['Bytes'] and a['digest']=='sha256:'+item['Sha256'],
+                'REMAINING_INCREMENTAL_RESTORE_CACHE_ASSET')
+            download(dict(AssetId=a['id'],Bytes=a['size'],Sha256=item['Sha256']),cache_folder/item['Name'])
+        restore_source_checkpoint(cache,work,cache_folder,os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),journal['InputSha256'])
         for row in journal['Files']:
             need(SAFE.fullmatch(row['Path']) is not None,'REMAINING_INCREMENTAL_RESTORE_PATH')
             location=row['Custody'];held=remote.api(f"releases/{location['ReleaseId']}")
@@ -253,6 +338,7 @@ def restore(work,spec):
     # the next append-only custody generation belongs to this new execution.
     journal.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],RestoredFrom=p)
     write(work/'journal.json',journal)
+    PUBLIC.mkdir(exist_ok=True);write(PUBLIC/'manifest.json',journal)
 
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','prepare','step','preserve','restore'])

@@ -105,8 +105,11 @@ internal static partial class IntegratedEconomicReplay
                 output.Flush(flushToDisk:true);
             }
             File.Move(temporary,target,overwrite:false);
+            // stdout is a JSON-lines transport, independent of the human-
+            // readable file serializer used elsewhere in Replay.
             Console.WriteLine(JsonSerializer.Serialize(new{Path=request.Output,Sha256=Digest(target),Complete=complete,
-                NextFrameIndex=next,NewOffers=offers,Status=status,PilotBook=pilotBook},Json));Console.Out.Flush();
+                NextFrameIndex=next,NewOffers=offers,Status=status,PilotBook=pilotBook},
+                new JsonSerializerOptions(Json){WriteIndented=false}));Console.Out.Flush();
         }
         return 0;
     }
