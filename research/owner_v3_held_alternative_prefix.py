@@ -81,6 +81,9 @@ def prepare(work):
     verified_download(*ALTERNATIVE,alternative)
     registry=alternative/"verified-valuation-registry.json"
     matches,conflicts,count=provenance.scan_alternative(registry,targets,p["ExpectedRegistryRows"])
+    # A row selected for another clock cannot reintroduce a conflicting witness.
+    matches={k:x for k,x in matches.items() if not any((k[0],k[1])==(s,d) and
+        x["Witness"]["At"]<=t<=x["Witness"]["SearchThrough"] for s,d,t in conflicts)}
     # Native registry receives only the rows relevant to exact demanded clocks,
     # retaining original witness bounds and evidence identifiers. No invented prices.
     unique={__import__("json").dumps(x,sort_keys=True,default=str):x for x in matches.values()}
