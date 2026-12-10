@@ -1,0 +1,120 @@
+{
+  "Study": "OWNER_ANNUAL_PROBE_RECONCILIATION_1",
+  "PriorRegistration": "ops/annual-view-campaign-20261210-04.json",
+  "CampaignRun": 48492022124,
+  "CampaignSummaries": [
+    {
+      "Run": 48492022124,
+      "Artifact": 16379684010,
+      "Sha256": "35e384a55fd831aec32ba244f6559567b93803338d09f06a788a3e73d49c2d7f",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16383487562,
+      "Sha256": "108b188ac86b94a27ed47d312ae8e4b520eedbd3f79317c9fffae6d6bdff414b",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16391990280,
+      "Sha256": "33fe4d6479e2fbf03eccf72f18cf5318b4a0090d05c41fa0a6cf4132ac17caeb",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16394013047,
+      "Sha256": "c469230e781b7906a8fad0368c8b6d3cb87d5dd5359756d5ee57c0f396f72c4e",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16399721319,
+      "Sha256": "15702f3ec01da1c59ea5254123b5ed3a5f8f6ec7271b40de1c3a4792f4076639",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16401467798,
+      "Sha256": "8b68e1d2ea2a8e6f9681a3a3a31eb5d3a216a0a178ed4df4bd236488df9ae888",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16404199775,
+      "Sha256": "2739b6890549a0b5da52db5cd104bf7643c55d0bfeaae835fc58128787506126",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16411105731,
+      "Sha256": "d7f9996bc9d48cedb19f8b5c482c6a64c20544f74467a257ec76fbcbe9926b17",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16416007210,
+      "Sha256": "0a0e97c8cab63c73d8cb074cd1bd18a5b0416df394a1d9072ea23681dc4b7af4",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16418309946,
+      "Sha256": "2700df32b116ab5555592a13a8fe3677246130067c2b6cf482724f83c20054f4",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16425521517,
+      "Sha256": "bc9eefb3b68c8c6fa3f540f3ad11d51dff2398591c312e435f598a50ba14bd6b",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    },
+    {
+      "Run": 48492022124,
+      "Artifact": 16427852103,
+      "Sha256": "51f61193f78a343d3e56cbb48acd9a3696c1a1702e353049be15a8c0218d83e7",
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1"
+    }
+  ],
+  "ProbeSources": [
+    {
+      "Name": "context",
+      "Study": "OWNER_CONFIRMATION_CONTEXT_PREPARATION_1",
+      "Run": 46529725758,
+      "Public": [
+        15432370773,
+        46529725758,
+        "d495229a7096ce7b47a27cf3aad040de9a15a19ad9f004199822b9ca90b2d6f5"
+      ],
+      "Protected": [
+        15431236247,
+        46529725758,
+        "99c5d58a9d0f10571422adadcd5f5e4ebd6c8244adb0b5cb0b29d5308ff69be2"
+      ],
+      "Registration": "research/confirmation_context_preparation_1.json"
+    },
+    {
+      "Name": "readiness",
+      "Study": "OWNER_INDEPENDENT_SOURCE_READINESS_1",
+      "Run": 46520448043,
+      "Public": [
+        15424784858,
+        46520448043,
+        "665dda600fd6cdb3b977dce3fc51a68d603320431f1778b689c45db03b1bd9df"
+      ],
+      "Protected": [
+        15425164505,
+        46520448043,
+        "ff7a711c8fe76e2b30c638db065da2f173d9c328418f7b47cf43aec850632e1b"
+      ],
+      "Registration": "research/independent_source_readiness_1.json"
+    }
+  ],
+  "ExpectedResidualCombinationsBefore": 348,
+  "ExpectedResidualMillisPerInterval": 60001,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "GlobalDistinctTickEventsCertified": false,
+  "AnnualEconomicQualification": false
+}
