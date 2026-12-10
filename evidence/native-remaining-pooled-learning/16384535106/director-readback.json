@@ -1,0 +1,23 @@
+{
+  "Artifact": 16384535106,
+  "Run": 48504868505,
+  "PullRequest": 988,
+  "Head": "f69178f15a3f615c1a659cc0533c8631d534f7f6",
+  "ExecutedRevision": "cb560dff8844a8aa4a4e95f49df811b4fa7f62e9",
+  "HeadAndExecutedTree": "1f531610ce4a488339f47cb95b4b5461dd2dfe79",
+  "HeadAndExecutedTreesIdentical": true,
+  "ZipSha256": "d447c571b9c24420fbdc871c677297824b4c3d160e447ea5e70009617b5194be",
+  "ZipCRCVerified": true,
+  "OriginalManifestMembersVerified": 5,
+  "UniqueActionStates": 1410,
+  "UniqueKnownPairs": 1392,
+  "ScoringRequests": 2820,
+  "Forecasts": 267,
+  "ComparableForecasts": 263,
+  "AssessedMoments": 801,
+  "SupportRefusalsInAssessedMoments": 0,
+  "ActualManagementDecisionsChanged": 0,
+  "OriginalPoliciesReplayed": 0,
+  "LabelsRegenerated": 0,
+  "NoGeneralizationToNewCommonBookMaturity": true
+}
