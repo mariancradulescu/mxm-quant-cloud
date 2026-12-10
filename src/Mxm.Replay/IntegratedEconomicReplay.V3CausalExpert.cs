@@ -5,6 +5,7 @@ internal static partial class IntegratedEconomicReplay
     const string V3CausalExpertStudy="OWNER_V3_CAUSAL_EXPERT_ACTIVE_PROTECTION_1";
     const string V3CoherentStudy="OWNER_V3_COHERENT_RESIDUAL_EXPERT_1";
     const string V3JointStudy="OWNER_V3_JOINT_ALTERNATIVE_FRONTIER_1";
+    const string V3RegimeStudy="OWNER_V3_SELECTED_ACTION_REGIME_VETO_1";
     sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study,bool RecoverHeldCoveredValuations=false,bool RecoverClosedCoveredValuations=false,
         Dictionary<string,int[]>? RecoveryAffectedBooks=null,
         string? RecoveryRegistry=null,string? RecoveryRegistrySha256=null,int? JointSearchWidth=null);
@@ -41,6 +42,18 @@ internal static partial class IntegratedEconomicReplay
         var reversed=NativeFrozenActionCalibration.FitCoherent(varied.Reverse(),"K","P",10*day,1m,0m,.1m,4m);
         if(reversed is null||reversed.EvidenceIdentity!=coherent.EvidenceIdentity)
             throw new InvalidDataException("V3_COHERENT_PREFIX_ORDER");
+        var adverse=Enumerable.Range(0,30).Select(i=>new NativeSelectedActionFeedback("V"+i,1,"1/1",
+            day*(1+i/3)+i,day*(1+i/3)+i+1,-2m-(i%3)*.1m,-3m-(i%3)*.2m+(i/3)*.01m)).ToArray();
+        // Nonconstant day means are essential to dependence qualification.
+        adverse=adverse.Select((x,i)=>x with{Gross=x.Gross+(i/3)*.02m}).ToArray();
+        long decision=12*day;
+        var veto=NativeSelectedActionRegime.Assess(adverse,1,"1/1",decision);
+        if(!veto.Veto||veto.Rows!=30||veto.LatestAvailableAt>=decision||
+            NativeSelectedActionRegime.Assess(adverse.Append(new("FUTURE",1,"1/1",decision-1,decision,999m,999m)),1,"1/1",decision)!=veto||
+            NativeSelectedActionRegime.Assess(adverse.Reverse(),1,"1/1",decision)!=veto||
+            NativeSelectedActionRegime.Assess(adverse,-1,"1/1",decision).Veto||
+            NativeSelectedActionRegime.Assess(adverse,1,null,decision).Veto)
+            throw new InvalidDataException("V3_CAUSAL_SELECTED_REGIME_VETO");
         return JointNetProof();
     }
     static NativeReusableValuationRegistry? V3RecoveryRegistry(V3Manifest m)
@@ -54,7 +67,8 @@ internal static partial class IntegratedEconomicReplay
     public static int RunV3CausalExpert(string manifestPath,string output)
     {
         var m=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
-        bool joint=m.Study==V3JointStudy;
+        bool regime=m.Study==V3RegimeStudy;
+        bool joint=m.Study==V3JointStudy||regime;
         bool coherent=m.Study==V3CoherentStudy||joint;
         if(joint!=(m.JointSearchWidth is >0)||joint&&(!m.RecoverClosedCoveredValuations||m.RecoveryAffectedBooks is not null))
             throw new InvalidDataException("V3_JOINT_EXPLICIT_SCOPE");
@@ -114,9 +128,9 @@ internal static partial class IntegratedEconomicReplay
                             x.ActualGross.Value,x.ActualNet.Value,f.Gross>0m&&f.Lower>0m,correctedGross.Value>0m&&correctedLower.Value>0m));
                 }
             }
-            var candidates=new List<NRow>();var selection=new List<object>();
+            var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();
             string expertMode=coherent?"V3_COHERENT_EXPERT":"V3_CAUSAL_EXPERT";
-            var modes=joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
+            var modes=regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
             foreach(var group in adjusted.GroupBy(x=>(x.Original.Symbol,x.Original.H)))
             {
                 var market=input.Markets.Single(x=>x.Market.Name==group.Key.Symbol);int h=group.Key.H;
@@ -126,6 +140,7 @@ internal static partial class IntegratedEconomicReplay
                 var byAt=states.ToDictionary(x=>x.Origin+EurOffset);
                 var paths=states.Where(x=>x.Origin+h*InfoHour<input.End).Select(x=>JReadPath(panel,bars,x,h)).OfType<JPath>().ToArray();
                 var simulator=new XSimulator(input,market,evidence,funding,tape,clocks,spec.SourceSha256);
+                var selectedHistory=new List<NativeSelectedActionFeedback>();
                 foreach(var origin in group.GroupBy(x=>x.Original.At).OrderBy(x=>x.Key))
                 {
                     long at=origin.Key;var state=byAt[at];
@@ -166,7 +181,22 @@ internal static partial class IntegratedEconomicReplay
                     if(offers.Count==0)continue;
                     var best=offers.OrderByDescending(x=>x.A.Lower).ThenByDescending(x=>x.A.Gross)
                         .ThenBy(x=>x.Row.ReservedRisk).ThenBy(x=>x.A.Original.Model,StringComparer.Ordinal).First();
-                    if(joint)
+                    if(regime)
+                    {
+                        var chosen=best.A.Original;
+                        string? shape=NativeSelectedActionRegime.State(chosen.Side,state.Features);
+                        var veto=NativeSelectedActionRegime.Assess(selectedHistory,chosen.Side,shape,at);
+                        vetoReceipts.Add(new{At=at,Symbol=chosen.Symbol,H=h,chosen.Side,Regime=shape,Verdict=veto,
+                            ForecastIdentity=Id(chosen),OriginalChampionRetained=!veto.Veto});
+                        if(!veto.Veto)candidates.Add(best.Row with{Model=modes[0]});
+                        // The fixed champion population supplies authentic
+                        // action labels even after a veto; no simulated fill
+                        // is relabeled, no future label enters Assess.
+                        if(shape is not null&&chosen.ActualGross.HasValue&&chosen.ActualNet.HasValue&&chosen.ActualAvailableAt.HasValue)
+                            selectedHistory.Add(new(Id(chosen),chosen.Side,shape,at,chosen.ActualAvailableAt.Value,
+                                chosen.ActualGross.Value,chosen.ActualNet.Value));
+                    }
+                    else if(joint)
                     {
                         // Same guarded mature forecast population, same common finance.
                         // Preserve all distinct executable geometries until the portfolio frontier.
@@ -195,6 +225,7 @@ internal static partial class IntegratedEconomicReplay
                         d.Rows,d.Days,d.EffectiveDaysProxy,d.LatestAvailableAt,d.EvidenceIdentity}:null}));
             else XWriteShards(local,"calibration",adjusted);
             File.WriteAllBytes(Path.Combine(local,"expert-selection.json"),JsonSerializer.SerializeToUtf8Bytes(selection,Json));
+            if(regime)File.WriteAllBytes(Path.Combine(local,"regime-veto.json"),JsonSerializer.SerializeToUtf8Bytes(vetoReceipts,Json));
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
                 registeredStartAt:plan.SelectionFrom,requestedCosts:m.RecoveryAffectedBooks?.GetValueOrDefault(spec.Label),
                 currentLiquidationRisk:true,activeHeldProtection:true,
