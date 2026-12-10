@@ -146,8 +146,9 @@ internal static partial class IntegratedEconomicReplay
                         ?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _);
                     if(q is null&&(executionControl||activeHeldProtection)&&plans.Values.Any(p=>p.OpenAt>0&&p.Row.Symbol==name))
                     {
-                        q=SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _,valuationOnly:true);
-                        if(q is not null){Count("SUPPORTED_HELD_MARK_RECOVERED_FROM_RAW_PREFIX");valuationRecoveries.Add(new{At=at,Symbol=name,Quote=q,NewAdmissionPermission=false});}
+                        // Executable raw fallback must retain the ordinary trading-mode/enablement gates.
+                        q=SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _);
+                        if(q is not null)Count("SUPPORTED_HELD_EXECUTABLE_MARK_FROM_RAW_PREFIX");
                     }
                     return q;
                 }).OfType<LedgerQuote>().ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
@@ -155,15 +156,27 @@ internal static partial class IntegratedEconomicReplay
                 // request/fill, scheduling and admission continue to consume
                 // marks; recovered quotes only supply current held money.
                 var valuationMarks=marks.Values.ToList();
-                if(heldValuationRecovery is not null)
+                if(executionControl||activeHeldProtection)
                     foreach(string name in plans.Values.Where(p=>p.OpenAt>0).Select(p=>p.Row.Symbol)
                         .Distinct(StringComparer.Ordinal).Where(name=>!marks.ContainsKey(name)))
+                    {
+                        var raw=SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _,valuationOnly:true);
+                        if(raw is not null)
+                        {
+                            NAddHeldValuation(valuationMarks,raw,at,name);
+                            Count("SUPPORTED_HELD_MARK_RECOVERED_FROM_RAW_PREFIX");
+                            valuationRecoveries.Add(new{At=at,Symbol=name,Quote=raw,NewAdmissionPermission=false,ExecutionPermission=false});
+                        }
+                    }
+                if(heldValuationRecovery is not null)
+                    foreach(string name in plans.Values.Where(p=>p.OpenAt>0).Select(p=>p.Row.Symbol)
+                        .Distinct(StringComparer.Ordinal).Where(name=>!valuationMarks.Any(q=>q.Symbol==name)))
                     {
                         var witness=heldValuationRecovery(markets[name],at,cost);
                         if(witness.Quote is {} recovered&&recovered.At==at&&recovered.Symbol==name&&
                             witness.BidAt<=at&&witness.AskAt<=at&&!string.IsNullOrWhiteSpace(witness.EvidenceIdentity))
                         {
-                            valuationMarks.Add(recovered);Count("HELD_EXACT_COVERED_VALUATION_RECOVERED_NO_EXECUTION");
+                            NAddHeldValuation(valuationMarks,recovered,at,name);Count("HELD_EXACT_COVERED_VALUATION_RECOVERED_NO_EXECUTION");
                             valuationRecoveries.Add(new{At=at,Symbol=name,witness.Status,witness.BidAt,witness.AskAt,
                                 witness.EvidenceIdentity,NewAdmissionPermission=false,ExecutionPermission=false});
                         }

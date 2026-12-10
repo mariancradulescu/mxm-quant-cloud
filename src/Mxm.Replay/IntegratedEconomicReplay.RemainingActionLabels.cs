@@ -43,10 +43,10 @@ internal static partial class IntegratedEconomicReplay
             if(native>0)
             {
                 foreach(long stamp in tape.ObservedQuoteClocks(open.Quote.Symbol,Math.Max(native+1,previous+1),through))
-                    if(SCurrent(evidence,tape,market,stamp,cost,0,out _,valuationOnly:true) is { } raw)
+                    if(SCurrent(evidence,tape,market,stamp,cost,0,out _) is { } raw)
                         return new(raw,request,reason,true);
             }
-            var grid=NCurrent(evidence,market,through,cost)??SCurrent(evidence,tape,market,through,cost,0,out _,valuationOnly:true);
+            var grid=NCurrent(evidence,market,through,cost)??SCurrent(evidence,tape,market,through,cost,0,out _);
             if(request>0&&through>request&&grid is not null)return new(grid,request,reason,native>0);
             if(request==0&&grid is not null)
             {
