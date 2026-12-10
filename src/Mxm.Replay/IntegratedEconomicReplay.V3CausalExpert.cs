@@ -8,9 +8,11 @@ internal static partial class IntegratedEconomicReplay
     const string V3RegimeStudy="OWNER_V3_SELECTED_ACTION_REGIME_VETO_1";
     const string V3PairedRegimeStudy="OWNER_V3_PAIRED_REGIME_MEMORY_1";
     const string V3FrontierRegimeStudy="OWNER_V3_FRONTIER_REGIME_FEEDBACK_1";
+    const string V3StopReserveStudy="OWNER_V3_CAUSAL_STOP_RESERVE_1";
     sealed record V3Manifest(SSource[] Sources,string FrozenDirectory,string Study,bool RecoverHeldCoveredValuations=false,bool RecoverClosedCoveredValuations=false,
         Dictionary<string,int[]>? RecoveryAffectedBooks=null,
-        string? RecoveryRegistry=null,string? RecoveryRegistrySha256=null,int? JointSearchWidth=null);
+        string? RecoveryRegistry=null,string? RecoveryRegistrySha256=null,int? JointSearchWidth=null,
+        string? StopWitnessDirectory=null,Dictionary<string,string>? StopWitnessIndexSha256=null);
     sealed record V3Adjusted(XScored Original,NativeFrozenActionAdjustment? Adjustment,bool AdjustmentAuthorized,decimal Gross,decimal Lower)
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -99,7 +101,9 @@ internal static partial class IntegratedEconomicReplay
         bool regime=m.Study==V3RegimeStudy;
         bool paired=m.Study==V3PairedRegimeStudy;
         bool frontier=m.Study==V3FrontierRegimeStudy;
-        bool joint=m.Study==V3JointStudy||regime||paired||frontier;
+        bool stopRisk=m.Study==V3StopReserveStudy;
+        bool joint=m.Study==V3JointStudy||regime||paired||frontier||stopRisk;
+        if(stopRisk!=(m.StopWitnessDirectory is not null&&m.StopWitnessIndexSha256 is not null))throw new InvalidDataException("V3_STOP_RESERVE_SCOPE");
         bool coherent=m.Study==V3CoherentStudy||joint;
         if(joint!=(m.JointSearchWidth is >0)||joint&&(!m.RecoverClosedCoveredValuations||m.RecoveryAffectedBooks is not null))
             throw new InvalidDataException("V3_JOINT_EXPLICIT_SCOPE");
@@ -164,7 +168,7 @@ internal static partial class IntegratedEconomicReplay
             }
             var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();var forecastOfferReceipts=new List<object>();var pairedReceipts=new List<object>();var frontierReceipts=new List<object>();int changedFrontierValues=0;
             string expertMode=coherent?"V3_COHERENT_EXPERT":"V3_CAUSAL_EXPERT";
-            var modes=frontier?new[]{"V3_JOINT_FRONTIER_REGIME"}:paired?new[]{"V3_JOINT_PAIRED_REGIME"}:regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
+            var modes=stopRisk?new[]{"V3_JOINT_STOP_RESERVE"}:frontier?new[]{"V3_JOINT_FRONTIER_REGIME"}:paired?new[]{"V3_JOINT_PAIRED_REGIME"}:regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
             foreach(var group in adjusted.GroupBy(x=>(x.Original.Symbol,x.Original.H)))
             {
                 var market=input.Markets.Single(x=>x.Market.Name==group.Key.Symbol);int h=group.Key.H;
@@ -304,11 +308,11 @@ internal static partial class IntegratedEconomicReplay
                     {
                         // Same guarded mature forecast population, same common finance.
                         // Preserve all distinct executable geometries until the portfolio frontier.
-                        candidates.Add(best.Row with{Model=modes[0]});
+                        if(!stopRisk)candidates.Add(best.Row with{Model=modes[0]});
                         var distinct=offers.GroupBy(x=>(x.Row.Forecast.Geometry.Side,x.Row.Forecast.Geometry.Risk,x.Row.Forecast.Geometry.Target))
                             .Select(g=>g.OrderByDescending(x=>x.A.Lower).ThenByDescending(x=>x.A.Gross)
                                 .ThenBy(x=>x.Row.ReservedRisk).ThenBy(x=>x.A.Original.Model,StringComparer.Ordinal).First());
-                        foreach(var alternative in distinct)candidates.Add(alternative.Row with{Model=modes[1]});
+                        foreach(var alternative in distinct)candidates.Add(alternative.Row with{Model=modes[stopRisk?0:1]});
                     }
                     else candidates.Add(best.Row);
                     selection.Add(new{At=at,Symbol=group.Key.Symbol,H=h,Expert=best.A.Original.Model,
@@ -335,7 +339,10 @@ internal static partial class IntegratedEconomicReplay
             if(regime)File.WriteAllBytes(Path.Combine(local,"regime-veto.json"),JsonSerializer.SerializeToUtf8Bytes(vetoReceipts,Json));
             // No policy replay when the new objective is unchanged on the
             // exact original alternative roster; compare the conserved book.
+            var risk=stopRisk?V3StopReserveEvidence.Load(m.StopWitnessDirectory!,m.StopWitnessIndexSha256!,spec.Label,spec.SourceSha256):null;
             var books=frontier&&changedFrontierValues==0?null:NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
+                additionalPriceCostFloor:risk is null?null:risk.Entry,
+                additionalHeldPriceCostFloor:risk is null?null:risk.Held,
                 registeredStartAt:plan.SelectionFrom,requestedCosts:m.RecoveryAffectedBooks?.GetValueOrDefault(spec.Label),
                 currentLiquidationRisk:true,activeHeldProtection:true,
                 heldValuationRecovery:recovery is null?null:recovery.RecoverJointHeldMark,
@@ -344,7 +351,7 @@ internal static partial class IntegratedEconomicReplay
                 AdjustedSupported=adjusted.Count(x=>x.Adjustment is not null||x.Coherent is not null),AdjustedAuthorized=adjusted.Count(x=>x.AdjustmentAuthorized),
                 ExpertSelected=selection.Count,FrozenSelectionParity=true,ChangedFrontierValues=changedFrontierValues,
                 JointCandidateCounts=joint?candidates.GroupBy(x=>x.Model).ToDictionary(g=>g.Key,g=>g.Count()):null,OriginalBooks=original.GetProperty("Book").Clone(),
-                Books=books,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,ManagementEconomicComparisonCertified=false});
+                Books=books,StopReserveEvidence=risk?.Receipt(),OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,ManagementEconomicComparisonCertified=false});
         }
         File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=m.Study,
             ManifestSha256=FactorialFileSha(manifestPath),Sources=results,OriginalPoliciesReplayed=0,
