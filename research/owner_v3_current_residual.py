@@ -116,10 +116,32 @@ def restore():
         SourceDecrypted=False,Orders=0,CloudActivated=False,Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'])
     write(RESTORE_OUT/'restore-receipt.json',record);write(OUT/'restore-receipt.json',record)
 
+DIAGNOSE_REG=Path('ops/v3-current-residual-diagnose-20261210.json')
+
+def diagnose_registration():
+    p=read(DIAGNOSE_REG)
+    need(p==dict(Study='OWNER_V3_CURRENT_RESIDUAL_DIAGNOSE_1',RestoreRun=48534137261,RestoreRevision='93197b8d2502f2a401f7b40c70520b45a02652ad',
+        RestoredArtifact=16401030606,RestoredArtifactSha256='ecd4d58c5a0196049764c25d16f974d50d2ef28c489cdf6e8a28b114bf4a47f6',
+        RestorationProofArtifact=16400935732,RestorationProofSha256='e7960d855e68df1e42bab1c9aa6b6cd3bc4b621c9f87178e331a59e26b27e824',
+        Orders=0,CloudActivated=False,RepeatRestore=False),'CURRENT_RESIDUAL_DIAGNOSE_RESUME_REGISTRATION')
+    restore_registration()
+    return p
+
 def prepare(work):
     s,p=check();authority();work.mkdir(mode=0o700,parents=True,exist_ok=False)
-    restored=Path(os.environ['RESTORED_BOOKS_DIRECTORY']);proof=read(restored/'restore-receipt.json')
-    need(proof['Run']==os.environ['GITHUB_RUN_ID'] and proof['Revision']==os.environ['GITHUB_SHA'] and
+    if os.environ.get('DIAGNOSE_MODE')=='diagnose':
+        d=diagnose_registration();restored=work/'restored';receipt=work/'restoration-proof'
+        verified_download(d['RestoredArtifact'],d['RestoreRun'],d['RestoredArtifactSha256'],restored)
+        verified_download(d['RestorationProofArtifact'],d['RestoreRun'],d['RestorationProofSha256'],receipt)
+        proof=read(restored/'restore-receipt.json');need(proof==read(receipt/'restore-receipt.json'),'CURRENT_RESIDUAL_DUAL_RESTORE_RECEIPT')
+        expected_run=str(d['RestoreRun']);expected_rev=d['RestoreRevision']
+    else:
+        restored=Path(os.environ['RESTORED_BOOKS_DIRECTORY']);proof=read(restored/'restore-receipt.json')
+        expected_run=os.environ['GITHUB_RUN_ID'];expected_rev=os.environ['GITHUB_SHA']
+    registered=restore_registration() if RESTORE_REG.exists() else None
+    if registered is not None:
+        need(proof['ReleaseId']==registered['ReleaseId'] and proof['AssetId']==registered['AssetId'],'CURRENT_RESIDUAL_REGISTERED_RESTORE_IDENTITY')
+    need(proof['Run']==expected_run and proof['Revision']==expected_rev and
         proof['OriginalArtifact']==AID and proof['OriginalRun']==RUN and proof['ArchiveBytes']==SIZE and
         proof['ArchiveSha256']==ARCHIVE_SHA and proof['SealedMemberSha256']==SEALED_SHA and proof['RestoredFromDraft'] and
         not proof['Published'] and not proof['SourceDecrypted'] and not proof['ReuploadReleaseAsset'],'CURRENT_RESIDUAL_RESTORED_CIPHERTEXT_HANDOFF')
@@ -211,3 +233,4 @@ if __name__=='__main__':
     else:
         globals()[v.stage]()
         if v.stage=='check' and RESTORE_REG.exists():restore_registration()
+        if v.stage=='check' and DIAGNOSE_REG.exists():diagnose_registration()

@@ -4,7 +4,7 @@ on:
     paths: ['research/owner_v3_current_residual.py','research/owner_eq_prefix_index.py','research/test_owner_eq_prefix_index.py','.github/workflows/owner-v3-current-residual.yml']
   push:
     branches: [main]
-    paths: ['.github/workflows/owner-v3-current-residual.yml','ops/v3-current-residual-restore-20261210.json']
+    paths: ['.github/workflows/owner-v3-current-residual.yml','ops/v3-current-residual-restore-20261210.json','ops/v3-current-residual-diagnose-20261210.json']
 permissions:
   contents: read
   actions: read
@@ -32,7 +32,9 @@ jobs:
         run: |
           echo 'mode=none' >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR" = mariancradulescu ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
-            if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/v3-current-residual-restore-20261210.json'; then
+            if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/v3-current-residual-diagnose-20261210.json'; then
+              echo 'mode=diagnose' >> "$GITHUB_OUTPUT"
+            elif git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/v3-current-residual-restore-20261210.json'; then
               echo 'mode=resume' >> "$GITHUB_OUTPUT"
             elif git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq '.github/workflows/owner-v3-current-residual.yml'; then
               echo 'mode=initial' >> "$GITHUB_OUTPUT"
@@ -106,7 +108,8 @@ jobs:
           path: v3-current-residual-public/restore-receipt.json
           retention-days: 90
   diagnose:
-    needs: restore
+    needs: [technical,restore]
+    if: always() && needs.technical.result == 'success' && (needs.technical.outputs.mode == 'diagnose' || needs.restore.result == 'success')
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -121,6 +124,7 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -r research/requirements.txt
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.technical.outputs.mode != 'diagnose'
         with:
           name: v3-current-restored-ciphertext
           path: v3-current-restored-input
@@ -129,6 +133,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
           RESTORED_BOOKS_DIRECTORY: v3-current-restored-input
+          DIAGNOSE_MODE: ${{ needs.technical.outputs.mode }}
       - run: python -m research.owner_v3_current_residual diagnose --work "$RUNNER_TEMP/current-residual-private"
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
