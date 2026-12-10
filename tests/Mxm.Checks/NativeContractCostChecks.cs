@@ -94,6 +94,11 @@ static class NativeContractCostChecks
             terms with {SkipSwapPeriods=null},wed,wed+20*60000L,1,
             1000m,.006m,.006m)==null,
             "unknown rollover skip cannot be assumed zero");
+        var sharedQuote=new NativeObservedRolloverQuote(null,new NativeOriginalFxRate(.006m,.006m,Array.Empty<string>()));
+        var shared=NativeBrokerContractCosts.ObservedDailySwapEur(terms,wed,wed+20*60000L,1,1000m,false,0,18,2,_=>sharedQuote);
+        check(shared==swap,"legacy fixed FX and dated native settlement share identical unrounded PIPS arithmetic");
+        check(NativeBrokerContractCosts.SignedFinancing(terms with {SkipSwapPeriods=1},wed,wed+20*60000L,1,1000m,.006m,.006m)==0m,
+            "legacy projection shares the common skip clock");
         var percentage=terms with { SwapCalculationType=1,LongSwap=-3.65m,ShortSwap=3.65m,
             MinimumUnits=1m,VolumeStepUnits=1m };
         var rolloverQuote=new NativeObservedRolloverQuote(100m,new NativeOriginalFxRate(.9m,1m,new[]{"EURUSD"}));

@@ -271,28 +271,26 @@ public static class NativeBrokerContractCosts
         if(c.SwapPeriodHours!=24 || c.SwapTimeUtcMinute is not int minute ||
            minute<0 || minute>=1440 || c.ChargeSwapAtWeekends is not bool weekends)
             return null;
-        long day=86400000L;
         long first=NextScheduledSwapCharge(c,openedAt)!.Value;
-        if(first>closedAt)return 0m; // known intraday no rollover charge
-        if(c.SwapCalculationType!=0 || c.PipPosition is not int pip ||
-           c.TripleSwapWeekday is not int triple || triple<1 || triple>7 ||
-           c.SkipSwapPeriods is not int skip || skip<0)
+        if(first>closedAt)return 0m;
+        if(c.SwapCalculationType!=0 || c.PipPosition is not (>=0 and <=18) ||
+           c.TripleSwapWeekday is not (>=1 and <=7) || c.SkipSwapPeriods is not (>=0) ||
+           (side>0?c.LongSwap:c.ShortSwap) is not decimal swap)
             return null;
-        decimal? swap=side>0?c.LongSwap:c.ShortSwap;
-        if(swap is null)return null;
+        // Legacy fixed-FX projection has no account precision or dated
+        // charge-price route. Keep its narrow conditional scope and horizon;
+        // share the charge clock and signed raw arithmetic, not settlement claims.
+        const long day=86_400_000L;
+        if(closedAt-first>=40L*day || first-openedAt>40L*day ||
+            first+(closedAt-first)/day*day-openedAt>40L*day)return null;
+        var clocks=ConditionalSwapChargeClocks(c,openedAt,closedAt,side,openedAt);
+        if(clocks is null)return null;
         decimal signed=0m;
-        int eligible=0;
-        for(long t=first;t<=closedAt;t+=day)
+        foreach(long charge in clocks)
         {
-            if((t-openedAt)>40L*day)return null;
-            var d=DateTimeOffset.FromUnixTimeMilliseconds(t).DayOfWeek;
-            if(!weekends && (d==DayOfWeek.Saturday||d==DayOfWeek.Sunday))continue;
-            eligible++;
-            if(eligible<=skip)continue;
-            int iso=d==DayOfWeek.Sunday?7:(int)d;
-            decimal multiplier=iso==triple?3m:1m;
-            decimal charge=(swap.Value*Pip(pip)*units)*multiplier;
-            signed+=charge*(charge>=0?quoteCreditToEur:quoteDebitToEur);
+            decimal? amount=ConditionalRawSwap(c,charge,side,units,null,null);
+            if(amount is null)return null;
+            signed+=amount.Value*(amount.Value>=0m?quoteCreditToEur:quoteDebitToEur);
         }
         return signed;
     }
@@ -311,6 +309,12 @@ public static class NativeBrokerContractCosts
         long opened=economicOpenedAt??from;
         if(opened<=0||opened>from)throw new ArgumentException("NATIVE_SWAP_ORIGINAL_OPEN");
         if(terms.ObservedAtUtcMs>opened||accountSwapFree is not false)return null;
+        return ConditionalSwapChargeClocks(terms,from,through,side,opened);
+    }
+
+    private static long[]? ConditionalSwapChargeClocks(NativeObservedContractTerms terms,
+        long from,long through,int side,long opened)
+    {
         // A zero explicitly reported for a documented calculation type is
         // invariant under a finite count of charges. Conditional tariff only;
         // absence of rate/type or swap-free account is not a zero witness.
@@ -363,30 +367,34 @@ public static class NativeBrokerContractCosts
         decimal total=0m;
         foreach(long charge in clocks)
         {
-            var weekday=DateTimeOffset.FromUnixTimeMilliseconds(charge).DayOfWeek;
-            decimal swap=(side>0?terms.LongSwap:terms.ShortSwap)!.Value;
-            // Do not assume annual percentage prorating or distribution of
-            // a triple charge over multiple intraday slots.
-            int iso=weekday==DayOfWeek.Sunday?7:(int)weekday;
-            if(terms.SwapPeriodHours!=24&&(terms.SwapCalculationType==1||
-                terms.TripleSwapWeekday==iso))return null;
             if(accountType is not (0 or 1)||moneyDigits is not (>=0 and <=18))return null;
             var quote=quoteAt(charge);
             if(quote.QuoteToEur is not {CreditToEur:>0m,DebitToEur:>0m} fx||
                 fx.DebitToEur<fx.CreditToEur)return null;
-            decimal? perUnit=terms.SwapCalculationType switch
-            {
-                0 when terms.PipPosition is >=0 and <=18=>swap*Pip(terms.PipPosition.Value),
-                1 when quote.Bid is >0m=>quote.Bid.Value*swap/100m/365m,
-                2 when priceDigits is >=0 and <=18=>swap*Pip(priceDigits.Value),
-                _=>null
-            };
-            if(perUnit is null)return null;
-            decimal amount=perUnit.Value*units*(iso==terms.TripleSwapWeekday?3m:1m);
-            total+=decimal.Round(amount*(amount>=0m?fx.CreditToEur:fx.DebitToEur),
+            decimal? amount=ConditionalRawSwap(terms,charge,side,units,quote.Bid,priceDigits);
+            if(amount is null)return null;
+            total+=decimal.Round(amount.Value*(amount.Value>=0m?fx.CreditToEur:fx.DebitToEur),
                 moneyDigits.Value,MidpointRounding.AwayFromZero);
         }
         return total;
+    }
+
+    private static decimal? ConditionalRawSwap(NativeObservedContractTerms terms,long charge,
+        int side,decimal units,decimal? bid,int? priceDigits)
+    {
+        var weekday=DateTimeOffset.FromUnixTimeMilliseconds(charge).DayOfWeek;
+        int iso=weekday==DayOfWeek.Sunday?7:(int)weekday;
+        if(terms.SwapPeriodHours!=24&&(terms.SwapCalculationType==1||terms.TripleSwapWeekday==iso))
+            return null;
+        if((side>0?terms.LongSwap:terms.ShortSwap) is not decimal swap)return null;
+        decimal? perUnit=terms.SwapCalculationType switch
+        {
+            0 when terms.PipPosition is >=0 and <=18=>swap*Pip(terms.PipPosition.Value),
+            1 when bid is >0m=>bid.Value*swap/100m/365m,
+            2 when priceDigits is >=0 and <=18=>swap*Pip(priceDigits.Value),
+            _=>null
+        };
+        return perUnit is null?null:perUnit.Value*units*(iso==terms.TripleSwapWeekday?3m:1m);
     }
 
     public static long? NextScheduledSwapCharge(NativeObservedContractTerms terms,long fromExclusive)
