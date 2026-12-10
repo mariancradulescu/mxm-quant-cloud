@@ -118,6 +118,7 @@ public sealed record NativeEconomicActionForecast(string TargetKey,long Decision
     decimal Q90,decimal ObservedWorstLoss,decimal MeanHeldHours,decimal MeanMarginEurHours,decimal EffectiveRows,decimal EffectiveDays)
 {
     public decimal Lower=>Net-MeanUncertainty;
+    public NativeDependenceSensitivityResult? Dependence {get;init;}
 }
 
 // Rebuildable from the original causal prefix; no prior RAM or checkpoint required.
@@ -154,7 +155,9 @@ public static class NativeEconomicActionLearning
             Mean(x=>x.Net>0m?1m:0m),Mean(x=>Math.Max(0m,x.Net!.Value)),
             Mean(x=>Math.Max(0m,-x.Net!.Value)),Quantile(.1m),Quantile(.5m),Quantile(.9m),
             rows.Max(x=>Math.Max(0m,-x.Outcome.Net!.Value)),Mean(x=>x.HeldHours),Mean(x=>x.MarginEurHours),
-            mass*mass/rows.Sum(x=>x.Weight*x.Weight),1m/squares);
+            mass*mass/rows.Sum(x=>x.Weight*x.Weight),1m/squares)
+        {Dependence=NativeDependenceSensitivity.Assess(rows.Select(x=>new NativeDependenceObservation(
+            x.Outcome.Action.Origin,x.Outcome.AvailableAt,x.Weight,x.Outcome.Net!.Value,x.Outcome.Action.Symbol)),decisionAt)};
     }
 }
 
