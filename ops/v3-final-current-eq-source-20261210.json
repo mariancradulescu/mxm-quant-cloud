@@ -1,0 +1,41 @@
+{
+  "Study": "OWNER_V3_FINAL_CURRENT_EQ_SOURCE_1",
+  "Prior": [
+    16413660261,
+    48560763142,
+    "d4fcceabd32965bb360d4f9a61f5b32390dcb423a19a6657d0d1f16d5e8fe893"
+  ],
+  "ExpectedClocks": 12,
+  "ExpectedAppearances": 24,
+  "Rows": [
+    {
+      "Day": 1794441600000,
+      "Symbol": "XAUUSD",
+      "Side": "ASK",
+      "Windows": [
+        [
+          1794520800001,
+          1794524399999
+        ]
+      ]
+    },
+    {
+      "Day": 1794441600000,
+      "Symbol": "XAUUSD",
+      "Side": "BID",
+      "Windows": [
+        [
+          1794520800001,
+          1794524399999
+        ]
+      ]
+    }
+  ],
+  "PageBudgetPerSymbolSideDay": 16,
+  "MaximumRequestsPerDay": 64,
+  "DayDeadlineSeconds": 120,
+  "RegistrySha": "f592b3e0e884168abf7354e60c5bedbe5ae75b3030b9fecffd238baaca5e3245",
+  "RefreshAuthorized": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
