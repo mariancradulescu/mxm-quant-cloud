@@ -17,13 +17,57 @@ OUT=Path('common-remaining-resume-public')
 SEALED=Path('common-remaining-resume-sealed')
 def check():
     p=read(REG);need(p==PINS,'COMMON_REMAINING_RESUME_REGISTRATION');original.check();return p
+FALLBACK=Path('ops/common-book-remaining-resource-fallback-48516796391.json')
+def fallback_registration(p):
+    need(read(FALLBACK)==dict(Study=p['Study'],OriginalRun=p['OriginalRun'],
+        OriginalRevision=p['OriginalRevision'],OriginalWorkflowId=p['WorkflowId'],Reason='MISSED_COMPLETION_EVENT',
+        OriginalPopulationReplayed=False,Orders=0,CloudActivated=False),'COMMON_REMAINING_EXACT_FALLBACK')
 def authority(p):
-    need(os.environ.get('GITHUB_EVENT_NAME')=='workflow_run' and os.environ.get('GITHUB_REF')=='refs/heads/main' and
+    event=os.environ.get('GITHUB_EVENT_NAME')
+    need(event in ('workflow_run','push') and os.environ.get('GITHUB_REF')=='refs/heads/main' and
         os.environ.get('GITHUB_REPOSITORY')==remote.REPO and os.environ.get('GITHUB_RUN_ATTEMPT')=='1','COMMON_REMAINING_RESUME_EVENT')
-    v=read(Path(os.environ['GITHUB_EVENT_PATH']))['workflow_run']
+    if event=='workflow_run':
+        v=read(Path(os.environ['GITHUB_EVENT_PATH']))['workflow_run']
+    else:
+        fallback_registration(p)
+        need(os.environ.get('GITHUB_ACTOR_ID')=='322088485','COMMON_REMAINING_FALLBACK_OWNER')
+        v=remote.api(f"actions/runs/{p['OriginalRun']}")
     need(v['id']==p['OriginalRun'] and v['head_sha']==p['OriginalRevision'] and v['workflow_id']==p['WorkflowId'] and
         v['head_branch']=='main' and v['event']=='push' and v['conclusion']=='success' and v['run_attempt']==1 and
         v['actor']['id']==322088485 and v['head_repository']['full_name']==remote.REPO,'COMMON_REMAINING_RESUME_PINNED_ORIGINAL_EVENT')
+    # Both legitimate trigger routes share a concurrency group. Do not start a
+    # second economic evaluation when a prior attempt actually started.
+    current=int(os.environ['GITHUB_RUN_ID'])
+    pages=json.loads(remote.gh(['api','--paginate','--slurp',
+        f'repos/{remote.REPO}/actions/workflows/owner-common-remaining-resource-continuation.yml/runs?per_page=100']))
+    for page in pages:
+        for run in page['workflow_runs']:
+            if run['id']==current or run['event'] not in ('workflow_run','push'):continue
+            jobs=json.loads(remote.gh(['api','--paginate','--slurp',f"repos/{remote.REPO}/actions/runs/{run['id']}/jobs?per_page=100"]))
+            for jobpage in jobs:
+                for job in jobpage['jobs']:
+                    if job['name']!='evaluate':continue
+                    stage=attempt_stage(job,run['id'],current)
+                    need(stage in ('NOT_STARTED','PREPARATION_FAILED','SKIPPED'),
+                        'COMMON_REMAINING_PREVIOUS_EVALUATION_MAY_HAVE_RUN_'+stage)
+
+def attempt_stage(job,run_id,current):
+    """Distinguish a known preparation-only failure from an ambiguous attempt.
+    A started evaluator must never be repeated by this fallback, even if upload
+    failed. Historical unnamed step lists are not assumed safe.
+    """
+    if job.get('conclusion')=='skipped':return 'SKIPPED'
+    if not job.get('started_at') and run_id>current:return 'NOT_STARTED'
+    if job.get('status')!='completed':return 'ACTIVE_OR_AMBIGUOUS'
+    steps=job.get('steps') or []
+    evals=[s for s in steps if s.get('name')=='Evaluate exact refused domains']
+    if not evals:evals=[s for s in steps if s.get('name','').startswith('Run /usr/bin/time -v -o')]
+    if len(evals)!=1:return 'UNKNOWN_EVALUATION_STEP'
+    e=evals[0]
+    if e.get('conclusion')=='skipped' and not e.get('started_at') and job.get('conclusion') in ('failure','cancelled','timed_out'):
+        return 'PREPARATION_FAILED'
+    if e.get('conclusion')=='success':return 'EVALUATED_UPLOAD_OR_RESULT_RECONCILIATION_REQUIRED'
+    return 'EVALUATION_STARTED_OR_AMBIGUOUS'
 def prepare(work):
     p=check();authority(p);original.prepare_source(work,original.check())
     pages=json.loads(remote.gh(['api','--paginate','--slurp',f"repos/{remote.REPO}/actions/runs/{p['OriginalRun']}/artifacts?per_page=100"]))
