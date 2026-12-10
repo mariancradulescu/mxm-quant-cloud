@@ -94,6 +94,24 @@ def arithmetic_classification(book):
         counts['Segments']+=1
         counts['PythonContext28Mismatch']+=int(old!=s['FinalSegmentLossEur'] or beyond!=s['FinalOverrunEur'])
     return dict(counts)
+def execution_signature(fill):
+    # Reservation is decision metadata, not the modeled execution price/time.
+    return tuple([norm(fill['Id'])]+[fill.get(k) for k in ('Kind','At','Side','Units','Price','Stop','Target',
+        'RequestedAt','FundingReconciled','NativeStop','NativeTriggerAt')]+[fill['Quote']['Symbol']])
+def decision_identity_comparison(a,b):
+    # Original receipts omit side/model/geometry. Do not invent full offer IDs.
+    required=('At','Symbol','H','Admitted','Reason','ProposedUnits')
+    need(all(all(k in row for k in required) for rows in (a,b) for row in rows),'STOP_RESERVE_ORIGINAL_DECISION_FIELDS')
+    def groups(rows):
+        out=collections.defaultdict(collections.Counter)
+        for r in rows:out[(r['At'],r['Symbol'],r['H'])][(r['ProposedUnits'],r['Admitted'],r['Reason'])]+=1
+        return out
+    A=groups(a);B=groups(b);shared=set(A)&set(B)
+    return dict(ClockSymbolHGroupsOld=len(A),ClockSymbolHGroupsNew=len(B),OnlyOldGroups=len(set(A)-set(B)),
+        OnlyNewGroups=len(set(B)-set(A)),SharedGroupsWithDifferentDecisionMultisets=sum(A[k]!=B[k] for k in shared),
+        OldGroupsWithMultipleRows=sum(sum(v.values())>1 for v in A.values()),
+        NewGroupsWithMultipleRows=sum(sum(v.values())>1 for v in B.values()),
+        CompleteOpportunityIdentityAvailable=False,PerCallWitnessFailureCauseInferred=False)
 def compare(a,b,aa,bb,native_a,native_b):
     A,af=checkbook(a,aa,native_a);B,bf=checkbook(b,bb,native_b);common=set(A)&set(B)
     def residuals(src,by,other,ob,obf):
@@ -113,6 +131,9 @@ def compare(a,b,aa,bb,native_a,native_b):
         MatchedLossChanged=sum(B[k]['FinalSegmentLossEur']!=A[k]['FinalSegmentLossEur'] for k in common),
         OriginalDecisionReasons=dict(dec(a)),NewDecisionReasons=dict(dec(b)),
         OriginalFills=len(a['Fills']),NewFills=len(b['Fills']),ExactFillReceiptSequenceIdentical=fill(a)==fill(b),
+        ExactModeledExecutionSequenceIdentical=[execution_signature(x) for x in a['Fills']]==[execution_signature(x) for x in b['Fills']],
+        ExactSourceQuoteAndCostFactsIdentical=[x['Quote'] for x in a['Fills']]==[x['Quote'] for x in b['Fills']],
+        DecisionIdentityComparison=decision_identity_comparison(a['Decisions'],b['Decisions']),
         ClosedEconomicSequenceIdentical=[original.closed_sig(x) for x in a['Closed']]==[original.closed_sig(x) for x in b['Closed']],
         DeltaNet=bb['NET']-aa['NET'],DeltaGross=bb['BRUT']-aa['BRUT'],
         ExactNativeDecimalReadback=True,OriginalArithmeticClassification=arithmetic_classification(a),
