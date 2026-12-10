@@ -2,12 +2,12 @@
 No authority extension: keep original row order, decimal prices and conflict semantics.
 Never publish the index; it is derived from the verified private registry.
 """
-import json,re,sqlite3
+import json,re,sqlite3,time
 from bisect import bisect_left,bisect_right
 from decimal import Decimal
 from .decode import need
 from .merge_eur_scenarios import exact_json
-from .owner_eq_source_provenance import Bounded,MAXAGE,exact_price
+from .owner_eq_source_provenance import Bounded,MAXAGE,exact_price,scan_alternative
 
 class PrefixIndex:
     def __init__(self,path,database,expected):
@@ -66,3 +66,43 @@ class PrefixIndex:
         for k in conflicts:matches.pop(k,None)
         self.candidate_rows+=candidates
         return matches,conflicts,self.count
+
+class AdaptivePrefixQuery:
+    """Select exact scan or private index BEFORE outcomes, based on reuse cost.
+    Benchmark is from authenticated 48537902357, not a universal speed claim.
+    New source sizes/runner loads have no certified timing; retain actual telemetry.
+    """
+    def __init__(self,path,database,expected,planned_queries,build_seconds=103.785,
+                 scan_seconds=11.231,index_query_seconds=None):
+        need(type(planned_queries) is int and planned_queries>0 and build_seconds>=0 and scan_seconds>0,
+            'EQ_ADAPTIVE_RESOURCE_DOMAIN')
+        self.path=path;self.expected=expected;self.planned=planned_queries
+        self.mode='STREAM_ORACLE'
+        self.index=None;self.candidate_rows=None;self.count=0;self.queries=0;self.full_scan_rows=0
+        self.build_seconds=0.;self.query_seconds=0.
+        # Index needs measured per-query cost too; absent measurement, prefer
+        # exact streaming. No optimistic zero query-time assumption.
+        if index_query_seconds is not None:
+            need(index_query_seconds>=0,'EQ_ADAPTIVE_INDEX_QUERY_COST')
+            if build_seconds+planned_queries*index_query_seconds<planned_queries*scan_seconds:
+                start=time.monotonic();self.index=PrefixIndex(path,database,expected)
+                self.build_seconds=time.monotonic()-start;self.count=self.index.count
+                self.mode='PRIVATE_INTERVAL_INDEX'
+    def __enter__(self):return self
+    def __exit__(self,*args):
+        if self.index is not None:self.index.__exit__(*args)
+    def query(self,demands):
+        need(self.queries<self.planned,'EQ_ADAPTIVE_QUERY_BUDGET')
+        start=time.monotonic()
+        if self.index is None:
+            result=scan_alternative(self.path,demands,self.expected)
+            self.full_scan_rows+=result[2]
+        else:
+            result=self.index.query(demands);self.candidate_rows=self.index.candidate_rows
+        self.queries+=1;self.query_seconds+=time.monotonic()-start
+        return result
+    def receipt(self):
+        return dict(PrefixQueryMode=self.mode,RegistryRowsIndexed=self.count,
+            RegistryRowsVerifiedPerQuery=self.expected,RegistryCandidateRowsCumulative=self.candidate_rows,
+            FullScanRowsCumulative=self.full_scan_rows,PlannedQueries=self.planned,ActualQueries=self.queries,
+            IndexBuildSeconds=round(self.build_seconds,6),QuerySecondsCumulative=round(self.query_seconds,6))
