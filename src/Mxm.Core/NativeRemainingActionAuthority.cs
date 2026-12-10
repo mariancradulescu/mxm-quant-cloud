@@ -18,14 +18,18 @@ public sealed record NativeRemainingActionProposal(decimal ResidualUnits,
 }
 public sealed record NativeRemainingAuthorityDecision(NativeExposureManagement Decision,
     NativeRemainingValueDistribution[] Distributions,string MonetaryStatus,
-    bool MatchedScenarioSupport,bool BrokerActionTransmitted=false);
+    bool MatchedScenarioSupport,bool BrokerActionTransmitted=false)
+{
+    public bool DependenceGuardApplied {get;init;}
+    public NativePairedAdvantageSensitivity[] PairedComparisons {get;init;}=Array.Empty<NativePairedAdvantageSensitivity>();
+}
 
 public static class NativeRemainingActionAuthority
 {
     public static NativeRemainingAuthorityDecision Decide(NativeFundedLedger ledger,
         NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
-        bool allHeldLossesUseCurrentLiquidation)
+        bool allHeldLossesUseCurrentLiquidation,bool requireDependenceSupport=false)
     {
         NativeRemainingAuthorityDecision Fallback(string status)=>new(
             NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,
@@ -107,6 +111,40 @@ public static class NativeRemainingActionAuthority
             });
         }
         var result=NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,alternatives.ToArray());
+
+        if(requireDependenceSupport&&matched)
+        {
+            var valid=result.Assessments.Where(x=>x.EconomicStatus=="SUPPORTED_CONDITIONAL_VALUE").Select(x=>x.ResidualUnits).ToHashSet();
+            var winner=supported.FirstOrDefault(x=>x.Proposal.ResidualUnits==result.ResidualUnits);
+            var comparisons=new List<NativePairedAdvantageSensitivity>();
+            if(winner.Value is not null&&valid.Contains(winner.Proposal.ResidualUnits))
+            {
+                var money=winner.Value.Distribution.ToDictionary(x=>x.PathIdentity,StringComparer.Ordinal);
+                var paths=winner.Proposal.Paths.ToDictionary(x=>x.PathIdentity,StringComparer.Ordinal);
+                foreach(var other in supported.Where(x=>x.Proposal.ResidualUnits!=winner.Proposal.ResidualUnits&&valid.Contains(x.Proposal.ResidualUnits)))
+                {
+                    var others=other.Proposal.Paths.ToDictionary(x=>x.PathIdentity,StringComparer.Ordinal);
+                    comparisons.Add(NativeDependenceSensitivity.PairedAdvantage(other.Value.Distribution.Select(x=>{
+                        var w=money[x.PathIdentity];var p=paths[x.PathIdentity];
+                        return new NativeDependenceObservation(p.SourceOrigin,Math.Max(p.AvailableAt,others[x.PathIdentity].AvailableAt),p.Weight,
+                            w.IncrementalNet-w.CompetingCapitalValue-x.IncrementalNet+x.CompetingCapitalValue,held.Symbol);
+                    }),budget.At));
+                }
+            }
+            // Never replace a protective action with statistical retention.
+            // Missing alternatives are not proven exclusions. Preserve the
+            // original protection policy if the conditional comparison fails.
+            bool qualified=result.ContractVolumeDomainComplete&&result.ComparableSubsetSuperiority&&comparisons.Count>0&&
+                comparisons.Count==valid.Count-1&&comparisons.All(x=>x.Eligible);
+            if(!qualified)
+            {
+                var fallback=Fallback("DEPENDENCE_ADJUSTED_COMPARISON_UNSUPPORTED");
+                return fallback with {Distributions=supported.Select(x=>x.Value).ToArray(),
+                    MatchedScenarioSupport=true,DependenceGuardApplied=true,PairedComparisons=comparisons.ToArray()};
+            }
+            return new(result,supported.Select(x=>x.Value).ToArray(),"MATCHED_DEPENDENCE_GUARDED_CONDITIONAL_MONEY",true)
+                {DependenceGuardApplied=true,PairedComparisons=comparisons.ToArray()};
+        }
         return new(result,supported.Select(x=>x.Value).ToArray(),
             matched?"MATCHED_CONDITIONAL_MONEY":"REMAINING_COMPARISON_UNSUPPORTED",matched);
     }

@@ -130,6 +130,20 @@ public static class NativeRemainingActionMoneyChecks
         check(decision.Decision.Action=="HOLD"&&decision.Decision.ComparableSubsetSuperiority&&
             !decision.Decision.EconomicDominanceDemonstrated&&decision.MatchedScenarioSupport&&decision.Distributions.Length==2,
             "ledger authority selects supported remaining utility, without certifying missing REDUCE volumes");
+        var guarded=NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,proposals,true,requireDependenceSupport:true);
+        check(guarded.DependenceGuardApplied&&!guarded.Decision.ComparableSubsetSuperiority&&
+            !guarded.Decision.EconomicDominanceDemonstrated&&guarded.Decision.Action=="HOLD",
+            "insufficient matched dependence support cannot authorize economic management");
+        const long day=86400000L;
+        var independentClockShape=Enumerable.Range(1,20).Select(i=>new NativeDependenceObservation(i*day,i*day+1000L,1m,10m+(i%3))).ToArray();
+        var positive=NativeDependenceSensitivity.PairedAdvantage(independentClockShape,21*day);
+        check(positive.Eligible&&positive.AdjustedAdvantage>0m&&!positive.ConfidenceCoverageCertified,
+            "conditional paired sensitivity uses real support without certifying independence");
+        var overlapping=independentClockShape.Select(x=>x with{AvailableAt=20*day+1000L}).ToArray();
+        check(!NativeDependenceSensitivity.PairedAdvantage(overlapping,21*day).Eligible,
+            "a single transitive overlap component is not twenty independent days");
+        check(!NativeDependenceSensitivity.PairedAdvantage(independentClockShape.Select(x=>x with{Value=-x.Value}),21*day).Eligible,
+            "negative paired utility cannot authorize action");
         var unpriced=proposals.Select(p=>p with {Transition=null}).ToArray();
         check(NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,unpriced,true)
             .Decision.SupportedAlternatives==0,"boolean transition support alone cannot authorize economic management");
