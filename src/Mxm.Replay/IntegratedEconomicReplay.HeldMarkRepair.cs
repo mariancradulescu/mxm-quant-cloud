@@ -1,0 +1,142 @@
+using System.Text.Json;
+using Mxm.Core;
+
+internal static partial class IntegratedEconomicReplay
+{
+    sealed record HeldRecoveryReceipt(string Symbol,long At,string Status,long? BidAt=null,long? AskAt=null,
+        string? EvidenceIdentity=null,LedgerQuote? Quote=null);
+
+    sealed partial class EerProtectionTape
+    {
+        public object ValuationSideEvidence(string symbol,bool bid,long at)=>Side(symbol,bid).ValuationSideEvidence(at);
+    }
+
+    sealed partial class EerEvidence
+    {
+        // Exact/latest covered prefix for held valuation only. Never creates
+        // a market frame or a new tick; the original observation times remain
+        // evidence. No market-time or wall-time extrapolation across missing
+        // coverage, no unrelated registry, no calendar-closed price fallback.
+        SourceQuote? RecoveryPair(string symbol,long at,out string status)
+        {
+            status="TAPE_MISSING";
+            if(ValuationTape is null)return null;
+            var pair=ComposedHeldPair(symbol,at,out bool conflict);
+            if(conflict){status="CONFLICTING_FRESH_SIDES";return null;}
+            if(pair is not null){status="AUTHENTIC_COMPOSED_FRESH_SIDES";return pair;}
+            pair=CoveredStablePair(symbol,at,out conflict,allowBoth:true);
+            status=conflict?"CONFLICTING_COVERED_SIDES":pair is null?"NO_COMPLETE_SUPPORTED_PAIR":
+                "AUTHENTIC_LATEST_COVERED_PAIR_NO_EXECUTION";
+            return conflict?null:pair;
+        }
+        NativeOriginalFxRate? RecoveryFx(string asset,long at,List<object> witnesses,out string reason)
+        {
+            reason="FX_ROUTE_MISSING/"+asset;
+            if(asset=="EUR"){reason="SUPPORTED";return new(1m,1m,Array.Empty<string>());}
+            if(!Input.Routes.TryGetValue(asset,out var route)||route.Length is <1 or >4)return null;
+            decimal credit=1m,debit=1m;string current=asset;
+            var visited=new HashSet<string>(StringComparer.Ordinal){asset};
+            foreach(var hop in route)
+            {
+                var q=RecoveryPair(hop.Symbol,at,out string basis);
+                if(q is null){reason="FX/"+asset+"/"+hop.Symbol+"/"+basis;return null;}
+                if(hop.BaseAsset==hop.QuoteAsset||q.Bid<=0m||q.Ask<q.Bid||
+                    q.BidAt>at||q.AskAt>at){reason="FX_INCONSISTENT_HOP";return null;}
+                if(hop.BaseAsset==current){credit*=q.Bid;debit*=q.Ask;current=hop.QuoteAsset;}
+                else if(hop.QuoteAsset==current){credit/=q.Ask;debit/=q.Bid;current=hop.BaseAsset;}
+                else{reason="FX_ROUTE_DISCONNECTED";return null;}
+                if(!visited.Add(current)){reason="FX_ROUTE_CYCLE";return null;}
+                witnesses.Add(new{Asset=asset,hop.Symbol,hop.BaseAsset,hop.QuoteAsset,q.BidAt,q.AskAt,Basis=basis,q.Bid,q.Ask});
+            }
+            if(current!="EUR"||credit<=0m||debit<credit){reason="FX_ROUTE_INCONSISTENT";return null;}
+            reason="SUPPORTED";return new(credit,debit,route.Select(h=>h.Symbol).ToArray());
+        }
+        public HeldRecoveryReceipt RecoverJointHeldMark(EerMarket market,long at,int cost)
+        {
+            string name=market.Market.Name;
+            HeldRecoveryReceipt Missing(string reason)=>new(name,at,reason);
+            if(market.Market.DatedDevelopment is not {} terms||!terms.Contract.OriginalBrokerAuthenticated||
+                terms.Contract.ObservedAtUtcMs>at)return Missing("DATED_AUTHENTIC_TERMS_UNSUPPORTED");
+            if(cost is not (0 or 2))return Missing("UNREGISTERED_COST");
+            var q=RecoveryPair(name,at,out string basis);
+            if(q is null)return Missing(basis);
+            var c=terms.Contract;
+            if(c.MinimumUnits<=0m||q.BidAt>at||q.AskAt>at||q.Bid<=0m||q.Ask<q.Bid)
+                return Missing("INCONSISTENT_PAIR_OR_VOLUME");
+            var witnesses=new List<object>();
+            try
+            {
+                var fx=RecoveryFx(c.QuoteAsset,at,witnesses,out string fxReason);
+                if(fx is null)return Missing(fxReason);
+                // Match the exact SCurrent fee calculation; optional routes
+                // remain optional only when QuoteBothDirections permits it.
+                var usd=RecoveryFx("USD",at,witnesses,out _);
+                var min=c.MinimumCommissionAsset is {} a?RecoveryFx(a,at,witnesses,out _):null;
+                decimal margin=terms.Margin.Where(x=>x.Units>0m).Select(x=>Math.Max(x.BuyMargin,x.SellMargin)/x.Units).DefaultIfEmpty().Max()*c.MinimumUnits;
+                if(margin<=0m)return Missing("MARGIN_EVIDENCE_MISSING");
+                decimal stress=cost/2m;
+                var mark=NativeBrokerContractCosts.QuoteBothDirections(c,new(at,q.Bid,q.Ask,
+                    fx.CreditToEur,fx.DebitToEur,usd?.DebitToEur??0m,min?.DebitToEur,
+                    margin,c.MinimumUnits,(q.Ask-q.Bid)*stress)).Quote;
+                mark=mark with{LiquidationSlippagePerSide=(mark.Ask-mark.Bid)*stress,
+                    ExitFeePerUnit=mark.ExitFeePerUnit*(1m+stress),ExitFeeFloor=mark.ExitFeeFloor*(1m+stress),
+                    SellFeePerUnit=mark.SellFeePerUnit*(1m+stress)};
+                string identity=NativeActionTargets.Hash(new{Input.EvidenceManifestSha256,terms.Digest,name,at,cost,
+                    Basis=basis,q.BidAt,q.AskAt,Mark=mark,FxWitnesses=witnesses});
+                return new(name,at,basis,q.BidAt,q.AskAt,identity,mark);
+            }
+            catch(ArgumentException){return Missing("CONTRACT_FEE_ROUTE_UNSUPPORTED");}
+            catch(OverflowException){return Missing("MONETARY_OVERFLOW");}
+        }
+    }
+
+    sealed record V3GapTarget(string Source,string Symbol,long At,long PriorClock,long ProtectiveFillAt);
+    sealed record V3GapRegistration(string Study,long OriginalRun,long OriginalArtifact,string OriginalZipSha256,V3GapTarget[] Targets);
+    public static int RunV3HeldGapReadback(string manifestPath,string registrationPath,string output)
+    {
+        var manifest=JsonSerializer.Deserialize<V3Manifest>(File.ReadAllBytes(manifestPath),Json)!;
+        var registration=JsonSerializer.Deserialize<V3GapRegistration>(File.ReadAllBytes(registrationPath),Json)!;
+        if(manifest.Study!=V3CoherentStudy||registration.Study!="OWNER_V3_HELD_MARK_REPAIR_1"||
+            registration.OriginalArtifact!=16305211778||registration.Targets.Length!=2)
+            throw new InvalidDataException("V3_HELD_GAP_SCOPE");
+        var receipts=new List<object>();int recovered=0;
+        foreach(var target in registration.Targets)
+        {
+            var spec=manifest.Sources.Single(x=>x.Label==target.Source);
+            if(FactorialFileSha(spec.Source)!=spec.SourceSha256)throw new InvalidDataException("V3_HELD_GAP_SOURCE");
+            var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(spec.Source),Json)!;
+            var market=input.Markets.Single(x=>x.Market.Name==target.Symbol);
+            if(market.Market.DatedDevelopment is not {} terms)throw new InvalidDataException("V3_HELD_GAP_TERMS");
+            using var tape=new EerProtectionTape(spec.TickDirectory);
+            var original=new EerEvidence(input);
+            var recovery=new EerEvidence(input){ValuationTape=tape};
+            var assets=new[]{terms.Contract.QuoteAsset,"USD",terms.Contract.MinimumCommissionAsset}
+                .OfType<string>().Distinct(StringComparer.Ordinal).ToArray();
+            var symbols=assets.SelectMany(x=>input.Routes.GetValueOrDefault(x)??Array.Empty<EerHop>()).Select(x=>x.Symbol)
+                .Append(target.Symbol).Distinct(StringComparer.Ordinal).ToArray();
+            var clocks=new[]{target.PriorClock,target.At,target.ProtectiveFillAt};
+            foreach(long at in clocks)
+            {
+                var q=SCurrent(original,tape,market,at,2,0,out string reason,valuationOnly:true);
+                var candidate=recovery.RecoverJointHeldMark(market,at,2);
+                // The targeted recovery must be valid at both cost settings.
+                var zero=recovery.RecoverJointHeldMark(market,at,0);
+                bool support=q is null&&candidate.Quote is not null&&zero.Quote is not null;
+                if(at==target.At&&support)recovered++;
+                receipts.Add(new{target.Source,target.Symbol,At=at,IsOriginalGap=at==target.At,
+                    OriginalMarkSupported=q is not null,OriginalStatus=reason.StartsWith("CONTRACT_FEE_ROUTE/",StringComparison.Ordinal)?"CONTRACT_FEE_ROUTE":reason,
+                    RecoveryStatus=candidate.Status,RecoveredBothCostSettings=support,candidate.BidAt,candidate.AskAt,candidate.EvidenceIdentity,
+                    OriginalFX=assets.Select(a=>new{Asset=a,Supported=original.ConversionAt(a,at,false,tape) is not null}).ToArray(),
+                    SourceSides=symbols.Select(s=>new{Symbol=s,Bid=tape.ValuationSideEvidence(s,true,at),
+                        Ask=tape.ValuationSideEvidence(s,false,at),RawPairAvailable=tape.QuoteAt(s,at) is not null,
+                        GridPairAvailable=JFresh(original.At(s,at),at),ClosedCalendar=original.VerifiedClosedNow(s,at)}).ToArray(),
+                    ExecutionPermission=false});
+            }
+        }
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{registration.Study,registration.OriginalArtifact,
+            OriginalZipSha256=registration.OriginalZipSha256,Targets=registration.Targets.Length,RecoveredOriginalGaps=recovered,
+            BothOriginalGapsRecovered=recovered==registration.Targets.Length,Receipts=receipts,
+            SourceBrokerRequests=0,PolicyEvaluations=0,Orders=0,CloudActivated=false,ContinuousDrawdownCertified=false},Json));
+        return 0;
+    }
+}

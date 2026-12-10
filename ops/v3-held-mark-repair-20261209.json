@@ -1,0 +1,22 @@
+{
+  "Study": "OWNER_V3_HELD_MARK_REPAIR_1",
+  "OriginalRun": 48342585682,
+  "OriginalArtifact": 16305211778,
+  "OriginalZipSha256": "da70dc80c2b5c311c290616498e9e5e288fae18230ab7c937975fe1ba5d19751",
+  "Targets": [
+    {
+      "Source": "CURRENT_EXPOSED",
+      "Symbol": "SpotCrude",
+      "At": 1793821726290,
+      "PriorClock": 1793821708333,
+      "ProtectiveFillAt": 1793821728013
+    },
+    {
+      "Source": "EARLIER_13W_EXPOSED",
+      "Symbol": "XAUUSD",
+      "At": 1785788662039,
+      "PriorClock": 1785788659824,
+      "ProtectiveFillAt": 1785788665071
+    }
+  ]
+}
