@@ -7,7 +7,12 @@ public sealed record NativeSampledPathCoverage(long ExpectedClocks,long PresentE
     long FirstExpectedClock,long DecisionStepMs,long DecisionOffsetMs);
 public sealed record NativeCommonBookFitnessInput(decimal InitialCapitalEur,LedgerSummary Book,
     Ucp1CurvePoint[] Curve,Ucp1Episode[] Trips,string[] ObservedSymbols,
-    bool HeldPendingAndFillRevalidation,bool HistoricalFinancingKnown,int SourceUnknownClocks);
+    bool HeldPendingAndFillRevalidation,bool HistoricalFinancingKnown,int SourceUnknownClocks)
+{
+    public LedgerClosedFragment[]? ClosedFragments {get;init;}
+    public LedgerClosedFundingSettlement[]? ClosedFunding {get;init;}
+    public LedgerEvent[]? AppliedFillFacts {get;init;}
+}
 public sealed record NativeCommonBookResearchDiagnostics(int CompleteIsoWeekCount,int WeeksBelowHard21,
     int AdditionalRoundTripsToMeetCompleteWeekCounts,decimal SampledDrawdownExcessAboveLimit,
     bool SampledDrawdownAtOrAboveLimit,int SourceUnknownClocks,bool HistoricalFinancingKnown,
@@ -111,6 +116,66 @@ public static class NativeCommonBookFitness
         }
         if(completed!=trips.Length)
             reject.Add("COMPLETED_EPISODE_OUTSIDE_SAMPLED_PATH");
+        // Use the authoritative same-engine settlements and fill facts. An
+        // equal count or aggregate NET cannot hide substituted episode IDs,
+        // swapped amounts, partial reductions or a fabricated closure.
+        if(input.ClosedFragments is not {} fragments||input.ClosedFunding is not {} funding||
+            input.AppliedFillFacts is not {} fills)
+            reject.Add("INDIVIDUAL_LEDGER_EVIDENCE_UNAVAILABLE");
+        else
+        {
+            var groups=fragments.GroupBy(f=>f.PositionId,StringComparer.Ordinal)
+                .ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
+            var events=fills.Where(f=>f.Kind is "OPEN_FILL" or "CLOSE_FILL")
+                .GroupBy(f=>f.PositionId,StringComparer.Ordinal)
+                .ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
+            var fullyClosed=groups.Where(g=>g.Value.Any(f=>f.CompletesRoundTrip)).Select(g=>g.Key).ToHashSet(StringComparer.Ordinal);
+            if(!fullyClosed.SetEquals(trips.Select(x=>x.PositionId)))
+                reject.Add("INDIVIDUAL_EPISODE_LEDGER_ROSTER_MISMATCH");
+            foreach(var trip in trips)
+            {
+                if(!groups.TryGetValue(trip.PositionId,out var parts)||parts.Length==0||
+                    parts.Count(f=>f.CompletesRoundTrip)!=1||!parts[^1].CompletesRoundTrip||
+                    parts.Any(f=>f.Symbol!=trip.Symbol||f.OpenedAt!=trip.OpenAt||f.Units<=0m||
+                        f.ClosedAt<trip.OpenAt||f.ClosedAt>=request.To)||
+                    parts.Zip(parts.Skip(1)).Any(x=>x.First.ClosedAt>x.Second.ClosedAt)||
+                    parts[^1].ClosedAt!=trip.CloseAt||parts[^1].Reason!=trip.ExitReason||
+                    parts.Sum(f=>f.Units)!=trip.Units||parts.Sum(f=>f.GrossEur)!=trip.GrossEur||
+                    parts.Sum(f=>f.NetEur)!=trip.NetEur)
+                {reject.Add("INDIVIDUAL_EPISODE_LEDGER_MONEY_MISMATCH");continue;}
+                // Episode NET is the original settlement sum, not rewritten
+                // with late financing that became available after closure.
+                if(!events.TryGetValue(trip.PositionId,out var legs)||
+                    legs.Select(x=>x.EventId).Distinct(StringComparer.Ordinal).Count()!=legs.Length)
+                {reject.Add("INDIVIDUAL_EPISODE_FILL_IDENTITY_MISMATCH");continue;}
+                var opens=legs.Where(f=>f.Kind=="OPEN_FILL").ToArray();
+                var closes=legs.Where(f=>f.Kind=="CLOSE_FILL").ToArray();
+                if(opens.Length!=1||opens[0].At!=trip.OpenAt||opens[0].Units!=trip.Units||
+                    legs.Any(f=>f.Symbol!=trip.Symbol||f.Side!=trip.Side)||
+                    closes.Length!=parts.Length||!closes.Select(f=>(f.At,f.Units,f.Reason))
+                        .SequenceEqual(parts.Select(f=>(f.ClosedAt,f.Units,f.Reason))))
+                    reject.Add("INDIVIDUAL_EPISODE_FILL_IDENTITY_MISMATCH");
+            }
+            // Ledger closed NET also includes partial closures of still-held
+            // positions and causally posted late funding. Reconcile those
+            // separately; do not credit them as completed HARD21 episodes.
+            decimal netClosed=fragments.Sum(f=>f.NetEur);
+            var fundingIds=new HashSet<string>(StringComparer.Ordinal);
+            foreach(var f in funding)
+            {
+                if(!fundingIds.Add(f.EventId)||f.Units<=0m||f.AvailableAt>f.PostedAt||
+                    f.ThroughInclusive>f.AvailableAt||f.PostedAt>=request.To||
+                    !groups.TryGetValue(f.PositionId,out var parts)||
+                    parts.Any(x=>x.Symbol!=f.Symbol))
+                {reject.Add("INDIVIDUAL_LEDGER_FUNDING_IDENTITY_MISMATCH");continue;}
+                decimal units=parts.Where(x=>x.ClosedAt>=f.ThroughInclusive).Sum(x=>x.Units);
+                if(units<=0m||units>f.Units)
+                {reject.Add("INDIVIDUAL_LEDGER_FUNDING_VOLUME_MISMATCH");continue;}
+                netClosed+=units==f.Units?f.SignedDeltaEur:f.SignedDeltaEur*(units/f.Units);
+            }
+            if(netClosed!=input.Book.ClosedNetEur)
+                reject.Add("INDIVIDUAL_LEDGER_CLOSED_NET_MISMATCH");
+        }
         var weeks=new Dictionary<string,int>();
         var first=DateTimeOffset.FromUnixTimeMilliseconds(request.From).UtcDateTime.Date;
         int offset=((int)first.DayOfWeek+6)%7;
@@ -156,6 +221,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
             !plans.Values.Any(p=>p.FinancingUnknown)&&path.Length>0&&path.All(p=>p.FundingCapital is {} f&&
                 f.OutstandingHeldWindows==0&&f.OutstandingClosedWindows==0&&f.ReconciledClosedModelNetEur.HasValue);
         return NativeCommonBookFitness.Evaluate(new(OwnerRiskAuthority.InitialCapitalEur,ModelSummary,path,
-            trips.ToArray(),observedSymbols,OwnerEur||Cpe1,financing,sourceUnknownClocks),request);
+            trips.ToArray(),observedSymbols,OwnerEur||Cpe1,financing,sourceUnknownClocks)
+        {
+            ClosedFragments=model.Ledger.ClosedFragments(),
+            ClosedFunding=model.Ledger.ClosedFundingSettlements(),
+            AppliedFillFacts=facts.Where(x=>x.Kind is "OPEN_FILL" or "CLOSE_FILL").ToArray()
+        },request);
     }
 }
