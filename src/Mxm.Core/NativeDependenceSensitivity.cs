@@ -14,6 +14,12 @@ public sealed record NativeDependenceSensitivityResult(int Rows,int Origins,int 
     decimal? PositiveBartlettStandardError,decimal? AutocorrelationAdjustedDayProxy,
     decimal? CombinedSupportProxy,bool LagSupportLimited)
 {
+    public decimal DirectOverlapWeightSupportProxy {get;init;}
+    public decimal? DirectOverlapScoreStandardError {get;init;}
+    public decimal? DirectOverlapCombinedSupportProxy {get;init;}
+    public long DirectlyOverlappingPairs {get;init;}
+    public int DistinctInformationIntervals {get;init;}
+    public string ObservedVarianceStatus {get;init;}="UNASSESSED";
     public bool StatisticalIndependenceCertified=>false;
     public bool PredictiveIntervalCoverageCertified=>false;
     public bool CrossInstrumentIndependenceCertified=>false;
@@ -40,6 +46,8 @@ public static class NativeDependenceSensitivity
         var support=Assess(rows,decisionAt);
         if(support is null)return new(0m,null,null,false,"NO_MATCHED_MATURE_SUPPORT",null);
         decimal mass=rows.Sum(x=>x.Weight),mean=rows.Sum(x=>x.Value*x.Weight)/mass;
+        if(support.ObservedVarianceStatus!="VARIATION_OBSERVED")
+            return new(mean,null,null,false,support.ObservedVarianceStatus+"_UNCERTAINTY_UNRESOLVED",support);
         if(support.LagSupportLimited||support.CombinedSupportProxy is not >=5m||
             support.PositiveBartlettStandardError is not decimal hac)
             return new(mean,null,null,false,"DEPENDENCE_SUPPORT_INSUFFICIENT",support);
@@ -76,6 +84,25 @@ public static class NativeDependenceSensitivity
         decimal mean=rows.Sum(x=>x.Weight*x.Value)/mass;
         var scores=days.ToDictionary(g=>g.Key,g=>g.Sum(x=>x.Weight/mass*(x.Value-mean)));
         decimal baseSquares=scores.Values.Sum(x=>x*x);
+        decimal rowVariance=rows.Sum(x=>x.Weight/mass*(x.Value-mean)*(x.Value-mean));
+        // Direct intersections are distinct from transitive connectedness.
+        // This sensitivity allows maximal absolute score covariance for every
+        // directly intersecting pair. It does NOT certify independence of the
+        // other pairs and does not replace the active component guard.
+        var active=new PriorityQueue<(decimal Weight,decimal Score),long>();
+        decimal activeWeight=0m,activeScore=0m,pairWeight=0m,pairScore=0m;
+        long overlapPairs=0;
+        foreach(var x in rows)
+        {
+            while(active.TryPeek(out var expired,out long end)&&end<x.Origin)
+            {active.Dequeue();activeWeight-=expired.Weight;activeScore-=expired.Score;}
+            decimal w=x.Weight/mass,score=Math.Abs(w*(x.Value-mean));
+            pairWeight+=w*w+2m*w*activeWeight;
+            pairScore+=score*score+2m*score*activeScore;
+            overlapPairs+=active.Count;
+            active.Enqueue((w,score),x.AvailableAt);activeWeight+=w;activeScore+=score;
+        }
+        decimal directSupport=1m/pairWeight;
         long maxSpan=rows.Max(x=>x.AvailableAt-x.Origin);
         // Merge intersecting information intervals across instruments, incl.
         // shared endpoint. The resulting components are NOT independent blocks.
@@ -116,6 +143,16 @@ public static class NativeDependenceSensitivity
         int? instruments=rows.All(x=>!string.IsNullOrWhiteSpace(x.Instrument))?
             rows.Select(x=>x.Instrument).Distinct(StringComparer.Ordinal).Count():null;
         return new(rows.Length,origins.Length,days.Length,instruments,rowESS,originESS,dayESS,
-            components.Count,componentESS,maxSpan,required,lag,pairs,iid,hac,adjusted,combined,limited);
+            components.Count,componentESS,maxSpan,required,lag,pairs,iid,hac,adjusted,combined,limited)
+        {
+            DirectOverlapWeightSupportProxy=directSupport,DirectlyOverlappingPairs=overlapPairs,
+            DirectOverlapScoreStandardError=days.Length>1?
+                (decimal)Math.Sqrt((double)(pairScore*days.Length/(days.Length-1m))):null,
+            DirectOverlapCombinedSupportProxy=adjusted is decimal a?Math.Min(a,directSupport):null,
+            DistinctInformationIntervals=rows.Select(x=>(x.Origin,x.AvailableAt,x.Instrument)).Distinct().Count(),
+            ObservedVarianceStatus=rows.All(x=>x.Value==rows[0].Value)?(rows[0].Value==0m?"CONSTANT_ZERO":"CONSTANT_NONZERO"):
+                rowVariance==0m?"NUMERICAL_VARIANCE_UNRESOLVED":
+                baseSquares==0m?"WITHIN_DAY_SCORE_CANCELLATION":"VARIATION_OBSERVED"
+        };
     }
 }
