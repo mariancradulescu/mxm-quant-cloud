@@ -1,0 +1,32 @@
+{
+  "Study": "OWNER_AUTHENTIC_PENDING_BUDGET_CONTINUATION_READBACK_1",
+  "Run": 48492022124,
+  "SourceRevision": "9d4c886eda7e00382618804d4a8a667a172a9a60",
+  "CompletedSerialShards": [
+    0,
+    1
+  ],
+  "Shard0PendingBudgetLeaves": 48,
+  "Shard0MissingWindowFragments": 20,
+  "PriorBudgetLeavesCompletelyCoveredInNextShard": 48,
+  "PreviouslyVerifiedWindowMillisecondsRequestedAgain": 0,
+  "Shard0NewAcceptedTicks": 24716444,
+  "Shard1NewAcceptedTicks": 8237615,
+  "TotalNewAcceptedTicks": 32954059,
+  "UnverifiedPackets": 0,
+  "NextCapture2ObservedRunning": true,
+  "CheckpointArtifact": 16384572913,
+  "CheckpointZipSha256": "fc3b5bb54c6e1627f6eea287fbf835b50581f085f700f7b71f9af3bc89954f8e",
+  "ParentCheckpointSha256": "389d207cb572c91c6558d9b0fec743838b19782da20826f45a8a784c2e05432e",
+  "RemainingRows": 3068,
+  "ProviderViewScopeVerified": true,
+  "RefreshAttempted": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "GlobalSourceInventoryComplete": false,
+  "PriorProbeWindowsExcluded": true,
+  "AnnualQualification": false,
+  "ReadbackScope": "Verified shard0 leaves versus shard1 request windows only; not global source inventory certification",
+  "PublicArtifacts": [16379684010,16383487562],
+  "PublicArchiveSha256": ["35e384a55fd831aec32ba244f6559567b93803338d09f06a788a3e73d49c2d7f","108b188ac86b94a27ed47d312ae8e4b520eedbd3f79317c9fffae6d6bdff414b"]
+}
