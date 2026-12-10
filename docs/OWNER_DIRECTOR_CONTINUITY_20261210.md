@@ -1,6 +1,6 @@
 # OWNER — Executive continuity and actual completion, 10 December 2026
 
-OWNER Marian transfers the DIRECTOR's existing executive responsibility into a new conversation solely for technical continuity. Repository `mariancradulescu/mxm-quant-cloud` remains public and unchanged in identity. No restart, new strategy, repository or investigation from zero is authorized. The independent AUDITOR operates exclusively in another conversation.
+OWNER Marian transfers the DIRECTOR's existing executive responsibility into a new conversation solely for technical continuity. Repository `mariancradulescu/mxm-quant-cloud` remains public and unchanged in identity. No restart, change of fundamental objective or OWNER protections, new active repository or investigation from zero is authorized. The later explicit freedom decision permits justified methodological and architectural changes. The independent AUDITOR operates exclusively in another conversation.
 
 The seven strategic priorities, twenty additional directions, mathematical mandate, unique register of 26 fundamental problems, dependent addenda, all unresolved auditor findings and compatible earlier OWNER decisions remain active. This document supplements them; its enumeration is not a limit on the DIRECTOR's responsibility. The transferred independent anchor was main `ce0065f3cdbeb50be70d47cebe17a41573b966e8`, OWNER_SPEC blob `2306b83383c559279b079d126e54dcf8478a2020`. Anchors are historical evidence, never assumed current state.
 
