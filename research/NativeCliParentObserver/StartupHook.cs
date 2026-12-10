@@ -26,7 +26,11 @@ internal static class StartupHook
         Directory.CreateDirectory("/work/trace");
         bool worker=(Environment.ProcessPath??"").Contains("algohost",StringComparison.OrdinalIgnoreCase);
         bool inherited=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET") is not null;
-        // Observe the actual inherited environment: deleting it here would mask a failed boundary.
+        // Only a parent-side synthetic control is cleared, before official
+        // Main starts. The actual worker never clears or masks its input.
+        bool parentScrub=!worker&&Environment.GetEnvironmentVariable("MXM_SYNTHETIC_PARENT_SCRUB")=="1";
+        if(parentScrub)Environment.SetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET",null);
+        bool parentScrubObserved=parentScrub&&inherited&&Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET") is null;
         AppDomain.CurrentDomain.FirstChanceException+=(_,e)=>{
             if(busy||e.Exception is not (IOException or UnauthorizedAccessException))return;
             busy=true;
@@ -67,7 +71,7 @@ internal static class StartupHook
         File.WriteAllText(Prefix+"-startup.json",JsonSerializer.Serialize(new{
             Pid=Environment.ProcessId,ProcessPath=Environment.ProcessPath,Runtime=RuntimeInformation.FrameworkDescription,
             RuntimeVersion=Environment.Version.ToString(),EnvironmentSyntheticVisible=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET") is not null,
-            EnvironmentInheritedBeforeSanitization=inherited,ParentPid=parentPid,
+            EnvironmentInheritedBeforeSanitization=inherited,ParentSyntheticScrubObserved=parentScrubObserved,ParentPid=parentPid,
             ParentEnvironmentOpen=ProbeParent("environ"),ParentCommandLineOpen=ProbeParent("cmdline"),
             ParentMemoryOpen=ProbeParent("mem"),ParentDescriptorsOpen=parentFd,
             PrivateSyntheticReadable=readable,PrivateSyntheticDenied=denied,WorkerProcess=worker,
