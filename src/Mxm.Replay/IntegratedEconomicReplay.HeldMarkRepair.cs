@@ -16,7 +16,9 @@ internal static partial class IntegratedEconomicReplay
         // Exact/latest covered prefix for held valuation only. Never creates
         // a market frame or a new tick; the original observation times remain
         // evidence. No market-time or wall-time extrapolation across missing
-        // coverage, no unrelated registry, no calendar-closed price fallback.
+        // coverage, no unrelated registry. Closed-session recovery requires
+        // both exact prefixes and the existing conditional official calendar.
+        public bool RecoverClosedCoveredHeldMarks {get;init;}
         SourceQuote? RecoveryPair(string symbol,long at,out string status)
         {
             status="TAPE_MISSING";
@@ -25,8 +27,16 @@ internal static partial class IntegratedEconomicReplay
             if(conflict){status="CONFLICTING_FRESH_SIDES";return null;}
             if(pair is not null){status="AUTHENTIC_COMPOSED_FRESH_SIDES";return pair;}
             pair=CoveredStablePair(symbol,at,out conflict,allowBoth:true);
-            status=conflict?"CONFLICTING_COVERED_SIDES":pair is null?"NO_COMPLETE_SUPPORTED_PAIR":
-                "AUTHENTIC_LATEST_COVERED_PAIR_NO_EXECUTION";
+            if(conflict){status="CONFLICTING_COVERED_SIDES";return null;}
+            if(pair is not null){status="AUTHENTIC_LATEST_COVERED_PAIR_NO_EXECUTION";return pair;}
+            if(!RecoverClosedCoveredHeldMarks){status="NO_COMPLETE_SUPPORTED_PAIR";return null;}
+            if(marketTimeCalendars.GetValueOrDefault(symbol)?.Valid!=true)
+            {status="CONDITIONAL_CALENDAR_MISSING_OR_INVALID";return null;}
+            if(!VerifiedClosedNow(symbol,at))
+            {status="OPEN_OR_AMBIGUOUS_CLOCK_NO_COMPLETE_SUPPORTED_PAIR";return null;}
+            pair=ClosedCoveredPair(symbol,at,out conflict);
+            status=conflict?"CONFLICTING_CLOSED_PREFIX":pair is null?"CLOSED_PREFIX_COVERAGE_OR_REOPEN_UNSUPPORTED":
+                "CONDITIONAL_OFFICIAL_CLOSED_COVERED_PAIR_NO_EXECUTION";
             return conflict?null:pair;
         }
         NativeOriginalFxRate? RecoveryFx(string asset,long at,List<object> witnesses,out string reason)

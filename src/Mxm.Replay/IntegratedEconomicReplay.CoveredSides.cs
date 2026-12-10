@@ -53,6 +53,34 @@ internal static partial class IntegratedEconomicReplay
             }
             return VerifiedAlternativeRoute(asset,at,Input.Routes.Values.SelectMany(x=>x).ToArray(),Pair);
         }
+        SourceQuote? ClosedCoveredPair(string name,long at,out bool conflict)
+        {
+            conflict=false;
+            if(marketTimeCalendars.GetValueOrDefault(name) is not {Valid:true} calendar||
+                !VerifiedClosedNow(name,at))return null;
+            NativeHistoricalFundingPrefix? Side(bool bid,out bool bad)
+            {
+                bool tc=false,rc=false;bad=false;
+                var tick=ValuationTape?.InspectPrefix(name,bid,at,345_600_000L,out tc);
+                var registered=HeldRegistry?.InspectAt(name,bid,at,out rc);
+                if(registered?.PriceAtCharge(at,345_600_000L) is null)registered=null;
+                if(tc||rc||tick is not null&&registered is not null&&(tick.At!=registered.At||tick.Price!=registered.Price))
+                {bad=true;return null;}
+                var p=tick??registered;
+                if(p is null||NativeMarketTimeFx.ResolveClosedCovered(p,at,calendar) is null)return null;
+                var grid=At(name,at);
+                if(grid is not null)
+                {
+                    long stamp=bid?grid.BidAt:grid.AskAt;decimal price=bid?grid.Bid:grid.Ask;
+                    if(stamp>at||stamp>p.At||stamp==p.At&&price!=p.Price){bad=true;return null;}
+                }
+                return p;
+            }
+            var b=Side(true,out bool bc);var a=Side(false,out bool ac);conflict=bc||ac;
+            if(conflict||b is null||a is null)return null;
+            if(a.Price<b.Price){conflict=true;return null;}
+            return new(at,b.At,a.At,b.Price,a.Price,null!);
+        }
         SourceQuote? ConditionalMarketTimePair(string name,long at,out bool conflict)
         {
             conflict=false;
