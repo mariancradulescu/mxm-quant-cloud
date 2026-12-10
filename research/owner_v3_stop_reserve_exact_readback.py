@@ -71,11 +71,18 @@ def detail(b,s,by):
     # Exact private fill signatures are compared below; public attribution
     # retains monetary amounts and clocks without exposing source prices.
     fills=[{k:x.get(k) for k in ('Kind','At','Side','Units','ReservedRisk','RequestedAt','NativeStop','NativeTriggerAt','FundingReconciled')} for x in b['Fills'] if norm(x['Id'])==pid]
+    closing=[x for x in fills if x['Kind'] in ('CLOSE_FILL','REDUCE_FILL') and
+        x['At']==r['Through'] and x['Units']==r['ClosedUnits']]
+    last=closing[0] if len(closing)==1 else None
+    stop_delay=(last['At']-last['NativeTriggerAt'] if last and last['NativeStop'] and
+        isinstance(last['NativeTriggerAt'],int) and 0<last['NativeTriggerAt']<=last['At'] else None)
     return dict(Position=pid,Symbol=f['Symbol'],From=r['From'],Through=r['Through'],Units=r['ClosedUnits'],ReferenceBasis=r['ReferenceBasis'],
         Reserve=r['ReserveEur'],FinalLoss=s['FinalSegmentLossEur'],FinalOverrun=s['FinalOverrunEur'],
         AtFillOverrun=s['OverrunAtFillEur'],FundingKnownAtFill=r['FundingKnownAtFill'],
         LateNetDelta=f['NetEur']-r['FragmentNetAtFillEur'],Gross=f['GrossEur'],Net=f['NetEur'],
-        Funding=f['FinancingEur'],Reason=f['Reason'],Fills=fills)
+        Funding=f['FinancingEur'],Reason=f['Reason'],Fills=fills,ExactClosingFillFacts=len(closing),
+        ObservedNativeStopFillDelayMs=stop_delay,OverrunAlreadyPresentAtFill=s['OverrunAtFillEur'] is not None and s['OverrunAtFillEur']>0,
+        FinalNetEqualsAtFillNet=f['NetEur']==r['FragmentNetAtFillEur'],FullCauseNotInferredFromFillDelay=True)
 def arithmetic_classification(book):
     counts=collections.Counter()
     for s in book['ExposureSegments']:
