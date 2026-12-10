@@ -1,10 +1,10 @@
 name: OWNER coherent V3 residual distribution and active held protection
 on:
   pull_request:
-    paths: ['research/owner_v3_coherent_expert.py','research/owner_v3_held_mark_repair.py','ops/v3-coherent-expert-20261209.json','ops/v3-held-mark-repair-20261209.json','ops/v3-held-residual-repair-20261210.json','.github/workflows/owner-v3-coherent-expert.yml']
+    paths: ['research/owner_v3_coherent_expert.py','research/owner_v3_held_mark_repair.py','ops/v3-coherent-expert-20261209.json','ops/v3-held-mark-repair-20261209.json','ops/v3-held-residual-repair-20261210.json','ops/v3-held-alternative-prefix-20261210.json','research/owner_v3_held_alternative_prefix.py','.github/workflows/owner-v3-coherent-expert.yml']
   push:
     branches: [main]
-    paths: ['ops/v3-coherent-expert-20261209.json','ops/v3-held-mark-repair-20261209.json','ops/v3-held-residual-repair-20261210.json']
+    paths: ['ops/v3-coherent-expert-20261209.json','ops/v3-held-mark-repair-20261209.json','ops/v3-held-residual-repair-20261210.json','ops/v3-held-alternative-prefix-20261210.json']
 permissions:
   contents: read
   actions: read
@@ -18,6 +18,7 @@ jobs:
       new_study: ${{ steps.scope.outputs.new_study }}
       held_repair: ${{ steps.scope.outputs.held_repair }}
       residual: ${{ steps.scope.outputs.residual }}
+      alternative: ${{ steps.scope.outputs.alternative }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -42,6 +43,11 @@ jobs:
           else
             echo 'residual=false' >> "$GITHUB_OUTPUT"
           fi
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/v3-held-alternative-prefix-20261210\.json'; then
+            echo 'alternative=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'alternative=false' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '10.0.404'
@@ -59,6 +65,7 @@ jobs:
           python3 -m research.owner_v3_coherent_expert check
           python3 -m research.owner_v3_held_mark_repair check
           python3 -m research.owner_v3_held_mark_repair check --residual
+          python3 -m research.owner_v3_held_alternative_prefix check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: v3-coherent-expert-replay-net10
@@ -184,3 +191,46 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/held-mark-private"
+
+  held_alternative_prefix:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.alternative == 'true'
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: v3-coherent-expert-replay-net10
+          path: research/JointNetCapital/bin/Release/net10.0/
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_v3_held_alternative_prefix prepare --work "$RUNNER_TEMP/held-alternative-private"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - run: |
+          MXM_ECONOMIC_MAPPED_PROTECTION=1 python -m research.owner_v3_held_alternative_prefix evaluate --work "$RUNNER_TEMP/held-alternative-private"
+          (cd evidence/v3-held-alternative-prefix && sha256sum *.json > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('evidence/v3-held-alternative-prefix/coverage-plan.json') != ''
+        with:
+          name: v3-held-alternative-prefix
+          path: evidence/v3-held-alternative-prefix/
+          retention-days: 90
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('evidence/v3-held-mark-repair/result.json') != ''
+        with:
+          name: v3-held-alternative-affected-books
+          path: evidence/v3-held-mark-repair/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/held-alternative-private"
