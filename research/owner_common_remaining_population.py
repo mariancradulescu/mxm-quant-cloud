@@ -70,10 +70,13 @@ def evaluate(work):
         s=result[key]
         need(s["InitialCommonCapitalEur"]==300 and s["CapitalResets"]==0 and s["MaximumAlternativesOperationalLimit"]==64 and
             len(s["Observations"])==s["HeldOfferAppearances"] and sum(s["StatusCounts"].values())==s["HeldOfferAppearances"] and
+            set(s["SeedCheckpointsByIdentity"])=={r["InitialBookIdentity"] for r in s["Observations"]} and
+            s["ConservedSeedCheckpoints"]==len(s["SeedCheckpointsByIdentity"]) and s["ResearchSeedsSealedOnly"] and
             not s["CurrentDecisionAuthorityTransferQualified"],"COMMON_REMAINING_POPULATION_RECONCILIATION")
         summaries.append({k:s[k] for k in ("CostScenario","InitialCommonCapitalEur","CapitalResets","ObservationClocks",
             "HeldOfferAppearances","StatusCounts","SettledBatches","SettledAlternativeBranches","MaximumAlternativesOperationalLimit",
-            "RejectedAlternativesAreNotInferior","BranchCashIsNotAdditivePortfolioProfit","CurrentDecisionAuthorityTransferQualified")})
+            "ConservedSeedCheckpoints","ResearchSeedsSealedOnly","RejectedAlternativesAreNotInferior",
+            "BranchCashIsNotAdditivePortfolioProfit","CurrentDecisionAuthorityTransferQualified")})
     OUT.mkdir(parents=True,exist_ok=False);SEALED.mkdir(exist_ok=False)
     cipher=seal_new(output.read_bytes(),(work/"recipient.pem").read_bytes(),os.environ["GITHUB_RUN_ID"])
     (SEALED/"population.sealed").write_bytes(cipher)

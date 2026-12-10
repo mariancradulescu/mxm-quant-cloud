@@ -122,6 +122,86 @@ public sealed record NativeEconomicReductionIntent(string PositionId,string Symb
 public sealed record NativeEconomicReductionFill(NativeRemainingMoneyState ResidualState,
     NativeExposureLoss ResidualRisk,LedgerClosedFragment Fragment,LedgerSummary Summary);
 
+public sealed record NativeEconomicCloseIntent(string PositionId,string Symbol,int Side,decimal Units,
+    long RequestedAt,long ExpiresAt,string EvidenceHash);
+public sealed record NativeEconomicCloseFill(LedgerClosedFragment Fragment,LedgerSummary Summary);
+
+// Local, untransmitted economic intent only. Protective and provider-accepted
+// closes do not use this economic veto. The ledger remains authoritative.
+public static class NativeRemainingCloseExecution
+{
+    public const string Reason="MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE";
+    static bool Authorized(NativeRemainingAuthorityDecision review)=>
+        review.MatchedScenarioSupport&&review.Decision.Action=="CLOSE"&&review.Decision.ResidualUnits==0m&&
+        !review.Decision.ProtectiveActionRequired&&review.Decision.ComparableSubsetSuperiority&&
+        review.Decision.SupportedAlternatives>1&&review.Distributions.Any(x=>x.ResidualUnits==0m);
+
+    public static NativeEconomicCloseIntent? Request(NativeFundedLedger ledger,
+        NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
+        long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
+        bool currentRiskBasis,bool fundingKnown,string eventId,string evidenceHash,bool requireDependenceSupport=true)
+    {
+        if(!fundingKnown||!currentRiskBasis)return null;
+        var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
+        if(state is null)return null;
+        var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
+            minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
+        if(!Authorized(review))return null;
+        long at=budget.At;
+        var intent=new NativeEconomicCloseIntent(held.Identity,held.Symbol,state.Position.Side,held.Units,
+            at,checked(at+NativeSimulatedCloseLifecycle.ModelCloseResponseWindowMs),evidenceHash);
+        ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
+            held.Units,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
+            Array.Empty<LedgerQuote>()));
+        return intent;
+    }
+
+    public static NativeEconomicCloseFill? Fill(NativeFundedLedger ledger,NativeEconomicCloseIntent intent,
+        NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
+        long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
+        bool currentRiskBasis,bool fundingKnown,string eventId,bool requireDependenceSupport=true)
+    {
+        long at=budget.At;
+        if(!fundingKnown||!currentRiskBasis||at<=intent.RequestedAt||at>intent.ExpiresAt||
+            held.Identity!=intent.PositionId||held.Symbol!=intent.Symbol||held.Units!=intent.Units)return null;
+        var state=ledger.RemainingMoneyState(held.Identity,at,minimumUnits,unitStep);
+        if(state is null||state.Position.Side!=intent.Side||state.Position.Units!=intent.Units||
+            state.CurrentMark.LiquidationSlippagePerSide is not decimal slip)return null;
+        var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
+            minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
+        if(!Authorized(review))return null;
+        var q=state.CurrentMark;
+        decimal px=NativeExecutableEconomics.ExitPrice(intent.Side>0?q.Bid:q.Ask,intent.Side,slip);
+        var fact=new LedgerEvent(eventId,at,"CLOSE_FILL",held.Identity,held.Symbol,intent.Side,intent.Units,
+            px,NativeFundedLedger.Fee(q,intent.Units,-intent.Side),0m,0m,at,
+            review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,intent.EvidenceHash,new[]{q})
+            {ObservedExitSlippagePerSide=slip};
+        var preview=NativeFundedLedger.Restore(ledger.Checkpoint());
+        try{preview.Apply(fact);}
+        catch(ArgumentException){return null;}
+        catch(InvalidOperationException){return null;}
+        var post=preview.RebaseRiskAfterSettlement(budget,budget.HeldAndPending.Where(x=>x.Identity!=held.Identity).ToArray());
+        if(post is null)return null;
+        preview.RetainSettledRiskPeak(post);
+        ledger.Apply(fact);
+        var committed=ledger.RebaseRiskAfterSettlement(budget,post.HeldAndPending);
+        if(ledger.Summary(at)!=preview.Summary(at)||committed is null||committed.PeakEquity!=post.PeakEquity||
+            committed.Headroom!=post.Headroom||committed.RequiresContinuousPeakUpper!=post.RequiresContinuousPeakUpper)
+            throw new InvalidOperationException("ECONOMIC_CLOSE_PREVIEW_COMMIT_DIVERGENCE");
+        ledger.RetainSettledRiskPeak(committed);
+        return new(ledger.ClosedFragments().Last(x=>x.PositionId==held.Identity),ledger.Summary(at));
+    }
+
+    public static bool Expire(NativeFundedLedger ledger,NativeEconomicCloseIntent intent,long at,string eventId)
+    {
+        if(at<=intent.ExpiresAt)return false;
+        ledger.Apply(new LedgerEvent(eventId,at,"MODEL_CLOSE_INTENT_EXPIRED",intent.PositionId,intent.Symbol,intent.Side,
+            intent.Units,0m,0m,0m,0m,at,at,0,"MODEL_UNTRANSMITTED_CLOSE_RESPONSE_WINDOW_EXPIRED",
+            intent.EvidenceHash,Array.Empty<LedgerQuote>()));
+        return true;
+    }
+}
+
 // Actual MODEL_REPLAY lifecycle on the common ledger. No broker transmission.
 // No request changes held units; an unsupported fill never mutates the book.
 public static class NativeRemainingReductionExecution
@@ -136,13 +216,13 @@ public static class NativeRemainingReductionExecution
     public static NativeEconomicReductionIntent? Request(NativeFundedLedger ledger,
         NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
-        bool currentRiskBasis,bool fundingKnown,string eventId,string evidenceHash)
+        bool currentRiskBasis,bool fundingKnown,string eventId,string evidenceHash,bool requireDependenceSupport=false)
     {
         if(!fundingKnown||!currentRiskBasis)return null;
         var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
         if(state is null)return null;
         var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
-            minimumUnits,unitStep,proposals,currentRiskBasis);
+            minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
         decimal residual=review.Decision.ResidualUnits;
         if(residual<=0m||residual>=held.Units||!Authorized(review,residual))return null;
         decimal close=held.Units-residual;
@@ -159,7 +239,7 @@ public static class NativeRemainingReductionExecution
         NativePortfolioLossBudget budget,NativeExposureLoss held,NativeExecutabilityEvidence? execution,
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
         bool currentRiskBasis,bool fundingKnown,decimal? pendingOpenMargin,string eventId,
-        Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null)
+        Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null,bool requireDependenceSupport=false)
     {
         long at=budget.At;
         if(!fundingKnown||!currentRiskBasis||pendingOpenMargin is not >=0m||
@@ -170,7 +250,7 @@ public static class NativeRemainingReductionExecution
         if(state is null||state.Position.Side!=intent.Side||state.Position.Units!=intent.OriginalUnits||
             state.CurrentMark.LiquidationSlippagePerSide is not decimal slip)return null;
         var review=NativeRemainingActionAuthority.Decide(ledger,budget,held,execution,commitmentUntil,
-            minimumUnits,unitStep,proposals,currentRiskBasis);
+            minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
         if(!Authorized(review,intent.ResidualUnits))return null;
         var selected=proposals.SingleOrDefault(p=>p.ResidualUnits==intent.ResidualUnits);
         var residual=selected?.ResidualRisk;

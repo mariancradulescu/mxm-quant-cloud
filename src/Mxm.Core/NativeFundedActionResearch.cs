@@ -135,6 +135,7 @@ public static class NativeFundedActionResearch
         {
             var engine=Pilot(suffix,generalized:true);
             var observations=new List<object>();var counts=new Dictionary<string,int>(StringComparer.Ordinal);
+            var seeds=new Dictionary<string,string>(StringComparer.Ordinal);
             var population=new List<(NativeFundedActionOffer Offer,RemainingBatch Batch)>();
             int observationClocks=0,heldOfferAppearances=0;long completeAlternatives=0;
             for(int i=0;i<frames.Length;i++)
@@ -153,6 +154,8 @@ public static class NativeFundedActionResearch
                 {
                     heldOfferAppearances++;
                     var batch=PairedRemaining(checkpoint,offer,frames,i,contracts,end,maximumAlternatives);
+                    if(!seeds.TryAdd(batch.InitialBookIdentity,checkpoint)&&seeds[batch.InitialBookIdentity]!=checkpoint)
+                        throw new InvalidOperationException("REMAINING_POPULATION_SEED_IDENTITY_CONFLICT");
                     counts[batch.Status]=counts.GetValueOrDefault(batch.Status)+1;
                     if(batch.Status=="SETTLED_MATCHED_COMMON_BOOK")completeAlternatives+=batch.Branches.Length;
                     population.Add((offer,batch));
@@ -169,6 +172,7 @@ public static class NativeFundedActionResearch
             return new{CostScenario=suffix==""?"CENTRAL":"ADVERSE",InitialCommonCapitalEur=300,
                 CapitalResets=0,ContinuousObservationBook=book.Report,ObservationClocks=observationClocks,
                 HeldOfferAppearances=heldOfferAppearances,StatusCounts=counts,
+                SeedCheckpointsByIdentity=seeds,ConservedSeedCheckpoints=seeds.Count,ResearchSeedsSealedOnly=true,
                 SettledBatches=population.Count(x=>x.Batch.Status=="SETTLED_MATCHED_COMMON_BOOK"),
                 SettledAlternativeBranches=completeAlternatives,Observations=observations,
                 MaximumAlternativesOperationalLimit=maximumAlternatives,
