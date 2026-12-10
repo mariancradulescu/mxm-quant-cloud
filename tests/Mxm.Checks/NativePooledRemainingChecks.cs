@@ -55,7 +55,7 @@ public static class NativePooledRemainingChecks
             "pair bound applied after filtering incompatible mature rows; current label never enters prefix");
         // Same physical day, two distinct origins: duplicating a geometry
         // at one origin cannot give that origin more prior mass.
-        var sameDay=Pair(b) with {State=b.State.State with {Origin=a.State.State.Origin+1,DecisionAt=day+1}};
+        var sameDay=Pair(b) with {State=b.State.State with {Identity="D",PositionIdentity="D",Origin=a.State.State.Origin-1,DecisionAt=day},AvailableAt=day+1};
         var original=NativeRemainingActionLearning.Estimate(new[]{Pair(a),sameDay,Pair(b)},c.State,NativeEconomicActionInformation.Local,2,2);
         var repeated=NativeRemainingActionLearning.Estimate(new[]{Pair(a),Pair(alternate),sameDay,Pair(b)},c.State,NativeEconomicActionInformation.Local,2,2);
         check(original is not null&&repeated is not null&&original.MatchedPrior.MeanAdvantage==repeated.MatchedPrior.MeanAdvantage&&
