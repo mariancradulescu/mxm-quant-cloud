@@ -1,0 +1,80 @@
+name: OWNER V3 final EQ exact original ciphertext recovery
+on:
+  pull_request:
+    paths: ['research/owner_v3_final_current_eq_source.py','research/owner_v3_selective_held_source.py','research/test_owner_v3_final_eq_custody_recovery.py','research/owner_v3_final_eq_custody_recovery.py','.github/workflows/owner-v3-final-eq-custody-recovery.yml','ops/v3-final-eq-custody-recovery-20261210.json']
+  push:
+    branches: [main]
+    paths: ['ops/v3-final-eq-custody-recovery-20261210.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      authorized: ${{ steps.scope.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          python -m pip install -r research/requirements.txt
+          python -m research.owner_v3_final_eq_custody_recovery check
+          python -m unittest research.test_owner_v3_final_eq_custody_recovery research.test_owner_v3_selective_held_source
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ "$GITHUB_ACTOR_ID" = 322088485 ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/v3-final-eq-custody-recovery-20261210.json'; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
+  custody:
+    needs: technical
+    if: needs.technical.outputs.authorized == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      artifact: ${{ steps.proof.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - run: python -m research.owner_v3_final_eq_custody_recovery preserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: v3-final-eq-custody-recovery
+          path: v3-final-eq-custody-recovery-public/
+  conserve:
+    needs: custody
+    if: needs.custody.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: |
+          set -euo pipefail
+          target="evidence/v3-final-eq-custody-recovery/$GITHUB_RUN_ID"
+          mkdir -p "$target"
+          if [ -n "$CUSTODY" ]; then gh run download "$GITHUB_RUN_ID" --name v3-final-eq-custody-recovery --dir "$target"; fi
+          (cd "$target" && sha256sum *.json > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/v3-final-eq-custody-recovery-$GITHUB_RUN_ID"
+          git add -f "$target"
+          git commit -m 'Conserve exact original EQ source and economic ciphertext custody'
+          git push origin "HEAD:refs/heads/evidence/v3-final-eq-custody-recovery-$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CUSTODY: ${{ needs.custody.outputs.artifact }}

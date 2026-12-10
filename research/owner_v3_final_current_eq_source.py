@@ -51,13 +51,14 @@ def verify():
     configure();week.verify(load_plan)
     s=read(PUBLIC/'summary.json');need(s['WindowsPlanned']==2 and s['Orders']==0 and not s['RefreshAttempted'],'V3_FINAL_EQ_VERIFIED_SCOPE')
     with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('complete='+str(s['ScopeComplete']).lower()+'\n')
+TAG='research-custody-final-current-eq-20261210'
+TITLE='Encrypted final current EQ source; unpublished'
+BODY='MXM_FINAL_CURRENT_EQ_CIPHERTEXT_ONLY_1\nOriginal sealed VIEW packets; no keys, plaintext, product, orders or Cloud.'
 def preserve():
-    # The qualified route retains its original environment/actor checks;
-    # only the exact registered ciphertext destination and study differ.
-    with patch.multiple(selective,check=check,OUT=OUT,TAG='research-custody-final-current-eq-20261210',
-        TITLE='Encrypted final current EQ source; unpublished',
-        BODY='MXM_FINAL_CURRENT_EQ_CIPHERTEXT_ONLY_1\nOriginal sealed VIEW packets; no keys, plaintext, product, orders or Cloud.'):
-        selective.preserve()
+    p=check()
+    selective.preserve_registered_source(p, OUT, TAG, TITLE, BODY,
+        int(os.environ['CAPTURE_ARTIFACT_ID']), os.environ['CAPTURE_ARTIFACT_DIGEST'],
+        int(os.environ['GITHUB_RUN_ID']), os.environ['GITHUB_SHA'])
 def prepare(work):
     p,v=load_plan();s=read(PUBLIC/'summary.json')
     need(s['ScopeComplete'] and s['ProviderViewScopeVerified'] and s['UnverifiedPackets']==0 and
