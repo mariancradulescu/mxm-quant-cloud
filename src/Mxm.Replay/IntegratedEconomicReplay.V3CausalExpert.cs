@@ -42,17 +42,19 @@ internal static partial class IntegratedEconomicReplay
         var reversed=NativeFrozenActionCalibration.FitCoherent(varied.Reverse(),"K","P",10*day,1m,0m,.1m,4m);
         if(reversed is null||reversed.EvidenceIdentity!=coherent.EvidenceIdentity)
             throw new InvalidDataException("V3_COHERENT_PREFIX_ORDER");
-        var adverse=Enumerable.Range(0,30).Select(i=>new NativeSelectedActionFeedback("V"+i,1,"1/1",
-            day*(1+i/3)+i,day*(1+i/3)+i+1,-2m-(i%3)*.1m,-3m-(i%3)*.2m+(i/3)*.01m)).ToArray();
-        // Nonconstant day means are essential to dependence qualification.
-        adverse=adverse.Select((x,i)=>x with{Gross=x.Gross+(i/3)*.02m}).ToArray();
-        long decision=12*day;
+        // Synthetic alternating day-level adverse outcomes: a test of the
+        // existing dependence guard, not a threshold relaxation. Keep a
+        // separate strongly dependent prefix to prove that no veto is inferred.
+        var adverse=Enumerable.Range(0,40).Select(i=>new NativeSelectedActionFeedback("V"+i,1,"1/1",
+            day*(1+i/2)+i*10,day*(1+i/2)+i*10+1,-2m-(i/2%2)*.1m,-3m-(i/2%2)*.2m)).ToArray();
+        long decision=22*day;
         var veto=NativeSelectedActionRegime.Assess(adverse,1,"1/1",decision);
-        if(!veto.Veto||veto.Rows!=30||veto.LatestAvailableAt>=decision||
+        if(!veto.Veto||veto.Rows!=40||veto.LatestAvailableAt>=decision||
             NativeSelectedActionRegime.Assess(adverse.Append(new("FUTURE",1,"1/1",decision-1,decision,999m,999m)),1,"1/1",decision)!=veto||
             NativeSelectedActionRegime.Assess(adverse.Reverse(),1,"1/1",decision)!=veto||
             NativeSelectedActionRegime.Assess(adverse,-1,"1/1",decision).Veto||
-            NativeSelectedActionRegime.Assess(adverse,1,null,decision).Veto)
+            NativeSelectedActionRegime.Assess(adverse,1,null,decision).Veto||
+            NativeSelectedActionRegime.Assess(adverse.Select(x=>x with{Gross=-2m,Net=-3m}),1,"1/1",decision).Veto)
             throw new InvalidDataException("V3_CAUSAL_SELECTED_REGIME_VETO");
         return JointNetProof();
     }
