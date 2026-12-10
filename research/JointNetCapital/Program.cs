@@ -1,3 +1,4 @@
+if(args is ["--stop-support-readback",var stopInput,var stopOutput])return StopSupportReadback.Run(stopInput,stopOutput);
 if(args is ["--common-book-remaining-resume",var resumeInput,var resumePrior,var resumeOutput])
     return IntegratedEconomicReplay.RunFundedActionValue(resumeInput,resumeOutput,historical:true,conditionalCosts:true,remainingPopulation:true,remainingResumeFile:resumePrior);
 if(args is ["--common-book-remaining-population",var remainingInput,var remainingOutput])

@@ -1,0 +1,20 @@
+{
+  "Study": "OWNER_V3_EXACT_RESIDUAL_STOP_SUPPORT_1",
+  "OriginalStopReserveRun": 48572416708,
+  "OriginalWitnessRun": 48015758747,
+  "OriginalWitnessArtifact": 16152325331,
+  "OriginalWitnessArchiveSha256": "2e7d42a97f103adae94eb220c91f944a7579fb1474a4ec3ac92063d792038f8c",
+  "NativeGitBlobs": {
+    "src/Mxm.Core/NativeAdaptiveQuoteContext.cs": "71a2d3fcce5593d5075dcfcc69a9af16d8b434d2",
+    "src/Mxm.Core/NativeExecutableEconomics.cs": "a5a36459cd7717a847aef11fef2c5127d1cc4a43",
+    "src/Mxm.Core/NativeFundedLedger.cs": "4b754f68e64a1df148226bbaaeb29de542c6dddc",
+    "src/Mxm.Core/NativeRemainingActionEconomics.cs": "6f4942f3689a6b0a952c55948a6be5936dc7d5a6",
+    "src/Mxm.Replay/IntegratedEconomicReplay.V3StopReserveEvidence.cs": "49ac7ea50fe4d3eab23941513f9c54b5e35e51a5"
+  },
+  "ExpectedResidualAppearances": 2,
+  "ExpectedClockCases": 4,
+  "PolicyEvaluations": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

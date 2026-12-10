@@ -1,8 +1,14 @@
 name: OWNER V3 stop reserve exact readback and ciphertext custody
 on:
   workflow_dispatch:
+    inputs:
+      diagnostic:
+        description: Original monetary bridge or exact residual stop-support reconstruction
+        type: choice
+        options: [monetary, stop_support]
+        default: monetary
   pull_request:
-    paths: ['research/owner_v3_stop_reserve_exact_readback.py','.github/workflows/owner-v3-stop-reserve-exact-readback.yml','ops/v3-stop-reserve-exact-readback-20261210.json']
+    paths: ['research/owner_v3_stop_reserve_exact_readback.py','research/owner_v3_stop_support_readback.py','research/test_owner_v3_stop_support_readback.py','research/JointNetCapital/StopSupportReadback.cs','research/JointNetCapital/Program.cs','research/JointNetCapital/JointNetCapital.csproj','.github/workflows/owner-v3-stop-reserve-exact-readback.yml','ops/v3-stop-reserve-exact-readback-20261210.json','ops/v3-stop-support-projection-readback-20261210.json']
   push:
     branches: [main,'development/owner-original-money-readback-20261210-*']
     paths: ['ops/v3-stop-reserve-exact-readback-20261210.json','research/owner_v3_stop_reserve_exact_readback.py','research/owner_original_readback_authority.py','research/RiskDecimalOracle/**','.github/workflows/owner-v3-stop-reserve-exact-readback.yml']
@@ -31,6 +37,10 @@ jobs:
           dotnet build research/RiskDecimalOracle -c Release
           dotnet research/RiskDecimalOracle/bin/Release/net10.0/RiskDecimalOracle.dll --check
           python -m unittest research.test_owner_v3_stop_reserve_exact_readback -v
+      - run: |
+          dotnet build research/JointNetCapital -c Release
+          python -m research.owner_v3_stop_support_readback check
+          python -m unittest research.test_owner_v3_stop_support_readback -v
       - id: scope
         env:
           BEFORE: ${{ github.event.before }}
@@ -85,11 +95,26 @@ jobs:
         with:
           dotnet-version: '10.0.404'
       - run: dotnet build research/RiskDecimalOracle -c Release
-      - run: python -m research.owner_v3_stop_reserve_exact_readback prepare --work "$RUNNER_TEMP/stop-reserve-exact"
+      - if: inputs.diagnostic == 'stop_support'
+        run: dotnet build research/JointNetCapital -c Release
+      - run: |
+          if [ "$DIAGNOSTIC" = stop_support ]; then
+            python -m research.owner_v3_stop_support_readback prepare --work "$RUNNER_TEMP/stop-reserve-exact"
+          else
+            python -m research.owner_v3_stop_reserve_exact_readback prepare --work "$RUNNER_TEMP/stop-reserve-exact"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
-      - run: python -m research.owner_v3_stop_reserve_exact_readback evaluate --work "$RUNNER_TEMP/stop-reserve-exact"
+          DIAGNOSTIC: ${{ inputs.diagnostic }}
+      - run: |
+          if [ "$DIAGNOSTIC" = stop_support ]; then
+            python -m research.owner_v3_stop_support_readback evaluate --work "$RUNNER_TEMP/stop-reserve-exact"
+          else
+            python -m research.owner_v3_stop_reserve_exact_readback evaluate --work "$RUNNER_TEMP/stop-reserve-exact"
+          fi
+        env:
+          DIAGNOSTIC: ${{ inputs.diagnostic }}
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
