@@ -431,6 +431,8 @@ def restore_union(work,spec):
         merged.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
             NativeCodeRevision=worker_revision(),RestoredFrom=spec)
         verify_journal(merged,work);write(work/'journal.json',merged);write(PUBLIC/'manifest.json',merged)
+        from .owner_remaining_state_readback import readback
+        write(PUBLIC/'native-state-readback.json',readback(merged,work))
         write(PUBLIC/'frontier-reconciliation.json',dict(Study=STUDY,Run=os.environ['GITHUB_RUN_ID'],
             InputSha256=merged['InputSha256'],NativeCodeSha256=merged['NativeCodeSha256'],
             **merged['FrontierReconciliation'],SourceRestorations=1,OriginalSourceRematerializations=0,

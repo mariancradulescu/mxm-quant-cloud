@@ -12,7 +12,7 @@ on:
         type: string
         default: ''
   pull_request:
-    paths: ['src/Mxm.Core/NativeFundedRemainingWork.cs','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.RemainingWork.cs','src/Mxm.Replay/Program.cs','tests/Mxm.Checks/NativeFundedActionChecks*','research/owner_remaining_incremental.py','research/test_owner_remaining_incremental.py','research/owner_remaining_frontier.py','research/test_owner_remaining_frontier.py','research/owner_remaining_worker.py','research/test_owner_remaining_worker.py','.github/workflows/owner-management-incremental.yml']
+    paths: ['src/Mxm.Core/NativeFundedRemainingWork.cs','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.RemainingWork.cs','src/Mxm.Replay/Program.cs','tests/Mxm.Checks/NativeFundedActionChecks*','research/owner_remaining_incremental.py','research/test_owner_remaining_incremental.py','research/owner_remaining_frontier.py','research/test_owner_remaining_frontier.py','research/owner_remaining_worker.py','research/test_owner_remaining_worker.py','research/owner_remaining_state_readback.py','research/test_owner_remaining_state_readback.py','.github/workflows/owner-management-incremental.yml']
 permissions:
   contents: read
 # Superseded technical PR attempts may stop; authentic manual executions retain
@@ -38,7 +38,7 @@ jobs:
       - run: |
           python -m pip install -r research/requirements.txt
           python -m research.owner_remaining_incremental check
-          python -m unittest research.test_owner_remaining_incremental research.test_owner_remaining_frontier research.test_owner_remaining_worker research.test_owner_common_remaining_population -v
+          python -m unittest research.test_owner_remaining_incremental research.test_owner_remaining_frontier research.test_owner_remaining_worker research.test_owner_remaining_state_readback research.test_owner_common_remaining_population -v
       - id: worker_source
         name: Select only the current public worker for technical verification
         run: python -m research.owner_remaining_worker select --selection remaining-worker-selection.json
