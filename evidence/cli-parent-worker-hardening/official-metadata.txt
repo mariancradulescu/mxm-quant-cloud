@@ -1,0 +1,7 @@
+{
+  "Name": "work",
+  "Type": "cBot",
+  "AccessRights": "None",
+  "BuildTime": "2026-12-10T06:52:41.9711955Z",
+  "Parameters": []
+}
