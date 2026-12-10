@@ -54,8 +54,12 @@ jobs:
     permissions:
       contents: write
       actions: read
+    outputs:
+      artifact: ${{ steps.proof.outputs.artifact-id }}
     concurrency:
-      group: mxm-common-remaining-incremental
+      # Seed generation and already conserved counterfactual domains read
+      # immutable prefixes. Serialize each phase, not unrelated future work.
+      group: mxm-common-remaining-incremental-${{ inputs.phase }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -109,7 +113,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_remaining_incremental preserve --work "$RUNNER_TEMP/remaining-incremental"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - id: proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: remaining-incremental-public
@@ -124,3 +129,26 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/remaining-incremental"
+  conserve_public:
+    needs: observe_or_continue
+    if: always() && needs.observe_or_continue.outputs.artifact != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: |
+          set -euo pipefail
+          target="evidence/remaining-incremental/$GITHUB_RUN_ID"
+          mkdir -p "$target"
+          gh run download "$GITHUB_RUN_ID" --name remaining-incremental-public --dir "$target"
+          (cd "$target" && sha256sum *.json > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/remaining-incremental-$GITHUB_RUN_ID"
+          git add -f "$target"
+          git commit -m 'Conserve source and incremental native frontier receipts without policy promotion'
+          git push origin "HEAD:refs/heads/evidence/remaining-incremental-$GITHUB_RUN_ID"
+        env:
+          GH_TOKEN: ${{ github.token }}

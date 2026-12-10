@@ -1,0 +1,20 @@
+{
+  "Study": "OWNER_V3_MATURE_STOP_SUPPORT_COMMON_BOOK_1",
+  "ReferenceRun": 48572416708,
+  "ReferenceRawSha256": "b847d9fb474fff2149ac56d61898e49628f687af1527af6b52848f4aa3c62e88",
+  "MinimumTriggers": 24,
+  "MinimumDays": 5,
+  "OperationalPreferredSuffix": 168,
+  "ExtendByAvailableClocksOnly": true,
+  "InitialCommonCapitalEur": 300,
+  "Costs": [0, 2],
+  "Sources": ["CURRENT_EXPOSED", "EARLIER_13W_EXPOSED"],
+  "CapitalResets": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "AllPeriodsPreviouslyExposed": true,
+  "CloudActivated": false,
+  "GeneralizableAdvantageCertified": false
+}
