@@ -1,0 +1,63 @@
+name: OWNER bounded protected GitHub continuation
+on:
+  push:
+    branches: ['development/owner-github-continuation-20261210-01']
+permissions:
+  contents: read
+jobs:
+  continue:
+    if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Update the exact pending PR and request native cumulative checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import json,subprocess,pathlib,time
+          repo='mariancradulescu/mxm-quant-cloud';results=[]
+          def api(path,method='GET',body=None):
+              args=['gh','api','repos/'+repo+'/'+path,'--method',method]
+              payload=json.dumps(body) if body is not None else None
+              if payload is not None:args+=['--input','-']
+              r=subprocess.run(args,input=payload,capture_output=True,text=True)
+              if r.returncode:raise RuntimeError(r.stderr[-1500:])
+              return json.loads(r.stdout) if r.stdout.strip() else {}
+          assert api('branches/main')['protected'] is True
+          p=api('pulls/1022');expected='42568cec315c52e441bbda1202d4f3a28ed559ef'
+          assert p['head']['sha']==expected and p['base']['ref']=='main' and p['head']['repo']['full_name']==repo
+          if not p['merged']:
+              results.append(dict(Operation='Update1022',Result=api('pulls/1022/update-branch','PUT',dict(expected_head_sha=expected))))
+              for _ in range(10):
+                  p=api('pulls/1022')
+                  if p['head']['sha']!=expected:break
+                  time.sleep(1)
+          for ref in ('main',p['head']['ref'],'development/owner-durable-archive-restore-20261210-proof3'):
+              try:
+                  api('actions/workflows/verify.yml/dispatches','POST',dict(ref=ref,inputs=dict(collect='false')))
+                  results.append(dict(Operation='DispatchVerify',Ref=ref,Requested=True))
+              except Exception as error:results.append(dict(Operation='DispatchVerify',Ref=ref,Error=str(error)))
+          for head,title,body,draft in [
+              ('development/owner-durable-archive-restore-20261210-proof3','Restore accepted original ciphertext archives after Actions expiry',
+               'The shared V3 downloader rejects expired Actions originals although their exact ZIP is already conserved. Add a single pinned draft-asset restore with original byte count/SHA-256, CRC, member roster, original run/revision and sealed-member validation. Original identity/authentication failures stay explicit. Actions48604099878 validates the fixtures and authentic forced restoration of JOINT, WAIT, paired and frontier archives without original Actions ZIPs, a decryption key, broker requests or publication. This proves restoration only.',False),
+              ('development/owner-management-incremental-20261210-validate2','Conserve and resume native common-book MANAGEMENT work in bounded increments',
+               'The previous evaluator timed out before it wrote its population. Separate continuous pilot observation from bounded branch evaluation. Preserve exact financial/causal checkpoints, common-flat maturity and the full contract volume domain; seal native increments and restore their source-bound chains. Load source frames once per worker. Original lost output is not claimed recovered. Native monetary regressions and serializable HOLD/REDUCE/CLOSE parity are tested in Actions. Protected authentic execution remains a separate owner/main manual workflow and does not qualify the current management policy.',True)]:
+              try:
+                  found=api('pulls?state=open&head=mariancradulescu:'+head)
+                  result=found[0] if found else api('pulls','POST',dict(head=head,base='main',title=title,body=body,draft=draft))
+                  results.append(dict(Operation='CreatePR',Number=result['number'],Head=head,Url=result['html_url']))
+              except Exception as error:results.append(dict(Operation='CreatePR',Head=head,Error=str(error)))
+          pathlib.Path('continuation.json').write_text(json.dumps(results,indent=2)+'\n')
+          print(json.dumps(results,indent=2))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: owner-bounded-github-continuation
+          path: continuation.json
+          if-no-files-found: warn
