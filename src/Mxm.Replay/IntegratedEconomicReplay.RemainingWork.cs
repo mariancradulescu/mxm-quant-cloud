@@ -61,12 +61,12 @@ internal static partial class IntegratedEconomicReplay
             if(request.CostScenario is not ("CENTRAL" or "ADVERSE")||request.FrameBudget<1)
                 throw new InvalidDataException("REMAINING_WORK_REQUEST_SCOPE");
             using var previous=request.Previous is null?null:Bound(request.Previous,request.PreviousSha256,request.Stage,request.CostScenario);
-            object result;bool complete;int? next=null;int? offers=null;string status;
+            object result;bool complete;int? next=null;int? offers=null;string status;LedgerSummary? pilotBook=null;
             if(request.Stage=="seeds")
             {
                 var prior=previous?.RootElement.GetProperty("Result").Deserialize<NativeFundedActionResearch.RemainingSeedSlice>(Json);
                 var slice=NativeFundedActionResearch.GenerateRemainingSeeds(all,source.Start,source.End,request.CostScenario,request.FrameBudget,prior);
-                result=slice;complete=slice.Complete;next=slice.NextFrameIndex;offers=slice.Offers.Length;
+                result=slice;complete=slice.Complete;next=slice.NextFrameIndex;offers=slice.Offers.Length;pilotBook=slice.PilotBook;
                 status=complete?"OBSERVATION_COMPLETE":"OBSERVATION_PREFIX_CONSERVED";
             }
             else if(request.Stage=="branches"&&request.Seed is not null)
@@ -106,7 +106,7 @@ internal static partial class IntegratedEconomicReplay
             }
             File.Move(temporary,target,overwrite:false);
             Console.WriteLine(JsonSerializer.Serialize(new{Path=request.Output,Sha256=Digest(target),Complete=complete,
-                NextFrameIndex=next,NewOffers=offers,Status=status},Json));Console.Out.Flush();
+                NextFrameIndex=next,NewOffers=offers,Status=status,PilotBook=pilotBook},Json));Console.Out.Flush();
         }
         return 0;
     }

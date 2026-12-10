@@ -11,7 +11,8 @@ public static partial class NativeFundedActionResearch
         decimal InitialCashEur,int HeldBefore,int PendingBefore);
     internal sealed record RemainingSeedSlice(string CostScenario,long SourceStart,long SourceEnd,
         int FirstFrameIndex,int NextFrameIndex,int ObservationClocks,int HeldOfferAppearances,
-        string PilotCheckpoint,RemainingSeed[] Offers,Dictionary<string,string> Seeds,bool Complete);
+        string PilotCheckpoint,RemainingSeed[] Offers,Dictionary<string,string> Seeds,bool Complete,
+        LedgerSummary PilotBook,LedgerEvent[] EventsInSlice,Ucp1CurvePoint[] CurveInSlice);
 
     // No counterfactual work is performed here. The pilot has exactly one
     // continuous common book, carried across operational frame slices.
@@ -54,7 +55,12 @@ public static partial class NativeFundedActionResearch
                 offers.Add(new(offer,identity,before.CashEur,before.OpenPositions,before.PendingIntents));
             }
         }
-        return new(cost,start,end,first,next,observations,appearances,engine.Checkpoint(),offers.ToArray(),seeds,next==frames.Length);
+        // Financial/decision state continues exactly; diagnostic events and
+        // curve are archived once in this slice instead of being copied into
+        // every later pilot checkpoint. This is not a research-fork projection.
+        return new(cost,start,end,first,next,observations,appearances,
+            engine.ActionForkCheckpoint(suppressResearchTrace:false),offers.ToArray(),seeds,next==frames.Length,
+            engine.ModelSummary,engine.OriginalModelEvents,engine.CommonBookEquityPath);
     }
 
     internal sealed record RemainingWorkChunk(decimal[] Volumes,string[]? Checkpoints,

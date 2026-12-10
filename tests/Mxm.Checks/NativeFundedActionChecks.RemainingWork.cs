@@ -46,7 +46,9 @@ internal static partial class NativeFundedActionChecks
             first=JsonSerializer.Deserialize<NativeFundedActionResearch.RemainingSeedSlice>(JsonSerializer.Serialize(first))!;
             var last=NativeFundedActionResearch.GenerateRemainingSeeds(seedFrames,start,end,cost,2,first);
             check(last.Complete&&last.PilotCheckpoint==whole.PilotCheckpoint&&last.HeldOfferAppearances==whole.HeldOfferAppearances&&
-                last.ObservationClocks==whole.ObservationClocks,
+                last.ObservationClocks==whole.ObservationClocks&&last.PilotBook==whole.PilotBook&&
+                JsonSerializer.Serialize(first.EventsInSlice.Concat(last.EventsInSlice))==JsonSerializer.Serialize(whole.EventsInSlice)&&
+                JsonSerializer.Serialize(first.CurveInSlice.Concat(last.CurveInSlice))==JsonSerializer.Serialize(whole.CurveInSlice),
                 "pilot slices carry one continuous EUR300 financial and causal state exactly in both cost scenarios");
             bool rejected=false;
             try{NativeFundedActionResearch.GenerateRemainingSeeds(seedFrames,start,end,cost,2,first with{NextFrameIndex=1});}
