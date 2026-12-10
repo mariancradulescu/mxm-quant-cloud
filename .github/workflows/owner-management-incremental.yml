@@ -12,7 +12,7 @@ on:
         type: string
         default: ''
   pull_request:
-    paths: ['src/Mxm.Core/NativeFundedRemainingWork.cs','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.RemainingWork.cs','src/Mxm.Replay/Program.cs','tests/Mxm.Checks/NativeFundedActionChecks*','research/owner_remaining_incremental.py','research/test_owner_remaining_incremental.py','.github/workflows/owner-management-incremental.yml']
+    paths: ['src/Mxm.Core/NativeFundedRemainingWork.cs','src/Mxm.Core/NativeFundedActionResearch.cs','src/Mxm.Replay/IntegratedEconomicReplay.RemainingWork.cs','src/Mxm.Replay/Program.cs','tests/Mxm.Checks/NativeFundedActionChecks*','research/owner_remaining_incremental.py','research/test_owner_remaining_incremental.py','research/owner_remaining_frontier.py','research/test_owner_remaining_frontier.py','.github/workflows/owner-management-incremental.yml']
 permissions:
   contents: read
 # Superseded technical PR attempts may stop; authentic manual executions retain
@@ -38,7 +38,7 @@ jobs:
       - run: |
           python -m pip install -r research/requirements.txt
           python -m research.owner_remaining_incremental check
-          python -m unittest research.test_owner_remaining_incremental research.test_owner_common_remaining_population -v
+          python -m unittest research.test_owner_remaining_incremental research.test_owner_remaining_frontier research.test_owner_common_remaining_population -v
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: remaining-incremental-native-net10
@@ -152,3 +152,4 @@ jobs:
           git push origin "HEAD:refs/heads/evidence/remaining-incremental-$GITHUB_RUN_ID"
         env:
           GH_TOKEN: ${{ github.token }}
+
