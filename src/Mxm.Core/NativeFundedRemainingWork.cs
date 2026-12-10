@@ -121,8 +121,18 @@ public static partial class NativeFundedActionResearch
         var chunks=state.Chunks.ToArray();long advanced=state.AdvancedFrames;
         RemainingWork Done(string status,long? at=null,RemainingBranch[]? branches=null)=>state with
             {Chunks=chunks,Status=status,AvailableAt=at,Branches=branches??Array.Empty<RemainingBranch>(),AdvancedFrames=advanced};
+        // A sticky witness can never be cleared by advancing the same source.
+        // This is a research-label feasibility stop, not an economic exit:
+        // retain all volume alternatives and observed checkpoints, but make
+        // no claim about the unobserved suffix or its maturity/risk.
+        string? IrreversibleRefusal()=>chunks.Any(c=>c.Risk)
+            ?"REMAINING_FORK_EARLY_SAMPLED_RISK_BREACH":
+            chunks.Any(c=>c.Gap)?"REMAINING_FORK_EARLY_PATH_UNSUPPORTED":null;
         while(true)
         {
+            if(chunks.Any(c=>c.Failure=="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE"))
+                return Done("REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE");
+            if(IrreversibleRefusal() is string refusal)return Done(refusal);
             bool failure=chunks.Any(c=>c.Failure is not null);
             int frontier=Math.Max(state.FirstFrameIndex,chunks.Max(c=>c.LastIndex));
             int selected=Array.FindIndex(chunks,c=>c.Failure is null&&
@@ -151,9 +161,12 @@ public static partial class NativeFundedActionResearch
                         engine.ActiveSymbols.Any(symbol=>!frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true));
                     risk|=result.ModelBook.MaximumSampledDrawdown>=.30m;
                 }
-                if(problem is not null||flat&&i>=frontier)break;
+                // Finish the current simultaneous frame across the chunk,
+                // preserve its exact native checkpoints, then stop the
+                // infeasible label domain before any further frame.
+                if(problem is not null||gap||risk||flat&&i>=frontier)break;
             }
-            if(problem is null&&!flat&&(last==frames.Length-1||
+            if(problem is null&&!gap&&!risk&&!flat&&(last==frames.Length-1||
                 last+1<frames.Length&&frames[last+1].At>=state.UntilExclusive))problem="RIGHT_CENSORED";
             chunks[selected]=new(chunk.Volumes,engines.Select(x=>x.Checkpoint()).ToArray(),last,flat,gap,risk,problem);
         }
