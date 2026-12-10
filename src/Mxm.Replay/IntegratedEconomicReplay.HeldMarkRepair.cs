@@ -112,7 +112,8 @@ internal static partial class IntegratedEconomicReplay
                 registration.Targets.Sum(t=>t.Count)!=34||registration.Targets.Sum(t=>t.Count*(t.Costs?.Length??0))!=45:
                 registration.Study!="OWNER_V3_HELD_MARK_REPAIR_1"||registration.OriginalArtifact!=16305211778||registration.Targets.Length!=2))
             throw new InvalidDataException("V3_HELD_GAP_SCOPE");
-        var receipts=new List<object>();int recovered=0,appearances=0;
+        var receipts=new List<object>();var authority=new List<object>();
+        var affected=new HashSet<(string Source,int Cost)>();int recovered=0,appearances=0;
         var targets=registration.Targets.SelectMany(t=>Enumerable.Range(0,t.Count).Select(i=>t with {
             At=t.At+i*EurStep,PriorClock=i==0?t.PriorClock:t.At+(i-1)*EurStep,Count=1})).ToArray();
         if(targets.Select(t=>(t.Source,t.Symbol,t.At)).Distinct().Count()!=targets.Length||
@@ -123,6 +124,43 @@ internal static partial class IntegratedEconomicReplay
             var spec=manifest.Sources.Single(x=>x.Label==group.Key);
             if(FactorialFileSha(spec.Source)!=spec.SourceSha256)throw new InvalidDataException("V3_HELD_GAP_SOURCE");
             var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(spec.Source),Json)!;
+            // Exact prior book is restored and digest-checked by the existing
+            // preparation before this credential-free readback. A captured
+            // mode is NOT a historical continuous mode sequence.
+            if(residual)
+            foreach(int cost in group.SelectMany(t=>t.Costs??Array.Empty<int>()).Distinct().OrderBy(x=>x))
+            {
+                string path=Path.Combine(Path.GetDirectoryName(manifestPath)!,"original-coherent","corrected",
+                    spec.Label,$"book-V3_COHERENT_EXPERT-S{cost}.json");
+                using var book=JsonDocument.Parse(File.ReadAllBytes(path));
+                int open=0,close=0,unknown=0,closeOldFullGateBlocked=0,closeNewGateBlocked=0,openNewGateBlocked=0;
+                foreach(var fill in book.RootElement.GetProperty("Fills").EnumerateArray())
+                {
+                    string kind=fill.GetProperty("Kind").GetString()!;
+                    if(kind!="OPEN_FILL"&&kind!="CLOSE_FILL")continue;
+                    bool exit=kind=="CLOSE_FILL";if(exit)close++;else open++;
+                    string symbol=fill.GetProperty("Quote").GetProperty("Symbol").GetString()!;
+                    long at=fill.GetProperty("At").GetInt64();int side=fill.GetProperty("Side").GetInt32();
+                    var m=input.Markets.SingleOrDefault(x=>x.Market.Name==symbol);
+                    if(m?.Market.DatedDevelopment is not {} t||t.Contract.ObservedAtUtcMs>at||
+                        t.TradingMode is <0 or >3||m.Market.EnabledAtCapture is null||side is not (1 or -1))
+                    {unknown++;continue;}
+                    bool full=t.TradingMode==0&&m.Market.EnabledAtCapture==true;
+                    if(exit)
+                    {
+                        if(!full)closeOldFullGateBlocked++;
+                        if(!NativeDirectionalEligibility.AllowsHeldClose(t.TradingMode,m.Market.EnabledAtCapture,side))closeNewGateBlocked++;
+                    }
+                    else if(!NativeDirectionalEligibility.Allows(t.TradingMode,m.Market.EnabledAtCapture,t.ShortAllowed,side))
+                        openNewGateBlocked++;
+                }
+                bool changed=closeOldFullGateBlocked>0||closeNewGateBlocked>0||openNewGateBlocked>0;
+                if(changed)affected.Add((spec.Label,cost));
+                authority.Add(new{Source=spec.Label,Cost=cost,OpenFills=open,CloseFills=close,UnknownModeOrClock=unknown,
+                    OldFullGateBlockedCloses=closeOldFullGateBlocked,NewHeldGateBlockedCloses=closeNewGateBlocked,
+                    NewOpenGateBlockedOpens=openNewGateBlocked,ConditionalPopulationAffected=changed,
+                    ActualHistoricalModeContinuityCertified=false});
+            }
             using var tape=new EerProtectionTape(spec.TickDirectory);
             var original=new EerEvidence(input);
             var previous=new EerEvidence(input){ValuationTape=tape};
@@ -145,10 +183,14 @@ internal static partial class IntegratedEconomicReplay
                 var prior=previous.RecoverJointHeldMark(market,at,2);
                 bool support=q is null&&candidate.Quote is not null&&zero.Quote is not null&&
                     (!residual||prior.Quote is null);
-                if(at==target.At&&support){recovered++;appearances+=target.Costs?.Length??2;}
+                if(at==target.At&&support)
+                {
+                    recovered++;appearances+=target.Costs?.Length??2;
+                    foreach(int cost in target.Costs??new[]{0,2})affected.Add((target.Source,cost));
+                }
                 receipts.Add(new{target.Source,target.Symbol,At=at,IsOriginalGap=at==target.At,
                     OriginalMarkSupported=q is not null,OriginalStatus=reason.StartsWith("CONTRACT_FEE_ROUTE/",StringComparison.Ordinal)?"CONTRACT_FEE_ROUTE":reason,
-                    PreviousRecoveryStatus=prior.Status,RecoveryStatus=candidate.Status,RecoveredBothCostSettings=support,candidate.BidAt,candidate.AskAt,candidate.EvidenceIdentity,
+                    Costs=target.Costs??new[]{0,2},PreviousRecoveryStatus=prior.Status,RecoveryStatus=candidate.Status,RecoveredBothCostSettings=support,candidate.BidAt,candidate.AskAt,candidate.EvidenceIdentity,
                     OriginalFX=assets.Select(a=>new{Asset=a,Supported=original.ConversionAt(a,at,false,tape) is not null}).ToArray(),
                     SourceSides=symbols.Select(s=>new{Symbol=s,Bid=tape.ValuationSideEvidence(s,true,at),
                         Ask=tape.ValuationSideEvidence(s,false,at),RawPairAvailable=tape.QuoteAt(s,at) is not null,
@@ -160,6 +202,8 @@ internal static partial class IntegratedEconomicReplay
         File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{registration.Study,registration.OriginalArtifact,
             OriginalZipSha256=registration.OriginalZipSha256,Targets=targets.Length,RecoveredOriginalGaps=recovered,
             BothOriginalGapsRecovered=recovered==targets.Length,RecoveredAffectedAppearances=appearances,Receipts=receipts,
+            ActionAuthorityPopulation=authority,AffectedBooks=affected.OrderBy(x=>x.Source,StringComparer.Ordinal).ThenBy(x=>x.Cost)
+                .Select(x=>new{x.Source,x.Cost}).ToArray(),
             SourceBrokerRequests=0,PolicyEvaluations=0,Orders=0,CloudActivated=false,ContinuousDrawdownCertified=false},Json));
         return 0;
     }

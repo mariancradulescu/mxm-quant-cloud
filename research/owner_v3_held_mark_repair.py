@@ -49,12 +49,18 @@ def evaluate(work,reg=REG):
         proof["PolicyEvaluations"]==proof["SourceBrokerRequests"]==proof["Orders"]==0 and not proof["CloudActivated"],"HELD_REPAIR_READBACK_SCOPE")
     # No unchanged strategy rerun. If either cause remains unsupported,
     # preserve the exact reason; do not fabricate marks or clear uncertainty.
-    if not (proof["RecoveredOriginalGaps"]>0 if reg==RESIDUAL else proof["BothOriginalGapsRecovered"]):
+    affected={(x["Source"],x["Cost"]) for x in proof.get("AffectedBooks",[])}
+    if not (affected if reg==RESIDUAL else proof["BothOriginalGapsRecovered"]):
         write(OUT/"result.json",dict(AuthenticSourceReadback=True,RecoveryQualified=False,
             CorrectedEvaluationExecuted=False,OriginalPolicyReplayed=False,Orders=0,CloudActivated=False))
         return
     manifest=read(work/"v3-manifest.json");manifest["RecoverHeldCoveredValuations"]=True
-    if reg==RESIDUAL:manifest["RecoverClosedCoveredValuations"]=True
+    if reg==RESIDUAL:
+        manifest["RecoverClosedCoveredValuations"]=True
+        registered={(t["Source"],cost) for t in p["Targets"] for cost in t["Costs"]}
+        need(affected<=registered,"HELD_AFFECTED_BOOK_SCOPE")
+        manifest["RecoveryAffectedBooks"]={source:sorted(cost for label,cost in affected if label==source)
+            for source in sorted({label for label,_ in affected})}
     target=work/"v3-held-repair-manifest.json";write(target,manifest)
     corrected=OUT/"corrected"
     subprocess.run(["dotnet",dll,"--v3-causal-expert",str(target),str(corrected)],check=True)
@@ -65,6 +71,7 @@ def evaluate(work,reg=REG):
     comparisons=[]
     for t in p["Targets"]:
         for cost in t.get("Costs",[0,2]):
+            if reg==RESIDUAL and (t["Source"],cost) not in affected:continue
             name=f"book-V3_COHERENT_EXPERT-S{cost}.json"
             prior=work/"original-coherent"
             if reg==RESIDUAL:prior=prior/"corrected"
@@ -76,7 +83,10 @@ def evaluate(work,reg=REG):
                     RecoveredHeldMarks=sum(x.get("ExecutionPermission") is False for x in b["HeldValuationRecoveries"]))
             comparisons.append(dict(Source=t["Source"],Cost=cost,Before=stats(old),After=stats(new)))
     write(OUT/"result.json",dict(AuthenticSourceReadback=True,RecoveryQualified=proof["BothOriginalGapsRecovered"],CorrectedEvaluationExecuted=True,
-        Comparisons=comparisons,SameFrozenPredictions=True,NoNewPredictiveVariant=True,ContinuousDrawdownCertified=False,
+        Comparisons=comparisons,ActionAuthorityPopulation=proof.get("ActionAuthorityPopulation",[]),
+        UnreplayedRegisteredBooks=[dict(Source=t["Source"],Cost=c) for t in p["Targets"] for c in t.get("Costs",[0,2])
+            if reg==RESIDUAL and (t["Source"],c) not in affected],
+        SameFrozenPredictions=True,NoNewPredictiveVariant=True,ContinuousDrawdownCertified=False,
         Orders=0,CloudActivated=False))
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);a.add_argument("--residual",action="store_true");v=a.parse_args()

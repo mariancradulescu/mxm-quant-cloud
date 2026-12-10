@@ -7,6 +7,22 @@ public static class NativeDirectionalEligibility
     // Quote construction is direction-neutral. Admission is checked for each action.
     public static bool Allows(int tradingMode,bool? enabled,bool shortAllowed,int side)
         =>enabled==true&&tradingMode==0&&(side==1||side==-1&&shortAllowed);
+
+    // Open API wire numbers: 1 permits closing existing positions; 3
+    // disallows trading despite its misleading CLOSE_ONLY_MODE identifier.
+    // These are NOT cAlgo SymbolTradingMode numeric values.
+    // A close addresses an existing held identity and cannot reverse it.
+    public static bool AllowsHeldClose(int tradingMode,bool? enabled,int heldSide)
+        =>(heldSide is 1 or -1)&&(tradingMode==1||tradingMode==0&&enabled==true);
+
+    // Distinguish provider-accepted pending orders from local model intents.
+    // This is a permission classification, not a fill or a cancellation fact.
+    public static bool AllowsAcceptedPendingExecution(int tradingMode)
+        =>tradingMode is 0 or 2;
+    public static bool CancelsAcceptedPending(int tradingMode)=>tradingMode==3;
+    public static bool AllowsReduction(int tradingMode,bool? enabled,int heldSide,
+        decimal heldUnits,decimal closeUnits)
+        =>AllowsHeldClose(tradingMode,enabled,heldSide)&&heldUnits>0m&&closeUnits>0m&&closeUnits<=heldUnits;
 }
 
 public sealed record NativeEconomicAction(string Symbol,long Origin,long DecisionAt,int Side,decimal Units,
