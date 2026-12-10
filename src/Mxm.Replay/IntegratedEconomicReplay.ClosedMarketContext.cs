@@ -34,18 +34,6 @@ internal static partial class IntegratedEconomicReplay
             throw new ArgumentException("CLOSED_MARKET_ORIGINAL_SOURCE_BOUNDARY");
         var markets = source.Markets.Select(m => new MarketStream(m)).ToArray();
         var fx = markets.Single(m => m.Source.Name == "EURUSD");
-        JsonDocument? remainingResume=null;
-        if(remainingResumeFile is not null)
-        {
-            if(!remainingPopulation)throw new ArgumentException("REMAINING_RESUME_SCOPE");
-            remainingResume=JsonDocument.Parse(File.ReadAllBytes(remainingResumeFile));
-            var prior=remainingResume.RootElement;
-            if(prior.GetProperty("InputSha256").GetString()!=inputHash||prior.GetProperty("SourceRun").GetString()!=source.SourceRun||
-                prior.GetProperty("ProtocolSha256").GetString()!=source.ProtocolSha256||prior.GetProperty("Start").GetInt64()!=source.Start||
-                prior.GetProperty("End").GetInt64()!=source.End||prior.GetProperty("ResearchMechanism").GetString()!="COMMON_BOOK_REMAINING_BRANCH_POPULATION_NOT_ORIGINAL_REPLAY")
-                throw new InvalidDataException("REMAINING_RESUME_EXACT_ORIGINAL_SOURCE");
-        }
-        using var priorPopulation=remainingResume;
         var frames = new List<Ucp1Frame>();
         for (long at = source.Start + NativeIntegratedEconomicPolicy.ClockOffsetMs; at < source.End;
              at += NativeIntegratedLifecycle.IntervalMs)
@@ -230,6 +218,18 @@ internal static partial class IntegratedEconomicReplay
             throw new ArgumentException("FUNDED_GENERAL_ONLY_HISTORICAL_CONDITIONAL_COHORTS");
         if(remainingPopulation&&(!historical||!conditionalCosts||independentCohorts||generalized))
             throw new ArgumentException("REMAINING_POPULATION_CONTINUOUS_SOURCE_SCOPE");
+        JsonDocument? remainingResume=null;
+        if(remainingResumeFile is not null)
+        {
+            if(!remainingPopulation)throw new ArgumentException("REMAINING_RESUME_SCOPE");
+            remainingResume=JsonDocument.Parse(File.ReadAllBytes(remainingResumeFile));
+            var prior=remainingResume.RootElement;
+            if(prior.GetProperty("InputSha256").GetString()!=inputHash||prior.GetProperty("SourceRun").GetString()!=source.SourceRun||
+                prior.GetProperty("ProtocolSha256").GetString()!=source.ProtocolSha256||prior.GetProperty("Start").GetInt64()!=source.Start||
+                prior.GetProperty("End").GetInt64()!=source.End||prior.GetProperty("ResearchMechanism").GetString()!="COMMON_BOOK_REMAINING_BRANCH_POPULATION_NOT_ORIGINAL_REPLAY")
+                throw new InvalidDataException("REMAINING_RESUME_EXACT_ORIGINAL_SOURCE");
+        }
+        using var priorPopulation=remainingResume;
         var frames = new List<Ucp1Frame>();
         for (long at = source.Start + NativeIntegratedEconomicPolicy.ClockOffsetMs; at < source.End;
              at += NativeIntegratedLifecycle.IntervalMs)
