@@ -1,0 +1,57 @@
+using System.Text.Json;
+using Mxm.Core;
+
+internal static partial class NativeFundedActionChecks
+{
+    static void CheckIncrementalRemaining(string checkpoint,NativeFundedActionOffer offer,Ucp1Frame[] frames,
+        IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,
+        NativeFundedActionResearch.RemainingBatch reference,Ucp1Frame[] seedFrames,Action<bool,string> check)
+    {
+        var initial=NativeFundedActionResearch.BeginRemainingWork(checkpoint,offer,frames,0,frames[^1].At+1,2,8);
+        check(initial.Status=="PENDING_EXACT_CONTINUATION"&&initial.ContractAlternatives==3m&&
+            initial.Chunks.Length==2&&initial.Chunks.All(c=>c.Checkpoints is null)&&initial.AdvancedFrames==0,
+            "remaining generation conserves the complete inherited seed before executing any branch");
+        foreach(int budget in new[]{1,2,20})
+        {
+            var state=initial;int calls=0;
+            while(!state.Complete&&calls++<100)
+            {
+                long before=state.AdvancedFrames;
+                state=NativeFundedActionResearch.AdvanceRemainingWork(state,frames,contracts,budget);
+                check(state.AdvancedFrames-before<=budget,"branch frame budget bounds work without truncating the contract domain");
+                state=JsonSerializer.Deserialize<NativeFundedActionResearch.RemainingWork>(JsonSerializer.Serialize(state))!;
+            }
+            check(state.Complete&&state.Status==reference.Status&&state.AvailableAt==reference.AvailableAt&&
+                JsonSerializer.Serialize(state.Branches)==JsonSerializer.Serialize(reference.Branches),
+                "serialized branch continuation preserves common maturity, all REDUCE/HOLD/CLOSE money, risk and event hashes");
+            check(state.Chunks.All(c=>c.Flat)&&state.Chunks.Select(c=>c.LastIndex).Distinct().Count()==1&&
+                state.Branches.Length==state.ContractAlternatives,
+                "every branch is flat at the same clock before a matched economic label is available");
+        }
+        var refused=NativeFundedActionResearch.BeginRemainingWork(checkpoint,offer,frames,0,frames[^1].At+1,2,2);
+        check(refused.Complete&&refused.Status=="EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN"&&refused.Branches.Length==0,
+            "uncomputed full-volume domains remain explicit refusals with no invented zero outcome");
+        var censored=NativeFundedActionResearch.BeginRemainingWork(checkpoint,offer,frames,0,frames[1].At+1,2,8);
+        for(int i=0;!censored.Complete&&i<100;i++)
+            censored=NativeFundedActionResearch.AdvanceRemainingWork(censored,frames,contracts,1);
+        check(censored.Status=="RIGHT_CENSORED"&&censored.AvailableAt is null&&censored.Branches.Length==0,
+            "an interrupted horizon is not converted into an artificial exit or mature management label");
+
+        long start=seedFrames[0].At-NativeIntegratedEconomicPolicy.ClockOffsetMs;
+        long end=seedFrames[^1].At+NativeIntegratedLifecycle.IntervalMs-NativeIntegratedEconomicPolicy.ClockOffsetMs;
+        foreach(string cost in new[]{"CENTRAL","ADVERSE"})
+        {
+            var whole=NativeFundedActionResearch.GenerateRemainingSeeds(seedFrames,start,end,cost,seedFrames.Length);
+            var first=NativeFundedActionResearch.GenerateRemainingSeeds(seedFrames,start,end,cost,2);
+            first=JsonSerializer.Deserialize<NativeFundedActionResearch.RemainingSeedSlice>(JsonSerializer.Serialize(first))!;
+            var last=NativeFundedActionResearch.GenerateRemainingSeeds(seedFrames,start,end,cost,2,first);
+            check(last.Complete&&last.PilotCheckpoint==whole.PilotCheckpoint&&last.HeldOfferAppearances==whole.HeldOfferAppearances&&
+                last.ObservationClocks==whole.ObservationClocks,
+                "pilot slices carry one continuous EUR300 financial and causal state exactly in both cost scenarios");
+            bool rejected=false;
+            try{NativeFundedActionResearch.GenerateRemainingSeeds(seedFrames,start,end,cost,2,first with{NextFrameIndex=1});}
+            catch(ArgumentException){rejected=true;}
+            check(rejected,"a pilot checkpoint cannot skip or replay a previously processed financial clock");
+        }
+    }
+}

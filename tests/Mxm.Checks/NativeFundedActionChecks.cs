@@ -2,7 +2,7 @@ using System.Text.Json;
 using Mxm.Cloud;
 using Mxm.Core;
 
-internal static class NativeFundedActionChecks
+internal static partial class NativeFundedActionChecks
 {
     static Ucp1Frame Observation(long bar, long at, decimal bid = 100.60m)
     {
@@ -120,6 +120,7 @@ internal static class NativeFundedActionChecks
         var finer=holdFrames.Select(frame=>frame with{Markets=frame.Markets.Select(m=>m with
             {Contract=m.Contract with{MinimumUnits=.125m,VolumeStepUnits=.125m}}).ToArray()}).ToArray();
         var three=NativeFundedActionResearch.PairedRemaining(heldCheckpoint,held,finer,0,contracts,holdFrames[^1].At+1,8);
+        CheckIncrementalRemaining(heldCheckpoint,held,finer,contracts,three,frames,check);
         check(three.Status=="SETTLED_MATCHED_COMMON_BOOK"&&three.ContractAlternatives==3m&&
             three.Branches.Select(x=>x.ResidualUnits).SequenceEqual(new[]{0m,.125m,.25m})&&
             three.Branches.All(x=>x.RequestedFragmentConfirmed),"same fork executes REDUCE on later quote and retains residual to normal settlement");

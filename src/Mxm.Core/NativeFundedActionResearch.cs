@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace Mxm.Core;
 
-public static class NativeFundedActionResearch
+public static partial class NativeFundedActionResearch
 {
     const long Day = NativeCompletePolicy.Day;
     const long Week = NativeCompletePolicy.Week;
