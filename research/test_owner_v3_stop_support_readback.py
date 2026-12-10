@@ -32,6 +32,18 @@ class ExactStopSupport(unittest.TestCase):
         self.assertLess(fill['LatestAvailableAt'],case['At'])
         self.assertFalse(prior['NativeFitSupported']);self.assertEqual(prior['MatureWitnessRows'],8)
         self.assertEqual(prior['Status'],'INSUFFICIENT_MATURE_TRIGGERS')
+        self.assertEqual(fill['FullMatureDaysBeforeCap'],6);self.assertTrue(fill['UncappedNativeFitSupported'])
+        self.assertFalse(prior['UncappedNativeFitSupported']);self.assertFalse(fill['ReserveAppliedToOriginalBook'])
+        # An older fifth day is present but a dense recent four-day stream
+        # removes it from the operational 168-event suffix.
+        dense=[dict(rows[0],TriggerAt=epoch+2*day+(i//50)*day+(i%50+1)*1000,
+            FillAt=epoch+2*day+(i//50)*day+(i%50+1)*1000+200) for i in range(200)]
+        dense.append(dict(rows[0],TriggerAt=epoch+1000,FillAt=epoch+1200))
+        constrained=run([dict(source,Witnesses=dense)],[case])['Reports'][0]
+        self.assertFalse(constrained['NativeFitSupported']);self.assertEqual(constrained['RetainedMaturityDays'],4)
+        self.assertEqual(constrained['FullMatureDaysBeforeCap'],5);self.assertTrue(constrained['UncappedNativeFitSupported'])
+        self.assertEqual(constrained['SupportPreservingMaximumEvents'],201)
+        self.assertTrue(constrained['ExpandedNativeFitSupported']);self.assertEqual(constrained['ExpandedRetainedDays'],5)
         bad=dict(rows[0],ExitBid=9.99,ExitAsk=10.09)
         conflict=run([dict(source,Witnesses=rows+[bad])],[case])['Reports'][0]
         self.assertEqual(conflict['Status'],'CONTRADICTORY_MATURE_FILL_QUOTES');self.assertFalse(conflict['NativeFitSupported'])
