@@ -1,5 +1,8 @@
 # OWNER — Registrul unic al problemelor și criteriilor de închidere
 
+**2026-12-10 — MANAGEMENT, reconciliere cauzală a frontierelor:** extinde continuarea exactă existentă pentru reuniunea mai multor manifeste conservate. Sursa/checkpointul se restaurează o singură dată; stările native identice se deduplică prin SHA-256, iar cozile pilot și ramurile sunt legate prin predecesor/seed/OfferIndex, cost, protocoale și cod nativ. Coliziunile de nume între execuții primesc aliasuri fără modificarea octeților nativi sau a custodiei. Un predecesor cu continuări divergente, o stare orfană, o incompatibilitate de sursă sau un head local fals sunt refuzate; nu se alege retrospectiv un rezultat profitabil. Nicio resetare și niciun profit contrafactual aditiv. Implementarea necesită validarea GitHub Actions și restaurarea autentică a frontierelor 48627769973/48643951517 după conservarea lor; nu reprezintă încă transfer economic HOLD/REDUCE/CLOSE ori închiderea MANAGEMENT. Evaluarea noii politici RISK 48643156655 rulează separat pe cele patru cărți; rezultatele economice nu sunt încă declarate.
+
+
 ## 2026-12-10 — Suportul existent recuperabil, politică comună nouă și prima frontieră MANAGEMENT
 
 - #1031 MERGED4791aa9b2afbe8c795d7b5adf60ee7fcca051b45 după0392b258ba2c9ba84a966495ab0796953bc2aa5a:12 SUCCESS/62 SKIPPED legitime; main48635948069 SUCCESS. [48636216177](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48636216177) technical/readback/conserve SUCCESS, custody SKIPPED; artefact16451053913 SHA256a565fed73795253500794481a547080bc72e7a6c2be7e635158144fff2524746,1.707 bytes; [readback](../evidence/v3-stop-reserve-exact-readback/48636216177/readback.json).

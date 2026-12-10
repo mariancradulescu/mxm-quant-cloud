@@ -314,7 +314,9 @@ def restore_source_checkpoint(cache,work,folder,key,input_sha):
     (work/'recipient.pem').write_bytes(public)
 
 def restore(work,spec):
-    check();authority();p=json.loads(spec.read_text());release=remote.api(f"releases/{p['ReleaseId']}")
+    check();authority();p=json.loads(spec.read_text())
+    if 'Frontiers' in p:return restore_union(work,p)
+    release=remote.api(f"releases/{p['ReleaseId']}")
     need(release['draft'] and release['published_at'] is None and release['tag_name']==p['Tag']==
         'research-custody-remaining-incremental-'+str(p['OriginalRun']),'REMAINING_INCREMENTAL_RESTORE_DRAFT')
     def download(asset,target):
@@ -355,6 +357,75 @@ def restore(work,spec):
     write(work/'journal.json',journal)
     PUBLIC.mkdir(exist_ok=True);write(PUBLIC/'manifest.json',journal)
 
+def restore_union(work,spec):
+    """Reuse the existing exact restore, then join only immutable native chains.
+
+    The source is restored once. Further frontiers contribute ciphertext states,
+    not a second market preparation or a replay of a common-capital pilot.
+    """
+    from .owner_remaining_frontier import reconcile,cache_identity,FIXED
+    receipts=spec['Frontiers'];need(len(receipts)>=2 and all('Frontiers' not in r and
+        all(k in r for k in ('OriginalRun','ReleaseId','Tag','Manifest')) for r in receipts),
+        'REMAINING_INCREMENTAL_UNION_RECEIPTS')
+    with tempfile.TemporaryDirectory() as folder:
+        root=Path(folder);first_spec=root/'first.json';write(first_spec,receipts[0])
+        restore(work,first_spec)
+        first=json.loads((work/'journal.json').read_text(),parse_float=Decimal)
+        # restore() records the current run, while the source receipt remains
+        # the immutable identity against which further manifests are compared.
+        first['Run']=str(receipts[0]['OriginalRun'])
+        states=root/'states';states.mkdir();journals=[first]
+        for row in first['Files']:
+            (states/row['RawSha256']).write_bytes((work/row['Path']).read_bytes())
+        for number,p in enumerate(receipts[1:],1):
+            held=remote.api(f"releases/{p['ReleaseId']}")
+            need(held['draft'] and held['published_at'] is None and held['tag_name']==p['Tag']==
+                'research-custody-remaining-incremental-'+str(p['OriginalRun']),
+                'REMAINING_INCREMENTAL_UNION_DRAFT')
+            target=root/f'manifest-{number}.json';asset=p['Manifest']
+            with target.open('xb') as out:remote.gh(['api','-H','Accept: application/octet-stream',
+                f"repos/{remote.REPO}/releases/assets/{asset['AssetId']}"],out)
+            need(target.stat().st_size==asset['Bytes'] and sha(target)==asset['Sha256'],
+                'REMAINING_INCREMENTAL_UNION_MANIFEST_HASH')
+            journal=json.loads(target.read_text(),parse_float=Decimal)
+            need(str(journal['Run'])==str(p['OriginalRun']) and
+                all(journal[k]==first[k] for k in FIXED) and
+                cache_identity(journal['SourceCheckpoint'])==cache_identity(first['SourceCheckpoint']),
+                'REMAINING_INCREMENTAL_UNION_SOURCE')
+            for row in journal['Files']:
+                need(SAFE.fullmatch(row['Path']) is not None and
+                    SAFE.fullmatch(row.get('OriginalPath',row['Path'])) is not None and
+                    row['SealedName']==row.get('OriginalPath',row['Path'])+'.sealed',
+                    'REMAINING_INCREMENTAL_UNION_STATE_PATH')
+                digest=row['RawSha256'];need(re.fullmatch(r'[0-9a-f]{64}',digest) is not None,
+                    'REMAINING_INCREMENTAL_UNION_STATE_HASH')
+                if (states/digest).exists():continue
+                location=row['Custody'];release=remote.api(f"releases/{location['ReleaseId']}")
+                need(release['draft'] and release['published_at'] is None and release['tag_name']==location['Tag'],
+                    'REMAINING_INCREMENTAL_UNION_STATE_DRAFT')
+                a=remote.api(f"releases/assets/{location['AssetId']}")
+                need(a['name']==row['SealedName'] and a['size']==row['Bytes'] and
+                    a['digest']=='sha256:'+row['SealedSha256'],'REMAINING_INCREMENTAL_UNION_STATE_ASSET')
+                cipher=root/'cipher'
+                with cipher.open('xb') as out:remote.gh(['api','-H','Accept: application/octet-stream',
+                    f"repos/{remote.REPO}/releases/assets/{a['id']}"],out)
+                need(cipher.stat().st_size==row['Bytes'] and sha(cipher)==row['SealedSha256'],
+                    'REMAINING_INCREMENTAL_UNION_CIPHER_HASH')
+                raw=unpacked(unseal_new(cipher.read_bytes(),os.environ['R3_CUSTODY_PRIVATE_KEY_PEM'].encode(),
+                    str(row['ContextRun'])),row['PlainZipSha256'],digest)
+                (states/digest).write_bytes(raw);cipher.unlink()
+            journals.append(journal)
+        merged=reconcile(journals,states,receipts)
+        # Stage aliases elsewhere before replacing colliding old local names.
+        for row in first['Files']:(work/row['Path']).unlink()
+        for row in merged['Files']:(work/row['Path']).write_bytes((states/row['RawSha256']).read_bytes())
+        merged.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],RestoredFrom=spec)
+        verify_journal(merged,work);write(work/'journal.json',merged);write(PUBLIC/'manifest.json',merged)
+        write(PUBLIC/'frontier-reconciliation.json',dict(Study=STUDY,Run=os.environ['GITHUB_RUN_ID'],
+            InputSha256=merged['InputSha256'],NativeCodeSha256=merged['NativeCodeSha256'],
+            **merged['FrontierReconciliation'],SourceRestorations=1,OriginalSourceRematerializations=0,
+            NativeStatesRecomputed=0,Orders=0,CloudActivated=False))
+
 if __name__=='__main__':
     a=argparse.ArgumentParser();a.add_argument('stage',choices=['check','prepare','step','preserve','restore'])
     a.add_argument('--work',type=Path);a.add_argument('--cost',choices=['CENTRAL','ADVERSE']);a.add_argument('--phase',choices=['seeds','branches'])
@@ -365,3 +436,4 @@ if __name__=='__main__':
     elif v.stage=='step':step(v.work,v.cost,v.phase,v.slices,v.seconds,v.frame_budget)
     elif v.stage=='restore':restore(v.work,v.spec)
     else:prepare(v.work)
+
