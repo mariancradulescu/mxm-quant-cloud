@@ -168,12 +168,14 @@ public sealed partial class MxmCloud
             swapType,(decimal)market.SwapLong,(decimal)market.SwapShort,pipPosition,
             null,null,triple,null,null,false,false);
     }
-    Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire)
+    Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire,bool valuationOnly=false)
     {
         var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
+        int mode=NativeDirectionalEligibility.FromAlgoTradingMode(s.TradingMode.ToString());
         if(!_tickSubscribed.ContainsKey(name))
         {Action<SymbolTickEventArgs> handler=_=>_dirty=true;_tickSubscribed.Add(name,handler);s.Tick+=handler;}
-        if(ticks.Count==0||!s.IsTradingEnabled){MarketDiagnostic(name,"NO_TICKS_OR_TRADING_DISABLED",at);return null;}
+        if(ticks.Count==0||!valuationOnly&&(mode!=0||!s.IsTradingEnabled||!s.MarketHours.IsOpened()))
+        {MarketDiagnostic(name,"NO_TICKS_OR_OPENING_MODE_UNAVAILABLE",at);return null;}
         var last=ticks.Last();long witness=Stamp(last.Time);
         if(witness>at||at-witness>60000L||last.Bid<=0||last.Ask<last.Bid)
         {MarketDiagnostic(name,"QUOTE_NOT_CURRENT_OR_INVALID",at);return null;}
@@ -218,8 +220,15 @@ public sealed partial class MxmCloud
         var names=EconomicUniverse.Concat(Discover(at)).Concat(forced).Distinct(StringComparer.Ordinal).Where(Symbols.Exists).ToArray();
         var acquire=names.Skip((_sweep++*8)%Math.Max(1,names.Length)).Take(8).Concat(forced).ToHashSet(StringComparer.Ordinal);
         var markets=new List<Ucp1MarketFrame>();
+        var heldMarks=new List<LedgerQuote>();
+        var heldSymbols=account.Positions.Select(p=>p.Symbol).ToHashSet(StringComparer.Ordinal);
         foreach(string name in names)
-            try{if(EconomicMarket(name,at,acquire.Contains(name)) is { } m)markets.Add(m);}
+            try
+            {
+                if(EconomicMarket(name,at,acquire.Contains(name)) is { } m)markets.Add(m);
+                else if(heldSymbols.Contains(name)&&EconomicMarket(name,at,false,valuationOnly:true) is { } held)
+                    heldMarks.Add(held.Quote);
+            }
             catch(Exception e){MarketDiagnostic(name,e.GetType().Name+":"+e.Message,at);}
         string roster=string.Join("|",names.OrderBy(n=>n,StringComparer.Ordinal));
         if(_predictiveSources is null||_modelHistoryDirty||_modelHour!=at/3600000L||_modelRoster!=roster)
@@ -229,7 +238,8 @@ public sealed partial class MxmCloud
             _modelHistoryDirty=false;_modelHour=at/3600000L;_modelRoster=roster;
         }
         var watch=System.Diagnostics.Stopwatch.StartNew();
-        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources},exposure:exposure);
+        var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources,
+            ConditionalHoldingValuations=heldMarks.Count==0?null:heldMarks.ToArray()},exposure:exposure);
         watch.Stop();
         if(changed&&report.RestartGate is { } gate)Print("Restart decision {0}; blockers {1}; protection review {2}; order authority {3}.",
             gate.Decision,string.Join("|",gate.Reasons),gate.ProtectionReviewRequired,gate.OrdersEnabled);
