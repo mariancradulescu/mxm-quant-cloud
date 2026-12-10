@@ -1,4 +1,7 @@
 if(args is ["--stop-support-readback",var stopInput,var stopOutput])return StopSupportReadback.Run(stopInput,stopOutput);
+if(args is ["--mature-stop-budget-proof"])return IntegratedEconomicReplay.MatureStopBudgetProof();
+if(args is ["--mature-stop-policy",var matureManifest,var matureSource,var matureCost,var matureOutput])
+    return IntegratedEconomicReplay.RunMatureStopPolicy(matureManifest,matureSource,int.Parse(matureCost),matureOutput);
 if(args is ["--common-book-remaining-resume",var resumeInput,var resumePrior,var resumeOutput])
     return IntegratedEconomicReplay.RunFundedActionValue(resumeInput,resumeOutput,historical:true,conditionalCosts:true,remainingPopulation:true,remainingResumeFile:resumePrior);
 if(args is ["--common-book-remaining-population",var remainingInput,var remainingOutput])
