@@ -1,0 +1,45 @@
+name: OWNER exact restoration from accepted draft custody
+on:
+  push:
+    branches: ['development/owner-durable-archive-restore-20261210', 'development/owner-durable-archive-restore-20261210-proof*']
+  pull_request:
+    paths: ['research/durable_research_archive.py','research/test_durable_research_archive.py','research/owner_v3_joint_economic_readback.py','.github/workflows/owner-durable-archive-restore.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          python -m pip install -r research/requirements.txt
+          python -m unittest research.test_durable_research_archive -v
+  restore:
+    needs: technical
+    if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+    # GitHub requires push access to read draft releases. The commands in this
+    # job remain GET-only, with no custody key or source decryption.
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - name: Restore accepted ciphertext with no Actions archive or decryption key
+        run: python -m research.durable_research_archive prove
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: durable-archive-exact-restore-public
+          path: durable-archive-restore-public/
+          if-no-files-found: error
+          retention-days: 90
