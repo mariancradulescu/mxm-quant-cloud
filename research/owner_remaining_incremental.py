@@ -22,11 +22,19 @@ PUBLIC=Path('remaining-incremental-public');SEALED=Path('remaining-incremental-s
 SAFE=re.compile(r'(seed|branch)-(CENTRAL|ADVERSE)-[0-9]{6}\.json')
 CACHE_SAFE=re.compile(r'(part-[0-9]{6}\.sealed|manifest\.sealed|checkpoint-receipt\.json)')
 
-def native_fingerprint():
-    paths=sorted(p for p in Path('src').rglob('*') if p.is_file() and p.suffix in ('.cs','.csproj') and
+def native_fingerprint(root=Path('.')):
+    paths=sorted(p for p in (root/'src').rglob('*') if p.is_file() and p.suffix in ('.cs','.csproj') and
         not any(x in ('bin','obj') for x in p.parts))
-    paths+=[Path('Directory.Build.props')]
-    return hashlib.sha256(json.dumps([(str(p),sha(p)) for p in paths],separators=(',',':')).encode()).hexdigest()
+    paths+=[root/'Directory.Build.props']
+    return hashlib.sha256(json.dumps([(str(p.relative_to(root)),sha(p)) for p in paths],separators=(',',':')).encode()).hexdigest()
+
+def worker_fingerprint():
+    from .owner_remaining_worker import verify_installed
+    return verify_installed(original.source.EVALUATOR.parent,native_fingerprint)
+
+def worker_revision():
+    receipt=original.source.EVALUATOR.parent/'remaining-worker-binding.json'
+    return json.loads(receipt.read_text())['SourceRevision'] if receipt.exists() else os.environ['GITHUB_SHA']
 
 def write(path,value):
     temporary=path.with_name(path.name+'.partial')
@@ -78,7 +86,7 @@ def prepare(work):
         (work/'recipient.pem').read_bytes(),os.environ['GITHUB_RUN_ID'],STUDY,provenance['InputSha256'])
     journal=dict(Study=STUDY,Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
         InputSha256=sha(work/'source.json'),SourcePins=original.PINS,RegistrationSha256=sha(REG),
-        NativeCodeSha256=native_fingerprint(),SourceBinding=binding,
+        NativeCodeSha256=worker_fingerprint(),NativeCodeRevision=worker_revision(),SourceBinding=binding,
         SourceCheckpoint=dict(ContextRun=os.environ['GITHUB_RUN_ID'],Items=[dict(Name=path.name,
             Bytes=path.stat().st_size,Sha256=sha(path)) for path in sorted(cache.iterdir())]),
         RecipientFingerprint=provenance['RecipientFingerprint'],Files=[],SeedHeads={},BranchHeads={},
@@ -134,7 +142,7 @@ def conserve_atomic_output(work,request,key,journal,by):
 
 def verify_journal(journal,work):
     need(journal['Study']==STUDY and journal['InputSha256']==sha(work/'source.json') and
-        journal['NativeCodeSha256']==native_fingerprint() and
+        journal['NativeCodeSha256']==worker_fingerprint() and
         journal['RegistrationSha256']==sha(REG) and
         journal['SourcePins']=={k:v for k,v in original.PINS.items()} and journal['Orders']==0 and
         journal['SourceBrokerRequests']==0 and not journal['CloudActivated'],'REMAINING_INCREMENTAL_JOURNAL_SOURCE')
@@ -326,7 +334,7 @@ def restore(work,spec):
     with tempfile.TemporaryDirectory() as folder:
         manifest=Path(folder)/'manifest.json';download(p['Manifest'],manifest);journal=json.loads(manifest.read_text(),parse_float=Decimal)
         need(str(journal['Run'])==str(p['OriginalRun']),'REMAINING_INCREMENTAL_RESTORE_RUN')
-        need(journal['SourcePins']==original.PINS and journal['NativeCodeSha256']==native_fingerprint() and
+        need(journal['SourcePins']==original.PINS and journal['NativeCodeSha256']==worker_fingerprint() and
             journal['RegistrationSha256']==sha(REG),'REMAINING_INCREMENTAL_RESTORE_SOURCE')
         cache=journal['SourceCheckpoint'];cache_folder=Path(folder)/'source-checkpoint';cache_folder.mkdir()
         need(len({x['Name'] for x in cache['Items']})==len(cache['Items']) and
@@ -353,7 +361,8 @@ def restore(work,spec):
     verify_journal(journal,work)
     # Keep the original encrypted increments and their contexts immutable while
     # the next append-only custody generation belongs to this new execution.
-    journal.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],RestoredFrom=p)
+    journal.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
+        NativeCodeRevision=worker_revision(),RestoredFrom=p)
     write(work/'journal.json',journal)
     PUBLIC.mkdir(exist_ok=True);write(PUBLIC/'manifest.json',journal)
 
@@ -419,7 +428,8 @@ def restore_union(work,spec):
         # Stage aliases elsewhere before replacing colliding old local names.
         for row in first['Files']:(work/row['Path']).unlink()
         for row in merged['Files']:(work/row['Path']).write_bytes((states/row['RawSha256']).read_bytes())
-        merged.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],RestoredFrom=spec)
+        merged.update(Run=os.environ['GITHUB_RUN_ID'],Revision=os.environ['GITHUB_SHA'],
+            NativeCodeRevision=worker_revision(),RestoredFrom=spec)
         verify_journal(merged,work);write(work/'journal.json',merged);write(PUBLIC/'manifest.json',merged)
         write(PUBLIC/'frontier-reconciliation.json',dict(Study=STUDY,Run=os.environ['GITHUB_RUN_ID'],
             InputSha256=merged['InputSha256'],NativeCodeSha256=merged['NativeCodeSha256'],
