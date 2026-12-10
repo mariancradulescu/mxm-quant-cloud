@@ -19,7 +19,13 @@ public sealed record NativeObservedContractTerms(
     int? PipPosition, int? SwapPeriodHours, int? SwapTimeUtcMinute,
     int? TripleSwapWeekday, bool? ChargeSwapAtWeekends,
     int? SkipSwapPeriods, bool OriginalBrokerAuthenticated = true,
-    bool HistoricalTariffContinuityCertified = false);
+    bool HistoricalTariffContinuityCertified = false)
+{
+    // Null on legacy/explicit terms. The original decoded wire adapter alone
+    // can supply the declared Proto2 default. Never infer this from null.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SwapCalculationTypeAuthority { get; init; }
+}
 
 public sealed record NativeMarketCostContext(
     long AtUtcMs, decimal Bid, decimal Ask, decimal QuoteCreditToEur,
@@ -127,6 +133,10 @@ public static class NativeBrokerContractCosts
     public static void Validate(NativeObservedContractTerms c,decimal units,bool requireOriginalBroker=true)
     {
         ArgumentNullException.ThrowIfNull(c);
+        if(c.SwapCalculationTypeAuthority is not null &&
+            (c.SwapCalculationTypeAuthority!="PROTO2_DECLARED_DEFAULT_PIPS_FROM_ORIGINAL_WIRE" ||
+             !c.OriginalBrokerAuthenticated || c.SwapCalculationType!=0))
+            throw new ArgumentException("NATIVE_SWAP_DEFAULT_AUTHORITY_INVALID");
         if((requireOriginalBroker && !c.OriginalBrokerAuthenticated) || string.IsNullOrWhiteSpace(c.Symbol) ||
             string.IsNullOrWhiteSpace(c.QuoteAsset) || c.ObservedAtUtcMs<=0 ||
             c.MinimumUnits<=0 || c.VolumeStepUnits<=0 || c.LotUnits<=0 ||

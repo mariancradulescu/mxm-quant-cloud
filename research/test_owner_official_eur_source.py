@@ -11,6 +11,26 @@ from .ctrader_proto import OpenApiMessages_pb2 as m
 
 
 class OfficialEurSourceChecks(unittest.TestCase):
+    def test_original_contract_adapter_keeps_default_authority_and_zero_rates_distinct(self):
+        c=o.model.ProtoOASymbol(symbolId=1,digits=3,pipPosition=2,minVolume=100,stepVolume=100,
+            maxVolume=10000,lotSize=10000,commissionType=2,preciseTradingCommissionRate=0,
+            minCommissionType=1,preciseMinCommission=0,pnlConversionFeeRate=0,
+            swapPeriod=4,swapTime=1320,swapLong=0,swapShort=0)
+        terms,raw,kind,unknown=o.terms_input(c,"FIXTURE","EUR",1000)
+        self.assertEqual(kind,"ABSENT_ON_WIRE")
+        self.assertEqual(unknown,[])
+        self.assertNotIn("swapCalculationType",raw)
+        self.assertEqual(terms["SwapCalculationType"],0)
+        self.assertEqual(terms["SwapCalculationTypeAuthority"],"PROTO2_DECLARED_DEFAULT_PIPS_FROM_ORIGINAL_WIRE")
+        self.assertEqual((terms["LongSwap"],terms["ShortSwap"]),(0,0))
+        c.ClearField("swapLong")
+        self.assertIsNone(o.terms_input(c,"FIXTURE","EUR",1000)[0]["LongSwap"])
+        c.MergeFromString(bytes([0xe8,0x01,0x09]))
+        terms,raw,kind,unknown=o.terms_input(c,"FIXTURE","EUR",1000)
+        self.assertEqual(kind,"UNKNOWN_WIRE_ENUM")
+        self.assertIsNone(terms["SwapCalculationType"])
+        self.assertNotIn("SwapCalculationTypeAuthority",terms)
+
     def test_gap_matrix_preserves_originals_and_counts_real_overlap(self):
         minute = o.MINUTE
         start = 86_400_000
