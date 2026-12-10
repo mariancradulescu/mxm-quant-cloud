@@ -1,3 +1,5 @@
+if(args is ["--direct-action-regime-proof"])return IntegratedEconomicReplay.DirectActionProof();
+if(args is ["--direct-action-regime",var directRoot,var directOutput])return IntegratedEconomicReplay.RunDirectActionRegime(directRoot,directOutput);
 if(args is ["--stop-support-readback",var stopInput,var stopOutput])return StopSupportReadback.Run(stopInput,stopOutput);
 if(args is ["--mature-stop-budget-proof"])return IntegratedEconomicReplay.MatureStopBudgetProof();
 if(args is ["--mature-stop-policy",var matureManifest,var matureSource,var matureCost,var matureOutput])

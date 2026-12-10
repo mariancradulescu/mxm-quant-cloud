@@ -1,0 +1,24 @@
+{
+  "Study": "OWNER_DIRECT_EXECUTABLE_ACTION_GEOMETRY_REGIME_1",
+  "OriginalRun": 48258241982,
+  "OriginalArtifact": 16263578923,
+  "OriginalZipSha256": "954d43d335a4c5e50ba4ab756c73d7761933d7858fdec6742072621cf88a85ec",
+  "OriginalRevision": "aeb389c3ec02444eb4b264fb65492d91efebe058",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Cost": 2,
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "Fit": "FULL_COMPATIBLE_MATURE_PREFIX_EQUAL_DAY_VS_GEOMETRY_VOLATILITY_CYCLIC_HOUR_AFFINITY",
+  "Affinity": "1/(1+4*mean(relative_risk_distance,relative_target_distance,relative_scale_to_anchor_distance,cyclic_hour_distance))",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalPredictorsRefitted": 0,
+  "OriginalLabelsRegenerated": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "IndependentConfirmation": false
+}
