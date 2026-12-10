@@ -27,11 +27,11 @@ internal static partial class IntegratedEconomicReplay
     static long? QSupportedRefusal(QTarget t,EerInput input,EerEvidence evidence,EerMarket market,long[] clocks)
     {
         if(t.Status!="CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL")return null;
-        var a=t.Action;var decision=NCurrent(evidence,market,a.DecisionAt,2);
+        var a=t.Action;var decision=NCurrent(evidence,market,a.DecisionAt,2,a.Side);
         if(decision is null)return null;
         int i=Array.BinarySearch(clocks,a.DecisionAt);i=i>=0?i+1:~i;
         for(;i<clocks.Length&&clocks[i]<a.DiagnosticHorizonAt;i++)
-            if(NCurrent(evidence,market,clocks[i],2) is { } q)
+            if(NCurrent(evidence,market,clocks[i],2,a.Side) is { } q)
             {
                 var bracket=NativeExecutableEconomics.Bracket(q,a.Side,a.Units,a.Stop,a.Target,
                     decision.LiquidationSlippagePerSide??0m,q.LiquidationSlippagePerSide??0m);

@@ -1,0 +1,91 @@
+{
+  "Study": "OWNER_CANONICAL_CHAIN_INCREMENT_C_1",
+  "ParentReadback": [
+    16368498823,
+    48479098124,
+    "a054bcd8ac1faf8e0fd3b78cfdc9347bf3ed407fc2ddced0ceb6ebfb2078fea3"
+  ],
+  "ParentLogicalManifestSha256": "d5b8bfd83516ad2b37c7ac746419f2c58f22376bbe948a0ea40343958985eb2f",
+  "ParentObservationRecords": 84035284,
+  "WeekSources": [
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 11,
+      "Protected": [
+        16338407207,
+        48267496770,
+        "6117bb9507deb792dff47518eb69593c8675150a94e6d22aabb0f0ae68a890ef"
+      ],
+      "Public": [
+        16338482162,
+        48267496770,
+        "c65997065101b6449e9c225394036408817310d8c59fb8b1042a7e1fc9adca65"
+      ],
+      "Plan": [
+        16265910901,
+        48267496770,
+        "dce1384a74e9a23dd08eb92f447918e693350a0a82974d57a49e6f54fbed843d"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 0,
+      "Protected": [
+        16367562633,
+        48466562861,
+        "795b01b7112f499ad5f86bcf450293ba43c2fa91fdccb0bf9ceb2b9892b4770d"
+      ],
+      "Public": [
+        16366104730,
+        48466562861,
+        "1d349d1bfc4e9400de47930bb4996626cae824e6013a7c9b068f2728307559d7"
+      ],
+      "Plan": [
+        16364240560,
+        48466562861,
+        "71f91c1014a40fa6313eee80e785f34757c5dbeb697b914aafa1ee6bba2b6c08"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 0,
+      "Protected": [
+        16369863316,
+        48475277994,
+        "658edf5d40421efd1bea58aa43bb5ce084901701a8b5e651d74bc111dae4bef1"
+      ],
+      "Public": [
+        16369803792,
+        48475277994,
+        "06f4bee414d246bb2d51be7bf8eb2eb27d0129086d23b40528dfa51779c380fe"
+      ],
+      "Plan": [
+        16367898084,
+        48475277994,
+        "4c90ef9bc3ca26853c36903c1b7692bf77ce648ad50d2628e503b5c490e6a23a"
+      ]
+    },
+    {
+      "Study": "OWNER_ANNUAL_VIEW_CAMPAIGN_1",
+      "Shard": 1,
+      "Protected": [
+        16374896807,
+        48475277994,
+        "517297a5333299c3b96bb704b0cf6cc1c88e687dbab1b351d21d5eb5041e3dd3"
+      ],
+      "Public": [
+        16373963150,
+        48475277994,
+        "99e90cdce32e32e9c6963b074f1717d55e6727a22123fb98a756ee40c25eb48a"
+      ],
+      "Plan": [
+        16367898084,
+        48475277994,
+        "4c90ef9bc3ca26853c36903c1b7692bf77ce648ad50d2628e503b5c490e6a23a"
+      ]
+    }
+  ],
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false
+}

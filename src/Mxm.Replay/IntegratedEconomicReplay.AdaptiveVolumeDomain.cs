@@ -9,10 +9,10 @@ internal static partial class IntegratedEconomicReplay
     static long? VDRefusal(NativeEconomicAction a,string status,EerEvidence evidence,EerMarket market,long[] clocks)
     {
         if(status!="CONDITIONAL_FILL_GEOMETRY_DECLINED_NO_EXECUTION_LABEL")return null;
-        var decision=NCurrent(evidence,market,a.DecisionAt,a.CostScenario);if(decision is null)return null;
+        var decision=NCurrent(evidence,market,a.DecisionAt,a.CostScenario,a.Side);if(decision is null)return null;
         int i=Array.BinarySearch(clocks,a.DecisionAt);i=i>=0?i+1:~i;
         for(;i<clocks.Length&&clocks[i]<a.DiagnosticHorizonAt;i++)
-            if(NCurrent(evidence,market,clocks[i],a.CostScenario) is { } q)
+            if(NCurrent(evidence,market,clocks[i],a.CostScenario,a.Side) is { } q)
             {
                 var b=NativeExecutableEconomics.Bracket(q,a.Side,a.Units,a.Stop,a.Target,
                     decision.LiquidationSlippagePerSide??0m,q.LiquidationSlippagePerSide??0m);
@@ -142,8 +142,8 @@ internal static partial class IntegratedEconomicReplay
                                     if(y is {ProtectionPathComplete:true,ExitReason:"NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE"}&&y.Action==a)
                                     {
                                         var touch=tape.FirstSideThreshold(symbol,a.Side>0,a.Side>0,a.Stop,y.OpenedAt+1,y.CloseRequestedAt);
-                                        var entry=NCurrent(evidence,market,y.OpenedAt,cost);
-                                        var exit=SCurrent(evidence,tape,market,y.ClosedAt,cost,0,out _)??NCurrent(evidence,market,y.ClosedAt,cost);
+                                        var entry=NCurrent(evidence,market,y.OpenedAt,cost,a.Side);
+                                        var exit=SCurrent(evidence,tape,market,y.ClosedAt,cost,a.Side,out _,heldExit:true)??NCurrent(evidence,market,y.ClosedAt,cost,a.Side,heldExit:true);
                                         if(touch is not null&&touch.At==y.CloseRequestedAt&&touch.CoverageComplete&&!touch.AmbiguousTimestamp&&
                                             entry is not null&&NativeExecutableEconomics.EntryPrice(entry,a.Side,q.LiquidationSlippagePerSide??0m)==y.Entry&&
                                             exit is not null&&NativeExecutableEconomics.ExitPrice(a.Side>0?exit.Bid:exit.Ask,a.Side,exit.LiquidationSlippagePerSide??0m)==y.Exit)

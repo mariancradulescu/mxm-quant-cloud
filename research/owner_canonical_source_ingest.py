@@ -164,6 +164,62 @@ def first_day(p,store,work,key):
         ticks==pub["NewTickRecords"] and bars==pub["NewClosedM15Bars"] and packets==pub["VerifiedPackets"],"CANONICAL_INITIAL_PUBLIC_PARITY")
     shutil.rmtree(root);shutil.rmtree(work/"initial-public")
     return dict(Artifact=s["Protected"][0],Run=s["Protected"][1],Ticks=ticks,Bars=bars,Packets=packets)
+def dynamic_week_plan(s,pub,receipt,plan,work,planned):
+    # Old static shard and direct plan formats stay supported.
+    static=plan/f"shard-{s['Shard']:02}.json" if "Shard" in s else plan/"plan.json"
+    if static.is_file() and sha(static)==receipt["PlanSha256"]:
+        need(read(static)["Rows"]==planned,"CANONICAL_STATIC_PLAN_ROWS")
+        return static
+    need(s["Study"]==campaign.STUDY and "Shard" in s,"CANONICAL_DYNAMIC_PLAN_SCOPE")
+    index=s["Shard"];rid=str(s["Protected"][1]);manifest=read(plan/"manifest.json")
+    need(manifest["Study"]==campaign.STUDY and manifest["RunId"]==rid and
+        sha(plan/"manifest.json")==pub["CampaignManifestSha256"] and
+        manifest["RegistrationSha256"]==pub["RegistrationSha256"] and pub["Shard"]==index,
+        "CANONICAL_DYNAMIC_MANIFEST")
+    actual=work/"public"/"actual-plan.json"
+    if actual.is_file():
+        value=read(actual)
+        need(sha(actual)==receipt["PlanSha256"] and value["Study"]==campaign.STUDY and
+            value["RunId"]==rid and value["Shard"]==index and
+            value["RegistrationSha256"]==manifest["RegistrationSha256"] and
+            value["Rows"]==planned and value["Orders"]==0 and not value["CloudActivated"],
+            "CANONICAL_ACTUAL_PLAN_BINDING")
+        return actual
+    # Current in-flight revision predates explicit actual-plan publication.
+    # Recover its exact input from the original manifest and pinned checkpoint;
+    # neither public report rows nor a newly guessed plan alone are authority.
+    initial=[]
+    for i,part in enumerate(manifest["Shards"]):
+        f=plan/f"shard-{i:02}.json";row=read(f)
+        need(part["Index"]==i and sha(f)==part["Sha256"] and row["Shard"]==i and
+            row["RunId"]==rid and row["RegistrationSha256"]==manifest["RegistrationSha256"],
+            "CANONICAL_DYNAMIC_INITIAL_PLAN")
+        initial.extend(row["Rows"])
+    need(len(initial)==len({resume.key(x) for x in initial})==manifest["RemainingSymbolSideDays"],
+        "CANONICAL_DYNAMIC_INITIAL_ROSTER")
+    parent=None;queue=initial
+    if index:
+        spec=s.get("PreviousCheckpoint")
+        need(isinstance(spec,list) and len(spec)==3 and spec[1]==int(rid),
+            "CANONICAL_DYNAMIC_PARENT_ARTIFACT_REQUIRED")
+        folder=download(spec,work/"previous-checkpoint");c=read(folder/"checkpoint.json");parent=sha(folder/"checkpoint.json")
+        need(c["Study"]==campaign.STUDY and c["RunId"]==rid and c["Shard"]==index-1 and
+            c["RegistrationSha256"]==manifest["RegistrationSha256"] and
+            c["ManifestSha256"]==pub["CampaignManifestSha256"] and c["ContinuationAllowed"] is True and
+            c["Orders"]==0 and not c["CloudActivated"],"CANONICAL_DYNAMIC_PARENT_BINDING")
+        queue=c["RemainingRows"];allowed={resume.key(x):x["Windows"] for x in initial}
+        need(len(queue)==len({resume.key(x) for x in queue}) and all(resume.key(x) in allowed and
+            x["Windows"] and all(any(a<=lo<=hi<=b for a,b in allowed[resume.key(x)]) for lo,hi in x["Windows"])
+            for x in queue),"CANONICAL_DYNAMIC_PARENT_SCOPE")
+        shutil.rmtree(folder)
+    need(bool(queue) and campaign.shards(queue,14)[0]==planned,"CANONICAL_DYNAMIC_EXACT_QUEUE")
+    reconstructed=plan/"actual-plan-reconstructed.json"
+    write(reconstructed,dict(Study=campaign.STUDY,RunId=rid,RegistrationSha256=manifest["RegistrationSha256"],
+        PriorPublicSha256=pub["PriorPublicSha256"],Rows=planned,Shard=index,PriorProbeWindowsExcluded=True,
+        GlobalSourceInventoryComplete=False,Orders=0,CloudActivated=False,ParentCheckpointSha256=parent))
+    need(sha(reconstructed)==receipt["PlanSha256"],"CANONICAL_DYNAMIC_CAPTURE_HASH")
+    return reconstructed
+
 def week_source(s,store,work,key):
     root=download(s["Protected"],work/"protected")
     pub=read(download(s["Public"],work/"public")/"summary.json")
@@ -175,7 +231,7 @@ def week_source(s,store,work,key):
     resume.inspect_summary(dict(Study=s["Study"],Run=int(rid),Artifact=s["Public"][0],Sha256=s["Public"][2]),pub,first.check())
     planned=week.check()[1] if s["Study"]=="OWNER_ANNUAL_VIEW_TICK_WEEK_CONTINUATION_1" else pub["PlannedRows"]
     plan=download(s["Plan"],work/"plan")
-    plan_file=plan/f"shard-{s['Shard']:02}.json" if "Shard" in s else plan/"plan.json"
+    plan_file=dynamic_week_plan(s,pub,receipt,plan,work,planned)
     need(sha(plan_file)==receipt["PlanSha256"] and read(plan_file)["Rows"]==planned,"CANONICAL_WEEK_PLAN")
     rows=[];ticks=packets=0;unverified=0
     for d in receipt["Days"]:
