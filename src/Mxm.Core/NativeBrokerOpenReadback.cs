@@ -5,7 +5,11 @@ namespace Mxm.Core;
 public sealed record BrokerOpenPositionFact(
     string PositionId,string Symbol,int Side,decimal Units,long EntryAt,
     decimal EntryPrice,decimal MarginEur,decimal NetPnlEur,
-    decimal? StopLoss,decimal? TakeProfit);
+    decimal? StopLoss,decimal? TakeProfit)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? BrokerReportedSwapEur {get;init;}
+}
 
 public sealed record BrokerOpenReadback(
     string AccountBinding,long At,bool InventoryStable,
@@ -15,7 +19,11 @@ public sealed record BrokerOpenReadback(
 public sealed record BrokerOpenReadbackReport(
     bool OpenExposureMonitoringReady,bool BrokerEquityIdentityMatched,
     bool ExecutionHistoryReconstructed,bool LifetimePeakCertified,bool OrdersEnabled,
-    int PositionsObserved,string Status,bool RequiresRiskReductionReview=false);
+    int PositionsObserved,string Status,bool RequiresRiskReductionReview=false)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? BrokerReportedHeldSwapEur {get;init;}
+}
 
 public sealed partial class NativeFundedSession
 {
@@ -63,6 +71,6 @@ public sealed partial class NativeFundedSession
                 :b.PendingOrders>0
                     ?"OPEN_BROKER_EXPOSURES_MONITORED_PENDING_ORDERS_UNRESOLVED"
                     :"OPEN_BROKER_EXPOSURES_MONITORED_EXECUTION_HISTORY_UNPROVEN",
-            distressed);
+            distressed){BrokerReportedHeldSwapEur=NativePortfolioFunding.BrokerReportedHeldSwap(b.Positions.Select(p=>p.BrokerReportedSwapEur))};
     }
 }
