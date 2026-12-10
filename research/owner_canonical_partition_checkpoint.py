@@ -1,0 +1,203 @@
+"""Persist newly integrated canonical SQLite partitions using existing sealed Actions custody.
+No new physical storage architecture; immutable per-batch encrypted checkpoints.
+Existing source archives are not deleted or transferred to another provider.
+Retention remains bounded by GitHub Actions, not permanent storage.
+"""
+import argparse,hashlib,json,os,re,shutil,sqlite3,tempfile,time
+from pathlib import Path
+from . import owner_canonical_source_ingest as ingest
+from . import owner_canonical_source_store as core
+from .custody import seal_new,unseal_new
+from .custody_new import derive_recipient
+from .decode import need
+from .merge_eur_scenarios import read
+from .bounded_exact_json import write
+from .verified_research_cache import sha
+REG=Path("ops/canonical-source-20261209-03.json")
+SCHEMA="MXM_CANONICAL_PARTITION_CHECKPOINT_V1"
+CHUNK=32*1024*1024
+REPO="mariancradulescu/mxm-quant-cloud"
+def file_sha(p):
+    with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def verify_partition(path,row):
+    need(path.name==row["Partition"]+".sqlite3" and path.stat().st_size==row["Bytes"] and file_sha(path)==row["SHA256"],
+        "CANONICAL_PARTITION_BYTE_IDENTITY")
+    # Open read-only, not a reconstruction or a schema rewrite.
+    db=sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)
+    try:
+        need(db.execute("PRAGMA integrity_check").fetchall()==[("ok",)] and not db.execute("PRAGMA foreign_key_check").fetchall(),
+            "CANONICAL_SQLITE_INTEGRITY")
+        identity=db.execute("SELECT identity FROM domain").fetchall()
+        need(len(identity)==1,"CANONICAL_PARTITION_DOMAIN")
+        domain,day=json.loads(identity[0][0])
+        need(core.digest(core.canon([domain,day]))==row["Partition"],"CANONICAL_PARTITION_NAME")
+        p=core.Partition.__new__(core.Partition);p.db=db;p.domain=domain;p.day=day;p.compact=True
+        need(p.restore_compact(row["Version"])==row["ProjectionSHA256"],"CANONICAL_PARTITION_VERSION_RESTORE")
+        records=db.execute("SELECT COALESCE(SUM(o.records),0) FROM accessions a JOIN objects o ON o.sha=a.object_sha").fetchone()[0]
+        need(records==row["ObservationRecords"],"CANONICAL_PARTITION_RESTORED_RECORDS")
+    finally:db.close()
+    need(file_sha(path)==row["SHA256"],"CANONICAL_READBACK_MUTATION")
+def seal_store(root,summary,folder,key,run,stage,sources,parent):
+    folder.mkdir(mode=0o700,parents=True,exist_ok=False)
+    public,fingerprint=derive_recipient(key)
+    files=[];number=0
+    for part in summary["PartitionReceipts"]:
+        name=part["Partition"]
+        need(re.fullmatch(r"[a-f0-9]{64}",name) is not None,"CANONICAL_PARTITION_NAME")
+        path=root/(name+".sqlite3")
+        row=dict(Partition=name,Bytes=path.stat().st_size,SHA256=file_sha(path),
+            Version=part["CanonicalVersion"],ProjectionSHA256=part["ValuationProjectionSHA256"],
+            ObservationRecords=part["ObservationRecords"])
+        need(row["Bytes"]==part["PhysicalPartitionBytes"],"CANONICAL_PHYSICAL_SIZE")
+        verify_partition(path,row)
+        pieces=[];offset=0
+        with path.open("rb") as f:
+            while data:=f.read(CHUNK):
+                cipher=seal_new(data,public,run);filename=f"part-{number:07}.sealed";number+=1
+                (folder/filename).write_bytes(cipher)
+                pieces.append(dict(File=filename,Offset=offset,Bytes=len(data),SHA256=core.digest(data),CipherSHA256=core.digest(cipher)))
+                offset+=len(data)
+        need(offset==row["Bytes"],"CANONICAL_PARTITION_SEAL_SIZE")
+        row["Parts"]=pieces;files.append(row)
+    need({f.name for f in root.glob("*.sqlite3")}=={x["Partition"]+".sqlite3" for x in files},
+        "CANONICAL_SEAL_EXACT_ROSTER")
+    manifest=dict(Schema=SCHEMA,RunId=run,Stage=stage,SourceArtifacts=sources,Parent=parent,
+        AggregateManifestSHA256=summary["ManifestSHA256"],Partitions=files)
+    cipher=seal_new(core.canon(manifest),public,run)
+    (folder/"manifest.sealed").write_bytes(cipher)
+    receipt=dict(Schema=SCHEMA,RunId=run,Stage=stage,ManifestCipherSHA256=core.digest(cipher),
+        RecipientFingerprint=fingerprint,Partitions=len(files),Parts=number,PlainBytes=sum(x["Bytes"] for x in files),
+        SourceArtifacts=sources,Parent=parent,SealedOnly=True,DurableCustodyQualified=False,
+        PublicContainsRawRecords=False)
+    write(folder/"receipt.json",receipt)
+    return receipt
+def restore_store(folder,dest,key,run,stage,expected_sources):
+    public=read(folder/"receipt.json");cipher=(folder/"manifest.sealed").read_bytes()
+    need(public["Schema"]==SCHEMA and public["RunId"]==run and public["Stage"]==stage and
+        core.digest(cipher)==public["ManifestCipherSHA256"],"CANONICAL_CHECKPOINT_RECEIPT")
+    _,fingerprint=derive_recipient(key);need(fingerprint==public["RecipientFingerprint"],"CANONICAL_RECIPIENT")
+    manifest=json.loads(unseal_new(cipher,key,run))
+    need(manifest["Schema"]==SCHEMA and manifest["RunId"]==run and manifest["Stage"]==stage and
+        manifest["SourceArtifacts"]==public["SourceArtifacts"]==expected_sources and
+        manifest["Parent"]==public["Parent"] and len(manifest["Partitions"])==public["Partitions"],
+        "CANONICAL_CHECKPOINT_MANIFEST")
+    rows=manifest["Partitions"];names={x["Partition"] for x in rows}
+    need(len(names)==len(rows) and all(re.fullmatch(r"[a-f0-9]{64}",n) for n in names),"CANONICAL_CHECKPOINT_ROSTER")
+    parts=[p["File"] for row in rows for p in row["Parts"]]
+    need(len(parts)==len(set(parts))==public["Parts"] and all(re.fullmatch(r"part-\d{7}\.sealed",n) for n in parts) and
+        {p.name for p in folder.iterdir()}==set(parts)|{"receipt.json","manifest.sealed"} and
+        sum(row["Bytes"] for row in rows)==public["PlainBytes"],"CANONICAL_CHECKPOINT_FILE_ROSTER")
+    dest.mkdir(mode=0o700,parents=True,exist_ok=False)
+    for row in rows:
+        path=dest/(row["Partition"]+".sqlite3");offset=0
+        with path.open("xb") as f:
+            for p in row["Parts"]:
+                encrypted=(folder/p["File"]).read_bytes()
+                need(core.digest(encrypted)==p["CipherSHA256"] and p["Offset"]==offset,"CANONICAL_CIPHER_PART")
+                clear=unseal_new(encrypted,key,run)
+                need(len(clear)==p["Bytes"] and core.digest(clear)==p["SHA256"],"CANONICAL_CLEAR_PART")
+                f.write(clear);offset+=len(clear)
+        verify_partition(path,row)
+    return manifest
+class IncrementalStore(ingest.Store):
+    def __init__(self,root,prior=None,prior_dir=None):
+        super().__init__(root,compact=True)
+        self.prior={x["Partition"]:x for x in prior["Partitions"]} if prior else {}
+        self.prior_dir=prior_dir;self.reused={}
+    def add(self,domain,source,lane,lo,hi,available,complete,rows,width):
+        for day in range(lo//core.DAY*core.DAY,hi//core.DAY*core.DAY+core.DAY,core.DAY):
+            name=core.digest(core.canon([domain,day]))
+            if name in self.prior and name not in self.reused:
+                old=self.prior[name];target=self.root/(name+".sqlite3")
+                need(not target.exists(),"CANONICAL_OVERLAP_PREEXISTING")
+                shutil.copyfile(self.prior_dir/target.name,target);verify_partition(target,old)
+                self.reused[name]=old
+        super().add(domain,source,lane,lo,hi,available,complete,rows,width)
+    def finish(self):
+        result=super().finish()
+        # Verify the exact previous roster/version even after new accessions.
+        for name,old in self.reused.items():
+            db=sqlite3.connect((self.root/(name+".sqlite3")).resolve().as_uri()+"?mode=ro",uri=True)
+            try:
+                domain,day=json.loads(db.execute("SELECT identity FROM domain").fetchone()[0])
+                p=core.Partition.__new__(core.Partition);p.db=db;p.domain=domain;p.day=day;p.compact=True
+                need(p.restore_compact(old["Version"])==old["ProjectionSHA256"],"CANONICAL_PREVIOUS_VERSION_RESTORE")
+            finally:db.close()
+        result["PriorTouchedPartitions"]=len(self.reused)
+        result["PriorTouchedObservations"]=sum(x["ObservationRecords"] for x in self.reused.values())
+        return result
+def check():
+    p=read(REG);ingest.check()
+    need(p["Study"]=="OWNER_CANONICAL_CHECKPOINT_07_10_1" and p["PriorReadbackRun"]==48343267900 and
+        [s["Shard"] for s in p["WeekSources"]]==[7,8,9,10] and p["Orders"]==p["BrokerRequests"]==0 and
+        not p["CloudActivated"] and len({s["Protected"][0] for s in p["WeekSources"]})==4,"CANONICAL_CHECKPOINT_SCOPE")
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.hazmat.primitives import serialization
+    key=rsa.generate_private_key(public_exponent=65537,key_size=2048).private_bytes(
+        serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption())
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp);domain=dict(Semantic="SYNTHETIC")
+        a=IncrementalStore(root/"a");a.add(domain,dict(Source="a"),"A",1,3,4,True,[(1,10),(1,10),(2,20)],2)
+        first=a.finish();seal_store(a.root,first,root/"sealed",key,"1","A",[1],None)
+        prior=restore_store(root/"sealed",root/"restored",key,"1","A",[1])
+        b=IncrementalStore(root/"b",prior,root/"restored")
+        b.add(domain,dict(Source="b"),"B",2,4,5,True,[(2,20),(3,21)],2)
+        second=b.finish()
+        need(second["PriorTouchedPartitions"]==1 and second["PriorTouchedObservations"]==3 and
+            second["BySemantic"]["SYNTHETIC"]["ObservationRecords"]==5,"CANONICAL_INCREMENT_RESTORED_ORACLE")
+        original=prior["Partitions"][0];verify_partition(root/"restored"/(original["Partition"]+".sqlite3"),original)
+    return p
+def owner_scope():
+    need(os.environ.get("GITHUB_REPOSITORY")==REPO and os.environ.get("GITHUB_REF")=="refs/heads/main" and
+        os.environ.get("GITHUB_ACTOR")=="mariancradulescu" and os.environ.get("GITHUB_ACTOR_ID")=="322088485" and
+        os.environ.get("GITHUB_RUN_ATTEMPT")=="1" and not any(os.environ.get(k) for k in
+        ("R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_OAUTH_PAIR_V1","R3_CTRADER_CLIENT_SECRET","R3_CTRADER_CLI_PASSWORD")),
+        "CANONICAL_CHECKPOINT_OWNER_SCOPE")
+def fetch_prior(work,id,digest):
+    run=os.environ["GITHUB_RUN_ID"];digest=digest.removeprefix("sha256:")
+    need(id.isdecimal() and re.fullmatch(r"[a-f0-9]{64}",digest) is not None,"CANONICAL_PARENT_ARTIFACT")
+    folder=work/"sealed-prior";ingest.verified_download(int(id),int(run),digest,folder)
+    return folder,dict(Artifact=int(id),Run=int(run),SHA256=digest)
+def run_stage(p,stage,work,out,prior_id=None,prior_sha=None):
+    owner_scope();key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode();run=os.environ["GITHUB_RUN_ID"]
+    work.mkdir(mode=0o700,parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=False)
+    previous=None;parent=None;prior_dir=work/"restored-prior"
+    if stage=="B":
+        folder,parent=fetch_prior(work,prior_id,prior_sha)
+        previous=restore_store(folder,prior_dir,key,run,"A",[x["Protected"][0] for x in p["WeekSources"][:2]])
+        need(previous["Parent"] is None,"CANONICAL_FIRST_CHECKPOINT_PARENT")
+        shutil.rmtree(folder)
+    specs=p["WeekSources"][:2] if stage=="A" else p["WeekSources"][2:]
+    start=time.monotonic();store=IncrementalStore(work/"partitions",previous,prior_dir)
+    sources=[ingest.week_source(s,store,work,key) for s in specs]
+    result=store.finish();expected=sum(a["Ticks"] for a in sources)
+    actual=sum(v["ObservationRecords"] for k,v in result["BySemantic"].items() if k.startswith("TICK_"))
+    need(expected+result["PriorTouchedObservations"]==actual,"CANONICAL_INCREMENT_NEW_RECORDS")
+    ids=[x["Protected"][0] for x in specs]
+    receipt=seal_store(store.root,result,out/"sealed",key,run,stage,ids,parent)
+    # Earlier sources remain intact. No old source packet replay.
+    result.update(Stage=stage,Study=p["Study"],Sources=sources,NewAcceptedTicks=expected,
+        PriorPartitionBytesRestored=previous is not None,PriorPartitionsRestored=len(previous["Partitions"]) if previous else 0,
+        PriorPartitionBytesRestoredCount=sum(x["Bytes"] for x in previous["Partitions"]) if previous else 0,
+        PriorSourcesReprocessed=0,Parent=parent,CheckpointReceipt=receipt,
+        WallSeconds=round(time.monotonic()-start,3),GlobalCrossBatchDeduplicationCertified=False,
+        CanonicalStoreLifetime="SEALED_ACTIONS_CHECKPOINT_RETENTION_BOUNDED",DurableCustodyQualified=False,
+        OriginalArchivesUnchanged=True,Orders=0,BrokerRequests=0,CloudActivated=False,PublicContainsRawRecords=False)
+    write(out/"summary.json",result)
+def final_restore(p,work,out,prior_id,prior_sha,first_id,first_sha):
+    owner_scope();key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode();run=os.environ["GITHUB_RUN_ID"]
+    work.mkdir(mode=0o700,parents=True,exist_ok=False);out.mkdir(parents=True,exist_ok=False)
+    folder,artifact=fetch_prior(work,prior_id,prior_sha)
+    m=restore_store(folder,work/"restored",key,run,"B",[x["Protected"][0] for x in p["WeekSources"][2:]])
+    need(m["Parent"]==dict(Artifact=int(first_id),Run=int(run),SHA256=first_sha.removeprefix("sha256:")),"CANONICAL_FINAL_PARENT")
+    write(out/"summary.json",dict(Artifact=artifact,Parent=m["Parent"],ExactPartitionRestore=True,
+        Partitions=len(m["Partitions"]),PlainBytes=sum(x["Bytes"] for x in m["Partitions"]),
+        ObservationRecords=sum(x["ObservationRecords"] for x in m["Partitions"]),
+        PriorSourcesReprocessed=0,DistinctRunnerRestore=True,GlobalCrossBatchDeduplicationCertified=False,
+        DurableCustodyQualified=False,Orders=0,BrokerRequests=0,CloudActivated=False))
+if __name__=="__main__":
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","A","B","restore"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path)
+    a.add_argument("--prior-id");a.add_argument("--prior-sha");a.add_argument("--first-id");a.add_argument("--first-sha");v=a.parse_args()
+    p=check()
+    if v.stage=="restore":final_restore(p,v.work,v.out,v.prior_id,v.prior_sha,v.first_id,v.first_sha)
+    elif v.stage!="check":run_stage(p,v.stage,v.work,v.out,v.prior_id,v.prior_sha)
