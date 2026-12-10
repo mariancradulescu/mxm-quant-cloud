@@ -37,13 +37,19 @@ def prepare(work,reg=REG):
             need(any(x["Id"]==matches[0]["Id"] and x["Kind"]=="CLOSE_FILL" and
                 x["At"]==t["ProtectiveFillAt"] and x["Quote"]["Symbol"]==t["Symbol"] for x in book["Fills"]),
                 "HELD_REPAIR_PROTECTIVE_FILL")
-def evaluate(work,reg=REG):
+def evaluate(work,reg=REG,registry=None):
     p=check(reg)
     need(not any(k in os.environ for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN","R3_CTRADER_CLI_PASSWORD")),"HELD_REPAIR_CREDENTIAL_FREE")
     OUT.mkdir(parents=True,exist_ok=True)
     (OUT/"registration.json").write_bytes(reg.read_bytes())
     dll=str(Path("research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll").resolve())
-    subprocess.run(["dotnet",dll,"--v3-held-gap-readback",str(work/"v3-manifest.json"),str(reg),str(OUT/"source-readback.json")],check=True)
+    manifest_path=work/"v3-manifest.json"
+    if registry is not None:
+        need(reg==RESIDUAL and registry.is_file(),"HELD_ALTERNATIVE_REGISTRY_SCOPE")
+        alternative=read(manifest_path);alternative.update(RecoverHeldCoveredValuations=True,RecoverClosedCoveredValuations=True,
+            RecoveryRegistry=str(registry.resolve()),RecoveryRegistrySha256=sha(registry))
+        manifest_path=work/"v3-alternative-manifest.json";write(manifest_path,alternative)
+    subprocess.run(["dotnet",dll,"--v3-held-gap-readback",str(manifest_path),str(reg),str(OUT/"source-readback.json")],check=True)
     proof=read(OUT/"source-readback.json")
     need(proof["OriginalArtifact"]==p["OriginalArtifact"] and proof["OriginalZipSha256"]==p["OriginalZipSha256"] and
         proof["PolicyEvaluations"]==proof["SourceBrokerRequests"]==proof["Orders"]==0 and not proof["CloudActivated"],"HELD_REPAIR_READBACK_SCOPE")
@@ -54,7 +60,7 @@ def evaluate(work,reg=REG):
         write(OUT/"result.json",dict(AuthenticSourceReadback=True,RecoveryQualified=False,
             CorrectedEvaluationExecuted=False,OriginalPolicyReplayed=False,Orders=0,CloudActivated=False))
         return
-    manifest=read(work/"v3-manifest.json");manifest["RecoverHeldCoveredValuations"]=True
+    manifest=read(manifest_path);manifest["RecoverHeldCoveredValuations"]=True
     if reg==RESIDUAL:
         manifest["RecoverClosedCoveredValuations"]=True
         registered={(t["Source"],cost) for t in p["Targets"] for cost in t["Costs"]}

@@ -408,6 +408,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         Opportunities=eurOpportunities.Count,Activity=eurDecisionActivity.Count,Plans=plans.Count};
     public LedgerEvent[] OriginalModelEvents=>facts.ToArray();
     public LedgerSummary ModelSummary=>model.Ledger.Summary();
+    internal LedgerPosition? ModelHeldPosition(string id)=>model.Ledger.PositionSnapshot().SingleOrDefault(p=>p.Id==id);
+    internal LedgerClosedFragment[] ModelClosedFragments()=>model.Ledger.ClosedFragments();
     public string? FundingScenarioId=>fundingReserves?.ScenarioId;
     public Scp1ChoiceReceipt[] Scp1ChoiceReceipts=>scoredChoices.ToArray();
     public NativeIntegratedCalibrationState? IntegratedCalibration()=>integratedCalibration?.Checkpoint();

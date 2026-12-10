@@ -105,6 +105,15 @@ internal static partial class IntegratedEconomicReplay
                     DistinctLatestValues=distinct,FreshSupported=covered&&age<=QuoteAgeMs&&distinct==1,
                     CoveredWithinExistingValuationAge=covered&&age<=7_200_000L&&distinct==1};
             }
+            public bool ContradictsPrefix(NativeHistoricalFundingPrefix p,long at)
+            {
+                int i=LowerBound(at+1)-1;
+                if(i<0||ticks[i].At<p.At)return false;
+                if(ticks[i].At>p.At)return true;
+                for(;i>=0&&ticks[i].At==p.At;i--)
+                    if(ticks[i].Raw/100000m!=p.Price)return true;
+                return false;
+            }
             public Tick? QuoteAt(long at,long maximumAge=QuoteAgeMs)=>InspectQuoteAt(at,maximumAge,out _);
             public Tick? InspectQuoteAt(long at,long maximumAge,out bool conflict)
             {
@@ -244,6 +253,8 @@ internal static partial class IntegratedEconomicReplay
                 CompleteSinceOriginalFill=tape.Covers(openedAt+1,touch.At)};
         }
 
+        public bool ContradictsPrefix(string symbol,bool bid,NativeHistoricalFundingPrefix prefix,long at)
+            =>Side(symbol,bid).ContradictsPrefix(prefix,at);
         public NativeHistoricalFundingPrefix? LatestPrefix(string symbol,bool bid,long at)=>InspectPrefix(symbol,bid,at,345600000L,out _);
         public NativeHistoricalFundingPrefix? InspectPrefix(string symbol,bool bid,long at,long maxAge,out bool conflict)
         {
