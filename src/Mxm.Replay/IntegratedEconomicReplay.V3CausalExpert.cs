@@ -130,7 +130,7 @@ internal static partial class IntegratedEconomicReplay
                             x.ActualGross.Value,x.ActualNet.Value,f.Gross>0m&&f.Lower>0m,correctedGross.Value>0m&&correctedLower.Value>0m));
                 }
             }
-            var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();
+            var candidates=new List<NRow>();var selection=new List<object>();var vetoReceipts=new List<object>();var forecastOfferReceipts=new List<object>();
             string expertMode=coherent?"V3_COHERENT_EXPERT":"V3_CAUSAL_EXPERT";
             var modes=regime?new[]{"V3_JOINT_REGIME_VETO"}:joint?new[]{"V3_JOINT_CHAMPION","V3_JOINT_ALTERNATIVES"}:coherent?new[]{expertMode}:new[]{"V3_GUARDED_PRIOR","V3_GUARDED_LOCAL","V3_GUARDED_RELATIONAL",expertMode};
             foreach(var group in adjusted.GroupBy(x=>(x.Original.Symbol,x.Original.H)))
@@ -178,6 +178,10 @@ internal static partial class IntegratedEconomicReplay
                         }
                         var choice=TRow(evidence,market,state,h,x.Phase,expertMode,
                             coherent?corrected:nf with {ExpectedIntentValue=a.Lower},0m,null,null);
+                        if(joint)forecastOfferReceipts.Add(new{ForecastIdentity=Id(x),x.At,x.Symbol,x.H,x.Model,x.Side,x.Risk,x.Target,x.Role,
+                            a.AdjustmentAuthorized,choice.Selected,choice.SelectionStatus,PositiveGross=a.Gross>0m,
+                            RetainedForExpertRanking=choice.Selected&&a.Gross>0m,a.Gross,a.Lower,
+                            choice.Forecast.ConditionalDistributionIdentity,choice.Forecast.LatestEvidenceAt});
                         if(choice.Selected&&a.Gross>0m)offers.Add((a,choice));
                     }
                     if(offers.Count==0)continue;
@@ -227,6 +231,7 @@ internal static partial class IntegratedEconomicReplay
                         d.Rows,d.Days,d.EffectiveDaysProxy,d.LatestAvailableAt,d.EvidenceIdentity}:null}));
             else XWriteShards(local,"calibration",adjusted);
             File.WriteAllBytes(Path.Combine(local,"expert-selection.json"),JsonSerializer.SerializeToUtf8Bytes(selection,Json));
+            if(joint)XWriteShards(local,"forecast-offer-identity",forecastOfferReceipts);
             if(regime)File.WriteAllBytes(Path.Combine(local,"regime-veto.json"),JsonSerializer.SerializeToUtf8Bytes(vetoReceipts,Json));
             var books=NRunBooks(input,evidence,candidates.ToArray(),local,modes,tape,funding,FactorialFileSha(manifestPath),
                 registeredStartAt:plan.SelectionFrom,requestedCosts:m.RecoveryAffectedBooks?.GetValueOrDefault(spec.Label),
