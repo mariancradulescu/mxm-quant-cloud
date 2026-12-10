@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_COMMON_BOOK_REMAINING_POPULATION_1",
+  "OriginalSource": [14681352119, 44824462289, "5f6b232d2e8b892da3e9488399f65c72fe1bb2ff8c908dfff3e9f2661d81dec8"],
+  "OriginalPublic": [14681397091, 44824462289, "06c0181ba732c8fcf70ffe554d532522daa2e5af6e83336baad665028aeae5ed"],
+  "OriginalRecovery": [14709905618, 44910122403, "de2b998117180e9e364be5d9e7d81851449db4ab0a8dc8dee3e94244fa885f64"],
+  "InitialCommonCapitalEur": 300,
+  "CapitalResets": 0,
+  "MaximumAlternativeBranchesPerOffer": 64,
+  "ResourceRefusalExcludesWholeOffer": true,
+  "Scenarios": ["CENTRAL", "ADVERSE"],
+  "CurrentDecisionAuthorityTransferQualified": false,
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false
+}

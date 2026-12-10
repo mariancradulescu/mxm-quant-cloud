@@ -225,6 +225,29 @@ def extract_safe_economics(private_output, input_sha, selected, original, manife
     return output
 
 
+def materialize_replay(original,manifest,selected,key,src):
+    """The same verified source projection, reusable without running a policy."""
+    gap_bytes=(RECOVERY_DIR/"gap-requests.json").read_bytes()
+    scanned=scan(original,key)
+    verify_original_against_manifest(original,manifest,scanned,gap_bytes)
+    del scanned
+    markets=readback(original,key,interval=30_000,scope=FUNDED_HISTORY,include_markets=selected)
+    need({m["Name"] for m in markets}==set(selected),"FUNDED_DEVELOPMENT_MATERIALIZED_MARKET_COVERAGE")
+    for item in markets:
+        ref=manifest["Markets"][item["Name"]]
+        active={h["HourUtcMs"] for h in manifest["ActiveHourCoverage"] if h["Market"]==item["Name"] and h["ResponseCoverage"]=="COMPLETE"}
+        need(len(active)==ref["ActiveHours"],"FUNDED_DEVELOPMENT_ACTIVE_HOUR_MANIFEST")
+        item["Quotes"]=[q for q in item["Quotes"] if (q["At"]//3_600_000)*3_600_000 in active]
+        need(item["RequestedTickHours"]==ref["ActiveHours"] and item["ActiveHours"]==ref["ActiveHours"] and
+            sum(bool(q["Path"]["Complete"]) for q in item["Quotes"])==ref["ReplayUsableCompletePathMarks"],
+            "FUNDED_DEVELOPMENT_PRIVATE_REPLAY_MARK_PARITY")
+    with src.open("w") as handle:
+        json.dump({"Start":FUNDED_HISTORY.start,"End":FUNDED_HISTORY.end,"SourceRun":ORIGINAL_RUN,
+            "ProtocolSha256":original["ProtocolSha256"],"ManagementIntervalMs":30_000,"Markets":markets},
+            handle,separators=(",",":"))
+    return file_sha(src)
+
+
 def main(*, generalized=False):
     need(os.environ.get("GITHUB_EVENT_NAME") == "push"
          and os.environ.get("GITHUB_REF") == "refs/heads/main"
@@ -243,39 +266,8 @@ def main(*, generalized=False):
     public_dir.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="funded-private-economic-") as directory:
         private = Path(directory)
-        scanned = scan(original, key)
-        verify_original_against_manifest(original, manifest, scanned, gap_bytes)
-        del scanned
-        # Reuse strict original page decoder for only the seven source-complete
-        # symbols; partial NAS100 is not silently treated as all-day market data.
-        markets = readback(original, key, interval=30_000,
-                           scope=FUNDED_HISTORY, include_markets=selected)
-        need({m["Name"] for m in markets} == set(selected),
-             "FUNDED_DEVELOPMENT_MATERIALIZED_MARKET_COVERAGE")
-        for item in markets:
-            ref = manifest["Markets"][item["Name"]]
-            # The original decoder can carry a last authentic quote into an
-            # adjacent inactive hour. That is not an active hour in the
-            # independently authenticated activity-based source roster.
-            active = {h["HourUtcMs"] for h in manifest["ActiveHourCoverage"]
-                      if h["Market"] == item["Name"] and h["ResponseCoverage"] == "COMPLETE"}
-            need(len(active) == ref["ActiveHours"],
-                 "FUNDED_DEVELOPMENT_ACTIVE_HOUR_MANIFEST")
-            item["Quotes"] = [q for q in item["Quotes"]
-                              if (q["At"] // 3_600_000) * 3_600_000 in active]
-            need(item["RequestedTickHours"] == ref["ActiveHours"] and
-                 item["ActiveHours"] == ref["ActiveHours"] and
-                 sum(bool(q["Path"]["Complete"]) for q in item["Quotes"]) ==
-                 ref["ReplayUsableCompletePathMarks"],
-                 "FUNDED_DEVELOPMENT_PRIVATE_REPLAY_MARK_PARITY")
         src = private / "authenticated-replay.json"
-        with src.open("w") as handle:
-            json.dump({"Start": FUNDED_HISTORY.start, "End": FUNDED_HISTORY.end,
-                       "SourceRun": ORIGINAL_RUN,
-                       "ProtocolSha256": original["ProtocolSha256"],
-                       "ManagementIntervalMs": 30_000,
-                       "Markets": markets}, handle, separators=(",", ":"))
-        input_sha = sha256(src.read_bytes()) if src.stat().st_size < 500_000_000 else file_sha(src)
+        input_sha = materialize_replay(original,manifest,selected,key,src)
         output_file = private / "full-funded-economics.json"
         with (private / "private-run-log").open("w") as logs:
             completed = subprocess.run(

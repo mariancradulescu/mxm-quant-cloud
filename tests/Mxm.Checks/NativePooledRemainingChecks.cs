@@ -20,7 +20,10 @@ public static class NativePooledRemainingChecks
     sealed record Candidate(NativePooledRemainingState State,int Cost,string Symbol,int Side,int Horizon,
         decimal? CurrentLiquidation,NativePooledRemainingFeedback? Feedback,string Policy);
     sealed record Score(string Source,int Cost,string Symbol,int Side,int Horizon,string Identity,long At,string Info,
-        int OriginRows,int? Days,NativePooledRemainingEstimate? Estimate,decimal? ObservedAdvantage,long? AvailableAt);
+        int OriginRows,int? Days,NativePooledRemainingEstimate? Estimate,decimal? ObservedAdvantage,long? AvailableAt)
+    {
+        public NativePooledRemainingPriorEstimate? UnconditionalPrior {get;init;}
+    }
 
     public static void Run(Action<bool,string> check)
     {
@@ -49,6 +52,17 @@ public static class NativePooledRemainingChecks
         var bad=new NativePooledRemainingFeedback(badState,2*day+101,0m,100m);
         var compatible=NativePooledRemainingLearning.Estimate(new[]{a,b,bad,future},c,NativeEconomicActionInformation.Local,2,2,2);
         check(compatible==fit,"pooled bound applied after filtering incompatible mature origins");
+        var noContext=c with{State=c.State with{MarketContext=new decimal?[9]}};
+        var fullPrior=NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b,future},noContext,2,2);
+        check(NativePooledRemainingLearning.Estimate(new[]{a,b},noContext,NativeEconomicActionInformation.Local,2,2) is null&&
+            fullPrior is {Rows:2,DistinctOrigins:2,Days:2}&&fullPrior.Prior==fit?.Prior&&fullPrior.LatestAvailableAt<noContext.State.DecisionAt,
+            "unconditional prior remains causal without requiring or imputing market-context features");
+        var priorWithMissing=NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b,bad,future},noContext,2,2);
+        check(priorWithMissing is {Rows:3,DistinctOrigins:3}&&priorWithMissing.Prior.Advantage==100m/3m&&
+            NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b,bad,future},c,2,2)==priorWithMissing,
+            "mature same-recipe monetary labels remain usable by the prior when optional context is absent");
+        check(NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b},noContext,3,2) is null,
+            "prior context independence does not lower maturity or physical-origin support floors");
         NativeRemainingPairFeedback Pair(NativePooledRemainingFeedback x)=>new(x.State.State,x.AvailableAt,x.CloseNet,x.AlternativeNet);
         var pair=NativeRemainingActionLearning.Estimate(new[]{a,b,bad,future}.Select(Pair),c.State,NativeEconomicActionInformation.Local,2,2,2);
         check(pair is {Rows:2,DistinctOrigins:2,Days:2}&&pair.MatchedPrior.MeanAdvantage==0m&&pair.LatestAvailableAt<c.State.DecisionAt,
@@ -156,14 +170,18 @@ public static class NativePooledRemainingChecks
             .ToDictionary(g=>g.Key,g=>g.ToArray());
         var scores=new List<Score>();
         foreach(var x in unique)
-        foreach(var info in new[]{NativeEconomicActionInformation.Local,NativeEconomicActionInformation.Relational})
         {
             var s=x.State.State;var key=(x.State.SourceIdentity,s.ComparisonKey,s.AlternativeResidualUnits);
             var prior=banks.GetValueOrDefault(key)??Array.Empty<NativePooledRemainingFeedback>();
-            var fit=NativePooledRemainingLearning.Estimate(prior,x.State,info);
-            if(fit is not null&&fit.LatestAvailableAt>=s.DecisionAt)throw new InvalidDataException("POOLED_REMAINING_FUTURE");
-            scores.Add(new(x.State.SourceIdentity,x.Cost,x.Symbol,x.Side,x.Horizon,s.Identity,s.DecisionAt,info.ToString(),
-                fit?.DistinctOrigins??0,fit?.Days,fit,x.Feedback?.Advantage,x.Feedback?.AvailableAt));
+            var unconditional=NativePooledRemainingLearning.EstimateUnconditionalPrior(prior,x.State);
+            if(unconditional is not null&&unconditional.LatestAvailableAt>=s.DecisionAt)throw new InvalidDataException("POOLED_PRIOR_FUTURE");
+            foreach(var info in new[]{NativeEconomicActionInformation.Local,NativeEconomicActionInformation.Relational})
+            {
+                var fit=NativePooledRemainingLearning.Estimate(prior,x.State,info);
+                if(fit is not null&&fit.LatestAvailableAt>=s.DecisionAt)throw new InvalidDataException("POOLED_REMAINING_FUTURE");
+                scores.Add(new(x.State.SourceIdentity,x.Cost,x.Symbol,x.Side,x.Horizon,s.Identity,s.DecisionAt,info.ToString(),
+                    fit?.DistinctOrigins??0,fit?.Days,fit,x.Feedback?.Advantage,x.Feedback?.AvailableAt){UnconditionalPrior=unconditional});
+            }
         }
         object Metrics(IEnumerable<Score> group)
         {
@@ -173,6 +191,8 @@ public static class NativePooledRemainingChecks
                 both.Average(x=>Sq(f(x.Estimate!)-x.ObservedAdvantage!.Value));
             decimal? Value(Func<NativePooledRemainingEstimate,decimal> f)=>both.Length==0?null:
                 both.Where(x=>f(x.Estimate!)>0m).Sum(x=>x.ObservedAdvantage!.Value);
+            var priorKnown=g.Where(x=>x.UnconditionalPrior is not null&&x.ObservedAdvantage.HasValue).ToArray();
+            var priorMatched=both.Where(x=>x.UnconditionalPrior is not null).ToArray();
             object Dependence(Func<NativePooledRemainingEstimate,NativePooledRemainingMoment> select)
             {
                 var estimates=g.Where(x=>x.Estimate is not null).Select(x=>select(x.Estimate!)).ToArray();
@@ -192,6 +212,13 @@ public static class NativePooledRemainingChecks
                     ActualManagementDecisionsChanged=0};
             }
             return new{Rows=g.Length,Forecasts=g.Count(x=>x.Estimate is not null),Comparable=both.Length,
+                UnconditionalPriorForecasts=g.Count(x=>x.UnconditionalPrior is not null),
+                PriorRecoveredWhenMatchedContextUnavailable=g.Count(x=>x.Estimate is null&&x.UnconditionalPrior is not null),
+                UnconditionalPriorComparable=priorKnown.Length,
+                UnconditionalPriorMse=priorKnown.Length==0?(decimal?)null:priorKnown.Average(x=>Sq(x.UnconditionalPrior!.Prior.Advantage-x.ObservedAdvantage!.Value)),
+                FullPriorMseOnMatchedContextSubset=priorMatched.Length==0?(decimal?)null:priorMatched.Average(x=>Sq(x.UnconditionalPrior!.Prior.Advantage-x.ObservedAdvantage!.Value)),
+                MatchedPriorMseOnSameSubset=priorMatched.Length==0?(decimal?)null:priorMatched.Average(x=>Sq(x.Estimate!.Prior.Advantage-x.ObservedAdvantage!.Value)),
+                MissingMarketContextImputed=false,MatchedContextAblationPreserved=true,
                 PriorMse=Mse(x=>x.Prior.Advantage),GeometryMse=Mse(x=>x.Geometry.Advantage),ContextMse=Mse(x=>x.Context.Advantage),
                 GeometryChanges=both.Count(x=>(x.Estimate!.Prior.Advantage>0m)!=(x.Estimate.Geometry.Advantage>0m)),
                 ContextChanges=both.Count(x=>(x.Estimate!.Prior.Advantage>0m)!=(x.Estimate.Context.Advantage>0m)),
