@@ -1,0 +1,2 @@
+[Thu Dec 10 12:55:14 2026] audit: type=1400 audit(1796907314.127:128): apparmor="STATUS" operation="profile_load" profile="unconfined" name="mxm-cli-parent-48550484054" pid=3201 comm="apparmor_parser"
+[Thu Dec 10 12:55:14 2026] audit: type=1400 audit(1796907314.127:129): apparmor="STATUS" operation="profile_load" profile="unconfined" name="mxm-cli-worker-48550484054" pid=3201 comm="apparmor_parser"
