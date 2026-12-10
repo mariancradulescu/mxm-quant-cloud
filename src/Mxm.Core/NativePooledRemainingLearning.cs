@@ -11,7 +11,10 @@ public sealed record NativePooledRemainingFeedback(NativePooledRemainingState St
 }
 public sealed record NativePooledRemainingMoment(decimal CloseNet,decimal AlternativeNet,decimal Advantage,
     decimal ProbabilityPositiveAdvantage,decimal AdvantageQ10,decimal AdvantageQ50,decimal AdvantageQ90,
-    decimal EffectiveOrigins,decimal EffectiveDays);
+    decimal EffectiveOrigins,decimal EffectiveDays)
+{
+    public NativeDependenceSensitivityResult? Dependence {get;init;}
+}
 public sealed record NativePooledRemainingEstimate(string SourceIdentity,string Key,long DecisionAt,string Information,
     int Rows,int DistinctOrigins,int Days,long LatestAvailableAt,NativePooledRemainingMoment Prior,
     NativePooledRemainingMoment Geometry,NativePooledRemainingMoment Context)
@@ -77,7 +80,9 @@ public static class NativePooledRemainingLearning
             decimal ESS(IEnumerable<decimal> a)=>total*total/a.Sum(w=>w*w);
             return new(Mean(x=>x.CloseNet),Mean(x=>x.AlternativeNet),Mean(x=>x.Advantage),Mean(x=>x.Advantage>0m?1m:0m),
                 Q(.1m),Q(.5m),Q(.9m),ESS(weighted.GroupBy(x=>x.Row.State.State.Origin).Select(g=>g.Sum(x=>x.W))),
-                ESS(weighted.GroupBy(x=>x.Row.State.State.Origin/86400000L).Select(g=>g.Sum(x=>x.W))));
+                ESS(weighted.GroupBy(x=>x.Row.State.State.Origin/86400000L).Select(g=>g.Sum(x=>x.W))))
+            {Dependence=NativeDependenceSensitivity.Assess(weighted.Select(x=>new NativeDependenceObservation(
+                x.Row.State.State.Origin,x.Row.AvailableAt,x.W,x.Row.Advantage)),c.DecisionAt)};
         }
         return new(current.SourceIdentity,c.ComparisonKey,c.DecisionAt,info.ToString(),rows.Length,origins.Length,days.Length,
             rows.Max(x=>x.AvailableAt),Moment(0),Moment(1),Moment(2));
