@@ -63,6 +63,17 @@ internal static class NativeRestartExposureReconciliationChecks
             "gate does not reuse reconciliation from stale snapshot");
 
         var frame=new Ucp1Frame(s.At,Array.Empty<Ucp1MarketFrame>());
+        var mark=new LedgerQuote("EURUSD",s.At,1m,1.01m,1m,1m,0m,0m,1m);
+        var heldOnly=NativeAutonomousEconomicContext.Rebuild(s,frame with{ConditionalHoldingValuations=new[]{mark}},exposure:first);
+        check(heldOnly.Markets==0&&heldOnly.Candidates.Length==0&&heldOnly.Positions[0].StopDistanceEur==-6m&&
+            !heldOnly.OrdersEnabled,"native held-only valuation never becomes an opening candidate");
+        check(NativeDirectionalEligibility.FromAlgoTradingMode("FullAccess")==0&&
+            NativeDirectionalEligibility.FromAlgoTradingMode("CloseOnly")==1&&
+            NativeDirectionalEligibility.FromAlgoTradingMode("DisabledWithPendingOrderExecution")==2&&
+            NativeDirectionalEligibility.FromAlgoTradingMode("FullyDisabled")==3&&
+            NativeDirectionalEligibility.FromAlgoTradingMode("1")==-1&&
+            NativeDirectionalEligibility.AllowsHeldClose(NativeDirectionalEligibility.FromAlgoTradingMode("CloseOnly"),false,-1),
+            "native Algo names map semantically, never by underlying numeric enum");
         check(first.SnapshotIdentitySha256==NativeAutonomousRecovery.SnapshotIdentitySha256(s)&&
             gate.SnapshotIdentitySha256==first.SnapshotIdentitySha256&&
             economic.SnapshotIdentitySha256==first.SnapshotIdentitySha256,
