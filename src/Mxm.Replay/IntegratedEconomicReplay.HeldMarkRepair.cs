@@ -19,6 +19,7 @@ internal static partial class IntegratedEconomicReplay
         // coverage, no unrelated registry. Closed-session recovery requires
         // both exact prefixes and the existing conditional official calendar.
         public bool RecoverClosedCoveredHeldMarks {get;init;}
+        public string? RecoveryRegistryIdentity {get;init;}
         SourceQuote? RecoveryPair(string symbol,long at,out string status)
         {
             status="TAPE_MISSING";
@@ -92,7 +93,7 @@ internal static partial class IntegratedEconomicReplay
                     ExitFeePerUnit=mark.ExitFeePerUnit*(1m+stress),ExitFeeFloor=mark.ExitFeeFloor*(1m+stress),
                     SellFeePerUnit=mark.SellFeePerUnit*(1m+stress)};
                 string identity=NativeActionTargets.Hash(new{Input.EvidenceManifestSha256,terms.Digest,name,at,cost,
-                    Basis=basis,q.BidAt,q.AskAt,Mark=mark,FxWitnesses=witnesses});
+                    Basis=basis,q.BidAt,q.AskAt,Mark=mark,FxWitnesses=witnesses,RecoveryRegistryIdentity});
                 return new(name,at,basis,q.BidAt,q.AskAt,identity,mark);
             }
             catch(ArgumentException){return Missing("CONTRACT_FEE_ROUTE_UNSUPPORTED");}
@@ -112,6 +113,7 @@ internal static partial class IntegratedEconomicReplay
                 registration.Targets.Sum(t=>t.Count)!=34||registration.Targets.Sum(t=>t.Count*(t.Costs?.Length??0))!=45:
                 registration.Study!="OWNER_V3_HELD_MARK_REPAIR_1"||registration.OriginalArtifact!=16305211778||registration.Targets.Length!=2))
             throw new InvalidDataException("V3_HELD_GAP_SCOPE");
+        var registry=V3RecoveryRegistry(manifest);
         var receipts=new List<object>();var authority=new List<object>();
         var affected=new HashSet<(string Source,int Cost)>();int recovered=0,appearances=0;
         var targets=registration.Targets.SelectMany(t=>Enumerable.Range(0,t.Count).Select(i=>t with {
@@ -164,7 +166,8 @@ internal static partial class IntegratedEconomicReplay
             using var tape=new EerProtectionTape(spec.TickDirectory);
             var original=new EerEvidence(input);
             var previous=new EerEvidence(input){ValuationTape=tape};
-            var recovery=new EerEvidence(input){ValuationTape=tape,RecoverClosedCoveredHeldMarks=residual};
+            var recovery=new EerEvidence(input){ValuationTape=tape,RecoverClosedCoveredHeldMarks=residual,
+                HeldRegistry=registry,RecoveryRegistryIdentity=manifest.RecoveryRegistrySha256};
             foreach(var target in group)
             {
             var market=input.Markets.Single(x=>x.Market.Name==target.Symbol);

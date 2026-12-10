@@ -28,6 +28,7 @@ public sealed record NativePooledOpportunityEstimate(string TargetKey,long At,in
     decimal? MeanLossGivenLoss)
 {
     public decimal LowerIntention=>IntentionNet-IntentionDayStandardError;
+    public NativeDependenceSensitivityResult? Dependence {get;init;}
     public bool PortfolioProfitCertified=>false;
     public bool CertifiedLossBound=>false;
 }
@@ -69,6 +70,8 @@ public static class NativePooledOpportunityEconomics
             Conditional(x=>x.Conversion),Conditional(x=>x.Commission),Conditional(x=>x.SignedFunding!.Value),net,p*net,se,
             weighted.Sum(x=>x.W*x.Row.OccupiedMarginEurHours)/mass,Conditional(x=>x.HeldHours),loss,
             filled.Max(x=>Math.Max(0m,-x.Outcome!.Net!.Value)),gainMass/fillMass,
-            gainMass>0m?gain*fillMass/gainMass:null,lossMass>0m?loss*fillMass/lossMass:null);
+            gainMass>0m?gain*fillMass/gainMass:null,lossMass>0m?loss*fillMass/lossMass:null)
+        {Dependence=NativeDependenceSensitivity.Assess(weighted.Select(x=>new NativeDependenceObservation(
+            x.Row.Action.Origin,x.Row.AvailableAt,x.W,x.Row.Outcome?.Net??0m,x.Row.Action.Symbol)),current.DecisionAt)};
     }
 }

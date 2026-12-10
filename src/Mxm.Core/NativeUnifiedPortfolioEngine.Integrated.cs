@@ -381,11 +381,26 @@ public sealed partial class NativeUnifiedPortfolioEngine
         probe?.Available.Add(offer);
         var prediction = NativeFundedActionValue.ValuesHolding(variant) ? fundedActionModel?.Predict(variant, offer) : null;
         bool close = probe?.Close == position.Id || prediction?.Lower > 0m;
+        NativeModelCloseInstruction? remainingInstruction=null;
+        if(probe?.RemainingPosition==position.Id&&probe.RemainingResidualUnits is decimal residual)
+        {
+            if(!researchFork||variant is not (NativeFundedActionValue.First or NativeFundedActionValue.GeneralFirst))
+                throw new ArgumentException("REMAINING_INTERVENTION_RESEARCH_FORK_ONLY");
+            decimal min=market.Contract.MinimumUnits,step=market.Contract.VolumeStepUnits;
+            bool Grid(decimal n)=>n==0m||n>=min&&n/step==decimal.Truncate(n/step);
+            if(min<=0m||step<=0m||residual<0m||residual>position.Units||
+                !Grid(residual)||!Grid(position.Units-residual))
+                throw new ArgumentException("REMAINING_INTERVENTION_CONTRACT_DOMAIN");
+            probe.RemainingInterventionObserved=true;
+            close=residual<position.Units;
+            if(close)remainingInstruction=new(residual==0m?"INTEGRATED_RESEARCH_REMAINING_CLOSE":
+                NativeSimulatedCloseLifecycle.ResearchRemainingReduction,position.Units-residual);
+        }
         if (NativeFundedActionValue.ValuesHolding(variant))
             fundedActions.Add(new(offer, prediction, close ? "CLOSE" : "KEEP"));
         var hold = new NativeCompleteHold(frame.At, closed, features, plan.RiskEur, -prediction?.Mean, close);
         return (plan with { Integrated = geometry with { CompletePolicy = entry with { Hold = hold } } },
-            close ? new("INTEGRATED_FUNDED_ACTION_VALUE_CLOSE", position.Units) : null);
+            remainingInstruction??(close ? new NativeModelCloseInstruction("INTEGRATED_FUNDED_ACTION_VALUE_CLOSE", position.Units) : null));
     }
 
     Ucp1FrameResult RecordIntegratedFrame(long at, LedgerSummary summary,Ucp1Frame? frame=null)
