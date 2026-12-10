@@ -111,7 +111,7 @@ internal static partial class IntegratedEconomicReplay
             {
                 foreach(long fillAt in nativeTape!.ObservedQuoteClocks(p.Row.Symbol,from,until))
                 {
-                    if(SCurrent(evidence,nativeTape,markets[p.Row.Symbol],fillAt,cost,p.Row.Forecast.Geometry.Side,out _) is null)continue;
+                    if(SCurrent(evidence,nativeTape,markets[p.Row.Symbol],fillAt,cost,p.Row.Forecast.Geometry.Side,out _,heldExit:true) is null)continue;
                     if(!nativeFills.TryGetValue(fillAt,out var ids))nativeFills.Add(fillAt,ids=new());
                     ids.Add(p.Id);agenda.Add(fillAt);break;
                 }
@@ -141,24 +141,37 @@ internal static partial class IntegratedEconomicReplay
                 pendingHours+=plans.Values.Where(x=>x.OpenAt==0).Sum(x=>x.Row.Margin??0m)*dt;
                 var relevant=plans.Values.Select(x=>x.Row.Symbol)
                     .Concat(candidates.GetValueOrDefault(at)?.Select(x=>x.Symbol)??Array.Empty<string>()).Distinct().ToArray();
-                var marks=relevant.Select(name=>{
-                    var q=onGrid&&!(nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false)
-                        ?NCurrent(evidence,markets[name],at,cost):SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _);
-                    if(q is null&&(executionControl||activeHeldProtection)&&plans.Values.Any(p=>p.OpenAt>0&&p.Row.Symbol==name))
-                    {
-                        // Executable raw fallback must retain the ordinary trading-mode/enablement gates.
-                        q=SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _);
-                        if(q is not null)Count("SUPPORTED_HELD_EXECUTABLE_MARK_FROM_RAW_PREFIX");
-                    }
-                    return q;
-                }).OfType<LedgerQuote>().ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
-                // The valuation-only map is NOT the execution map. Native
-                // request/fill, scheduling and admission continue to consume
-                // marks; recovered quotes only supply current held money.
+                bool RawClock(string name)=>!onGrid||
+                    (nativeFills.GetValueOrDefault(at)?.Any(id=>plans.TryGetValue(id,out var p)&&p.Row.Symbol==name)??false);
+                // Admission and untransmitted local pending fills require full
+                // opening permission. Existing position exits have their own
+                // authority; a close-side mark cannot populate the open map.
+                var marks=relevant.Select(name=>RawClock(name)?
+                    SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _):
+                    NCurrent(evidence,markets[name],at,cost))
+                    .OfType<LedgerQuote>().ToDictionary(q=>q.Symbol,StringComparer.Ordinal);
+                var exitMarks=new Dictionary<string,LedgerQuote>(StringComparer.Ordinal);
+                foreach(var held in plans.Values.Where(p=>p.OpenAt>0))
+                {
+                    string name=held.Row.Symbol;int side=held.Row.Forecast.Geometry.Side;
+                    var market=markets[name];
+                    var q=RawClock(name)?SCurrent(evidence,nativeTape,market,at,cost,side,out _,heldExit:true):
+                        NCurrent(evidence,market,at,cost,side,heldExit:true);
+                    if(q is null&&(executionControl||activeHeldProtection))
+                        q=SCurrent(evidence,nativeTape,market,at,cost,side,out _,heldExit:true);
+                    if(q is not null)exitMarks.Add(name,q);
+                }
+                // Held exit quotes may value that position, but neither an exit
+                // nor a valuation-only quote may authorize a new open.
                 var valuationMarks=marks.Values.ToList();
+                foreach(var q in exitMarks.Values)
+                {
+                    valuationMarks.RemoveAll(x=>x.Symbol==q.Symbol);
+                    NAddHeldValuation(valuationMarks,q,at,q.Symbol);
+                }
                 if(executionControl||activeHeldProtection)
                     foreach(string name in plans.Values.Where(p=>p.OpenAt>0).Select(p=>p.Row.Symbol)
-                        .Distinct(StringComparer.Ordinal).Where(name=>!marks.ContainsKey(name)))
+                         .Distinct(StringComparer.Ordinal).Where(name=>!valuationMarks.Any(q=>q.Symbol==name)))
                     {
                         var raw=SCurrent(evidence,nativeTape,markets[name],at,cost,0,out _,valuationOnly:true);
                         if(raw is not null)
@@ -263,7 +276,7 @@ internal static partial class IntegratedEconomicReplay
                 }
                 decimal Units(NRow row)=>row.ProposedUnits??markets[row.Symbol].Market.DatedDevelopment!.Contract.MinimumUnits;
                 long Commitment(NPlan p)=>Math.Max(at+EurStep,p.Row.State.Origin+p.Row.H*InfoHour+EurOffset);
-                NativeExecutabilityEvidence Execution(NPlan p)=>executionProfiles[p.Row.Symbol].At(at,Commitment(p),marks.ContainsKey(p.Row.Symbol));
+                NativeExecutabilityEvidence Execution(NPlan p)=>executionProfiles[p.Row.Symbol].At(at,Commitment(p),(p.OpenAt>0?exitMarks:marks).ContainsKey(p.Row.Symbol));
                 NativeExposureLoss Loss(NPlan p,decimal? revalidatedReserve=null)
                 {
                     var e=Execution(p);bool crosses=e.LastPlannedRequestAt is not long request||Commitment(p)>=request;
@@ -336,7 +349,7 @@ internal static partial class IntegratedEconomicReplay
                     {
                         if(h.OpenAt==0||h.NativeStop||h.ProtectiveClose||
                             h.CloseRequestedAt!=0&&h.EconomicReduction is null)return;
-                        var q=marks.GetValueOrDefault(h.Row.Symbol);
+                        var q=exitMarks.GetValueOrDefault(h.Row.Symbol);
                         bool supersedes=h.EconomicReduction is not null;
                         if(supersedes)
                         {
@@ -389,9 +402,12 @@ internal static partial class IntegratedEconomicReplay
                         {plan.EconomicReduction=null;plan.CloseRequestedAt=0;Count("ECONOMIC_REDUCTION_EXPIRED_NO_RELEASE");}
                         continue;
                     }
-                    if(at<=intent.RequestedAt||!marks.TryGetValue(plan.Row.Symbol,out var reductionMark))continue;
+                    if(at<=intent.RequestedAt||!exitMarks.TryGetValue(plan.Row.Symbol,out var reductionMark))continue;
                     var terms=markets[plan.Row.Symbol].Market.DatedDevelopment!;
                     var c=terms.Contract;
+                    if(!NativeDirectionalEligibility.AllowsReduction(terms.TradingMode,
+                        markets[plan.Row.Symbol].Market.EnabledAtCapture,plan.Row.Forecast.Geometry.Side,
+                        plan.Units,intent.ClosedUnits))continue;
                     // Revalidate exact residual contract and original protection
                     // geometry against the actual later source quote.
                     decimal side=plan.Row.Forecast.Geometry.Side;
@@ -433,11 +449,11 @@ internal static partial class IntegratedEconomicReplay
                         BrokerActionTransmitted=false});
                 }
                 // Existing close requests remain held and consume risk/margin.
-                foreach(var plan in NReadyCloses(plans.Values,marks,at).Where(x=>x.EconomicReduction is null&&
+                foreach(var plan in NReadyCloses(plans.Values,exitMarks,at).Where(x=>x.EconomicReduction is null&&
                     (onGrid||x.NativeStop||activeHeldProtection&&x.ProtectiveClose&&
                     (nativeFills.GetValueOrDefault(at)?.Contains(x.Id)??false))))
                 {
-                    if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
+                    if(!exitMarks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
                     decimal slip=q.LiquidationSlippagePerSide??0m;
                     decimal px=NativeExecutableEconomics.ExitPrice(side>0?q.Bid:q.Ask,side,slip);
@@ -467,11 +483,11 @@ internal static partial class IntegratedEconomicReplay
                     if(current.LiquidationEquityEur is decimal equity&&
                         BudgetPeak() is decimal protectionPeak&&plans.Values.Sum(p=>p.ExposureReserve)>=equity-.70m*protectionPeak)
                     {
-                        var chosen=plans.Values.Where(p=>p.OpenAt>0&&p.CloseRequestedAt==0&&marks.ContainsKey(p.Row.Symbol))
+                        var chosen=plans.Values.Where(p=>p.OpenAt>0&&p.CloseRequestedAt==0&&exitMarks.ContainsKey(p.Row.Symbol))
                             .OrderByDescending(p=>p.ExposureReserve).ThenBy(p=>p.Id,StringComparer.Ordinal).FirstOrDefault();
                         if(chosen is not null)
                         {
-                            Event(at,"REQUEST_CLOSE",chosen,new[]{marks[chosen.Row.Symbol]},reason:"MODEL_UNTRANSMITTED_INTEGRATED_CURRENT_LIQUIDATION_BUDGET_PROTECTION");
+                            Event(at,"REQUEST_CLOSE",chosen,new[]{exitMarks[chosen.Row.Symbol]},reason:"MODEL_UNTRANSMITTED_INTEGRATED_CURRENT_LIQUIDATION_BUDGET_PROTECTION");
                             chosen.CloseRequestedAt=at;Count("CURRENT_LIQUIDATION_PROTECTIVE_CLOSE_REQUEST");
                             managementReceipts.Add(new{chosen.Id,At=at,Action="CLOSE",Reason="CURRENT_LIQUIDATION_BUDGET_PROTECTION",
                                 EconomicDominanceDemonstrated=false,RetainedRisk=chosen.ExposureReserve,Headroom=equity-.70m*protectionPeak});
@@ -482,7 +498,7 @@ internal static partial class IntegratedEconomicReplay
                 if(executionControl&&onGrid)
                     foreach(var plan in plans.Values.Where(p=>p.OpenAt>0&&p.CloseRequestedAt==0).ToArray())
                     {
-                        if(!marks.ContainsKey(plan.Row.Symbol))continue;
+                        if(!exitMarks.ContainsKey(plan.Row.Symbol))continue;
                         var contract=markets[plan.Row.Symbol].Market.DatedDevelopment!.Contract;
                         // Previous registered studies preserve their original
                         // protective behavior. The distinct economic variant
@@ -514,7 +530,7 @@ internal static partial class IntegratedEconomicReplay
                             continue;
                         }
                         if(action.Action!="CLOSE")continue;
-                        Event(at,"REQUEST_CLOSE",plan,new[]{marks[plan.Row.Symbol]},reason:NativeActionTargets.ModelCloseRequestReason(action.Reason,nativeTape is not null));
+                        Event(at,"REQUEST_CLOSE",plan,new[]{exitMarks[plan.Row.Symbol]},reason:NativeActionTargets.ModelCloseRequestReason(action.Reason,nativeTape is not null));
                         plan.CloseRequestedAt=at;
                         Count(remainingProposalSource is not null&&action.ComparableSubsetSuperiority&&!action.ProtectiveActionRequired
                             ?"ECONOMIC_REMAINING_CLOSE_REQUEST":"EXECUTABILITY_PROTECTIVE_CLOSE_REQUEST");
@@ -525,7 +541,7 @@ internal static partial class IntegratedEconomicReplay
                 // threshold crossing is not an intrabar SL/TP execution.
                 foreach(var plan in plans.Values.Where(x=>onGrid&&x.OpenAt>0&&x.CloseRequestedAt==0).ToArray())
                 {
-                    if(!marks.TryGetValue(plan.Row.Symbol,out var q))continue;
+                    if(!exitMarks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
                     decimal px=side>0?q.Bid:q.Ask;
                     string? closeReason=NativeActionTargets.CloseReason(side,px,plan.Stop,plan.Target,

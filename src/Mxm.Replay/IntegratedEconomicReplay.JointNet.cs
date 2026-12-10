@@ -33,9 +33,10 @@ internal static partial class IntegratedEconomicReplay
     }
     static bool NEligible(EerMarket market,int side)=>market.Market.DatedDevelopment is { } t&&
         NativeDirectionalEligibility.Allows(t.TradingMode,market.Market.EnabledAtCapture,t.ShortAllowed,side);
-    static LedgerQuote? NCurrent(EerEvidence evidence,EerMarket market,long at,int cost,int side=0)
+    static LedgerQuote? NCurrent(EerEvidence evidence,EerMarket market,long at,int cost,int side=0,bool heldExit=false)
     {
-        if(market.Market.DatedDevelopment is not { } terms||terms.Contract.ObservedAtUtcMs>at||
+        if(market.Market.DatedDevelopment is not { } terms||terms.Contract.ObservedAtUtcMs>at)return null;
+        if(heldExit?!NativeDirectionalEligibility.AllowsHeldClose(terms.TradingMode,market.Market.EnabledAtCapture,side):
             terms.TradingMode!=0||market.Market.EnabledAtCapture!=true||side!=0&&!NEligible(market,side))return null;
         var raw=evidence.At(market.Market.Name,at);if(!JFresh(raw,at))return null;
         var c=terms.Contract;decimal units=c.MinimumUnits;

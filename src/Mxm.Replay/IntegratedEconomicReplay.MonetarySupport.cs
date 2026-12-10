@@ -33,14 +33,22 @@ internal static partial class IntegratedEconomicReplay
         status=q is null?"FRESH_BID_ASK_PAIR_MISSING":"SUPPORTED";
         return q;
     }
-    static LedgerQuote? SCurrent(EerEvidence evidence,EerProtectionTape? tape,EerMarket market,long at,int cost,int side,out string status,bool valuationOnly=false)
+    static LedgerQuote? SCurrent(EerEvidence evidence,EerProtectionTape? tape,EerMarket market,long at,int cost,int side,out string status,bool valuationOnly=false,bool heldExit=false)
     {
         status="DATED_TERMS_MISSING";
         if(market.Market.DatedDevelopment is not { } terms)return null;
         if(terms.Contract.ObservedAtUtcMs>at){status="TERMS_NOT_AVAILABLE_AT_DECISION";return null;}
-        if(!valuationOnly&&terms.TradingMode!=0){status="TRADING_MODE_NOT_FULL";return null;}
-        if(!valuationOnly&&market.Market.EnabledAtCapture!=true){status=market.Market.EnabledAtCapture is null?"ENABLED_STATUS_UNKNOWN":"SYMBOL_DISABLED";return null;}
-        if(!valuationOnly&&side<0&&!terms.ShortAllowed){status="SHORT_NOT_ALLOWED";return null;}
+        if(valuationOnly&&heldExit)throw new ArgumentException("AMBIGUOUS_QUOTE_AUTHORITY");
+        if(!valuationOnly)
+        {
+            bool allowed=heldExit
+                ?NativeDirectionalEligibility.AllowsHeldClose(terms.TradingMode,market.Market.EnabledAtCapture,side)
+                :side==0?terms.TradingMode==0&&market.Market.EnabledAtCapture==true
+                :NativeDirectionalEligibility.Allows(terms.TradingMode,market.Market.EnabledAtCapture,terms.ShortAllowed,side);
+            if(!allowed){status=heldExit?"HELD_CLOSE_NOT_PERMITTED":
+                terms.TradingMode!=0?"TRADING_MODE_NOT_FULL":market.Market.EnabledAtCapture!=true?
+                market.Market.EnabledAtCapture is null?"ENABLED_STATUS_UNKNOWN":"SYMBOL_DISABLED":"SHORT_NOT_ALLOWED";return null;}
+        }
         var raw=SQuote(evidence,tape,market.Market.Name,at,out status);if(raw is null)return null;
         var c=terms.Contract;decimal units=c.MinimumUnits;
         if(units<=0m){status="MINIMUM_UNITS_INVALID";return null;}
@@ -66,7 +74,7 @@ internal static partial class IntegratedEconomicReplay
         var entry=SCurrent(evidence,tape,market,at,cost,side,out string e);
         if(entry is null)return new(null,"ENTRY/"+e);
         long end=at+step*InfoHour;
-        var exit=SCurrent(evidence,tape,market,end,cost,side,out string x);
+        var exit=SCurrent(evidence,tape,market,end,cost,side,out string x,heldExit:true);
         if(exit is null)return new(null,"EXIT"+step+"/"+x);
         var terms=market.Market.DatedDevelopment!;decimal units=terms.Contract.MinimumUnits;
         decimal? funding;

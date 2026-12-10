@@ -12,6 +12,24 @@ internal static partial class IntegratedEconomicReplay
         Require(!NativeDirectionalEligibility.Allows(1,true,true,1)&&!NativeDirectionalEligibility.Allows(0,null,true,1)&&
             !NativeDirectionalEligibility.Allows(0,false,true,1)&&!NativeDirectionalEligibility.Allows(0,true,true,0),
             "ACTION_AUTHENTIC_ELIGIBILITY_RETAINED");
+        foreach(int mode in new[]{-1,0,1,2,3,4})
+        foreach(int heldSide in new[]{-1,1})
+        {
+            Require(NativeDirectionalEligibility.AllowsHeldClose(mode,true,heldSide)==(mode is 0 or 1),
+                "ACTION_WIRE_HELD_CLOSE_MATRIX");
+            Require(NativeDirectionalEligibility.AllowsHeldClose(mode,false,heldSide)==(mode==1),
+                "ACTION_EXPLICIT_CLOSE_ONLY_NOT_OPEN_ENABLEMENT");
+            Require(NativeDirectionalEligibility.AllowsAcceptedPendingExecution(mode)==(mode is 0 or 2)&&
+                NativeDirectionalEligibility.CancelsAcceptedPending(mode)==(mode==3),"ACTION_ACCEPTED_PENDING_MATRIX");
+            Require(NativeDirectionalEligibility.AllowsReduction(mode,true,heldSide,3m,2m)==(mode is 0 or 1)&&
+                !NativeDirectionalEligibility.AllowsReduction(mode,true,heldSide,3m,4m)&&
+                !NativeDirectionalEligibility.AllowsReduction(mode,true,heldSide,3m,0m),"ACTION_NO_POSITION_REVERSAL");
+        }
+        Require(!NativeDirectionalEligibility.AllowsHeldClose(0,true,0)&&
+            !NativeDirectionalEligibility.AllowsHeldClose(0,null,1),"ACTION_UNKNOWN_HELD_OR_ENABLED");
+        Require(!NativeDirectionalEligibility.Allows(0,true,false,-1)&&
+            NativeDirectionalEligibility.AllowsHeldClose(0,true,-1)&&
+            NativeDirectionalEligibility.AllowsHeldClose(0,true,1),"ACTION_SHORT_ENTRY_RESTRICTION_NOT_EXIT");
         var support=Enumerable.Range(0,350).ToArray();
         Require(XSelectSupport(support,x=>x<170,true).SequenceEqual(Enumerable.Range(2,168)),
             "ACTION_COMPATIBLE_CAP_RECOVERS_OLDER_ELIGIBLE");

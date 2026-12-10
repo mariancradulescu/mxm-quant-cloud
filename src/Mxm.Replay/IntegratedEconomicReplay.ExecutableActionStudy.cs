@@ -95,16 +95,17 @@ internal static partial class IntegratedEconomicReplay
     {
         readonly EerInput input;readonly EerMarket market;readonly EerEvidence source,funding;readonly EerProtectionTape tape;
         readonly string sourceIdentity;
-        readonly long[] clocks;readonly Dictionary<(long,int,bool),LedgerQuote?> quotes=new();
+        readonly long[] clocks;readonly Dictionary<(long,int,bool,int),LedgerQuote?> quotes=new();
         readonly Dictionary<(long,int,long),XTouch[]> records=new();
         readonly Dictionary<(long,long,int,decimal),decimal?> funds=new();
         public XSimulator(EerInput input,EerMarket market,EerEvidence source,EerEvidence funding,EerProtectionTape tape,long[] clocks,string sourceIdentity)
         {this.sourceIdentity=sourceIdentity;this.input=input;this.market=market;this.source=source;this.funding=funding;this.tape=tape;this.clocks=clocks;}
-        LedgerQuote? Quote(long at,int cost,bool raw=false)
+        LedgerQuote? Quote(long at,int cost,bool raw=false,int heldSide=0)
         {
-            var key=(at,cost,raw);
+            var key=(at,cost,raw,heldSide);
             if(!quotes.TryGetValue(key,out var q))
-                quotes.Add(key,q=raw?SCurrent(source,tape,market,at,cost,0,out _):NCurrent(source,market,at,cost));
+                quotes.Add(key,q=raw?SCurrent(source,tape,market,at,cost,heldSide,out _,heldExit:heldSide!=0):
+                    NCurrent(source,market,at,cost,heldSide,heldExit:heldSide!=0));
             return q;
         }
         int After(long at){int i=Array.BinarySearch(clocks,at);return i>=0?i+1:~i;}
@@ -136,7 +137,7 @@ internal static partial class IntegratedEconomicReplay
                 // never by an arbitrary elapsed-hours assumption.
                 long until=input.End-1;int supported=0;
                 for(int j=After(horizon-1);j<clocks.Length;j++)
-                    if(Quote(clocks[j],a.CostScenario) is not null&&++supported==2){until=clocks[j];break;}
+                    if(Quote(clocks[j],a.CostScenario,heldSide:a.Side) is not null&&++supported==2){until=clocks[j];break;}
                 records.Add(recordKey,index=tape.ActionAdverseRecords(a.Symbol,a.Side,entry.At+1,until));
             }
             int lo=0,hi=index.Length;
@@ -144,7 +145,7 @@ internal static partial class IntegratedEconomicReplay
             var firstTouch=lo<index.Length?index[lo]:null;
             for(int i=next+1;i<clocks.Length;i++)
             {
-                long through=clocks[i];var grid=Quote(through,a.CostScenario);
+                long through=clocks[i];var grid=Quote(through,a.CostScenario,heldSide:a.Side);
                 if(!native&&firstTouch is not null&&firstTouch.At<=through)
                 {
                     request=firstTouch.At;reason="NATIVE_TRADE_STOP_LATER_EXECUTABLE_QUOTE";native=true;
@@ -153,7 +154,7 @@ internal static partial class IntegratedEconomicReplay
                 {
                     long from=Math.Max(request+1,clocks[i-1]+1);
                     foreach(long stamp in tape.ObservedQuoteClocks(a.Symbol,from,through))
-                        if(Quote(stamp,a.CostScenario,true) is { } raw){exit=raw;break;}
+                        if(Quote(stamp,a.CostScenario,true,a.Side) is { } raw){exit=raw;break;}
                     if(exit is not null)break;
                 }
                 if(request>0&&request<through&&grid is not null){exit=grid;break;}
@@ -175,7 +176,7 @@ internal static partial class IntegratedEconomicReplay
             foreach(long at in clocks.Skip(After(entry.At)).TakeWhile(t=>t<exit.At))
             {
                 marginHours+=margin*(at-previous)/3600000m;previous=at;
-                if(Quote(at,a.CostScenario) is { } q)margin=q.MarginPerUnit*a.Units;
+                if(Quote(at,a.CostScenario,heldSide:a.Side) is { } q)margin=q.MarginPerUnit*a.Units;
             }
             marginHours+=margin*(exit.At-previous)/3600000m;
             var outcome=NativeActionTargets.Settle(a,entry,exit,planned,exit.LiquidationSlippagePerSide??0m,request,reason,
