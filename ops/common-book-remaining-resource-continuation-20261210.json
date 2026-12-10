@@ -1,0 +1,14 @@
+{
+  "Study": "OWNER_COMMON_BOOK_REMAINING_RESOURCE_CONTINUATION_1",
+  "OriginalRun": 48516796391,
+  "OriginalRevision": "f2897643b67c04e87a8ef55ac23dad21e72fa962",
+  "WorkflowId": 448134433,
+  "ConcurrentLimit": 64,
+  "BranchBudgetPerScenario": 512,
+  "OriginalPopulationArtifactName": "common-book-remaining-population",
+  "OriginalSealedArtifactName": "common-book-remaining-population-sealed",
+  "OriginalObservationBooksReplayed": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}
