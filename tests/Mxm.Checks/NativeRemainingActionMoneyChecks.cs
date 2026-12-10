@@ -184,6 +184,16 @@ public static class NativeRemainingActionMoneyChecks
         check(NativeRemainingJointEvidence.Build(jointState,budget,jointBatch with{Scenarios=new[]{
             jointBatch.Scenarios[0] with{Branches=missingBranches},jointBatch.Scenarios[1]}},2,1).Length==0,
             "unknown competing portfolio outcome cannot become zero");
+        var clonedScenario=jointBatch.Scenarios[0] with {Identity="CLONE",Branches=jointBatch.Scenarios[0].Branches.Select(x=>
+            x with{Path=x.Path with{PathIdentity="CLONE"},BranchReceiptIdentity=x.BranchReceiptIdentity+"_COPY"}).ToArray()};
+        check(NativeRemainingJointEvidence.Build(jointState,budget,jointBatch with{Scenarios=jointBatch.Scenarios.Append(clonedScenario).ToArray()},2,1).Length==0,
+            "renamed scenario and receipt cannot duplicate the same physical common-book window");
+        var reusedReceipt=jointBatch.Scenarios[1] with {Branches=jointBatch.Scenarios[1].Branches.Select((x,i)=>
+            x with{BranchReceiptIdentity=jointBatch.Scenarios[0].Branches[i].BranchReceiptIdentity}).ToArray()};
+        check(NativeRemainingJointEvidence.Build(jointState,budget,jointBatch with{Scenarios=new[]{jointBatch.Scenarios[0],reusedReceipt}},2,1).Length==0,
+            "a receipt cannot support more than one historical scenario");
+        check(!NativeRemainingActionAuthority.Decide(jointLedger,budget,riskHeld,execution,at+100,1m,1m,
+            new[]{jointProposals[0]},true).MatchedScenarioSupport,"a single alternative is not a matched comparison");
         var jointReview=NativeRemainingActionAuthority.Decide(jointLedger,budget,riskHeld,execution,at+100,1m,1m,jointProposals,true);
         check(jointReview.Decision.Action=="REDUCE"&&jointReview.Decision.ResidualUnits==2m&&jointReview.Decision.ComparableSubsetSuperiority,
             "matched conditional portfolio utility selects a genuine reduction");

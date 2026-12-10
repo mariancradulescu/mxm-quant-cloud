@@ -55,7 +55,7 @@ public static class NativeRemainingActionAuthority
         // Match scenario identities and weights across alternatives; different
         // origin support is not evidence that one action is economically worse.
         var supported=evaluated.ToArray();
-        bool matched=supported.Length>0&&supported.Select(x=>x.Value.ComparisonKey).Distinct(StringComparer.Ordinal).Count()==1;
+        bool matched=supported.Length>=2&&supported.Select(x=>x.Value.ComparisonKey).Distinct(StringComparer.Ordinal).Count()==1;
         if(matched)
         {
             var first=supported[0].Proposal.Paths.OrderBy(x=>x.PathIdentity,StringComparer.Ordinal)

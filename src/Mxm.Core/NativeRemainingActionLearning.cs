@@ -24,7 +24,11 @@ public sealed record NativeRemainingPairFeedback(NativeRemainingPairState State,
 }
 public sealed record NativeRemainingPairMoment(decimal MeanAdvantage,decimal MeanCloseNet,decimal MeanAlternativeNet,
     decimal ProbabilityAlternativeBetter,decimal MeanPositiveAdvantage,decimal MeanNegativeAdvantage,
-    decimal EffectiveRows,decimal? DayStandardError);
+    decimal EffectiveRows,decimal? DayStandardError)
+{
+    public decimal EffectiveOrigins {get;init;}
+    public decimal EffectiveDays {get;init;}
+}
 public sealed record NativeRemainingPairEstimate(string ComparisonKey,decimal AlternativeResidualUnits,long DecisionAt,
     string Information,int Rows,int DistinctOrigins,int Days,long LatestAvailableAt,
     NativeRemainingPairMoment MatchedPrior,NativeRemainingPairMoment Contextual)
@@ -60,9 +64,19 @@ public static class NativeRemainingActionLearning
         // mature rows, not to the unrelated raw stream. The default uses the
         // full mature prefix. No historical amount is rescaled across volumes.
         var compatible=eligible.Where(r=>NativeEconomicActionInformationWeights.Supports(r.State.MarketContext,information));
-        var rows=(maximumRows is int bound?compatible.TakeLast(bound):compatible).ToArray();
-        int origins=rows.Select(r=>r.State.Origin).Distinct().Count();
-        var days=rows.GroupBy(r=>r.AvailableAt/86400000L).ToArray();
+        // A cap cannot split an origin and change its within-origin mixture.
+        var groups=compatible.GroupBy(r=>r.State.Origin).ToArray();
+        var retained=new List<IGrouping<long,NativeRemainingPairFeedback>>();
+        int remaining=maximumRows??int.MaxValue;
+        foreach(var group in groups.Reverse())
+        {
+            int count=group.Count();
+            if(count>remaining)break;
+            retained.Add(group);remaining-=count;
+        }
+        var rows=retained.AsEnumerable().Reverse().SelectMany(g=>g).ToArray();
+        int origins=retained.Count;
+        var days=rows.GroupBy(r=>r.State.Origin/86400000L).ToArray();
         if(origins<minimumOrigins||days.Length<minimumDays)return null;
         decimal Affinity(NativeRemainingPairFeedback r)
         {
@@ -75,18 +89,24 @@ public static class NativeRemainingActionLearning
         NativeRemainingPairMoment Moment(bool contextual)
         {
             var weighted=days.SelectMany(g=>{
-                var a=g.Select(r=>(Row:r,W:contextual?Affinity(r):1m)).ToArray();decimal mass=a.Sum(x=>x.W);
+                var a=g.GroupBy(r=>r.State.Origin).SelectMany(o=>o.Select(r=>
+                    (Row:r,W:(contextual?Affinity(r):1m)/o.Count()))).ToArray();
+                decimal mass=a.Sum(x=>x.W);
                 return a.Select(x=>(x.Row,W:x.W/mass));
             }).ToArray();
             decimal total=weighted.Sum(x=>x.W);
             decimal Mean(Func<NativeRemainingPairFeedback,decimal> f)=>weighted.Sum(x=>x.W*f(x.Row))/total;
-            var daily=weighted.GroupBy(x=>x.Row.AvailableAt/86400000L)
+            var daily=weighted.GroupBy(x=>x.Row.State.Origin/86400000L)
                 .Select(g=>g.Sum(x=>x.W*x.Row.Advantage)/g.Sum(x=>x.W)).ToArray();
             decimal mean=Mean(x=>x.Advantage),center=daily.Average();
             decimal? se=daily.Length<2?null:(decimal)Math.Sqrt((double)(daily.Sum(x=>(x-center)*(x-center))/(daily.Length*(daily.Length-1m))));
             return new(mean,Mean(x=>x.CloseNet),Mean(x=>x.AlternativeNet),Mean(x=>x.Advantage>0m?1m:0m),
                 Mean(x=>Math.Max(0m,x.Advantage)),Mean(x=>Math.Max(0m,-x.Advantage)),
-                total*total/weighted.Sum(x=>x.W*x.W),se);
+                total*total/weighted.Sum(x=>x.W*x.W),se)
+            {
+                EffectiveOrigins=total*total/weighted.GroupBy(x=>x.Row.State.Origin).Sum(g=>{decimal w=g.Sum(x=>x.W);return w*w;}),
+                EffectiveDays=total*total/weighted.GroupBy(x=>x.Row.State.Origin/86400000L).Sum(g=>{decimal w=g.Sum(x=>x.W);return w*w;})
+            };
         }
         return new(current.ComparisonKey,current.AlternativeResidualUnits,current.DecisionAt,information.ToString(),
             rows.Length,origins,days.Length,rows.Max(r=>r.AvailableAt),Moment(false),Moment(true));
