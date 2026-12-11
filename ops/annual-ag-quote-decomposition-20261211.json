@@ -1,0 +1,34 @@
+{
+  "Study": "OWNER_ANNUAL_AG_QUOTE_DECOMPOSITION_1",
+  "G": [
+    16490239909,
+    48720700226,
+    "006480b59431b5848298a68c85ea4207edb7b331775fe4f0ff66848e2b5f4cbd"
+  ],
+  "GPublic": [
+    16490614920,
+    48720700226,
+    "e7f7e1f3f5344d78457d18acee0cd967a97a20223b8b887b8940caefc428f32a"
+  ],
+  "GRevision": "b04db539742cdf2bff43c22a239f916833ec6cbd",
+  "Manifest": "7964e11e3caca4a391901669ff2b8e429b2a3e09348a6eace4b971ec7e97d534",
+  "Records": 524494151,
+  "Partitions": 14235,
+  "Prior": [
+    16488218293,
+    48716639342,
+    "10b36507b9128449e6ef0f7658768f458bce372d8e16e83572bd47a10a28bb81"
+  ],
+  "PriorFeatureKnown": 70842,
+  "PriorEndpointKnown": 67115,
+  "Days": 52,
+  "Symbols": 13,
+  "Requested": 123032,
+  "MinRows": 24,
+  "MinDays": 5,
+  "RidgePenalty": 1,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false
+}
