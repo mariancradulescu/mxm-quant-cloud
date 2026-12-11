@@ -849,3 +849,39 @@ PR956 MERGED bcbd93092b29e6a5345219deeb0b00b36e525c82, revizie 330bc1f15ea218a2a
 - #1041 merged 8e854c4e367a91af89330c29a3142ba210cc2ae4, 16/16 PR successes. Authentic 48672033798, artifact 16467602169 (51,630 bytes), SHA256 08e964e6bf8568954afb94128ca6d7e01273b7ef2af9b199c0cd027820d1891e, summary SHA256 8880945be6dc9a2fd6a4f862bc40ec2dccd66d7437a9bbcd87a2fd2359143db7; executive original ZIP CRC/member hashes verified. Original Actions retention applies, not durable ciphertext custody. 65,979 forecast appearances, 42,545 physical offers, 26,207 supported predictions, 20,214 known supported labels. CURRENT context worsens NET MSE against matched direct prior in all three model populations; EARLIER improves modestly but selection mean remains negative. EARLIER later H2 selected isolated NET mean prior -0.614683 versus context -0.996244 EUR; not portfolio NET. No promotion or rerun of original policies, no common portfolio profit claim. Unknown targets retained. 
 - #1042 merged e667c9f404a501980d30b8100504f6eb2ed0b7f6, 2/2 PR successes. Main annual run 48672834848, technical SUCCESS, D active; E/F dependent on accepted preceding increment. Twelve later shards plus accepted supplemental 36,729 observations; only touched parent partitions restored, not globally unique events certified. Full annual valuation and qualification remain open.
 - New annual peer-specific categorical forecasting experiment registered on conserved H1 archive; strict maturity prior completed days, own signed movement and exact-clock peer sign, local same peer-presence comparator, shrink conditional means to local, equal peer aggregation without independence assumption. Aggregate normalized price outcomes only, not EUR, not portfolio. No economic promotion or fundamental closure. OWNER_SPEC and active index unchanged; all prior responsibilities/protections continue.
+
+
+## 2026-12-11 — Mandat autonomie, actualizare operativă cumulativă
+
+Autoritate: [addendum permanent](OWNER_EXECUTIVE_AUTONOMY_AND_INFORMATION_EXPANSION_20261211.md), checkpoint `751b38f53f2e704c3f9ce78b2d40edb03e7c8f1b`. Registrul independent a fost consultat, blob `c56447a664bdd560bb349100940411109e2a7866`, fără mutație. Verdict independent disponibil: checkpointul OWNER/audit 751b38f, acceptări limitate de mai jos; zero ID fundamental nou închis. Registrul istoric de mai sus rămâne parte integrantă; tabelul este vedere operativă, nu inventar care elimină subprobleme. P0/P1/P2 din registrul existent, prioritizarea nu anulează responsabilități.
+
+| ID | Cauză/dependență și impact | Remediere/dovadă/limită și următoarea închidere |
+| --- | --- | --- |
+| CUST-01 P0 | Expirare și custodie nereproductibile | A–C draft readback existent; D–G retenție Actions. Conservare ciphertext și readback runner distinct, apoi restore semantic calificat; nu imutabilitate. |
+| MATH-01 P0 | Reconciliere monetară și fragmente | Contabilitatea existentă păstrată; verificare toate căile native, costuri, funding, efect monetar autentic. |
+| MATH-02 P0 | Formule | Închis în domeniul testat, conform auditului; conserva regresiile, extinde dacă justificat. |
+| MATH-03 P0 | FX și debit monetar | Atribuire istorică și costuri conversie; nu imputare. |
+| FUND-01 P0 | Tarife/ceasuri/REDUCE | Finanțare pe ciclul complet, dovadă istorică; impact autentic. |
+| FUND-02 P0 | Contract/minim/pas/marjă/levier | Dovadă datată la admitere/fill/held/close; univers extins fără termeni actuali retroactivi. |
+| RISK-01 P0 | Rezervă/expunere | #48643156655 zero depășiri rezervă, DD eșantionat numai; DD global continuu <30%, pierderi și risc concurent. |
+| EQ-01 P0 | Mark lichidabil/FX/funding | Restanța EURUSD1794521115000; #1049 diagnosticul cotațiilor nu certifică traseu continuu. |
+| LEARN-01 P0 | Avantaj de învățare economic | #1048 acoperire mai mare, MSE 2/6, Brier original mai bun 6/6; transfer efectiv fără selecție retrospectivă. |
+| LEARN-02 P1 | Transfer fill și volum | Etichete, geometrie, volum, decizii și contribuție marginală în carte comună. |
+| LEARN-03 P1 | Trasee/funding MANAGEMENT | #1049 66 rânduri problematice, 27 după prima decizie, zero etichete noi; expunere exactă și alternative mature. |
+| ID-01 P1 | Identitate vs valori | G păstrează accessions; 28 secvențe identice în partiții comune, nu evenimente global unice; păstrează multiplicitate și ordine. |
+| PRED-01 P1 | Avantaj direcțional și economic | Intermarket modest, SPREAD negativ, ridge 2/6; comparatori elementari și alternative substanțiale. |
+| PRED-02 P1 | Suport/estimare distribuțională | #1048 34.972 susținute/26.687 comparabile; CDF 4/6, margin-hours 5/6, loss 1/6; componente separate, risc comun necertificat. |
+| PRED-03 P1 | Relații intermarket | Valoare marginală vs local/zero și transfer economic, nu automat toate simbolurile. |
+| PARAM-01 P1 | Suport/adaptare | Causal, prequential, maturitate, incertitudine și generalizare; fără praguri arbitrare. |
+| ECON-01 P1 | NET integral robust | Ridge CURRENT H2 +720,65 izolat, EARLIER negativ; nu profit comun; transfer și stres ambele surse. |
+| ECON-02 P1 | Oportunități omise | Univers dinamic, geometrie, diversificare și valoare marginală, nu captare forțată. |
+| ECON-03 P1 | HOLD/REDUCE/CLOSE, SL/TP/durată | #1049 diagnostic acceptat, branch-specific/funding false; etichete comune și cost oportunitate. |
+| ECON-04 P1 | Capital concurent/volum | Fiecare portofoliu EUR300 continuu; eligibilitate per fill, complement, HARD21 și DD; nu însuma alternative. |
+| OPT-01 P1 | Fitness real și generalizare | CLI Grid/Genetic/GetFitness necertificate; anual 12 luni integrate, expunere declarată. |
+| AUTO-01 P0 | Stateless și OAuth | AUTHENTICATE_ONLY v7 acceptat; refresh real neconsumat; protecție durabilă, reconstructie, paritate. |
+| CLI-01 P0 | Worker și contract parametri | #1046 recuperare autentică acceptată; 24 parametri, 14 omise, 17 anterior impliciți; matrice review-only, worker/OnStart/OPT/GetFitness necertificate. |
+| ESTATE-01 P2 | Patrimoniu și utilizare | G autentic, 524.180.558 ticks/9.490 partiții +313.593 M15/4.745, H1 78.605 separat; acoperirea BID/ASK prin G, extindere și restaurare. |
+| CI-01 P2 | Redundanțe și resurse | 22/22 verificări finale #1046–1049; #48720203429 eșec corectat, #48720203394 cancelled motiv neatribuit. Măsoară, nu relaxa. |
+| PRODUCT-01 P0 | Produs necalificat | Un .algo .NET10, Core–Replay–Cloud, DD/HARD21 și anual continuu, audit și deploy manual exclusiv. |
+
+Dovezi acceptate OWNER: [G 48720700226](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48720700226), public 16490614920 SHA e7f7e1f3f5344d78457d18acee0cd967a97a20223b8b887b8940caefc428f32a, protejat 16490239909 SHA 006480b59431b5848298a68c85ea4207edb7b331775fe4f0ff66848e2b5f4cbd, manifest 7964e11e3caca4a391901669ff2b8e429b2a3e09348a6eace4b971ec7e97d534. Zero A–F reprocesate, 140 comune/13.379 observații/6.881.280 bytes selectiv restaurate. Auditul nu a decriptat G. [Pooled 48721537161](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48721537161) 16490537777 SHA bba292be850e392768a314332def50e14ba8c576e2173dca30d5f893d45bb1fd, CURRENT later H2 297,401814→720,647526 EUR izolat, 100→183 cunoscute/5→11 necunoscute, durată 1,835703→2,578621h, EARLIER later H1/H2 −1,075583/−105,746152 vs WAIT. [MANAGEMENT 48722443638](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48722443638) 16489984415 SHA 09bfaab62a1d989b7092506771243e3de6deae9443aa589512b86fee40eb705d, 5.430 răspunsuri complete/5.364 path/47 incomplete/19 quote lipsă, 66 cauze; 8 shard-uri, 8.278.136 bytes. [CLI 48719685409](https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/48719685409) 16489139778 SHA 91a075d1dbf71de029f60ef2c33ec272c1076844dd12f904f07ded215fc29ae9, metadata original identic octet, zero comandă/build/auth repetate. Toate aceste acceptări sunt limitate la domeniul explicit; fără promovare.
