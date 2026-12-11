@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_MANAGEMENT_EXPOSURE_DEPENDENCIES_RECOVERY_2",
+  "RecoveryOf": 48877096269,
+  "FailedJob": 150309154484,
+  "Cause": "NATIVE_LEDGER_POSITIONS_DICTIONARY_NOT_ARRAY",
+  "VerifiedCipherArtifact": {
+    "Id": 16568409994,
+    "Run": 48877096269,
+    "Bytes": 109698538,
+    "Sha256": "fbe4bbb8b1a912822a72fefa4a5bad12719f3448674455e23fbf981b78bac654"
+  },
+  "DraftCiphertextRedownloaded": false,
+  "NativeStatesRecomputed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
