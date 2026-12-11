@@ -1,0 +1,57 @@
+name: OWNER dated contract and schedule inventory extension
+on:
+  pull_request:
+    paths: ['research/owner_contract_schedule_inventory.py','ops/contract-schedule-inventory-20261211.json','.github/workflows/owner-contract-schedule-inventory.yml']
+  push:
+    branches: [main]
+    paths: ['ops/contract-schedule-inventory-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: python3 -m research.owner_contract_schedule_inventory check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/contract-schedule-inventory-20261211.json'; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          fi
+  inventory:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Recover dated official contract information only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+        run: |
+          python3 -m research.owner_contract_schedule_inventory run --work "$RUNNER_TEMP/contract-private" --out "$RUNNER_TEMP/contract-public"
+          git rev-parse HEAD > "$RUNNER_TEMP/contract-public/revision.txt"
+          (cd "$RUNNER_TEMP/contract-public" && sha256sum *.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dated-contract-schedule-inventory
+          path: ${{ runner.temp }}/contract-public/
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/contract-private" "$RUNNER_TEMP/contract-public"

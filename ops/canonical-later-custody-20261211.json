@@ -1,0 +1,40 @@
+{
+  "Study": "OWNER_CANONICAL_LATER_CIPHERTEXT_1",
+  "Checkpoints": [
+    [
+      "D",
+      16467793778,
+      48672834848,
+      497630237,
+      "cc04ce002a9a0461e0b720e00433a27c7cb860c0bb49e05fa22623bea96506b9"
+    ],
+    [
+      "E",
+      16469088679,
+      48672834848,
+      450728171,
+      "2a5c3851257a48eca1ddc7bd8ff1ea74271734332626d3062c1c5f92804c1d08"
+    ],
+    [
+      "F",
+      16469693328,
+      48672834848,
+      415315980,
+      "f6d3b2a715236bff9feec8f3823f184a4c43714de184d5b5d88294a2163ed6ba"
+    ],
+    [
+      "G",
+      16490239909,
+      48720700226,
+      1091204585,
+      "006480b59431b5848298a68c85ea4207edb7b331775fe4f0ff66848e2b5f4cbd"
+    ]
+  ],
+  "ParentABCRelease": 476437795,
+  "AcceptedLogicalObservationRecords": 524494151,
+  "Manifest": "7964e11e3caca4a391901669ff2b8e429b2a3e09348a6eace4b971ec7e97d534",
+  "RepeatSemanticRestore": false,
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false
+}
