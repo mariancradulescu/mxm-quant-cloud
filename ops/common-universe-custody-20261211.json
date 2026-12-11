@@ -1,0 +1,16 @@
+{
+  "Study":"OWNER_COMMON_UNIVERSE_CIPHERTEXT_CUSTODY_1",
+  "Checkpoint":["UNIVERSE_DATED_20261211",16509820270,48759002333,5389427,"c2efb8a29538a2e49c2e2c4906f7b1d142cf284ff9a80eb6be323a1d5f054070"],
+  "SemanticReadback":[16510985229,48759002333,"84e893bf4c10a6febe93a45ce4a8e9e79b7c5c58776b1a883a5c9cc35e130009"],
+  "DraftTag":"research-custody-common-universe-20261211",
+  "DraftTitle":"Encrypted common canonical universe research custody; unpublished",
+  "DraftBody":"MXM_COMMON_CANONICAL_UNIVERSE_CIPHERTEXT_1\nExact sealed checkpoint ZIP 16509820270 only. Compatible common canonical partition format; original source and distinct-runner semantic readback retained. Unpublished research custody, no product release, no plaintext, no keys, no native runtime dependency.",
+  "PriorAGArchivesDownloaded":0,
+  "NewBrokerRequests":0,
+  "Orders":0,
+  "CloudActivated":false,
+  "SourceDecrypted":false,
+  "SemanticRestoreRepeated":false,
+  "Published":false,
+  "NativeRuntimeInput":false
+}
