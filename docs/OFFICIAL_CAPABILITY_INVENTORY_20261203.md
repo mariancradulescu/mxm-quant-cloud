@@ -32,6 +32,14 @@ Versioned working inventory, not an implementation or qualification certificate.
 
 Never collapse documented capability, installed tooling, authenticated access, valid data, economic parity and independent qualification into one status.
 
+## OWNER 11 December — native product boundary and source authority
+
+Rechecked official [MarketData.GetBars](https://help.ctrader.com/ctrader-algo/references/MarketData/MarketData/GetBars/): the symbol/timeframe overload is documented for Desktop/CLI/Cloud. [Ticks.LoadMoreHistory](https://help.ctrader.com/ctrader-algo/references/MarketData/Ticks/Ticks/LoadMoreHistory/) documents native history extension. [Symbols.Enabled](https://help.ctrader.com/ctrader-algo/references/MarketData/Symbols/Symbols/Enabled/) enumerates enabled names, not funded eligibility. [TimeFrames](https://help.ctrader.com/ctrader-algo/references/Period/TimeFrames/) exposes standard built-in timeframes in Cloud/CLI; custom timeframes and their added/removed events are not supported there. These are native alternatives to research archive inputs, not evidence that MXM has exercised their complete history in Cloud.
+
+[Cloud requirements](https://help.ctrader.com/ctrader-algo/documentation/cbots/cloud-requirements/) requires compile-time, cross-platform dependencies; its API table documents no HTTP requests and current-run-only LocalStorage. This strengthens the native-source design, but platform blocking alone does not establish that our product can initialize/reconstruct correctly. [Official Console release 5.10.1](https://github.com/spotware/ctrader-console-docker/releases/tag/5.10.1) documents net6/net10 support, tick-csv and additional-symbol history. Existing exact image/worker evidence remains separate from general documentation and authenticated algorithm execution; no accepted authentication is repeated.
+
+The compiled-dependency candidate inspects actual Cloud and Core PE method/assembly references, native imports and source compile membership, including helper-library filesystem/environment surfaces. A nonexecuted negative-control library must expose transport, filesystem and dynamic assembly loading to the inspector. The old source audit incorrectly hardcoded OperationalEconomic as research and overescaped filesystem patterns; actual msbuild membership now supplies that classification. This is a material audit repair, not a full call-graph or runtime-independence certificate. A separate network namespace and two fresh processes exercise the existing native acquisition/price-reconstruction component on synthetic native facts. They do not execute the official algorithm worker, OnStart or actual Cloud APIs. Full product initialization, native depth/synchronization, historical peak, adaptive monetary state and economic parity remain open. No credentials, orders or Cloud activation are used.
+
 
 ## 2026-12-09 — compatibility continuation, not a new inventory
 
