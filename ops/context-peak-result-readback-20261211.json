@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_CONTEXT_PEAK_RESULT_READBACK_1",
+  "Original": {"Run":48743711481,"Id":16501091206,"Sha256":"6490e8247765604488103eb162f5d8fa02caa447206a50b2879b1440ff9aea2b","ManifestSha256":"264fea2bcae7ca4b2d4ce55b687422c5c854385f94ad35ee99dfd8bd8ee50542"},
+  "Candidate": {"Run":48756227619,"Id":16506328329,"Sha256":"bc2a9e832acf5e15918e35eaa9dde98731c2fe0ba40848bc4017582e5e1b5a96","ManifestSha256":"f904893492f3b1efb9b8cb1a5df532ca2b73c74f1ef06e278d8f2ca937f12179"},
+  "ExpectedMatchedScores": [21456,41290],
+  "Sources": ["CURRENT_EXPOSED","EARLIER_13W_EXPOSED"],
+  "Costs": [0,2],
+  "OriginalMembersPerArchive": 87,
+  "WitnessAt":1794249413177,
+  "PolicyEvaluations":0,
+  "OriginalResultsRewritten":false,
+  "NewBrokerRequests":0,
+  "Orders":0,
+  "CloudActivated":false,
+  "ContinuousDrawdownCertified":false,
+  "IndependentConfirmation":false
+}
