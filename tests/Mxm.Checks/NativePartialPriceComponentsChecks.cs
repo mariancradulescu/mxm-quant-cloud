@@ -66,5 +66,36 @@ internal static class NativePartialPriceComponentsChecks
         try{NativePartialPriceModel.Estimate(all.Append(eligible[0]),now,decision,NativePriceComponent.Favorable,3,3);}
         catch(ArgumentException){duplicateRejected=true;}
         check(duplicateRejected,"duplicate eligible origin before cap rejected");
+        // Independent formula witnesses: no volume denominator is needed for
+        // range; no historical price range is needed for relative tick count.
+        NativeClosedMarketBar Flat(int i,long volume)=>new(i*h,(i+1)*h,100m,100m,100m,100m,volume);
+        var noVolume=Enumerable.Range(1,8).Select(i=>new NativeClosedMarketBar(i*h,(i+1)*h,
+            100m,i==8?105m:102m,99m,i==8?104m:101m,0)).ToArray();
+        var noRange=Enumerable.Range(1,8).Select(i=>i==8?
+            new NativeClosedMarketBar(i*h,(i+1)*h,100m,105m,99m,104m,100):Flat(i,100)).ToArray();
+        NativePartialPriceState State(NativeClosedMarketBar[] source,
+            NativePriceFeatureAvailability policy=NativePriceFeatureAvailability.IndependentV2)
+            =>new NativePartialPricePanel(new[]{new NativeSourceSeries("X","A",source)},policy).State("X",9*h,9*h+1)!;
+        var zeroVolume=State(noVolume);var zeroRange=State(noRange);
+        check(zeroVolume.Features[3] is null&&zeroVolume.Features[4]==1m&&
+            State(noVolume,NativePriceFeatureAvailability.HistoricalCoupledV1).Features[4] is null,
+            "six-over-three relative range survives unknown relative volume without imputing volume");
+        check(zeroRange.Features[3]==0m&&zeroRange.Features[4] is null,
+            "relative tick count survives zero historical range without imputing range");
+        var positiveVolume=noVolume.Select(b=>b with{TickVolume=100}).ToArray();
+        check(state.Features.SequenceEqual(new NativePartialPricePanel(new[]{new NativeSourceSeries("X","A",bars)},
+            NativePriceFeatureAvailability.HistoricalCoupledV1).State("X",106*h,106*h+1)!.Features),
+            "complete inputs preserve all historical feature values exactly");
+        var missingOldest=State(positiveVolume.Skip(1).ToArray());
+        check(missingOldest.Features[1].HasValue&&missingOldest.Features[2] is null&&
+            missingOldest.Features[3]==0m&&missingOldest.Features[4] is null,
+            "four-hour movement and six-bar activity use their own lookbacks");
+        var ownPeers=new NativePartialPricePanel(new[]{new NativeSourceSeries("X","A",positiveVolume),
+            new NativeSourceSeries("Y","A",positiveVolume),new NativeSourceSeries("Z","A",positiveVolume)}).State("X",9*h,9*h+1)!;
+        var otherPeers=new NativePartialPricePanel(new[]{new NativeSourceSeries("X","A",positiveVolume),
+            new NativeSourceSeries("Y","B",positiveVolume),new NativeSourceSeries("Z","C",positiveVolume)}).State("X",9*h,9*h+1)!;
+        check(ownPeers.Features[5].HasValue&&ownPeers.Features[6] is null&&
+            otherPeers.Features[5] is null&&otherPeers.Features[6].HasValue,
+            "within-class and between-class peer blocks have independent observed support");
     }
 }
