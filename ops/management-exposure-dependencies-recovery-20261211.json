@@ -1,0 +1,12 @@
+{
+  "Study": "OWNER_MANAGEMENT_EXPOSURE_DEPENDENCIES_RECOVERY_1",
+  "RecoveryOf": 48875782793,
+  "FailedJob": 150304190597,
+  "Cause": "GITHUB_DRAFT_RELEASE_READ_HTTP_403",
+  "SourceJournalBlob": "e074feaf0fa780b5809eb8f13af0c940b397c0ac",
+  "CipherFetchAndKeyRestoreSeparated": true,
+  "NativeStatesRecomputed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

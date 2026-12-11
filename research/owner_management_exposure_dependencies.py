@@ -27,9 +27,15 @@ def check():
         "09bfaab62a1d989b7092506771243e3de6deae9443aa589512b86fee40eb705d"],
         NativeStatesRecomputed=0,SourceMarketFileRestored=False,HistoricalFundingChargesCertified=False,
         SourceBrokerRequests=0,Orders=0,CloudActivated=False,ManagementQualified=False),"MANAGEMENT_EXPOSURE_SCOPE")
+    recovery=read(Path("ops/management-exposure-dependencies-recovery-20261211.json"))
+    need(recovery==dict(Study="OWNER_MANAGEMENT_EXPOSURE_DEPENDENCIES_RECOVERY_1",RecoveryOf=48875782793,
+        FailedJob=150304190597,Cause="GITHUB_DRAFT_RELEASE_READ_HTTP_403",SourceJournalBlob=p["CompletedJournalBlob"],
+        CipherFetchAndKeyRestoreSeparated=True,NativeStatesRecomputed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=False),
+        "MANAGEMENT_EXPOSURE_RECOVERY_BINDING")
     return p
-def prepare(work):
+def fetch(work):
     p=check();host.authority()
+    need(not os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM"),"MANAGEMENT_EXPOSURE_CIPHER_FETCH_NO_KEY")
     need(not work.exists(),"MANAGEMENT_EXPOSURE_FRESH_PRIVATE_ROOT");work.mkdir(mode=0o700)
     spec=read(Path("ops/common-book-remaining-conserved-readback-20261210.json"));journal=journal_blob(spec)
     need(journal["NativeCodeRevision"]==p["NativeSourceRevision"] and journal["InputSha256"]==p["SourceSha256"] and
@@ -46,12 +52,30 @@ def prepare(work):
         a=remote.api(f"releases/assets/{where['AssetId']}")
         need(a["name"]==row["SealedName"] and a["size"]==row["Bytes"] and
             a["digest"]=="sha256:"+row["SealedSha256"],"MANAGEMENT_EXPOSURE_REMOTE_ID")
-        cipher=work/"one.sealed"
+        cipher=work/(name+".sealed")
         with cipher.open("xb") as f:remote.gh(["api","-H","Accept: application/octet-stream",
             f"repos/{remote.REPO}/releases/assets/{a['id']}"],f)
         need(cipher.stat().st_size==row["Bytes"] and sha(cipher)==row["SealedSha256"],"MANAGEMENT_EXPOSURE_CIPHER")
+        proof.append(dict(Path=name,RawSha256=row["RawSha256"],CipherSha256=row["SealedSha256"],CipherBytes=row["Bytes"],Custody=where))
+    verified_download(*p["GapArtifact"],work/"gap-public")
+    write(work/"journal.json",journal);write(work/"restoration.json",proof)
+    write(work/"fetch-binding.json",dict(Study=STUDY,Run=os.environ["GITHUB_RUN_ID"],RegistrationSha256=sha(REG),
+        JournalSha256=sha(work/"journal.json"),RestorationSha256=sha(work/"restoration.json"),SourceJournalBlob=p["CompletedJournalBlob"]))
+def restore(work):
+    p=check();host.authority()
+    need(not os.environ.get("GH_TOKEN"),"MANAGEMENT_EXPOSURE_KEY_RESTORE_NO_WRITER_TOKEN")
+    work.chmod(0o700)
+    binding=read(work/"fetch-binding.json")
+    need(binding["RegistrationSha256"]==sha(REG) and binding["Run"]==os.environ["GITHUB_RUN_ID"] and
+        binding["JournalSha256"]==sha(work/"journal.json") and binding["RestorationSha256"]==sha(work/"restoration.json") and
+        binding["SourceJournalBlob"]==p["CompletedJournalBlob"],"MANAGEMENT_EXPOSURE_FETCH_BINDING")
+    journal=read(work/"journal.json");proof=read(work/"restoration.json");by={x["Path"]:x for x in journal["Files"]}
+    for r in proof:
+        name=r["Path"];row=by[name];cipher=work/(name+".sealed")
+        need(host.SAFE.fullmatch(name) is not None and cipher.stat().st_size==row["Bytes"] and
+            sha(cipher)==row["SealedSha256"]==r["CipherSha256"],"MANAGEMENT_EXPOSURE_FETCHED_CIPHER")
         raw=host.unpacked(unseal_new(cipher.read_bytes(),os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode(),str(row["ContextRun"])),
-            row["PlainZipSha256"],row["RawSha256"]);cipher.unlink()
+            row["PlainZipSha256"],row["RawSha256"])
         value=json.loads(raw,parse_float=Decimal)
         need(value["Study"]==host.STUDY and value["InputSha256"]==p["SourceSha256"] and
             all(value[k]==v for k,v in journal["SourceBinding"].items()) and
@@ -59,9 +83,8 @@ def prepare(work):
             value["SeedSha256"]==row["SeedSha256"] and value["PreviousSha256"]==row["PreviousSha256"] and
             value["Result"]["Complete"]==row["Complete"] and value["Orders"]==value["BrokerRequests"]==0 and
             not value["CloudActivated"],"MANAGEMENT_EXPOSURE_NATIVE_HEADER")
-        (work/name).write_bytes(raw);proof.append(dict(Path=name,RawSha256=row["RawSha256"],RawBytes=len(raw),Custody=where))
-    verified_download(*p["GapArtifact"],work/"gap-public")
-    write(work/"journal.json",journal);write(work/"restoration.json",proof)
+        (work/name).write_bytes(raw);r["RawBytes"]=len(raw);cipher.unlink()
+    write(work/"restoration.json",proof)
 def active(interval,at):
     return interval["OpenAt"]<at<=interval["CloseAt"]
 def evaluate(work):
@@ -130,12 +153,13 @@ def evaluate(work):
         ExposureAttributionScope="EXACT_CONSERVED_INTERVALS_JOIN_ACCEPTED_GAP_CLOCKS_NOT_FULL_NATIVE_CAUSAL_REPLAY",
         NativeStatesRecomputed=0,SourceMarketFileRestored=False,StickyUnknownWitnessesCleared=False,NewManagementLabels=0,
         HistoricalFundingChargesCertified=False,SourceBrokerRequests=0,Orders=0,CloudActivated=False,ManagementQualified=False,
-        IndependentConfirmation=False))
+        RecoveryOf=48875782793,CipherFetchAndKeyRestoreSeparated=True,IndependentConfirmation=False))
 def literal():
     i=dict(OpenAt=100,CloseAt=200)
     need(not active(i,100) and active(i,101) and active(i,200) and not active(i,201),"MANAGEMENT_EXPOSURE_CLOCK_BOUNDARY")
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","fetch","restore","evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
     if v.stage=="check":check();literal()
-    elif v.stage=="prepare":prepare(v.work)
+    elif v.stage=="fetch":fetch(v.work)
+    elif v.stage=="restore":restore(v.work)
     else:evaluate(v.work)

@@ -1,10 +1,10 @@
-name: OWNER actual common-book management exposure dependencies
+name: OWNER recovered management dependencies with separate ciphertext and key jobs
 on:
   pull_request:
-    paths: ['research/owner_management_exposure_dependencies.py','ops/management-exposure-dependencies-20261211.json','.github/workflows/owner-management-exposure-dependencies.yml']
+    paths: ['research/owner_management_exposure_dependencies.py','ops/management-exposure-dependencies-20261211.json','ops/management-exposure-dependencies-recovery-20261211.json','.github/workflows/owner-management-exposure-dependencies.yml']
   push:
     branches: [main]
-    paths: ['ops/management-exposure-dependencies-20261211.json']
+    paths: ['ops/management-exposure-dependencies-recovery-20261211.json']
 permissions:
   contents: read
   actions: read
@@ -25,14 +25,40 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           echo 'new_study=false' >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/management-exposure-dependencies-20261211.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/management-exposure-dependencies-recovery-20261211.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           fi
-  original_day:
+  fetch_cipher:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.new_study == 'true'
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Read exact unpublished ciphertext through the existing custody authority
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m research.owner_management_exposure_dependencies fetch --work "$RUNNER_TEMP/management-cipher"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: management-exposure-verified-cipher
+          path: ${{ runner.temp }}/management-cipher/
+          retention-days: 7
+          if-no-files-found: error
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/management-cipher"
+  original_day:
+    needs: fetch_cipher
+    runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
+    permissions:
+      contents: read
     timeout-minutes: 30
     outputs:
       proof_artifact: ${{ steps.proof.outputs.artifact-id }}
@@ -40,14 +66,15 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: management-exposure-verified-cipher
+          path: ${{ runner.temp }}/management-gap-private
       - run: python3 -m pip install -r research/requirements.txt
-      - name: Restore only the fourteen actual native seed and branch states
+      - name: Restore exact native states without a writer token
         env:
-          GH_TOKEN: ${{ github.token }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
-        run: |
-          set -euo pipefail
-          python3 -m research.owner_management_exposure_dependencies prepare --work "$RUNNER_TEMP/management-gap-private"
+        run: python3 -m research.owner_management_exposure_dependencies restore --work "$RUNNER_TEMP/management-gap-private"
       - name: Join actual exposures without credentials or source replay
         run: |
           set -euo pipefail
