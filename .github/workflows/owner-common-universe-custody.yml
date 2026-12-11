@@ -1,0 +1,87 @@
+name: OWNER common canonical universe ciphertext custody
+on:
+  pull_request:
+    paths: ['research/owner_common_universe_accessions.py','ops/common-universe-custody-20261211.json','.github/workflows/owner-common-universe-custody.yml']
+  push:
+    branches: [main]
+    paths: ['ops/common-universe-custody-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      authorized: ${{ steps.scope.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: python3 -m research.owner_common_universe_accessions custody-check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_ACTOR" == mariancradulescu && "$GITHUB_ACTOR_ID" == 322088485 && "$GITHUB_RUN_ATTEMPT" == 1 ]] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/common-universe-custody-20261211.json'; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
+  preserve:
+    needs: technical
+    if: needs.technical.outputs.authorized == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      release_id: ${{ steps.copy.outputs.release_id }}
+      manifest_id: ${{ steps.copy.outputs.manifest_id }}
+      manifest_sha: ${{ steps.copy.outputs.manifest_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - id: copy
+        run: python3 -m research.owner_common_universe_accessions preserve --work "$RUNNER_TEMP/common-universe-cipher"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/common-universe-cipher"
+  readback:
+    needs: preserve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: python3 -m research.owner_common_universe_accessions remote --work "$RUNNER_TEMP/common-universe-remote" --release-id "$RELEASE_ID" --manifest-id "$MANIFEST_ID" --manifest-sha "$MANIFEST_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.preserve.outputs.release_id }}
+          MANIFEST_ID: ${{ needs.preserve.outputs.manifest_id }}
+          MANIFEST_SHA: ${{ needs.preserve.outputs.manifest_sha }}
+      - run: |
+          set -euo pipefail
+          target=evidence/common-universe-custody
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && sha256sum *.json revision.txt > SHA256SUMS && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/common-universe-custody-$GITHUB_RUN_ID"
+          git add -f "$target"
+          git commit -m 'Conserve distinct runner ciphertext-only canonical universe custody readback'
+          git push origin "HEAD:refs/heads/evidence/common-universe-custody-$GITHUB_RUN_ID"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: common-universe-ciphertext-custody-readback
+          path: evidence/common-universe-custody/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/common-universe-remote"

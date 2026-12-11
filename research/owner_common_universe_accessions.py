@@ -14,6 +14,7 @@ from .verified_research_cache import sha
 from .decode import need
 
 REG=Path("ops/common-universe-accessions-20261211.json")
+CUSTODY_REG=Path("ops/common-universe-custody-20261211.json")
 STUDY="OWNER_COMMON_UNIVERSE_ACCESSIONS_1"
 STAGE="UNIVERSE_DATED_20261211"
 OUT=Path("evidence/common-universe-accessions")
@@ -133,11 +134,88 @@ def literal():
         need(original.source.quote_clock([[1,100],[1,101],[1,101]],1,30) is None,
             "COMMON_UNIVERSE_REPEATED_MAX_DOES_NOT_HIDE_CONFLICT")
     print("COMMON_UNIVERSE_LITERAL_SUCCESS")
+def custody_check():
+    p=read(CUSTODY_REG)
+    need(p["Study"]=="OWNER_COMMON_UNIVERSE_CIPHERTEXT_CUSTODY_1" and
+        p["Checkpoint"]==[STAGE,16509820270,48759002333,5389427,"c2efb8a29538a2e49c2e2c4906f7b1d142cf284ff9a80eb6be323a1d5f054070"] and
+        p["SemanticReadback"]==[16510985229,48759002333,"84e893bf4c10a6febe93a45ce4a8e9e79b7c5c58776b1a883a5c9cc35e130009"] and
+        p["DraftTag"]=="research-custody-common-universe-20261211" and
+        p["PriorAGArchivesDownloaded"]==p["NewBrokerRequests"]==p["Orders"]==0 and
+        not any(p[k] for k in ("CloudActivated","SourceDecrypted","SemanticRestoreRepeated","Published","NativeRuntimeInput")),
+        "COMMON_UNIVERSE_CIPHERTEXT_SCOPE")
+    return p
+def custody_destination(release,p):
+    need(release["tag_name"]==p["DraftTag"] and release["name"]==p["DraftTitle"] and
+        release["body"]==p["DraftBody"] and release["draft"] is True and release["published_at"] is None,
+        "COMMON_UNIVERSE_UNPUBLISHED_RESEARCH_ONLY_DESTINATION")
+    return release
+def preserve(work):
+    from . import owner_canonical_durable_custody as durable
+    c=durable.custody;p=custody_check();durable.owner_scope();work.mkdir(parents=True,exist_ok=False)
+    pages=json.loads(c.gh(["api","--paginate","--slurp",f"repos/{c.REPO}/releases?per_page=100"]))
+    found=[r for page in pages for r in page if r["tag_name"]==p["DraftTag"]]
+    need(len(found)<=1,"COMMON_UNIVERSE_UNIQUE_DRAFT")
+    if found:release=found[0]
+    else:
+        request=work/"draft-request.json"
+        write(request,dict(tag_name=p["DraftTag"],target_commitish=os.environ["GITHUB_SHA"],name=p["DraftTitle"],
+            body=p["DraftBody"],draft=True,prerelease=True,make_latest="false"))
+        release=json.loads(c.gh(["api","--method","POST",f"repos/{c.REPO}/releases","--input",str(request)]))
+    release=custody_destination(release,p);row=p["Checkpoint"]
+    meta=c.api(f"actions/artifacts/{row[1]}")
+    need(meta["workflow_run"]["id"]==row[2] and meta["size_in_bytes"]==row[3] and
+        meta["digest"]=="sha256:"+row[4] and not meta["expired"],"COMMON_UNIVERSE_CIPHERTEXT_ORIGINAL")
+    # Exact ZIP only. The existing original A-G archives are not downloaded.
+    path=work/durable.archive_name(row)
+    with path.open("wb") as stream:c.gh(["api",f"repos/{c.REPO}/actions/artifacts/{row[1]}/zip"],stream)
+    durable.validate_archive(path,row)
+    asset=c.upload(path,release["id"],tag=p["DraftTag"])
+    manifest=work/"common-universe-ciphertext-custody-manifest.json"
+    write(manifest,dict(Study=p["Study"],ReleaseId=release["id"],Tag=p["DraftTag"],OriginalCheckpoint=row,
+        Asset=asset,SemanticReadback=p["SemanticReadback"],RegistrationSha256=sha(CUSTODY_REG),
+        SourceDecrypted=False,Published=False,NativeRuntimeInput=False))
+    published=c.upload(manifest,release["id"],tag=p["DraftTag"])
+    custody_destination(c.api(f"releases/{release['id']}"),p)
+    with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+        out.write(f"release_id={release['id']}\nmanifest_id={published['AssetId']}\nmanifest_sha={published['Sha256']}\n")
+    print("COMMON_UNIVERSE_CIPHERTEXT_PRESERVED",row[1],row[3],flush=True)
+def remote(work,release_id,manifest_id,manifest_sha):
+    from . import owner_canonical_durable_custody as durable
+    c=durable.custody;p=custody_check();durable.owner_scope();work.mkdir(parents=True,exist_ok=False)
+    output=Path("evidence/common-universe-custody");output.mkdir(parents=True,exist_ok=False)
+    custody_destination(c.api(f"releases/{release_id}"),p)
+    data=c.gh(["api","-H","Accept: application/octet-stream",f"repos/{c.REPO}/releases/assets/{manifest_id}"])
+    need(core.digest(data)==manifest_sha,"COMMON_UNIVERSE_REMOTE_MANIFEST_SHA")
+    manifest=json.loads(data);row=p["Checkpoint"];asset=manifest["Asset"]
+    need(manifest["Study"]==p["Study"] and manifest["ReleaseId"]==release_id and manifest["Tag"]==p["DraftTag"] and
+        manifest["OriginalCheckpoint"]==row and manifest["SemanticReadback"]==p["SemanticReadback"] and
+        manifest["RegistrationSha256"]==sha(CUSTODY_REG) and not manifest["SourceDecrypted"] and
+        not manifest["Published"] and not manifest["NativeRuntimeInput"],"COMMON_UNIVERSE_REMOTE_MANIFEST_BINDING")
+    inventory=c.assets(release_id)
+    need(asset["Name"]==durable.archive_name(row) and asset["Bytes"]==row[3] and asset["Sha256"]==row[4] and
+        sum(a["id"]==asset["AssetId"] and a["name"]==durable.archive_name(row) and a["size"]==row[3] and
+        a["digest"]=="sha256:"+row[4] for a in inventory)==1,"COMMON_UNIVERSE_REMOTE_ASSET_IDENTITY")
+    c.gh(["release","download",p["DraftTag"],"--repo",c.REPO,"--pattern",asset["Name"],"--dir",str(work)])
+    receipt=durable.validate_archive(work/asset["Name"],row)
+    custody_destination(c.api(f"releases/{release_id}"),p)
+    (output/"custody-manifest.json").write_bytes(data)
+    write(output/"readback.json",dict(Study=p["Study"],Run=os.environ["GITHUB_RUN_ID"],Revision=os.environ["GITHUB_SHA"],
+        ReleaseId=release_id,ManifestAssetId=manifest_id,ManifestSha256=manifest_sha,Asset=asset,
+        SourceCheckpoint=row,Partitions=receipt["Partitions"],DistinctRunnerRemoteReadback=True,
+        CompleteRemoteReadbackVerified=True,AllMemberCRCVerified=True,DurableCiphertextCopyQualified=True,
+        NoActionsRetentionDependencyForThisCiphertextCopy=True,WholeEstateDurableCustodyQualified=False,
+        PriorAGArchivesDownloaded=0,SourceDecrypted=False,SemanticRestoreRepeated=False,Published=False,
+        NewBrokerRequests=0,Orders=0,CloudActivated=False,NativeRuntimeInput=False,IndependentConfirmation=False))
+    print("COMMON_UNIVERSE_REMOTE_CIPHERTEXT_READBACK",row[1],row[3],flush=True)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","integrate","readback"])
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","integrate","readback","custody-check","preserve","remote"])
     a.add_argument("--work",type=Path);a.add_argument("--out",type=Path)
     a.add_argument("--artifact",type=int);a.add_argument("--digest");a.add_argument("--public-artifact",type=int);a.add_argument("--public-digest")
+    a.add_argument("--release-id",type=int);a.add_argument("--manifest-id",type=int);a.add_argument("--manifest-sha")
     v=a.parse_args()
     if v.stage=="check":literal()
     elif v.stage=="integrate":integrate(v.work,v.out)
+    elif v.stage=="custody-check":custody_check()
+    elif v.stage=="preserve":preserve(v.work)
+    elif v.stage=="remote":remote(v.work,v.release_id,v.manifest_id,v.manifest_sha)
     else:readback(v.work,v.artifact,v.digest,v.public_artifact,v.public_digest)
