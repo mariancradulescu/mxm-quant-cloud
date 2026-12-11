@@ -41,6 +41,6 @@ class CanonicalTickAccessions:
             clocks.append(available);accessions+=1
         # Sorting identifies conflicting values at equal clocks; it never
         # invents a source arrival order or collapses repeated observations.
-        return dict(Rows=sorted(rows),Complete=core.union(coverage)==[[lo,hi]],Accessions=accessions,
+        return dict(Rows=[list(x) for x in sorted(rows)],Complete=core.union(coverage)==[[lo,hi]],Accessions=accessions,
             SourceCaptureAt=max(clocks) if clocks and all(x is not None for x in clocks) else None,
             EventUniquenessCertified=False)

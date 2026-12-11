@@ -108,7 +108,7 @@ def literal():
         store.add(domain,dict(Archive=11,PacketOrdinal=2),"11",11,20,21,True,[],2)
         store.finish();r=CanonicalTickAccessions(root)
         v=r.window(7,"BID",0,20,11)
-        need(v["Rows"]==[(1,100),(1,100),(1,101)] and v["Complete"] and v["Accessions"]==2 and
+        need(v["Rows"]==[[1,100],[1,100],[1,101]] and v["Complete"] and v["Accessions"]==2 and
             original.source.quote_clock(v["Rows"],1,30) is None and r.window(7,"BID",11,20,11)["Complete"] and
             not r.window(7,"BID",0,21,11)["Complete"] and not r.window(7,"BID",0,20,12)["Complete"],
             "COMMON_UNIVERSE_MULTIPLICITY_COVERAGE_CONFLICT")
