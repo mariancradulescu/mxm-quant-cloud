@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_CLI_CURRENT_PRODUCT_METADATA_RECOVERY_1",
+  "OriginalRun": 48716639295,
+  "OriginalRevision": "195840b1b16f44a6d90c65a82a9e6baba1d39e21",
+  "OriginalArtifact": [
+    16487684031,
+    48716639295,
+    "6656217daa723f8a358c400a9ff6faceb0a825da7de526617df55b129bd101f9"
+  ],
+  "OriginalFailure": "KeyError: DefaultValue",
+  "Operation": "PRESERVED_METADATA_ONLY",
+  "NewCliCommands": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

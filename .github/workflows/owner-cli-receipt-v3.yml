@@ -1,10 +1,10 @@
 name: OWNER CLI normalized receipt guard
 on:
   pull_request:
-    paths: ['research/cli_historical_receipt_v3.py','research/test_cli_historical_receipt_v3.py','research/cli_historical_receipt_v4.py','research/test_cli_historical_receipt_v4.py','research/cli_current_product_contract.py','ops/cli-current-product-contract-20261211.json','.github/workflows/owner-cli-receipt-v3.yml']
+    paths: ['research/cli_historical_receipt_v3.py','research/test_cli_historical_receipt_v3.py','research/cli_historical_receipt_v4.py','research/test_cli_historical_receipt_v4.py','research/cli_current_product_contract.py','ops/cli-current-product-contract-20261211.json','ops/cli-current-product-metadata-recovery-20261211.json','.github/workflows/owner-cli-receipt-v3.yml']
   push:
     branches: [main]
-    paths: ['ops/cli-current-product-contract-20261211.json']
+    paths: ['ops/cli-current-product-contract-20261211.json','ops/cli-current-product-metadata-recovery-20261211.json']
 permissions:
   contents: read
   actions: read
@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       current_contract: ${{ steps.scope.outputs.current_contract }}
+      recovery: ${{ steps.scope.outputs.recovery }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -33,6 +34,10 @@ jobs:
           echo 'current_contract=false' >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/cli-current-product-contract-20261211.json'; then
             echo 'current_contract=true' >> "$GITHUB_OUTPUT"
+          fi
+          echo 'recovery=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/cli-current-product-metadata-recovery-20261211.json'; then
+            echo 'recovery=true' >> "$GITHUB_OUTPUT"
           fi
 
   current_product_contract:
@@ -63,3 +68,31 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/cli-current" "$RUNNER_TEMP/cli-current-public"
+
+  preserved_metadata_recovery:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.test.outputs.recovery == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python -m pip install -r research/requirements.txt
+      - name: Recover preserved exact metadata and original product binding only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m research.cli_current_product_contract recover-prepare --work "$RUNNER_TEMP/cli-recovery"
+      - name: Normalize preserved metadata without CLI or credentials
+        run: |
+          set -euo pipefail
+          python -m research.cli_current_product_contract recover --work "$RUNNER_TEMP/cli-recovery" --out "$RUNNER_TEMP/cli-recovery-public"
+          (cd "$RUNNER_TEMP/cli-recovery-public" && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-current-product-preserved-metadata-recovery
+          path: ${{ runner.temp }}/cli-recovery-public/
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/cli-recovery" "$RUNNER_TEMP/cli-recovery-public"
