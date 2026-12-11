@@ -86,7 +86,7 @@ def prepare(work):
          "HELD_GAP_CANDIDATE_MANIFEST_ROSTER")
     subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=original,stdout=subprocess.DEVNULL,check=True)
     demands,receipts=roster(original,p)
-    manifest=dict(Sources=[dict(Label=p["Source"],Source=str(now),Plan=str(work/"information-plan.json"),
+    manifest=dict(Study=STUDY,Sources=[dict(Label=p["Source"],Source=str(now),Plan=str(work/"information-plan.json"),
         TickDirectory=str(tape),SourceSha256=p["SourceSha256"])],FrozenBook="",FrozenRisk="",FrozenSelection="")
     write(work/"held-gap-manifest.json",manifest)
     write(work/"held-gap-demands.json",demands);write(work/"held-gap-receipts.json",receipts)
@@ -108,7 +108,7 @@ def evaluate(work):
                       ("demands.json",work/"held-gap-demands.json"),("original-receipts.json",work/"held-gap-receipts.json")):
         (OUT/name).write_bytes(file.read_bytes())
     subprocess.run(["dotnet",str(Path("research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll").resolve()),
-        "--held-gap-causal-readback",str(work/"held-gap-manifest.json"),str(work/"held-gap-demands.json"),str(OUT)],check=True)
+        "--transversal-source-recovery",str(work/"held-gap-manifest.json"),str(work/"held-gap-demands.json"),str(OUT)],check=True)
     result=read(OUT/"native-source-readback.json")
     need(result["Study"]==STUDY and result["ManifestSha256"]==b["ManifestSha256"] and
          result["DemandsSha256"]==b["DemandsSha256"] and result["FeatureReports"]==[] and
