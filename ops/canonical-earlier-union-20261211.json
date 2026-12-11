@@ -1,0 +1,41 @@
+{
+  "Study": "OWNER_CANONICAL_EARLIER_UNION_1",
+  "AccountingArtifact": [
+    16488334343,
+    48716639342,
+    "f1530e1d1b09027c3f61f15c4dd0e9a7bfe2b68bd6146c29429b3c3c8be5c49a"
+  ],
+  "ParentRecords": 381932539,
+  "ParentPartitions": 6510,
+  "ParentManifest": "fd83c87761bd035e73e7bb29145ab742dd5b2b948f12eba96bc43d3395721fda",
+  "EarlierRecords": 142248019,
+  "EarlierTickPartitions": 3120,
+  "SharedTickPartitions": 140,
+  "EarlierSharedRecords": 8008309,
+  "ParentSharedRecords": 13379,
+  "UnionTickRecords": 524180558,
+  "UnionTickPartitions": 9490,
+  "EarlierSourceCount": 11,
+  "EarlierAggregatePins": [
+    [
+      "EARLY",
+      16295164575,
+      48324831169,
+      "db59ee5eb03276248ae56a9925437ab447e4a6516f08455afc6474ee0fb3027f",
+      93758890
+    ],
+    [
+      "EARLY_04_06",
+      16302904721,
+      48343267900,
+      "e0cb08e02de3425794d5ccd04bb0ce411276bd37584899c26df6b729a81f620d",
+      48489129
+    ]
+  ],
+  "ParentSourcesReprocessed": 0,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "GlobalDistinctTickEventsCertified": false,
+  "AnnualEconomicQualification": false
+}
