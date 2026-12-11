@@ -1,0 +1,52 @@
+{
+  "Study": "NATIVE_COMPILED_RUNTIME_DEPENDENCY_SURFACES_1",
+  "Assemblies": [
+    {
+      "File": "DependencyFixture.dll",
+      "Sha256": "eaca4dd97cdaff9e907ebec44ff0d16583596b2a32735a13e065b3e8f25c4c6f",
+      "Name": "DependencyFixture",
+      "AssemblyReferences": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Net.Http",
+          "Version": "10.0.0.0"
+        }
+      ],
+      "ReferencedMethodIdentities": 15,
+      "DependencySurfaces": [
+        {
+          "Type": "System.Reflection.Assembly",
+          "Member": "Load",
+          "Category": "DYNAMIC_ASSEMBLY"
+        },
+        {
+          "Type": "System.IO.File",
+          "Member": "ReadAllText",
+          "Category": "FILESYSTEM"
+        },
+        {
+          "Type": "System.Net.Http.HttpClient",
+          "Member": ".ctor",
+          "Category": "TRANSPORT"
+        },
+        {
+          "Type": "System.Net.Http.HttpClient",
+          "Member": "GetStringAsync",
+          "Category": "TRANSPORT"
+        }
+      ],
+      "NativeImports": [],
+      "NativeApiMethods": [],
+      "GenericParentMethodReferences": 0
+    }
+  ],
+  "OwnedLibrariesIncluded": true,
+  "ProductCodeExecuted": false,
+  "CallGraphCertified": false,
+  "ExternalFrameworkInternalsCertified": false,
+  "RuntimeIndependenceCertified": false,
+  "CloudCertified": false
+}
