@@ -1,0 +1,35 @@
+{
+  "Study": "OWNER_UNIVERSE_DATED_SOURCE_1",
+  "Inventory": {
+    "Run": 48727742359,
+    "Artifact": 16493246126,
+    "Sha256": "0e6fa954d969e5a533d1fab990f2bbbfaafb7fd200a79c6c2f0ebb62fd70f833"
+  },
+  "Monetary": {
+    "Run": 46165016715,
+    "Artifact": 15271114536,
+    "Sha256": "aaa6707110af95b5cbdbab4a962ce9d98c18fcea106ac5bdb6aa178acd4be3a4"
+  },
+  "CandidateBatch": 12,
+  "ExtendedLane": 6,
+  "WindowsUtc": [
+    "2026-12-05T14:00:00",
+    "2026-12-06T14:00:00",
+    "2026-12-07T08:00:00",
+    "2026-12-07T14:00:00",
+    "2026-12-08T00:00:00",
+    "2026-12-08T20:00:00"
+  ],
+  "WindowMinutes": 30,
+  "ClockMinutes": 5,
+  "FreshnessMs": 30000,
+  "MaxRequests": 640,
+  "PageBudgetPerSideWindow": 12,
+  "DeadlineSeconds": 1500,
+  "Scope": "VIEW",
+  "Orders": 0,
+  "CloudActivated": false,
+  "RefreshAuthorized": false,
+  "HistoricalTariffsCertified": false,
+  "PortfolioEligibleCertified": false
+}
