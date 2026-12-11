@@ -4,7 +4,7 @@ Original source bytes remain immutable. No float, coercion of null, or rounding.
 from collections import Counter
 from decimal import Decimal
 import re
-from .decode import need
+from .decode import need, CaptureContractError
 
 VERSION="MXM_CLOSED_BAR_DECIMAL_I64_V1"
 PRICE=("Open","High","Low","Close")
@@ -93,17 +93,17 @@ def literal():
     for v in (None,True,0,1.2,"NaN","Infinity"," 1","1,5","1e-29","79228162514264337593543950336","1.00000000000000000000000000001"):
         accepted=False
         try:price(v);accepted=True
-        except (ValueError,ArithmeticError):pass
+        except (CaptureContractError,ValueError,ArithmeticError):pass
         need(not accepted,"BAR_NEGATIVE_PRICE_CONTROL")
     for v in (None,True,1.0,Decimal("1.0"),"1.0","-1",2**63):
         accepted=False
         try:i64(v);accepted=True
-        except (ValueError,ArithmeticError):pass
+        except (CaptureContractError,ValueError,ArithmeticError):pass
         need(not accepted,"BAR_NEGATIVE_INTEGER_CONTROL")
     for patch in (dict(High="0.9"),dict(CloseAt=3600000),dict(TickVolume=-1),dict(Close=None)):
         accepted=False
         try:bar(dict(raw,**patch),3600000,{k:Counter() for k in FIELDS});accepted=True
-        except (ValueError,ArithmeticError):pass
+        except (CaptureContractError,ValueError,ArithmeticError):pass
         need(not accepted,"BAR_NEGATIVE_GEOMETRY_CONTROL")
     need(price("79228162514264337593543950335")==Decimal(MAX_DECIMAL),"BAR_MAX_DECIMAL_EXACT")
     print("CLOSED_BAR_NUMERIC_CONTRACT_V1_LITERAL_PASS",flush=True)
