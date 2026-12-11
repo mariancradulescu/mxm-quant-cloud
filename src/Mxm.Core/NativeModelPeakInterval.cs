@@ -21,7 +21,7 @@ public sealed partial class NativeFundedLedger
     {
         if(!state.FinalizeClockSampling||state.MonetaryDomain!="MODEL_REPLAY"||
             state.Clock!=from||state.LastFinalizedClock!=from||through<=from||
-            state.ContinuousPeakUnbounded||state.HistoryEvidenceIncomplete||state.StagedPeakInterval is not null||
+            state.ContinuousPeakUnbounded||state.HistoryEvidenceIncomplete&&!state.SeparateObservedPeakBoundFromMissingSamples||state.StagedPeakInterval is not null||
             !sourceAndFundingComplete||string.IsNullOrWhiteSpace(sourceIdentity)||
             witnesses.Length!=state.Positions.Count||
             witnesses.Select(w=>w.PositionId).Distinct(StringComparer.Ordinal).Count()!=witnesses.Length)

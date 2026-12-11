@@ -38,13 +38,16 @@ internal static partial class IntegratedEconomicReplay
         Func<NativeRemainingMoneyState,decimal,int,decimal?>? additionalHeldPriceCostFloor=null,
         int? combinedSearchWidth=null,int[]? requestedCosts=null,Func<NRow,decimal>? diagnosticOrdering=null,bool currentLiquidationRisk=false,bool activeHeldProtection=false,
         Func<NativeRemainingMoneyState,NativePortfolioLossBudget,NativeRemainingActionProposal[]>? remainingProposalSource=null,
-        Func<EerMarket,long,int,HeldRecoveryReceipt>? heldValuationRecovery=null,bool combinedRequireOccupancy=true)
+        Func<EerMarket,long,int,HeldRecoveryReceipt>? heldValuationRecovery=null,bool combinedRequireOccupancy=true,
+        bool conditionalObservedPeak=false)
     {
         if(remainingProposalSource is not null&&(!executionControl||!currentLiquidationRisk||!activeHeldProtection||nativeTape is null))
             throw new InvalidDataException("ECONOMIC_REMAINING_COMMON_BOOK_SCOPE");
         if(activeHeldProtection&&(!currentLiquidationRisk||nativeTape is null))throw new InvalidDataException("ACTIVE_HELD_PROTECTION_SOURCE_REQUIRED");
         if(heldValuationRecovery is not null&&(!activeHeldProtection||!currentLiquidationRisk))
             throw new InvalidDataException("HELD_VALUATION_RECOVERY_SCOPE");
+        if(conditionalObservedPeak&&(!activeHeldProtection||!currentLiquidationRisk||nativeTape is null||!executionControl||heldValuationRecovery is not null))
+            throw new InvalidDataException("CONDITIONAL_OBSERVED_PEAK_SCOPE");
         var result=new List<object>();
         if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
         long first=registeredStartAt??rows.Min(x=>x.At),last=input.End-1;
@@ -61,11 +64,13 @@ internal static partial class IntegratedEconomicReplay
             }
         string digest=experimentDigest??input.EvidenceManifestSha256;
         var fundingSource=fundingEvidence??evidence;
-        var peakSource=remainingProposalSource is not null&&nativeTape is not null?new NPeakSource(input,nativeTape):null;
+        bool continuousUpperRequired=remainingProposalSource is not null||conditionalObservedPeak;
+        var peakSource=continuousUpperRequired&&nativeTape is not null?new NPeakSource(input,nativeTape,conditionalObservedPeak):null;
         foreach(string mode in requestedModes??new[]{"ENDPOINT_PRIOR","MATCHED_PRICE_CONTEXT","NET_CONTEXT","NET_PRODUCTIVITY"})
         foreach(int cost in requestedCosts??new[]{0,2})
         {
-            var ledger=new NativeFundedLedger(0,finalizeClockSampling:true);
+            var ledger=new NativeFundedLedger(0,finalizeClockSampling:true,
+                separateObservedPeakBoundFromMissingSamples:conditionalObservedPeak);
             var plans=new Dictionary<string,NPlan>(StringComparer.Ordinal);
             var fundingDebts=new Dictionary<string,(NPlan Plan,long ClosedAt)>(StringComparer.Ordinal);
             var fundingReceipts=new List<object>();
@@ -291,14 +296,14 @@ internal static partial class IntegratedEconomicReplay
                         remainingProposalSource is not null&&p.OpenAt>0?currentBasis:p.Row.Forecast.ObservedWorstLoss,
                         crosses?null:0m,0m,crosses,at);
                 }
-                decimal? BudgetPeak()=>ledger.ModelRiskBudgetPeak(at,fundingKnown,remainingProposalSource is not null);
+                decimal? BudgetPeak()=>ledger.ModelRiskBudgetPeak(at,fundingKnown,continuousUpperRequired);
                 NativePortfolioLossBudget Budget()
                 {
                     var s=ledger.Summary(at);
                     decimal? peak=BudgetPeak();
                     return new(at,fundingKnown&&RiskReady()?s.LiquidationEquityEur:null,peak,
                         plans.Values.Select(x=>Loss(x)).ToArray(),fundingKnown&&RiskReady()&&s.LiquidationEquityEur.HasValue,peak.HasValue)
-                        {RequiresContinuousPeakUpper=remainingProposalSource is not null};
+                        {RequiresContinuousPeakUpper=continuousUpperRequired};
                 }
                 NativeExposureVerdict Control(NPlan p,bool replacing,decimal? revalidatedReserve=null)=>
                     NativeExecutionExposureControl.Underwrite(Budget(),Loss(p,revalidatedReserve),Execution(p),Commitment(p),replacing?p.Id:null);
@@ -836,12 +841,16 @@ internal static partial class IntegratedEconomicReplay
                 ledger.FinalizeModelClock(at,fundingKnown);
                 summary=ledger.Summary(at);
                 var peakReceipt=ledger.ModelPeakEvidence(at,fundingKnown);
+                if(conditionalObservedPeak&&summary.LiquidationEquityEur is null&&!peakReceipt.UnboundedExposedInterval)
+                    Count("MISSING_POINT_PRESERVED_WITH_OBSERVED_QUOTE_ENVELOPE");
+                if(conditionalObservedPeak&&peakReceipt.MissingSampledHistory&&peakReceipt.DemonstrableContinuousUpperEur.HasValue)
+                    Count("OBSERVED_PEAK_UPPER_SUPPORTED_WITH_INCOMPLETE_SAMPLES");
                 curve.Add(new{At=at,summary.CashEur,ConditionalEquityEur=fundingKnown?summary.LiquidationEquityEur:null,
                     summary.UsedMarginEur,PendingMargin=PendingMargin(marks),RiskReserved=plans.Values.Sum(x=>x.ExposureReserve),
                     Held=plans.Values.Count(x=>x.OpenAt>0),Pending=plans.Values.Count(x=>x.OpenAt==0),
                     FundingKnown=fundingKnown,summary.MaximumSampledDrawdown,PeakEvidence=peakReceipt,ConditionalIntervalPeak=intervalPeak,
                     RetainedUnderwritingPeakFloorEur=ledger.RetainedUnderwritingPeakFloorEur,
-                    RiskBudgetPeakEur=ledger.ModelRiskBudgetPeak(at,fundingKnown,remainingProposalSource is not null)});
+                    RiskBudgetPeakEur=ledger.ModelRiskBudgetPeak(at,fundingKnown,continuousUpperRequired)});
             }
             var end=ledger.Summary(last);
             bool finalFundingKnown=fundingDebts.Count==0&&plans.Values.All(x=>x.OpenAt==0||x.FundingThrough==last);
@@ -861,6 +870,7 @@ internal static partial class IntegratedEconomicReplay
                 Policy=mode,Cost=cost,Curve=curve,Decisions=decisions,Closed=fragments,Fills=fills,NativeProtectionReceipts=nativeReceipts,NativeManagementReceipts=managementReceipts,HeldValuationRecoveries=valuationRecoveries,ExecutionControlEnabled=executionControl,
                 FundingDebts=fundingDebts.Values.Select(d=>new{d.Plan.Id,d.Plan.OpenAt,d.ClosedAt,d.Plan.FundingThrough,d.Plan.BookedFunding}),
                 FundingReconciliationReceipts=fundingReceipts,ExposureSegments=segmentResults,
+                ConditionalObservedPeakBoundEnabled=conditionalObservedPeak,
                 Unresolved=plans.Values.Select(x=>new{x.Id,x.Row.Symbol,x.Row.H,x.OpenAt,x.CloseRequestedAt,x.FundingThrough})},Json));
             if(combinedSearchWidth.HasValue)File.WriteAllBytes(Path.Combine(outputDirectory,"allocation-"+mode+"-S"+cost+".json"),
                 JsonSerializer.SerializeToUtf8Bytes(allocationReceipts,Json));

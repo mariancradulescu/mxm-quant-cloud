@@ -112,6 +112,34 @@ public static class NativeRemainingActionMoneyChecks
         atomic.Apply(Fact("atomic-next",103,"MARK",Q(103,110m,111m)));
         atomic.FinalizeModelClock(103,false);
         check(atomic.ModelPeakEvidence(103,false).CompleteSampledPeakEur is null,"unknown funding blocks sampled peak support");
+        // A bounded quote envelope is not a fabricated fresh executable mark.
+        // Keep the missing sample forever while preserving a distinct upper.
+        var boundedGap=new NativeFundedLedger(0,finalizeClockSampling:true,separateObservedPeakBoundFromMissingSamples:true);
+        boundedGap.Apply(Fact("bound-request",100,"REQUEST_OPEN",Q(100,99m,100m)));
+        boundedGap.FinalizeModelClock(100,true);
+        boundedGap.Apply(Fact("bound-fill",101,"OPEN_FILL",Q(101,99m,100m),100m,1m));
+        boundedGap.FinalizeModelClock(101,true);
+        check(boundedGap.StageModelPeakInterval(101,102,new[]{exactWitness},true,"SOURCE_RANGE") is not null,
+            "complete source envelope stages before an unsupported point valuation");
+        boundedGap.Apply(Fact("unsupported-point",102,"MARK",Q(102,99m,100m)) with{Quotes=Array.Empty<LedgerQuote>()});
+        boundedGap.FinalizeModelClock(102,true);
+        check(boundedGap.Summary().LiquidationEquityEur is null&&boundedGap.Summary().HistoryEvidenceIncomplete&&
+            boundedGap.ModelPeakEvidence(102,true) is {CompleteSampledPeakEur:null,DemonstrableContinuousUpperEur:null,UnboundedExposedInterval:false},
+            "missing current equity blocks decisions without erasing independently bounded quote history");
+        boundedGap=NativeFundedLedger.Restore(boundedGap.Checkpoint());
+        check(boundedGap.StageModelPeakInterval(102,103,new[]{exactWitness},true,"SOURCE_RANGE_2") is not null,
+            "bounded missing sample survives restart and cannot become an unbounded interval");
+        boundedGap.Apply(Fact("fresh-after-gap",103,"MARK",Q(103,100m,101m)));
+        boundedGap.FinalizeModelClock(103,true);
+        var separated=boundedGap.ModelPeakEvidence(103,true);
+        check(separated is {MissingSampledHistory:true,CompleteSampledPeakEur:null,DemonstrableContinuousUpperEur:349m}&&
+            boundedGap.ModelRiskBudgetPeak(103,true,true)==349m&&boundedGap.ModelRiskBudgetPeak(103,true,false) is null&&
+            boundedGap.Summary().ObservedPeakEur==300m,
+            "only the source upper supports underwriting; sampled peak and history remain explicitly incomplete");
+        boundedGap.Apply(Fact("unbounded-after-recovery",104,"MARK",Q(104,100m,101m)));
+        boundedGap.FinalizeModelClock(104,true);
+        check(boundedGap.ModelPeakEvidence(104,true) is {MissingSampledHistory:true,UnboundedExposedInterval:true,DemonstrableContinuousUpperEur:null},
+            "a later genuinely unbounded interval revokes the upper without resetting money or peak");
         var ledger=new NativeFundedLedger(0);
         ledger.Apply(Fact("request",100,"REQUEST_OPEN",Q(100,99m,100m)));
         ledger.Apply(Fact("fill",101,"OPEN_FILL",Q(101,99m,100m),100m,1m));
