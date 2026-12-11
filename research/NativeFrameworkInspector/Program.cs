@@ -11,6 +11,12 @@ if(args.Length>=3&&args[0]=="--runtime-dependencies")
     return;
 }
 
+if(args is ["--worker-channel",var channelOutput,var workerAssembly])
+{
+    WorkerChannelContract.Write(channelOutput,workerAssembly);
+    return;
+}
+
 if(args is ["--entry-contract",var contractOutput,var bootstrap])
 {
     WorkerEntryContract.Write(contractOutput,bootstrap);
