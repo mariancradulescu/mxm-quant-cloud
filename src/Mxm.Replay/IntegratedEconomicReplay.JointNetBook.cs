@@ -600,7 +600,8 @@ internal static partial class IntegratedEconomicReplay
                             r.Forecast.Geometry.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??0m);
                         decimal adjusted=r.Forecast.DecisionValue-Math.Max(0m,immediate-(r.ImmediateCost??immediate));
                         decimal? equity=fundingKnown?s.LiquidationEquityEur:null;
-                        decimal headroom=equity.HasValue&&BudgetPeak() is decimal fillPeak?equity.Value-.70m*fillPeak:0m;
+                        decimal? fillPeak=BudgetPeak();
+                        decimal? headroom=NativePortfolioLossBudget.ComputeHeadroom(equity,fillPeak,equity.HasValue,fillPeak.HasValue);
                         var fillBracket=NativeExecutableEconomics.Bracket(q,r.Forecast.Geometry.Side,plan.Units,plan.Stop,plan.Target,
                             plan.PlannedSlip,q.LiquidationSlippagePerSide??0m);
                         decimal fillReserve=Math.Max(r.Forecast.ObservedWorstLoss,fillBracket.RiskEur);
@@ -614,6 +615,7 @@ internal static partial class IntegratedEconomicReplay
                             plans.Values.Where(x=>x.Id!=plan.Id).Sum(x=>x.LegacyExposureReserve)+fillReserve<headroom)
                             Count("CURRENT_LIQUIDATION_RESERVE_FILL_PREVENTED");
                         if(currentLiquidationRisk&&!RiskReady())Count("CURRENT_LIQUIDATION_UNKNOWN_FILL_BLOCKED");
+                        if(!headroom.HasValue)Count("COMMON_LIQUIDATION_OR_HISTORICAL_PEAK_UNKNOWN_FILL_BLOCKED");
                         bool feasible=RiskReady()&&VolumeSupported(r,q,plan.Units)&&NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)&&geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
                             risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
                             (NPricePolicy(mode)||adjusted>0m)&&(!executionControl||Control(plan,true,fillReserve).Eligible);
@@ -659,7 +661,7 @@ internal static partial class IntegratedEconomicReplay
                         decimal pendingBase=PendingMargin(marks);
                         var budget=Budget();
                         decimal? free=summary.FreeMarginEur is decimal fm?fm-pendingBase:null;
-                        decimal headroom=summary.LiquidationEquityEur is decimal eq&&BudgetPeak() is decimal allocationPeak?eq-.70m*allocationPeak:0m;
+                        decimal? headroom=budget.Headroom;
                         if(fundingKnown&&RiskReady()&&free is >0m&&headroom>0m&&summary.MaximumSampledDrawdown<.30m)
                         {
                             foreach(var r in ordered)
@@ -693,6 +695,8 @@ internal static partial class IntegratedEconomicReplay
                         else
                         {
                             string denied=!fundingKnown?"FUNDING_UNKNOWN":!RiskReady()?"CURRENT_LIQUIDATION_RISK_UNKNOWN":
+                                !budget.PeakSupported?"COMMON_HISTORICAL_PEAK_UNKNOWN":
+                                !headroom.HasValue?"COMMON_LIQUIDATION_RISK_BUDGET_UNKNOWN":
                                 free is not >0m?"FREE_MARGIN_UNAVAILABLE":headroom<=0m?"RISK_HEADROOM_UNAVAILABLE":"SAMPLED_DRAWDOWN_LIMIT";
                             foreach(var r in ordered)preflight.Add(r,denied);
                         }
@@ -700,8 +704,8 @@ internal static partial class IntegratedEconomicReplay
                             throw new InvalidDataException("COMBINED_ALTERNATIVE_PREFLIGHT_ROSTER");
                         bool Fits((NRow Row,NPlan Plan,decimal MarginCost) item,IReadOnlyList<(NRow Row,NPlan Plan,decimal MarginCost)> prefix)
                         {
-                            if(free is not decimal capacity||prefix.Sum(x=>x.MarginCost)+item.MarginCost>=capacity||
-                                plans.Values.Sum(x=>x.ExposureReserve)+prefix.Sum(x=>x.Plan.ExposureReserve)+item.Plan.ExposureReserve>=headroom)return false;
+                            if(free is not decimal capacity||headroom is not decimal room||prefix.Sum(x=>x.MarginCost)+item.MarginCost>=capacity||
+                                plans.Values.Sum(x=>x.ExposureReserve)+prefix.Sum(x=>x.Plan.ExposureReserve)+item.Plan.ExposureReserve>=room)return false;
                             var preview=budget with {HeldAndPending=budget.HeldAndPending.Concat(prefix.Select(x=>Loss(x.Plan))).ToArray()};
                             return NativeExecutionExposureControl.Underwrite(preview,Loss(item.Plan),Execution(item.Plan),Commitment(item.Plan)).Eligible;
                         }
@@ -726,6 +730,11 @@ internal static partial class IntegratedEconomicReplay
                         rank++;
                         var allocationBefore=ledger.Summary(at);
                         decimal pendingBefore=PendingMargin(marks),riskBefore=plans.Values.Sum(x=>x.ExposureReserve);
+                        decimal? admissionPeak=BudgetPeak();
+                        var peakEvidenceBefore=ledger.ModelPeakEvidence(at,fundingKnown);
+                        decimal? admissionHeadroom=NativePortfolioLossBudget.ComputeHeadroom(
+                            fundingKnown?allocationBefore.LiquidationEquityEur:null,admissionPeak,
+                            fundingKnown&&allocationBefore.LiquidationEquityEur.HasValue,admissionPeak.HasValue);
                         string why="CONDITIONAL_ADMITTED";bool admit=true;
                         decimal proposedReserve=r.ReservedRisk;
                         if(additionalPriceCostFloor is not null&&marks.TryGetValue(r.Symbol,out var reserveMark)&&
@@ -746,8 +755,9 @@ internal static partial class IntegratedEconomicReplay
                         else
                         {
                             decimal pending=PendingMargin(marks);
-                            decimal headroom=BudgetPeak() is decimal admissionPeak?summary.LiquidationEquityEur.Value-.70m*admissionPeak:0m;
-                            if(summary.MaximumSampledDrawdown>=.30m||plans.Values.Sum(x=>x.ExposureReserve)+proposedReserve>=headroom)
+                            if(admissionHeadroom is not decimal headroom)
+                            {admit=false;why=admissionPeak.HasValue?"COMMON_LIQUIDATION_RISK_BUDGET_UNKNOWN":"COMMON_HISTORICAL_PEAK_UNKNOWN";}
+                            else if(summary.MaximumSampledDrawdown>=.30m||plans.Values.Sum(x=>x.ExposureReserve)+proposedReserve>=headroom)
                             {
                                 admit=false;why="COMMON_SAMPLED_DRAWDOWN_OR_EMPIRICAL_RISK_BUFFER";
                                 if(currentLiquidationRisk&&summary.MaximumSampledDrawdown<.30m&&
@@ -795,7 +805,9 @@ internal static partial class IntegratedEconomicReplay
                             r.Margin,ReservedRisk=proposedReserve,Rank=rank,ConcurrentOffered=ordered.Length,
                             ProposedUnits=r.ProposedUnits,ScenarioCost=r.ScenarioCost,VolumeEvidenceIdentity=r.VolumeEvidenceIdentity,
                             FreeMarginBefore=allocationBefore.FreeMarginEur,ConditionalEquityBefore=fundingKnown?allocationBefore.LiquidationEquityEur:null,
-                            PendingMarginBefore=pendingBefore,RiskBefore=riskBefore,ExistingHeld=plans.Values.Count(x=>x.OpenAt>0),ExistingPending=plans.Values.Count(x=>x.OpenAt==0)});
+                            PendingMarginBefore=pendingBefore,RiskBefore=riskBefore,RiskBudgetPeakBefore=admissionPeak,
+                            RiskHeadroomBefore=admissionHeadroom,PeakEvidenceBefore=peakEvidenceBefore,
+                            ExistingHeld=plans.Values.Count(x=>x.OpenAt>0),ExistingPending=plans.Values.Count(x=>x.OpenAt==0)});
                     }
                 }
                 if(nativeTape is not null&&onGrid)

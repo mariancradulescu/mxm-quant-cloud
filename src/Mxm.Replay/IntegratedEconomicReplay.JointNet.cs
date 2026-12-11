@@ -148,6 +148,13 @@ internal static partial class IntegratedEconomicReplay
     }
     public static int JointNetProof()
     {
+        // The common native budget keeps missing peak/liquidation distinct
+        // from the known EUR90 room of the initial EUR300 book.
+        if(NativePortfolioLossBudget.ComputeHeadroom(300m,300m,true,true)!=90m||
+            NativePortfolioLossBudget.ComputeHeadroom(300m,null,true,false) is not null||
+            NativePortfolioLossBudget.ComputeHeadroom(null,300m,false,true) is not null||
+            NativePortfolioLossBudget.ComputeHeadroom(210m,300m,true,true)!=0m)
+            throw new InvalidDataException("NET_UNKNOWN_HEADROOM_NOT_ZERO_OR_FORGIVEN_PEAK");
         var state=new NativePartialPriceState("X",100,1m,1m,new decimal?[9]);
         var p=new JPath(state,200,new[]{new JBar(.2m,2m,-2m)},2m,2m);
         foreach(decimal t in new[]{.1m,1m})foreach(decimal r in new[]{.1m,1m})
