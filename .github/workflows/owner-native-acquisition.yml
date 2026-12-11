@@ -1,7 +1,7 @@
 name: OWNER native acquisition and checkpoint-free operational candidate
 on:
   pull_request:
-    paths: ['src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs','src/Mxm.Cloud/MxmCloud.OperationalEconomic.cs','src/Mxm.Core/NativeServerProtection.cs','src/Mxm.Core/NativeAutonomousEconomicContext.cs','research/NativeProtectionProof/**','src/Mxm.Cloud/Mxm.Cloud.csproj','src/Mxm.Core/NativeAutonomousRecovery.cs','research/NativeAcquisitionProof/**','research/operational_dependency_audit.py','.github/workflows/owner-native-acquisition.yml']
+    paths: ['src/Mxm.Cloud/MxmCloud.OperationalRecovery.cs','src/Mxm.Cloud/MxmCloud.OperationalEconomic.cs','src/Mxm.Core/NativeServerProtection.cs','src/Mxm.Core/NativeAutonomousEconomicContext.cs','research/NativeProtectionProof/**','src/Mxm.Cloud/Mxm.Cloud.csproj','src/Mxm.Core/NativeAutonomousRecovery.cs','research/NativeAcquisitionProof/**','research/NativeFrameworkInspector/**','research/operational_dependency_audit.py','research/test_operational_dependency_audit.py','.github/workflows/owner-native-acquisition.yml']
 permissions:
   contents: read
 jobs:
@@ -34,7 +34,26 @@ jobs:
           dotnet build "$GITHUB_WORKSPACE/src/Mxm.Cloud" -c Release -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -p:AlgoPublish=false
           dotnet msbuild "$GITHUB_WORKSPACE/src/Mxm.Cloud" -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -getItem:Compile > "$GITHUB_WORKSPACE/evidence/native-acquisition/operational-compile-items.json"
           dotnet msbuild "$GITHUB_WORKSPACE/src/Mxm.Cloud" -p:MxmTargetFramework=net10.0 -p:MxmOperationalRecovery=true -getProperty:NETCoreSdkVersion,TargetFramework,RuntimeFrameworkVersion > "$GITHUB_WORKSPACE/evidence/native-acquisition/toolchain.json"
+          dotnet build "$GITHUB_WORKSPACE/research/NativeFrameworkInspector" -c Release
           cd "$GITHUB_WORKSPACE"
+          dotnet research/NativeFrameworkInspector/bin/Release/net10.0/NativeFrameworkInspector.dll --runtime-dependencies evidence/native-acquisition/compiled-dependencies.json src/Mxm.Cloud/bin/Release/net10.0/Mxm.Cloud.dll src/Mxm.Cloud/bin/Release/net10.0/Mxm.Core.dll
+          python3 -m unittest research.test_operational_dependency_audit -v
+          fixture="$RUNNER_TEMP/runtime-dependency-negative-control"
+          mkdir -p "$fixture"
+          echo '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>' > "$fixture/DependencyFixture.csproj"
+          cat > "$fixture/Fixture.cs" <<'CS'
+          public static class NotExecutedDependencyFixture {
+              public static object Probe() => new object[] {
+                  new System.Net.Http.HttpClient().GetStringAsync("https://example.invalid"),
+                  System.IO.File.ReadAllText("not-an-input"),
+                  System.Reflection.Assembly.Load("not-an-assembly")
+              };
+          }
+          CS
+          cd "$sdkroot"
+          dotnet build "$fixture/DependencyFixture.csproj" -c Release
+          cd "$GITHUB_WORKSPACE"
+          dotnet research/NativeFrameworkInspector/bin/Release/net10.0/NativeFrameworkInspector.dll --runtime-dependencies evidence/native-acquisition/dependency-negative-control.json "$fixture/bin/Release/net10.0/DependencyFixture.dll"
           python3 - <<'PY'
           import json,pathlib,re,hashlib
           p=pathlib.Path('evidence/native-acquisition')
@@ -60,8 +79,38 @@ jobs:
               'ResearchCheckpointPartialExcluded':True,'RestorationParameters':0,'RobotTypes':1,
               'AlgoSha256':hashlib.sha256(algos[0].read_bytes()).hexdigest(),
               'ActualCloudRuntimeExecuted':False,'FinalEconomicEngineMigrated':False,'SharedEconomicGeometryIntegrated':True,'NativeAdvancedProtectionReadback':True,'Orders':0,'CloudActivated':False},indent=2))
+          d=json.loads((p/'compiled-dependencies.json').read_text())
+          assert {a['Name'] for a in d['Assemblies']}=={'Mxm.Cloud','Mxm.Core'}
+          prohibited={'TRANSPORT','FILESYSTEM','PROCESS','DYNAMIC_ASSEMBLY','LOCAL_STORAGE'}
+          cloud=next(a for a in d['Assemblies'] if a['Name']=='Mxm.Cloud')
+          assert not any(s['Category'] in prohibited for s in cloud['DependencySurfaces']),cloud['DependencySurfaces']
+          assert not any(a['NativeImports'] for a in d['Assemblies'])
+          # A helper library's filesystem surface remains visible. Absence of
+          # direct transport in owned code is not a full native runtime proof.
+          assert not any(s['Category']=='TRANSPORT' for a in d['Assemblies'] for s in a['DependencySurfaces'])
+          control=json.loads((p/'dependency-negative-control.json').read_text())
+          found={s['Category'] for a in control['Assemblies'] for s in a['DependencySurfaces']}
+          assert {'TRANSPORT','FILESYSTEM','DYNAMIC_ASSEMBLY'}<=found,found
           PY
-          python3 -m research.operational_dependency_audit evidence/native-acquisition/all-cloud-partial-surfaces.json
+          python3 -m research.operational_dependency_audit evidence/native-acquisition/all-cloud-partial-surfaces.json evidence/native-acquisition/operational-compile-items.json
+          parent_net=$(readlink /proc/self/ns/net)
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" DOTNET_ROOT="$DOTNET_ROOT" PARENT_NET="$parent_net" ACQUISITION_DLL="$GITHUB_WORKSPACE/research/NativeAcquisitionProof/bin/Release/net10.0/NativeAcquisitionProof.dll" PROOF_OUTPUT="$GITHUB_WORKSPACE/evidence/native-acquisition/offline-process-reconstruction.json" python3 - <<'PY'
+          import hashlib,json,os,pathlib,socket,subprocess,tempfile
+          assert os.readlink('/proc/self/ns/net')!=os.environ['PARENT_NET']
+          with socket.socket() as connection:
+              connection.settimeout(2)
+              error=connection.connect_ex(('1.1.1.1',443))
+          assert error!=0
+          outputs=[];processes=[]
+          for _ in range(2):
+              with tempfile.TemporaryDirectory(prefix='mxm-fresh-native-component-') as empty:
+                  p=subprocess.Popen(['dotnet',os.environ['ACQUISITION_DLL']],cwd=empty,env={'PATH':os.environ['PATH'],'DOTNET_ROOT':os.environ['DOTNET_ROOT']},stdout=subprocess.PIPE)
+                  data,_=p.communicate(timeout=120)
+                  assert p.returncode==0
+                  outputs.append(data);processes.append(p.pid)
+          assert processes[0]!=processes[1] and outputs[0]==outputs[1]
+          pathlib.Path(os.environ['PROOF_OUTPUT']).write_text(json.dumps(dict(Study='NATIVE_COMPONENT_FRESH_PROCESS_NO_NETWORK_1',SeparateNetworkNamespace=True,ExternalConnectionDenied=True,ConnectErrno=error,DistinctProcessIds=processes,OutputSha256=hashlib.sha256(outputs[0]).hexdigest(),ExactCurrentFactAndPriceModelComponentParity=True,PriorProcessMemoryOrFilesUsed=False,SyntheticNativeSource=True,OfficialAlgorithmWorkerExecuted=False,OnStartExecuted=False,FullPortfolioStatelessCertified=False,RuntimeIndependenceCertified=False,CloudCertified=False)))
+          PY
           git rev-parse HEAD > evidence/native-acquisition/revision.txt
           (cd evidence/native-acquisition && sha256sum *.algo *.json *.txt > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

@@ -5,6 +5,12 @@ using System.Runtime.Loader;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+if(args.Length>=3&&args[0]=="--runtime-dependencies")
+{
+    RuntimeDependencyContract.Write(args[1],args.Skip(2).ToArray());
+    return;
+}
+
 if(args is ["--entry-contract",var contractOutput,var bootstrap])
 {
     WorkerEntryContract.Write(contractOutput,bootstrap);
