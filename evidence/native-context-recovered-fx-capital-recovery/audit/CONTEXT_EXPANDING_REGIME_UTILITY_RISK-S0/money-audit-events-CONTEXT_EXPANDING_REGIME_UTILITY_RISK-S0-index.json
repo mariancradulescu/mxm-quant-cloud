@@ -1,0 +1,67 @@
+[
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0000.json",
+    "Rows": 1024,
+    "Sha256": "fade061a608804dda0bed2966826f5a6c74218385b123d49e3d518271858bd19"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0001.json",
+    "Rows": 1024,
+    "Sha256": "7c6435bc3a63a6b874742e1fccfd315bdf7f8f26b12dec3a9678f8531cd37637"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0002.json",
+    "Rows": 1024,
+    "Sha256": "da910a22a708e653b02032d6ed2edf723b2bd1dfa0510a54cad6610fc30e87a6"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0003.json",
+    "Rows": 1024,
+    "Sha256": "032c3d0e6ec7fdd3153189488b8c9180c54a06fbd8a651c1c94347c9eaaad300"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0004.json",
+    "Rows": 1024,
+    "Sha256": "2e9a736b5ef565f2299afc431fd4f2df368463921744b8390ccb4490528e9889"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0005.json",
+    "Rows": 1024,
+    "Sha256": "bd7bb75cd069eb83e34c6879f1963a53a486695d4d65d61f82ee25bbeac47a7f"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0006.json",
+    "Rows": 1024,
+    "Sha256": "868578005b671b2cb4f41270f8afbfc1299c7e3e86eb0dee32b9fd119a6793ed"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0007.json",
+    "Rows": 1024,
+    "Sha256": "c6c4e35d86f4ca8bcc60d867ccdc36e4aac1868fc3ea91d4106a70b9c01e9d37"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0008.json",
+    "Rows": 1024,
+    "Sha256": "e6ec854aaa657d17864a3a9e28338e9488bf33bc9ec09885208cc697b35dc241"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0009.json",
+    "Rows": 1024,
+    "Sha256": "b06c166d03892528b7fbb8e67b2dea35e5634b551b9386625753f201cb5b75c1"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0010.json",
+    "Rows": 1024,
+    "Sha256": "9f18a99cfac695919aa0ccd4bc874a9218c61527e9fa1602aea383a7aac67551"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0011.json",
+    "Rows": 1024,
+    "Sha256": "80dcaebdd9c7ad2b1ecd119d57f35cc183d9490c19240fc51ca75a7376cbd08a"
+  },
+  {
+    "File": "money-audit-events-CONTEXT_EXPANDING_REGIME_UTILITY_RISK-S0-0012.json",
+    "Rows": 245,
+    "Sha256": "81fc7708c8901133d9eee7d05e6e38ccc51210ad34487fc00b02dace379796c5"
+  }
+]

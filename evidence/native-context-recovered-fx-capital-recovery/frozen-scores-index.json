@@ -1,0 +1,107 @@
+[
+  {
+    "File": "scores-0000.json",
+    "Rows": 1024,
+    "Sha256": "d6a9b66c251b1743e0061d372ffbad29c095b5c9322e0536e2e42732ae88dabf"
+  },
+  {
+    "File": "scores-0001.json",
+    "Rows": 1024,
+    "Sha256": "62a4234ca015ab5a437d37be2bba7d4450fe8c1f472807e305572875c6de6014"
+  },
+  {
+    "File": "scores-0002.json",
+    "Rows": 1024,
+    "Sha256": "2e78bbb49c7221575780cdfdd1f638fe805c0979fe6739f2730163cd8ab0a8d5"
+  },
+  {
+    "File": "scores-0003.json",
+    "Rows": 1024,
+    "Sha256": "7b42b178bf2a41d49c2fcbae048324ac7fa4c0c210ba162bfba5d484bed1cead"
+  },
+  {
+    "File": "scores-0004.json",
+    "Rows": 1024,
+    "Sha256": "58184e269bcf4667f4801a31c7a4b17ec5fc804f057bacf1670e6a10bbbda30a"
+  },
+  {
+    "File": "scores-0005.json",
+    "Rows": 1024,
+    "Sha256": "0a5a9506db4ee36feb2b5b574507b53ac4b0ca52cb9625ec5ea41f31b67bf84e"
+  },
+  {
+    "File": "scores-0006.json",
+    "Rows": 1024,
+    "Sha256": "323783b96374e640aa8951c37e56213588ebbac28e1b7a130dd82a426660677c"
+  },
+  {
+    "File": "scores-0007.json",
+    "Rows": 1024,
+    "Sha256": "9512a2a4b1d56972a54531408fe2629bb9ba696fd2ea822e4c1e47d86c7dc743"
+  },
+  {
+    "File": "scores-0008.json",
+    "Rows": 1024,
+    "Sha256": "59503f4789d4dd7d611de9694e95cf979fc6fbbd0a8b082b3cb303d0597634b3"
+  },
+  {
+    "File": "scores-0009.json",
+    "Rows": 1024,
+    "Sha256": "a343908d50dbcb1a1f2c089b96aa42965adb26f7563398ab52715a430f1f617b"
+  },
+  {
+    "File": "scores-0010.json",
+    "Rows": 1024,
+    "Sha256": "64a7ad5a0c157b9d293ecaf1a9082cc476380917ddd5827331d51e8d261a242c"
+  },
+  {
+    "File": "scores-0011.json",
+    "Rows": 1024,
+    "Sha256": "adce88a085ac67a7cc0271869285e26e8040daf16998d4e6c21a8499829f6e69"
+  },
+  {
+    "File": "scores-0012.json",
+    "Rows": 1024,
+    "Sha256": "15a30f244ecb4853caa697c9678d96693d432ce002e6785b7d28c52a3ce5017d"
+  },
+  {
+    "File": "scores-0013.json",
+    "Rows": 1024,
+    "Sha256": "6d29fd399c14eedaf28ee3bc7ed72e2e5826f215dee05c6b0b576ab336fc5fd1"
+  },
+  {
+    "File": "scores-0014.json",
+    "Rows": 1024,
+    "Sha256": "ca67dbf2916e0177229f984ce1e75f6c0319c7dfed619583b9b10b83fe67ec0e"
+  },
+  {
+    "File": "scores-0015.json",
+    "Rows": 1024,
+    "Sha256": "dcf469abe47b48c2483fd417f60c2fdfc8f53686fc086b3db61a313ca14cdef4"
+  },
+  {
+    "File": "scores-0016.json",
+    "Rows": 1024,
+    "Sha256": "3feee695f54d8c13aa29c31466b405770b479163ce47e009b93ad4b3182bf940"
+  },
+  {
+    "File": "scores-0017.json",
+    "Rows": 1024,
+    "Sha256": "4d425872c197c58d4ac3ad0622264a16e6c1895484f55e8d46765cc4d08345fc"
+  },
+  {
+    "File": "scores-0018.json",
+    "Rows": 1024,
+    "Sha256": "577a167a96493af1cd33f9996f4bcf6db28cae0211bea5e7330d7b37aceeb88f"
+  },
+  {
+    "File": "scores-0019.json",
+    "Rows": 1024,
+    "Sha256": "b2ba0d3593f14664a2b831601690a96affaa224809355ac159def2a3b71d0297"
+  },
+  {
+    "File": "scores-0020.json",
+    "Rows": 976,
+    "Sha256": "162a4714b6fa27e2734c9a8adc9c1794da0162484d4ed0e323ab9153ef73bed7"
+  }
+]
