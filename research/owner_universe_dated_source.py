@@ -95,7 +95,7 @@ def quote_samples(bid,ask,lo,hi,p):
         b=quote_clock(bid,at,p["FreshnessMs"]);a=quote_clock(ask,at,p["FreshnessMs"])
         out.append(dict(At=at,BidRaw=b,AskRaw=a,SpreadBps=str(Decimal(20000)*(a-b)/(a+b)) if b is not None and a is not None and a>=b>0 else None))
     return out
-def collect(j,account,p,v):
+def collect(j,account,p,v,on_ticks=None):
     trader,_,_=j.query(m.ProtoOATraderReq(ctidTraderAccountId=account))
     assets,_,_=j.query(m.ProtoOAAssetListReq(ctidTraderAccountId=account))
     binding=src.matching(trader,m.ProtoOATraderRes,account) and src.matching(assets,m.ProtoOAAssetListRes,account) and trader.trader.HasField("brokerName") and "pepperstone" in trader.trader.brokerName.casefold() and {a.assetId:a.name for a in assets.asset}.get(trader.trader.depositAssetId)=="EUR"
@@ -136,6 +136,8 @@ def collect(j,account,p,v):
                 data[nameSide]=ticks
             complete=all(x["Complete"] for x in sides.values())
             samples=quote_samples(data["BID"],data["ASK"],lo,hi,p) if complete else []
+            if on_ticks is not None:
+                on_ticks(name,lo,hi,complete,data)
             row["Windows"].append(dict(From=lo,Through=hi,Sides=sides,TwoSidedComplete=complete,Samples=samples))
     return dict(AccountEurPepperstone=True,Symbols=output,Orders=0,CloudActivated=False)
 def capture():
