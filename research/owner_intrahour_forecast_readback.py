@@ -1,7 +1,7 @@
 """Publish monetary forecast operands from exact conserved authentic output.
 No labels, predictions, actions or books are regenerated; prices/features remain private.
 """
-import argparse,gzip,hashlib,json,os,re,subprocess
+import argparse,gzip,hashlib,json,os,re,subprocess,zipfile
 from collections import Counter,defaultdict
 from datetime import datetime
 from decimal import Decimal,localcontext
@@ -15,6 +15,7 @@ from .custody import unseal_new
 from .custody_new import derive_recipient
 from .owner_held_fx_durable_ciphertext import envelope
 REG=Path("ops/intrahour-monetary-forecast-readback-20261211.json")
+RECOVERY=Path("ops/intrahour-monetary-forecast-readback-recovery-20261211.json")
 STUDY="OWNER_INTRAHOUR_MONETARY_FORECAST_READBACK_1"
 ROOT="evidence/intrahour-held-action-labels"
 PRIVATE="evidence/intrahour-held-action-labels-protected"
@@ -35,6 +36,14 @@ def check():
         p["ResourceRuns"]==[48872843512,48875077986,48875782793,48877096269,48878826518,48879941673] and
         not any(p[k] for k in ("ModelsRefitted","LabelsRegenerated","OriginalBooksReplayed","SourceBrokerRequests","Orders",
             "CloudActivated","KeyDurabilityCertified","FullEconomicManagementEffectCertified")),"FORECAST_READBACK_REGISTERED_SCOPE")
+    recovery=read(RECOVERY)
+    need(recovery["Study"]=="OWNER_INTRAHOUR_MONETARY_FORECAST_READBACK_RECOVERY_1" and
+        recovery["ParentRegistration"]==str(REG) and recovery["FailedRun"]==48882298992 and recovery["FailedJob"]==150327282977 and
+        recovery["SourceTransferArtifact"]==16572183433 and recovery["SourceTransferBytes"]==3929422 and
+        recovery["SourceTransferSha256"]=="94dc11bd01cd65678b4443fea3e5bd345e5f43f0452b71915e91b840c3f8e7b5" and
+        not any(recovery[k] for k in ("ModelsRefitted","LabelsRegenerated","OriginalBooksReplayed","SourceBrokerRequests","Orders",
+            "CloudActivated","SkipJobsAreRunnerExecutions","ClampNegativeDurations")) and recovery["PreservePartialMonetaryProjection"],
+        "FORECAST_EXPLICIT_RECOVERY_SCOPE")
     return p
 def gitbytes(p,path,blob=None):
     if blob is not None:
@@ -42,54 +51,31 @@ def gitbytes(p,path,blob=None):
     return subprocess.check_output(["git","show",p["SourceCommit"]+":"+path])
 def parse(raw):return json.loads(raw,parse_float=Decimal)
 def fetch(work):
-    p=check();work.mkdir(parents=True,exist_ok=False)
-    subprocess.run(["git","fetch","--no-tags","--depth=1","origin",p["SourceCommit"]],check=True)
-    public=work/"public";private=work/"cipher";public.mkdir();private.mkdir()
-    manifest=gitbytes(p,ROOT+"/SHA256SUMS").decode().splitlines();names=set()
-    for line in manifest:
-        digest,name=line.split(maxsplit=1);name=name.removeprefix("*").removeprefix("./")
-        need(Path(name).name==name and name not in names and re.fullmatch("[a-f0-9]{64}",digest),"FORECAST_PUBLIC_MANIFEST")
-        names.add(name);raw=gitbytes(p,ROOT+"/"+name)
-        need(hashlib.sha256(raw).hexdigest()==digest,"FORECAST_PUBLIC_FILE_HASH")
-        (public/name).write_bytes(raw)
-    need("summary.json" in names and "realized-operands-index.json" in names,"FORECAST_PUBLIC_REQUIRED")
-    gitbytes(p,ROOT+"/summary.json",p["SourceSummaryBlob"])
-    r=parse(gitbytes(p,PRIVATE+"/checkpoint-receipt.json",p["SourceCheckpointBlob"]))
-    need(r["Study"]==p["SourceStudy"] and r["RunId"]==str(p["SourceRun"]) and r["SourceSha256"]==p["SourceSha256"] and
-        r["Complete"] and r["ExpectedFiles"]==p["SourceProtectedFiles"]==len(r["Files"]) and r["Orders"]==0 and
-        not r["CloudActivated"],"FORECAST_ORIGINAL_CHECKPOINT")
-    write(private/"checkpoint-receipt.json",r)
-    expected={"checkpoint-receipt.json"};logical=set();recipient=set()
-    for f in r["Files"]:
-        need(re.fullmatch(r"CONTEXT_EXPANDING_(FLAT|REGIME)_UTILITY_RISK-S[02](-prequential)?\.json",f["Path"]) is not None and
-            f["Path"] not in logical and f["Parts"],"FORECAST_PRIVATE_LOGICAL_ROSTER")
-        logical.add(f["Path"]);offset=0
-        for part in f["Parts"]:
-            name=part["File"]
-            need(re.fullmatch(r"part-[0-9]{6}\.sealed",name) is not None and name not in expected and part["Offset"]==offset,
-                "FORECAST_PRIVATE_PART_ROSTER")
-            expected.add(name);raw=gitbytes(p,PRIVATE+"/"+name)
-            need(hashlib.sha256(raw).hexdigest()==part["CipherSha256"],"FORECAST_PRIVATE_CIPHER_HASH")
-            recipient.add(envelope(raw,p["SourceRun"]));(private/name).write_bytes(raw);offset+=part["Bytes"]
-        need(offset==f["Bytes"],"FORECAST_PRIVATE_FILE_BYTES")
-    sealed=gitbytes(p,PRIVATE+"/manifest.sealed")
-    need(hashlib.sha256(sealed).hexdigest()==r["ManifestCipherSha256"] and len(recipient)==1,"FORECAST_MANIFEST_CIPHER")
-    recipient.add(envelope(sealed,p["SourceRun"]))
-    need(len(recipient)==1,"FORECAST_RECIPIENT")
-    (private/"manifest.sealed").write_bytes(sealed)
-    # Official elapsed timestamps, not billed minutes or a controlled optimization benchmark.
-    jobs=[]
-    for run in p["ResourceRuns"]:
-        x=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/runs/{run}/jobs?per_page=100"]))
-        need(x["total_count"]==len(x["jobs"]) and len(x["jobs"])>0,"FORECAST_RESOURCE_JOB_COMPLETENESS")
-        for j in x["jobs"]:
-            need(j["run_id"]==run and j["status"]=="completed" and j["completed_at"] and j["started_at"],"FORECAST_RESOURCE_JOB_COMPLETE")
-            jobs.append(dict(Run=run,Job=j["id"],Name=j["name"],Conclusion=j["conclusion"],
-                StartedAt=j["started_at"],CompletedAt=j["completed_at"]))
-    write(work/"resource-jobs.json",jobs)
-    write(work/"fetch-binding.json",dict(Study=STUDY,RegistrationSha256=sha(REG),SourceCommit=p["SourceCommit"],
-        SourceSummaryBlob=p["SourceSummaryBlob"],SourceCheckpointBlob=p["SourceCheckpointBlob"],
-        ProtectedFiles=8,CiphertextOnly=True,RecipientFingerprint=next(iter(recipient))))
+    p=check();r=read(RECOVERY);work.mkdir(parents=True,exist_ok=False)
+    m=json.loads(subprocess.check_output(["gh","api",f"repos/{REPO}/actions/artifacts/{r['SourceTransferArtifact']}"]))
+    need(m["workflow_run"]["id"]==r["FailedRun"] and m["size_in_bytes"]==r["SourceTransferBytes"] and
+        m["digest"]=="sha256:"+r["SourceTransferSha256"] and not m["expired"],"FORECAST_TRANSFER_METADATA")
+    archive=work.parent/"forecast-original-transfer.zip"
+    with archive.open("xb") as f:subprocess.run(["gh","api",f"repos/{REPO}/actions/artifacts/{r['SourceTransferArtifact']}/zip"],stdout=f,check=True)
+    need(archive.stat().st_size==r["SourceTransferBytes"] and sha(archive)==r["SourceTransferSha256"],"FORECAST_TRANSFER_EXACT_ZIP")
+    with zipfile.ZipFile(archive) as z:
+        names=z.namelist()
+        need(len(names)==len(set(names)) and z.testzip() is None,"FORECAST_TRANSFER_CRC")
+        for member in z.infolist():
+            q=Path(member.filename)
+            need(not q.is_absolute() and ".." not in q.parts and (member.external_attr>>16)&0o170000!=0o120000,
+                "FORECAST_TRANSFER_SAFE_PATH")
+        z.extractall(work)
+    binding=read(work/"fetch-binding.json")
+    need(binding["RegistrationSha256"]==sha(REG) and binding["SourceCommit"]==p["SourceCommit"] and
+        binding["SourceSummaryBlob"]==p["SourceSummaryBlob"] and binding["SourceCheckpointBlob"]==p["SourceCheckpointBlob"] and
+        binding["CiphertextOnly"],"FORECAST_REUSED_TRANSFER_BINDING")
+    for path,blob in ((work/"public"/"summary.json",p["SourceSummaryBlob"]),(work/"cipher"/"checkpoint-receipt.json",p["SourceCheckpointBlob"])):
+        need(subprocess.check_output(["git","hash-object",str(path)],text=True).strip()==blob,"FORECAST_REUSED_GIT_OBJECT_ID")
+    need(set(x.name for x in work.iterdir())=={"public","cipher","resource-jobs.json","fetch-binding.json"},"FORECAST_TRANSFER_ROSTER")
+    write(work/"recovery-binding.json",dict(Recovery=read(RECOVERY),RecoveryRegistrationSha256=sha(RECOVERY),
+        TransferArtifact=r["SourceTransferArtifact"],TransferSha256=sha(archive),SourceRedownloaded=False,ModelsRefitted=False))
+    archive.unlink()
 def restore(work):
     p=check()
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN",
@@ -218,19 +204,44 @@ def project(work):
                     CloseLabelIdentity=a["Identity"],HoldLabelIdentity=z["Identity"],ActualAvailableAt=s["ActualAvailableAt"],
                     ActualAdvantage=s["ActualAdvantage"],CloseIncrementalNet=a["IncrementalNet"],HoldIncrementalNet=z["IncrementalNet"],
                     Estimate=projected))
-        OUT.mkdir(parents=True,exist_ok=False);write(OUT/"forecast-operands.json",published)
-        write(OUT/"arithmetic-readback.json",verify(OUT,source))
-        jobs=read(work/"resource-jobs.json");total=Decimal(0)
-        for j in jobs:
-            seconds=Decimal(str((datetime.fromisoformat(j["CompletedAt"])-datetime.fromisoformat(j["StartedAt"])).total_seconds()))
-            need(seconds>=0,"FORECAST_RESOURCE_DURATION");j["ElapsedSeconds"]=seconds;total+=seconds
-        write(OUT/"resource-usage.json",dict(Jobs=jobs,ObservedJobSeconds=total,ObservedJobMinutes=total/60,
-            IncludesTechnicalFailures=True,IncludesOnlyRegisteredRuns=True,BilledMinutes=False,ControlledSavingsBenchmark=False))
-        for name in ("fetch-binding.json","restore-readback.json"):shutil_copy(work/name,OUT/name)
+        OUT.mkdir(parents=True,exist_ok=False)
         (OUT/"registration.json").write_bytes(REG.read_bytes())
+        (OUT/"recovery-registration.json").write_bytes(RECOVERY.read_bytes())
+        shutil_copy(work/"restore-readback.json",OUT/"restore-readback.json")
+        write(OUT/"study-status.json",dict(Study=STUDY,ProjectionComplete=False,OriginalRawOutputComplete=True,
+            ResourceReportComplete=False,OriginalModelsRerun=False))
+        write(OUT/"forecast-operands.json",published)
+        write(OUT/"arithmetic-readback.json",verify(OUT,source))
+        jobs=[resource_job(j) for j in read(work/"resource-jobs.json")]
+        known=[j["ElapsedSeconds"] for j in jobs if j["ElapsedSeconds"] is not None]
+        unknown=[j for j in jobs if j["TimingStatus"]=="INCONSISTENT_EXECUTED_JOB_TIMESTAMPS"]
+        total=sum(known,Decimal(0))
+        write(OUT/"resource-usage.json",dict(Jobs=jobs,ObservedJobSeconds=total,ObservedJobMinutes=total/60,
+            ExecutedJobsWithKnownTiming=len(known),SkippedJobs=sum(j["Conclusion"]=="skipped" for j in jobs),
+            ExecutedJobsWithUnknownTiming=len(unknown),TimeTotalComplete=not unknown,
+            IncludesTechnicalFailures=True,IncludesOnlyRegisteredRuns=True,BilledMinutes=False,ControlledSavingsBenchmark=False))
+        for name in ("fetch-binding.json","recovery-binding.json"):shutil_copy(work/name,OUT/name)
+        write(OUT/"study-status.json",dict(Study=STUDY,ProjectionComplete=True,OriginalRawOutputComplete=True,
+            ResourceReportComplete=not unknown,OriginalModelsRerun=False))
+def resource_job(job):
+    j=dict(job)
+    if j["Conclusion"]=="skipped":
+        j.update(ElapsedSeconds=None,TimingStatus="NOT_EXECUTED_SKIPPED_JOB")
+        return j
+    seconds=Decimal(str((datetime.fromisoformat(j["CompletedAt"])-datetime.fromisoformat(j["StartedAt"])).total_seconds()))
+    if seconds<0:
+        j.update(ElapsedSeconds=None,TimingStatus="INCONSISTENT_EXECUTED_JOB_TIMESTAMPS")
+    else:j.update(ElapsedSeconds=seconds,TimingStatus="EXECUTED_JOB_OBSERVED_ELAPSED")
+    return j
 def shutil_copy(a,b):b.write_bytes(a.read_bytes())
 def literal():
     check()
+    need(resource_job(dict(Conclusion="skipped",StartedAt="2026-12-11T00:00:01Z",CompletedAt="2026-12-11T00:00:00Z"))["ElapsedSeconds"] is None,
+        "FORECAST_SKIP_TIME_CONTROL")
+    need(resource_job(dict(Conclusion="success",StartedAt="2026-12-11T00:00:01Z",CompletedAt="2026-12-11T00:00:00Z"))["TimingStatus"]=="INCONSISTENT_EXECUTED_JOB_TIMESTAMPS",
+        "FORECAST_NEGATIVE_TIME_NOT_CLAMPED")
+    need(resource_job(dict(Conclusion="failure",StartedAt="2026-12-11T00:00:00Z",CompletedAt="2026-12-11T00:00:01Z"))["ElapsedSeconds"]==1,
+        "FORECAST_FAILURE_TIME_COUNTED")
     m=dict(CloseNet=Decimal(1),AlternativeNet=Decimal(2),Advantage=Decimal(1),ProbabilityPositiveAdvantage=Decimal("0.5"),
         AdvantageQ10=Decimal(-1),AdvantageQ50=Decimal(1),AdvantageQ90=Decimal(2),EffectiveOrigins=Decimal(24),EffectiveDays=Decimal(5))
     moment(m)
