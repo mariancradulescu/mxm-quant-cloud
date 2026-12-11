@@ -107,6 +107,23 @@ internal static partial class IntegratedEconomicReplay
         readonly Dictionary<string,EerMarket> marketCalendars;
         readonly Dictionary<string,NativeMarketTimeCalendar> marketTimeCalendars;
         public bool MarketTimeFx { get; init; }
+        // New conditional research only, exact recovered clocks, never funding or native runtime.
+        public IReadOnlyDictionary<(string Asset,long At),NativeOriginalFxRate>? RecoveredFxPoints { get; set; }
+        public Dictionary<(string Asset,long At),long> RecoveredFxUses { get; }=new();
+        NativeOriginalFxRate? RecoveredPoint(string asset,long at)
+        {
+            if(RecoveredFxPoints?.TryGetValue((asset,at),out var rate)!=true)return null;
+            RecoveredFxUses[(asset,at)]=RecoveredFxUses.GetValueOrDefault((asset,at))+1;
+            return rate;
+        }
+        public decimal IncludeRecoveredFxUpper(string asset,long from,long through,decimal original)
+        {
+            if(RecoveredFxPoints is null)return original;
+            foreach(var pair in RecoveredFxPoints)
+                if(pair.Key.Asset==asset&&pair.Key.At>=from&&pair.Key.At<=through)
+                    original=Math.Max(original,Math.Max(pair.Value.CreditToEur,pair.Value.DebitToEur));
+            return original;
+        }
         public NativeReusableValuationRegistry? HeldRegistry { get; init; }
         public EerProtectionTape? ValuationTape { get; init; }
         public Dictionary<string,int> FxEvidenceCounts { get; }=new(StringComparer.Ordinal);
@@ -472,10 +489,10 @@ internal static partial class IntegratedEconomicReplay
         {
             if(!reuseCurrentFrames||charge)
                 return SourceConversionAt(asset,at,charge,protection,priorClocks)??
-                    (charge?AlternativeOfficialFx(asset,at,true):null);
+                    (charge?AlternativeOfficialFx(asset,at,true):RecoveredPoint(asset,at));
             var key=(asset,at,protection is not null);
             if(!clockConversions.TryGetValue(key,out var rate))
-                clockConversions.Add(key,rate=SourceConversionAt(asset,at,false,protection,null));
+                clockConversions.Add(key,rate=SourceConversionAt(asset,at,false,protection,null)??RecoveredPoint(asset,at));
             return rate;
         }
 
