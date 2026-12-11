@@ -1,4 +1,3 @@
-if(args is ["--recovered-fx-point-proof"])return IntegratedEconomicReplay.RecoveredFxPointProof();
 if(args is ["--transversal-source-recovery",var transversalManifest,var transversalDemands,var transversalOutput])
     return IntegratedEconomicReplay.RunTransversalSourceRecovery(transversalManifest,transversalDemands,transversalOutput);
 if(args is ["--pooled-geometry-distribution-proof"])return IntegratedEconomicReplay.PgdProof();
