@@ -1,7 +1,7 @@
 name: OWNER explicit recovery 48791594122 and shared input preflight
 on:
   pull_request:
-    paths: ['src/Mxm.Replay/IntegratedEconomicReplay.Eer1.cs','src/Mxm.Replay/IntegratedEconomicReplay.ConditionalPeakInterval.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','src/Mxm.Replay/IntegratedEconomicReplay.PooledActionCapital.cs','research/owner_native_context_recovered_fx_capital.py','research/owner_native_context_recovered_fx_capital_recovery.py','research/pooled_capital_input_contract.py','research/durable_ciphertext_archive.py','research/test_pooled_capital_input_contract.py','research/monetary_audit_projection.py','ops/native-context-recovered-fx-capital-recovery-20261211.json','.github/workflows/owner-native-context-recovered-fx-capital-recovery.yml']
+    paths: ['research/owner_native_context_recovered_fx_capital.py','research/owner_native_context_recovered_fx_capital_recovery.py','research/pooled_capital_input_contract.py','research/durable_ciphertext_archive.py','research/test_pooled_capital_input_contract.py','research/monetary_audit_projection.py','ops/native-context-recovered-fx-capital-recovery-20261211.json','.github/workflows/owner-native-context-recovered-fx-capital-recovery.yml']
   push:
     branches: [main]
     paths: ['ops/native-context-recovered-fx-capital-recovery-20261211.json']
