@@ -1,0 +1,163 @@
+name: OWNER independent feature numeric contract recovery
+on:
+  pull_request:
+    paths: ['research/closed_bar_numeric_contract.py','research/population_result_custody.py','research/owner_independent_feature_numeric_recovery.py','research/NativeIndependentFeatureStudy/**','ops/independent-feature-numeric-recovery-20261211.json','.github/workflows/owner-independent-feature-numeric-recovery.yml']
+  push:
+    branches: [main]
+    paths: ['ops/independent-feature-numeric-recovery-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      authorized: ${{ steps.scope.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_ACTOR" == mariancradulescu && "$GITHUB_ACTOR_ID" == 322088485 && "$GITHUB_RUN_ATTEMPT" == 1 ]] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/independent-feature-numeric-recovery-20261211.json'; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          set -euo pipefail
+          sdkroot="$RUNNER_TEMP/independent-numeric-sdk10"
+          mkdir -p "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable","allowPrerelease":false}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          dotnet build "$GITHUB_WORKSPACE/research/NativeIndependentFeatureStudy" -c Release -p:MxmTargetFramework=net10.0
+          cd "$GITHUB_WORKSPACE"
+          python3 -m pip install -r research/requirements.txt
+          python3 -m research.owner_independent_feature_numeric_recovery check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-numeric-replay-net10
+          path: research/NativeIndependentFeatureStudy/bin/Release/net10.0/
+          retention-days: 90
+  populations:
+    needs: technical
+    if: needs.technical.outputs.authorized == 'true' && github.repository == 'mariancradulescu/mxm-quant-cloud'
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [CURRENT_EXPOSED, EARLIER_13W_EXPOSED]
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 55
+    env:
+      LABEL: ${{ matrix.label }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: independent-numeric-replay-net10
+          path: research/NativeIndependentFeatureStudy/bin/Release/net10.0/
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Restore one exact source and normalize explicit closed-bar contract
+        run: python3 -m research.owner_independent_feature_numeric_recovery prepare --label "$LABEL" --work "$RUNNER_TEMP/independent-numeric-private"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - name: Verify native exact roundtrip then evaluate one population offline
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          mkdir -p "$RUNNER_TEMP/independent-numeric-offline-home"
+          parent_net=$(readlink /proc/self/ns/net)
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" DOTNET_ROOT="$DOTNET_ROOT" DOTNET_CLI_HOME="$RUNNER_TEMP/independent-numeric-offline-home" TMPDIR="$RUNNER_TEMP" PARENT_NET="$parent_net" MXM_RUN_ID="$GITHUB_RUN_ID" MXM_REVISION="$GITHUB_SHA" LABEL="$LABEL" python3 - <<'PY'
+          import os,pathlib,socket,subprocess,sys
+          assert os.readlink('/proc/self/ns/net')!=os.environ['PARENT_NET']
+          with socket.socket() as s:
+              s.settimeout(2)
+              result=s.connect_ex(('1.1.1.1',443))
+          assert result!=0
+          os.environ['MXM_NETWORK_ERRNO']=str(result)
+          subprocess.run([sys.executable,'-m','research.owner_independent_feature_numeric_recovery','evaluate','--label',os.environ['LABEL'],'--work',str(pathlib.Path(os.environ['TMPDIR'])/'independent-numeric-private')],check=True)
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles(format('evidence/independent-feature-numeric-recovery/{0}/SHA256SUMS', matrix.label)) != ''
+        with:
+          name: ${{ matrix.label }}
+          path: evidence/independent-feature-numeric-recovery/${{ matrix.label }}/
+          retention-days: 90
+          if-no-files-found: error
+      - if: always()
+        run: sudo rm -rf "$RUNNER_TEMP/independent-numeric-private" "$RUNNER_TEMP/independent-numeric-offline-home"
+  conserve:
+    needs: [technical,populations]
+    if: always() && needs.technical.outputs.authorized == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m pip install -r research/requirements.txt
+          mkdir -p evidence/independent-feature-numeric-recovery
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        continue-on-error: true
+        with:
+          name: CURRENT_EXPOSED
+          path: evidence/independent-feature-numeric-recovery/CURRENT_EXPOSED
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        continue-on-error: true
+        with:
+          name: EARLIER_13W_EXPOSED
+          path: evidence/independent-feature-numeric-recovery/EARLIER_13W_EXPOSED
+      - run: |
+          set -euo pipefail
+          target=evidence/independent-feature-numeric-recovery
+          # Missing artifacts remain missing; empty download directories are not proofs.
+          for label in CURRENT_EXPOSED EARLIER_13W_EXPOSED; do
+            if [ -d "$target/$label" ] && [ -z "$(ls -A "$target/$label")" ]; then rmdir "$target/$label"; fi
+          done
+          python3 -m research.owner_independent_feature_numeric_recovery consolidate --work "$target" --run "$GITHUB_RUN_ID" --revision "$GITHUB_SHA"
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && sha256sum study-status.json revision.txt > STUDY_SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: independent-feature-numeric-recovery-status
+          path: evidence/independent-feature-numeric-recovery/
+          retention-days: 90
+      - run: |
+          set -euo pipefail
+          target=evidence/independent-feature-numeric-recovery
+          (cd "$target" && sha256sum -c STUDY_SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/independent-feature-numeric-recovery-$GITHUB_RUN_ID"
+          git add -f "$target"
+          git commit -m 'Conserve independent population results and explicit complete or partial status'
+          git push origin "HEAD:refs/heads/evidence/independent-feature-numeric-recovery-$GITHUB_RUN_ID"
+      - name: Require both independently validated populations for complete study
+        run: |
+          python3 - <<'PY'
+          import json
+          assert json.load(open('evidence/independent-feature-numeric-recovery/study-status.json'))['Status']=='COMPLETE'
+          PY

@@ -22,6 +22,19 @@ internal static class IndependentFeatureStudy
     static void Need(bool condition,string message){if(!condition)throw new InvalidDataException(message);}
     public static int Main(string[] args)
     {
+        // Strict deserializer shared with the actual evaluator. Preflight
+        // writes only to the protected working directory; no prediction.
+        if(args.Length==3&&args[0]=="--contract-roundtrip")
+        {
+            try
+            {
+                var probe=JsonSerializer.Deserialize<Input>(File.ReadAllBytes(args[1]))!;
+                if(probe is null||probe.Series is null||probe.Series.Any(x=>x.Bars is null))return 2;
+                File.WriteAllBytes(args[2],JsonSerializer.SerializeToUtf8Bytes(probe));
+                return 0;
+            }
+            catch(JsonException){return 2;}
+        }
         Need(args.Length==2,"INDEPENDENT_FEATURE_ARGS");
         var input=JsonSerializer.Deserialize<Input>(File.ReadAllBytes(args[0]))!;
         int bars=input.Series.Sum(s=>s.Bars.Length);
