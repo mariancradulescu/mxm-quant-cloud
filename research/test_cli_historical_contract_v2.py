@@ -55,10 +55,13 @@ class HistoricalContractChecks(unittest.TestCase):
             if mode.endswith("-csv"): plan["InputsSha256"]["authentic-data.csv"]="d"*64
             plan["Cost"] = dict(CommissionMode="FIXED",CommissionAmount="1.25",
                 CommissionType="UsdPerOneLot",SpreadPips="1.1")
+            if mode in ("ticks","tick-csv"):
+                with self.assertRaisesRegex(ValueError,"CLI_V2_TICK_DATA_PROVIDES_SPREAD"): self.compile(plan)
+                plan["Cost"]["SpreadPips"]=None
             args = self.compile(plan)["CommandTemplate"]
             self.assertIn("--period=m5", args)
             self.assertIn("--commission=1.25", args)
-            self.assertIn("--spread=1.1", args)
+            self.assertEqual("--spread=1.1" in args,mode not in ("ticks","tick-csv"))
             self.assertEqual("--data-file=/input/authentic-data.csv" in args, mode.endswith("-csv"))
             self.assertFalse(any(x.startswith("--timeframe=") for x in args))
 

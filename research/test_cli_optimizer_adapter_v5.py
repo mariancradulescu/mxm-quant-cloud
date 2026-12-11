@@ -15,6 +15,13 @@ class OptimizerAdapter(unittest.TestCase):
         self.assertEqual(p["parameters"][0],{"Name":"Count","Optimize":True,"Min":"2","Max":"6","Step":"2"})
         self.assertEqual(p["parameters"][2]["Value"],"true")
         self.assertEqual(p["parameters"][1]["Value"],"0.5")
+    def test_explicit_pin_for_omitted_default(self):
+        raw=json.loads(self.raw);del raw["Parameters"][-1]["DefaultValue"]
+        raw=json.dumps(raw).encode();digest=hashlib.sha256(raw).hexdigest()
+        p,n=compile_parameters(raw,digest,{"Count":{"Values":[1,2]}},{"Symbol":""})
+        self.assertEqual(n,2);self.assertEqual(p["parameters"][-1],{"Name":"Symbol","Optimize":False,"Value":""})
+        with self.assertRaisesRegex(ValueError,"V5_EXPLICIT_PIN_REQUIRED_FOR_OMITTED_DEFAULT"):
+            compile_parameters(raw,digest,{"Count":{"Values":[1,2]}},{})
     def test_unknown_property_rejected_instead_of_vendor_skip(self):
         with self.assertRaises(ValueError):compile_parameters(self.raw,self.digest,{"Typo":{"Values":[1]}},{})
     def test_outside_native_metadata_rejected(self):
