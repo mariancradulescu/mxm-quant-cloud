@@ -1,0 +1,409 @@
+{
+  "Study": "OWNER_RECOVERED_HELD_ACTION_LABELS_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ManifestSha256": "a02e143d09143d0e9a4aa25949ca2b6232eb9681e2d04ab23e8a885aeb93d6cb",
+  "Books": [
+    {
+      "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+      "Cost": 0,
+      "OpenedPositions": 40,
+      "HeldHourReviewStates": 29,
+      "PendingReviewsExcluded": 11,
+      "DistinctPositionDecisionClocks": 18,
+      "DiagnosticHorizonRows": 36,
+      "ConditionalActions": 72,
+      "FundedLabels": 72,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_CONDITIONAL_CLOSE": 32,
+        "SUPPORTED_CONDITIONAL_HOLD": 36,
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 4
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 36
+      },
+      "Prequential": [
+        {
+          "Information": "Local",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Local",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "OriginalAcceptedBookReplayed": false
+    },
+    {
+      "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+      "Cost": 2,
+      "OpenedPositions": 40,
+      "HeldHourReviewStates": 29,
+      "PendingReviewsExcluded": 11,
+      "DistinctPositionDecisionClocks": 18,
+      "DiagnosticHorizonRows": 36,
+      "ConditionalActions": 72,
+      "FundedLabels": 72,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_CONDITIONAL_CLOSE": 32,
+        "SUPPORTED_CONDITIONAL_HOLD": 36,
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 4
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 36
+      },
+      "Prequential": [
+        {
+          "Information": "Local",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Local",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 18,
+            "Forecasts": 0,
+            "ActualPairKnown": 18,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "OriginalAcceptedBookReplayed": false
+    },
+    {
+      "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+      "Cost": 0,
+      "OpenedPositions": 31,
+      "HeldHourReviewStates": 9,
+      "PendingReviewsExcluded": 4,
+      "DistinctPositionDecisionClocks": 5,
+      "DiagnosticHorizonRows": 10,
+      "ConditionalActions": 20,
+      "FundedLabels": 20,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 4,
+        "SUPPORTED_CONDITIONAL_HOLD": 10,
+        "SUPPORTED_CONDITIONAL_CLOSE": 6
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 10
+      },
+      "Prequential": [
+        {
+          "Information": "Local",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Local",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "OriginalAcceptedBookReplayed": false
+    },
+    {
+      "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+      "Cost": 2,
+      "OpenedPositions": 31,
+      "HeldHourReviewStates": 9,
+      "PendingReviewsExcluded": 4,
+      "DistinctPositionDecisionClocks": 5,
+      "DiagnosticHorizonRows": 10,
+      "ConditionalActions": 20,
+      "FundedLabels": 20,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 4,
+        "SUPPORTED_CONDITIONAL_HOLD": 10,
+        "SUPPORTED_CONDITIONAL_CLOSE": 6
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 10
+      },
+      "Prequential": [
+        {
+          "Information": "Local",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 1,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Local",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Information": "Relational",
+          "HorizonHours": 2,
+          "Results": {
+            "Rows": 5,
+            "Forecasts": 0,
+            "ActualPairKnown": 5,
+            "ComparableForecastAndActual": 0,
+            "MatchedPriorMse": null,
+            "ContextualMse": null,
+            "DecisionChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextualIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "MatchedSupport": true,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "OriginalAcceptedBookReplayed": false
+    }
+  ],
+  "CompleteStudy": true,
+  "ProjectionVersion": "MXM_REALIZED_REMAINING_OPERANDS_V1",
+  "FeatureAvailability": "INDEPENDENT_V2",
+  "LabelsAreConditionalNotForecasts": true,
+  "OriginalDecisionBooksReplayed": false,
+  "CapitalOpportunityPriceKnown": false,
+  "FullEconomicManagementEffectCertified": false,
+  "LegacyTwelveDomainsClosed": false,
+  "ContinuousDrawdownCertified": false,
+  "HistoricalBrokerConversionCertified": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
