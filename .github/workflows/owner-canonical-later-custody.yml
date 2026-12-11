@@ -1,0 +1,80 @@
+name: OWNER canonical D-G durable encrypted custody
+on:
+  pull_request:
+    paths: ['research/owner_canonical_later_custody.py','ops/canonical-later-custody-20261211.json','.github/workflows/owner-canonical-later-custody.yml']
+  push:
+    branches: [main]
+    paths: ['ops/canonical-later-custody-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 -m research.owner_canonical_later_custody check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/canonical-later-custody-20261211.json'; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          fi
+  preserve:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: mxm-canonical-later-custody-publish
+      cancel-in-progress: false
+    outputs:
+      release_id: ${{ steps.publish.outputs.release_id }}
+      manifest_id: ${{ steps.publish.outputs.manifest_id }}
+      manifest_sha: ${{ steps.publish.outputs.manifest_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - id: publish
+        run: python3 -m research.owner_canonical_later_custody publish --work "$RUNNER_TEMP/later-ciphertext"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/later-ciphertext"
+  readback:
+    needs: preserve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m research.owner_canonical_later_custody readback --work "$RUNNER_TEMP/later-remote" --release-id "$RELEASE_ID" --manifest-id "$MANIFEST_ID" --manifest-sha "$MANIFEST_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ needs.preserve.outputs.release_id }}
+          MANIFEST_ID: ${{ needs.preserve.outputs.manifest_id }}
+          MANIFEST_SHA: ${{ needs.preserve.outputs.manifest_sha }}
+      - run: |
+          cd evidence/canonical-later-custody
+          sha256sum *.json > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: canonical-later-custody-readback
+          path: evidence/canonical-later-custody/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/later-remote"
