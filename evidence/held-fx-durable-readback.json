@@ -1,0 +1,16 @@
+{
+  "Study": "OWNER_HELD_FX_DURABLE_CIPHERTEXT_1",
+  "Run": "48792104992",
+  "ArchivedCommit": "91603d0fa41633e4d09fe9e69348a7a0c4a20e57",
+  "ManifestSha256": "d098e05bcf9c87a485479108897dcad60d1e4df2bde137773251160d8c136631",
+  "DistinctRunnerGitReadback": true,
+  "FourArchivesExact": true,
+  "RetainedOutsideActions": true,
+  "SourceDecrypted": false,
+  "OriginalSemanticReadback": 48780087498,
+  "GlobalCustodyQualified": false,
+  "KeyDurabilityCertified": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
