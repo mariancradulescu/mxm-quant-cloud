@@ -13,6 +13,7 @@ from . import owner_canonical_source_store as core
 from .bounded_exact_json import write
 from .merge_eur_scenarios import read
 from .decode import need
+from .guard import CaptureContractError
 from .verified_research_cache import sha
 
 REG=Path("ops/canonical-earlier-union-20261211.json")
@@ -142,7 +143,7 @@ def literal():
     need(reconcile_delta(summary,parents,expected,semantics,p)=={"a"},"EARLIER_UNION_LITERAL")
     summary["PartitionReceipts"][0]["ObservationRecords"]=3
     try:reconcile_delta(summary,parents,expected,semantics,p)
-    except ValueError:pass
+    except CaptureContractError:pass
     else:raise ValueError("EARLIER_UNION_OVERWRITE_NOT_REJECTED")
     print("EARLIER_UNION_LITERAL_SUCCESS")
 if __name__=="__main__":
