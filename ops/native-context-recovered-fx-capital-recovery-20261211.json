@@ -1,0 +1,67 @@
+{
+  "Study": "OWNER_NATIVE_CONTEXT_RECOVERED_FX_CAPITAL_1",
+  "Source": "CURRENT_EXPOSED",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Baseline": {
+    "Run": 48756227619,
+    "Id": 16506328329,
+    "Sha256": "bc2a9e832acf5e15918e35eaa9dde98731c2fe0ba40848bc4017582e5e1b5a96",
+    "ManifestSha256": "f904893492f3b1efb9b8cb1a5df532ca2b73c74f1ef06e278d8f2ca937f12179"
+  },
+  "Valuation": {
+    "Run": 48780087498,
+    "Id": 16520262463,
+    "Sha256": "06686d5661fafc74a126373e2f61d2b8f5b2795674be307e1ebf8bf360b6dc90",
+    "Receipt": {
+      "file": "valuation.sealed",
+      "plainSha256": "7853a2ecd85a285163818482d1e43ec4774b14bf3fd47c92a55328d92a5b1acc",
+      "cipherSha256": "642ef2002f5ea0017a3726c679a8cbfbe68f8cd17464485d3c5450d5cc69ab5d"
+    }
+  },
+  "Clocks": [
+    1794249413177,
+    1794251761455,
+    1794251761656,
+    1794251762058
+  ],
+  "Policies": [
+    "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "CONTEXT_EXPANDING_REGIME_UTILITY_RISK"
+  ],
+  "Costs": [
+    0,
+    2
+  ],
+  "ExpectedMatchedScores": 21456,
+  "CapitalPerAlternativeEur": 300,
+  "FreshnessMs": 30000,
+  "ExactPointOnly": true,
+  "OriginalConversionPreferred": true,
+  "FundingAuthorityChanged": false,
+  "OriginalResultsRewritten": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "HistoricalBrokerConversionCertified": false,
+  "ContinuousDrawdownCertified": false,
+  "IndependentConfirmation": false,
+  "ExecutionStudy": "OWNER_NATIVE_CONTEXT_RECOVERED_FX_CAPITAL_RECOVERY_1",
+  "RecoveryOf": {
+    "Run": 48791594122,
+    "Revision": "9300be894efad63ea394b33b698ed1372bf3c77e",
+    "FailedJob": 150006373344,
+    "Cause": "SELECTIVE_RESTORE_MISSING_POPULATION_SUMMARY"
+  },
+  "InputContract": "MXM_POOLED_CAPITAL_INPUT_CONTRACT_V1",
+  "NativeConsumerBlobs": {
+    "src/Mxm.Replay/IntegratedEconomicReplay.PooledActionCapital.cs": "022776207fd18696160fa82c454d2614e5bb8c09",
+    "src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs": "45786216fd22db5475b5f4046bef2eb7d3402caa"
+  },
+  "DurableValuation": {
+    "Commit": "91603d0fa41633e4d09fe9e69348a7a0c4a20e57",
+    "ArchivePath": "evidence/held-fx-durable-ciphertext/16520262463.zip",
+    "Blob": "d2ef692c4baafb98b601f860fa543b7cb050c029",
+    "Bytes": 1460,
+    "Sha256": "06686d5661fafc74a126373e2f61d2b8f5b2795674be307e1ebf8bf360b6dc90"
+  }
+}
