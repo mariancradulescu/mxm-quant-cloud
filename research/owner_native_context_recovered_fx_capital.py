@@ -1,7 +1,7 @@
 """Re-evaluate CURRENT common book using only the verified four-clock conditional FX overlay.
 No label refit, broker call, original result rewrite or historical broker conversion certification.
 """
-import argparse, os, subprocess, gzip, hashlib
+import argparse, os, subprocess, gzip, hashlib, time
 from pathlib import Path
 from . import owner_native_context_peak_bound as parent
 from . import owner_eer1_source as custody
@@ -34,8 +34,69 @@ def check():
             cipherSha256="642ef2002f5ea0017a3726c679a8cbfbe68f8cd17464485d3c5450d5cc69ab5d"),"RECOVERED_FX_ARCHIVE_PIN")
     return p
 
+def selected_git_archive(work,commit,root,prefixes,include_metadata=False):
+    base="evidence/"+root
+    subprocess.run(["git","fetch","--no-tags","--depth=1","origin",commit],check=True)
+    names=subprocess.check_output(["git","ls-tree","-r","--name-only",commit,base],text=True).splitlines()
+    current=base+"/CURRENT_EXPOSED/"
+    selected=[n for n in names if n.startswith(current) and Path(n).name.startswith(prefixes) and n.endswith(".json")]
+    need(bool(selected),"RECOVERED_FX_CURRENT_ARCHIVE_ROSTER")
+    if include_metadata:
+        selected.extend(base+"/"+name for name in ("summary.json","registration.json","revision.txt"))
+    selected.append(base+"/SHA256SUMS")
+    dest=work/root;dest.mkdir()
+    with subprocess.Popen(["git","archive",commit,*selected],stdout=subprocess.PIPE) as archive:
+        subprocess.run(["tar","-xf","-","-C",str(dest)],stdin=archive.stdout,check=True)
+        archive.stdout.close();need(archive.wait()==0,"RECOVERED_FX_CURRENT_ARCHIVE")
+    local=dest/base
+    expected={str(Path(n).relative_to(base)) for n in selected if not n.endswith("SHA256SUMS")}
+    lines=[line for line in (local/"SHA256SUMS").read_text().splitlines()
+        if line.split(maxsplit=1)[1].removeprefix("*").removeprefix("./") in expected]
+    need(len(lines)==len(expected),"RECOVERED_FX_CURRENT_ARCHIVE_HASH_ROSTER")
+    (local/"selected-checksums.txt").write_text("\n".join(lines)+"\n")
+    subprocess.run(["sha256sum","-c","selected-checksums.txt"],cwd=local,stdout=subprocess.DEVNULL,check=True)
+    return local,dict(Commit=commit,Files=len(expected),Bytes=sum((local/n).stat().st_size for n in expected),
+        SelectedManifestSha256=sha(local/"selected-checksums.txt"))
+
+def prepare_current(work,p):
+    start=time.monotonic()
+    # Do not restore or decrypt EARLIER or its funding overlay for a CURRENT-only study.
+    gap.current.prepare(work)
+    binding=read(work/"binding.json");now=Path(binding["Source"])
+    need(sha(now)==p["SourceSha256"] and (now.parent/"verified-protection").is_dir(),"RECOVERED_FX_CURRENT_SOURCE")
+    gp=parent.parent.geometry.check();pool=parent.parent.geometry.previous
+    pp=read(pool.REG);parent.check();cp=parent.parent.check()
+    need(pp["Study"]=="OWNER_NATIVE_POOLED_ACTION_CAPITAL_1" and pp["Orders"]==pp["SourceBrokerRequests"]==0 and
+        not pp["CloudActivated"],"RECOVERED_FX_POOLED_REGISTRATION")
+    frozen,a=selected_git_archive(work,pp["ForecastCommit"],"executable-action-native-maturity",("targets-","forecasts-"))
+    previous,b=selected_git_archive(work,pp["PreviousBooks"],"native-execution-utility",("supported-refusals-","book-"))
+    geometry,c=selected_git_archive(work,gp["ReadbackCommit"],"native-pooled-action-capital",
+        ("identities-","stop-quote-witnesses-","book-POOLED_"),True)
+    saved=read(geometry/"summary.json")
+    need(saved["Study"]==gp["ReadbackStudy"] and [x["Source"] for x in saved["Sources"]]==gp["Sources"] and
+        [x["DistinctIdentities"] for x in saved["Sources"]]==gp["ExpectedPhysicalIdentities"] and
+        [x["Appearances"] for x in saved["Sources"]]==gp["ExpectedAppearances"] and
+        (geometry/"registration.json").read_bytes()==pool.REG.read_bytes(),"RECOVERED_FX_GEOMETRY_BINDING")
+    comparison=parent.parent.geometry_receipt(work,cp)
+    peak=parent.check();d=peak["OriginalResult"];context=work/"original-context-result"
+    verified_download(d["Id"],d["Run"],d["Sha256"],context)
+    subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=context,stdout=subprocess.DEVNULL,check=True)
+    prior=read(context/"summary.json")
+    need(prior["Study"]==parent.parent.STUDY and prior["ManifestSha256"]==d["ManifestSha256"] and
+        [x["Source"] for x in prior["Sources"]]==peak["Sources"] and
+        [x["Forecasts"] for x in prior["Sources"]]==peak["ExpectedMatchedScores"],"RECOVERED_FX_CONTEXT_BINDING")
+    spec=dict(Label=p["Source"],Source=str(now),Plan=str(work/"information-plan.json"),
+        TickDirectory=str(now.parent/"verified-protection"),SourceSha256=p["SourceSha256"])
+    m=dict(Sources=[spec],FrozenDirectory=str(frozen.resolve()),PreviousBooks=str(previous.resolve()),
+        Study=parent.STUDY,ReadbackDirectory=str(geometry.resolve()),GeometryComparisonDirectory=str(comparison.resolve()),
+        ContextComparisonDirectory=str(context.resolve()))
+    write(work/"peak-manifest.json",m)
+    write(work/"current-prepare-receipt.json",dict(Source=p["Source"],SourceSha256=p["SourceSha256"],EarlierSourceRestored=False,
+        EarlierFundingOverlayDownloaded=False,SelectedGitArchives=[a,b,c],CompleteComparisonArchivesVerified=True,
+        PreparationSeconds=str(time.monotonic()-start),OriginalResultsRewritten=False))
+
 def prepare(work):
-    p=check();parent.prepare(work)
+    p=check();prepare_current(work,p)
     b=p["Baseline"];original=work/"peak-baseline"
     verified_download(b["Id"],b["Run"],b["Sha256"],original)
     subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=original,stdout=subprocess.DEVNULL,check=True)
@@ -57,7 +118,7 @@ def prepare(work):
     public,_=derive_recipient(key);(work/"output-recipient.pem").write_bytes(public)
     write(work/"recovered-fx-binding.json",dict(RegistrationSha256=sha(REG),ManifestSha256=sha(work/"recovered-fx-manifest.json"),
         Baseline=b,Valuation=v,PrivateWitnessSha256=sha(point),SourceSha256=p["SourceSha256"],
-        BaselineSummarySha256=sha(original/"summary.json"),OriginalResultsRewritten=False))
+        BaselineSummarySha256=sha(original/"summary.json"),CurrentPrepareReceiptSha256=sha(work/"current-prepare-receipt.json"),OriginalResultsRewritten=False))
 
 def evaluate(work):
     p=check()
@@ -70,6 +131,8 @@ def evaluate(work):
     OUT.mkdir(parents=True,exist_ok=False);PROTECTED.mkdir(mode=0o700,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
     (OUT/"binding.json").write_bytes((work/"recovered-fx-binding.json").read_bytes())
+    need(binding["CurrentPrepareReceiptSha256"]==sha(work/"current-prepare-receipt.json"),"RECOVERED_FX_PREPARE_RECEIPT")
+    (OUT/"current-prepare-receipt.json").write_bytes((work/"current-prepare-receipt.json").read_bytes())
     status=subprocess.run(["dotnet",str(Path("research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll").resolve()),
         "--pooled-action-capital",str(work/"recovered-fx-manifest.json"),str(native)]).returncode
     public=(work/"output-recipient.pem").read_bytes();rid=os.environ["GITHUB_RUN_ID"]
