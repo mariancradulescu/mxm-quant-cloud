@@ -1,5 +1,7 @@
 if(args is ["--transversal-source-recovery",var transversalManifest,var transversalDemands,var transversalOutput])
     return IntegratedEconomicReplay.RunTransversalSourceRecovery(transversalManifest,transversalDemands,transversalOutput);
+if(args is ["--held-gap-causal-readback",var heldGapManifest,var heldGapDemands,var heldGapOutput])
+    return IntegratedEconomicReplay.RunTransversalSourceRecovery(heldGapManifest,heldGapDemands,heldGapOutput,quoteOnly:true);
 if(args is ["--pooled-geometry-distribution-proof"])return IntegratedEconomicReplay.PgdProof();
 if(args is ["--pooled-geometry-distribution",var pgdRoot,var pgdOutput])return IntegratedEconomicReplay.RunPooledGeometryDistribution(pgdRoot,pgdOutput);
 if(args is ["--direct-action-regime-proof"])return IntegratedEconomicReplay.DirectActionProof();
