@@ -16,5 +16,6 @@
     <Compile Include="StopSupportReadback.cs" />
     <Compile Include="MatureStopPolicy.cs" />
     <Compile Include="DirectActionRegime.cs" />
+    <Compile Include="PooledGeometryDistribution.cs" />
   </ItemGroup>
 </Project>

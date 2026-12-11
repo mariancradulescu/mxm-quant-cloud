@@ -1,0 +1,41 @@
+{
+  "Study": "OWNER_POOLED_GEOMETRY_DISTRIBUTION_1",
+  "OriginalRun": 48258241982,
+  "OriginalArtifact": 16263578923,
+  "OriginalZipSha256": "954d43d335a4c5e50ba4ab756c73d7761933d7858fdec6742072621cf88a85ec",
+  "OriginalRevision": "aeb389c3ec02444eb4b264fb65492d91efebe058",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Cost": 2,
+  "ExpectedForecasts": 65979,
+  "ExpectedPhysicalOffers": 42545,
+  "MinimumRows": 24,
+  "MinimumDays": 5,
+  "RidgePenalty": 1,
+  "CdfThresholdEur": [
+    -20,
+    -10,
+    -5,
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    5,
+    10,
+    20
+  ],
+  "Pooling": "SYMBOL_SIDE_UNITS_HORIZON_EXECUTION_COST_SOURCE",
+  "Features": "CONTINUOUS_RISK_TARGET_RELATIVE_SCALE_TIME_INTERACTION",
+  "DayWeight": "EQUAL_MATURITY_DAY_AND_ORIGIN",
+  "Comparison": "POOL_PRIOR_RIDGE_FROZEN_ZERO",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "IndependentConfirmation": false
+}
