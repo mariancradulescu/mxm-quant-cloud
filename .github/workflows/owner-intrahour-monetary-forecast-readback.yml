@@ -1,10 +1,10 @@
-name: OWNER intrahour monetary forecast public readback
+name: OWNER intrahour monetary forecast public readback recovery
 on:
   pull_request:
-    paths: ['research/owner_intrahour_forecast_readback.py','ops/intrahour-monetary-forecast-readback-20261211.json','.github/workflows/owner-intrahour-monetary-forecast-readback.yml']
+    paths: ['research/owner_intrahour_forecast_readback.py','ops/intrahour-monetary-forecast-readback-recovery-20261211.json','.github/workflows/owner-intrahour-monetary-forecast-readback.yml']
   push:
     branches: [main]
-    paths: ['ops/intrahour-monetary-forecast-readback-20261211.json']
+    paths: ['ops/intrahour-monetary-forecast-readback-recovery-20261211.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/intrahour-monetary-forecast-readback-20261211\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/intrahour-monetary-forecast-readback-recovery-20261211\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -73,9 +73,10 @@ jobs:
       - name: Publish only allowlisted monetary forecast operands without credentials or network
         run: |
           set -euo pipefail
+          status=0
           ulimit -c 0
           parent_net=$(readlink /proc/self/ns/net)
-          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" TMPDIR="$RUNNER_TEMP" PARENT_NET="$parent_net" python3 - <<'PY'
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" TMPDIR="$RUNNER_TEMP" PARENT_NET="$parent_net" python3 - <<'PY' || status=$?
           import os,socket,subprocess,sys
           assert os.readlink('/proc/self/ns/net')!=os.environ['PARENT_NET']
           with socket.socket() as s:
@@ -84,8 +85,11 @@ jobs:
           subprocess.run([sys.executable,'-m','research.owner_intrahour_forecast_readback','project','--work',os.path.join(os.environ['TMPDIR'],'forecast-readback')],check=True)
           PY
           target=evidence/intrahour-monetary-forecast-readback
-          git rev-parse HEAD > "$target/revision.txt"
-          (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          if [ -f "$target/registration.json" ]; then
+            git rev-parse HEAD > "$target/revision.txt"
+            (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          fi
+          exit "$status"
       - id: proof
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && hashFiles('evidence/intrahour-monetary-forecast-readback/SHA256SUMS') != ''
