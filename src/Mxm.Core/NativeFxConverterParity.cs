@@ -40,6 +40,6 @@ public static class NativeFxConverterParity
             credit is null||signed is null||reverse is null?"NATIVE_DIRECTION_UNAVAILABLE":"CONDITIONAL_COMPARISON";
         return new(asset,at,before,after,status,credit,signed,reverse,b,a,
             clock?Difference(credit,b):null,clock?Difference(signed,a):null,clock?Difference(reverse,a):null,
-            validRaw?raw!.RouteSymbols.Length:0,clock);
+            validRaw?(raw?.RouteSymbols?.Length??0):0,clock);
     }
 }
