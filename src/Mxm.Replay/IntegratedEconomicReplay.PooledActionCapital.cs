@@ -95,6 +95,15 @@ internal static partial class IntegratedEconomicReplay
     public static int RunPooledActionCapital(string manifestPath,string output)
     {
         var manifest=JsonSerializer.Deserialize<PCManifest>(File.ReadAllBytes(manifestPath),Json)!;
+        if(manifest.Study=="OWNER_NATIVE_RECOVERED_FX_POINT_PROOF_1")
+        {
+            if(manifest.Sources.Length!=0||manifest.FrozenDirectory!=""||manifest.PreviousBooks!=""||
+                manifest.ReadbackDirectory is not null||manifest.GeometryComparisonDirectory is not null||
+                manifest.ContextComparisonDirectory is not null||manifest.RecoveredFxWitness is not null||
+                manifest.RecoveredFxSha256 is not null||manifest.FxComparisonDirectory is not null)
+                throw new InvalidDataException("RECOVERED_FX_PROOF_SCOPE");
+            return RecoveredFxPointProof();
+        }
         bool recoveredFx=manifest.Study==ContextRecoveredFxStudy;
         bool conditionalPeak=manifest.Study==ContextPeakCapitalStudy||recoveredFx;
         bool contextTransfer=manifest.Study==ContextCapitalStudy||conditionalPeak;
