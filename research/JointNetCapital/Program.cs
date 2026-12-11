@@ -1,3 +1,5 @@
+if(args is ["--pooled-geometry-distribution-proof"])return IntegratedEconomicReplay.PgdProof();
+if(args is ["--pooled-geometry-distribution",var pgdRoot,var pgdOutput])return IntegratedEconomicReplay.RunPooledGeometryDistribution(pgdRoot,pgdOutput);
 if(args is ["--direct-action-regime-proof"])return IntegratedEconomicReplay.DirectActionProof();
 if(args is ["--direct-action-regime",var directRoot,var directOutput])return IntegratedEconomicReplay.RunDirectActionRegime(directRoot,directOutput);
 if(args is ["--stop-support-readback",var stopInput,var stopOutput])return StopSupportReadback.Run(stopInput,stopOutput);

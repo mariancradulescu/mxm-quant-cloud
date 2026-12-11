@@ -1,10 +1,10 @@
 name: OWNER compatible action maturity
 on:
   pull_request:
-    paths: ['research/owner_executable_action_compatible_maturity.py','ops/executable-action-compatible-maturity-20261209.json','ops/direct-action-regime-20261211.json','research/JointNetCapital/DirectActionRegime.cs','research/owner_direct_action_regime.py','.github/workflows/owner-executable-action-compatible-maturity.yml']
+    paths: ['research/owner_executable_action_compatible_maturity.py','ops/executable-action-compatible-maturity-20261209.json','ops/direct-action-regime-20261211.json','research/JointNetCapital/DirectActionRegime.cs','research/owner_direct_action_regime.py','research/JointNetCapital/PooledGeometryDistribution.cs','research/owner_pooled_geometry_distribution.py','ops/pooled-geometry-distribution-20261211.json','.github/workflows/owner-executable-action-compatible-maturity.yml']
   push:
     branches: [main]
-    paths: ['ops/executable-action-compatible-maturity-20261209.json','ops/direct-action-regime-20261211.json']
+    paths: ['ops/executable-action-compatible-maturity-20261209.json','ops/direct-action-regime-20261211.json','ops/pooled-geometry-distribution-20261211.json']
 permissions:
   contents: read
   actions: read
@@ -17,6 +17,7 @@ jobs:
     outputs:
       new_study: ${{ steps.scope.outputs.new_study }}
       direct_study: ${{ steps.scope.outputs.direct_study }}
+      pooled_distribution: ${{ steps.scope.outputs.pooled_distribution }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -35,6 +36,10 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/direct-action-regime-20261211.json'; then
             echo 'direct_study=true' >> "$GITHUB_OUTPUT"
           fi
+          echo 'pooled_distribution=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/pooled-geometry-distribution-20261211.json'; then
+            echo 'pooled_distribution=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
         with:
           dotnet-version: '10.0.404'
@@ -48,10 +53,12 @@ jobs:
           dotnet build "$GITHUB_WORKSPACE/research/JointNetCapital" -c Release -p:MxmTargetFramework=net10.0
           dotnet "$GITHUB_WORKSPACE/research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll" --executable-action-proof
           dotnet "$GITHUB_WORKSPACE/research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll" --direct-action-regime-proof
+          dotnet "$GITHUB_WORKSPACE/research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll" --pooled-geometry-distribution-proof
           cd "$GITHUB_WORKSPACE"
           python3 -m pip install -r research/requirements.txt
           python3 -m research.owner_executable_action_compatible_maturity check
           python3 -m research.owner_direct_action_regime check
+          python3 -m research.owner_pooled_geometry_distribution check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: executable-action-compatible-maturity-replay-net10
@@ -164,3 +171,39 @@ jobs:
           if-no-files-found: error
       - if: always()
         run: rm -rf "$RUNNER_TEMP/direct-action"
+
+  pooled_distribution:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.pooled_distribution == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: executable-action-compatible-maturity-replay-net10
+          path: research/JointNetCapital/bin/Release/net10.0/
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Recover preserved exact monetary target source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m research.owner_pooled_geometry_distribution prepare --work "$RUNNER_TEMP/pooled-geometry"
+      - name: Prequential joint monetary component and marginal CDF estimation
+        run: |
+          set -euo pipefail
+          python3 -m research.owner_pooled_geometry_distribution evaluate --work "$RUNNER_TEMP/pooled-geometry"
+          git rev-parse HEAD > evidence/pooled-geometry-distribution/revision.txt
+          (cd evidence/pooled-geometry-distribution && sha256sum *.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pooled-geometry-distribution-public
+          path: evidence/pooled-geometry-distribution/
+          retention-days: 90
+          if-no-files-found: error
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/pooled-geometry"
