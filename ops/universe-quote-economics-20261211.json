@@ -1,0 +1,49 @@
+{
+  "Study": "OWNER_UNIVERSE_DATED_QUOTE_ECONOMICS_1",
+  "SourceRun": 48741942948,
+  "SourceRevision": "79d93e8f9369b9c95207ff3a97353bfaa53fb06b",
+  "Artifacts": {
+    "Public": {
+      "Id": 16499273770,
+      "Sha256": "877a979d7abf37d8e8d17cbdf4178ea323955d4808d1b5a97a50cc8dc7c64472"
+    },
+    "Protected": {
+      "Id": 16499727292,
+      "Sha256": "31f6da8245bb817e4a6ebee28ce7af71f1ffa68dc1293f6e6353658b64250d60"
+    },
+    "Plan": {
+      "Id": 16499146930,
+      "Sha256": "4207ad35d1ec31532985e9bb4f0e54ef4536d10cacbe32868e0bde55cd936453"
+    }
+  },
+  "SourceCounts": {
+    "Selected": 12,
+    "CurrentContracts": 12,
+    "CurrentMarginSymbols": 12,
+    "CompleteTwoSidedWindows": 72,
+    "RequestedWindows": 72,
+    "TickRecords": 113245,
+    "SpreadSamplesKnown": 226,
+    "SpreadSamplesUnknown": 134,
+    "VerifiedSourceRequests": 171
+  },
+  "SampleMinutes": 1,
+  "FeatureMinutes": 5,
+  "HorizonsMinutes": [
+    1,
+    5,
+    10
+  ],
+  "FreshnessMs": 30000,
+  "Policies": [
+    "LONG_REFERENCE",
+    "SHORT_REFERENCE",
+    "MOMENTUM",
+    "REVERSAL"
+  ],
+  "NewBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEligibleCertified": false,
+  "FundedEvaluation": false
+}
