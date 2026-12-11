@@ -269,6 +269,22 @@ static class NativeContractCostChecks
             NativeCurrentFxRoutes.Resolve("USD",fxAt,new[]{nativeDirect with{OriginalBrokerAuthenticated=true}}) is null&&
             NativeCurrentFxRoutes.Resolve("USD",fxAt,new[]{nativeDirect with{AtUtcMs=fxAt-30000}}) is {Length:1},
             "current route rejects stale and future marks and preserves distinct provenance");
+        var rawParity=new NativeOriginalFxRate(.8m,.9m,new[]{"USDJPY","EURJPY"});
+        var same=NativeFxConverterParity.Compare("USD",fxAt,fxAt,fxAt,.8d,-.9d,1d/.9d,rawParity);
+        check(same.SameClock&&same.Status=="CONDITIONAL_COMPARISON"&&same.CreditDifferenceBps==0m&&
+            same.SignedDebitDifferenceBps==0m&&same.ReverseDebitDifferenceBps is decimal rev&&Math.Abs(rev)<.000001m&&
+            !same.NativeRateUsedForMoney&&!same.HistoricalAuthorityCertified,
+            "native FX signed positive/negative and inverse diagnostic cannot certify history or alter money");
+        var wrongSign=NativeFxConverterParity.Compare("USD",fxAt,fxAt,fxAt,.8d,.9d,1d/.9d,rawParity);
+        check(wrongSign.NativeSignedDebit is null&&wrongSign.Status=="NATIVE_DIRECTION_UNAVAILABLE",
+            "unsupported negative native conversion never becomes debit authority");
+        var changedClock=NativeFxConverterParity.Compare("USD",fxAt,fxAt,fxAt+1,.8d,-.9d,1d/.9d,rawParity);
+        check(changedClock.Status=="CLOCK_CHANGED"&&changedClock.CreditDifferenceBps is null&&
+            changedClock.SignedDebitDifferenceBps is null&&changedClock.ReverseDebitDifferenceBps is null,
+            "cross-clock native observations are not parity evidence");
+        var noRoute=NativeFxConverterParity.Compare("USD",fxAt,fxAt,fxAt,double.NaN,-.9d,0d,null);
+        check(noRoute.Status=="NO_RAW_ROUTE"&&noRoute.NativeCredit is null&&noRoute.NativeReverseDebit is null&&
+            noRoute.RawDebit is null&&!noRoute.NativeRateUsedForMoney,"native conversion cannot fill missing raw FX authority");
         bool wrongFeeRejected=false;
         try{
             _=NativeBrokerContractCosts.Quote(
