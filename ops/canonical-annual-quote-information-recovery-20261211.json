@@ -1,0 +1,14 @@
+{
+  "Study": "OWNER_CANONICAL_ANNUAL_QUOTE_ACCOUNTING_PIN_CORRECTION_1",
+  "OriginalRun": 48715773285,
+  "OriginalRevision": "d5da2d6c7422a2c56dd7a1fb0b0e86889124fd43",
+  "Artifact": 16363738055,
+  "RejectedSha256": "8ec269fecb19f4830c01345499910e98f7e28669d0d75c91fae67338bab7e46e8",
+  "CorrectSha256": "8ec269fecb19f4830c01345499910e98f7e28669d0d7c91fae67338bab7e46e8",
+  "Failure": "EARLIER_RECOVERY_DIGEST_MISMATCH",
+  "ProtectedRestoreStarted": false,
+  "PriorAnnualStagesRepeated": 0,
+  "OriginalQuoteEvaluationStarted": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
