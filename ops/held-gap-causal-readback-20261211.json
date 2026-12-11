@@ -1,0 +1,48 @@
+{
+  "Study": "OWNER_HELD_GAP_CAUSAL_READBACK_1",
+  "Authority": "OWNER transfer 2026-12-11 after independent audit #1060–1069",
+  "Candidate": {
+    "Run": 48756227619,
+    "Id": 16506328329,
+    "Sha256": "bc2a9e832acf5e15918e35eaa9dde98731c2fe0ba40848bc4017582e5e1b5a96",
+    "ManifestSha256": "f904893492f3b1efb9b8cb1a5df532ca2b73c74f1ef06e278d8f2ca937f12179"
+  },
+  "Source": "CURRENT_EXPOSED",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Costs": [
+    0,
+    2
+  ],
+  "Witnesses": [
+    {
+      "Symbol": "US500",
+      "Horizon": "H2",
+      "Origin": 1794247215000,
+      "Clocks": [
+        1794249413177
+      ],
+      "PreviouslyDiagnosed": true
+    },
+    {
+      "Symbol": "US500",
+      "Horizon": "H2",
+      "Origin": 1794250815000,
+      "Clocks": [
+        1794251761455,
+        1794251761656,
+        1794251762058
+      ],
+      "PreviouslyDiagnosed": false
+    }
+  ],
+  "FreshnessMs": 30000,
+  "ExpectedManifestMembers": 87,
+  "FeatureEvaluation": false,
+  "OriginalPolicyEvaluations": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "RecoveredMarksApplied": false
+}
