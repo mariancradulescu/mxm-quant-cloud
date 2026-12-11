@@ -13,6 +13,7 @@ from .bounded_exact_json import write
 from .verified_research_cache import sha
 from .decode import need
 from . import monetary_audit_projection as money
+from . import pooled_capital_input_contract as inputs
 
 REG=Path("ops/native-context-recovered-fx-capital-20261211.json")
 OUT=Path("evidence/native-context-recovered-fx-capital")
@@ -41,9 +42,13 @@ def selected_git_archive(work,commit,root,prefixes,include_metadata=False):
     names=subprocess.check_output(["git","ls-tree","-r","--name-only",commit,base],text=True).splitlines()
     current=base+"/CURRENT_EXPOSED/"
     selected=[n for n in names if n.startswith(current) and Path(n).name.startswith(prefixes) and n.endswith(".json")]
+    required=inputs.require_roster(names,base,root)
+    selected.extend(base+"/"+name for name in required)
+    selected=sorted(set(selected))
     need(bool(selected),"RECOVERED_FX_CURRENT_ARCHIVE_ROSTER")
     if include_metadata:
         selected.extend(base+"/"+name for name in ("summary.json","registration.json","revision.txt"))
+    selected=sorted(set(selected))
     selected.append(base+"/SHA256SUMS")
     dest=work/root;dest.mkdir()
     with subprocess.Popen(["git","archive",commit,*selected],stdout=subprocess.PIPE) as archive:
@@ -56,8 +61,9 @@ def selected_git_archive(work,commit,root,prefixes,include_metadata=False):
     need(len(lines)==len(expected),"RECOVERED_FX_CURRENT_ARCHIVE_HASH_ROSTER")
     (local/"selected-checksums.txt").write_text("\n".join(lines)+"\n")
     subprocess.run(["sha256sum","-c","selected-checksums.txt"],cwd=local,stdout=subprocess.DEVNULL,check=True)
+    contract=inputs.verify_selected(local,root)
     return local,dict(Commit=commit,Files=len(expected),Bytes=sum((local/n).stat().st_size for n in expected),
-        SelectedManifestSha256=sha(local/"selected-checksums.txt"))
+        SelectedManifestSha256=sha(local/"selected-checksums.txt"),InputContract=contract)
 
 def prepare_current(work,p):
     start=time.monotonic()
@@ -116,10 +122,12 @@ def prepare(work):
     m.update(Study=STUDY,RecoveredFxWitness=str(point.resolve()),RecoveredFxSha256=sha(point),
         FxComparisonDirectory=str(original.resolve()))
     write(work/"recovered-fx-manifest.json",m)
+    write(work/"input-preflight.json",inputs.prepared(work,m,p))
     public,_=derive_recipient(key);(work/"output-recipient.pem").write_bytes(public)
     write(work/"recovered-fx-binding.json",dict(RegistrationSha256=sha(REG),ManifestSha256=sha(work/"recovered-fx-manifest.json"),
         Baseline=b,Valuation=v,PrivateWitnessSha256=sha(point),SourceSha256=p["SourceSha256"],
-        BaselineSummarySha256=sha(original/"summary.json"),CurrentPrepareReceiptSha256=sha(work/"current-prepare-receipt.json"),OriginalResultsRewritten=False))
+        BaselineSummarySha256=sha(original/"summary.json"),CurrentPrepareReceiptSha256=sha(work/"current-prepare-receipt.json"),
+        InputPreflightSha256=sha(work/"input-preflight.json"),OriginalResultsRewritten=False))
 
 def evaluate(work):
     p=check()
@@ -128,6 +136,8 @@ def evaluate(work):
     binding=read(work/"recovered-fx-binding.json")
     need(binding["RegistrationSha256"]==sha(REG) and binding["ManifestSha256"]==sha(work/"recovered-fx-manifest.json") and
         binding["PrivateWitnessSha256"]==sha(work/"recovered-fx-private.json"),"RECOVERED_FX_MANIFEST_BINDING")
+    need(binding["InputPreflightSha256"]==sha(work/"input-preflight.json") and
+        read(work/"input-preflight.json")==inputs.prepared(work,read(work/"recovered-fx-manifest.json"),p),"RECOVERED_FX_INPUT_PREFLIGHT")
     native=work/"native-output";native.mkdir()
     OUT.mkdir(parents=True,exist_ok=False);PROTECTED.mkdir(mode=0o700,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
@@ -138,7 +148,8 @@ def evaluate(work):
         "--pooled-action-capital",str(work/"recovered-fx-manifest.json"),str(native)]).returncode
     public=(work/"output-recipient.pem").read_bytes();rid=os.environ["GITHUB_RUN_ID"]
     local=native/p["Source"];base=work/"peak-baseline"/p["Source"]
-    books=[];sealed=[]
+    (OUT/"input-preflight.json").write_bytes((work/"input-preflight.json").read_bytes())
+    books=[];sealed=[];audit_errors=[]
     score_index=local/"scores-index.json"
     if score_index.is_file():
         need(read(score_index)==read(base/"scores-index.json"),"RECOVERED_FX_FROZEN_SCORE_SHARD_IDENTITY")
@@ -174,8 +185,16 @@ def evaluate(work):
             sealed.append(dict(File=target.name,PlainSha256=hashlib.sha256(raw).hexdigest(),
                 CipherSha256=sha(target),BookSha256=sha(candidate),Completion=rec))
             write(PROTECTED/"receipt.json",dict(Study=STUDY,RunId=rid,SealedBooks=sealed))
-            audit=money.project(local,candidate,rec,OUT/"audit"/(policy+"-S"+str(cost)),policy,cost)
-            book_receipt["MonetaryAudit"]=audit
+            try:
+                audit=money.project(local,candidate,rec,OUT/"audit"/(policy+"-S"+str(cost)),policy,cost)
+                book_receipt["MonetaryAudit"]=audit
+                book_receipt["MonetaryProjectionStatus"]="VALIDATED"
+            except Exception as error:
+                # Preserve this and every other complete encrypted ledger even if public arithmetic fails.
+                audit_errors.append(dict(Policy=policy,Cost=cost,ErrorType=type(error).__name__))
+                book_receipt["MonetaryProjectionStatus"]="FAILED"
+                book_receipt["MonetaryProjectionErrorType"]=type(error).__name__
+                write(OUT/"projection-failures.json",audit_errors)
             def admission(book):
                 return {(x["At"],x["Symbol"],x["H"]) for x in book["Decisions"] if x["Admitted"]}
             def opened(book):
@@ -187,6 +206,7 @@ def evaluate(work):
             write(OUT/"completed-books.json",dict(Study=STUDY,Books=books,CompleteStudy=False,IndependentConfirmation=False,
                 HistoricalBrokerConversionCertified=False,ContinuousDrawdownCertified=False,Orders=0,CloudActivated=False))
     if status!=0:raise SystemExit(status)
+    need(not audit_errors,"RECOVERED_FX_MONETARY_PROJECTION_INCOMPLETE")
     s=read(native/"summary.json")
     need(s["Study"]==STUDY and s["ManifestSha256"]==binding["ManifestSha256"] and s["RecoveredFxPointStudy"] and
         s["ConditionalObservedPeakBoundEnabled"] and len(s["Sources"])==1 and s["Sources"][0]["FrozenContextScoresMatched"]==p["ExpectedMatchedScores"] and
