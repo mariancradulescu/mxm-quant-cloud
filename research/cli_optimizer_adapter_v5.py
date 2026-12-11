@@ -22,7 +22,13 @@ def compile_parameters(raw_metadata,digest,sweep,pinned):
             if set(spec)=={"Values"}:row["Values"]=[text_value(v) for v in spec["Values"]]
             else:row.update(Min=text_value(spec["From"]),Max=text_value(spec["Through"]),Step=text_value(spec["Step"]))
         else:
-            value=pinned.get(name,p["DefaultValue"]);typed_key(p,value)
+            # get(default) evaluates the default even when the explicit pin exists.
+            # Absent native metadata is never silently given a guessed default.
+            if name in pinned:value=pinned[name]
+            else:
+                require("DefaultValue" in p,"V5_EXPLICIT_PIN_REQUIRED_FOR_OMITTED_DEFAULT")
+                value=p["DefaultValue"]
+            typed_key(p,value)
             row={"Name":name,"Optimize":False,"Value":text_value(value)}
         rows.append(row)
     require(bool(sweep),"V5_EMPTY_SWEEP")

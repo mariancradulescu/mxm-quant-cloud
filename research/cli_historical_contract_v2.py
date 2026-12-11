@@ -101,6 +101,7 @@ def compile_plan(plan, now=None):
         common += ["--commission=" + decimal_value(cost["CommissionAmount"], "CLI_V2_COMMISSION"),
                    "--commission-type=" + cost["CommissionType"]]
     if cost["SpreadPips"] is not None:
+        require(mode not in ("ticks","tick-csv"), "CLI_V2_TICK_DATA_PROVIDES_SPREAD")
         common.append("--spread=" + decimal_value(cost["SpreadPips"], "CLI_V2_SPREAD"))
     criteria = plan["Criteria"]
     mc = plan["MonteCarlo"]

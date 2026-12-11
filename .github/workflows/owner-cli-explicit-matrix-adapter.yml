@@ -1,0 +1,55 @@
+name: OWNER CLI explicit historical matrix adapter
+on:
+  pull_request:
+    paths: ['research/cli_historical_contract_v2.py','research/test_cli_historical_contract_v2.py','research/cli_optimizer_adapter_v5.py','research/test_cli_optimizer_adapter_v5.py','research/owner_cli_explicit_matrix_adapter.py','ops/cli-explicit-matrix-adapter-20261211.json','.github/workflows/owner-cli-explicit-matrix-adapter.yml']
+  push:
+    branches: [main]
+    paths: ['ops/cli-explicit-matrix-adapter-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: python3 -m unittest research.test_cli_historical_contract_v2 research.test_cli_optimizer_adapter_v5 -v
+      - run: python3 -m research.owner_cli_explicit_matrix_adapter check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/cli-explicit-matrix-adapter-20261211.json'; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          fi
+  preserved_review:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: |
+          set -euo pipefail
+          python3 -m research.owner_cli_explicit_matrix_adapter run --work "$RUNNER_TEMP/cli-review-original" --out "$RUNNER_TEMP/cli-review-public"
+          git rev-parse HEAD > "$RUNNER_TEMP/cli-review-public/revision.txt"
+          (cd "$RUNNER_TEMP/cli-review-public" && sha256sum *.json revision.txt > SHA256SUMS)
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cli-explicit-matrix-adapter-public
+          path: ${{ runner.temp }}/cli-review-public/
+          if-no-files-found: error
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/cli-review-original" "$RUNNER_TEMP/cli-review-public"

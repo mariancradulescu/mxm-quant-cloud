@@ -1,0 +1,14 @@
+{
+  "Study": "OWNER_CLI_EXPLICIT_MATRIX_ADAPTER_1",
+  "Artifact": [
+    16489139778,
+    48719685409,
+    "91a075d1dbf71de029f60ef2c33ec272c1076844dd12f904f07ded215fc29ae9"
+  ],
+  "MetadataSha256": "32ba25289dbfe6396ed023d5d8d194b43f7db29fb90993d7e584915df3e41d33",
+  "Parameters": 24,
+  "AbsentDefaults": 14,
+  "ReviewOnly": true,
+  "Orders": 0,
+  "CloudActivated": false
+}
