@@ -89,6 +89,9 @@ internal static partial class IntegratedEconomicReplay
                     var price=Range(p.Symbol,p.Side>0,from,through);
                     var fx=FxUpper(terms.Contract.QuoteAsset,from,through);
                     if(price is null||fx is not decimal rate)return null;
+                    // The original fully covered envelope remains mandatory. Include any
+                    // added point rate in its upper; no new interval coverage is inferred.
+                    rate=valuation.IncludeRecoveredFxUpper(terms.Contract.QuoteAsset,from,through,rate);
                     var charges=NativeBrokerContractCosts.ObservedDailySwapChargeClocks(terms.Contract,from,through,
                         p.Side,p.Units,terms.AccountSwapFree,p.EntryAt);
                     if(charges is null)return null;
