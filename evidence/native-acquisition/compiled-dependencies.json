@@ -1,0 +1,857 @@
+{
+  "Study": "NATIVE_COMPILED_RUNTIME_DEPENDENCY_SURFACES_1",
+  "Assemblies": [
+    {
+      "File": "Mxm.Cloud.dll",
+      "Sha256": "a9434b4e3707494b6ccbe0e4fb6ed226403e9c59e87ad8f9e00af5dfaf98651b",
+      "Name": "Mxm.Cloud",
+      "AssemblyReferences": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "cAlgo.API",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "Mxm.Core",
+          "Version": "1.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        }
+      ],
+      "ReferencedMethodIdentities": 467,
+      "DependencySurfaces": [],
+      "NativeImports": [],
+      "NativeApiMethods": [
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitLastProtection",
+          "Member": "get_Price"
+        },
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitProtection",
+          "Member": "get_Price"
+        },
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitProtection",
+          "Member": "get_Volume"
+        },
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitProtections",
+          "Member": "get_FirstTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitProtections",
+          "Member": "get_FourthTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitProtections",
+          "Member": "get_LastTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitProtections",
+          "Member": "get_SecondTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.AbsoluteTakeProfitProtections",
+          "Member": "get_ThirdTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.Asset",
+          "Member": "get_Name"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "add_BarClosed"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "add_Reloaded"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "get_ClosePrices"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "get_Count"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "get_HighPrices"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "get_LowPrices"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "get_OpenPrices"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "get_OpenTimes"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "get_TickVolumes"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "LoadMoreHistoryAsync"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "remove_BarClosed"
+        },
+        {
+          "Type": "cAlgo.API.Bars",
+          "Member": "remove_Reloaded"
+        },
+        {
+          "Type": "cAlgo.API.DataSeries",
+          "Member": "get_Item"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_ClosedBy"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_Closing"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_Comment"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_ExecutionPrice"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_ExecutionTime"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_Id"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_Label"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_OrderId"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_PositionId"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_PositionImpact"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_Status"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_SymbolName"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_TradeType"
+        },
+        {
+          "Type": "cAlgo.API.Deal",
+          "Member": "get_VolumeInUnits"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_Comment"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_FilledVolumeInUnits"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_Id"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_Label"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_PositionId"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_Status"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_SubmittedTime"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_SymbolName"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_TradeType"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalOrder",
+          "Member": "get_VolumeInUnits"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_Balance"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_ClosingDeal"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_ClosingDealId"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_ClosingTime"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_Commissions"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_GrossProfit"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_NetProfit"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_PositionId"
+        },
+        {
+          "Type": "cAlgo.API.HistoricalTrade",
+          "Member": "get_Swap"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_AssetConverter"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_HistoricalOrders"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_History"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_MarketData"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_PendingOrders"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_Positions"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_Server"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_SymbolName"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_Symbols"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_Timer"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "get_Transactions"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "Print"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Algo",
+          "Member": "RefreshData"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_Asset"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_Balance"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_BrokerName"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_Credit"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_Equity"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_FreeMargin"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_IsLive"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_Margin"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAccount",
+          "Member": "get_Number"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IAssetConverter",
+          "Member": "Convert"
+        },
+        {
+          "Type": "cAlgo.API.Internals.IServer",
+          "Member": "get_TimeInUtc"
+        },
+        {
+          "Type": "cAlgo.API.Internals.MarketData",
+          "Member": "GetBars"
+        },
+        {
+          "Type": "cAlgo.API.Internals.MarketData",
+          "Member": "GetTicks"
+        },
+        {
+          "Type": "cAlgo.API.Internals.MarketHours",
+          "Member": "IsOpened"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "add_Tick"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_Ask"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_BaseAsset"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_Bid"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_Commission"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_CommissionType"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_IsTradingEnabled"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_LotSize"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_MarketHours"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_MinCommission"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_MinCommissionAsset"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_MinCommissionType"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_PipSize"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_PnLConversionFeeRate"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_QuoteAsset"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_Swap3DaysRollover"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_SwapCalculationType"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_SwapLong"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_SwapShort"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_TickSize"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_TradingMode"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_VolumeInUnitsMax"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_VolumeInUnitsMin"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "get_VolumeInUnitsStep"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "GetEstimatedMargin"
+        },
+        {
+          "Type": "cAlgo.API.Internals.Symbol",
+          "Member": "remove_Tick"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_AbsoluteTakeProfitProtections"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_Comment"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_ExpirationTime"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_HasTrailingStop"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_Id"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_Label"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_OrderType"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_ProtectionType"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_RelativeTakeProfitProtections"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_StopLimitRangePips"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_StopLoss"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_StopLossBreakEven"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_StopLossTriggerMethod"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_StopOrderTriggerMethod"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_SubmittedTime"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_SymbolName"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_TakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_TargetPrice"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_TradeType"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrder",
+          "Member": "get_VolumeInUnits"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrders",
+          "Member": "add_Cancelled"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrders",
+          "Member": "add_Created"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrders",
+          "Member": "add_Filled"
+        },
+        {
+          "Type": "cAlgo.API.PendingOrders",
+          "Member": "add_Modified"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_AbsoluteTakeProfitProtections"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_Comment"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_Deals"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_EntryPrice"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_EntryTime"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_HasTrailingStop"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_Id"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_Label"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_Margin"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_NetProfit"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_StopLoss"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_StopLossBreakEven"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_StopLossTriggerMethod"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_Swap"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_SymbolName"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_TakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_TradeType"
+        },
+        {
+          "Type": "cAlgo.API.Position",
+          "Member": "get_VolumeInUnits"
+        },
+        {
+          "Type": "cAlgo.API.Positions",
+          "Member": "add_Closed"
+        },
+        {
+          "Type": "cAlgo.API.Positions",
+          "Member": "add_Modified"
+        },
+        {
+          "Type": "cAlgo.API.Positions",
+          "Member": "add_Opened"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitLastProtection",
+          "Member": "get_Distance"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitProtection",
+          "Member": "get_Distance"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitProtection",
+          "Member": "get_Volume"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitProtections",
+          "Member": "get_FirstTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitProtections",
+          "Member": "get_FourthTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitProtections",
+          "Member": "get_LastTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitProtections",
+          "Member": "get_SecondTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.RelativeTakeProfitProtections",
+          "Member": "get_ThirdTakeProfit"
+        },
+        {
+          "Type": "cAlgo.API.Robot",
+          "Member": ".ctor"
+        },
+        {
+          "Type": "cAlgo.API.Robot",
+          "Member": "get_Account"
+        },
+        {
+          "Type": "cAlgo.API.RobotAttribute",
+          "Member": ".ctor"
+        },
+        {
+          "Type": "cAlgo.API.StopLossBreakEven",
+          "Member": "get_Offset"
+        },
+        {
+          "Type": "cAlgo.API.StopLossBreakEven",
+          "Member": "get_TriggerDistance"
+        },
+        {
+          "Type": "cAlgo.API.SymbolInfo",
+          "Member": "get_Name"
+        },
+        {
+          "Type": "cAlgo.API.Symbols",
+          "Member": "Exists"
+        },
+        {
+          "Type": "cAlgo.API.Symbols",
+          "Member": "get_Enabled"
+        },
+        {
+          "Type": "cAlgo.API.Symbols",
+          "Member": "GetSymbol"
+        },
+        {
+          "Type": "cAlgo.API.Tick",
+          "Member": "get_Ask"
+        },
+        {
+          "Type": "cAlgo.API.Tick",
+          "Member": "get_Bid"
+        },
+        {
+          "Type": "cAlgo.API.Tick",
+          "Member": "get_Time"
+        },
+        {
+          "Type": "cAlgo.API.Ticks",
+          "Member": "get_Count"
+        },
+        {
+          "Type": "cAlgo.API.Ticks",
+          "Member": "get_Item"
+        },
+        {
+          "Type": "cAlgo.API.Timer",
+          "Member": "Start"
+        },
+        {
+          "Type": "cAlgo.API.TimeSeries",
+          "Member": "get_Item"
+        },
+        {
+          "Type": "cAlgo.API.Transaction",
+          "Member": "get_Amount"
+        },
+        {
+          "Type": "cAlgo.API.Transaction",
+          "Member": "get_Balance"
+        },
+        {
+          "Type": "cAlgo.API.Transaction",
+          "Member": "get_Id"
+        },
+        {
+          "Type": "cAlgo.API.Transaction",
+          "Member": "get_Time"
+        },
+        {
+          "Type": "cAlgo.API.Transaction",
+          "Member": "get_Type"
+        }
+      ],
+      "GenericParentMethodReferences": 106
+    },
+    {
+      "File": "Mxm.Core.dll",
+      "Sha256": "f3102cdcf4dd426df08fcc1e6e6605602dc2abdb9b604b822f236b1091ed3622",
+      "Name": "Mxm.Core",
+      "AssemblyReferences": [
+        {
+          "Name": "System.Runtime",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Text.Json",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Collections.Concurrent",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.IO.Compression",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Security.Cryptography",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Memory",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Console",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Threading",
+          "Version": "10.0.0.0"
+        },
+        {
+          "Name": "System.Linq.Parallel",
+          "Version": "10.0.0.0"
+        }
+      ],
+      "ReferencedMethodIdentities": 6118,
+      "DependencySurfaces": [
+        {
+          "Type": "System.Environment",
+          "Member": "GetEnvironmentVariable",
+          "Category": "ENVIRONMENT_CONFIGURATION"
+        },
+        {
+          "Type": "System.IO.File",
+          "Member": "Move",
+          "Category": "FILESYSTEM"
+        },
+        {
+          "Type": "System.IO.FileStream",
+          "Member": ".ctor",
+          "Category": "FILESYSTEM"
+        },
+        {
+          "Type": "System.IO.FileStream",
+          "Member": "Flush",
+          "Category": "FILESYSTEM"
+        }
+      ],
+      "NativeImports": [],
+      "NativeApiMethods": [],
+      "GenericParentMethodReferences": 5760
+    }
+  ],
+  "OwnedLibrariesIncluded": true,
+  "ProductCodeExecuted": false,
+  "CallGraphCertified": false,
+  "ExternalFrameworkInternalsCertified": false,
+  "RuntimeIndependenceCertified": false,
+  "CloudCertified": false
+}
