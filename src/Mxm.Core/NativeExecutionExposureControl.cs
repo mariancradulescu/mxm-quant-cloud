@@ -31,9 +31,12 @@ public sealed record NativePortfolioLossBudget(long At,decimal? LiquidationEquit
     // Continuous-upper authority must be bound to the ledger at every transition.
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool RequiresContinuousPeakUpper {get;init;}
-    public decimal? Headroom=>LiquidationSupported&&PeakSupported&&LiquidationEquity is >0m&&
-        PeakEquity is >0m&&PeakEquity>=LiquidationEquity
-        ?LiquidationEquity-.70m*PeakEquity:null;
+    public static decimal? ComputeHeadroom(decimal? liquidationEquity,decimal? peakEquity,
+        bool liquidationSupported,bool peakSupported)
+        =>liquidationSupported&&peakSupported&&liquidationEquity is >0m&&
+            peakEquity is >0m&&peakEquity>=liquidationEquity
+            ?liquidationEquity-.70m*peakEquity:null;
+    public decimal? Headroom=>ComputeHeadroom(LiquidationEquity,PeakEquity,LiquidationSupported,PeakSupported);
 }
 public sealed record NativeExposureVerdict(bool Eligible,string Reason,decimal? TotalLoss,decimal? Headroom,
     bool ContinuousDrawdownCertified=false);
