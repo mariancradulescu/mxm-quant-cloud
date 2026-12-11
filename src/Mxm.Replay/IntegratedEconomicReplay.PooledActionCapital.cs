@@ -50,17 +50,17 @@ internal static partial class IntegratedEconomicReplay
             var counts=new Dictionary<string,int>(StringComparer.Ordinal);void Count(string s)=>counts[s]=counts.GetValueOrDefault(s)+1;
             var candidates=new List<PCCandidate>();var witnesses=new List<NativeStopQuoteWitness>();
             var identityReceipts=new List<object>();
-            string? readback=geometryTransfer?Path.Combine(manifest.ReadbackDirectory!,spec.Label):null;
-            var saved=readback is null?null:QRead<PCReadback>(readback,"identities").ToDictionary(x=>x.Identity,StringComparer.Ordinal);
-            if(readback is not null)
+            string? readbackRoot=geometryTransfer?Path.Combine(manifest.ReadbackDirectory!,spec.Label):null;
+            var saved=readbackRoot is null?null:QRead<PCReadback>(readbackRoot,"identities").ToDictionary(x=>x.Identity,StringComparer.Ordinal);
+            if(readbackRoot is not null)
             {
-                using var summary=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(readback,"summary.json")));
+                using var summary=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(readbackRoot,"summary.json")));
                 var sr=summary.RootElement;
                 if(sr.GetProperty("SourceSha256").GetString()!=spec.SourceSha256||
                     sr.GetProperty("Appearances").GetInt32()!=forecasts.Length||
                     sr.GetProperty("DistinctIdentities").GetInt32()!=saved!.Count)
                     throw new InvalidDataException("GEOMETRY_CAPITAL_READBACK_SOURCE");
-                witnesses.AddRange(QRead<NativeStopQuoteWitness>(readback,"stop-quote-witnesses"));
+                witnesses.AddRange(QRead<NativeStopQuoteWitness>(readbackRoot,"stop-quote-witnesses"));
                 if(witnesses.Count!=sr.GetProperty("RiskWitnesses").GetInt32()||
                     witnesses.Any(w=>!NativeStopQuoteScenarioRisk.ModelWitness(w)))
                     throw new InvalidDataException("GEOMETRY_CAPITAL_READBACK_WITNESSES");
@@ -273,7 +273,7 @@ internal static partial class IntegratedEconomicReplay
                 foreach(string policy in modes)
                 foreach(string baseline in new[]{"POOLED_ALL_UTILITY_RISK","POOLED_SELECTED_UTILITY_RISK"})
                 foreach(int cost in new[]{0,2})
-                    comparisons.Add(QBookComparison(readback!,local,baseline,policy,cost));
+                    comparisons.Add(QBookComparison(readbackRoot!,local,baseline,policy,cost));
             var report=new{Source=spec.Label,SourceSha256=spec.SourceSha256,Appearances=forecasts.Length,
                 DistinctIdentities=joined.Select(x=>x.Target.Action.Identity).Distinct().Count(),ConsistentIdentities=candidates.Count(x=>x.EvidenceStatus!="CONFLICTING_LATER_OUTCOME"),
                 SelectedByAny=candidates.Count(x=>x.SelectedByAnyOriginalModel),KnownConditionalExecutions=candidates.Count(x=>x.Observation?.Outcome is not null),
