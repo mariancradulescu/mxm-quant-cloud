@@ -101,7 +101,7 @@ internal static partial class IntegratedEconomicReplay
             var allocationAlternativeReceipts=new List<object>();
             int alternativeRoster=0;
             var valuationRecoveries=new List<object>();
-            var moneyEvents=new List<object>();var moneyClocks=new List<object>();
+            var moneyEvents=new List<object>();var moneyClocks=new List<object>();var moneyChecks=new List<object>();
             decimal auditCash=OwnerRiskAuthority.InitialCapitalEur;
             void ApplyAudited(LedgerEvent e)
             {
@@ -655,6 +655,13 @@ internal static partial class IntegratedEconomicReplay
                         bool feasible=RiskReady()&&VolumeSupported(r,q,plan.Units)&&NEligible(markets[r.Symbol],r.Forecast.Geometry.Side)&&geometryValid&&equity is >0m&&s.FreeMarginEur.HasValue&&s.MaximumSampledDrawdown<.30m&&
                             risk<headroom&&plan.Units*q.MarginPerUnit+fee<s.FreeMarginEur.Value-pending&&
                             (NPricePolicy(mode)||adjusted>0m)&&(!executionControl||Control(plan,true,fillReserve).Eligible);
+                        if(moneyAudit)moneyChecks.Add(new{Kind="FILL",At=at,ModelId=plan.Id,r.Symbol,Side=r.Forecast.Geometry.Side,
+                            Origin=r.State.Origin,DecisionAt=r.At,Horizon=r.H,plan.Units,Accepted=feasible,
+                            EquityEur=equity,PeakEur=fillPeak,HeadroomEur=headroom,FreeMarginEur=s.FreeMarginEur,PendingMarginEur=pending,
+                            TotalRiskEur=risk,ReserveEur=fillReserve,PriorReserveEur=plan.ReservedRisk,MarginEur=plan.Units*q.MarginPerUnit,
+                            ImmediateCostEur=immediate,FeeEur=fee,AdjustedUtilityEur=adjusted,s.MaximumSampledDrawdown,
+                            GeometryValid=geometryValid,FundingKnown=fundingKnown,CurrentRiskKnown=RiskReady(),
+                            NativeControlPassedIfAccepted=feasible});
                         if(feasible)
                         {
                             Event(at,"OPEN_FILL",plan,new[]{q},px,fee,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
@@ -837,6 +844,14 @@ internal static partial class IntegratedEconomicReplay
                                 FrontierSelected=jointSelected!.Contains(r),AdmissionRank=rank,Admitted=admit,AdmissionReason=why,
                                 FreeMarginBefore=allocationBefore.FreeMarginEur,PendingMarginBefore=pendingBefore,RiskBefore=riskBefore});
                         }
+                        if(moneyAudit)moneyChecks.Add(new{Kind="ADMISSION",At=at,
+                            ModelId=mode+"/S"+cost+"/"+r.At+"/"+r.Symbol+"/H"+r.H,r.Symbol,Side=r.Forecast.Geometry.Side,
+                            Origin=r.State.Origin,DecisionAt=r.At,Horizon=r.H,Units=Units(r),Accepted=admit,Reason=why,
+                            EquityEur=fundingKnown?allocationBefore.LiquidationEquityEur:null,PeakEur=admissionPeak,HeadroomEur=admissionHeadroom,
+                            FreeMarginEur=allocationBefore.FreeMarginEur,PendingMarginEur=pendingBefore,TotalRiskEur=riskBefore+proposedReserve,
+                            ReserveEur=proposedReserve,MarginEur=r.Margin,ImmediateCostEur=r.ImmediateCost??0m,
+                            AdjustedUtilityEur=r.Forecast.DecisionValue,allocationBefore.MaximumSampledDrawdown,FundingKnown=fundingKnown,
+                            Rank=rank,ConcurrentOffered=ordered.Length,NativeControlPassedIfAccepted=admit});
                         decisions.Add(new{r.At,r.Symbol,r.H,Admitted=admit,Reason=why,ExpectedNet=r.Forecast.Net,
                             r.Margin,ReservedRisk=proposedReserve,Rank=rank,ConcurrentOffered=ordered.Length,
                             ProposedUnits=r.ProposedUnits,ScenarioCost=r.ScenarioCost,VolumeEvidenceIdentity=r.VolumeEvidenceIdentity,
@@ -929,7 +944,8 @@ internal static partial class IntegratedEconomicReplay
                     moneyClocks.Add(new{At=at,summary.CashEur,summary.ClosedNetEur,ConditionalEquityEur=fundingKnown?summary.LiquidationEquityEur:null,
                         LedgerEquityBeforeFundingGateEur=summary.LiquidationEquityEur,summary.UsedMarginEur,summary.FreeMarginEur,
                         PendingMarginEur=PendingMargin(marks),RiskReservedEur=plans.Values.Sum(x=>x.ExposureReserve),
-                        Held=auditHeld,Pending=auditPending,FundingKnown=fundingKnown,summary.ObservedPeakEur,summary.MaximumSampledDrawdown,
+                        Held=auditHeld,Pending=auditPending,FundingDebts=fundingDebts.Values.Select(d=>new{ModelId=d.Plan.Id,d.Plan.OpenAt,d.ClosedAt,d.Plan.FundingThrough,d.Plan.BookedFunding}).ToArray(),
+                        FundingKnown=fundingKnown,summary.ObservedPeakEur,summary.MaximumSampledDrawdown,
                         PeakEvidence=peakReceipt,ConditionalIntervalPeak=bound,summary.EventChainHash,
                         RetainedUnderwritingPeakFloorEur=ledger.RetainedUnderwritingPeakFloorEur,
                         RiskBudgetPeakEur=ledger.ModelRiskBudgetPeak(at,fundingKnown,continuousUpperRequired)});
@@ -1014,10 +1030,12 @@ internal static partial class IntegratedEconomicReplay
                 string key=mode+"-S"+cost;
                 XWriteShards(outputDirectory,"money-audit-events-"+key,moneyEvents);
                 XWriteShards(outputDirectory,"money-audit-clocks-"+key,moneyClocks);
+                XWriteShards(outputDirectory,"money-audit-checks-"+key,moneyChecks);
                 File.WriteAllBytes(Path.Combine(outputDirectory,"money-audit-binding-"+key+".json"),
                     JsonSerializer.SerializeToUtf8Bytes(new{Version="MXM_MODEL_MONETARY_AUDIT_V1",Policy=mode,Cost=cost,
                         DetailsSha256=FactorialFileSha(Path.Combine(outputDirectory,details)),ProtocolDigest=digest,
-                        Events=moneyEvents.Count,Clocks=moneyClocks.Count,
+                        Events=moneyEvents.Count,Clocks=moneyClocks.Count,Checks=moneyChecks.Count,
+                        ChecksIndexSha256=FactorialFileSha(Path.Combine(outputDirectory,"money-audit-checks-"+key+"-index.json")),
                         EventsIndexSha256=FactorialFileSha(Path.Combine(outputDirectory,"money-audit-events-"+key+"-index.json")),
                         ClocksIndexSha256=FactorialFileSha(Path.Combine(outputDirectory,"money-audit-clocks-"+key+"-index.json")),
                         RawPricesIncluded=false,BrokerIdentifiersIncluded=false,IndependentConfirmation=false},Json));

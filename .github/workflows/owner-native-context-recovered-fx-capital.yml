@@ -1,7 +1,7 @@
 name: OWNER recovered exact FX points and matched common capital
 on:
   pull_request:
-    paths: ['src/Mxm.Replay/IntegratedEconomicReplay.Eer1.cs','src/Mxm.Replay/IntegratedEconomicReplay.ConditionalPeakInterval.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','src/Mxm.Replay/IntegratedEconomicReplay.PooledActionCapital.cs','research/owner_native_context_recovered_fx_capital.py','ops/native-context-recovered-fx-capital-20261211.json','.github/workflows/owner-native-context-recovered-fx-capital.yml']
+    paths: ['src/Mxm.Replay/IntegratedEconomicReplay.Eer1.cs','src/Mxm.Replay/IntegratedEconomicReplay.ConditionalPeakInterval.cs','src/Mxm.Replay/IntegratedEconomicReplay.JointNetBook.cs','src/Mxm.Replay/IntegratedEconomicReplay.PooledActionCapital.cs','research/owner_native_context_recovered_fx_capital.py','research/monetary_audit_projection.py','ops/native-context-recovered-fx-capital-20261211.json','.github/workflows/owner-native-context-recovered-fx-capital.yml']
   push:
     branches: [main]
     paths: ['ops/native-context-recovered-fx-capital-20261211.json']
@@ -44,6 +44,7 @@ jobs:
           python3 -m pip install -r research/requirements.txt
           python3 -m py_compile research/owner_native_context_recovered_fx_capital.py
           python3 -m research.owner_native_context_recovered_fx_capital check
+          python3 -m research.monetary_audit_projection check
           dotnet research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll --joint-net-proof
           printf '%s\n' '{"Study":"OWNER_NATIVE_RECOVERED_FX_POINT_PROOF_1","Sources":[],"FrozenDirectory":"","PreviousBooks":""}' > "$RUNNER_TEMP/recovered-fx-proof.json"
           dotnet research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll --pooled-action-capital "$RUNNER_TEMP/recovered-fx-proof.json" "$RUNNER_TEMP/recovered-fx-proof"
@@ -83,7 +84,17 @@ jobs:
       - name: Causal native portfolio comparisons without credentials
         run: |
           status=0
-          MXM_ECONOMIC_MAPPED_PROTECTION=1 python -m research.owner_native_context_recovered_fx_capital evaluate --work "$RUNNER_TEMP/information-private" || status=$?
+          ulimit -c 0
+          mkdir -p "$RUNNER_TEMP/recovered-fx-offline-home"
+          parent_net=$(readlink /proc/self/ns/net)
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" DOTNET_ROOT="$DOTNET_ROOT" DOTNET_CLI_HOME="$RUNNER_TEMP/recovered-fx-offline-home" TMPDIR="$RUNNER_TEMP" MXM_ECONOMIC_MAPPED_PROTECTION=1 GITHUB_RUN_ID="$GITHUB_RUN_ID" PARENT_NET="$parent_net" python - <<'PY' || status=$?
+          import os,socket,subprocess,sys
+          assert os.readlink('/proc/self/ns/net')!=os.environ['PARENT_NET']
+          with socket.socket() as s:
+              s.settimeout(2)
+              assert s.connect_ex(('1.1.1.1',443))!=0
+          subprocess.run([sys.executable,'-m','research.owner_native_context_recovered_fx_capital','evaluate','--work',os.path.join(os.environ['TMPDIR'],'information-private')],check=True)
+          PY
           if [ -f evidence/native-context-recovered-fx-capital/registration.json ]; then
             git rev-parse HEAD > evidence/native-context-recovered-fx-capital/revision.txt
             (cd evidence/native-context-recovered-fx-capital && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
@@ -103,7 +114,7 @@ jobs:
           path: native-context-recovered-fx-protected/
           retention-days: 90
       - if: always()
-        run: rm -rf "$RUNNER_TEMP/information-private"
+        run: rm -rf "$RUNNER_TEMP/information-private" "$RUNNER_TEMP/recovered-fx-offline-home"
   conserve:
     needs: evaluate
     if: always() && needs.evaluate.outputs.proof_artifact != ''

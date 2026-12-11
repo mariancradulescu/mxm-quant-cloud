@@ -12,6 +12,7 @@ from .merge_eur_scenarios import read
 from .bounded_exact_json import write
 from .verified_research_cache import sha
 from .decode import need
+from . import monetary_audit_projection as money
 
 REG=Path("ops/native-context-recovered-fx-capital-20261211.json")
 OUT=Path("evidence/native-context-recovered-fx-capital")
@@ -138,6 +139,11 @@ def evaluate(work):
     public=(work/"output-recipient.pem").read_bytes();rid=os.environ["GITHUB_RUN_ID"]
     local=native/p["Source"];base=work/"peak-baseline"/p["Source"]
     books=[];sealed=[]
+    score_index=local/"scores-index.json"
+    if score_index.is_file():
+        need(read(score_index)==read(base/"scores-index.json"),"RECOVERED_FX_FROZEN_SCORE_SHARD_IDENTITY")
+        (OUT/"frozen-scores-index.json").write_bytes(score_index.read_bytes())
+        need(sum(x["Rows"] for x in read(score_index))==p["ExpectedMatchedScores"],"RECOVERED_FX_FROZEN_SCORE_COUNT")
     for policy in p["Policies"]:
         for cost in p["Costs"]:
             name="book-"+policy+"-S"+str(cost)+".json"
@@ -156,25 +162,35 @@ def evaluate(work):
                     "RiskReserved","Held","Pending","FundingKnown","MaximumSampledDrawdown","RiskBudgetPeakEur")}
             clocks=[dict(At=t,Before=selected(oldrows,t),After=selected(newrows,t)) for t in p["Clocks"]]
             before=sum(x["NetEur"] for x in old["Closed"]);after=sum(x["NetEur"] for x in new["Closed"])
-            books.append(dict(Policy=policy,Cost=cost,OriginalBookSha256=sha(base/name),CandidateBookSha256=sha(candidate),
+            book_receipt=dict(Policy=policy,Cost=cost,OriginalBookSha256=sha(base/name),CandidateBookSha256=sha(candidate),
                 OriginalClosedNetEur=before,CandidateClosedNetEur=after,DeltaClosedNetEur=after-before,
                 OriginalClosedFragments=len(old["Closed"]),CandidateClosedFragments=len(new["Closed"]),
                 OriginalUnknownEquityClocks=sum(r["ConditionalEquityEur"] is None for r in old["Curve"]),
                 CandidateUnknownEquityClocks=sum(r["ConditionalEquityEur"] is None for r in new["Curve"]),
-                PointComparison=clocks,PolicyReceipt=rec["Policy"],CompletedWithoutError=True))
+                PointComparison=clocks,PolicyReceipt=rec["Policy"],CompletedWithoutError=True)
             target=PROTECTED/(name+".sealed")
             raw=gzip.compress(candidate.read_bytes(),mtime=0)
             target.write_bytes(custody.seal_new(raw,public,rid))
             sealed.append(dict(File=target.name,PlainSha256=hashlib.sha256(raw).hexdigest(),
                 CipherSha256=sha(target),BookSha256=sha(candidate),Completion=rec))
+            write(PROTECTED/"receipt.json",dict(Study=STUDY,RunId=rid,SealedBooks=sealed))
+            audit=money.project(local,candidate,rec,OUT/"audit"/(policy+"-S"+str(cost)),policy,cost)
+            book_receipt["MonetaryAudit"]=audit
+            def admission(book):
+                return {(x["At"],x["Symbol"],x["H"]) for x in book["Decisions"] if x["Admitted"]}
+            def opened(book):
+                return {x["Id"] for x in book["Fills"] if x["Kind"]=="OPEN_FILL"}
+            oa,na=admission(old),admission(new);of,nf=opened(old),opened(new)
+            book_receipt["OpportunityChanges"]=dict(AdmissionsAdded=[list(x) for x in sorted(na-oa)],
+                AdmissionsRemoved=[list(x) for x in sorted(oa-na)],OpenFillIdsAdded=sorted(nf-of),OpenFillIdsRemoved=sorted(of-nf))
+            books.append(book_receipt)
             write(OUT/"completed-books.json",dict(Study=STUDY,Books=books,CompleteStudy=False,IndependentConfirmation=False,
                 HistoricalBrokerConversionCertified=False,ContinuousDrawdownCertified=False,Orders=0,CloudActivated=False))
-            write(PROTECTED/"receipt.json",dict(Study=STUDY,RunId=rid,SealedBooks=sealed))
     if status!=0:raise SystemExit(status)
     s=read(native/"summary.json")
     need(s["Study"]==STUDY and s["ManifestSha256"]==binding["ManifestSha256"] and s["RecoveredFxPointStudy"] and
         s["ConditionalObservedPeakBoundEnabled"] and len(s["Sources"])==1 and s["Sources"][0]["FrozenContextScoresMatched"]==p["ExpectedMatchedScores"] and
-        s["Sources"][0]["FrozenContextForecastsExact"] and len(books)==4 and
+        s["Sources"][0]["FrozenContextForecastsExact"] and len(books)==4 and score_index.is_file() and
         s["OriginalPoliciesReplayed"]==s["OriginalLabelsRegenerated"]==s["OriginalPredictorsRefitted"]==s["Orders"]==s["SourceBrokerRequests"]==0 and
         not s["CloudActivated"] and not s["IndependentConfirmation"] and not s["ContinuousDrawdownCertified"],"RECOVERED_FX_RESULT")
     write(OUT/"summary.json",dict(Study=STUDY,CompleteStudy=True,Books=books,MatchedScores=p["ExpectedMatchedScores"],
