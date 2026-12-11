@@ -182,9 +182,9 @@ def prepare():
     write(PLAN/"prior-receipt.json",ref)
     print("HELD_FX_UNPROVED_SIDE_WINDOWS",len(plan["Requests"]),flush=True)
 
-def load_plan():
+def load_plan(source_run=None):
     p=check();v=read(PLAN/"plan.json")
-    need(v["Study"]==STUDY and v["RunId"]==os.environ["GITHUB_RUN_ID"] and v["RegistrationSha256"]==sha(REG) and
+    need(v["Study"]==STUDY and v["RunId"]==(source_run or os.environ["GITHUB_RUN_ID"]) and v["RegistrationSha256"]==sha(REG) and
         v["SourceSha256"]==p["SourceSha256"] and v["Clocks"]==CLOCKS and v["RegistryRowsScanned"]==p["RegistryRows"] and
         set(v["Identity"])==set(NAMES) and len(set(v["Identity"].values()))==2 and len(v["Requests"])<=16 and
         all(x["Symbol"] in NAMES and x["Side"] in SIDES and any(a<=x["From"]<=x["Through"]<=b for a,b in desired()) for x in v["Requests"]) and
@@ -245,25 +245,26 @@ def capture():
         if j is not None:receipt["PartialSealed"]=custody.seal(OUT/"partial.sealed",dict(RunId=run,Packets=j.packets),recipient,run)
     finally:t.close();write(OUT/"receipt.json",receipt)
 
-def verify(artifact,digest):
-    owner();p,v=load_plan();run=os.environ["GITHUB_RUN_ID"];PUBLIC.mkdir(exist_ok=False)
+def verify(artifact,digest,source_run=None,retain_valuation=False):
+    owner();run=os.environ["GITHUB_RUN_ID"];source_run=source_run or run
+    p,v=load_plan(source_run);PUBLIC.mkdir(exist_ok=False)
     key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode();receipt=read(OUT/"receipt.json")
     write(PUBLIC/"capture-receipt.json",receipt)
-    need(receipt["RunId"]==run and receipt["PlanSha256"]==sha(PLAN/"plan.json") and
+    need(receipt["RunId"]==source_run and receipt["PlanSha256"]==sha(PLAN/"plan.json") and
         receipt["Orders"]==0 and not receipt["CloudActivated"] and not receipt["RefreshAttempted"],"HELD_FX_CAPTURE_BINDING")
-    prior=custody.unpack(PLAN,read(PLAN/"prior-receipt.json"),key,run)
-    need(prior["RunId"]==run and prior["PlanSha256"]==receipt["PlanSha256"] and requests(prior["Rows"])==v["Requests"],"HELD_FX_PRIOR_PROJECTION")
+    prior=custody.unpack(PLAN,read(PLAN/"prior-receipt.json"),key,source_run)
+    need(prior["RunId"]==source_run and prior["PlanSha256"]==receipt["PlanSha256"] and requests(prior["Rows"])==v["Requests"],"HELD_FX_PRIOR_PROJECTION")
     rows=prior["Rows"];store=None;windows=[];canonical=None;leaf_receipts=[]
     if v["Requests"]:
         need(receipt["AccountAuthenticated"] and receipt["ProviderViewScopeVerified"] and
             any(x["Stage"]=="ACCESS_TOKEN_ACCOUNT_LIST" and x.get("PermissionScope")=="VIEW" for x in receipt["AuthRequests"]) and
             "Sealed" in receipt and "FailureType" not in receipt,"HELD_FX_CAPTURE_AUTH")
-        data=custody.unpack(OUT,receipt["Sealed"],key,run)
-        need(data["RunId"]==run and data["PlanSha256"]==receipt["PlanSha256"] and len(data["Packets"])==receipt["SourceRequests"]<=p["MaxRequests"],"HELD_FX_PACKET_BINDING")
+        data=custody.unpack(OUT,receipt["Sealed"],key,source_run)
+        need(data["RunId"]==source_run and data["PlanSha256"]==receipt["PlanSha256"] and len(data["Packets"])==receipt["SourceRequests"]<=p["MaxRequests"],"HELD_FX_PACKET_BINDING")
         account=src.decode(data["Packets"][0]["reqType"],data["Packets"][0]["req"]).ctidTraderAccountId
         need(src.original_account(account),"HELD_FX_READBACK_ACCOUNT")
         store=ingest.Store(Path(os.environ["RUNNER_TEMP"])/"held-fx-canonical-store",compact=True)
-        j=ingest.Journal(data["Packets"],store,[int(artifact),int(run),digest],"source.sealed")
+        j=ingest.Journal(data["Packets"],store,[int(artifact),int(source_run),digest],"source.sealed")
         result=collect(j,account,p,v)
         need(result==data["Result"] and j.index==len(data["Packets"]),"HELD_FX_PACKET_PARITY")
         windows=result["Windows"]
@@ -283,9 +284,9 @@ def verify(artifact,digest):
         if summary["Partitions"]:
             canonical=cp.seal_store(store.root,summary,CANON,key,run,"HELD_FX_BRIDGE_20261211",[int(artifact)],None,
                 information_authority=dict(SourceSHA256=p["SourceSha256"],PlanSHA256=receipt["PlanSha256"],
-                    HistoricalBrokerConversionCertified=False,NoRuntimeInput=True))
+                    CaptureRun=source_run,HistoricalBrokerConversionCertified=False,NoRuntimeInput=True))
     else:need(receipt["SourceRequests"]==0 and receipt["SkippedBecauseExistingEvidenceSufficientOrCovered"],"HELD_FX_NO_REQUEST_SCOPE")
-    reports=[]
+    reports=[];valuation=[]
     for at in CLOCKS:
         components={};report=[]
         for row in rows:
@@ -300,10 +301,23 @@ def verify(artifact,digest):
             credit=Decimal(components["USDJPY","BID"])/components["EURJPY","ASK"]
             debit=Decimal(components["USDJPY","ASK"])/components["EURJPY","BID"]
             need(0<credit<=debit,"HELD_FX_SIGNED_CONVERSION")
+        if complete:
+            valuation.append(dict(At=at,Components=[dict(Symbol=n,Side=s,Raw=components[n,s],ObservedAt=next(x["ObservedAt"] for x in report if x["Symbol"]==n and x["Side"]==s)) for n in NAMES for s in SIDES],
+                HistoricalBrokerConversionCertified=False))
         reports.append(dict(At=at,Components=report,CompleteConditionalRoute=complete,
             DirectionalBidAskIdentityVerified=complete,HistoricalBrokerConversionCertified=False,RatePublished=False))
-    write(PUBLIC/"summary.json",dict(Study=STUDY,Run=run,PlanSha256=receipt["PlanSha256"],PriorDiagnostic=p["PriorDiagnostic"],
-        OriginalSourcesScanned=["CURRENT_VERIFIED_PROTECTION","AUTHENTIC_ALTERNATIVE_PREFIX_REGISTRY"],RegistryRowsScanned=v["RegistryRows"],
+    valuation_receipt=None
+    if retain_valuation:
+        from .custody_new import derive_recipient
+        folder=Path("held-fx-valuation-protected");folder.mkdir(mode=0o700,exist_ok=False)
+        public,_=derive_recipient(key)
+        valuation_receipt=custody.seal(folder/"valuation.sealed",dict(Study=STUDY,RunId=run,CaptureRun=source_run,
+            PlanSha256=receipt["PlanSha256"],SourceSha256=p["SourceSha256"],CaptureArtifact=int(artifact),
+            CaptureArchiveSHA256=digest,InstrumentIdentity=v["Identity"],Clocks=valuation,
+            HistoricalBrokerConversionCertified=False,Orders=0,CloudActivated=False),public,run)
+        write(folder/"receipt.json",valuation_receipt)
+    write(PUBLIC/"summary.json",dict(Study=STUDY,Run=run,CaptureRun=source_run,ValuationReceipt=valuation_receipt,PlanSha256=receipt["PlanSha256"],PriorDiagnostic=p["PriorDiagnostic"],
+        OriginalSourcesScanned=["CURRENT_VERIFIED_PROTECTION","AUTHENTIC_ALTERNATIVE_PREFIX_REGISTRY"],RegistryRowsScanned=v["RegistryRowsScanned"],
         GlobalEstateExhaustive=False,RequestedSideWindows=len(v["Requests"]),SourceRequests=receipt["SourceRequests"],
         AcceptedTickRecords=sum(len(x["Rows"]) for x in windows),VerifiedLeaves=sum(sum(l[2] in GOOD for l in x["Leaves"]) for x in windows),
         Reports=reports,CompleteConditionalClocks=sum(x["CompleteConditionalRoute"] for x in reports),
