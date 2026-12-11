@@ -1,0 +1,29 @@
+{
+  "Study": "OWNER_TRANSVERSAL_SOURCE_RECOVERY_1",
+  "Authority": "OWNER transmitted transversal/native continuity mandate, 11 December 2026",
+  "ProblemRegister": "docs/OWNER_PROBLEM_CLOSURE_REGISTER.md",
+  "Questions": [
+    "Measure independent feature availability and exact parity of every previously known value on both authentic conserved H1 populations; no predictor or policy replay.",
+    "Recover original #1058 unknown US500 mark and subsequent refusal/peak evidence from original books, raw quote coverage, FX and dated contracts without relaxing freshness or erasing gaps."
+  ],
+  "OriginalResult": {
+    "Run": 48743711481,
+    "Id": 16501091206,
+    "Sha256": "6490e8247765604488103eb162f5d8fa02caa447206a50b2879b1440ff9aea2b",
+    "ExecutionManifestSha256": "264fea2bcae7ca4b2d4ce55b687422c5c854385f94ad35ee99dfd8bd8ee50542"
+  },
+  "Sources": ["CURRENT_EXPOSED", "EARLIER_13W_EXPOSED"],
+  "SourceSha256": ["8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4", "a3bc3a335d35484a2ee77d0d11e703a181cf2576c5e3c30f46426a0aec9e3119"],
+  "WitnessAt": 1794249413177,
+  "WitnessOrigin": 1794247215000,
+  "WitnessSymbol": "US500",
+  "Costs": [0, 2],
+  "AllPeriodsPreviouslyExposed": true,
+  "OriginalPolicyEvaluations": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "EconomicImpactCertified": false,
+  "ContinuousDrawdownCertified": false
+}
