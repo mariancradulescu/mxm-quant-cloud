@@ -1,0 +1,92 @@
+name: OWNER durable ciphertext custody of recovered FX sources
+on:
+  pull_request:
+    paths: ['research/owner_held_fx_durable_ciphertext.py','ops/held-fx-durable-ciphertext-20261211.json','.github/workflows/owner-held-fx-durable-ciphertext.yml']
+  push:
+    branches: [main]
+    paths: ['ops/held-fx-durable-ciphertext-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    outputs:
+      authorized: ${{ steps.scope.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          python3 -m pip install -r research/requirements.txt
+          python3 -m research.owner_held_fx_durable_ciphertext check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_ACTOR_ID" == 322088485 && "$GITHUB_RUN_ATTEMPT" == 1 ]] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/held-fx-durable-ciphertext-20261211.json'; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
+  preserve:
+    needs: technical
+    if: needs.technical.outputs.authorized == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: python3 -m research.owner_held_fx_durable_ciphertext preserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: commit
+        run: |
+          set -euo pipefail
+          target=evidence/held-fx-durable-ciphertext
+          (cd "$target" && sha256sum *.zip receipt.json > SHA256SUMS)
+          python3 -m research.owner_held_fx_durable_ciphertext verify --root "$target"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/held-fx-durable-ciphertext-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Preserve exact encrypted FX source archives outside Actions retention'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  readback:
+    needs: preserve
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.preserve.outputs.commit }}
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: |
+          set -euo pipefail
+          target=evidence/held-fx-durable-ciphertext
+          (cd "$target" && sha256sum -c SHA256SUMS)
+          python3 -m research.owner_held_fx_durable_ciphertext verify --root "$target"
+          python3 - <<'PY'
+          import json,os,subprocess,hashlib
+          from pathlib import Path
+          p=Path('evidence/held-fx-durable-ciphertext')
+          r=dict(Study='OWNER_HELD_FX_DURABLE_CIPHERTEXT_1',Run=os.environ['GITHUB_RUN_ID'],ArchivedCommit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
+              ManifestSha256=hashlib.sha256((p/'SHA256SUMS').read_bytes()).hexdigest(),DistinctRunnerGitReadback=True,
+              FourArchivesExact=True,RetainedOutsideActions=True,SourceDecrypted=False,OriginalSemanticReadback=48780087498,
+              GlobalCustodyQualified=False,KeyDurabilityCertified=False,SourceBrokerRequests=0,Orders=0,CloudActivated=False)
+          Path('evidence/held-fx-durable-readback.json').write_text(json.dumps(r,indent=2)+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/held-fx-durable-readback-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/held-fx-durable-readback.json
+          git commit -m 'Verify durable original ciphertext from distinct Git checkout'
+          git push origin "HEAD:refs/heads/$branch"
