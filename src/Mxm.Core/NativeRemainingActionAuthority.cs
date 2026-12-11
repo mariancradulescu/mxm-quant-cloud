@@ -20,6 +20,7 @@ public sealed record NativeRemainingAuthorityDecision(NativeExposureManagement D
     NativeRemainingValueDistribution[] Distributions,string MonetaryStatus,
     bool MatchedScenarioSupport,bool BrokerActionTransmitted=false)
 {
+    public NativeRemainingMonetaryAuditReceipt[] MonetaryAudits {get;init;}=Array.Empty<NativeRemainingMonetaryAuditReceipt>();
     public bool DependenceGuardApplied {get;init;}
     public NativePairedAdvantageSensitivity[] PairedComparisons {get;init;}=Array.Empty<NativePairedAdvantageSensitivity>();
 }
@@ -67,6 +68,7 @@ public static class NativeRemainingActionAuthority
             matched=supported.All(x=>x.Proposal.Paths.OrderBy(y=>y.PathIdentity,StringComparer.Ordinal)
                 .Select(y=>(y.PathIdentity,y.SourceOrigin,y.EvidenceIdentity,y.Weight)).SequenceEqual(first));
         }
+        var audits=supported.Select(x=>NativeRemainingMonetaryAudit.ProjectValidated(state,x.Proposal.Paths,x.Value)).ToArray();
         var alternatives=new List<NativeResidualExposureAlternative>();
         foreach(var p in proposals)
         {
@@ -140,12 +142,12 @@ public static class NativeRemainingActionAuthority
             {
                 var fallback=Fallback("DEPENDENCE_ADJUSTED_COMPARISON_UNSUPPORTED");
                 return fallback with {Distributions=supported.Select(x=>x.Value).ToArray(),
-                    MatchedScenarioSupport=true,DependenceGuardApplied=true,PairedComparisons=comparisons.ToArray()};
+                    MatchedScenarioSupport=true,DependenceGuardApplied=true,PairedComparisons=comparisons.ToArray(),MonetaryAudits=audits};
             }
             return new(result,supported.Select(x=>x.Value).ToArray(),"MATCHED_DEPENDENCE_GUARDED_CONDITIONAL_MONEY",true)
-                {DependenceGuardApplied=true,PairedComparisons=comparisons.ToArray()};
+                {DependenceGuardApplied=true,PairedComparisons=comparisons.ToArray(),MonetaryAudits=audits};
         }
         return new(result,supported.Select(x=>x.Value).ToArray(),
-            matched?"MATCHED_CONDITIONAL_MONEY":"REMAINING_COMPARISON_UNSUPPORTED",matched);
+            matched?"MATCHED_CONDITIONAL_MONEY":"REMAINING_COMPARISON_UNSUPPORTED",matched){MonetaryAudits=audits};
     }
 }
