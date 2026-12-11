@@ -44,7 +44,7 @@ def integrate(work,out):
         identity=next(x for x in identities if x["Symbol"]==symbol["Symbol"])
         for (lo,hi,complete,data),observation in zip(windows[symbol["Symbol"]],symbol["Windows"]):
             expected.append(dict(**identity,From=lo,Through=hi,Complete=complete,
-                OrderedValuesSHA256=window_identity(data),Samples=observation["Samples"]))
+                SortedObservationMultisetSHA256=window_identity(data),Samples=observation["Samples"]))
     authority=dict(SourceRun=p["SourceRun"],SourceArtifacts=p["SourceArtifacts"],
         SymbolIdentities=identities,CurrentContractAndMarginSnapshots=replayed["Symbols"],WindowReadback=expected,
         PriceConvention="SEPARATE_BID_ASK_WIRE_SCALE_100000",VolumeSemantics="QUOTE_UPDATES_NOT_TRADED_VOLUME",
@@ -85,7 +85,7 @@ def readback(work,artifact,digest,public_artifact,public_digest):
             v=reader.window(row["InstrumentId"],side,row["From"],row["Through"],p["SourceArtifacts"]["Protected"]["Id"])
             data[side]=v["Rows"];complete &= v["Complete"];records+=len(v["Rows"])
             need(v["SourceCaptureAt"] is not None and v["SourceCaptureAt"]>=row["Through"],"COMMON_UNIVERSE_AVAILABILITY")
-        need(complete==row["Complete"] and window_identity(data)==row["OrderedValuesSHA256"],"COMMON_UNIVERSE_EXACT_WINDOW")
+        need(complete==row["Complete"] and window_identity(data)==row["SortedObservationMultisetSHA256"],"COMMON_UNIVERSE_EXACT_WINDOW")
         samples=original.source.quote_samples(data["BID"],data["ASK"],row["From"],row["Through"],original.source.check())
         need(samples==row["Samples"],"COMMON_UNIVERSE_COMMON_CONSUMER_PARITY")
         known+=sum(x["SpreadBps"] is not None for x in samples);unknown+=sum(x["SpreadBps"] is None for x in samples)

@@ -99,9 +99,15 @@ def restore_observations(root,journal_factory=None):
     need(j.index==len(raw["Packets"]) and replayed==raw["Result"] and replayed["Symbols"]==source.read(public/"observations.json") and replayed["AccountEurPepperstone"],"UNIVERSE_QUOTE_READBACK")
     need(sum(len(w) for w in windows.values())==72 and sum(len(side) for w in windows.values() for _,_,_,data in w for side in data.values())==113245,"UNIVERSE_QUOTE_WINDOW_COUNTS")
     roster=src.decode(raw["Packets"][2]["resType"],raw["Packets"][2]["res"])
-    need(src.matching(roster,source.m.ProtoOASymbolsListRes,account),"UNIVERSE_QUOTE_SYMBOL_IDENTITY")
+    assets=src.decode(raw["Packets"][1]["resType"],raw["Packets"][1]["res"])
+    need(src.matching(roster,source.m.ProtoOASymbolsListRes,account) and
+        src.matching(assets,source.m.ProtoOAAssetListRes,account),"UNIVERSE_QUOTE_SYMBOL_IDENTITY")
+    names={x.assetId:x.name for x in assets.asset}
     selected={x["Symbol"] for x in replayed["Symbols"]}
-    identities=[dict(Symbol=x.symbolName,InstrumentId=int(x.symbolId)) for x in roster.symbol if x.symbolName in selected]
+    identities=[dict(Symbol=x.symbolName,InstrumentId=int(x.symbolId),
+        BaseAsset=names.get(src.field(x,"baseAssetId")),QuoteAsset=names.get(src.field(x,"quoteAssetId")),
+        CategoryId=src.field(x,"symbolCategoryId"),Enabled=src.field(x,"enabled"),
+        MetadataAvailableAt=raw["Packets"][2]["availableAt"]) for x in roster.symbol if x.symbolName in selected]
     need(len(identities)==len(selected)==len({x["InstrumentId"] for x in identities}),"UNIVERSE_QUOTE_SYMBOL_ROSTER")
     return p,replayed,windows,identities
 def verify():
