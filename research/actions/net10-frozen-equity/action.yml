@@ -1,5 +1,0 @@
-name: Native net10 frozen-book proof publication
-description: Reconstruct only registered historical financial facts using the normal Actions artifact runtime.
-runs:
-  using: node24
-  main: index.cjs

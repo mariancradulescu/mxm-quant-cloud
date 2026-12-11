@@ -1,5 +1,0 @@
-cff0e3de24fd213cfdd0796b9a61c5640dac855d0579804abd94994ab107df7d  ./affected-evaluation/original-gap-readback.json
-4397d9ea1dc58e93af1515af187c5bf351d56a542d3ebb433cf74bf18d9bc112  ./affected-evaluation/summary.json
-cf53d62136b8cfedcd99c8bf38c065adeb632d96a2587283246da5ce1d8ee77b  ./artifact-identities.json
-edbb844c3c56ea9e68eed6ab03f10511f77c4a949dcc87b9b3c9a87b19b88a1d  ./ciphertext-custody/source-custody.json
-87a51f56b5e92b4908427c91918b31a310b85a50f07907ae7744532079d7ad5a  ./verified-source/summary.json

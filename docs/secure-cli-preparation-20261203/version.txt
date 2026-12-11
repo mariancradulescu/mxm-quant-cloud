@@ -1,2 +1,0 @@
-dotnet --version
-Version: 5.10.6.0

@@ -1,6 +1,0 @@
-{
-  "Schema": "MXM_CLI_AUTONOMOUS_REQUEST_V1",
-  "RequestId": "v6-frozen-dummy-20261204-1",
-  "Operation": "DUMMY_AUTHENTICATE_ONLY",
-  "ExecutorRevision": "1b5d213612b4e7c5bd85b7e67d6897476a6b59e7"
-}
