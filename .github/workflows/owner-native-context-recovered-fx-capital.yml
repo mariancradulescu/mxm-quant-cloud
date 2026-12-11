@@ -45,6 +45,7 @@ jobs:
           python3 -m py_compile research/owner_native_context_recovered_fx_capital.py
           python3 -m research.owner_native_context_recovered_fx_capital check
           dotnet research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll --joint-net-proof
+          dotnet research/JointNetCapital/bin/Release/net10.0/Mxm.Replay.dll --recovered-fx-point-proof
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: native-context-recovered-fx-capital-replay-net10
