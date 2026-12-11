@@ -1,0 +1,111 @@
+name: OWNER exact recovered books custody and distinct semantic restore
+on:
+  pull_request:
+    paths: ['research/owner_recovered_books_durable_custody.py','ops/recovered-books-durable-custody-20261211.json','.github/workflows/owner-recovered-books-durable-custody.yml']
+  push:
+    branches: [main]
+    paths: ['ops/recovered-books-durable-custody-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    outputs:
+      authorized: ${{ steps.scope.outputs.authorized }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: |
+          python3 -m pip install -r research/requirements.txt
+          python3 -m research.owner_recovered_books_durable_custody check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'authorized=false' >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_ACTOR_ID" == 322088485 && "$GITHUB_RUN_ATTEMPT" == 1 ]] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/recovered-books-durable-custody-20261211.json'; then
+            echo 'authorized=true' >> "$GITHUB_OUTPUT"
+          fi
+  preserve:
+    needs: technical
+    if: needs.technical.outputs.authorized == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Read the exact already conserved public projections
+        run: |
+          git fetch --no-tags --depth=1 origin d21a5765d92284b40ddb8150f5abebec6bb2358a
+          git checkout d21a5765d92284b40ddb8150f5abebec6bb2358a -- evidence/native-context-recovered-fx-capital-recovery
+      - run: python3 -m research.owner_recovered_books_durable_custody preserve
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: commit
+        run: |
+          set -euo pipefail
+          target=evidence/recovered-books-durable-custody
+          (cd "$target" && sha256sum *.zip receipt.json > SHA256SUMS)
+          python3 -m research.owner_recovered_books_durable_custody verify --root "$target"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/recovered-books-durable-custody-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Preserve exact accepted recovered books outside Actions retention'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  readback:
+    needs: preserve
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.preserve.outputs.commit }}
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Verify and restore exact books without broker context
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          target=evidence/recovered-books-durable-custody
+          (cd "$target" && sha256sum -c SHA256SUMS)
+          python3 -m research.owner_recovered_books_durable_custody verify --root "$target"
+          python3 -m research.owner_recovered_books_durable_custody restore --root "$target" --out evidence/recovered-books-durable-readback
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recovered-books-semantic-readback
+          path: evidence/recovered-books-durable-readback/
+          retention-days: 90
+          if-no-files-found: error
+  conserve:
+    needs: readback
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: recovered-books-semantic-readback
+          path: evidence/recovered-books-durable-readback/
+      - run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/recovered-books-durable-readback-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f evidence/recovered-books-durable-readback
+          git commit -m 'Verify exact recovered protected books from a distinct runner'
+          git push origin "HEAD:refs/heads/$branch"

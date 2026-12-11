@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_RECOVERED_BOOKS_DURABLE_CUSTODY_1",
+  "Artifact": {
+    "Id": 16529781705,
+    "Run": 48799235398,
+    "Bytes": 13864818,
+    "Sha256": "9a608642cc9d2612fce1c911d80754c74810b96d944e78d8bc51664f26d3a3be"
+  },
+  "PublicCommit": "d21a5765d92284b40ddb8150f5abebec6bb2358a",
+  "PublicSummaryBlob": "09fd565a4dfef80af40f11f87a7b6d3dd4a47e67",
+  "OriginalEconomicEvaluationReplayed": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PublicProjectionsAlreadyConserved": true,
+  "KeyExportAuthorized": false
+}
