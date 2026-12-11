@@ -1,6 +1,7 @@
 namespace Mxm.Core;
 
 internal enum NativePriceComponent { Endpoint, Favorable, Adverse, ObservedBarExtremaOrder }
+internal enum NativePriceFeatureAvailability { HistoricalCoupledV1, IndependentV2 }
 internal sealed record NativePartialPriceState(string Symbol,long Origin,decimal Anchor,decimal Scale,decimal?[] Features);
 internal sealed record NativePartialPriceLabel(long Origin,long AvailableAt,decimal? Endpoint,decimal? Favorable,decimal? Adverse,decimal? ObservedBarExtremaOrder)
 {
@@ -20,8 +21,13 @@ internal sealed class NativePartialPricePanel
 {
     internal const long Hour=3_600_000L,Day=86_400_000L;
     readonly Dictionary<string,(NativeSourceSeries Series,Dictionary<long,NativeClosedMarketBar> Bars)> data;
-    internal NativePartialPricePanel(IEnumerable<NativeSourceSeries> series)
+    readonly NativePriceFeatureAvailability availability;
+    internal NativePartialPricePanel(IEnumerable<NativeSourceSeries> series,
+        NativePriceFeatureAvailability availability=NativePriceFeatureAvailability.IndependentV2)
     {
+        if(availability is not (NativePriceFeatureAvailability.HistoricalCoupledV1 or NativePriceFeatureAvailability.IndependentV2))
+            throw new ArgumentOutOfRangeException(nameof(availability));
+        this.availability=availability;
         data=series.ToDictionary(s=>s.Symbol,s=>(s,s.Bars.ToDictionary(b=>b.CloseAt)),StringComparer.Ordinal);
     }
     static bool Valid(NativeClosedMarketBar b,long at)=>b.CloseAt==at&&b.OpenAt==at-Hour&&b.Low>0m&&
@@ -36,13 +42,28 @@ internal sealed class NativePartialPricePanel
         decimal range=Range(current,previous);if(range<=0m)return null;
         var features=new decimal?[9];features[0]=(current.Close-previous.Close)/range;
         var history=Enumerable.Range(0,13).Select(j=>Bar(symbol,origin-j*Hour)).ToArray();
+        bool independent=availability==NativePriceFeatureAvailability.IndependentV2;
+        if((independent?history.Take(5):history).All(b=>b is not null))
+            features[1]=(current.Close-history[4]!.Close)/range;
         if(history.All(b=>b is not null))
         {
-            features[1]=(current.Close-history[4]!.Close)/range;
             decimal path=Enumerable.Range(0,12).Sum(j=>Math.Abs(history[j]!.Close-history[j+1]!.Close));
             features[2]=path>0m?(current.Close-history[12]!.Close)/path:0m;
         }
-        if(history.Take(8).All(b=>b is not null))
+        if(independent)
+        {
+            if(history.Skip(1).Take(6).All(b=>b is not null))
+            {
+                decimal volume=history.Skip(1).Take(6).Average(b=>(decimal)b!.TickVolume);
+                if(volume>0m)features[3]=current.TickVolume/volume-1m;
+            }
+            if(history.Take(8).All(b=>b is not null))
+            {
+                decimal oldRange=Enumerable.Range(1,6).Average(j=>Range(history[j]!,history[j+1]!));
+                if(oldRange>0m)features[4]=range/oldRange-1m;
+            }
+        }
+        else if(history.Take(8).All(b=>b is not null))
         {
             decimal volume=history.Skip(1).Take(6).Average(b=>(decimal)b!.TickVolume);
             decimal oldRange=Enumerable.Range(1,6).Average(j=>Range(history[j]!,history[j+1]!));
@@ -58,10 +79,10 @@ internal sealed class NativePartialPricePanel
                 .Select(k=>(Class:k.Value.Series.AssetClass,Bar:Bar(k.Key,through))).Where(k=>k.Bar is not null).ToArray();
             var own=observed.Where(k=>k.Class==kind).ToArray();
             var other=observed.Where(k=>k.Class!=kind).GroupBy(k=>k.Class).ToArray();
-            if(own.Length<2||other.Length<2)return;
+            if(!independent&&(own.Length<2||other.Length<2))return;
             decimal Move(NativeClosedMarketBar b)=>(b.Close-b.Open)/b.Open*current.Close/range;
-            features[first]=own.Average(k=>Move(k.Bar!));
-            features[first+1]=other.Average(g=>g.Average(k=>Move(k.Bar!)));
+            if(own.Length>=2)features[first]=own.Average(k=>Move(k.Bar!));
+            if(other.Length>=2)features[first+1]=other.Average(g=>g.Average(k=>Move(k.Bar!)));
         }
         Peers(origin,5);Peers(origin-Hour,7);
         return new(symbol,origin,current.Close,range,features);
