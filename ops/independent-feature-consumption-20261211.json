@@ -1,0 +1,38 @@
+{
+  "Study": "OWNER_INDEPENDENT_FEATURE_CONSUMPTION_1",
+  "Sources": [
+    {
+      "Label": "CURRENT_EXPOSED",
+      "Sha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+      "Bars": 113818
+    },
+    {
+      "Label": "EARLIER_13W_EXPOSED",
+      "Sha256": "a3bc3a335d35484a2ee77d0d11e703a181cf2576c5e3c30f46426a0aec9e3119",
+      "Bars": 10964
+    }
+  ],
+  "Features": [
+    1,
+    3,
+    5,
+    6,
+    7,
+    8
+  ],
+  "Horizons": [
+    1,
+    2
+  ],
+  "Target": "Endpoint",
+  "ReferenceMatureWindow": 72,
+  "ReferenceMinimumRows": 16,
+  "ReferenceMinimumDays": 3,
+  "AllPeriodsPreviouslyExposed": true,
+  "MatchedSupport": true,
+  "PortfolioEvaluated": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
