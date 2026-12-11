@@ -141,4 +141,4 @@ jobs:
           git switch -c "evidence/held-fx-archived-capture-recovery-$GITHUB_RUN_ID"
           git add -f "$target"
           git commit -m 'Conserve archived FX source without repeated collection and distinct-runner valuation readback'
-          git push origin "HEAD:refs/heads/evidence/held-fx-bridge-recovery-$GITHUB_RUN_ID"
+          git push origin "HEAD:refs/heads/evidence/held-fx-archived-capture-recovery-$GITHUB_RUN_ID"
