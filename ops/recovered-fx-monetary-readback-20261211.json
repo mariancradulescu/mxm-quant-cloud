@@ -1,0 +1,33 @@
+{
+  "Study": "OWNER_RECOVERED_FX_MONETARY_READBACK_1",
+  "Candidate": {
+    "Id": 16529688071,
+    "Run": 48799235398,
+    "Sha256": "26e15bb2a4591f1c14e7684ca0f3295e51fcb951ce64fd05a5398674fba1d8e5"
+  },
+  "Baseline": {
+    "Id": 16506328329,
+    "Run": 48756227619,
+    "Sha256": "bc2a9e832acf5e15918e35eaa9dde98731c2fe0ba40848bc4017582e5e1b5a96"
+  },
+  "CandidateSummaryBlob": "09fd565a4dfef80af40f11f87a7b6d3dd4a47e67",
+  "Source": "CURRENT_EXPOSED",
+  "ExpectedMatchedScores": 21456,
+  "Policies": [
+    "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "CONTEXT_EXPANDING_REGIME_UTILITY_RISK"
+  ],
+  "Costs": [
+    0,
+    2
+  ],
+  "FailedRun": 48791594122,
+  "CapitalPerAlternativeEur": 300,
+  "OriginalPoliciesReplayed": 0,
+  "NativePortfoliosReevaluated": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "RawPricesPublished": false,
+  "IndependentConfirmation": false
+}
