@@ -55,7 +55,8 @@
   "InputContract": "MXM_POOLED_CAPITAL_INPUT_CONTRACT_V1",
   "NativeConsumerBlobs": {
     "src/Mxm.Replay/IntegratedEconomicReplay.PooledActionCapital.cs": "022776207fd18696160fa82c454d2614e5bb8c09",
-    "src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs": "45786216fd22db5475b5f4046bef2eb7d3402caa"
+    "src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs": "45786216fd22db5475b5f4046bef2eb7d3402caa",
+    "research/JointNetCapital/Program.cs": "79c16794a23495379d3a5851e569e9f1fb86aa48"
   },
   "DurableValuation": {
     "Commit": "91603d0fa41633e4d09fe9e69348a7a0c4a20e57",

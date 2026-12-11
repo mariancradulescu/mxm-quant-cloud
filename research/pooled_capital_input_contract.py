@@ -12,6 +12,7 @@ POP="CURRENT_EXPOSED"
 CONSUMERS={
  "src/Mxm.Replay/IntegratedEconomicReplay.PooledActionCapital.cs":"022776207fd18696160fa82c454d2614e5bb8c09",
  "src/Mxm.Replay/IntegratedEconomicReplay.ExecutionUtility.cs":"45786216fd22db5475b5f4046bef2eb7d3402caa",
+ "research/JointNetCapital/Program.cs":"79c16794a23495379d3a5851e569e9f1fb86aa48",
 }
 CONTEXT=("CONTEXT_EXPANDING_FLAT_UTILITY_RISK","CONTEXT_EXPANDING_REGIME_UTILITY_RISK")
 KINDS={
@@ -22,7 +23,7 @@ KINDS={
 def code_binding():
     for path,blob in CONSUMERS.items():
         need(subprocess.check_output(["git","hash-object",path],text=True).strip()==blob,"INPUT_CONTRACT_CONSUMER_VERSION")
-    dispatch=Path("src/Mxm.Replay/Program.cs").read_text()
+    dispatch=Path("research/JointNetCapital/Program.cs").read_text()
     need('"--pooled-action-capital"' in dispatch and "RunPooledActionCapital" in dispatch,"INPUT_CONTRACT_DISPATCH")
     return dict(CONSUMERS)
 
