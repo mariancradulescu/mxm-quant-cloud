@@ -1,0 +1,29 @@
+{
+  "Study": "OWNER_INTRAHOUR_MONETARY_FORECAST_READBACK_1",
+  "SourceStudy": "OWNER_INTRAHOUR_HELD_ACTION_LABELS_1",
+  "SourceRun": 48879941673,
+  "SourceCommit": "a517f74ca3245e5df34bea30bb0ac4133a67afd2",
+  "SourceSummaryBlob": "34a4ec8332e35a08541922c6fa420e281a93f032",
+  "SourceCheckpointBlob": "0896303a20fa5ed0f4ef83bc13089f166f616667",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "SourceProtectedFiles": 8,
+  "MinimumOrigins": 24,
+  "MinimumDays": 5,
+  "ResourceRuns": [
+    48872843512,
+    48875077986,
+    48875782793,
+    48877096269,
+    48878826518,
+    48879941673
+  ],
+  "ModelsRefitted": false,
+  "LabelsRegenerated": false,
+  "OriginalBooksReplayed": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CostMetric": "SUM_OF_OBSERVED_JOB_ELAPSED_SECONDS_NOT_BILLED_RUNNER_MINUTES",
+  "KeyDurabilityCertified": false,
+  "FullEconomicManagementEffectCertified": false
+}
