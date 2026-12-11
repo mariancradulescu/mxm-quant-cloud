@@ -34,6 +34,8 @@ jobs:
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
     timeout-minutes: 30
+    outputs:
+      proof_artifact: ${{ steps.proof.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -54,7 +56,8 @@ jobs:
           cp evidence/management-exposure-dependencies/*.json "$RUNNER_TEMP/management-gap-public/"
           git rev-parse HEAD > "$RUNNER_TEMP/management-gap-public/revision.txt"
           (cd "$RUNNER_TEMP/management-gap-public" && sha256sum *.json revision.txt > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - id: proof
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: management-exposure-dependencies
           path: ${{ runner.temp }}/management-gap-public/
@@ -62,3 +65,27 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/management-gap-private" "$RUNNER_TEMP/management-gap-public"
+  conserve:
+    needs: original_day
+    if: always() && needs.original_day.outputs.proof_artifact != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: management-exposure-dependencies
+          path: evidence/management-exposure-dependencies
+      - run: |
+          set -euo pipefail
+          target=evidence/management-exposure-dependencies
+          (cd "$target" && sha256sum -c SHA256SUMS)
+          test "$(cat "$target/revision.txt")" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/management-exposure-dependencies-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve actual common-book management exposure dependencies'
+          git push origin "HEAD:refs/heads/$branch"
