@@ -121,26 +121,45 @@ public sealed partial class MxmCloud
             i=>new(Stamp(bars.OpenTimes[i]),Stamp(bars.OpenTimes[i])+width,(decimal)bars.OpenPrices[i],
                 (decimal)bars.HighPrices[i],(decimal)bars.LowPrices[i],(decimal)bars.ClosePrices[i],(long)bars.TickVolumes[i]));
     }
+    long _fxClock=-1;
+    readonly Dictionary<string,NativeOriginalFxHop?> _fxObservations=new(StringComparer.Ordinal);
+    NativeOriginalFxHop? CurrentFxObservation(string name,long at)
+    {
+        if(_fxClock!=at){_fxClock=at;_fxObservations.Clear();}
+        if(_fxObservations.TryGetValue(name,out var cached))return cached;
+        NativeOriginalFxHop? value=null;
+        try
+        {
+            if(Symbols.Exists(name))
+            {
+                var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
+                if(ticks.Count>0)
+                {
+                    var t=ticks.Last();long time=Stamp(t.Time);
+                    bool conflict=false;
+                    for(int i=ticks.Count-2;i>=0&&Stamp(ticks[i].Time)==time;i--)
+                        if(ticks[i].Bid!=t.Bid||ticks[i].Ask!=t.Ask){conflict=true;break;}
+                    if(!conflict&&time<=at&&at-time<=NativeCurrentFxRoutes.MaximumAgeMs&&t.Bid>0&&t.Ask>=t.Bid)
+                        value=new(name,s.BaseAsset.Name,s.QuoteAsset.Name,time,(decimal)t.Bid,(decimal)t.Ask,false);
+                    else if(conflict)MarketDiagnostic(name,"FX_CONFLICTING_LATEST_TIMESTAMP",at);
+                }
+            }
+        }
+        catch(Exception e){MarketDiagnostic(name,"FX_SOURCE_"+e.GetType().Name,at);}
+        _fxObservations[name]=value;return value;
+    }
     NativeOriginalFxHop[]? CurrentRoute(string asset,long at)
     {
         if(asset=="EUR")return Array.Empty<NativeOriginalFxHop>();
-        NativeOriginalFxHop? Hop(string from,string to)
-        {
-            foreach(string name in new[]{from+to,to+from})
-            {
-                if(!Symbols.Exists(name))continue;
-                var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
-                if(ticks.Count==0)continue;var t=ticks.Last();
-                long time=Stamp(t.Time);
-                if(time>at||at-time>60000L||t.Bid<=0||t.Ask<t.Bid)continue;
-                if((s.BaseAsset.Name==from&&s.QuoteAsset.Name==to)||(s.BaseAsset.Name==to&&s.QuoteAsset.Name==from))
-                    return new(name,s.BaseAsset.Name,s.QuoteAsset.Name,time,(decimal)t.Bid,(decimal)t.Ask,false);
-            }
-            return null;
-        }
-        if(Hop(asset,"EUR") is { } direct)return new[]{direct};
-        if(asset!="USD"&&Hop(asset,"USD") is { } first&&Hop("USD","EUR") is { } second)return new[]{first,second};
-        return null;
+        var direct=new[]{asset+"EUR","EUR"+asset}.Select(n=>CurrentFxObservation(n,at)).OfType<NativeOriginalFxHop>().ToArray();
+        if(NativeCurrentFxRoutes.Resolve(asset,at,direct) is { } route)return route;
+        // Discover alternatives from documented native base/quote identities
+        // of the existing authenticated Forex (Spot) roster, scoped to the
+        // matching account. Never infer a new CFD bridge from its name alone.
+        // This is a conservative fallback candidate, not full universe coverage.
+        var candidates=NativeOfficialAssetClasses.Captured.Keys.Where(n=>OfficialClass(n,at)=="Forex (Spot)")
+            .Concat(new[]{asset+"USD","USD"+asset,"USDEUR","EURUSD"}).Distinct(StringComparer.Ordinal);
+        return NativeCurrentFxRoutes.Resolve(asset,at,direct.Concat(candidates.Select(n=>CurrentFxObservation(n,at)).OfType<NativeOriginalFxHop>()));
     }
     static NativeObservedContractTerms? ReadNativeContract(Symbol market,long at)
     {
