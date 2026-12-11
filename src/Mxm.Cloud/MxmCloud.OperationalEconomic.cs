@@ -123,6 +123,7 @@ public sealed partial class MxmCloud
     }
     long _fxClock=-1;
     long _fxTickReads,_fxTickReadElapsed;
+    readonly NativeFxObservationCensus _fxCensus=new();
     readonly Dictionary<string,long> _fxConverterObserved=new(StringComparer.Ordinal);
     readonly Dictionary<string,NativeOriginalFxHop?> _fxObservations=new(StringComparer.Ordinal);
     NativeOriginalFxHop? CurrentFxObservation(string name,long at)
@@ -173,8 +174,10 @@ public sealed partial class MxmCloud
     // it does not cap the route selection, economic universe or future policy.
     void ObserveNativeFx(string asset,long at,NativeOriginalFxHop[]? route)
     {
-        if(_fxConverterObserved.TryGetValue(asset,out long previous)&&at>=previous&&at-previous<60000L)return;
+        if(_fxConverterObserved.TryGetValue(asset,out long previous)&&at>=previous&&at-previous<60000L){_fxCensus.Skip(asset);return;}
         _fxConverterObserved[asset]=at;
+        var diagnosticWatch=System.Diagnostics.Stopwatch.StartNew();
+        string censusStatus="DIAGNOSTIC_EXCEPTION";
         try
         {
             NativeOriginalFxRate? raw=route is null?null:NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(asset,at,route);
@@ -188,10 +191,12 @@ public sealed partial class MxmCloud
             double forward=Read(1d,asset,"EUR"),negative=Read(-1d,asset,"EUR"),reverse=Read(1d,"EUR",asset);
             long after=Stamp(Server.TimeInUtc);watch.Stop();
             var value=NativeFxConverterParity.Compare(asset,at,before,after,forward,negative,reverse,raw);
+            censusStatus=value.Status;
             Print("FX native comparison {0}: {1}; same clock {2}; raw legs {3}; credit delta bps {4}; signed debit delta bps {5}; reverse debit delta bps {6}; converter ms {7}. Observation only.",
                 asset,value.Status,value.SameClock,value.RawLegs,value.CreditDifferenceBps,value.SignedDebitDifferenceBps,value.ReverseDebitDifferenceBps,watch.Elapsed.TotalMilliseconds);
         }
         catch(Exception e){MarketDiagnostic(asset,"FX_CONVERTER_DIAGNOSTIC_"+e.GetType().Name,at);}
+        finally{diagnosticWatch.Stop();_fxCensus.Observe(asset,censusStatus,diagnosticWatch.Elapsed.TotalMilliseconds);}
     }
     static NativeObservedContractTerms? ReadNativeContract(Symbol market,long at)
     {
@@ -294,6 +299,11 @@ public sealed partial class MxmCloud
         watch.Stop();
         if(changed&&report.RestartGate is { } gate)Print("Restart decision {0}; blockers {1}; protection review {2}; order authority {3}.",
             gate.Decision,string.Join("|",gate.Reasons),gate.ProtectionReviewRequired,gate.OrdersEnabled);
+        if(changed)
+        {
+            var census=_fxCensus.Snapshot();
+            Print("FX observation census: opportunities {0}; throttled {1}; sampled {2}; comparable {3}; clock changed {4}; no raw route {5}; direction unavailable {6}; diagnostic exception {7}; distinct assets {8}; sample ms {9}; max ms {10}. No money authority.",census.Opportunities,census.Throttled,census.Sampled,census.Comparable,census.ClockChanged,census.NoRawRoute,census.DirectionUnavailable,census.DiagnosticException,census.DistinctAssets,census.TotalMs,census.MaximumMs);
+        }
         if(changed)Print("FX native tick acquisitions {0}; cumulative synchronous acquisition ms {1}.",_fxTickReads,1000d*_fxTickReadElapsed/System.Diagnostics.Stopwatch.Frequency);
         if(changed)Print("Economic model CPU ms {0}, native price models {1}, diagnostic lanes {2}; conditional forecasts; no order authority.",
             watch.Elapsed.TotalMilliseconds,report.ReconstructedPriceModels.Length,_marketDiagnostics.Count);

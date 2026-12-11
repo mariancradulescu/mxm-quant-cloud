@@ -285,6 +285,16 @@ static class NativeContractCostChecks
         var noRoute=NativeFxConverterParity.Compare("USD",fxAt,fxAt,fxAt,double.NaN,-.9d,0d,null);
         check(noRoute.Status=="NO_RAW_ROUTE"&&noRoute.NativeCredit is null&&noRoute.NativeReverseDebit is null&&
             noRoute.RawDebit is null&&!noRoute.NativeRateUsedForMoney,"native conversion cannot fill missing raw FX authority");
+        var census=new NativeFxObservationCensus();
+        census.Skip("USD");census.Observe("USD",same.Status,2);
+        census.Observe("USD",changedClock.Status,3);census.Observe("JPY",wrongSign.Status,4);
+        census.Observe("JPY",noRoute.Status,1);census.Observe("GBP","DIAGNOSTIC_EXCEPTION",5);
+        var counted=census.Snapshot();
+        check(counted.Opportunities==6&&counted.Throttled==1&&counted.Sampled==5&&
+            counted.Comparable==1&&counted.ClockChanged==1&&counted.NoRawRoute==1&&
+            counted.DirectionUnavailable==1&&counted.DiagnosticException==1&&counted.DistinctAssets==3&&
+            counted.TotalMs==15&&counted.MaximumMs==5,
+            "native FX census retains all attempted and throttled observations without changing monetary authority");
         bool wrongFeeRejected=false;
         try{
             _=NativeBrokerContractCosts.Quote(
