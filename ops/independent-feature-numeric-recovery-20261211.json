@@ -1,0 +1,20 @@
+{
+  "Study": "OWNER_INDEPENDENT_FEATURE_NUMERIC_RECOVERY_1",
+  "OriginalStudy": "OWNER_INDEPENDENT_FEATURE_CONSUMPTION_1",
+  "FailedRun": 48775538500,
+  "FailedJob": 149950691190,
+  "FailedRevision": "0060c7fd782a0aafeffb56d8dc985732fabcdc2e",
+  "OriginalProgramBlob": "2a951afec423dda0651fc8b998364d1831041188",
+  "Failure": "JSON_STRING_AS_DECIMAL_AT_SERIES_BAR_CLOSE",
+  "NumericContract": "MXM_CLOSED_BAR_DECIMAL_I64_V1",
+  "Populations": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "IndependentPopulationConservation": true,
+  "OriginalResultsRewritten": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "IndependentConfirmation": false
+}
