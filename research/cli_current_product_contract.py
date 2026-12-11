@@ -12,7 +12,8 @@ STUDY="OWNER_CLI_CURRENT_PRODUCT_PARAMETER_CONTRACT_1"
 IMAGE="ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad"
 SOURCE="d81956c8310359093945005d09424880d7b6451b"
 # Exact source property definitions from the pinned native tree. The official
-# CLI represents empty String defaults as null; never generalize this mapping.
+# CLI omits DefaultValue for empty String defaults in the preserved official output.
+# Retain field presence; only the exact pinned empty-string properties allow omission.
 DEFAULT_UNIVERSE="EURUSD,GBPUSD,AUDUSD,USDJPY,USDCAD,US500,NAS100,XAUUSD"
 DEFAULTS={
     "ObserveClosedMarketBars":False,"ObserveStructuralPortfolio":False,"FundedActionSnapshot":"",
@@ -68,7 +69,9 @@ def decode(text):
     for name,row in params.items():
         expected=DEFAULTS[name];kind="Boolean" if type(expected) is bool else "String"
         require(row["Type"]==kind,"CLI_CURRENT_PARAMETER_TYPE_"+name)
-        observed=row["DefaultValue"]
+        present="DefaultValue" in row
+        require(present or kind=="String" and expected=="","CLI_CURRENT_MISSING_DEFAULT_"+name)
+        observed=row.get("DefaultValue")
         require(type(observed)==type(expected) and observed==expected or kind=="String" and expected=="" and observed is None,
             "CLI_CURRENT_PARAMETER_DEFAULT_"+name)
         typed_key({"Type":kind},expected)
@@ -92,7 +95,7 @@ def matrix(params):
             domain=["EUR_FIRST","EUR_GENERAL_PROBE"]
         else:domain=[values[name]]
         for x in domain:typed_key({"Type":p["Type"]},x)
-        rows.append(dict(Property=name,Type=p["Type"],ReviewDomain=domain,NativeDefault=p["DefaultValue"],
+        rows.append(dict(Property=name,Type=p["Type"],ReviewDomain=domain,NativeDefault=p.get("DefaultValue"),NativeDefaultFieldPresent="DefaultValue" in p,
             SourceDefault=DEFAULTS[name],ExplicitInPreviousPlan=name in prior))
     return dict(ReviewOnly=True,NotCbotsetOrOptimizerInput=True,ParameterMatrix=rows,CompletePropertyRoster=True,
         PreviousPlanParameters=len(prior),CurrentParameters=len(rows),PreviouslyImplicitParameters=sorted(set(params)-set(prior)),
@@ -129,21 +132,64 @@ def inspect(work,out):
         ActualAlgorithmWorkerExecuted=False,OnStartExecuted=False,GetFitnessInvokedByOfficialOptimizer=False,
         GridPassesExecuted=0,GeneticPassesExecuted=0,BacktestsExecuted=0,Orders=0,CloudActivated=False,IndependentConfirmation=False)
     write(out/"receipt.json",receipt);print("CLI_CURRENT_PARAMETER_CONTRACT",json.dumps(receipt),flush=True)
+RECOVERY=Path("ops/cli-current-product-metadata-recovery-20261211.json")
+RECOVERY_PIN=[16487684031,48716639295,"6656217daa723f8a358c400a9ff6faceb0a825da7de526617df55b129bd101f9"]
+def recovery_registration():
+    p=json.loads(RECOVERY.read_text())
+    require(p==dict(Study="OWNER_CLI_CURRENT_PRODUCT_METADATA_RECOVERY_1",OriginalRun=48716639295,
+        OriginalRevision="195840b1b16f44a6d90c65a82a9e6baba1d39e21",OriginalArtifact=RECOVERY_PIN,
+        OriginalFailure="KeyError: DefaultValue",Operation="PRESERVED_METADATA_ONLY",NewCliCommands=0,Orders=0,CloudActivated=False),
+        "CLI_METADATA_RECOVERY_REGISTRATION")
+    return p
+def recover_prepare(work):
+    recovery_registration()
+    prepare(work)
+    verified_download(*RECOVERY_PIN,work/"preserved")
+    require(set(x.name for x in (work/"preserved").iterdir())=={"official-metadata.txt"},"CLI_METADATA_RECOVERY_EXACT_FILES")
+def recover(work,out):
+    r=recovery_registration();p=check();exact_tree(p)
+    require(not any(k in os.environ for k in ("GH_TOKEN","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN",
+        "R3_CTRADER_CLI_PASSWORD","R3_CTRADER_CLI_CTID","R3_CTRADER_CLI_ACCOUNT","R3_CUSTODY_PRIVATE_KEY_PEM",
+        "R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN","R3_CTRADER_OAUTH_PAIR_V1")),"CLI_CURRENT_NO_CREDENTIAL_ENV")
+    binding=json.loads((work/"binding.json").read_text())
+    require(binding["Revision"]==SOURCE and binding["NativeInputs"]==p["NativeInputs"] and
+        binding["AlgoSha256"]==sha(work/"input"/"Mxm.Cloud.algo"),"CLI_METADATA_RECOVERY_BINDING")
+    raw=work/"preserved"/"official-metadata.txt"
+    metadata,params=decode(raw.read_text());result=matrix(params)
+    absent=sorted(n for n,v in params.items() if "DefaultValue" not in v)
+    require(absent==sorted(n for n,v in DEFAULTS.items() if v==""),"CLI_METADATA_RECOVERY_EXACT_OMISSION_ROSTER")
+    out.mkdir(parents=True,exist_ok=False);shutil.copyfile(raw,out/"official-metadata.txt")
+    write(out/"parameter-review.json",result)
+    receipt=dict(Study=r["Study"],OriginalRun=r["OriginalRun"],OriginalRevision=r["OriginalRevision"],
+        OriginalArtifact=r["OriginalArtifact"],Source=binding,CurrentRevision=os.environ["GITHUB_SHA"],OfficialImage=IMAGE,
+        Operation="PRESERVED_METADATA_ONLY",MetadataSha256=sha(raw),ParameterReviewSha256=sha(out/"parameter-review.json"),
+        Parameters=len(params),AbsentDefaultFields=absent,PreviouslyImplicitParameters=result["PreviouslyImplicitParameters"],
+        NewCliCommands=0,NewProductBuilds=0,AuthenticationRepeated=False,RealCredentialsUsed=False,
+        ActualAlgorithmWorkerExecuted=False,OnStartExecuted=False,GetFitnessInvokedByOfficialOptimizer=False,
+        GridPassesExecuted=0,GeneticPassesExecuted=0,BacktestsExecuted=0,Orders=0,CloudActivated=False,IndependentConfirmation=False)
+    write(out/"receipt.json",receipt);print("CLI_CURRENT_METADATA_RECOVERY",json.dumps(receipt),flush=True)
 def literals():
     check()
     raw=dict(Type="cBot",AccessRights="None",Parameters=[dict(PropertyName=n,Type="Boolean" if type(v) is bool else "String",
-        DefaultValue=None if v=="" else v) for n,v in DEFAULTS.items()])
+        **({} if v=="" else {"DefaultValue":v})) for n,v in DEFAULTS.items()])
     _,params=decode(json.dumps(raw));x=matrix(params)
     require(x["CurrentParameters"]==24 and x["PreviousPlanParameters"]==7 and len(x["PreviouslyImplicitParameters"])==17 and
         x["PlannedCombinations"]==2 and not x["ExecutionAuthorized"],"CLI_CURRENT_EXPLICIT_MATRIX_ORACLE")
+    require(all(row["NativeDefaultFieldPresent"]==(DEFAULTS[row["Property"]]!="") for row in x["ParameterMatrix"]), "CLI_CURRENT_DEFAULT_PRESENCE_ORACLE")
+    bad=json.loads(json.dumps(raw));del bad["Parameters"][0]["DefaultValue"]
+    try:decode(json.dumps(bad))
+    except ValueError:pass
+    else:raise ValueError("CLI_CURRENT_MISSING_BOOLEAN_DEFAULT_NOT_REJECTED")
     raw["Parameters"].pop()
     try:decode(json.dumps(raw))
     except ValueError:pass
     else:raise ValueError("CLI_CURRENT_MISSING_PARAMETER_NOT_REJECTED")
     print("CLI_CURRENT_PARAMETER_LITERAL_SUCCESS")
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","inspect"])
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","inspect","recover-prepare","recover"])
     a.add_argument("--work",type=Path);a.add_argument("--out",type=Path);v=a.parse_args()
-    if v.stage=="check":literals()
+    if v.stage=="check":literals();recovery_registration()
     elif v.stage=="prepare":prepare(v.work)
-    else:inspect(v.work,v.out)
+    elif v.stage=="inspect":inspect(v.work,v.out)
+    elif v.stage=="recover-prepare":recover_prepare(v.work)
+    else:recover(v.work,v.out)
