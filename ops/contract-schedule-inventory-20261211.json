@@ -1,0 +1,29 @@
+{
+  "Study": "OWNER_CONTRACT_SCHEDULE_INVENTORY_1",
+  "Original": [
+    14920674158,
+    45396314675,
+    "5985eb35622f2f28480e4992f41e6c27641ddcbd953ab9c0da7e0d9853523491"
+  ],
+  "Public": [
+    14922310335,
+    45396314675,
+    "d978b97e08d75a9ca92638c570d1ff77f9ceb300733244b0c9da2346a3c6faba"
+  ],
+  "Readback": [
+    14922335369,
+    45396314675,
+    "319e6f8851df196d6321c3ad776d8be3e2234d92b02ccdf967678e5380f6acc8"
+  ],
+  "Overlay": [
+    15276929133,
+    46179900817,
+    "b94ee2640a9d4d49d9c424d2a96647aa20bd8874798a3da9dc4acb393d027295"
+  ],
+  "Roster": 5343,
+  "InitialCapitalEur": 300,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "HistoricalTermsCertified": false
+}
