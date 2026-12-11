@@ -50,5 +50,19 @@ public static class NativePooledOpportunityChecks
               NativePooledOpportunityEconomics.EstimateGeometry(shape,current with {CostScenario=0},true,2,2) is null&&
               NativePooledOpportunityEconomics.EstimateGeometry(shape,current with {ExecutionRecipe="OTHER"},true,2,2) is null,
               "geometry pooling cannot cross direction, units, cost or execution recipe");
+
+        // A matched regime uses only current/prior closed-state information.
+        // On each prior day one positive and one negative origin are present.
+        // A one-origin prior pseudocount makes the mixture 50/50.
+        int? Regime(NativeEconomicAction a)=>a.Origin%day==0||a.Origin==current.Origin?1:0;
+        var expanding=NativePooledOpportunityEconomics.EstimateContext(shape,current,Regime,false,2,2);
+        var conditional=NativePooledOpportunityEconomics.EstimateContext(shape,current,Regime,true,2,2);
+        check(expanding is {Identities:4,Origins:4,Days:2}&&conditional is {Identities:4,Origins:4,Days:2}&&
+              expanding.IntentionNet==0m&&Math.Abs(conditional.IntentionNet-2m)<.000000000001m&&
+              conditional.ObservedWorstLoss==expanding.ObservedWorstLoss&&conditional.LatestAvailableAt<3*day,
+              "expanding context mixture uses matched prior-day origins without removing adverse history");
+        var missing=NativePooledOpportunityEconomics.EstimateContext(shape,current,_=>null,true,2,2);
+        check(missing is not null&&missing.IntentionNet==expanding!.IntentionNet,
+              "unknown current context falls back to the same expanding prior");
     }
 }
