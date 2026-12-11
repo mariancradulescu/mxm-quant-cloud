@@ -4,7 +4,15 @@ internal static partial class IntegratedEconomicReplay
 {
     const string PooledCapitalStudy="OWNER_NATIVE_POOLED_ACTION_CAPITAL_1";
     const string GeometryCapitalStudy="OWNER_NATIVE_GEOMETRY_POOL_CAPITAL_1";
-    sealed record PCManifest(SSource[] Sources,string FrozenDirectory,string PreviousBooks,string Study,string? ReadbackDirectory=null);
+    const string ContextCapitalStudy="OWNER_NATIVE_CONTEXT_POOL_CAPITAL_1";
+    sealed record PCManifest(SSource[] Sources,string FrozenDirectory,string PreviousBooks,string Study,string? ReadbackDirectory=null,
+        string? GeometryComparisonDirectory=null);
+    static int? PCRegime(NativePartialPriceState? state,int side)
+    {
+        if(state is null||state.Features[0] is not decimal trend)return null;
+        int range=state.Features[4] is decimal expansion?Math.Sign(expansion)+1:3;
+        return (Math.Sign(side*trend)+1)*4+range;
+    }
     sealed record PCReadback(string Identity,string Target,string Symbol,int Side,long Origin,long DecisionAt,int Appearances,
         bool SelectedByAnyOriginalModel,string Status,long? AvailableAt,decimal? ConditionalNet,decimal? ConditionalGross,
         bool? ModeledRefusal,decimal? ConditionalOccupancy);
@@ -19,9 +27,11 @@ internal static partial class IntegratedEconomicReplay
     public static int RunPooledActionCapital(string manifestPath,string output)
     {
         var manifest=JsonSerializer.Deserialize<PCManifest>(File.ReadAllBytes(manifestPath),Json)!;
-        bool geometryTransfer=manifest.Study==GeometryCapitalStudy;
+        bool contextTransfer=manifest.Study==ContextCapitalStudy;
+        bool geometryTransfer=manifest.Study==GeometryCapitalStudy||contextTransfer;
         if((!geometryTransfer&&manifest.Study!=PooledCapitalStudy)||manifest.Sources.Length!=2||
-            geometryTransfer!=!string.IsNullOrWhiteSpace(manifest.ReadbackDirectory))
+            geometryTransfer!=!string.IsNullOrWhiteSpace(manifest.ReadbackDirectory)||
+            contextTransfer!=!string.IsNullOrWhiteSpace(manifest.GeometryComparisonDirectory))
             throw new InvalidDataException("POOLED_CAPITAL_SCOPE");
         Directory.CreateDirectory(output);var reports=new List<object>();
         foreach(var spec in manifest.Sources)
@@ -218,8 +228,16 @@ internal static partial class IntegratedEconomicReplay
                 foreach(int h in new[]{1,2})paths[(market.Market.Name,h)]=states.Where(x=>x.Origin+h*InfoHour<input.End)
                     .Select(x=>JReadPath(panel,bars,x,h)).OfType<JPath>().ToArray();
             }
-            var modes=geometryTransfer?new[]{"GEOMETRY_FLAT_UTILITY_RISK","GEOMETRY_KERNEL_UTILITY_RISK"}:
+            var modes=contextTransfer?new[]{"CONTEXT_EXPANDING_FLAT_UTILITY_RISK","CONTEXT_EXPANDING_REGIME_UTILITY_RISK"}:
+                geometryTransfer?new[]{"GEOMETRY_FLAT_UTILITY_RISK","GEOMETRY_KERNEL_UTILITY_RISK"}:
                 new[]{"POOLED_ALL_UTILITY_RISK","POOLED_SELECTED_UTILITY_RISK"};
+            var regimes=contextTransfer?candidates.ToDictionary(x=>x.Action.Identity,
+                x=>PCRegime(panel.State(x.Action.Symbol,x.Action.Origin,x.Action.DecisionAt),x.Action.Side),StringComparer.Ordinal):null;
+            int? Regime(NativeEconomicAction x)=>regimes?.GetValueOrDefault(x.Identity);
+            // Within a UTC day all matured prior-day labels are identical for
+            // this pool and regime. Cache only that invariant distribution;
+            // current identity and decision clock are rebound on read.
+            var contextCache=new Dictionary<(string Pool,long Day,int? Regime,string Mode),NativePooledOpportunityEstimate?>();
             var rows=new List<NRow>();var scoreReceipts=new List<object>();
             foreach(var candidate in candidates.OrderBy(x=>x.Action.DecisionAt).ThenBy(x=>x.Action.Identity,StringComparer.Ordinal))
             {
@@ -236,7 +254,19 @@ internal static partial class IntegratedEconomicReplay
                 foreach(string mode in modes)
                 {
                     var eligible=available.Where(x=>geometryTransfer||mode==modes[0]||x.SelectedByAnyOriginalModel).Select(x=>x.Observation!);
-                    var estimate=geometryTransfer?NativePooledOpportunityEconomics.EstimateGeometry(eligible,a,mode==modes[1]):
+                    NativePooledOpportunityEstimate? estimate;
+                    if(contextTransfer)
+                    {
+                        var key=(NativePooledOpportunityEconomics.GeometryPoolKey(a),a.DecisionAt/86400000L,
+                            mode==modes[1]?Regime(a):null,mode);
+                        if(!contextCache.TryGetValue(key,out var cached))
+                        {
+                            cached=NativePooledOpportunityEconomics.EstimateContext(eligible,a,Regime,mode==modes[1]);
+                            contextCache.Add(key,cached);
+                        }
+                        estimate=cached is null?null:cached with {TargetKey=a.ComparableTargetKey,At=a.DecisionAt};
+                    }
+                    else estimate=geometryTransfer?NativePooledOpportunityEconomics.EstimateGeometry(eligible,a,mode==modes[1]):
                         NativePooledOpportunityEconomics.Estimate(eligible,a);
                     if(estimate is null){Count(mode+"/INSUFFICIENT_SUPPORT");continue;}
                     var n=new NForecast(g with {ExpectedBars=estimate.MeanHeldHours},estimate.Gross,estimate.Spread,estimate.Slippage,
@@ -263,7 +293,8 @@ internal static partial class IntegratedEconomicReplay
                     .ThenBy(x=>x.Forecast.Geometry.Target).First()).ToArray();
             var selectedModes=modes.Where(mode=>chosen.Any(x=>x.Model==mode)).ToArray();
             var books=NRunBooks(input,evidence,chosen,local,modes,tape,funding,FactorialFileSha(manifestPath),
-                executionControl:true,additionalPriceCostFloor:RiskFloor,registeredStartAt:forecasts.Min(x=>x.At));
+                executionControl:true,additionalPriceCostFloor:RiskFloor,registeredStartAt:forecasts.Min(x=>x.At),
+                currentLiquidationRisk:contextTransfer,activeHeldProtection:contextTransfer);
             var comparisons=new List<object>();
             foreach(string policy in modes)
             foreach(string baseline in new[]{"ACTION_PRIOR_UTILITY_RISK","ACTION_LOCAL_RISK","ACTION_RELATIONAL_UTILITY_RISK"})
@@ -274,6 +305,11 @@ internal static partial class IntegratedEconomicReplay
                 foreach(string baseline in new[]{"POOLED_ALL_UTILITY_RISK","POOLED_SELECTED_UTILITY_RISK"})
                 foreach(int cost in new[]{0,2})
                     comparisons.Add(QBookComparison(readbackRoot!,local,baseline,policy,cost));
+            if(contextTransfer)
+                foreach(string policy in modes)
+                foreach(string baseline in new[]{"GEOMETRY_FLAT_UTILITY_RISK","GEOMETRY_KERNEL_UTILITY_RISK"})
+                foreach(int cost in new[]{0,2})
+                    comparisons.Add(QBookComparison(Path.Combine(manifest.GeometryComparisonDirectory!,spec.Label),local,baseline,policy,cost));
             var report=new{Source=spec.Label,SourceSha256=spec.SourceSha256,Appearances=forecasts.Length,
                 DistinctIdentities=joined.Select(x=>x.Target.Action.Identity).Distinct().Count(),ConsistentIdentities=candidates.Count(x=>x.EvidenceStatus!="CONFLICTING_LATER_OUTCOME"),
                 SelectedByAny=candidates.Count(x=>x.SelectedByAnyOriginalModel),KnownConditionalExecutions=candidates.Count(x=>x.Observation?.Outcome is not null),
@@ -283,12 +319,15 @@ internal static partial class IntegratedEconomicReplay
                 Counts=counts,Forecasts=rows.Count,SelectedGeometries=chosen.Length,NoSelectedModes=modes.Except(selectedModes).ToArray(),
                 RiskFloorReceipts=riskCounts,Books=books,Comparisons=comparisons,AllInRiskCertified=false,
                 GeometryTransfer=geometryTransfer,ConservedReadbacksReused=geometryTransfer,
-                SameSupportFlatAndKernel=geometryTransfer,
+                SameSupportFlatAndKernel=geometryTransfer&&!contextTransfer,
+                SameSupportExpandingContextArms=contextTransfer,ContextTransfer=contextTransfer,
+                CachedContextDistributions=contextCache.Count,
+                ContextArmsUseCurrentLiquidationAndActiveHeldProtection=contextTransfer,
                 ManagementEconomicProposalsIntegrated=false,SelectedOnlyMeansOriginalModelSelectionNotFunded=true};
             reports.Add(report);File.WriteAllBytes(Path.Combine(local,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(report,Json));
             Console.WriteLine("POOLED_CAPITAL_SOURCE_COMPLETE "+spec.Label);
         }
-        File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=manifest.Study,GeometryTransfer=geometryTransfer,ConservedReadbacksReused=geometryTransfer,
+        File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=manifest.Study,GeometryTransfer=geometryTransfer,ConservedReadbacksReused=geometryTransfer,ContextTransfer=contextTransfer,
             ManifestSha256=FactorialFileSha(manifestPath),Sources=reports,OriginalPoliciesReplayed=0,OriginalLabelsRegenerated=0,
             OriginalPredictorsRefitted=0,IndependentConfirmation=false,ContinuousDrawdownCertified=false,Orders=0,
             SourceBrokerRequests=0,CloudActivated=false},Json));return 0;

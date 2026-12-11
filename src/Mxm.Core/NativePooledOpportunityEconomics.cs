@@ -53,6 +53,14 @@ public static class NativePooledOpportunityEconomics
         NativeEconomicAction current,bool useKernel,int minimumOrigins=24,int minimumDays=5,int maximumOrigins=168)
         =>EstimateInternal(prefix,current,minimumOrigins,minimumDays,maximumOrigins,true,useKernel);
 
+    // New expanding-history conditional mixture. The regime is constructed
+    // from closed bars by the caller, not from outcome values. Both arms use
+    // exactly the same mature origins and retain the same worst observed loss.
+    public static NativePooledOpportunityEstimate? EstimateContext(IEnumerable<NativeOpportunityObservation> prefix,
+        NativeEconomicAction current,Func<NativeEconomicAction,int?> regime,bool conditioned,
+        int minimumOrigins=24,int minimumDays=5)
+        =>EstimateInternal(prefix,current,minimumOrigins,minimumDays,int.MaxValue,true,false,conditioned?regime:null);
+
     // Predeclared bounded, continuous geometry kernel. The flat control uses
     // precisely the same identities, cutoff, origin cap and day support.
     static double Unit(double x)=>x/(1d+x);
@@ -67,7 +75,8 @@ public static class NativePooledOpportunityEconomics
         return (decimal)(1d/(1d+16d*(r*r+t*t+s*s)));
     }
     static NativePooledOpportunityEstimate? EstimateInternal(IEnumerable<NativeOpportunityObservation> prefix,
-        NativeEconomicAction current,int minimumOrigins,int minimumDays,int maximumOrigins,bool poolGeometry,bool useKernel)
+        NativeEconomicAction current,int minimumOrigins,int minimumDays,int maximumOrigins,bool poolGeometry,bool useKernel,
+        Func<NativeEconomicAction,int?>? context=null)
     {
         if(minimumOrigins<2||minimumDays<2||maximumOrigins<minimumOrigins)throw new ArgumentException("POOLED_OPPORTUNITY_MINIMA");
         if(!NativeActionTargets.Valid(current))return null;
@@ -89,8 +98,21 @@ public static class NativePooledOpportunityEconomics
         // Each origin's total base mass is one, regardless of how many
         // physical geometries it contains. The kernel redistributes that
         // mass within each day, whose total mass remains one.
+        int? currentRegime=context?.Invoke(current);
         var weighted=days.SelectMany(d=>
         {
+            if(context is not null&&currentRegime.HasValue)
+            {
+                // A daily hierarchical empirical distribution: flat prior
+                // plus matched-regime empirical law, with one prior-origin
+                // pseudocount. Every origin has equal base mass, and each
+                // day still has total mass one. Missing context is not imputed.
+                var matched=d.Where(g=>g.All(x=>context(x.Action)==currentRegime)).ToArray();
+                var keys=matched.Select(g=>g.Key).ToHashSet();
+                decimal lambda=matched.Length/(matched.Length+1m);
+                return d.SelectMany(g=>g.Select(x=>(Row:x,W:(1m-lambda)/d.Count()/g.Count()+
+                    (keys.Contains(g.Key)?lambda/matched.Length/g.Count():0m))));
+            }
             if(!useKernel)return d.SelectMany(g=>g.Select(x=>(Row:x,W:1m/d.Count()/g.Count())));
             var raw=d.SelectMany(g=>g.Select(x=>(Row:x,W:Kernel(x.Action,current)/g.Count()))).ToArray();
             decimal total=raw.Sum(x=>x.W);
@@ -100,7 +122,7 @@ public static class NativePooledOpportunityEconomics
         decimal Conditional(Func<NativeEconomicActionOutcome,decimal> f)=>weighted.Where(x=>x.Row.Outcome is not null)
             .Sum(x=>x.W*f(x.Row.Outcome!))/fillMass;
         decimal net=Conditional(x=>x.Net!.Value),p=fillMass/mass;
-        decimal[] dayNet=useKernel?weighted.GroupBy(x=>x.Row.Action.Origin/day)
+        decimal[] dayNet=useKernel||context is not null?weighted.GroupBy(x=>x.Row.Action.Origin/day)
             .Select(g=>g.Sum(x=>x.W*(x.Row.Outcome?.Net??0m))/g.Sum(x=>x.W)).ToArray():
             days.Select(d=>d.Average(g=>g.Average(x=>x.Outcome?.Net??0m))).ToArray();
         decimal mean=dayNet.Average();
