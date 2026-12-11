@@ -27,5 +27,28 @@ public static class NativePooledOpportunityChecks
         check(!(a with {Outcome=a.Outcome! with {Net=999m}}).Valid(),"pooled opportunity rejects monetary mismatch");
         bool duplicate=false;try{NativePooledOpportunityEconomics.Estimate(new[]{a,a,b},A(4*day),2,2);}catch(ArgumentException){duplicate=true;}
         check(duplicate,"pooled opportunity duplicate identity is not additional support");
+
+        NativeOpportunityObservation Shape(long t,decimal stop,decimal net,string source="S")
+        {
+            var a=A(t,source) with {Stop=stop};
+            var y=new NativeEconomicActionOutcome(a,t+2,t+3,t+4,t+4,100m,101m,net+1m,1m,0m,0m,0m,0m,net,1m,"MODEL",true,true);
+            return new(a,y,t+4,false,2m);
+        }
+        var shape=new[]{Shape(day,95m,4m),Shape(day+10,99m,-4m),
+            Shape(2*day,95m,4m),Shape(2*day+10,99m,-4m),
+            Shape(3*day,95m,100m),Shape(day+20,95m,100m,"OTHER")};
+        var current=A(3*day+20);
+        var flat=NativePooledOpportunityEconomics.EstimateGeometry(shape,current,false,2,2);
+        var kernel=NativePooledOpportunityEconomics.EstimateGeometry(shape,current,true,2,2);
+        check(flat is {Identities:4,Origins:4,Days:2}&&kernel is {Identities:4,Origins:4,Days:2}&&
+              flat.IntentionNet==0m&&kernel.IntentionNet>0m&&kernel.ObservedWorstLoss==flat.ObservedWorstLoss&&
+              kernel.LatestAvailableAt<3*day&&kernel.OccupiedMarginEurHours==2m,
+              "geometry kernel changes causal estimate on identical mature prior-day support, without reducing worst observed loss");
+        var opposite=current with {Side=-1,Stop=105m,Target=95m};
+        check(NativePooledOpportunityEconomics.EstimateGeometry(shape,opposite,true,2,2) is null&&
+              NativePooledOpportunityEconomics.EstimateGeometry(shape,current with {Units=2m},true,2,2) is null&&
+              NativePooledOpportunityEconomics.EstimateGeometry(shape,current with {CostScenario=0},true,2,2) is null&&
+              NativePooledOpportunityEconomics.EstimateGeometry(shape,current with {ExecutionRecipe="OTHER"},true,2,2) is null,
+              "geometry pooling cannot cross direction, units, cost or execution recipe");
     }
 }
