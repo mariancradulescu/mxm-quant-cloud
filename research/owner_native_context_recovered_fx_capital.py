@@ -1,7 +1,7 @@
 """Re-evaluate CURRENT common book using only the verified four-clock conditional FX overlay.
 No label refit, broker call, original result rewrite or historical broker conversion certification.
 """
-import argparse, os, subprocess
+import argparse, os, subprocess, gzip, hashlib
 from pathlib import Path
 from . import owner_native_context_peak_bound as parent
 from . import owner_eer1_source as custody
@@ -99,8 +99,11 @@ def evaluate(work):
                 OriginalUnknownEquityClocks=sum(r["ConditionalEquityEur"] is None for r in old["Curve"]),
                 CandidateUnknownEquityClocks=sum(r["ConditionalEquityEur"] is None for r in new["Curve"]),
                 PointComparison=clocks,PolicyReceipt=rec["Policy"],CompletedWithoutError=True))
-            sealed.append(custody.seal(PROTECTED/(name+".sealed"),dict(RunId=rid,Study=STUDY,Book=read(candidate),
-                Completion=rec,BookSha256=sha(candidate)),public,rid))
+            target=PROTECTED/(name+".sealed")
+            raw=gzip.compress(candidate.read_bytes(),mtime=0)
+            target.write_bytes(custody.seal_new(raw,public,rid))
+            sealed.append(dict(File=target.name,PlainSha256=hashlib.sha256(raw).hexdigest(),
+                CipherSha256=sha(target),BookSha256=sha(candidate),Completion=rec))
             write(OUT/"completed-books.json",dict(Study=STUDY,Books=books,CompleteStudy=False,IndependentConfirmation=False,
                 HistoricalBrokerConversionCertified=False,ContinuousDrawdownCertified=False,Orders=0,CloudActivated=False))
             write(PROTECTED/"receipt.json",dict(Study=STUDY,RunId=rid,SealedBooks=sealed))
