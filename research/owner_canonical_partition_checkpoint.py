@@ -37,7 +37,7 @@ def verify_partition(path,row):
         need(records==row["ObservationRecords"],"CANONICAL_PARTITION_RESTORED_RECORDS")
     finally:db.close()
     need(file_sha(path)==row["SHA256"],"CANONICAL_READBACK_MUTATION")
-def seal_store(root,summary,folder,key,run,stage,sources,parent):
+def seal_store(root,summary,folder,key,run,stage,sources,parent,information_authority=None):
     folder.mkdir(mode=0o700,parents=True,exist_ok=False)
     public,fingerprint=derive_recipient(key)
     files=[];number=0
@@ -63,6 +63,10 @@ def seal_store(root,summary,folder,key,run,stage,sources,parent):
         "CANONICAL_SEAL_EXACT_ROSTER")
     manifest=dict(Schema=SCHEMA,RunId=run,Stage=stage,SourceArtifacts=sources,Parent=parent,
         AggregateManifestSHA256=summary["ManifestSHA256"],Partitions=files)
+    # Optional encrypted source semantics travel with the existing checkpoint.
+    # Old manifests and callers keep their exact previous representation.
+    if information_authority is not None:
+        manifest["InformationAuthority"]=information_authority
     cipher=seal_new(core.canon(manifest),public,run)
     (folder/"manifest.sealed").write_bytes(cipher)
     receipt=dict(Schema=SCHEMA,RunId=run,Stage=stage,ManifestCipherSHA256=core.digest(cipher),

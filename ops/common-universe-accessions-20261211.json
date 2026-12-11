@@ -1,0 +1,26 @@
+{
+  "Study": "OWNER_COMMON_UNIVERSE_ACCESSIONS_1",
+  "SourceRun": 48741942948,
+  "SourceArtifacts": {
+    "Public": {"Id": 16499273770, "Sha256": "877a979d7abf37d8e8d17cbdf4178ea323955d4808d1b5a97a50cc8dc7c64472"},
+    "Protected": {"Id": 16499727292, "Sha256": "31f6da8245bb817e4a6ebee28ce7af71f1ffa68dc1293f6e6353658b64250d60"},
+    "Plan": {"Id": 16499146930, "Sha256": "4207ad35d1ec31532985e9bb4f0e54ef4536d10cacbe32868e0bde55cd936453"}
+  },
+  "SourceCounts": {"Selected":12,"CurrentContracts":12,"CurrentMarginSymbols":12,"CompleteTwoSidedWindows":72,"RequestedWindows":72,"TickRecords":113245,"SpreadSamplesKnown":226,"SpreadSamplesUnknown":134,"VerifiedSourceRequests":171},
+  "CanonicalSchema": "MXM_CANONICAL_PARTITION_CHECKPOINT_V1",
+  "CommonReader": "research.canonical_tick_accessions.CanonicalTickAccessions",
+  "CommonQuoteSemantics": "STRICT_FULL_TIMESTAMP_CONFLICT_V2",
+  "FrozenSourceReadbackSemantics": "HISTORICAL_SINGLE_PREDECESSOR_V1",
+  "StrictConflictAttritionMeasured": true,
+  "AcceptedAGLogicalManifest": "7964e11e3caca4a391901669ff2b8e429b2a3e09348a6eace4b971ec7e97d534",
+  "GlobalUnionCertified": false,
+  "NewBrokerRequests": 0,
+  "PriorAGSourcesReprocessed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "EconomicStudyRerun": false,
+  "NativeRuntimeInput": false,
+  "HistoricalTariffsCertified": false,
+  "FundedEvaluation": false,
+  "IndependentConfirmation": false
+}
