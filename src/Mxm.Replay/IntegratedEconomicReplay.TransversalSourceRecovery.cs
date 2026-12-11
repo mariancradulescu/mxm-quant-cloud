@@ -12,9 +12,13 @@ internal static partial class IntegratedEconomicReplay
     // reward. V1 and V2 differ only in which independent features are available.
     public static int RunTransversalSourceRecovery(string manifestPath,string demandsPath,string output)
     {
-        var manifest=JsonSerializer.Deserialize<SManifest>(File.ReadAllBytes(manifestPath),Json)!;
+        var manifestBytes=File.ReadAllBytes(manifestPath);
+        using var manifestDocument=JsonDocument.Parse(manifestBytes);
+        bool quoteOnly=manifestDocument.RootElement.TryGetProperty("Study",out var study)&&
+            study.ValueKind==JsonValueKind.String&&study.GetString()=="OWNER_HELD_GAP_CAUSAL_READBACK_1";
+        var manifest=JsonSerializer.Deserialize<SManifest>(manifestBytes,Json)!;
         var demands=JsonSerializer.Deserialize<TransversalSourceDemand[]>(File.ReadAllBytes(demandsPath),Json)!;
-        if(manifest.Sources.Length!=2||demands.Any(d=>d.At<=0||d.Costs.Length==0||
+        if(manifest.Sources.Length!=(quoteOnly?1:2)||demands.Length==0||demands.Any(d=>d.At<=0||d.Costs.Length==0||
             d.Costs.Any(c=>c is not (0 or 2))||d.Roles.Length==0)||
             demands.Select(d=>(d.Source,d.Symbol,d.At)).Distinct().Count()!=demands.Length)
             throw new InvalidDataException("TRANSVERSAL_SOURCE_DEMAND_IDENTITY");
@@ -23,6 +27,8 @@ internal static partial class IntegratedEconomicReplay
         {
             if(FactorialFileSha(spec.Source)!=spec.SourceSha256)throw new InvalidDataException("TRANSVERSAL_SOURCE_HASH");
             var input=JsonSerializer.Deserialize<EerInput>(File.ReadAllBytes(spec.Source),Json)!;
+            if(!quoteOnly)
+            {
             var series=input.Markets.Select(m=>new NativeSourceSeries(m.Market.Name,m.Market.OfficialAssetClass,m.Market.H1)).ToArray();
             var legacy=new NativePartialPricePanel(series,NativePriceFeatureAvailability.HistoricalCoupledV1);
             var current=new NativePartialPricePanel(series,NativePriceFeatureAvailability.IndependentV2);
@@ -64,6 +70,7 @@ internal static partial class IntegratedEconomicReplay
                     SupportedMasksBefore=supportedBefore,SupportedMasksAfter=supportedAfter,
                     ExistingFeatureValuesChanged=0,ContextRegimeChangedOrigins=regimeChanges});
             }
+            }
             var evidence=new EerEvidence(input);
             using var tape=new EerProtectionTape(spec.TickDirectory);
             var diagnostic=new EerEvidence(input){ValuationTape=tape};
@@ -73,13 +80,18 @@ internal static partial class IntegratedEconomicReplay
                 var contract=market.Market.DatedDevelopment?.Contract;
                 string[] requiredAssets=new[]{contract?.QuoteAsset,"USD",contract?.MinimumCommissionAsset}
                     .OfType<string>().Distinct().ToArray();
-                string[] names=new[]{demand.Symbol}.Concat(requiredAssets.SelectMany(a=>
-                    input.Routes.GetValueOrDefault(a)??Array.Empty<EerHop>()).Select(h=>h.Symbol))
+                var hops=quoteOnly?input.Routes.Values.SelectMany(x=>x).Distinct().ToArray():
+                    requiredAssets.SelectMany(a=>input.Routes.GetValueOrDefault(a)??Array.Empty<EerHop>()).Distinct().ToArray();
+                string[] names=new[]{demand.Symbol}.Concat(hops.Select(h=>h.Symbol))
                     .Distinct(StringComparer.Ordinal).OrderBy(n=>n,StringComparer.Ordinal).ToArray();
                 var components=names.Select(name=>new{Symbol=name,
                     Bid=tape.SourceSideEvidence(name,true,demand.At),Ask=tape.SourceSideEvidence(name,false,demand.At),
                     Grid=evidence.At(name,demand.At) is { } q?new{q.BidAt,q.AskAt,Fresh=JFresh(q,demand.At)}:null,
                     NativeFreshPairKnown=tape.QuoteAt(name,demand.At) is not null}).ToArray();
+                // Read-only diagnostic: candidate routes must have covered, fresh, nonconflicting raw sides.
+                // Do not install an alternative or rewrite the original monetary book.
+                var alternatives=quoteOnly?requiredAssets.Select(asset=>new{Asset=asset,Route=VerifiedAlternativeRoute(asset,demand.At,hops,hop=>
+                    tape.QuoteAt(hop.Symbol,demand.At) is { } pair?(pair.Bid,pair.Ask):null)?.RouteSymbols}).ToArray():null;
                 foreach(int cost in demand.Costs)
                 {
                     evidence.BeginHistoricalClock();
@@ -94,6 +106,7 @@ internal static partial class IntegratedEconomicReplay
                         TermsKnownAt=contract?.ObservedAtUtcMs,MinimumUnits=contract?.MinimumUnits,
                         DatedMarginObservations=market.Market.DatedDevelopment?.Margin.Length,
                         Components=components,ValuationComponents=diagnostic.ValuationComponents(demand.Symbol,demand.At),
+                        FreshRawAlternativeRoutes=alternatives,
                         OriginalBookChanged=false,RecoveredMarkApplied=false,PricesPublished=false});
                 }
             }
@@ -101,7 +114,7 @@ internal static partial class IntegratedEconomicReplay
         if(quoteReports.Count!=demands.Sum(d=>d.Costs.Length))throw new InvalidDataException("TRANSVERSAL_SOURCE_DEMAND_ROSTER");
         Directory.CreateDirectory(output);
         File.WriteAllBytes(Path.Combine(output,"native-source-readback.json"),JsonSerializer.SerializeToUtf8Bytes(new{
-            Study="OWNER_TRANSVERSAL_SOURCE_RECOVERY_1",ManifestSha256=FactorialFileSha(manifestPath),
+            Study=quoteOnly?"OWNER_HELD_GAP_CAUSAL_READBACK_1":"OWNER_TRANSVERSAL_SOURCE_RECOVERY_1",ManifestSha256=FactorialFileSha(manifestPath),
             DemandsSha256=FactorialFileSha(demandsPath),FeatureSemanticsBefore="HISTORICAL_COUPLED_V1",
             FeatureSemanticsAfter="INDEPENDENT_V2",FeatureNames=new[]{"Return1OverTrueRange","Return4OverTrueRange",
                 "Efficiency12","RelativeTickActivity6","RelativeTrueRange6","OwnClassPeers","OtherClassPeers",
