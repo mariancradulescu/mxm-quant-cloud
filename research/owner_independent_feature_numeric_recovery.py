@@ -99,6 +99,7 @@ def evaluate(work,label):
     p,spec=spec_for(label)
     need(not any(k in os.environ for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN",
         "R3_CTRADER_CLI_PASSWORD","R3_CTRADER_OAUTH_PAIR_V1","R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN")),"INDEPENDENT_RECOVERY_NO_CREDENTIALS")
+    need(os.environ.get("MXM_NETWORK_ERRNO","").isdigit() and int(os.environ["MXM_NETWORK_ERRNO"])>0,"INDEPENDENT_RECOVERY_NETWORK_PROOF")
     b=read(work/"numeric-binding.json");target=work/"normalized-input.json"
     need(b["RegistrationSha256"]==sha(REG) and b["OriginalRegistrationSha256"]==sha(original.REG) and
         b["Source"]==spec and b["ProjectionSha256"]==sha(target),"INDEPENDENT_RECOVERY_PROJECTION_BINDING")
@@ -120,7 +121,7 @@ def evaluate(work,label):
     custody.completed(dest,dict(Study=STUDY,Status="VALIDATED",Source=label,Run=os.environ["MXM_RUN_ID"],
         Revision=os.environ["MXM_REVISION"],RegistrationSha256=sha(REG),FailedRun=p["FailedRun"],
         SourceSha256=spec["Sha256"],ProjectionSha256=b["ProjectionSha256"],NativeRoundtripSha256=native,
-        NativeTypedExact=True,SummarySha256=sha(dest/"summary.json"),DailySha256=sha(dest/"daily.json"),
+        NativeTypedExact=True,NetworkBoundary=dict(SeparateNetworkNamespace=True,ExternalConnectFailed=True,ConnectErrno=int(os.environ["MXM_NETWORK_ERRNO"])),SummarySha256=sha(dest/"summary.json"),DailySha256=sha(dest/"daily.json"),
         IndependentPopulationOnly=True,FullStudyCertified=False,PortfolioEvaluated=False,Orders=0,CloudActivated=False))
     print("INDEPENDENT_POPULATION_VALIDATED",label,s["Bars"],flush=True)
 
