@@ -37,6 +37,39 @@ internal static partial class IntegratedEconomicReplay
         }
         return result;
     }
+    public static int RecoveredFxPointProof()
+    {
+        long[] clocks={1794249413177L,1794251761455L,1794251761656L,1794251762058L};
+        PCFxComponent[] Components(long at)=>new[]{
+            new PCFxComponent("USDJPY","BID",15000000L,at-30000),
+            new PCFxComponent("USDJPY","ASK",15002000L,at-1),
+            new PCFxComponent("EURJPY","BID",16000000L,at-1),
+            new PCFxComponent("EURJPY","ASK",16002000L,at-1)};
+        var w=new PCFxWitness("OWNER_HELD_FX_BRIDGE_RECOVERY_1","48780087498","48777995800","synthetic",16519649731,
+            "55ea39142c1cce4de4795d25190077f394468fb099dd6ac1b678ce38095e29a4",
+            clocks.Select(x=>new PCFxClock(x,Components(x),false)).ToArray(),false,0,false);
+        string file=Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(file,JsonSerializer.SerializeToUtf8Bytes(w,Json));
+            var rates=PCReadRecoveredFx(file,FactorialFileSha(file),"synthetic");
+            if(rates.Count!=4||rates[("USD",clocks[0])].CreditToEur!=15000000m/16002000m||
+                rates[("USD",clocks[0])].DebitToEur!=15002000m/16000000m||
+                rates.ContainsKey(("USD",clocks[0]+1))||rates.ContainsKey(("JPY",clocks[0])))
+                throw new InvalidDataException("RECOVERED_FX_PROOF_DIRECTION");
+            foreach(long invalid in new[]{clocks[0]-30001,clocks[0]+1})
+            {
+                var components=Components(clocks[0]);components[0]=components[0] with {ObservedAt=invalid};
+                var bad=w with {Clocks=new[]{new PCFxClock(clocks[0],components,false)}.Concat(w.Clocks.Skip(1)).ToArray()};
+                File.WriteAllBytes(file,JsonSerializer.SerializeToUtf8Bytes(bad,Json));
+                bool rejected=false;try{PCReadRecoveredFx(file,FactorialFileSha(file),"synthetic");}
+                catch(InvalidDataException){rejected=true;}
+                if(!rejected)throw new InvalidDataException("RECOVERED_FX_PROOF_FRESHNESS");
+            }
+        }
+        finally{File.Delete(file);}
+        Console.WriteLine("RECOVERED_FX_EXACT_POINT_DIRECTION_AND_NEGATIVE_PROOF_OK");return 0;
+    }
     sealed record PCManifest(SSource[] Sources,string FrozenDirectory,string PreviousBooks,string Study,string? ReadbackDirectory=null,
         string? GeometryComparisonDirectory=null,string? ContextComparisonDirectory=null,
         string? RecoveredFxWitness=null,string? RecoveredFxSha256=null,string? FxComparisonDirectory=null);
