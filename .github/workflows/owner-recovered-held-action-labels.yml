@@ -57,6 +57,7 @@ jobs:
     timeout-minutes: 90
     outputs:
       proof_artifact: ${{ steps.proof.outputs.artifact-id }}
+      protected_artifact: ${{ steps.protected.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -103,7 +104,8 @@ jobs:
           name: recovered-held-action-labels
           path: evidence/recovered-held-action-labels/
           retention-days: 90
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - id: protected
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always() && hashFiles('recovered-held-action-labels-protected/checkpoint-receipt.json') != ''
         with:
           name: recovered-held-action-labels-protected
@@ -124,11 +126,13 @@ jobs:
           name: recovered-held-action-labels
           path: evidence/recovered-held-action-labels
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.evaluate.outputs.protected_artifact != ''
         with:
           name: recovered-held-action-labels-protected
           path: evidence/recovered-held-action-labels-protected
       - run: python3 -m pip install -r research/requirements.txt
-      - run: python3 -m research.owner_recovered_held_action_labels conserve-check --work evidence/recovered-held-action-labels-protected
+      - if: needs.evaluate.outputs.protected_artifact != ''
+        run: python3 -m research.owner_recovered_held_action_labels conserve-check --work evidence/recovered-held-action-labels-protected
       - run: |
           set -euo pipefail
           target=evidence/recovered-held-action-labels
@@ -138,6 +142,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           branch="evidence/recovered-held-action-labels-$GITHUB_RUN_ID"
           git switch -c "$branch"
-          git add -f "$target" evidence/recovered-held-action-labels-protected
+          git add -f "$target"
+          if [ -d evidence/recovered-held-action-labels-protected ]; then git add -f evidence/recovered-held-action-labels-protected; fi
           git commit -m 'Conserve new held-action labels, public operands and protected raw results'
           git push origin "HEAD:refs/heads/$branch"

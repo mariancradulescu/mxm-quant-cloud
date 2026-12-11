@@ -114,6 +114,7 @@ internal static partial class IntegratedEconomicReplay
                 UnsupportedActions=all.Count(a=>a.Label is null),ByStatus=all.GroupBy(a=>a.Status).ToDictionary(g=>g.Key,g=>g.Count()),
                 StateStatus=decisions.GroupBy(d=>d.Status).ToDictionary(g=>g.Key,g=>g.Count()),
                 Prequential=learning.Metrics,OriginalAcceptedBookReplayed=false});
+            File.WriteAllBytes(Path.Combine(output,"partial-books.json"),JsonSerializer.SerializeToUtf8Bytes(new{Study=RecoveredManagementStudy,Books=reports,CompleteStudy=false},Json));
         }
         XWriteShards(output,"realized-operands",operands);
         File.WriteAllBytes(Path.Combine(output,"summary.json"),JsonSerializer.SerializeToUtf8Bytes(new{

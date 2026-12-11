@@ -32,7 +32,11 @@ def check():
         "RECOVERED_MANAGEMENT_REGISTRATION")
     return p
 def prepare(work):
-    p=check();durable.owner();start=time.monotonic()
+    p=check()
+    need(os.environ.get("GITHUB_REPOSITORY")==durable.REPO and os.environ.get("GITHUB_EVENT_NAME")=="push" and
+        os.environ.get("GITHUB_REF")=="refs/heads/main" and os.environ.get("GITHUB_ACTOR_ID")=="322088485" and
+        os.environ.get("GITHUB_RUN_ATTEMPT")=="1","RECOVERED_MANAGEMENT_OWNER_MAIN_SCOPE")
+    start=time.monotonic()
     # Existing CURRENT source authority, without 204MB of irrelevant forecast/identity/comparator shards.
     base.gap.current.prepare(work)
     binding=read(work/"binding.json");source=Path(binding["Source"])
@@ -95,7 +99,12 @@ def evaluate(work):
     rawfiles=sorted((native/"raw").glob("*.json")) if (native/"raw").is_dir() else []
     if rawfiles:seal_files([(x,x.name) for x in rawfiles],SEALED,(work/"recipient.pem").read_bytes(),
         os.environ["GITHUB_RUN_ID"],STUDY,p["SourceSha256"],complete=done.returncode==0,protocol_sha=sha(work/"manifest.json"))
-    if done.returncode:raise SystemExit(done.returncode)
+    write(OUT/"study-status.json",dict(Study=STUDY,NativeGenerationComplete=done.returncode==0,
+        NativeExitCode=done.returncode,RawFilesConserved=len(rawfiles),ArithmeticValidated=False,
+        FullEconomicManagementEffectCertified=False,Orders=0,CloudActivated=False))
+    if done.returncode:
+        if (native/"partial-books.json").is_file():shutil.copyfile(native/"partial-books.json",OUT/"partial-books.json")
+        raise SystemExit(done.returncode)
     for x in native.iterdir():
         if x.is_file() and (x.name=="summary.json" or x.name.startswith("realized-operands-")):shutil.copyfile(x,OUT/x.name)
     try:
@@ -105,6 +114,9 @@ def evaluate(work):
             ProjectionStatus="FAILED",ProjectionErrorType=type(error).__name__)
         write(OUT/"summary.json",status)
         raise
+    write(OUT/"study-status.json",dict(Study=STUDY,NativeGenerationComplete=True,NativeExitCode=0,
+        RawFilesConserved=len(rawfiles),ArithmeticValidated=True,FullEconomicManagementEffectCertified=False,
+        Orders=0,CloudActivated=False))
     write(OUT/"execution.json",dict(Study=STUDY,NativeSeconds=str(time.monotonic()-start),
         NativeUserCpuSeconds=str(after.ru_utime-before.ru_utime),NativeSystemCpuSeconds=str(after.ru_stime-before.ru_stime),
         NativeMaximumResidentKiB=after.ru_maxrss,OriginalAcceptedEconomicEvaluationReplayed=False,
@@ -119,12 +131,12 @@ def conserve_check(root):
     expected={"manifest.sealed","checkpoint-receipt.json"};names=set()
     for f in r["Files"]:
         need(set(f)=={"Path","Bytes","Sha256","Parts"} and
-            re.fullmatch(r"CONTEXT_EXPANDING_(FLAT|REGIME)_UTILITY_RISK-S[02](-prequential)?\\.json",f["Path"]) is not None and
+            re.fullmatch(r"CONTEXT_EXPANDING_(FLAT|REGIME)_UTILITY_RISK-S[02](-prequential)?\.json",f["Path"]) is not None and
             f["Path"] not in names,"RECOVERED_MANAGEMENT_CUSTODY_PRIVATE_PATH")
         names.add(f["Path"]);offset=0
         for part in f["Parts"]:
             need(set(part)=={"File","Offset","Bytes","PlainSha256","CipherSha256"} and
-                re.fullmatch(r"part-[0-9]{6}\\.sealed",part["File"]) is not None and part["File"] not in expected and
+                re.fullmatch(r"part-[0-9]{6}\.sealed",part["File"]) is not None and part["File"] not in expected and
                 part["Offset"]==offset and sha(root/part["File"])==part["CipherSha256"],
                 "RECOVERED_MANAGEMENT_CUSTODY_PART")
             expected.add(part["File"]);offset+=part["Bytes"]
