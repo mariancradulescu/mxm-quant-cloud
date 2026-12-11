@@ -1,0 +1,27 @@
+[
+  {
+    "File": "realized-operands-0000.json",
+    "Rows": 1024,
+    "Sha256": "93c08f4f08cc546da109228050434d3b7b284eae2add94b3261da7538a23a51d"
+  },
+  {
+    "File": "realized-operands-0001.json",
+    "Rows": 1024,
+    "Sha256": "5abc61351040fe44422ad214e8bc8747d63a117e56c7cb4ca7674ebab8f2a1b2"
+  },
+  {
+    "File": "realized-operands-0002.json",
+    "Rows": 1024,
+    "Sha256": "0d69381c0184735c211acbbf5d423618d1f5916669d6853d8f93c5df1afd6bd2"
+  },
+  {
+    "File": "realized-operands-0003.json",
+    "Rows": 1024,
+    "Sha256": "7f42c601cfb2cde6f4d082d50d72721ee4f936b3a3da089129caad5cc5c776ff"
+  },
+  {
+    "File": "realized-operands-0004.json",
+    "Rows": 256,
+    "Sha256": "f1e0588671b21fb58eb9aebee04ec79a2058608b74b64fca125cf20595d8909c"
+  }
+]

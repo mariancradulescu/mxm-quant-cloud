@@ -1,0 +1,821 @@
+{
+  "Study": "OWNER_INTRAHOUR_HELD_ACTION_LABELS_1",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ManifestSha256": "80bd0b387017f8e679304dbfe4de855371aa04c89593519d588999a85e3e4053",
+  "Books": [
+    {
+      "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+      "Cost": 0,
+      "OpenedPositions": 40,
+      "HeldIntrahourReviewStates": 392,
+      "PendingReviewsExcluded": 13,
+      "MissingClosedH1Context": 0,
+      "DistinctPositionDecisionClocks": 379,
+      "DiagnosticHorizonRows": 758,
+      "DistinctClosedH1Origins": 49,
+      "ConditionalActions": 1516,
+      "FundedLabels": 1516,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_CONDITIONAL_CLOSE": 738,
+        "SUPPORTED_CONDITIONAL_HOLD": 758,
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 20
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 758
+      },
+      "Prequential": [
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 164,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 164,
+            "PriorMse": 154.67281583796064762917750453,
+            "GeometryMse": 154.64656155909726819337948826,
+            "ContextMse": 155.4447065697247165245004424,
+            "ContextVsPriorSignChanges": 4,
+            "PriorIsolatedAdvantage": 779.84798460288572346161095998,
+            "ContextIsolatedAdvantage": 690.61755232305640289659484598,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 379,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 379,
+            "PriorMse": 194.19045320548837389428358717,
+            "GeometryMse": 194.5270190593075236905074087,
+            "ContextMse": 194.59099023582170975405455215,
+            "ContextVsPriorSignChanges": 48,
+            "PriorIsolatedAdvantage": -249.04170421124728639957429279,
+            "ContextIsolatedAdvantage": -353.12565060433836420566551895,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 164,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 164,
+            "PriorMse": 345.9553636317297814591537169,
+            "GeometryMse": 345.80316033206378561361327024,
+            "ContextMse": 346.14695033432558205965962699,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 1084.6479969679711046937167167,
+            "ContextIsolatedAdvantage": 1084.6479969679711046937167167,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 379,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 379,
+            "PriorMse": 344.12928606947195295331319074,
+            "GeometryMse": 344.16163474603723108509466702,
+            "ContextMse": 343.55012188219751456465653623,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 1207.6707075633068848343913783,
+            "ContextIsolatedAdvantage": 1207.6707075633068848343913783,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "HistoricalBank": {
+        "InputAppearances": 1750,
+        "Duplicates": 394,
+        "ConflictingPhysicalKeysExcluded": 24,
+        "UniqueStates": 1332,
+        "KnownFeedback": 1330,
+        "MinimumOrigins": 24,
+        "MinimumDays": 5,
+        "OriginMass": "H1_CLOSED_ORIGIN",
+        "TargetPredictionsOnly": true,
+        "HistoricalLabelsRegenerated": false
+      },
+      "OriginalAcceptedBookReplayed": false
+    },
+    {
+      "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+      "Cost": 2,
+      "OpenedPositions": 40,
+      "HeldIntrahourReviewStates": 392,
+      "PendingReviewsExcluded": 13,
+      "MissingClosedH1Context": 0,
+      "DistinctPositionDecisionClocks": 379,
+      "DiagnosticHorizonRows": 758,
+      "DistinctClosedH1Origins": 49,
+      "ConditionalActions": 1516,
+      "FundedLabels": 1516,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_CONDITIONAL_CLOSE": 738,
+        "SUPPORTED_CONDITIONAL_HOLD": 758,
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 20
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 758
+      },
+      "Prequential": [
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 164,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 164,
+            "PriorMse": 153.75412050965963126912321696,
+            "GeometryMse": 153.9174073418681511893116444,
+            "ContextMse": 154.67130925881404004639177297,
+            "ContextVsPriorSignChanges": 3,
+            "PriorIsolatedAdvantage": 778.61933485780634264878336646,
+            "ContextIsolatedAdvantage": 723.55981650919672580349716856,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 379,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 379,
+            "PriorMse": 193.20034107967903853987359864,
+            "GeometryMse": 193.51459885021492526421914949,
+            "ContextMse": 193.66274203483169971682900366,
+            "ContextVsPriorSignChanges": 40,
+            "PriorIsolatedAdvantage": 101.22913237072280416282471355,
+            "ContextIsolatedAdvantage": 19.643089394871064442368148249,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 164,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 164,
+            "PriorMse": 345.0446627621246107599387958,
+            "GeometryMse": 345.17017639845217522855604027,
+            "ContextMse": 345.64044663662847958517118317,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 1079.4630780741253723862916912,
+            "ContextIsolatedAdvantage": 1079.4630780741253723862916912,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 379,
+            "Forecasts": 379,
+            "KnownActual": 379,
+            "MatchedForecastAndActual": 379,
+            "PriorMse": 344.64508045641734934547495675,
+            "GeometryMse": 344.65161773813629645678086135,
+            "ContextMse": 344.12737593243683943140941755,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 1203.6420934628879520639675551,
+            "ContextIsolatedAdvantage": 1203.6420934628879520639675551,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "HistoricalBank": {
+        "InputAppearances": 1750,
+        "Duplicates": 394,
+        "ConflictingPhysicalKeysExcluded": 24,
+        "UniqueStates": 1332,
+        "KnownFeedback": 1330,
+        "MinimumOrigins": 24,
+        "MinimumDays": 5,
+        "OriginMass": "H1_CLOSED_ORIGIN",
+        "TargetPredictionsOnly": true,
+        "HistoricalLabelsRegenerated": false
+      },
+      "OriginalAcceptedBookReplayed": false
+    },
+    {
+      "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+      "Cost": 0,
+      "OpenedPositions": 31,
+      "HeldIntrahourReviewStates": 174,
+      "PendingReviewsExcluded": 9,
+      "MissingClosedH1Context": 0,
+      "DistinctPositionDecisionClocks": 165,
+      "DiagnosticHorizonRows": 330,
+      "DistinctClosedH1Origins": 28,
+      "ConditionalActions": 660,
+      "FundedLabels": 660,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_CONDITIONAL_CLOSE": 306,
+        "SUPPORTED_CONDITIONAL_HOLD": 330,
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 24
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 330
+      },
+      "Prequential": [
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 72,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 72,
+            "PriorMse": 94.65512486639669027126354767,
+            "GeometryMse": 94.54988077412624138287085473,
+            "ContextMse": 95.18396597420524235690556839,
+            "ContextVsPriorSignChanges": 23,
+            "PriorIsolatedAdvantage": 115.78196077555032299519337768,
+            "ContextIsolatedAdvantage": -12.509463284426603154683291426,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 131,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 131,
+            "PriorMse": 106.12411239901344876666518283,
+            "GeometryMse": 106.17244505154945208728702926,
+            "ContextMse": 108.58397037459074002576123131,
+            "ContextVsPriorSignChanges": 33,
+            "PriorIsolatedAdvantage": -123.82292721615655722996091187,
+            "ContextIsolatedAdvantage": -320.95883107093078730414038835,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 72,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 72,
+            "PriorMse": 415.55987341034659160846401312,
+            "GeometryMse": 414.81950710938263132782485507,
+            "ContextMse": 414.98619419403487319102735304,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": -250.55044146789043379324256615,
+            "ContextIsolatedAdvantage": -250.55044146789043379324256615,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 131,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 131,
+            "PriorMse": 291.06949815419773829254322913,
+            "GeometryMse": 291.00250034846595045999304782,
+            "ContextMse": 293.21697234965617890724087625,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": -352.73247411188523033017228489,
+            "ContextIsolatedAdvantage": -352.73247411188523033017228489,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "HistoricalBank": {
+        "InputAppearances": 1322,
+        "Duplicates": 394,
+        "ConflictingPhysicalKeysExcluded": 24,
+        "UniqueStates": 904,
+        "KnownFeedback": 902,
+        "MinimumOrigins": 24,
+        "MinimumDays": 5,
+        "OriginMass": "H1_CLOSED_ORIGIN",
+        "TargetPredictionsOnly": true,
+        "HistoricalLabelsRegenerated": false
+      },
+      "OriginalAcceptedBookReplayed": false
+    },
+    {
+      "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+      "Cost": 2,
+      "OpenedPositions": 31,
+      "HeldIntrahourReviewStates": 174,
+      "PendingReviewsExcluded": 9,
+      "MissingClosedH1Context": 0,
+      "DistinctPositionDecisionClocks": 165,
+      "DiagnosticHorizonRows": 330,
+      "DistinctClosedH1Origins": 28,
+      "ConditionalActions": 660,
+      "FundedLabels": 660,
+      "FundedReduceLabels": 0,
+      "PriceOnlyLabels": 0,
+      "UnsupportedActions": 0,
+      "ByStatus": {
+        "SUPPORTED_CONDITIONAL_CLOSE": 306,
+        "SUPPORTED_CONDITIONAL_HOLD": 330,
+        "SUPPORTED_NATIVE_STOP_PREEMPTION": 24
+      },
+      "StateStatus": {
+        "ACTION_DOMAIN_EVALUATED": 330
+      },
+      "Prequential": [
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 10,
+            "Forecasts": 0,
+            "KnownActual": 10,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "US500",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 24,
+            "Forecasts": 0,
+            "KnownActual": 24,
+            "MatchedForecastAndActual": 0,
+            "PriorMse": null,
+            "GeometryMse": null,
+            "ContextMse": null,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": 0,
+            "ContextIsolatedAdvantage": 0,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 72,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 72,
+            "PriorMse": 94.62688879135513163009710681,
+            "GeometryMse": 94.56996389510073385503030869,
+            "ContextMse": 95.20015806805483241374405922,
+            "ContextVsPriorSignChanges": 24,
+            "PriorIsolatedAdvantage": 28.576479252430770275216797887,
+            "ContextIsolatedAdvantage": -12.655704578906520517359872999,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 1,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 131,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 131,
+            "PriorMse": 106.27865422255038494388450173,
+            "GeometryMse": 106.31512259407279835063342618,
+            "ContextMse": 108.81291008693864202227888799,
+            "ContextVsPriorSignChanges": 27,
+            "PriorIsolatedAdvantage": -19.669133884616158003143914613,
+            "ContextIsolatedAdvantage": -232.49149029538535195406394425,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Local",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 72,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 72,
+            "PriorMse": 421.85834956776883665775142335,
+            "GeometryMse": 420.99253813980203631900238914,
+            "ContextMse": 421.62937843402800008950049433,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": -254.03632703725306784204159819,
+            "ContextIsolatedAdvantage": -254.03632703725306784204159819,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Info": "Relational",
+          "Horizon": 2,
+          "Results": {
+            "Rows": 131,
+            "Forecasts": 131,
+            "KnownActual": 131,
+            "MatchedForecastAndActual": 131,
+            "PriorMse": 293.03953137078401056257051325,
+            "GeometryMse": 292.95013517018516420052071866,
+            "ContextMse": 295.15805713913669826962491248,
+            "ContextVsPriorSignChanges": 0,
+            "PriorIsolatedAdvantage": -355.99745642361922742861309580,
+            "ContextIsolatedAdvantage": -355.99745642361922742861309580,
+            "NotPortfolioProfit": true,
+            "StatisticalIndependenceCertified": false,
+            "CapitalOpportunityPriceKnown": false
+          }
+        }
+      ],
+      "HistoricalBank": {
+        "InputAppearances": 1322,
+        "Duplicates": 394,
+        "ConflictingPhysicalKeysExcluded": 24,
+        "UniqueStates": 904,
+        "KnownFeedback": 902,
+        "MinimumOrigins": 24,
+        "MinimumDays": 5,
+        "OriginMass": "H1_CLOSED_ORIGIN",
+        "TargetPredictionsOnly": true,
+        "HistoricalLabelsRegenerated": false
+      },
+      "OriginalAcceptedBookReplayed": false
+    }
+  ],
+  "CompleteStudy": true,
+  "ProjectionVersion": "MXM_REALIZED_REMAINING_OPERANDS_V1",
+  "FeatureAvailability": "INDEPENDENT_V2",
+  "LabelsAreConditionalNotForecasts": true,
+  "OriginalDecisionBooksReplayed": false,
+  "IntrahourReviewStepMs": 300000,
+  "PreviouslyEvaluatedWholeHourClocksExcluded": true,
+  "StatisticalOriginMass": "H1_CLOSED_ORIGIN_AND_DAY_NOT_REVIEW_CLOCK_COUNT",
+  "OriginalHistoricalLabelsRegenerated": false,
+  "CapitalOpportunityPriceKnown": false,
+  "FullEconomicManagementEffectCertified": false,
+  "LegacyTwelveDomainsClosed": false,
+  "ContinuousDrawdownCertified": false,
+  "HistoricalBrokerConversionCertified": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
