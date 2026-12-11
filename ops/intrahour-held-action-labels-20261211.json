@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_INTRAHOUR_HELD_ACTION_LABELS_1",
+  "ParentRegistration": "ops/recovered-held-action-labels-20261211.json",
+  "ParentRegistrationSha256": "ada4bc8326ae95470845778708da4c70b212ae36fc1e8a477f8a8d8a07b096a6",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "ReviewStepMs": 300000,
+  "ExcludePreviouslyEvaluatedWholeHourClocks": true,
+  "ContextOrigin": "LAST_CLOSED_H1",
+  "OriginMass": "H1_CLOSED_ORIGIN_AND_DAY",
+  "HistoricalLabelCommit": "34aee96a0ab1fd2b1e68c821092e9903a78d0d9b",
+  "HistoricalManifestBlob": "e8b1e7942c8c06136ac8fe4f92aa49b511ab228d",
+  "NewHourlyLabelsCommit": "1bafa4b5b47752ce30d17232e1fba44bf35a367c",
+  "NewHourlyCheckpointBlob": "31b703045f70b7e1bd6c9aa48ccc070d1800bc31",
+  "HistoricalRowFiles": 16,
+  "MinimumOrigins": 24,
+  "MinimumDays": 5,
+  "HistoricalLabelsRegenerated": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CapitalOpportunityPriceKnown": false,
+  "FullEconomicManagementEffectCertified": false
+}
