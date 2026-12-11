@@ -1,0 +1,64 @@
+name: OWNER actual common-book management exposure dependencies
+on:
+  pull_request:
+    paths: ['research/owner_management_exposure_dependencies.py','ops/management-exposure-dependencies-20261211.json','.github/workflows/owner-management-exposure-dependencies.yml']
+  push:
+    branches: [main]
+    paths: ['ops/management-exposure-dependencies-20261211.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - run: python3 -m pip install -r research/requirements.txt
+      - run: python3 -m research.owner_management_exposure_dependencies check
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/management-exposure-dependencies-20261211.json'; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          fi
+  original_day:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Restore only the fourteen actual native seed and branch states
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          python3 -m research.owner_management_exposure_dependencies prepare --work "$RUNNER_TEMP/management-gap-private"
+      - name: Join actual exposures without credentials or source replay
+        run: |
+          set -euo pipefail
+          python3 -m research.owner_management_exposure_dependencies evaluate --work "$RUNNER_TEMP/management-gap-private"
+          mkdir -p "$RUNNER_TEMP/management-gap-public"
+          cp evidence/management-exposure-dependencies/*.json "$RUNNER_TEMP/management-gap-public/"
+          git rev-parse HEAD > "$RUNNER_TEMP/management-gap-public/revision.txt"
+          (cd "$RUNNER_TEMP/management-gap-public" && sha256sum *.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: management-exposure-dependencies
+          path: ${{ runner.temp }}/management-gap-public/
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/management-gap-private" "$RUNNER_TEMP/management-gap-public"

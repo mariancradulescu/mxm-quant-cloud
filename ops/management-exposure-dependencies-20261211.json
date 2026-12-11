@@ -1,0 +1,20 @@
+{
+  "Study": "OWNER_MANAGEMENT_EXPOSURE_DEPENDENCIES_1",
+  "CompletedJournalBlob": "e074feaf0fa780b5809eb8f13af0c940b397c0ac",
+  "NativeSourceRevision": "67d2b4ceee2d0d8861c7964b42275a17bf5d2d92",
+  "SourceSha256": "6850a4dc2f41db29430a9e404422a5277100f78b330e6161dab3c057bd6e0616",
+  "ConservedDomains": 12,
+  "RestoredStates": 14,
+  "GapArtifact": [
+    16489984415,
+    48722443638,
+    "09bfaab62a1d989b7092506771243e3de6deae9443aa589512b86fee40eb705d"
+  ],
+  "NativeStatesRecomputed": 0,
+  "SourceMarketFileRestored": false,
+  "HistoricalFundingChargesCertified": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "ManagementQualified": false
+}
