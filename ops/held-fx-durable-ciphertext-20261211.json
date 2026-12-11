@@ -1,0 +1,40 @@
+{
+  "Study": "OWNER_HELD_FX_DURABLE_CIPHERTEXT_1",
+  "OriginalSemanticReadback": 48780087498,
+  "Artifacts": [
+    {
+      "Id": 16519649731,
+      "Run": 48777995800,
+      "Bytes": 256285,
+      "Sha256": "55ea39142c1cce4de4795d25190077f394468fb099dd6ac1b678ce38095e29a4",
+      "Kind": "CAPTURE"
+    },
+    {
+      "Id": 16518279182,
+      "Run": 48777995800,
+      "Bytes": 2317,
+      "Sha256": "9d8217e5749438427dde636e3209d995e1fce80fafb4f803ecbc1d1bae94381f",
+      "Kind": "PLAN"
+    },
+    {
+      "Id": 16520262463,
+      "Run": 48780087498,
+      "Bytes": 1460,
+      "Sha256": "06686d5661fafc74a126373e2f61d2b8f5b2795674be307e1ebf8bf360b6dc90",
+      "Kind": "VALUATION"
+    },
+    {
+      "Id": 16521660266,
+      "Run": 48780087498,
+      "Bytes": 102830,
+      "Sha256": "a24cd8fa4ec9e11d4261a6de0c407598a4037356082374549fd4146004793720",
+      "Kind": "CANONICAL"
+    }
+  ],
+  "Scope": "Exact immutable encrypted archives in existing evidence branch; no decryption, no original source recollection, no new repository, no product release.",
+  "SourceBrokerRequests": 0,
+  "AuthenticationRepeated": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OperationalDependencyIntroduced": false
+}
