@@ -1,10 +1,10 @@
 name: OWNER canonical official source accession and projection readback
 on:
   pull_request:
-    paths: ['research/owner_canonical_source*.py','research/owner_canonical_partition_checkpoint.py','research/owner_canonical_durable_custody.py','research/owner_terminal_ciphertext_custody.py','ops/canonical-source-20261209-01.json','ops/canonical-source-20261209-02.json','ops/canonical-source-20261209-03.json','ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','ops/canonical-source-20261210-06.json','ops/canonical-source-20261211-07.json','research/owner_canonical_annual_increment.py','.github/workflows/owner-canonical-source.yml']
+    paths: ['research/owner_canonical_source*.py','research/owner_canonical_partition_checkpoint.py','research/owner_canonical_durable_custody.py','research/owner_terminal_ciphertext_custody.py','ops/canonical-source-20261209-01.json','ops/canonical-source-20261209-02.json','ops/canonical-source-20261209-03.json','ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','ops/canonical-source-20261210-06.json','ops/canonical-source-20261211-07.json','research/owner_canonical_annual_increment.py','research/owner_canonical_annual_quote_information.py','ops/canonical-annual-quote-information-20261211.json','.github/workflows/owner-canonical-source.yml']
   push:
     branches: [main]
-    paths: ['ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','ops/canonical-source-20261210-06.json','ops/canonical-source-20261211-07.json']
+    paths: ['ops/canonical-source-20261210-04.json','ops/canonical-source-20261210-05.json','ops/canonical-source-20261210-06.json','ops/canonical-source-20261211-07.json','ops/canonical-annual-quote-information-20261211.json']
 permissions:
   contents: read
   actions: read
@@ -15,6 +15,7 @@ jobs:
       new_c: ${{ steps.scope.outputs.new_c }}
       durable: ${{ steps.scope.outputs.durable }}
       annual_increment: ${{ steps.scope.outputs.annual_increment }}
+      annual_quote: ${{ steps.scope.outputs.annual_quote }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -27,6 +28,7 @@ jobs:
           echo 'new_c=false' >> "$GITHUB_OUTPUT"
           echo 'durable=false' >> "$GITHUB_OUTPUT"
           echo 'annual_increment=false' >> "$GITHUB_OUTPUT"
+          echo 'annual_quote=false' >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ]; then
             if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/canonical-source-20261210-05.json'; then
               echo 'new_c=true' >> "$GITHUB_OUTPUT"
@@ -37,6 +39,9 @@ jobs:
             if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/canonical-source-20261211-07.json'; then
               echo 'annual_increment=true' >> "$GITHUB_OUTPUT"
             fi
+            if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/canonical-annual-quote-information-20261211.json'; then
+              echo 'annual_quote=true' >> "$GITHUB_OUTPUT"
+            fi
           fi
       - run: python3 -m pip install -r research/requirements.txt
       - run: python3 -m research.owner_canonical_source_ingest check
@@ -45,6 +50,7 @@ jobs:
       - run: python3 -m research.owner_canonical_durable_custody check
       - run: python3 -m unittest research.test_owner_canonical_durable_custody -v
       - run: python3 -m research.owner_canonical_annual_increment check
+      - run: python3 -m research.owner_canonical_annual_quote_information check
   integrate:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && false
@@ -489,3 +495,58 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/annual-private" "$RUNNER_TEMP/annual-output"
+
+  annual_accounting:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.annual_quote == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Reconcile original public source counts and partition rosters without protected data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -m research.owner_canonical_annual_quote_information reconcile --work "$RUNNER_TEMP/annual-accounting" --out "$RUNNER_TEMP/annual-accounting-public"
+          git rev-parse HEAD > "$RUNNER_TEMP/annual-accounting-public/revision.txt"
+          (cd "$RUNNER_TEMP/annual-accounting-public" && sha256sum summary.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: annual-canonical-accounting-public
+          path: ${{ runner.temp }}/annual-accounting-public/
+          if-no-files-found: error
+          retention-days: 90
+  annual_quote_information:
+    needs: [verify, annual_accounting]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.annual_quote == 'true'
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
+      - name: Restore only calendar-selected original BID and ASK partitions
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+        run: python3 -m research.owner_canonical_annual_quote_information prepare --work "$RUNNER_TEMP/annual-quote-private"
+      - name: New prequential spread-adjusted endpoint distribution comparisons without credentials
+        run: |
+          set -euo pipefail
+          python3 -m research.owner_canonical_annual_quote_information evaluate --work "$RUNNER_TEMP/annual-quote-private" --out "$RUNNER_TEMP/annual-quote-public"
+          git rev-parse HEAD > "$RUNNER_TEMP/annual-quote-public/revision.txt"
+          (cd "$RUNNER_TEMP/annual-quote-public" && sha256sum summary.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: annual-canonical-quote-information-public
+          path: ${{ runner.temp }}/annual-quote-public/
+          if-no-files-found: error
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/annual-quote-private" "$RUNNER_TEMP/annual-quote-public"
