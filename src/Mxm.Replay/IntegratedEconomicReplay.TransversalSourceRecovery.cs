@@ -10,9 +10,13 @@ internal static partial class IntegratedEconomicReplay
     }
     // Read the original inputs and receipts; never regenerate a policy, fill or
     // reward. V1 and V2 differ only in which independent features are available.
-    public static int RunTransversalSourceRecovery(string manifestPath,string demandsPath,string output,bool quoteOnly=false)
+    public static int RunTransversalSourceRecovery(string manifestPath,string demandsPath,string output)
     {
-        var manifest=JsonSerializer.Deserialize<SManifest>(File.ReadAllBytes(manifestPath),Json)!;
+        var manifestBytes=File.ReadAllBytes(manifestPath);
+        using var manifestDocument=JsonDocument.Parse(manifestBytes);
+        bool quoteOnly=manifestDocument.RootElement.TryGetProperty("Study",out var study)&&
+            study.ValueKind==JsonValueKind.String&&study.GetString()=="OWNER_HELD_GAP_CAUSAL_READBACK_1";
+        var manifest=JsonSerializer.Deserialize<SManifest>(manifestBytes,Json)!;
         var demands=JsonSerializer.Deserialize<TransversalSourceDemand[]>(File.ReadAllBytes(demandsPath),Json)!;
         if(manifest.Sources.Length!=(quoteOnly?1:2)||demands.Length==0||demands.Any(d=>d.At<=0||d.Costs.Length==0||
             d.Costs.Any(c=>c is not (0 or 2))||d.Roles.Length==0)||
