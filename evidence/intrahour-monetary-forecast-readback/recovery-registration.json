@@ -1,0 +1,19 @@
+{
+  "Study": "OWNER_INTRAHOUR_MONETARY_FORECAST_READBACK_RECOVERY_1",
+  "ParentRegistration": "ops/intrahour-monetary-forecast-readback-20261211.json",
+  "FailedRun": 48882298992,
+  "FailedJob": 150327282977,
+  "Failure": "SKIPPED_JOB_COMPLETED_AT_PRECEDES_STARTED_AT",
+  "SourceTransferArtifact": 16572183433,
+  "SourceTransferBytes": 3929422,
+  "SourceTransferSha256": "94dc11bd01cd65678b4443fea3e5bd345e5f43f0452b71915e91b840c3f8e7b5",
+  "ModelsRefitted": false,
+  "LabelsRegenerated": false,
+  "OriginalBooksReplayed": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "SkipJobsAreRunnerExecutions": false,
+  "ClampNegativeDurations": false,
+  "PreservePartialMonetaryProjection": true
+}
