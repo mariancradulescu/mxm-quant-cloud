@@ -1,0 +1,601 @@
+{
+  "Study": "OFFICIAL_WORKER_PARENT_CHANNEL_CONTRACT_1",
+  "Assembly": "official-worker-endpoint.dll",
+  "Sha256": "391334ccd5c64e90b307d66578ef4e5534f1ffcb2865fb8d958c00561d32fe3f",
+  "RootMethods": [
+    "cTrader.Automate.Host.NetCore.Endpoint.Run"
+  ],
+  "Methods": [
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Endpoint.Run",
+      "SignatureHex": "0002081808",
+      "Parameters": [
+        {
+          "Name": "arg",
+          "Sequence": 1
+        },
+        {
+          "Name": "argLength",
+          "Sequence": 2
+        }
+      ],
+      "BodySha256": "962f98feafcb290a261baa7db6c03d0b8b5778eeaae3aedc4122714d4a1242c9",
+      "Calls": [
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "cTrader.Automate.Domain.Shared.Messaging.Hub.AutomateMessageSerializerFactory..ctor",
+        "cTrader.Automate.Domain.Shared.Messaging.Hub.AutomateMessageSerializerFactory.Create",
+        "cTrader.Automate.Domain.Shared.Primitives.TargetId..ctor",
+        "cTrader.Automate.Host.Diagnostics.SmallLogConfigurator.Configure",
+        "cTrader.Automate.Host.NetCore.Endpoint.ConfigurePython",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger",
+        "cTrader.Automate.Host.NetCore.Endpoint.LogNativeLibraryPreloadFailureIfNeeded",
+        "cTrader.Automate.Host.NetCore.Endpoint.LogWarmupFailureIfNeeded",
+        "cTrader.Automate.Host.NetCore.Linux.Hub.LinuxHubPipeTargetEnd..ctor",
+        "cTrader.Automate.Host.NetCore.Linux.Threading.LinuxTargetEventWaitHandleWrapperFactory..ctor",
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter.ParseArgument",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.Dispose",
+        "cTrader.Automate.Host.SmallThreadFactory..ctor",
+        "System.Console.WriteLine",
+        "System.Environment.Exit",
+        "System.Environment.GetCommandLineArgs",
+        "System.InvalidOperationException..ctor",
+        "System.String.Concat",
+        "System.String.IsNullOrEmpty",
+        "System.String.Join",
+        "System.Text.CodePagesEncodingProvider.get_Instance",
+        "System.Text.Encoding.RegisterProvider",
+        "TypeSpecification..ctor",
+        "TypeSpecification.Run"
+      ],
+      "ReferencedOperands": [
+        "_pythonNetEngineInitService",
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "cTrader.Automate.Domain.Shared.Messaging.Hub.AutomateMessageSerializerFactory..ctor",
+        "cTrader.Automate.Domain.Shared.Messaging.Hub.AutomateMessageSerializerFactory.Create",
+        "cTrader.Automate.Domain.Shared.Primitives.TargetId..ctor",
+        "cTrader.Automate.Host.Diagnostics.SmallLogConfigurator.Configure",
+        "cTrader.Automate.Host.NetCore.Endpoint.ConfigurePython",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger",
+        "cTrader.Automate.Host.NetCore.Endpoint.LogNativeLibraryPreloadFailureIfNeeded",
+        "cTrader.Automate.Host.NetCore.Endpoint.LogWarmupFailureIfNeeded",
+        "cTrader.Automate.Host.NetCore.Linux.Hub.LinuxHubPipeTargetEnd..ctor",
+        "cTrader.Automate.Host.NetCore.Linux.Threading.LinuxTargetEventWaitHandleWrapperFactory..ctor",
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter.ParseArgument",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.Dispose",
+        "cTrader.Automate.Host.SmallThreadFactory..ctor",
+        "System.Console.WriteLine",
+        "System.Environment.Exit",
+        "System.Environment.GetCommandLineArgs",
+        "System.InvalidOperationException..ctor",
+        "System.String.Concat",
+        "System.String.IsNullOrEmpty",
+        "System.String.Join",
+        "System.Text.CodePagesEncodingProvider.get_Instance",
+        "System.Text.Encoding.RegisterProvider",
+        "TypeSpecification..ctor",
+        "TypeSpecification.Run"
+      ],
+      "LiteralCount": 6,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Endpoint.get_Logger",
+      "SignatureHex": "00001279",
+      "Parameters": [],
+      "BodySha256": "5b96eddfcb052f6c7478d5e0748de75316d85bc72d8feef222d25800fa0137d3",
+      "Calls": [
+        "Core.Framework.Extension.Application.Instrumentation.Log.LoggerFactory.GetClassLogger"
+      ],
+      "ReferencedOperands": [
+        "_logger",
+        "Core.Framework.Extension.Application.Instrumentation.Log.LoggerFactory.GetClassLogger"
+      ],
+      "LiteralCount": 1,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Endpoint.LogWarmupFailureIfNeeded",
+      "SignatureHex": "000001",
+      "Parameters": [],
+      "BodySha256": "86b9b3628e72706f109632c6ad43d01da8381f0367878b77f92d4b68ed04d083",
+      "Calls": [
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Warn",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger"
+      ],
+      "ReferencedOperands": [
+        "_warmupException",
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Warn",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger"
+      ],
+      "LiteralCount": 1,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Endpoint.LogNativeLibraryPreloadFailureIfNeeded",
+      "SignatureHex": "000001",
+      "Parameters": [],
+      "BodySha256": "452bd17e67c9c4e3e79b1d493ca705213fc6f3d9e7acc289b60f8bc21e2591a6",
+      "Calls": [
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Error",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger"
+      ],
+      "ReferencedOperands": [
+        "_nativeLibraryPreloadException",
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Error",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger"
+      ],
+      "LiteralCount": 1,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Endpoint.ConfigurePython",
+      "SignatureHex": "0001011D0E",
+      "Parameters": [
+        {
+          "Name": "commandLineArgs",
+          "Sequence": 1
+        }
+      ],
+      "BodySha256": "3431ba65d7a5124588ceac26deb2433c2479869b380f3d0e7e1b08d8a27ccbd7",
+      "Calls": [
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.DangerousCreate",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.HasPythonArgs",
+        "Python.Runtime.PythonEngine.get_IsInitialized",
+        "Python.Runtime.Runtime.get_PythonDLL",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler..ctor",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.AppendFormatted",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.AppendLiteral",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.ToStringAndClear",
+        "System.String.Concat"
+      ],
+      "ReferencedOperands": [
+        "_pythonNetEngineInitService",
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "cTrader.Automate.Host.NetCore.Endpoint.get_Logger",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.DangerousCreate",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.HasPythonArgs",
+        "Python.Runtime.PythonEngine.get_IsInitialized",
+        "Python.Runtime.Runtime.get_PythonDLL",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler..ctor",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.AppendFormatted",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.AppendLiteral",
+        "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.ToStringAndClear",
+        "System.String.Concat"
+      ],
+      "LiteralCount": 2,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter.ParseArgument",
+      "SignatureHex": "00020E151259010E0E",
+      "Parameters": [
+        {
+          "Name": "",
+          "Sequence": 0
+        },
+        {
+          "Name": "commandLineArgs",
+          "Sequence": 1
+        },
+        {
+          "Name": "argumentNameWithPrefix",
+          "Sequence": 2
+        }
+      ],
+      "BodySha256": "0195d377ad37471f0922658f97f06616f2e6947f682bd87cb31cb1e1468ada75",
+      "Calls": [
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter\u002B\u003C\u003Ec__DisplayClass1_0..ctor",
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter\u002B\u003C\u003Ec__DisplayClass1_0.\u003CParseArgument\u003Eb__0",
+        "System.Linq.Enumerable.FirstOrDefault",
+        "System.String.get_Length",
+        "System.String.IsNullOrEmpty",
+        "System.String.Substring",
+        "System.String.Trim",
+        "TypeSpecification..ctor"
+      ],
+      "ReferencedOperands": [
+        "argumentNameWithPrefix",
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter\u002B\u003C\u003Ec__DisplayClass1_0..ctor",
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter\u002B\u003C\u003Ec__DisplayClass1_0.\u003CParseArgument\u003Eb__0",
+        "System.Linq.Enumerable.FirstOrDefault",
+        "System.String.get_Length",
+        "System.String.IsNullOrEmpty",
+        "System.String.Substring",
+        "System.String.Trim",
+        "TypeSpecification..ctor"
+      ],
+      "LiteralCount": 0,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.Dispose",
+      "SignatureHex": "200001",
+      "Parameters": [],
+      "BodySha256": "1f60c761dd523d511079efde02f904135d8064cc6f63a565e23969eeb9a509bd",
+      "Calls": [
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "Python.Runtime.PythonEngine.EndAllowThreads",
+        "Python.Runtime.PythonEngine.get_IsInitialized",
+        "Python.Runtime.PythonEngine.Shutdown",
+        "System.Object.ToString",
+        "System.String.Concat",
+        "TypeSpecification.get_HasValue",
+        "TypeSpecification.get_Value"
+      ],
+      "ReferencedOperands": [
+        "_pythonThreadState",
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "Logger",
+        "Python.Runtime.PythonEngine.EndAllowThreads",
+        "Python.Runtime.PythonEngine.get_IsInitialized",
+        "Python.Runtime.PythonEngine.Shutdown",
+        "System.Object.ToString",
+        "System.String.Concat",
+        "TypeSpecification.get_HasValue",
+        "TypeSpecification.get_Value"
+      ],
+      "LiteralCount": 1,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.HasPythonArgs",
+      "SignatureHex": "0001021D0E",
+      "Parameters": [
+        {
+          "Name": "commandLineArgs",
+          "Sequence": 1
+        }
+      ],
+      "BodySha256": "4e09c3aa8e4804f628217e13cfe943137215169db53c4ec1338512338e5b13e1",
+      "Calls": [
+        "Core.Framework.Extension.Extensions.StringExtensions.IsNullOrEmpty",
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter.ParseArgument"
+      ],
+      "ReferencedOperands": [
+        "Core.Framework.Extension.Extensions.StringExtensions.IsNullOrEmpty",
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter.ParseArgument"
+      ],
+      "LiteralCount": 2,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.DangerousCreate",
+      "SignatureHex": "0001121C1D0E",
+      "Parameters": [
+        {
+          "Name": "commandLineArgs",
+          "Sequence": 1
+        }
+      ],
+      "BodySha256": "e2eb12c076498c0508d59da54b431c48462a7aaf9778a95f36ab37700c7e446b",
+      "Calls": [
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter.ParseArgument",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService..ctor",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.\u003CDangerousCreate\u003Eg__EnsureHasChars|2_0",
+        "cTrader.Automate.Runtime.Python.PythonWarmupModulesService..ctor"
+      ],
+      "ReferencedOperands": [
+        "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter.ParseArgument",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService..ctor",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.\u003CDangerousCreate\u003Eg__EnsureHasChars|2_0",
+        "cTrader.Automate.Runtime.Python.PythonWarmupModulesService..ctor"
+      ],
+      "LiteralCount": 2,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter\u002B\u003C\u003Ec__DisplayClass1_0..ctor",
+      "SignatureHex": "200001",
+      "Parameters": [],
+      "BodySha256": "481d98670477ab01d39394e1b9e6b4a1fb1f943717205d63f16c9b206a4bdc1c",
+      "Calls": [
+        "System.Object..ctor"
+      ],
+      "ReferencedOperands": [
+        "System.Object..ctor"
+      ],
+      "LiteralCount": 0,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.Native.NativeArgumentConverter\u002B\u003C\u003Ec__DisplayClass1_0.\u003CParseArgument\u003Eb__0",
+      "SignatureHex": "2001020E",
+      "Parameters": [
+        {
+          "Name": "arg",
+          "Sequence": 1
+        }
+      ],
+      "BodySha256": "519c619dbd0e93b39c23ffca0fdf0ec51eca2a1abf535ef209afa0065da2a5ba",
+      "Calls": [
+        "System.String.StartsWith"
+      ],
+      "ReferencedOperands": [
+        "argumentNameWithPrefix",
+        "System.String.StartsWith"
+      ],
+      "LiteralCount": 0,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.\u003CDangerousCreate\u003Eg__EnsureHasChars|2_0",
+      "SignatureHex": "00010E0E",
+      "Parameters": [
+        {
+          "Name": "string",
+          "Sequence": 1
+        }
+      ],
+      "BodySha256": "920d786f8a92c398d6c48d068abe1f2762e1c77a3e4b66e8ee9d370ac0e3385d",
+      "Calls": [
+        "Core.Framework.Extension.Extensions.StringExtensions.IsNullOrEmpty",
+        "Core.Framework.Extension.Extensions.ToStringExtensions.ToStringOrNullValue",
+        "System.ArgumentNullException..ctor",
+        "System.String.Concat"
+      ],
+      "ReferencedOperands": [
+        "Core.Framework.Extension.Extensions.StringExtensions.IsNullOrEmpty",
+        "Core.Framework.Extension.Extensions.ToStringExtensions.ToStringOrNullValue",
+        "System.ArgumentNullException..ctor",
+        "System.String.Concat"
+      ],
+      "LiteralCount": 3,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.PythonNetEngineInitService..ctor",
+      "SignatureHex": "2003010E0E1280ED",
+      "Parameters": [
+        {
+          "Name": "pythonDllPath",
+          "Sequence": 1
+        },
+        {
+          "Name": "pythonVirtualEnvPath",
+          "Sequence": 2
+        },
+        {
+          "Name": "pythonWarmupModulesService",
+          "Sequence": 3
+        }
+      ],
+      "BodySha256": "ccb46de795334083c42920e5adfffd75b7a2ec2b71e258c2e7ddbe2544dd1454",
+      "Calls": [
+        ".\u003CPrivateImplementationDetails\u003E.InlineArrayAsReadOnlySpan",
+        ".\u003CPrivateImplementationDetails\u003E.InlineArrayElementRef",
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "Core.Framework.Extension.Exceptions.ObjectExtensions.NotNull",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.SetPythonFolderWithSitePackages",
+        "cTrader.Automate.Runtime.Python.IPythonWarmupModulesService.WarmupModules",
+        "Python.Runtime.PythonEngine.BeginAllowThreads",
+        "Python.Runtime.PythonEngine.get_IsInitialized",
+        "Python.Runtime.PythonEngine.Initialize",
+        "Python.Runtime.Runtime.set_PythonDLL",
+        "System.InvalidOperationException..ctor",
+        "System.IO.Path.Combine",
+        "System.IO.Path.GetDirectoryName",
+        "System.Object..ctor",
+        "System.String.Join",
+        "TypeSpecification..ctor"
+      ],
+      "ReferencedOperands": [
+        "_pythonThreadState",
+        ".\u003CPrivateImplementationDetails\u003E.InlineArrayAsReadOnlySpan",
+        ".\u003CPrivateImplementationDetails\u003E.InlineArrayElementRef",
+        "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+        "Core.Framework.Extension.Exceptions.ObjectExtensions.NotNull",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.SetPythonFolderWithSitePackages",
+        "cTrader.Automate.Runtime.Python.IPythonWarmupModulesService.WarmupModules",
+        "Logger",
+        "Python.Runtime.PythonEngine.BeginAllowThreads",
+        "Python.Runtime.PythonEngine.get_IsInitialized",
+        "Python.Runtime.PythonEngine.Initialize",
+        "Python.Runtime.Runtime.set_PythonDLL",
+        "System.InvalidOperationException..ctor",
+        "System.IO.Path.Combine",
+        "System.IO.Path.GetDirectoryName",
+        "System.Object..ctor",
+        "System.String.Join",
+        "TypeSpecification",
+        "TypeSpecification..ctor"
+      ],
+      "LiteralCount": 8,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": ".\u003CPrivateImplementationDetails\u003E.InlineArrayElementRef",
+      "SignatureHex": "100202101E01101E0008",
+      "Parameters": [
+        {
+          "Name": "buffer",
+          "Sequence": 1
+        },
+        {
+          "Name": "index",
+          "Sequence": 2
+        }
+      ],
+      "BodySha256": "cbc77db7fa88584efc839ce4598f5678a7d8eea7e54f41f41ea75e67eff3ec57",
+      "Calls": [
+        "System.Runtime.CompilerServices.Unsafe.Add",
+        "System.Runtime.CompilerServices.Unsafe.As"
+      ],
+      "ReferencedOperands": [
+        "System.Runtime.CompilerServices.Unsafe.Add",
+        "System.Runtime.CompilerServices.Unsafe.As"
+      ],
+      "LiteralCount": 0,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": ".\u003CPrivateImplementationDetails\u003E.InlineArrayAsReadOnlySpan",
+      "SignatureHex": "1002021511810D011E01101E0008",
+      "Parameters": [
+        {
+          "Name": "buffer",
+          "Sequence": 1
+        },
+        {
+          "Name": "length",
+          "Sequence": 2
+        }
+      ],
+      "BodySha256": "8aa85c6065d8bbf571239c2a09dd9996bf4787d306632141afab791b2b8fe260",
+      "Calls": [
+        "System.Runtime.CompilerServices.Unsafe.As",
+        "System.Runtime.CompilerServices.Unsafe.AsRef",
+        "System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan"
+      ],
+      "ReferencedOperands": [
+        "System.Runtime.CompilerServices.Unsafe.As",
+        "System.Runtime.CompilerServices.Unsafe.AsRef",
+        "System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan"
+      ],
+      "LiteralCount": 0,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    },
+    {
+      "Method": "cTrader.Automate.Host.NetCore.PythonNetEngineInitService.SetPythonFolderWithSitePackages",
+      "SignatureHex": "0001010E",
+      "Parameters": [
+        {
+          "Name": "virtualEnvFolderPath",
+          "Sequence": 1
+        }
+      ],
+      "BodySha256": "4d8792729e5ff6c52e16cca34bd68fb082bff810f2397ad94dba4d25f4938322",
+      "Calls": [
+        "Microsoft.CSharp.RuntimeBinder.Binder.GetMember",
+        "Microsoft.CSharp.RuntimeBinder.Binder.InvokeMember",
+        "Microsoft.CSharp.RuntimeBinder.CSharpArgumentInfo.Create",
+        "Python.Runtime.Py.GIL",
+        "Python.Runtime.Py.Import",
+        "System.IDisposable.Dispose",
+        "System.IO.Path.Combine",
+        "System.Type.GetTypeFromHandle",
+        "TypeSpecification.Create",
+        "TypeSpecification.Invoke"
+      ],
+      "ReferencedOperands": [
+        "\u003C\u003Ep__0",
+        "\u003C\u003Ep__1",
+        "cTrader.Automate.Host.NetCore.PythonNetEngineInitService",
+        "Microsoft.CSharp.RuntimeBinder.Binder.GetMember",
+        "Microsoft.CSharp.RuntimeBinder.Binder.InvokeMember",
+        "Microsoft.CSharp.RuntimeBinder.CSharpArgumentInfo",
+        "Microsoft.CSharp.RuntimeBinder.CSharpArgumentInfo.Create",
+        "Python.Runtime.Py.GIL",
+        "Python.Runtime.Py.Import",
+        "System.IDisposable.Dispose",
+        "System.IO.Path.Combine",
+        "System.Type.GetTypeFromHandle",
+        "TypeSpecification.Create",
+        "TypeSpecification.Invoke",
+        "TypeSpecification.Target"
+      ],
+      "LiteralCount": 6,
+      "LiteralsExported": false,
+      "IndirectCalls": 0
+    }
+  ],
+  "ExternalMethodIdentities": [
+    "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Error",
+    "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Info",
+    "Core.Framework.Extension.Application.Instrumentation.Log.ILogger.Warn",
+    "Core.Framework.Extension.Application.Instrumentation.Log.LoggerFactory.GetClassLogger",
+    "Core.Framework.Extension.Exceptions.ObjectExtensions.NotNull",
+    "Core.Framework.Extension.Extensions.StringExtensions.IsNullOrEmpty",
+    "Core.Framework.Extension.Extensions.ToStringExtensions.ToStringOrNullValue",
+    "Microsoft.CSharp.RuntimeBinder.Binder.GetMember",
+    "Microsoft.CSharp.RuntimeBinder.Binder.InvokeMember",
+    "Microsoft.CSharp.RuntimeBinder.CSharpArgumentInfo.Create",
+    "Python.Runtime.Py.GIL",
+    "Python.Runtime.Py.Import",
+    "Python.Runtime.PythonEngine.BeginAllowThreads",
+    "Python.Runtime.PythonEngine.EndAllowThreads",
+    "Python.Runtime.PythonEngine.Initialize",
+    "Python.Runtime.PythonEngine.Shutdown",
+    "Python.Runtime.PythonEngine.get_IsInitialized",
+    "Python.Runtime.Runtime.get_PythonDLL",
+    "Python.Runtime.Runtime.set_PythonDLL",
+    "System.ArgumentNullException..ctor",
+    "System.Console.WriteLine",
+    "System.Environment.Exit",
+    "System.Environment.GetCommandLineArgs",
+    "System.IDisposable.Dispose",
+    "System.IO.Path.Combine",
+    "System.IO.Path.GetDirectoryName",
+    "System.InvalidOperationException..ctor",
+    "System.Linq.Enumerable.FirstOrDefault",
+    "System.Object..ctor",
+    "System.Object.ToString",
+    "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler..ctor",
+    "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.AppendFormatted",
+    "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.AppendLiteral",
+    "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler.ToStringAndClear",
+    "System.Runtime.CompilerServices.Unsafe.Add",
+    "System.Runtime.CompilerServices.Unsafe.As",
+    "System.Runtime.CompilerServices.Unsafe.AsRef",
+    "System.Runtime.InteropServices.MemoryMarshal.CreateReadOnlySpan",
+    "System.String.Concat",
+    "System.String.IsNullOrEmpty",
+    "System.String.Join",
+    "System.String.StartsWith",
+    "System.String.Substring",
+    "System.String.Trim",
+    "System.String.get_Length",
+    "System.Text.CodePagesEncodingProvider.get_Instance",
+    "System.Text.Encoding.RegisterProvider",
+    "System.Type.GetTypeFromHandle",
+    "TypeSpecification..ctor",
+    "TypeSpecification.Create",
+    "TypeSpecification.Invoke",
+    "TypeSpecification.Run",
+    "TypeSpecification.get_HasValue",
+    "TypeSpecification.get_Value",
+    "cTrader.Automate.Domain.Shared.Messaging.Hub.AutomateMessageSerializerFactory..ctor",
+    "cTrader.Automate.Domain.Shared.Messaging.Hub.AutomateMessageSerializerFactory.Create",
+    "cTrader.Automate.Domain.Shared.Primitives.TargetId..ctor",
+    "cTrader.Automate.Host.Diagnostics.SmallLogConfigurator.Configure",
+    "cTrader.Automate.Host.NetCore.Linux.Hub.LinuxHubPipeTargetEnd..ctor",
+    "cTrader.Automate.Host.NetCore.Linux.Threading.LinuxTargetEventWaitHandleWrapperFactory..ctor",
+    "cTrader.Automate.Host.SmallThreadFactory..ctor",
+    "cTrader.Automate.Runtime.Python.IPythonWarmupModulesService.WarmupModules",
+    "cTrader.Automate.Runtime.Python.PythonWarmupModulesService..ctor"
+  ],
+  "TransportEvidenceCalls": [
+    "cTrader.Automate.Host.NetCore.Linux.Hub.LinuxHubPipeTargetEnd..ctor"
+  ],
+  "TraversalBudgetReached": false,
+  "CallGraphCertified": false,
+  "ExternalImplementationsInspected": false,
+  "VendorBodiesExported": false,
+  "VendorFilesPatched": false,
+  "ProductCodeExecuted": false,
+  "AlgorithmLoaded": false,
+  "ParentChannelSessionFabricated": false,
+  "ActualAlgorithmWorkerExecuted": false,
+  "OnStartExecuted": false,
+  "CredentialIsolationCertified": false,
+  "RealCredentialsUsed": false,
+  "AuthenticationRepeated": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
