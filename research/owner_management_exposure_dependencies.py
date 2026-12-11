@@ -32,41 +32,31 @@ def check():
         FailedJob=150304190597,Cause="GITHUB_DRAFT_RELEASE_READ_HTTP_403",SourceJournalBlob=p["CompletedJournalBlob"],
         CipherFetchAndKeyRestoreSeparated=True,NativeStatesRecomputed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=False),
         "MANAGEMENT_EXPOSURE_RECOVERY_BINDING")
+    second=read(Path("ops/management-exposure-dependencies-recovery2-20261211.json"))
+    need(second==dict(Study="OWNER_MANAGEMENT_EXPOSURE_DEPENDENCIES_RECOVERY_2",RecoveryOf=48877096269,
+        FailedJob=150309154484,Cause="NATIVE_LEDGER_POSITIONS_DICTIONARY_NOT_ARRAY",
+        VerifiedCipherArtifact=dict(Id=16568409994,Run=48877096269,Bytes=109698538,
+            Sha256="fbe4bbb8b1a912822a72fefa4a5bad12719f3448674455e23fbf981b78bac654"),
+        DraftCiphertextRedownloaded=False,NativeStatesRecomputed=0,SourceBrokerRequests=0,Orders=0,CloudActivated=False),
+        "MANAGEMENT_EXPOSURE_DICTIONARY_RECOVERY_BINDING")
     return p
 def fetch(work):
     p=check();host.authority()
     need(not os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM"),"MANAGEMENT_EXPOSURE_CIPHER_FETCH_NO_KEY")
-    need(not work.exists(),"MANAGEMENT_EXPOSURE_FRESH_PRIVATE_ROOT");work.mkdir(mode=0o700)
-    spec=read(Path("ops/common-book-remaining-conserved-readback-20261210.json"));journal=journal_blob(spec)
-    need(journal["NativeCodeRevision"]==p["NativeSourceRevision"] and journal["InputSha256"]==p["SourceSha256"] and
-        spec["ReadbackJournal"]["GitBlobSha"]==p["CompletedJournalBlob"],"MANAGEMENT_EXPOSURE_JOURNAL")
-    by={x["Path"]:x for x in journal["Files"]};hashes={x["RawSha256"]:x for x in journal["Files"]}
-    wanted=set(journal["BranchHeads"].values())
-    for name in tuple(wanted):wanted.add(hashes[by[name]["SeedSha256"]]["Path"])
-    need(len(wanted)==p["RestoredStates"] and len(journal["BranchHeads"])==p["ConservedDomains"],"MANAGEMENT_EXPOSURE_SUBSET")
-    proof=[]
-    for name in sorted(wanted):
-        row=by[name];need(host.SAFE.fullmatch(name) is not None,"MANAGEMENT_EXPOSURE_STATE_PATH")
-        where=row["Custody"];r=remote.api(f"releases/{where['ReleaseId']}")
-        need(r["draft"] and r["published_at"] is None and r["tag_name"]==where["Tag"],"MANAGEMENT_EXPOSURE_DRAFT")
-        a=remote.api(f"releases/assets/{where['AssetId']}")
-        need(a["name"]==row["SealedName"] and a["size"]==row["Bytes"] and
-            a["digest"]=="sha256:"+row["SealedSha256"],"MANAGEMENT_EXPOSURE_REMOTE_ID")
-        cipher=work/(name+".sealed")
-        with cipher.open("xb") as f:remote.gh(["api","-H","Accept: application/octet-stream",
-            f"repos/{remote.REPO}/releases/assets/{a['id']}"],f)
-        need(cipher.stat().st_size==row["Bytes"] and sha(cipher)==row["SealedSha256"],"MANAGEMENT_EXPOSURE_CIPHER")
-        proof.append(dict(Path=name,RawSha256=row["RawSha256"],CipherSha256=row["SealedSha256"],CipherBytes=row["Bytes"],Custody=where))
-    verified_download(*p["GapArtifact"],work/"gap-public")
-    write(work/"journal.json",journal);write(work/"restoration.json",proof)
-    write(work/"fetch-binding.json",dict(Study=STUDY,Run=os.environ["GITHUB_RUN_ID"],RegistrationSha256=sha(REG),
-        JournalSha256=sha(work/"journal.json"),RestorationSha256=sha(work/"restoration.json"),SourceJournalBlob=p["CompletedJournalBlob"]))
+    need(not work.exists(),"MANAGEMENT_EXPOSURE_FRESH_PRIVATE_ROOT")
+    recovery=read(Path("ops/management-exposure-dependencies-recovery2-20261211.json"))
+    a=recovery["VerifiedCipherArtifact"]
+    verified_download(a["Id"],a["Run"],a["Sha256"],work)
+    b=read(work/"fetch-binding.json")
+    need(b["Run"]==str(a["Run"]) and b["SourceJournalBlob"]==p["CompletedJournalBlob"] and
+        b["JournalSha256"]==sha(work/"journal.json") and b["RestorationSha256"]==sha(work/"restoration.json"),
+        "MANAGEMENT_EXPOSURE_REUSED_CIPHER_BINDING")
 def restore(work):
     p=check();host.authority()
     need(not os.environ.get("GH_TOKEN"),"MANAGEMENT_EXPOSURE_KEY_RESTORE_NO_WRITER_TOKEN")
     work.chmod(0o700)
     binding=read(work/"fetch-binding.json")
-    need(binding["RegistrationSha256"]==sha(REG) and binding["Run"]==os.environ["GITHUB_RUN_ID"] and
+    need(binding["RegistrationSha256"]==sha(REG) and binding["Run"]==str(48877096269) and
         binding["JournalSha256"]==sha(work/"journal.json") and binding["RestorationSha256"]==sha(work/"restoration.json") and
         binding["SourceJournalBlob"]==p["CompletedJournalBlob"],"MANAGEMENT_EXPOSURE_FETCH_BINDING")
     journal=read(work/"journal.json");proof=read(work/"restoration.json");by={x["Path"]:x for x in journal["Files"]}
@@ -85,6 +75,11 @@ def restore(work):
             not value["CloudActivated"],"MANAGEMENT_EXPOSURE_NATIVE_HEADER")
         (work/name).write_bytes(raw);r["RawBytes"]=len(raw);cipher.unlink()
     write(work/"restoration.json",proof)
+def positions(ledger):
+    rows=ledger["Positions"]
+    need(type(rows) is dict and all(type(v) is dict and v["Id"]==k and type(v["Symbol"]) is str and
+        type(v["EntryAt"]) is int for k,v in rows.items()),"MANAGEMENT_EXPOSURE_NATIVE_POSITIONS_DICTIONARY")
+    return list(rows.values())
 def active(interval,at):
     return interval["OpenAt"]<at<=interval["CloseAt"]
 def evaluate(work):
@@ -115,7 +110,7 @@ def evaluate(work):
                 intervals=[dict(PositionId=t["PositionId"],Symbol=t["Symbol"],OpenAt=t["OpenAt"],CloseAt=t["CloseAt"],
                     CrossedUnknownHistory=t["CrossedUnknownHistory"]) for t in end["Trips"] if t["CloseAt"]>at]
                 intervals.extend(dict(PositionId=t["Id"],Symbol=t["Symbol"],OpenAt=t["EntryAt"],CloseAt=end["LastAt"],
-                    CrossedUnknownHistory=None) for t in endledger["Positions"])
+                    CrossedUnknownHistory=None) for t in positions(endledger))
                 witnesses=[]
                 for g in gaps:
                     if not(at<g["At"]<=end["LastAt"]):continue
@@ -153,8 +148,15 @@ def evaluate(work):
         ExposureAttributionScope="EXACT_CONSERVED_INTERVALS_JOIN_ACCEPTED_GAP_CLOCKS_NOT_FULL_NATIVE_CAUSAL_REPLAY",
         NativeStatesRecomputed=0,SourceMarketFileRestored=False,StickyUnknownWitnessesCleared=False,NewManagementLabels=0,
         HistoricalFundingChargesCertified=False,SourceBrokerRequests=0,Orders=0,CloudActivated=False,ManagementQualified=False,
-        RecoveryOf=48875782793,CipherFetchAndKeyRestoreSeparated=True,IndependentConfirmation=False))
+        RecoveryOf=48877096269,PriorRecoveryOf=48875782793,CipherFetchAndKeyRestoreSeparated=True,DraftCiphertextRedownloaded=False,IndependentConfirmation=False))
 def literal():
+    from .guard import CaptureContractError
+    need(positions(dict(Positions={}))==[] and len(positions(dict(Positions={"P":dict(Id="P",Symbol="X",EntryAt=1)})))==1,
+        "MANAGEMENT_EXPOSURE_DICTIONARY_ORACLE")
+    for bad in ([],[dict(Id="P",Symbol="X",EntryAt=1)],{"WRONG":dict(Id="P",Symbol="X",EntryAt=1)}):
+        try:positions(dict(Positions=bad))
+        except CaptureContractError:continue
+        raise RuntimeError("MANAGEMENT_EXPOSURE_DICTIONARY_NEGATIVE_CONTROL")
     i=dict(OpenAt=100,CloseAt=200)
     need(not active(i,100) and active(i,101) and active(i,200) and not active(i,201),"MANAGEMENT_EXPOSURE_CLOCK_BOUNDARY")
 if __name__=="__main__":

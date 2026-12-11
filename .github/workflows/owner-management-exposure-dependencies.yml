@@ -1,10 +1,10 @@
 name: OWNER recovered management dependencies with separate ciphertext and key jobs
 on:
   pull_request:
-    paths: ['research/owner_management_exposure_dependencies.py','ops/management-exposure-dependencies-20261211.json','ops/management-exposure-dependencies-recovery-20261211.json','.github/workflows/owner-management-exposure-dependencies.yml']
+    paths: ['research/owner_management_exposure_dependencies.py','ops/management-exposure-dependencies-20261211.json','ops/management-exposure-dependencies-recovery-20261211.json','ops/management-exposure-dependencies-recovery2-20261211.json','.github/workflows/owner-management-exposure-dependencies.yml']
   push:
     branches: [main]
-    paths: ['ops/management-exposure-dependencies-recovery-20261211.json']
+    paths: ['ops/management-exposure-dependencies-recovery2-20261211.json']
 permissions:
   contents: read
   actions: read
@@ -25,7 +25,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: |
           echo 'new_study=false' >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/management-exposure-dependencies-recovery-20261211.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/management-exposure-dependencies-recovery2-20261211.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           fi
   fetch_cipher:
@@ -33,7 +33,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.verify.outputs.new_study == 'true'
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
       actions: read
     timeout-minutes: 30
     steps:
@@ -41,7 +41,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m pip install -r research/requirements.txt
-      - name: Read exact unpublished ciphertext through the existing custody authority
+      - name: Reuse the exact ciphertext already transferred by the preceding recovery
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -m research.owner_management_exposure_dependencies fetch --work "$RUNNER_TEMP/management-cipher"
