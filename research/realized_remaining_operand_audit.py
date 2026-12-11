@@ -38,7 +38,7 @@ def verify(root):
     with localcontext() as ctx:
         ctx.prec=80
         summary=read(root/"summary.json");index=read(root/"realized-operands-index.json")
-        need(summary["Study"]=="OWNER_RECOVERED_HELD_ACTION_LABELS_1" and summary["CompleteStudy"] and
+        need(summary["Study"] in ("OWNER_RECOVERED_HELD_ACTION_LABELS_1","OWNER_INTRAHOUR_HELD_ACTION_LABELS_1") and summary["CompleteStudy"] and
             summary["ProjectionVersion"]=="MXM_REALIZED_REMAINING_OPERANDS_V1","REALIZED_REMAINING_STUDY")
         allrows=[];names=set()
         for x in index:
