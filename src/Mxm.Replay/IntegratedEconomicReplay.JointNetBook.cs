@@ -48,6 +48,11 @@ internal static partial class IntegratedEconomicReplay
             throw new InvalidDataException("HELD_VALUATION_RECOVERY_SCOPE");
         if(conditionalObservedPeak&&(!activeHeldProtection||!currentLiquidationRisk||nativeTape is null||!executionControl||heldValuationRecovery is not null))
             throw new InvalidDataException("CONDITIONAL_OBSERVED_PEAK_SCOPE");
+        // Monetary-only independent audit projection is opt-in. This version
+        // covers the ordinary model fill/funding path, not uninstrumented
+        // economic reduction/close authority. Fail closed if combined.
+        bool moneyAudit=evidence.RecoveredFxPoints is not null;
+        if(moneyAudit&&remainingProposalSource is not null)throw new InvalidDataException("MONEY_AUDIT_UNINSTRUMENTED_MANAGEMENT");
         var result=new List<object>();
         if(rows.Length==0&&registeredStartAt is null)return new{Policies=result,NoCausalMonetaryForecasts=true};
         long first=registeredStartAt??rows.Min(x=>x.At),last=input.End-1;
@@ -96,11 +101,37 @@ internal static partial class IntegratedEconomicReplay
             var allocationAlternativeReceipts=new List<object>();
             int alternativeRoster=0;
             var valuationRecoveries=new List<object>();
+            var moneyEvents=new List<object>();var moneyClocks=new List<object>();
+            decimal auditCash=OwnerRiskAuthority.InitialCapitalEur;
+            void ApplyAudited(LedgerEvent e)
+            {
+                if(!moneyAudit||e.Kind=="MARK"){ledger.Apply(e);return;}
+                decimal converted=0m;
+                if(e.Kind=="CLOSE_FILL")
+                {
+                    var held=ledger.PositionSnapshot().Single(p=>p.Id==e.PositionId);
+                    var q=e.Quotes.Single(q=>q.Symbol==e.Symbol);
+                    converted=NativeFundedLedger.ConvertQuote(q,held.Side*e.Units*(e.ExecutionPrice-held.EntryPrice!.Value));
+                }
+                decimal before=ledger.Summary().CashEur;
+                ledger.Apply(e);
+                decimal after=ledger.Summary().CashEur;
+                decimal expected=e.Kind switch{
+                    "OPEN_FILL"=>-e.FeeEur,"CLOSE_FILL"=>converted-e.FeeEur,
+                    "FINANCING" or "CLOSED_FUNDING_SETTLEMENT"=>e.SignedFinancingEur,_=>0m};
+                auditCash+=expected;
+                if(Math.Abs(after-before-expected)>.000000001m||Math.Abs(after-auditCash)>.000000001m)
+                    throw new InvalidDataException("MONEY_AUDIT_EVENT_CASH");
+                moneyEvents.Add(new{Ordinal=moneyEvents.Count+1,e.At,e.Kind,ModelId=e.PositionId,e.Symbol,e.Side,e.Units,
+                    e.AvailableAt,e.CalibratedThrough,e.LatencyMs,e.Reason,
+                    FeeEur=e.FeeEur,ConvertedMovementEur=converted,SignedFundingEur=e.SignedFinancingEur,
+                    e.FundingFromExclusive,CashBeforeEur=before,CashAfterEur=after,ExpectedDeltaEur=expected});
+            }
             void Event(long at,string kind,NPlan? plan,LedgerQuote[] quotes,decimal price=0m,decimal fee=0m,
                 decimal signedFunding=0m,string reason="CONDITIONAL_JOINT_NET_RESEARCH",decimal? exitSlip=null)
             {
                 var r=plan?.Row;
-                ledger.Apply(new LedgerEvent(mode+"/S"+cost+"/"+(++sequence),at,kind,plan?.Id??"",r?.Symbol??"",
+                ApplyAudited(new LedgerEvent(mode+"/S"+cost+"/"+(++sequence),at,kind,plan?.Id??"",r?.Symbol??"",
                     r?.Forecast.Geometry.Side??0,plan?.Units??0m,price,fee,
                     quotes.FirstOrDefault(q=>q.Symbol==r?.Symbol)?.MarginPerUnit??0m,NFactSlippage(kind,plan?.PlannedSlip??0m),
                     r?.Forecast.LatestEvidenceAt??at,r?.Forecast.LatestEvidenceAt??at,1,reason,digest,quotes,signedFunding)
@@ -230,7 +261,7 @@ internal static partial class IntegratedEconomicReplay
                     if(full is not decimal amount)continue;
                     if(amount<0m)amount*=1m+cost/2m;
                     decimal delta=amount-plan.BookedFunding;
-                    if(delta!=0m)ledger.Apply(new LedgerEvent(mode+"/S"+cost+"/"+(++sequence),at,
+                    if(delta!=0m)ApplyAudited(new LedgerEvent(mode+"/S"+cost+"/"+(++sequence),at,
                         "CLOSED_FUNDING_SETTLEMENT",plan.Id,plan.Row.Symbol,plan.Row.Forecast.Geometry.Side,plan.Units,
                         0m,0m,0m,0m,at,debt.ClosedAt,0,"CONDITIONAL_SCENARIO_FUNDING_MODEL_SETTLEMENT",
                         digest,Array.Empty<LedgerQuote>(),delta){FundingFromExclusive=from});
@@ -845,6 +876,64 @@ internal static partial class IntegratedEconomicReplay
                     Count("MISSING_POINT_PRESERVED_WITH_OBSERVED_QUOTE_ENVELOPE");
                 if(conditionalObservedPeak&&peakReceipt.MissingSampledHistory&&peakReceipt.DemonstrableContinuousUpperEur.HasValue)
                     Count("OBSERVED_PEAK_UPPER_SUPPORTED_WITH_INCOMPLETE_SAMPLES");
+                if(moneyAudit)
+                {
+                    if(Math.Abs(summary.CashEur-auditCash)>.000000001m)throw new InvalidDataException("MONEY_AUDIT_UNRECORDED_CASH");
+                    var auditHeld=ledger.PositionSnapshot().Select(p=>
+                    {
+                        var plan=plans[p.Id];var c=markets[p.Symbol].Market.DatedDevelopment!.Contract;
+                        var m=ledger.RemainingMoneyState(p.Id,at,c.MinimumUnits,c.VolumeStepUnits);
+                        decimal? movement=null,fee=null,margin=null;
+                        string status="SUPPORTED";
+                        if(m is not null)
+                        {
+                            var q=m.CurrentMark;
+                            decimal exit=NativeExecutableEconomics.ExitPrice(p.Side>0?q.Bid:q.Ask,p.Side,q.LiquidationSlippagePerSide??p.SlippagePerSide);
+                            movement=NativeFundedLedger.ConvertQuote(q,p.Side*p.Units*(exit-p.EntryPrice!.Value));
+                            fee=NativeFundedLedger.Fee(q,p.Units,-p.Side);
+                            margin=p.Units*Math.Max(p.MarginPerUnit,q.MarginPerUnit);
+                        }
+                        else
+                        {
+                            _=SCurrent(evidence,nativeTape,markets[p.Symbol],at,cost,p.Side,out status,valuationOnly:true);
+                            if(status=="SUPPORTED")status="LEDGER_MARK_NOT_COMMITTED";
+                        }
+                        return new{ModelId=p.Id,p.Symbol,p.Side,p.Units,p.EntryAt,Origin=plan.Row.State.Origin,
+                            DecisionAt=plan.Row.At,Horizon=plan.Row.H,plan.CloseRequestedAt,plan.FundingThrough,
+                            p.EntryFeeRemaining,p.EntryConversionRemaining,p.FinancingRemaining,
+                            BookedLateFundingAllocatedToHeld=m?.BookedLateFundingAllocatedToHeld,
+                            ConvertedFloatingMovementEur=movement,ExitFeeEur=fee,MarginEur=margin,MarkStatus=status,
+                            RiskReservedEur=plan.ExposureReserve,OriginalReserveEur=plan.ReservedRisk};
+                    }).ToArray();
+                    var auditPending=plans.Values.Where(p=>p.OpenAt==0).Select(p=>new{ModelId=p.Id,p.Row.Symbol,
+                        Side=p.Row.Forecast.Geometry.Side,p.Units,Origin=p.Row.State.Origin,DecisionAt=p.Row.At,Horizon=p.Row.H,
+                        MarginEur=marks.TryGetValue(p.Row.Symbol,out var q)?p.Units*q.MarginPerUnit:p.Row.Margin??0m,
+                        RiskReservedEur=p.ExposureReserve,OriginalReserveEur=p.ReservedRisk}).ToArray();
+                    if(auditHeld.Length!=summary.OpenPositions||
+                        !auditPending.Select(x=>x.ModelId).Order(StringComparer.Ordinal).SequenceEqual(
+                            ledger.PendingSnapshot().Where(x=>x.Kind=="REQUEST_OPEN").Select(x=>x.PositionId).Order(StringComparer.Ordinal)))
+                        throw new InvalidDataException("MONEY_AUDIT_EXPOSURE_ROSTER");
+                    if(summary.LiquidationEquityEur is decimal eq&&
+                        (auditHeld.Any(x=>x.ConvertedFloatingMovementEur is null||x.ExitFeeEur is null)||
+                         Math.Abs(eq-summary.CashEur-auditHeld.Sum(x=>x.ConvertedFloatingMovementEur!.Value-x.ExitFeeEur!.Value))>.000000001m))
+                        throw new InvalidDataException("MONEY_AUDIT_EQUITY_IDENTITY");
+                    if(summary.UsedMarginEur is decimal usedMargin&&
+                        (auditHeld.Any(x=>x.MarginEur is null)||Math.Abs(usedMargin-auditHeld.Sum(x=>x.MarginEur!.Value))>.000000001m))
+                        throw new InvalidDataException("MONEY_AUDIT_MARGIN_IDENTITY");
+                    var bound=intervalPeak is null?null:new{intervalPeak.From,intervalPeak.Through,intervalPeak.PreviousBookHash,
+                        intervalPeak.CashAtStartEur,intervalPeak.PositiveFundingUpperEur,intervalPeak.PositiveFloatingUpperEur,
+                        intervalPeak.EquityUpperEur,intervalPeak.EvidenceIdentity,
+                        Positions=intervalPeak.Positions.Select(w=>new{ModelId=w.PositionId,w.Symbol,w.Side,w.Units,
+                            PositiveFloatingUpperEur=Math.Max(0m,w.Side*w.Units*(w.FavorableQuotePrice-w.EntryPrice))*w.PositiveQuoteToEurUpper,
+                            w.PositiveFundingUpperEur,w.SourceIdentity}).ToArray()};
+                    moneyClocks.Add(new{At=at,summary.CashEur,summary.ClosedNetEur,ConditionalEquityEur=fundingKnown?summary.LiquidationEquityEur:null,
+                        LedgerEquityBeforeFundingGateEur=summary.LiquidationEquityEur,summary.UsedMarginEur,summary.FreeMarginEur,
+                        PendingMarginEur=PendingMargin(marks),RiskReservedEur=plans.Values.Sum(x=>x.ExposureReserve),
+                        Held=auditHeld,Pending=auditPending,FundingKnown=fundingKnown,summary.ObservedPeakEur,summary.MaximumSampledDrawdown,
+                        PeakEvidence=peakReceipt,ConditionalIntervalPeak=bound,summary.EventChainHash,
+                        RetainedUnderwritingPeakFloorEur=ledger.RetainedUnderwritingPeakFloorEur,
+                        RiskBudgetPeakEur=ledger.ModelRiskBudgetPeak(at,fundingKnown,continuousUpperRequired)});
+                }
                 curve.Add(new{At=at,summary.CashEur,ConditionalEquityEur=fundingKnown?summary.LiquidationEquityEur:null,
                     summary.UsedMarginEur,PendingMargin=PendingMargin(marks),RiskReserved=plans.Values.Sum(x=>x.ExposureReserve),
                     Held=plans.Values.Count(x=>x.OpenAt>0),Pending=plans.Values.Count(x=>x.OpenAt==0),
@@ -920,6 +1009,19 @@ internal static partial class IntegratedEconomicReplay
                 EconomicRemainingEvidenceEnabled=remainingProposalSource is not null,
                 Hard21Forced=false,IndependentConfirmation=false,Orders=0,CloudActivated=false};
             result.Add(policyReceipt);
+            if(moneyAudit)
+            {
+                string key=mode+"-S"+cost;
+                XWriteShards(outputDirectory,"money-audit-events-"+key,moneyEvents);
+                XWriteShards(outputDirectory,"money-audit-clocks-"+key,moneyClocks);
+                File.WriteAllBytes(Path.Combine(outputDirectory,"money-audit-binding-"+key+".json"),
+                    JsonSerializer.SerializeToUtf8Bytes(new{Version="MXM_MODEL_MONETARY_AUDIT_V1",Policy=mode,Cost=cost,
+                        DetailsSha256=FactorialFileSha(Path.Combine(outputDirectory,details)),ProtocolDigest=digest,
+                        Events=moneyEvents.Count,Clocks=moneyClocks.Count,
+                        EventsIndexSha256=FactorialFileSha(Path.Combine(outputDirectory,"money-audit-events-"+key+"-index.json")),
+                        ClocksIndexSha256=FactorialFileSha(Path.Combine(outputDirectory,"money-audit-clocks-"+key+"-index.json")),
+                        RawPricesIncluded=false,BrokerIdentifiersIncluded=false,IndependentConfirmation=false},Json));
+            }
             if(executionControl)File.WriteAllBytes(Path.Combine(outputDirectory,"policy-complete-"+mode+"-S"+cost+".json"),
                 JsonSerializer.SerializeToUtf8Bytes(new{Policy=policyReceipt,DetailsSha256=FactorialFileSha(Path.Combine(outputDirectory,details)),
                     ProtocolDigest=digest,CompletedWithoutError=true},Json));

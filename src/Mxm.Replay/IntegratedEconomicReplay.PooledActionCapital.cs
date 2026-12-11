@@ -396,8 +396,7 @@ internal static partial class IntegratedEconomicReplay
                 foreach(var key in overlay.Keys)
                     if(evidence.ConversionAt(key.Asset,key.At,false,tape) is not null)
                         throw new InvalidDataException("RECOVERED_FX_ORIGINAL_SUPPORTED_POINT");
-                evidence.RecoveredFxPoints=overlay;
-                evidence.BeginHistoricalClock();
+                evidence.RecoveredFxPoints=overlay; // retain the original clock/cache semantics
             }
             var books=NRunBooks(input,evidence,chosen,local,modes,tape,funding,FactorialFileSha(manifestPath),
                 executionControl:true,additionalPriceCostFloor:RiskFloor,registeredStartAt:forecasts.Min(x=>x.At),
