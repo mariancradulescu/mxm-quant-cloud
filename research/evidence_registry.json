@@ -1,6 +1,20 @@
 {
   "authority": "docs/OWNER_SPEC.md",
   "baselineCommit": "d76561f35bf9707046767a52f6773f4182af7fe2",
+  "commonUniverseAccession": {
+    "registration": "ops/common-universe-accessions-20261211.json",
+    "sourceRun": 48741942948,
+    "sourcePublicArtifact": 16499273770,
+    "sourceProtectedArtifact": 16499727292,
+    "canonicalSchema": "MXM_CANONICAL_PARTITION_CHECKPOINT_V1",
+    "commonReader": "research.canonical_tick_accessions.CanonicalTickAccessions",
+    "status": "REGISTERED_PENDING_DISTINCT_RUNNER_READBACK",
+    "newProviderRequests": 0,
+    "priorAGSourcesReprocessed": 0,
+    "nativeRuntimeInput": false,
+    "historicalTariffsCertified": false,
+    "globalDistinctMarketEventsCertified": false
+  },
   "brokerIdentityReception": {
     "cloudAccepted": false,
     "executionRunId": 41735441128,

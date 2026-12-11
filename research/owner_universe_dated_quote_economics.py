@@ -75,8 +75,12 @@ def aggregate(windows,p):
         avg=[str(sum((x[i] for x in z),D(0))/n) if n else None for i in range(3)]
         result[k]=dict(Counts={name:c[name] for name in ("Candidate","UnknownEntry","UnknownFeature","Wait","UnknownExit","Known","PositiveGross","PositiveAfterSpread")},MeanGrossBps=avg[0],MeanSpreadDebitBps=avg[1],MeanAfterSpreadBps=avg[2])
     return dict(SampleClocks=clocks,KnownQuoteClocks=len(spreads),UnknownQuoteClocks=clocks-len(spreads),SpreadBps=dict(Median=quantile(spreads,1,2),P90=quantile(spreads,9,10),Maximum=quantile(spreads,1,1)),Policies=result)
-def verify():
-    p=config();root=Path(os.environ["RUNNER_TEMP"])/"universe-quote-economics";root.mkdir(exist_ok=False)
+def restore_observations(root,journal_factory=None):
+    """Restore the conserved source once for compatible research consumers.
+    No economics, new provider call, or inference of historical contract terms.
+    The optional journal adds canonical accession storage during exact readback.
+    """
+    p=config();root.mkdir(mode=0o700,parents=True,exist_ok=False)
     for k,a in p["Artifacts"].items():verified_download(a["Id"],p["SourceRun"],a["Sha256"],root/k)
     public=root/"Public";protected=root/"Protected";plan=root/"Plan"/"plan.json"
     summary=source.read(public/"summary.json");receipt=source.read(protected/"receipt.json");v=source.read(plan)
@@ -90,9 +94,18 @@ def verify():
     windows={}
     def receive(name,lo,hi,complete,rows):
         windows.setdefault(name,[]).append((lo,hi,complete,rows))
-    j=src.ReadbackJournal(raw["Packets"]);replayed=source.collect(j,account,source.check(),v,on_ticks=receive)
+    j=(journal_factory or src.ReadbackJournal)(raw["Packets"])
+    replayed=source.collect(j,account,source.check(),v,on_ticks=receive)
     need(j.index==len(raw["Packets"]) and replayed==raw["Result"] and replayed["Symbols"]==source.read(public/"observations.json") and replayed["AccountEurPepperstone"],"UNIVERSE_QUOTE_READBACK")
     need(sum(len(w) for w in windows.values())==72 and sum(len(side) for w in windows.values() for _,_,_,data in w for side in data.values())==113245,"UNIVERSE_QUOTE_WINDOW_COUNTS")
+    roster=src.decode(raw["Packets"][2]["resType"],raw["Packets"][2]["res"])
+    need(src.matching(roster,source.m.ProtoOASymbolsListRes,account),"UNIVERSE_QUOTE_SYMBOL_IDENTITY")
+    selected={x["Symbol"] for x in replayed["Symbols"]}
+    identities=[dict(Symbol=x.symbolName,InstrumentId=int(x.symbolId)) for x in roster.symbol if x.symbolName in selected]
+    need(len(identities)==len(selected)==len({x["InstrumentId"] for x in identities}),"UNIVERSE_QUOTE_SYMBOL_ROSTER")
+    return p,replayed,windows,identities
+def verify():
+    p,replayed,windows,_=restore_observations(Path(os.environ["RUNNER_TEMP"])/"universe-quote-economics")
     rows=[]
     for symbol in replayed["Symbols"]:
         name=symbol["Symbol"];a=aggregate(windows[name],p)
