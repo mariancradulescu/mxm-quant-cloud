@@ -95,7 +95,9 @@ def restore_observations(root,journal_factory=None):
     def receive(name,lo,hi,complete,rows):
         windows.setdefault(name,[]).append((lo,hi,complete,rows))
     j=(journal_factory or src.ReadbackJournal)(raw["Packets"])
-    replayed=source.collect(j,account,source.check(),v,on_ticks=receive)
+    # Exact original receipt reconstruction uses its historical quote semantics.
+    # Current consumers independently use the full timestamp conflict gate.
+    replayed=source.collect(j,account,source.check(),v,on_ticks=receive,historical_single_predecessor=True)
     need(j.index==len(raw["Packets"]) and replayed==raw["Result"] and replayed["Symbols"]==source.read(public/"observations.json") and replayed["AccountEurPepperstone"],"UNIVERSE_QUOTE_READBACK")
     need(sum(len(w) for w in windows.values())==72 and sum(len(side) for w in windows.values() for _,_,_,data in w for side in data.values())==113245,"UNIVERSE_QUOTE_WINDOW_COUNTS")
     roster=src.decode(raw["Packets"][2]["resType"],raw["Packets"][2]["res"])

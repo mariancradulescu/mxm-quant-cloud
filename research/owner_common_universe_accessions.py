@@ -21,6 +21,8 @@ def check():
     p=read(REG);s=original.config()
     need(p["Study"]==STUDY and p["SourceRun"]==s["SourceRun"] and p["SourceArtifacts"]==s["Artifacts"] and
         p["SourceCounts"]==s["SourceCounts"] and p["CanonicalSchema"]==cp.SCHEMA and
+        p["CommonQuoteSemantics"]=="STRICT_FULL_TIMESTAMP_CONFLICT_V2" and
+        p["FrozenSourceReadbackSemantics"]=="HISTORICAL_SINGLE_PREDECESSOR_V1" and p["StrictConflictAttritionMeasured"] and
         p["NewBrokerRequests"]==p["PriorAGSourcesReprocessed"]==p["Orders"]==0 and
         not any(p[k] for k in ("CloudActivated","EconomicStudyRerun","NativeRuntimeInput","HistoricalTariffsCertified",
             "GlobalUnionCertified","FundedEvaluation","IndependentConfirmation")),"COMMON_UNIVERSE_REGISTRATION")
@@ -78,7 +80,7 @@ def readback(work,artifact,digest,public_artifact,public_digest):
         len(authority["SymbolIdentities"])==len(authority["CurrentContractAndMarginSnapshots"])==12 and
         len(authority["WindowReadback"])==72 and not authority["HistoricalTariffsCertified"] and
         not authority["NativeRuntimeInput"],"COMMON_UNIVERSE_SEMANTIC_ROSTER")
-    reader=CanonicalTickAccessions(work/"partitions");records=known=unknown=0
+    reader=CanonicalTickAccessions(work/"partitions");records=known=unknown=original_known=original_unknown=corrected=component_clocks=0
     for row in authority["WindowReadback"]:
         data={};complete=True
         for side in ("BID","ASK"):
@@ -87,15 +89,31 @@ def readback(work,artifact,digest,public_artifact,public_digest):
             need(v["SourceCaptureAt"] is not None and v["SourceCaptureAt"]>=row["Through"],"COMMON_UNIVERSE_AVAILABILITY")
         need(complete==row["Complete"] and window_identity(data)==row["SortedObservationMultisetSHA256"],"COMMON_UNIVERSE_EXACT_WINDOW")
         samples=original.source.quote_samples(data["BID"],data["ASK"],row["From"],row["Through"],original.source.check())
-        need(samples==row["Samples"],"COMMON_UNIVERSE_COMMON_CONSUMER_PARITY")
+        frozen=original.source.quote_samples(data["BID"],data["ASK"],row["From"],row["Through"],original.source.check(),
+            historical_single_predecessor=True)
+        need(frozen==row["Samples"] and len(samples)==len(frozen),"COMMON_UNIVERSE_ORIGINAL_SAMPLE_READBACK_PARITY")
+        for before,after in zip(frozen,samples):
+            need(before["At"]==after["At"] and all(before[k]==after[k] or before[k] is not None and after[k] is None
+                for k in ("BidRaw","AskRaw")) and (before["SpreadBps"]==after["SpreadBps"] or
+                before["SpreadBps"] is not None and after["SpreadBps"] is None),
+                "COMMON_UNIVERSE_STRICT_CONFLICT_ONLY_SUPPORT_REDUCTION")
+            corrected+=int(before["SpreadBps"] is not None and after["SpreadBps"] is None)
+            component_clocks+=int(before!=after)
+        original_known+=sum(x["SpreadBps"] is not None for x in frozen)
+        original_unknown+=sum(x["SpreadBps"] is None for x in frozen)
         known+=sum(x["SpreadBps"] is not None for x in samples);unknown+=sum(x["SpreadBps"] is None for x in samples)
-    need((records,known,unknown)==(113245,226,134),"COMMON_UNIVERSE_EXACT_COUNTS")
+    need((records,original_known,original_unknown)==(113245,226,134) and known<=original_known and
+        unknown>=original_unknown and known+unknown==360 and corrected==original_known-known,
+        "COMMON_UNIVERSE_EXACT_COUNTS_AND_STRICT_CONFLICT_ATTRITION")
     (OUT/"summary.json").write_bytes((work/"public"/"summary.json").read_bytes())
     write(OUT/"readback.json",dict(Study=STUDY,Run=run,Revision=os.environ["GITHUB_SHA"],
         CanonicalCheckpoint=dict(Artifact=artifact,Sha256=digest),PublicCheckpoint=dict(Artifact=public_artifact,Sha256=public_digest),
         CanonicalManifestSHA256=m["AggregateManifestSHA256"],Partitions=len(m["Partitions"]),
         TickRecords=records,ExactWindows=72,SpreadSamplesKnown=known,SpreadSamplesUnknown=unknown,
-        DistinctRunnerRestoreCertified=True,CommonConsumerExact=True,ProtectedSourcePacketsReprocessed=0,
+        OriginalSpreadSamplesKnown=original_known,OriginalSpreadSamplesUnknown=original_unknown,
+        ConflictingClocksCorrected=component_clocks,AdditionalUnknownSpreadSamples=corrected,
+        CommonQuoteSemantics="STRICT_FULL_TIMESTAMP_CONFLICT_V2",
+        OriginalSampleReadbackExact=True,DistinctRunnerRestoreCertified=True,CommonConsumerExact=True,ProtectedSourcePacketsReprocessed=0,
         HistoricalTariffsCertified=False,GlobalUnionCertified=False,GlobalDistinctTickEventsCertified=False,
         NativeRuntimeInput=False,EconomicStudyRerun=False,NewBrokerRequests=0,Orders=0,CloudActivated=False))
     print("COMMON_UNIVERSE_DISTINCT_RUNNER_READBACK",records,known,unknown,flush=True)
@@ -112,6 +130,8 @@ def literal():
             original.source.quote_clock(v["Rows"],1,30) is None and r.window(7,"BID",11,20,11)["Complete"] and
             not r.window(7,"BID",0,21,11)["Complete"] and not r.window(7,"BID",0,20,12)["Complete"],
             "COMMON_UNIVERSE_MULTIPLICITY_COVERAGE_CONFLICT")
+        need(original.source.quote_clock([[1,100],[1,101],[1,101]],1,30) is None,
+            "COMMON_UNIVERSE_REPEATED_MAX_DOES_NOT_HIDE_CONFLICT")
     print("COMMON_UNIVERSE_LITERAL_SUCCESS")
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","integrate","readback"])

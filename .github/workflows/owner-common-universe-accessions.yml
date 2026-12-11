@@ -1,7 +1,7 @@
 name: OWNER common canonical universe accession integration
 on:
   pull_request:
-    paths: ['research/canonical_tick_accessions.py','research/owner_common_universe_accessions.py','research/owner_canonical_partition_checkpoint.py','research/owner_universe_dated_quote_economics.py','ops/common-universe-accessions-20261211.json','.github/workflows/owner-common-universe-accessions.yml']
+    paths: ['research/canonical_tick_accessions.py','research/owner_common_universe_accessions.py','research/owner_canonical_partition_checkpoint.py','research/owner_universe_dated_quote_economics.py','research/owner_universe_dated_source.py','ops/common-universe-accessions-20261211.json','.github/workflows/owner-common-universe-accessions.yml']
   push:
     branches: [main]
     paths: ['ops/common-universe-accessions-20261211.json']
@@ -25,6 +25,7 @@ jobs:
       - run: python -m pip install -r research/requirements.txt
       - run: |
           python -m research.owner_common_universe_accessions check
+          python -m research.owner_universe_dated_source check
           python -m research.owner_universe_dated_quote_economics check
       - id: scope
         env:

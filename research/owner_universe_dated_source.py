@@ -80,22 +80,26 @@ def load_plan():
         and v["Windows"]==[[stamp(s),stamp(s)+p["WindowMinutes"]*60000-1] for s in p["WindowsUtc"]]
         and v["Orders"]==0 and not v["CloudActivated"],"UNIVERSE_DATED_PLAN")
     return p,v
-def quote_clock(rows, at, freshness):
+def quote_clock(rows, at, freshness,*,historical_single_predecessor=False):
     # Repeated prices at one millisecond are safe; distinct prices at the
     # latest millisecond have no proven last-event ordering across accessions.
     i=bisect_right(rows,[at,10**40])-1
     if i<0 or at-rows[i][0]>freshness:return None
     t,price=rows[i]
-    if i>0 and rows[i-1][0]==t and rows[i-1][1]!=price:return None
+    while i>0 and rows[i-1][0]==t:
+        i-=1
+        if rows[i][1]!=price:return None
+        if historical_single_predecessor:break
     return price
-def quote_samples(bid,ask,lo,hi,p):
+def quote_samples(bid,ask,lo,hi,p,*,historical_single_predecessor=False):
     # Sort same-time prices only to detect ambiguity, never to infer arrival order.
     bid=sorted(bid);ask=sorted(ask);out=[]
     for at in range(lo+p["ClockMinutes"]*60000,hi+1,p["ClockMinutes"]*60000):
-        b=quote_clock(bid,at,p["FreshnessMs"]);a=quote_clock(ask,at,p["FreshnessMs"])
+        b=quote_clock(bid,at,p["FreshnessMs"],historical_single_predecessor=historical_single_predecessor)
+        a=quote_clock(ask,at,p["FreshnessMs"],historical_single_predecessor=historical_single_predecessor)
         out.append(dict(At=at,BidRaw=b,AskRaw=a,SpreadBps=str(Decimal(20000)*(a-b)/(a+b)) if b is not None and a is not None and a>=b>0 else None))
     return out
-def collect(j,account,p,v,on_ticks=None):
+def collect(j,account,p,v,on_ticks=None,*,historical_single_predecessor=False):
     trader,_,_=j.query(m.ProtoOATraderReq(ctidTraderAccountId=account))
     assets,_,_=j.query(m.ProtoOAAssetListReq(ctidTraderAccountId=account))
     binding=src.matching(trader,m.ProtoOATraderRes,account) and src.matching(assets,m.ProtoOAAssetListRes,account) and trader.trader.HasField("brokerName") and "pepperstone" in trader.trader.brokerName.casefold() and {a.assetId:a.name for a in assets.asset}.get(trader.trader.depositAssetId)=="EUR"
@@ -135,7 +139,8 @@ def collect(j,account,p,v,on_ticks=None):
                 sides[nameSide]=dict(Count=len(ticks),Leaves=leaves,Complete=bool(leaves) and all(x[2] in GOOD for x in leaves))
                 data[nameSide]=ticks
             complete=all(x["Complete"] for x in sides.values())
-            samples=quote_samples(data["BID"],data["ASK"],lo,hi,p) if complete else []
+            samples=quote_samples(data["BID"],data["ASK"],lo,hi,p,
+                historical_single_predecessor=historical_single_predecessor) if complete else []
             if on_ticks is not None:
                 on_ticks(name,lo,hi,complete,data)
             row["Windows"].append(dict(From=lo,Through=hi,Sides=sides,TwoSidedComplete=complete,Samples=samples))
@@ -183,6 +188,9 @@ def verify():
 def selftest():
     p=check()
     need(quote_clock([[1,10],[1,11]],1,30) is None and quote_clock([[1,10],[1,10]],1,30)==10 and quote_clock([[1,10]],32,30) is None and quote_clock([[2,10]],1,30) is None,"UNIVERSE_DATED_QUOTE_ORACLE")
+    need(quote_clock([[1,10],[1,11],[1,11]],1,30) is None and
+        quote_clock([[1,10],[1,11],[1,11]],1,30,historical_single_predecessor=True)==11,
+        "UNIVERSE_DATED_FULL_TIMESTAMP_CONFLICT_AND_FROZEN_READBACK")
     q=quote_samples([[300000,100000]],[[300000,100100]],0,599999,p)
     need(len(q)==1 and q[0]["SpreadBps"] is not None and Decimal(q[0]["SpreadBps"])>0,"UNIVERSE_DATED_SPREAD_ORACLE")
 if __name__=="__main__":
