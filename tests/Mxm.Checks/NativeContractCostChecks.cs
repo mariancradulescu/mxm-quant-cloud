@@ -249,6 +249,26 @@ static class NativeContractCostChecks
             RejectFx(new[]{chain[0] with {Bid=0m},chain[1]}) &&
             RejectFx(new[]{chain[0] with {OriginalBrokerAuthenticated=false},chain[1]}),
             "missing EUR leg, future quote, invalid bid and unauthenticated hop all rejected");
+        var nativeDirect=new NativeOriginalFxHop("EURUSD.native","EUR","USD",fxAt-1,1.08m,1.09m,false);
+        var nativeCross=new[]{
+            new NativeOriginalFxHop("USDJPY.native","USD","JPY",fxAt-1,150m,151m,false),
+            new NativeOriginalFxHop("EURJPY.native","EUR","JPY",fxAt-1,161m,162m,false)};
+        var alternate=NativeCurrentFxRoutes.Resolve("USD",fxAt,nativeCross);
+        check(alternate is {Length:2}&&alternate[0].Symbol=="USDJPY.native"&&alternate[1].Symbol=="EURJPY.native",
+            "current native route can use official observed non-USD bridge");
+        var preferred=NativeCurrentFxRoutes.Resolve("USD",fxAt,nativeCross.Append(nativeDirect));
+        check(preferred is {Length:1}&&preferred[0]==nativeDirect,
+            "shortest valid route chosen independently of favorable FX rate");
+        var conflict=nativeDirect with{Ask=1.10m};
+        check(NativeCurrentFxRoutes.Resolve("USD",fxAt,new[]{nativeDirect,conflict,nativeDirect}) is null,
+            "repeated original value cannot hide same-timestamp FX conflict");
+        check(NativeCurrentFxRoutes.Resolve("USD",fxAt,nativeCross.Concat(new[]{nativeDirect,conflict})) is {Length:2},
+            "conflicting direct route does not suppress independently supported alternate");
+        check(NativeCurrentFxRoutes.Resolve("USD",fxAt,new[]{nativeDirect with{AtUtcMs=fxAt-30001}}) is null&&
+            NativeCurrentFxRoutes.Resolve("USD",fxAt,new[]{nativeDirect with{AtUtcMs=fxAt+1}}) is null&&
+            NativeCurrentFxRoutes.Resolve("USD",fxAt,new[]{nativeDirect with{OriginalBrokerAuthenticated=true}}) is null&&
+            NativeCurrentFxRoutes.Resolve("USD",fxAt,new[]{nativeDirect with{AtUtcMs=fxAt-30000}}) is {Length:1},
+            "current route rejects stale and future marks and preserves distinct provenance");
         bool wrongFeeRejected=false;
         try{
             _=NativeBrokerContractCosts.Quote(

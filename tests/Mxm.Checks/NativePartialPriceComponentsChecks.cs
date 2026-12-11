@@ -94,6 +94,22 @@ internal static class NativePartialPriceComponentsChecks
             new NativeSourceSeries("Y","A",positiveVolume),new NativeSourceSeries("Z","A",positiveVolume)}).State("X",9*h,9*h+1)!;
         var otherPeers=new NativePartialPricePanel(new[]{new NativeSourceSeries("X","A",positiveVolume),
             new NativeSourceSeries("Y","B",positiveVolume),new NativeSourceSeries("Z","C",positiveVolume)}).State("X",9*h,9*h+1)!;
+        var independent=NativeIndependentPriceModel.Estimate(rows,target,130*h+1,NativePriceComponent.Endpoint,31,31,72,16,3);
+        check(independent is not null&&ep is not null&&independent.Samples==ep.Samples&&
+            independent.Mean==ep.Mean&&independent.PositiveProbability==ep.PositiveProbability&&
+            independent.Lower==ep.Lower&&independent.Upper==ep.Upper,
+            "independent column semantics preserve the original numeric method on identical support");
+        check(NativeIndependentPriceModel.Supports(missingOldest,3)&&!NativePartialPriceModel.Supports(missingOldest,1),
+            "one recovered column is usable without its unavailable paired column");
+        var splitRows=rows.Select(r=>r with{State=r.State with{Features=new decimal?[]{0m,r.Label.Endpoint,null,null,null,null,null,null,null}}}).ToArray();
+        var splitTarget=target with{Features=new decimal?[]{0m,1m,null,null,null,null,null,null,null}};
+        var splitBase=NativeIndependentPriceModel.Estimate(splitRows,splitTarget,130*h+1,NativePriceComponent.Endpoint,1,3,72,16,3);
+        var splitCandidate=NativeIndependentPriceModel.Estimate(splitRows,splitTarget,130*h+1,NativePriceComponent.Endpoint,3,3,72,16,3);
+        check(splitBase is not null&&splitCandidate is not null&&splitBase.Samples==splitCandidate.Samples&&
+            splitCandidate.Mean>splitBase.Mean,"independent feature affects matched conditional distribution without filling missing features");
+        var equalClock=new NativePartialPriceRow(splitTarget with{Origin=129*h},new(129*h,130*h+1,999m,999m,999m,null));
+        check(splitCandidate==NativeIndependentPriceModel.Estimate(splitRows.Append(equalClock),splitTarget,130*h+1,
+            NativePriceComponent.Endpoint,3,3,72,16,3),"new independent feature estimator rejects equal-clock immature label");
         check(ownPeers.Features[5].HasValue&&ownPeers.Features[6] is null&&
             otherPeers.Features[5] is null&&otherPeers.Features[6].HasValue,
             "within-class and between-class peer blocks have independent observed support");
