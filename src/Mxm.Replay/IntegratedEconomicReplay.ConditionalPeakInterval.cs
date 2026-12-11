@@ -4,10 +4,15 @@ internal static partial class IntegratedEconomicReplay
 {
     sealed partial class EerProtectionTape
     {
-        public (decimal Minimum,decimal Maximum)? CompleteSideRange(string symbol,bool bid,long from,long through)
+        public (decimal Minimum,decimal Maximum)? CompleteSideRange(string symbol,bool bid,long from,long through,
+            bool coveredObservedPrefix=false)
         {
             var side=Side(symbol,bid);
-            if(through<=from||!side.Covers(from,through)||side.QuoteAt(from) is not { } prefix)return null;
+            // Observation-envelope authority only: a fully covered older
+            // prefix bounds the recorded quote process, not executable price.
+            // SQuote/QuoteAt retain their unchanged 30-second freshness gate.
+            var start=coveredObservedPrefix?side.InspectQuoteAt(from,long.MaxValue,out _):side.QuoteAt(from);
+            if(through<=from||!side.Covers(from,through)||start is not { } prefix)return null;
             long lo=prefix.Raw,hi=prefix.Raw;
             // Conflicting same-timestamp ticks are all included in the bound,
             // not collapsed to an invented point valuation.
@@ -20,13 +25,13 @@ internal static partial class IntegratedEconomicReplay
     // Source coverage is reconstructed per actual interval, from the raw
     // official side tapes AND any grid marks the existing valuation can use.
     // No static catalogue of prior book identities is required.
-    sealed class NPeakSource(EerInput input,EerProtectionTape tape)
+    sealed class NPeakSource(EerInput input,EerProtectionTape tape,bool coveredObservedPrefix=false)
     {
         readonly Dictionary<string,SourceQuote[]> grids=input.Tapes.ToDictionary(x=>x.Name,
             x=>x.Quotes.OrderBy(q=>q.At).ToArray(),StringComparer.Ordinal);
         (decimal Minimum,decimal Maximum)? Range(string symbol,bool bid,long from,long through)
         {
-            var raw=tape.CompleteSideRange(symbol,bid,from,through);
+            var raw=tape.CompleteSideRange(symbol,bid,from,through,coveredObservedPrefix);
             if(raw is null)return null;
             decimal lo=raw.Value.Minimum,hi=raw.Value.Maximum;
             if(grids.TryGetValue(symbol,out var rows))
