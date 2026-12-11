@@ -16,6 +16,7 @@ from . import owner_readonly_auth as auth
 from . import source_history_universe as src
 from . import owner_canonical_source_ingest as ingest
 from . import owner_canonical_partition_checkpoint as cp
+from .canonical_tick_accessions import CanonicalTickAccessions
 from .ctrader_proto import OpenApiMessages_pb2 as m, OpenApiModelMessages_pb2 as e
 from .p05_safe_transport import P05ReadOnlyTransport
 from .owner_earlier_lifecycle_digest_recovery import verified_download
@@ -84,9 +85,9 @@ def project(tape,symbol,side):
     windows=desired()
     for lane in ("full-session","eer1"):
         cov=tape/(prefix+lane+".coverage");raw=tape/(prefix+lane+".ticks")
-        need(cov.exists()==raw.exists(),"HELD_FX_TAPE_PAIR")
-        if not cov.exists():continue
-        files.append(dict(Lane=lane,CoverageSHA256=sha(cov),TickSHA256=sha(raw)))
+        if not cov.exists() and not raw.exists():continue
+        files.append(dict(Lane=lane,CoverageSHA256=sha(cov) if cov.exists() else None,
+            TickSHA256=sha(raw) if raw.exists() else None))
         for a,b in pairs(cov):
             for lo,hi in windows:
                 if a<=hi and b>=lo:spans.append([max(a,lo),min(b,hi)])
@@ -252,7 +253,7 @@ def verify(artifact,digest):
         receipt["Orders"]==0 and not receipt["CloudActivated"] and not receipt["RefreshAttempted"],"HELD_FX_CAPTURE_BINDING")
     prior=custody.unpack(PLAN,read(PLAN/"prior-receipt.json"),key,run)
     need(prior["RunId"]==run and prior["PlanSha256"]==receipt["PlanSha256"] and requests(prior["Rows"])==v["Requests"],"HELD_FX_PRIOR_PROJECTION")
-    rows=prior["Rows"];store=None;windows=[];canonical=None
+    rows=prior["Rows"];store=None;windows=[];canonical=None;leaf_receipts=[]
     if v["Requests"]:
         need(receipt["AccountAuthenticated"] and receipt["ProviderViewScopeVerified"] and
             any(x["Stage"]=="ACCESS_TOKEN_ACCOUNT_LIST" and x.get("PermissionScope")=="VIEW" for x in receipt["AuthRequests"]) and
@@ -270,7 +271,15 @@ def verify(artifact,digest):
             row=next(x for x in rows if x["Symbol"]==w["Symbol"] and x["Side"]==w["Side"])
             row["Rows"].extend(w["Rows"]);row["Rows"].sort()
             row["Spans"]=merge(row["Spans"]+[[a,b] for a,b,status,*_ in w["Leaves"] if status in GOOD])
+        for w in windows:
+            for a,b,status,available,count in w["Leaves"]:
+                if status not in GOOD:continue
+                values=sorted(x for x in w["Rows"] if a<=x[0]<=b)
+                need(len(values)==count,"HELD_FX_LEAF_COUNT")
+                leaf_receipts.append(dict(InstrumentId=v["Identity"][w["Symbol"]],Symbol=w["Symbol"],Side=w["Side"],
+                    From=a,Through=b,Count=count,SourceCaptureAt=available,MultisetSHA256=hashlib.sha256(src.canonical(values)).hexdigest()))
         summary=store.finish()
+        need(j.ticks==sum(x["Count"] for x in leaf_receipts),"HELD_FX_CANONICAL_PACKET_COUNT")
         if summary["Partitions"]:
             canonical=cp.seal_store(store.root,summary,CANON,key,run,"HELD_FX_BRIDGE_20261211",[int(artifact)],None,
                 information_authority=dict(SourceSHA256=p["SourceSha256"],PlanSHA256=receipt["PlanSha256"],
@@ -298,10 +307,40 @@ def verify(artifact,digest):
         GlobalEstateExhaustive=False,RequestedSideWindows=len(v["Requests"]),SourceRequests=receipt["SourceRequests"],
         AcceptedTickRecords=sum(len(x["Rows"]) for x in windows),VerifiedLeaves=sum(sum(l[2] in GOOD for l in x["Leaves"]) for x in windows),
         Reports=reports,CompleteConditionalClocks=sum(x["CompleteConditionalRoute"] for x in reports),
-        CanonicalCheckpoint=canonical,OriginalPoliciesReplayed=0,RecoveredMarksApplied=False,PortfolioEvaluated=False,
+        CanonicalCheckpoint=canonical,CanonicalLeafReceipts=leaf_receipts,OriginalPoliciesReplayed=0,RecoveredMarksApplied=False,PortfolioEvaluated=False,
         HistoricalBrokerConversionCertified=False,ContinuousDrawdownCertified=False,IndependentConfirmation=False,
         Orders=0,CloudActivated=False,RawPricesPublished=False))
     print("HELD_FX_COMPLETE_CONDITIONAL_CLOCKS",sum(x["CompleteConditionalRoute"] for x in reports),flush=True)
+
+def readback(artifact,digest,public_artifact,public_digest):
+    owner();p=check();run=os.environ["GITHUB_RUN_ID"];work=Path(os.environ["RUNNER_TEMP"])/"held-fx-distinct-readback";work.mkdir(mode=0o700)
+    verified_download(int(public_artifact),int(run),public_digest,work/"public")
+    report=read(work/"public"/"summary.json")
+    need(report["Study"]==STUDY and report["Run"]==run and report["Orders"]==0 and not report["CloudActivated"],"HELD_FX_PUBLIC_SCOPE")
+    summary=dict(Study=STUDY,Run=run,SummarySHA256=sha(work/"public"/"summary.json"),DistinctRunnerRestoreCertified=False,
+        CommonConsumerExact=False,CanonicalLeaves=0,TickRecords=0,Orders=0,CloudActivated=False,HistoricalBrokerConversionCertified=False)
+    if report["CanonicalCheckpoint"] is not None:
+        verified_download(int(artifact),int(run),digest,work/"sealed")
+        receipt=read(work/"sealed"/"receipt.json")
+        need(receipt==report["CanonicalCheckpoint"],"HELD_FX_CANONICAL_RECEIPT")
+        manifest=cp.restore_store(work/"sealed",work/"partitions",os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode(),run,
+            "HELD_FX_BRIDGE_20261211",receipt["SourceArtifacts"])
+        authority=manifest["InformationAuthority"]
+        need(authority["SourceSHA256"]==p["SourceSha256"] and authority["PlanSHA256"]==report["PlanSha256"],"HELD_FX_CANONICAL_AUTHORITY")
+        reader=CanonicalTickAccessions(work/"partitions");records=0
+        for leaf in report["CanonicalLeafReceipts"]:
+            v=reader.window(leaf["InstrumentId"],leaf["Side"],leaf["From"],leaf["Through"],receipt["SourceArtifacts"][0])
+            need(v["Complete"] and len(v["Rows"])==leaf["Count"] and v["SourceCaptureAt"]==leaf["SourceCaptureAt"] and
+                hashlib.sha256(src.canonical(v["Rows"])).hexdigest()==leaf["MultisetSHA256"],"HELD_FX_COMMON_CONSUMER_PARITY")
+            records+=len(v["Rows"])
+        need(records==report["AcceptedTickRecords"] and len(report["CanonicalLeafReceipts"])==report["VerifiedLeaves"],"HELD_FX_DISTINCT_COUNTS")
+        summary.update(DistinctRunnerRestoreCertified=True,CommonConsumerExact=True,CanonicalLeaves=len(report["CanonicalLeafReceipts"]),TickRecords=records)
+    else:
+        need(not report["CanonicalLeafReceipts"] and report["AcceptedTickRecords"]==0,"HELD_FX_EMPTY_CANONICAL_SCOPE")
+        summary["NoNewCompleteAccession"]=True
+    dest=Path("evidence/held-fx-bridge-recovery");dest.mkdir(parents=True,exist_ok=False)
+    (dest/"summary.json").write_bytes((work/"public"/"summary.json").read_bytes())
+    write(dest/"readback.json",summary)
 
 def selftest():
     check()
@@ -315,9 +354,10 @@ def selftest():
         "HELD_FX_CROSS_SOURCE_CONFLICT_LITERAL")
 
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","plan","capture","verify"])
-    a.add_argument("--artifact");a.add_argument("--digest");v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","plan","capture","verify","readback"])
+    a.add_argument("--artifact");a.add_argument("--digest");a.add_argument("--public-artifact");a.add_argument("--public-digest");v=a.parse_args()
     if v.stage=="check":selftest()
     elif v.stage=="plan":prepare()
     elif v.stage=="capture":capture()
-    else:verify(v.artifact,v.digest)
+    elif v.stage=="verify":verify(v.artifact,v.digest)
+    else:readback(v.artifact,v.digest,v.public_artifact,v.public_digest)
