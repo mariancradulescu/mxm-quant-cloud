@@ -1,0 +1,35 @@
+{
+  "Study": "OWNER_NATIVE_CONTEXT_POOL_CAPITAL_1",
+  "GeometryArtifact": {
+    "Run": 48733954936,
+    "Id": 16496308960,
+    "Sha256": "dd8a182e64aa786462a7c08cc7cf18c0418615235ed5b185d4242b4eebf58218",
+    "ManifestSha256": "7d059c5399adda1960666de8136bde37e8ad24dac736601d227126f8b2560e8c"
+  },
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "Identities": [
+    16203,
+    22807
+  ],
+  "Policies": [
+    "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "CONTEXT_EXPANDING_REGIME_UTILITY_RISK"
+  ],
+  "CapitalPerAlternativeEur": 300,
+  "Costs": [
+    0,
+    2
+  ],
+  "Support": "Full expanding prior-day mature prefix in same source/symbol/side/units/horizon/recipe/cost stratum; 24 executed origins and 5 days; no 168-origin cap. Equal day and base origin mass. Regime side-signed closed H1 trend and relative range expansion (missing separate); per day mixture weight k/(k+1), k matched origins, one prior-origin pseudocount. Both arms same support, worst observed risk preserved.",
+  "Protection": "Both new arms use existing current-liquidation reserve and active held protection. Historical comparisons are not pure information attribution. No continuous risk qualification.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPredictorsRefitted": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
