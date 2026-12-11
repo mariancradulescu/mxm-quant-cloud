@@ -39,12 +39,44 @@ public static class NativePooledOpportunityEconomics
     // intention population, not only positive forecast signs or funded trades.
     public static NativePooledOpportunityEstimate? Estimate(IEnumerable<NativeOpportunityObservation> prefix,
         NativeEconomicAction current,int minimumOrigins=24,int minimumDays=5,int maximumOrigins=168)
+        =>EstimateInternal(prefix,current,minimumOrigins,minimumDays,maximumOrigins,false,false);
+
+    // Pool across geometries only; never across source, symbol, direction,
+    // units, diagnostic horizon, execution recipe or cost scenario.
+    // Identity and settlement remain exact, irrespective of pooling.
+    public static string GeometryPoolKey(NativeEconomicAction a)=>NativeActionTargets.Hash(new
+    {
+        a.Symbol,a.Side,a.Units,HorizonMs=a.DiagnosticHorizonAt-a.DecisionAt,
+        a.ExecutionRecipe,a.CostScenario,a.SourceIdentity
+    });
+    public static NativePooledOpportunityEstimate? EstimateGeometry(IEnumerable<NativeOpportunityObservation> prefix,
+        NativeEconomicAction current,bool useKernel,int minimumOrigins=24,int minimumDays=5,int maximumOrigins=168)
+        =>EstimateInternal(prefix,current,minimumOrigins,minimumDays,maximumOrigins,true,useKernel);
+
+    // Predeclared bounded, continuous geometry kernel. The flat control uses
+    // precisely the same identities, cutoff, origin cap and day support.
+    static double Unit(double x)=>x/(1d+x);
+    static (double Risk,double Target,double Scale) Geometry(NativeEconomicAction a)=>
+        (Unit((double)(a.Side*(a.Anchor-a.Stop))/(double)a.Scale),
+         Unit((double)(a.Side*(a.Target-a.Anchor))/(double)a.Scale),
+         Unit(10000d*(double)a.Scale/(double)a.Anchor));
+    static decimal Kernel(NativeEconomicAction a,NativeEconomicAction b)
+    {
+        var x=Geometry(a);var y=Geometry(b);
+        double r=x.Risk-y.Risk,t=x.Target-y.Target,s=x.Scale-y.Scale;
+        return (decimal)(1d/(1d+16d*(r*r+t*t+s*s)));
+    }
+    static NativePooledOpportunityEstimate? EstimateInternal(IEnumerable<NativeOpportunityObservation> prefix,
+        NativeEconomicAction current,int minimumOrigins,int minimumDays,int maximumOrigins,bool poolGeometry,bool useKernel)
     {
         if(minimumOrigins<2||minimumDays<2||maximumOrigins<minimumOrigins)throw new ArgumentException("POOLED_OPPORTUNITY_MINIMA");
         if(!NativeActionTargets.Valid(current))return null;
+        const long day=86400000L;
+        long cutoff=poolGeometry?current.DecisionAt/day*day:current.DecisionAt;
+        string key=poolGeometry?GeometryPoolKey(current):current.ComparableTargetKey;
         var eligible=prefix.Where(x=>x.Action.SourceIdentity==current.SourceIdentity&&
-            x.Action.ComparableTargetKey==current.ComparableTargetKey&&x.Action.Origin<current.Origin&&
-            x.AvailableAt<current.DecisionAt&&x.Valid()).ToArray();
+            (poolGeometry?GeometryPoolKey(x.Action):x.Action.ComparableTargetKey)==key&&
+            x.Action.Origin<current.Origin&&x.AvailableAt<cutoff&&x.Valid()).ToArray();
         if(eligible.Select(x=>x.Action.Identity).Distinct(StringComparer.Ordinal).Count()!=eligible.Length)
             throw new ArgumentException("POOLED_OPPORTUNITY_DUPLICATE_IDENTITY");
         var origins=eligible.GroupBy(x=>x.Action.Origin).OrderBy(g=>g.Key).TakeLast(maximumOrigins).ToArray();
@@ -54,12 +86,23 @@ public static class NativePooledOpportunityEconomics
         int fillOrigins=filled.Select(x=>x.Action.Origin).Distinct().Count();
         int fillDays=filled.Select(x=>x.Action.Origin/86400000L).Distinct().Count();
         if(origins.Length<minimumOrigins||days.Length<minimumDays||fillOrigins<minimumOrigins||fillDays<minimumDays)return null;
-        var weighted=days.SelectMany(d=>d.SelectMany(g=>g.Select(x=>(Row:x,W:1m/d.Count()/g.Count())))).ToArray();
+        // Each origin's total base mass is one, regardless of how many
+        // physical geometries it contains. The kernel redistributes that
+        // mass within each day, whose total mass remains one.
+        var weighted=days.SelectMany(d=>
+        {
+            if(!useKernel)return d.SelectMany(g=>g.Select(x=>(Row:x,W:1m/d.Count()/g.Count())));
+            var raw=d.SelectMany(g=>g.Select(x=>(Row:x,W:Kernel(x.Action,current)/g.Count()))).ToArray();
+            decimal total=raw.Sum(x=>x.W);
+            return raw.Select(x=>(x.Row,W:x.W/total));
+        }).ToArray();
         decimal mass=weighted.Sum(x=>x.W),fillMass=weighted.Where(x=>x.Row.Outcome is not null).Sum(x=>x.W);
         decimal Conditional(Func<NativeEconomicActionOutcome,decimal> f)=>weighted.Where(x=>x.Row.Outcome is not null)
             .Sum(x=>x.W*f(x.Row.Outcome!))/fillMass;
         decimal net=Conditional(x=>x.Net!.Value),p=fillMass/mass;
-        decimal[] dayNet=days.Select(d=>d.Average(g=>g.Average(x=>x.Outcome?.Net??0m))).ToArray();
+        decimal[] dayNet=useKernel?weighted.GroupBy(x=>x.Row.Action.Origin/day)
+            .Select(g=>g.Sum(x=>x.W*(x.Row.Outcome?.Net??0m))/g.Sum(x=>x.W)).ToArray():
+            days.Select(d=>d.Average(g=>g.Average(x=>x.Outcome?.Net??0m))).ToArray();
         decimal mean=dayNet.Average();
         decimal se=(decimal)Math.Sqrt((double)(dayNet.Sum(x=>(x-mean)*(x-mean))/(days.Length*(days.Length-1m))));
         decimal gainMass=weighted.Where(x=>x.Row.Outcome?.Net>0m).Sum(x=>x.W);

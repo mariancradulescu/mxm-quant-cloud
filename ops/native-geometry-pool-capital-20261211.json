@@ -1,0 +1,39 @@
+{
+  "Study": "OWNER_NATIVE_GEOMETRY_POOL_CAPITAL_1",
+  "ReadbackCommit": "2ccfb69f1d269eae0b551c3f913389b7ca33c8d0",
+  "ReadbackStudy": "OWNER_NATIVE_POOLED_ACTION_CAPITAL_1",
+  "OriginalRegistration": "ops/native-pooled-action-capital-20261208.json",
+  "Sources": [
+    "CURRENT_EXPOSED",
+    "EARLIER_13W_EXPOSED"
+  ],
+  "ExpectedPhysicalIdentities": [
+    16203,
+    22807
+  ],
+  "ExpectedAppearances": [
+    31229,
+    34474
+  ],
+  "Policies": [
+    "GEOMETRY_FLAT_UTILITY_RISK",
+    "GEOMETRY_KERNEL_UTILITY_RISK"
+  ],
+  "CapitalPerAlternativeEur": 300,
+  "Costs": [
+    0,
+    2
+  ],
+  "Kernel": "1/(1+16*(delta normalized risk squared+delta normalized target squared+delta normalized relative scale squared))",
+  "Support": "Same source/symbol/side/units/horizon/execution/cost; whole prior maturity day; 24 mature executed origins and five origin days; last 168 origins; one base mass per origin and equal day mass; supported refusal only; unknown not zero.",
+  "Risk": "Reuse original verified native stop witnesses; no lower empirical worst-loss reserve; common native book with admission and fill revalidation.",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLabelsRegenerated": 0,
+  "OriginalPredictorsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false,
+  "ContinuousDrawdownCertified": false,
+  "NotExactPgdPopulation": true
+}
