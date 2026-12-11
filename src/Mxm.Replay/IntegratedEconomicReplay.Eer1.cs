@@ -112,7 +112,7 @@ internal static partial class IntegratedEconomicReplay
         public Dictionary<(string Asset,long At),long> RecoveredFxUses { get; }=new();
         NativeOriginalFxRate? RecoveredPoint(string asset,long at)
         {
-            if(RecoveredFxPoints?.TryGetValue((asset,at),out var rate)!=true)return null;
+            if(RecoveredFxPoints is null||!RecoveredFxPoints.TryGetValue((asset,at),out var rate))return null;
             RecoveredFxUses[(asset,at)]=RecoveredFxUses.GetValueOrDefault((asset,at))+1;
             return rate;
         }
