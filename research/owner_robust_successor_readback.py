@@ -13,6 +13,7 @@ from .bounded_exact_json import write
 from .decode import need
 REG=Path("ops/robust-successor-readback-20261212.json")
 OUT=Path("evidence/robust-successor-readback")
+RECOVERY=Path("ops/robust-successor-readback-recovery-20261212.json")
 BOOKS=("ROBUST_DIRECT","ROBUST_GRAPH","ROBUST_GRAPH_MANAGEMENT")
 array=accepted.array
 def check():
@@ -21,10 +22,16 @@ def check():
         p["From"]==1727740800000 and p["Until"]==1733011200000 and
         p["Orders"]==p["StrategyReplays"]==p["TicksDecoded"]==p["ModelsRefitted"]==0 and not p["IndependentConfirmation"],
         "ROBUST_READBACK_SCOPE")
+    if RECOVERY.exists():
+        r=read(RECOVERY)
+        need(r["RecoveryOf"]==48986024055 and r["Revision"]=="e8747976807f34916084a6dbcf96d4c3ba08ab38" and
+            r["Cause"]=="DECIMAL_PARSED_BINARY_LOG_STATISTIC_TYPE" and not r["ProtectionsRelaxed"] and
+            r["EconomicResultsUnchanged"],"ROBUST_READBACK_RECOVERY_BINDING")
     return p
 def prepare(work):
     p=check();work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
+    if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     ref="refs/heads/evidence/robust-executable-successor-"+str(p["SourceRun"])
     subprocess.run(["git","fetch","--no-tags","--depth=1","origin",ref],check=True)
     commit=subprocess.check_output(["git","rev-parse","FETCH_HEAD"]).decode().strip()
@@ -228,8 +235,7 @@ def verify_distributions(work,name):
                 float(d96.total(weights[i] for i in ix)))
         expected=None if log_values is None else sum(log_values)/len(log_values)-1.645*se(log_values)
         observed=r["LowerExpectedLog"]
-        need((expected is None and observed is None) or (expected is not None and observed is not None and
-            abs(expected-observed)<=1e-12*(1+abs(expected))),"ROBUST_PUBLIC_EXPECTED_LOG_HAC_STATISTIC")
+        need(close_statistic(expected,observed,1e-12),"ROBUST_PUBLIC_EXPECTED_LOG_HAC_STATISTIC")
         if "PositiveProbability" in r:
             pp=d96.div(d96.total(w for x,w in zip(net,weights) if x>0),mass)
             need(pp==r["PositiveProbability"],"ROBUST_PUBLIC_EXACT_POSITIVE_NET_PROBABILITY")
@@ -243,6 +249,54 @@ def verify_distributions(work,name):
         UniqueOriginsWithinEveryDistribution=True,FeedbackStrictlyMature=True,EqualMaturityDayWeight=True,
         MonetaryMeansProbabilitiesQuantilesExact=True,LogAndHacRelativeTolerances=[1e-12,1e-10],
         RowsNotIndependentExperiments=True,FormalUncertaintyCoverageCertified=False)
+
+def close_statistic(expected,observed,tolerance):
+    if expected is None:return observed is None
+    if observed is None:return False
+    # The producer field is IEEE double, deserialized losslessly as Decimal
+    # by the shared JSON reader. Convert only this declared statistic.
+    a=float(expected);b=float(observed)
+    return math.isfinite(a) and math.isfinite(b) and abs(a-b)<=tolerance*(1+abs(a))
+def literal():
+    value=json.loads('{"Log":0.0033277900926747457,"Money":0.1234567890123456789012345678}',parse_float=Decimal)
+    need(close_statistic(0.0033277900926747457,value["Log"],1e-12) and
+        not close_statistic(0.1,Decimal(".11"),1e-12) and not close_statistic(None,Decimal(".1"),1e-12) and
+        value["Money"]==Decimal("0.1234567890123456789012345678"),"ROBUST_READBACK_STATISTIC_TYPE_WITH_EXACT_MONEY")
+    print("ROBUST_BINARY_STATISTIC_DECIMAL_JSON_AND_EXACT_MONEY_CONTRACT_PASS")
+def financing_sources(work):
+    rows=[]
+    for book in BOOKS:
+        gaps=read(work/(book+"-funding-authority.json"))["Witnesses"]
+        fixings=read(work/"restored"/(("DIRECT" if book=="ROBUST_DIRECT" else "GRAPH")+"-funding-fixings.json"))
+        for g in gaps:
+            found=[(k,v) for k,v in fixings.items() if k.startswith(g["Symbol"]+":") and
+                g["FromExclusive"]<v["At"]<=g["ThroughInclusive"]]
+            rows.append(dict(Book=book,Position=g["PositionId"],Symbol=g["Symbol"],Units=g["Units"],
+                FromExclusive=g["FromExclusive"],ThroughInclusive=g["ThroughInclusive"],
+                ChargeObservations=[dict(At=v["At"],BidKnown=v["Quote"]["Bid"] is not None,
+                    FxKnown=v["Quote"]["QuoteToEur"] is not None,
+                    FxRoute=None if v["Quote"]["QuoteToEur"] is None else v["Quote"]["QuoteToEur"]["RouteSymbols"]) for k,v in found],
+                RepeatedWitnessesNotAdditiveCharges=True,MissingBidCauseNotAssumed=True))
+    write(OUT/"financing-source-operands.json",rows)
+def underwriting_countercheck(work):
+    results=[]
+    for book in BOOKS:
+        filled={(e["At"],e["Symbol"]) for e in array(work/"restored"/(book+"-events.json")) if e["Kind"]=="OPEN_FILL"}
+        known=0;above=0;changed=0;witnesses=[]
+        for r in shards(work,book+"-admissions"):
+            if r["Decision"]!="ROBUST_FILL_OVERLAPPING_GATES" or (r["At"],r["Symbol"]) not in filled:continue
+            if r["EquityEur"] is None or r["GlobalProjectedRiskEur"] is None:continue
+            known+=1;peak=r["ObservedPeakEur"];equity=r["EquityEur"];floor=max(peak,equity)
+            if floor>peak:above+=1
+            adjusted=d96.add(r["GlobalProjectedRiskEur"],d96.sub(floor,peak))
+            if adjusted>=d96.mul(Decimal(".30"),floor):
+                changed+=1;witnesses.append(dict(At=r["At"],Symbol=r["Symbol"],Units=r["Units"],
+                    OriginalObservedPeakEur=peak,CurrentFundedEquityEur=equity,CurrentPeakFloorEur=floor,
+                    OriginalProjectedLossEur=r["GlobalProjectedRiskEur"],RebasedProjectedLossEur=adjusted))
+        results.append(dict(Book=book,ActualFillGateRows=known,CurrentEquityAboveFinalizedPeakRows=above,
+            ActualFillsRefusedByCurrentFundedPeakFloor=changed,Witnesses=witnesses,
+            ThisIsGateArithmeticNotPortfolioReplay=True,ContinuousPeakStillUncertified=True))
+    write(OUT/"underwriting-current-peak-countercheck.json",results)
 
 def cause_synopsis():
     # Read only the already accepted new cause outputs. No source decode.
@@ -274,6 +328,8 @@ def evaluate(work):
     rows=[];models=[]
     for name in BOOKS:
         row=verify_book(work,name,p);rows.append(row);write(OUT/(name+"-result.json"),row)
+    financing_sources(work);underwriting_countercheck(work)
+    for name in BOOKS:
         model=verify_distributions(work,name);models.append(model);write(OUT/(name+"-distribution-verification.json"),model)
     write(OUT/"summary.json",dict(Study=p["Study"],Books=rows,Distributions=models,
         GraphEffectTerminalNetEur=None if any(r["ModelTerminalNetEur"] is None for r in rows[:2]) else
@@ -286,8 +342,9 @@ def evaluate(work):
         SourceBrokerRequests=0,Orders=0,OriginalStrategyReplays=0))
     for r in rows:print("ROBUST_RESTORED_ARITHMETIC",r,flush=True)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","causes"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","literal","prepare","evaluate","causes"]);a.add_argument("--work",type=Path);v=a.parse_args()
     if v.stage=="check":check()
+    elif v.stage=="literal":literal()
     elif v.stage=="prepare":prepare(v.work);cause_synopsis()
     elif v.stage=="causes":cause_synopsis()
     else:evaluate(v.work)
