@@ -463,7 +463,7 @@ internal static partial class Program
                                 ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
                                 offer.H,ScenarioOrigins=OfferOrigins(offer),
                                 EquityEur=e,u.MeanEur,u.LowerMeanEur,LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
-                                Admitted=distributionFill,CalendarDistanceHac=env.JointPolicy,LatestMaturity=offer.LatestMaturity,
+                                Admitted=distributionFill,CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=env.JointPolicy,LatestMaturity=offer.LatestMaturity,
                                 DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS"});
                         }
                         decimal requiredMargin=Math.Max(0,PendingMargin()-ownMargin)+intent.Units*q.MarginPerUnit;

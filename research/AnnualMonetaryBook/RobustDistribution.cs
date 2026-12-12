@@ -101,6 +101,7 @@ internal static partial class Program
         public (decimal[] Nets,decimal[] Weights,long[] Days)? MonetaryDistribution(Offer offer,LedgerQuote q,decimal units,long at,
             LedgerPosition? position=null)
         {
+            LastCycleOperands=null;
             if(at>=offer.End)return null;
             if(position is null&&offer.Cycles is {} cycles)return CompleteCycleDistribution(offer,q,units,at,cycles);
             if(offer.Distribution is not {} distribution)return null;

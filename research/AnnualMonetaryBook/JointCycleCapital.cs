@@ -10,6 +10,7 @@ internal static partial class Program
     sealed partial class EnvironmentData
     {
         public NativeCompleteCycleOutcome[] ReferenceCycles=Array.Empty<NativeCompleteCycleOutcome>();
+        public object? LastCycleOperands;
         public EnvironmentData(string work,bool alternativeFx,string context):this(work,alternativeFx)
         {M=M with{ContextMode=context};ReferenceCycles=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"cycle-bank.json"));}
         public Offer[] BuildAll(string symbol,int h,long at)=>new[]{BuildDistribution(symbol,h,at,null,1),
@@ -27,12 +28,18 @@ internal static partial class Program
             if(CompleteEntryRisk(offer,q,units,at) is not decimal risk||risk<=0m)return null;
             decimal costs=NativeExecutableEconomics.EstimateNet(q,q,offer.Side,units,
                 NativeExecutableEconomics.EntryPrice(q,offer.Side,0),offer.Side>0?q.Bid:q.Ask,0);
+            var financing=new List<decimal>();
             var nets=NativeCausalMonetaryCalibration.RepriceCompleteCycleNet(sample,risk,costs,r=>
             {
                 long through=at+r.ClosedAt-r.OpenedAt;
-                return through>=M.Until?null:ProjectedFinance(offer.Symbol,at,through,offer.Side,units,at,q);
+                decimal? value=through>=M.Until?null:ProjectedFinance(offer.Symbol,at,through,offer.Side,units,at,q);
+                if(value is decimal known)financing.Add(known);return value;
             });
-            return nets is null?null:(nets,sample.Select(x=>x.Weight).ToArray(),sample.Select(x=>x.Day).ToArray());
+            if(nets is null)return null;
+            LastCycleOperands=new{CurrentRiskEur=risk,CurrentRoundTripCostNetEur=costs,
+                ProjectedSignedFinancingEur=financing.ToArray(),Sources=sample.Select(x=>x.Outcome).ToArray(),
+                HistoricalNetScaled=false,ReferencePolicyTransferAssumption=true,PolicyTransferCertified=false};
+            return(nets,sample.Select(x=>x.Weight).ToArray(),sample.Select(x=>x.Day).ToArray());
         }
     }
     sealed record JointAllocation(Offer Offer,decimal Units,decimal RiskEur,decimal LowerMeanEur,double LowerLog);
@@ -106,7 +113,7 @@ internal static partial class Program
                     ScenarioOrigins=OfferOrigins(offer),u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,
                     LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
                     u.Days,u.Origins,LatestMaturity=offer.LatestMaturity,Feasible=feasible,
-                    CalendarDistanceHac=true,FormalConfidenceCertified=false});
+                    CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false});
                 if(feasible&&(chosen is null||u.LowerExpectedLog>chosen.LowerLog))
                     chosen=new(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog);
             }
