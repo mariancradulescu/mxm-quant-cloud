@@ -9,12 +9,11 @@
   "OriginalForecastsRefitted": 0,
   "OriginalPoliciesReplayed": 0,
   "EconomicProtocolChanged": false,
-  "StopExactInvalidRun": true,
+  "StopExactInvalidRun": false,
   "SourceBrokerRequests": 0,
   "Orders": 0,
   "CloudActivated": false,
   "OriginalRunNotEconomicEvidence": true,
-  "ActionsWriteScope": "EXACT_BOUND_STOP_JOB_ONLY_NO_KEYS_OR_MONETARY_EXECUTION",
   "ObservedFailure": {
     "Run": 48937292567,
     "Job": 150513779728,
@@ -23,5 +22,6 @@
   },
   "PartialPreservationRepair": "ALWAYS_PERSIST_NATIVE_FACTS_AND_CHECKPOINT_IN_FINALLY_BEFORE_PUBLIC_VERIFICATION",
   "OriginalPartialLedgerDurablyPreserved": false,
-  "OriginalRawSourcesRemainConserved": true
+  "OriginalRawSourcesRemainConserved": true,
+  "OriginalRunAlreadyCompleted": true
 }
