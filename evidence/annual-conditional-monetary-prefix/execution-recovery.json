@@ -1,0 +1,33 @@
+{
+  "ExecutionStudy": "OWNER_ANNUAL_CONDITIONAL_MONETARY_DECIMAL_RECOVERY_1",
+  "RecoveryOf": {
+    "Run": 48937292567,
+    "Revision": "689f5ec30e54b48628554cb71ce44a9afa62f92d",
+    "Cause": "BINARY_FLOAT_READ_OF_FROZEN_DECIMALS"
+  },
+  "OriginalStudy": "OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1",
+  "OriginalForecastsRefitted": 0,
+  "OriginalPoliciesReplayed": 0,
+  "EconomicProtocolChanged": false,
+  "StopExactInvalidRun": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OriginalRunNotEconomicEvidence": true,
+  "ObservedFailure": {
+    "Run": 48937292567,
+    "Job": 150513779728,
+    "Exception": "MODEL_OPEN_EXPIRY_MUST_BE_UNTRANSMITTED",
+    "Cause": "CALLER_SUPPLIED_WRONG_LOCAL_EXPIRY_REASON_AND_NONEMPTY_QUOTE_SET"
+  },
+  "PartialPreservationRepair": "ALWAYS_PERSIST_NATIVE_FACTS_AND_CHECKPOINT_IN_FINALLY_BEFORE_PUBLIC_VERIFICATION",
+  "OriginalPartialLedgerDurablyPreserved": false,
+  "OriginalRawSourcesRemainConserved": true,
+  "OriginalRunAlreadyCompleted": true,
+  "PriceTargetContract": "ORIGINAL_OPEN_API_CLOSED_BID_TRENDBAR_ANCHOR_PLUS_SCALE_TIMES_FROZEN_MEAN",
+  "ProjectedSpread": "CURRENT_OBSERVED_SPREAD_PROJECTION_ONLY_FUTURE_ASK_EQUALS_PROJECTED_BID_PLUS_SPREAD",
+  "OfficialPriceSideReferences": [
+    "https://community.ctrader.com/forum/connect-api-support/41268/?page=1",
+    "https://community.ctrader.com/forum/connect-api-support/24921/"
+  ]
+}
