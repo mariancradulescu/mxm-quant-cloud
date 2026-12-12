@@ -4,6 +4,7 @@ Original prices and forecasts stay protected and unchanged. No broker requests.
 import argparse,collections,datetime,gzip,hashlib,heapq,json,os,shutil,sqlite3,struct,subprocess
 from pathlib import Path
 from decimal import Decimal
+from io import StringIO
 from . import owner_annual_ag_quote_decomposition as ag
 from . import owner_canonical_annual_quote_information as q
 from . import owner_canonical_source_store as core
@@ -23,6 +24,17 @@ OUT=Path("evidence/annual-conditional-monetary-prefix")
 SEALED=Path("annual-conditional-monetary-protected")
 DAY=86400000
 STUDY="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1"
+def frozen_json(stream):
+    value=json.load(stream,parse_float=Decimal)
+    def walk(v):
+        need(not isinstance(v,float),"FROZEN_BINARY_FLOAT_FORBIDDEN")
+        if isinstance(v,dict):
+            for x in v.values():walk(x)
+        elif isinstance(v,list):
+            for x in v:walk(x)
+    walk(value)
+    return value
+
 def check():
     p=read(REG)
     need(p["Study"]==STUDY and p["SourceSha256"]=="8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4" and
@@ -37,7 +49,7 @@ def check():
         need(r["RecoveryOf"]==dict(Run=48937292567,Revision="689f5ec30e54b48628554cb71ce44a9afa62f92d",Cause="BINARY_FLOAT_READ_OF_FROZEN_DECIMALS") and
             r["OriginalForecastsRefitted"]==r["SourceBrokerRequests"]==r["Orders"]==0 and not r["EconomicProtocolChanged"],"MONETARY_DECIMAL_RECOVERY_BINDING")
     sample="0.1234567890123456789012345678"
-    need(json.loads(sample,parse_float=Decimal)==Decimal(sample),"EXACT_FROZEN_DECIMAL_PREFLIGHT")
+    need(frozen_json(StringIO(sample))==Decimal(sample),"EXACT_FROZEN_DECIMAL_PREFLIGHT")
     return p
 def restore_metadata(work,key,p):
     spec=staged.monetary_resume()["Artifacts"]["PreparedSource"];folder=work/"metadata-cipher"
@@ -100,7 +112,7 @@ def prepare(work):
     subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=forecasts,check=True)
     records=[]
     for f in sorted(forecasts.glob("forecast-receipts*.json.gz")):
-        with gzip.open(f,"rt") as g:records.extend(json.load(g,parse_float=Decimal))
+        with gzip.open(f,"rt") as g:records.extend(frozen_json(g))
     need(records and len({(r["Symbol"],r["At"],r["H"],r["Target"]) for r in records})==len(records),"MONETARY_FROZEN_FORECAST_IDENTITY")
     # Keep exact original records and warmup forecasts; fitting is never repeated.
     write(work/"frozen.json",[r for r in records if r["At"]<p["Until"]])
@@ -115,7 +127,12 @@ def prepare(work):
             original=d["Contract"]["ObservedAtUtcMs"];d=dict(d,Contract=dict(d["Contract"],ObservedAtUtcMs=actual))
             terms.append(dict(Symbol=symbol,SourceProjectedAt=original,SourceAcquiredAt=actual,Terms=d))
             for field in ("Contract","MinimumUnits","VolumeStep","Commission","Margin","Financing","TradingMode","SessionCalendar","Leverage"):
-                status="AVAILABLE_DECLARED_CURRENT_TERMS_MODEL" if field not in ("SessionCalendar","Leverage") else "NOT_INTEGRATED"
+                c=d["Contract"]
+                available={"Contract":True,"MinimumUnits":c.get("MinimumUnits",0)>0,
+                    "VolumeStep":c.get("VolumeStepUnits",0)>0,"Commission":c.get("PreciseRateWire") is not None and c.get("CommissionType") is not None,
+                    "Margin":bool(d.get("Margin")),"Financing":all(c.get(k) is not None for k in ("SwapCalculationType","LongSwap","ShortSwap","SwapPeriodHours","SwapTimeUtcMinute")),
+                    "TradingMode":d.get("TradingMode") is not None,"SessionCalendar":False,"Leverage":False}[field]
+                status="AVAILABLE_DECLARED_CURRENT_TERMS_MODEL" if available else "NOT_INTEGRATED_OR_UNAVAILABLE_IN_CONSUMED_SOURCE"
                 matrix.append(dict(Symbol=symbol,From=p["From"],Until=p["Until"],Field=field,
                     SourceSha256=p["SourceSha256"],SourceObservedAt=actual,State=status,
                     HistoricalApplicability="UNKNOWN_NOT_RETROACTIVELY_CERTIFIED"))

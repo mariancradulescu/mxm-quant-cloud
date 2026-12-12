@@ -327,6 +327,13 @@ internal static class Program
                 else if(p.Side*(executable-h.Source.Target)>=0)Close(at,p,p.Units,"FORECAST_MONETARY_TARGET_REACHED");
             }
         }
+        public void PreservePartial(bool complete)
+        {
+            string root=Path.Combine(work,"protected");Directory.CreateDirectory(root);
+            Write(Path.Combine(root,name+"-events.json"),facts);
+            File.WriteAllText(Path.Combine(root,name+"-checkpoint.json"),ledger.Checkpoint());
+            Write(Path.Combine(root,name+"-status.json"),new{Complete=complete,Summary=ledger.Summary(),Orders=0});
+        }
         public object Finish(long at)
         {
             Event(at,"MARK");var s=ledger.Summary(at);
@@ -381,6 +388,9 @@ internal static class Program
         int clock=0;long groups=0;
         using var reader=new BinaryReader(File.OpenRead(Path.Combine(work,"ticks.bin")));
         Tick? next=Next(reader);
+        bool complete=false;
+        try
+        {
         while(next is not null)
         {
             long at=next.At;
@@ -395,6 +405,12 @@ internal static class Program
         Write(Path.Combine(output,"summary.json"),new{Study,From=env.M.From,Until=env.M.Until,Books=results,RawTimestampGroups=groups,
             OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,AnnualQualification=false,
             HistoricalBrokerAuthorityCertified=false,ContinuousDrawdownCertified=false,IndependentConfirmation=false,CloudActivated=false});
+        complete=true;
         return 0;
+        }
+        finally
+        {
+            foreach(var b in books)b.PreservePartial(complete);
+        }
     }
 }
