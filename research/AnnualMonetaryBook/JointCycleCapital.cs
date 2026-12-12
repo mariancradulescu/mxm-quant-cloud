@@ -220,7 +220,7 @@ internal static partial class Program
             var r=new NativeCompleteCycleOutcome(position.Id,position.Symbol,position.Side,h.Source.H,origin,opened,at,at,
                 units,initialRisk,fragments.Sum(x=>x.GrossEur),fragments.Sum(x=>x.SpreadEur!.Value),
                 fragments.Sum(x=>x.SlippageEur!.Value),fragments.Sum(x=>x.CommissionsEur),fragments.Sum(x=>x.ConversionEur!.Value),
-                fragments.Sum(x=>x.FinancingEur),fragments.Sum(x=>x.NetEur),NativeResearchMonetaryScenario.Domain,name,evidence,true,true);
+                -fragments.Sum(x=>x.FinancingEur),fragments.Sum(x=>x.NetEur),NativeResearchMonetaryScenario.Domain,name,evidence,true,true);
             ownCycles.Add(r);
         }
         decimal? RemainingForUnits(Offer next,LedgerQuote q,LedgerPosition position,decimal units,long at)

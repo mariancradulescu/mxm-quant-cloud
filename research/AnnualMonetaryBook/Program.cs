@@ -457,13 +457,14 @@ internal static partial class Program
                         if(d is null||s.LiquidationEquityEur is not decimal e)distributionFill=false;
                         else
                         {
-                            var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,e);
+                            var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,e,calendarDistances:env.JointPolicy);
                             distributionFill=u.LowerMeanEur>0&&u.LowerExpectedLog>0;
                             admissions.Add(new{At=at,offer.Symbol,Decision="ROBUST_FILL_DISTRIBUTION_REVALIDATION",Units=intent.Units,
                                 ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
                                 offer.H,ScenarioOrigins=OfferOrigins(offer),
                                 EquityEur=e,u.MeanEur,u.LowerMeanEur,LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
-                                Admitted=distributionFill});
+                                Admitted=distributionFill,CalendarDistanceHac=env.JointPolicy,LatestMaturity=offer.LatestMaturity,
+                                DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS"});
                         }
                         decimal requiredMargin=Math.Max(0,PendingMargin()-ownMargin)+intent.Units*q.MarginPerUnit;
                         distributionFill=distributionFill&&s.FreeMarginEur is decimal fm&&requiredMargin<fm*.70m&&
@@ -481,7 +482,7 @@ internal static partial class Program
                             StopAlreadyReached=NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop),
                             DistributionAndCurrentContractAllowed=distributionFill});
                     }
-                    bool allowed=distributionFill&&at<offer.End&&funding.HasValue&&net+funding.Value>0&&s.LiquidationEquityEur is decimal eq&&
+                    bool allowed=distributionFill&&at<offer.End&&funding.HasValue&&(env.JointPolicy||net+funding.Value>0)&&s.LiquidationEquityEur is decimal eq&&
                         s.FreeMarginEur is decimal free&&free>PendingMargin()&&
                         fundedRiskPeak is decimal fp&&fp-eq+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit)<.30m*fp&&s.MaximumSampledDrawdown<.30m;
                     if(!allowed)

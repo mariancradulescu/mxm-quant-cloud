@@ -54,7 +54,7 @@ def bank(original,restored,members,protected):
         result.append(dict(Id=pid,Symbol=c["Symbol"],Side=o["Side"],Horizon=row["H"],OriginAt=request["At"],
             OpenedAt=o["At"],ClosedAt=c["ClosedAt"],AvailableAt=c["ClosedAt"],Units=c["Units"],InitialRiskEur=row["Risk"],
             GrossEur=c["GrossEur"],SpreadEur=c["SpreadEur"],SlippageEur=c["SlippageEur"],CommissionsEur=c["CommissionsEur"],
-            ConversionEur=c["ConversionEur"],SignedFinancingEur=c["FinancingEur"],NetEur=c["NetEur"],
+            ConversionEur=c["ConversionEur"],SignedFinancingEur=-c["FinancingEur"],NetEur=c["NetEur"],
             BookDomain="DECLARED_CURRENT_TERMS_MODEL_REPLAY",PolicySource="IMMUTABLE_ROBUST_GRAPH_V1",
             EvidenceSha256=evidence,MonetaryComplete=True,CurrentPolicy=False))
     need(len(result)==541 and len({r["Id"] for r in result})==541,"CYCLE_ONE_UNSETTLED_EPISODE_EXCLUDED_NOT_IMPUTED")

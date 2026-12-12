@@ -45,5 +45,9 @@
   "ResearchExposureDeclared": true,
   "SelectionMultiplicityReported": true,
   "AnnualQualification": false,
-  "CloudActivated": false
+  "CloudActivated": false,
+  "EndpointPositiveMeanIsJointDirectionPreFilter": false,
+  "CompleteCycleFundingOperand": "SIGNED_CASH_DELTA_NEGATIVE_OF_CLOSED_FINANCING_COST",
+  "TargetGeometry": "FROZEN_ENDPOINT_GEOMETRY_WITH_POSITIVE_CURRENT_LIQUIDATION_GUARD_NOT_OPTIMIZED_FULL_CYCLE_POLICY",
+  "FullCyclePolicyTransferQualified": false
 }

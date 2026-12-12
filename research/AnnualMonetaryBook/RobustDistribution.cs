@@ -88,7 +88,7 @@ internal static partial class Program
                     .OrderBy(x=>x).ElementAt((int)Math.Floor((g.Count()-1)*.9m)));
                 decimal stop=(side>0?q.Bid:q.Ask)-side*(state.Scale*(move+width)+2*Gap.GetValueOrDefault(symbol));
                 decimal target=side>0?targetBid:targetBid+q.Ask-q.Bid;
-                if(stop<=0||heldSide is null&&side*(target-(side>0?q.Bid:q.Ask))<=0)continue;
+                if(stop<=0||!JointPolicy&&heldSide is null&&side*(target-(side>0?q.Bid:q.Ask))<=0)continue;
                 decimal risk=-NativeExecutableEconomics.EstimateNet(q,q,side,min,NativeExecutableEconomics.EntryPrice(q,side,0),stop,0)-
                     Math.Min(0,funding.Value);
                 if(risk<=0)continue;
