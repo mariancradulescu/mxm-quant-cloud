@@ -1,0 +1,19 @@
+{
+  "Study": "OWNER_ROBUST_SUCCESSOR_READBACK_1",
+  "SourceRun": 48985028905,
+  "SourceRevision": "a98f3262f9007803f9b6ed308b76855566d26bad",
+  "From": 1727740800000,
+  "Until": 1733011200000,
+  "Orders": 0,
+  "StrategyReplays": 0,
+  "TicksDecoded": 0,
+  "ModelsRefitted": 0,
+  "IndependentConfirmation": false,
+  "NumericContract": "Decimal96 cash/valuation/cost/DD arithmetic; binary floating-point log and Newey-West statistics use stated tolerances. No broker-historical certification.",
+  "Scope": "Distinct restoration from conserved Git, 3 books at EUR300 continuous. Recompute native protected/public monetary operands, exact partial fee/funding allocations, finalized fully funded clock DD, public origin/day weighting, strict maturity, NET means/probabilities/quantiles, expected log and HAC objectives. Original 427 source losses and 37 target cases summarized without original strategy replay.",
+  "PortfolioQualified": false,
+  "ContinuousDrawdownCertified": false,
+  "RawPricesPublished": false,
+  "RecoveryOf": 48984185706,
+  "OriginalFailedPreparationNotAnEconomicResult": true
+}
