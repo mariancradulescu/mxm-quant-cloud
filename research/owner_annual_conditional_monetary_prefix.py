@@ -65,7 +65,7 @@ def check():
     sample="0.1234567890123456789012345678"
     need(frozen_json(StringIO(sample))==Decimal(sample),"EXACT_FROZEN_DECIMAL_PREFLIGHT")
     return p
-def restore_metadata(work,key,p):
+def restore_metadata(work,key,p,load_source=True):
     spec=staged.monetary_resume()["Artifacts"]["PreparedSource"];folder=work/"metadata-cipher"
     verified_download(spec["Id"],spec["RunId"],spec["Sha256"],folder)
     receipt=read(folder/"checkpoint-receipt.json")
@@ -86,7 +86,7 @@ def restore_metadata(work,key,p):
             need(len(clear)==part["Bytes"] and hashlib.sha256(clear).hexdigest()==part["PlainSha256"],"ANNUAL_TERMS_PART_PLAIN")
             f.write(clear);digest.update(clear);offset+=len(clear)
     need(offset==row["Bytes"] and digest.hexdigest()==row["Sha256"]==p["SourceSha256"],"ANNUAL_TERMS_SOURCE_IDENTITY")
-    source=read(target);shutil.rmtree(folder)
+    source=read(target) if load_source else target;shutil.rmtree(folder)
     return source,dict(Artifact=spec,SourceSha256=p["SourceSha256"],SelectedFiles=1,SourceFiles=len(manifest["Files"]),
         RawProtectionTapesRestored=False,OriginalSourceUnchanged=True)
 def side(parents,key,work,identifier,which,day,metrics,ordinal):
