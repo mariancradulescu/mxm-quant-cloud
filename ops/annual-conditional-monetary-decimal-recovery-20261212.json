@@ -23,5 +23,11 @@
   "PartialPreservationRepair": "ALWAYS_PERSIST_NATIVE_FACTS_AND_CHECKPOINT_IN_FINALLY_BEFORE_PUBLIC_VERIFICATION",
   "OriginalPartialLedgerDurablyPreserved": false,
   "OriginalRawSourcesRemainConserved": true,
-  "OriginalRunAlreadyCompleted": true
+  "OriginalRunAlreadyCompleted": true,
+  "PriceTargetContract": "ORIGINAL_OPEN_API_CLOSED_BID_TRENDBAR_ANCHOR_PLUS_SCALE_TIMES_FROZEN_MEAN",
+  "ProjectedSpread": "CURRENT_OBSERVED_SPREAD_PROJECTION_ONLY_FUTURE_ASK_EQUALS_PROJECTED_BID_PLUS_SPREAD",
+  "OfficialPriceSideReferences": [
+    "https://community.ctrader.com/forum/connect-api-support/41268/?page=1",
+    "https://community.ctrader.com/forum/connect-api-support/24921/"
+  ]
 }

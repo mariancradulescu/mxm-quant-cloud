@@ -116,10 +116,10 @@ internal static class Program
                 !Forecasts.TryGetValue((symbol,h,at,"Adverse"),out var adverse)||adverse.Adaptive is null||
                 Panel.State(symbol,at-15000,at) is not {} state||ResidualWidth(symbol,h,at) is not {} residual)return null;
             int side=heldSide??Math.Sign(model.Mean);if(side==0||side<0&&!captured.Terms.ShortAllowed)return null;
-            decimal projectedMid=state.Anchor+state.Scale*model.Mean;
+            decimal projectedBid=state.Anchor+state.Scale*model.Mean;
             decimal spread=q.Ask-q.Bid;
-            if(projectedMid<=spread)return null;
-            var future=q with{Bid=projectedMid-spread/2,Ask=projectedMid+spread/2};
+            if(projectedBid<=0)return null;
+            var future=ProjectBid(q,projectedBid);
             var c=captured.Terms.Contract;decimal min=c.MinimumUnits;
             decimal expected=NativeExecutableEconomics.EstimateNet(q,future,side,min,
                 NativeExecutableEconomics.EntryPrice(q,side,0),side>0?future.Bid:future.Ask,0);
@@ -240,7 +240,7 @@ internal static class Program
                     if(next is not null)
                     {
                         decimal mid=next.Anchor+next.Scale*next.Mean,spread=q.Ask-q.Bid;
-                        var expected=q with{Bid=mid-spread/2,Ask=mid+spread/2};
+                        var expected=ProjectBid(q,mid);
                         decimal? futureFunding=env.Finance(p.Symbol,at,next.End,p.Side,p.Units,p.EntryAt,q);
                         if(futureFunding is not null)remaining=NativeExecutableEconomics.LiquidationIncremental(expected,p.Side,p.Units,p.EntryPrice!.Value)
                             +futureFunding.Value-NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
@@ -311,7 +311,7 @@ internal static class Program
                     decimal mid=offer.Anchor+offer.Scale*offer.Mean,spread=q.Ask-q.Bid;
                     var expected=q with{Bid=mid-spread/2,Ask=mid+spread/2};
                     decimal? funding=env.Finance(offer.Symbol,at,offer.End,offer.Side,intent.Units,at,q);
-                    decimal net=mid>spread?NativeExecutableEconomics.EstimateNet(q,expected,offer.Side,intent.Units,entry,
+                    decimal net=mid>0?NativeExecutableEconomics.EstimateNet(q,expected,offer.Side,intent.Units,entry,
                         offer.Side>0?expected.Bid:expected.Ask,0):-1;
                     var s=ledger.Summary(at);
                     decimal newRisk=Math.Max(offer.RiskPerUnit,(-NativeExecutableEconomics.EstimateNet(q,q,offer.Side,intent.Units,entry,offer.Stop,0)-Math.Min(0,funding??0))/intent.Units);
@@ -371,6 +371,7 @@ internal static class Program
                     Episodes=g.Count(x=>x.CompletesRoundTrip),PartialFragments=g.Count(x=>!x.CompletesRoundTrip)}).ToArray()};
         }
     }
+    static LedgerQuote ProjectBid(LedgerQuote quote,decimal projectedBid)=>quote with{Bid=projectedBid,Ask=projectedBid+quote.Ask-quote.Bid};
     static T Read<T>(string p)=>JsonSerializer.Deserialize<T>(File.ReadAllBytes(p),J)!;
     static void Write(string p,object value)=>File.WriteAllBytes(p,JsonSerializer.SerializeToUtf8Bytes(value,J));
     static void Check(bool b,string error){if(!b)throw new InvalidDataException(error);}
@@ -405,7 +406,12 @@ internal static class Program
                 Reason="MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED",Quotes=Array.Empty<LedgerQuote>()});
             Check(book.Summary().PendingIntents==0,"VALID_LOCAL_EXPIRY_RELEASES_UNFILLED_ONLY");
 
-            Console.WriteLine("ANNUAL_MONETARY_CONSUMER_SOURCE_INVALIDATION_LOCAL_EXPIRY_PASS");return 0;
+            var price=new LedgerQuote("BID_SOURCE",100,100,102,1,1,0,0,1);
+            var projection=ProjectBid(price,110);
+            Check(projection.Bid==110&&projection.Ask==112&&
+                NativeExecutableEconomics.EstimateNet(price,projection,1,1,102,projection.Bid,0)==8&&
+                NativeExecutableEconomics.EstimateNet(price,projection,-1,1,100,projection.Ask,0)==-12,"BID_TARGET_DIRECTIONAL_EXECUTABLE_MAPPING");
+            Console.WriteLine("ANNUAL_MONETARY_CONSUMER_SOURCE_INVALIDATION_LOCAL_EXPIRY_BID_CONTRACT_PASS");return 0;
         }
         Check(args.Length==2,"PREFIX_ARGS");string work=args[0],output=args[1];
         var env=new EnvironmentData(work);Directory.CreateDirectory(output);
