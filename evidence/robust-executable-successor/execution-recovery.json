@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_ROBUST_EXECUTABLE_SUCCESSOR_RECOVERY_1",
+  "RecoveryOf": 48984185706,
+  "Revision": "d5a8151dda350e2cb7cc1bcd8f4f27cdf924eb18",
+  "Cause": "BOUNDED_RESTORE_FRESH_TARGET",
+  "EconomicProtocolUnchanged": true,
+  "ProtectionsRelaxed": false,
+  "SourceRun": 48980810911,
+  "OriginalEconomicEvaluationStarted": false,
+  "OriginalFailureEvidencePreserved": true,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "RealCredentialsAuthorized": false,
+  "Remedy": "Restore authenticated inputs to a fresh model-input child; retain workspace/source evidence separately. Common restorer, source identities, forecast values, costs, selection, volumes and risk protections unchanged."
+}
