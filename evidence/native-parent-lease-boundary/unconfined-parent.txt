@@ -1,0 +1,11 @@
+cTrader CLI
+[2026-12-12 06:54:39 +00:00] build /work/unconfined-source/LeaseCompileProbe.csproj
+
+{
+  "projectPath": "/work/unconfined-source/LeaseCompileProbe.csproj",
+  "success": true,
+  "errorCode": null,
+  "errors": [],
+  "warnings": []
+}
+

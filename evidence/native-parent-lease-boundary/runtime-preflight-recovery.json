@@ -1,0 +1,17 @@
+{
+  "Study": "NATIVE_OFFICIAL_PARENT_RUNTIME_PREFLIGHT_1",
+  "RecoveryOf": 48942810539,
+  "Revision": "c808e6d9782c54ebfb3925fadea3aa550706cc94",
+  "FailedJob": 150531711516,
+  "Cause": "SANITIZED_PATH_EXCLUDED_APPARMOR_PARSER_SBIN",
+  "RequiredTool": "ABSOLUTE_VERIFIED_APPARMOR_PARSER",
+  "PolicyAbi": "4.0",
+  "AuxiliaryVersionFailureCannotSuppressPrimaryBoundary": true,
+  "PreflightBeforeOfficialParent": true,
+  "ChildProtectionsRelaxed": false,
+  "RealCredentialsAuthorized": false,
+  "OnStartQualification": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
