@@ -1,7 +1,7 @@
 name: OWNER annual complete monetary arithmetic and bounded durable result restoration
 on:
   pull_request:
-    paths: ['research/bounded_result_restore.py','research/owner_annual_complete_monetary_readback.py','ops/annual-complete-monetary-readback-20261212.json','.github/workflows/owner-annual-complete-monetary-readback.yml']
+    paths: ['research/owner_intervention_resource_closure.py','research/bounded_result_restore.py','research/owner_annual_complete_monetary_readback.py','ops/annual-complete-monetary-readback-20261212.json','.github/workflows/owner-annual-complete-monetary-readback.yml']
   push:
     branches: [main]
     paths: ['ops/annual-complete-monetary-readback-20261212.json']
@@ -38,6 +38,7 @@ jobs:
           if [ -f ops/annual-complete-monetary-readback-20261212.json ]; then python3 -m research.owner_annual_complete_monetary_readback check; fi
           python3 -m research.owner_annual_complete_monetary_readback literal
           python3 -m research.bounded_result_restore
+          python3 -m research.owner_intervention_resource_closure literal
   evaluate:
     needs: technical
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
@@ -78,6 +79,11 @@ jobs:
             (cd evidence/annual-complete-monetary-readback && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           fi
           exit "$status"
+      - name: Capture actual job time separately from monetary verification
+        if: always() && hashFiles('evidence/annual-complete-monetary-readback/registration.json') != ''
+        run: python -m research.owner_intervention_resource_closure capture
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Seal manifest even when a later stage fails
         if: always() && hashFiles('evidence/annual-complete-monetary-readback/registration.json') != ''
         run: |

@@ -19,7 +19,8 @@ def check():
         p["PrefixCommit"]=="b4f654944f6d03e36ebcfd75db121a575cd107bf" and p["From"]==1727740800000 and
         p["SegmentFrom"]==1728950400000 and p["Until"]==1759276800000 and p["InitialCapitalEur"]==300 and
         p["TicksDecoded"]==p["StrategyReplays"]==p["CapitalResets"]==p["SourceBrokerRequests"]==p["Orders"]==0 and
-        p["NumericContract"]==d96.VERSION and not p["HistoricalBrokerAuthorityCertified"],"ANNUAL_FULL_READBACK_SCOPE")
+        p["NumericContract"]==d96.VERSION and p["SourceRun"]==48945955063 and
+        p["SourceCommit"]=="57375b2c8bfb3cc3ccb7f5b3452e7db7a1aaf9ff" and not p["HistoricalBrokerAuthorityCertified"],"ANNUAL_FULL_READBACK_SCOPE")
     return p
 
 def restore_git(commit,root,target,manifest):
@@ -189,6 +190,13 @@ def verify_book(work,name,p):
         monday=int((dt-datetime.timedelta(days=dt.weekday())).replace(hour=0,minute=0,second=0,microsecond=0).timestamp()*1000)
         if monday in weeks:weeks[monday]+=1
     write(OUT/(name+"-weeks.json"),[dict(From=k,Until=k+7*86400000,CompleteEpisodes=v) for k,v in sorted(weeks.items())])
+    months=collections.defaultdict(list)
+    for r in closed_rows:
+        months[datetime.datetime.fromtimestamp(r["ClosedAt"]/1000,datetime.timezone.utc).strftime("%Y-%m")].append(r)
+    write(OUT/(name+"-months.json"),[dict(Month=month,CompleteEpisodes=sum(r["CompletesRoundTrip"] for r in rows),
+        ClosedNetEur=d96.total(r["NetEur"] for r in rows)) for month,rows in sorted(months.items())])
+    write(OUT/(name+"-close-reasons.json"),[dict(Reason=reason,Fragments=len(rows),ClosedNetEur=d96.total(r["NetEur"] for r in rows))
+        for reason in sorted({r["Reason"] for r in closed_rows}) for rows in [[r for r in closed_rows if r["Reason"]==reason]]])
     net=d96.total(r["NetEur"] for r in closed_rows)
     need(net==summary["ClosedNetEur"] and sum(r["CompletesRoundTrip"] for r in closed_rows)==summary["CompleteRoundTrips"] and
         partial==sum(not r["CompletesRoundTrip"] for r in closed_rows),"ANNUAL_FULL_ALL_CLOSED_FRAGMENTS")
@@ -196,6 +204,8 @@ def verify_book(work,name,p):
         FreeMarginEur=summary["FreeMarginEur"],PeakEur=peak,SampledDrawdown=dd,UnknownEquityRows=unknown,
         HistoryEvidenceIncomplete=summary["HistoryEvidenceIncomplete"],ClosedNetEur=net,OpenPositions=len(positions),PendingIntents=len(pending),
         CompleteEpisodes=summary["CompleteRoundTrips"],PartialFillFragments=partial,PartialRequests=reduction_requests,
+        FirstEntryAt=min((r["OpenedAt"] for r in closed_rows),default=None),LastEntryAt=max((r["OpenedAt"] for r in closed_rows),default=None),
+        LastClosedAt=max((r["ClosedAt"] for r in closed_rows),default=None),
         GrossEur=d96.total(r["GrossEur"] for r in closed_rows),SpreadEur=d96.total(r["SpreadEur"] for r in closed_rows),
         CommissionsEur=d96.total(r["CommissionsEur"] for r in closed_rows),SlippageEur=d96.total(r["SlippageEur"] for r in closed_rows),
         ConversionEur=d96.total(r["ConversionEur"] for r in closed_rows),FinancingCostEur=d96.total(r["FinancingEur"] for r in closed_rows),
