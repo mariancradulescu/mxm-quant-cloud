@@ -14,6 +14,7 @@ from .bounded_exact_json import write
 from .decode import need
 REG=Path("ops/complete-cycle-joint-readback-20261212.json")
 OUT=Path("evidence/complete-cycle-joint-readback")
+RECOVERY=Path("ops/complete-cycle-joint-readback-recovery-20261212.json")
 BOOKS=("MIN_PROXY_PRIOR","JOINT_PRIOR","JOINT_MATCHED_PRIOR","JOINT_CONTEXT","JOINT_CYCLE","JOINT_CYCLE_MANAGEMENT")
 def check():
     p=read(REG)
@@ -23,6 +24,11 @@ def check():
         p["ResourcePullRequests"]==[1128,1129,1130,1131] and
         p["Orders"]==p["StrategyReplays"]==p["TicksDecoded"]==p["ModelsRefitted"]==0 and
         not p["IndependentConfirmation"],"JOINT_READBACK_REGISTERED_SCOPE")
+    if RECOVERY.exists():
+        recovery=read(RECOVERY)
+        need(recovery["RecoveryOf"]==49031320369 and recovery["FailedRevision"]=="69e42e72c3a50cbc109ecf5c0690d7759f404f52" and
+            recovery["FailedJob"]==150815821443 and recovery["OriginalEconomicSourceRun"]==p["SourceRun"] and
+            recovery["OriginalEconomicResultsUnchanged"] and not recovery["ControlsRelaxed"],"JOINT_READBACK_RECOVERY_BINDING")
     return p
 def prepare(work):
     p=check()
@@ -32,6 +38,7 @@ def prepare(work):
         source["status"]=="completed" and source["conclusion"]=="success","JOINT_SOURCE_AUTHENTIC_EXECUTION_SUCCESS")
     work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
+    if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     ref="refs/heads/evidence/complete-cycle-joint-capital-"+str(p["SourceRun"])
     subprocess.run(["git","fetch","--no-tags","--depth=1","origin",ref],check=True)
     commit=subprocess.check_output(["git","rev-parse","FETCH_HEAD"]).decode().strip()

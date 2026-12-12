@@ -54,6 +54,14 @@ def shards(work,prefix):
         n=0
         for r in array(work/name):n+=1;yield r
         need(n==part["Rows"],"ROBUST_READBACK_SHARD_COUNT")
+def ordered_equity(cash,computed,held):
+    order=[x["Id"] for x in held]
+    need(len(order)==len(set(order)) and set(order)==set(computed),"ROBUST_HELD_OPERAND_IDENTITIES")
+    need(all(computed[x["Id"]]==x["FloatingLiquidationEur"] for x in held),
+        "ROBUST_EACH_PROTECTED_PUBLIC_POSITION_FLOATING")
+    # System.Decimal addition is not associative. The producer's authentic
+    # PositionSnapshot order is also the native Equity reduction order.
+    return d96.add(cash,d96.total(computed[identity] for identity in order))
 def verify_book(work,name,p):
     root=work;summary=read(root/(name+"-summary.json"));cash=Decimal(300);peak=Decimal(300);dd=Decimal(0)
     positions={};quotes={};pending={};kinds=collections.Counter();n=0;unknown=0;partial=0;financing_events=0;financing_cash=Decimal(0)
@@ -140,15 +148,29 @@ def verify_book(work,name,p):
         need(r["Held"]==len(positions) and r["Pending"]==len(pending),"ROBUST_READBACK_HELD_PENDING_COUNTS")
         if r["Equity"] is None:unknown+=1
         else:
-            floating=[]
-            for pos in positions.values():
+            floating={};margins={}
+            for identity,pos in positions.items():
                 q=quotes[pos["Symbol"]]
-                movement=d96.mul(d96.mul(pos["Side"],pos["Units"]),d96.sub(q["Bid"] if pos["Side"]>0 else q["Ask"],pos["Entry"]))
-                floating.append(d96.sub(converted(q,movement),fee(q,pos["Units"],-pos["Side"])))
-            margin=d96.total(d96.mul(pos["Units"],max(pos["Margin"],quotes[pos["Symbol"]]["MarginPerUnit"])) for pos in positions.values())
-            need(margin==r["UsedMargin"],"ROBUST_READBACK_USED_MARGIN_RECONCILIATION")
-            public=d96.add(cash,d96.total(x["FloatingLiquidationEur"] for x in r["HeldOperands"]))
-            need(d96.add(cash,d96.total(floating))==public==r["Equity"],"ROBUST_READBACK_EXACT_PUBLIC_PROTECTED_EQUITY")
+                slip=q.get("LiquidationSlippagePerSide")
+                if slip is None:slip=pos["Slippage"]
+                exit_price=d96.sub(q["Bid"] if pos["Side"]>0 else q["Ask"],d96.mul(pos["Side"],slip))
+                movement=d96.mul(d96.mul(pos["Side"],pos["Units"]),d96.sub(exit_price,pos["Entry"]))
+                floating[identity]=d96.sub(converted(q,movement),fee(q,pos["Units"],-pos["Side"]))
+                margins[identity]=d96.mul(pos["Units"],max(pos["Margin"],q["MarginPerUnit"]))
+            try:
+                need(all(x["Id"] in positions and positions[x["Id"]]["Symbol"]==x["Symbol"] and
+                    positions[x["Id"]]["Units"]==x["Units"] for x in r["HeldOperands"]),
+                    "ROBUST_PUBLIC_HELD_IDENTITY_SYMBOL_VOLUME")
+                protected=ordered_equity(cash,floating,r["HeldOperands"])
+                margin=d96.total(margins[x["Id"]] for x in r["HeldOperands"])
+                need(margin==r["UsedMargin"],"ROBUST_READBACK_USED_MARGIN_RECONCILIATION")
+                public=d96.add(cash,d96.total(x["FloatingLiquidationEur"] for x in r["HeldOperands"]))
+                need(protected==public==r["Equity"],"ROBUST_READBACK_EXACT_PUBLIC_PROTECTED_EQUITY")
+            except Exception:
+                write(OUT/(name+"-arithmetic-failure.json"),dict(At=e["At"],EventId=e["EventId"],Kind=kind,CashEur=cash,
+                    NativeEquityEur=r["Equity"],ProtectedFloatingByPosition=floating,PublicHeldOperands=r["HeldOperands"],
+                    ReductionContract="CASH_PLUS_ORDERED_NATIVE_DECIMAL96_SUM",RawPricesPublished=False))
+                raise
 
         need(peak==r["Peak"] and dd==r["SampledDrawdown"],"ROBUST_READBACK_CONTINUOUS_PEAK_SAMPLED_DD")
         lastHash=r["EventChainHash"];previous=r
@@ -262,6 +284,14 @@ def literal():
     need(close_statistic(0.0033277900926747457,value["Log"],1e-12) and
         not close_statistic(0.1,Decimal(".11"),1e-12) and not close_statistic(None,Decimal(".1"),1e-12) and
         value["Money"]==Decimal("0.1234567890123456789012345678"),"ROBUST_READBACK_STATISTIC_TYPE_WITH_EXACT_MONEY")
+    values={"B":Decimal(-10),"C":Decimal("1e-28"),"D":Decimal(10)}
+    held=[dict(Id=k,FloatingLiquidationEur=values[k]) for k in ("D","B","C")]
+    need(d96.total(values.values())==0 and ordered_equity(Decimal(0),values,held)==Decimal("1e-28"),
+        "ROBUST_DECIMAL_REDUCTION_ORDER_IS_NOT_PYTHON_DICTIONARY_ORDER")
+    bad=False
+    try:ordered_equity(Decimal(0),values,held[:-1])
+    except Exception:bad=True
+    need(bad,"ROBUST_ORDERED_SUM_REJECTS_MISSING_POSITION")
     print("ROBUST_BINARY_STATISTIC_DECIMAL_JSON_AND_EXACT_MONEY_CONTRACT_PASS")
 def financing_sources(work):
     rows=[]
