@@ -1,0 +1,15 @@
+{
+  "Study": "OWNER_EXISTING_CHARGE_AUTHORITY_1",
+  "SourceRun": 48985028905,
+  "SourceCommit": "af937a7d762930e317a94e657afe87d33d7cdde1",
+  "PositionId": "ROBUST_GRAPH-P67371",
+  "Symbol": "ETHUSD",
+  "FromExclusive": 1731448740000,
+  "ThroughInclusive": 1731448860000,
+  "StrategyReplays": 0,
+  "CanonicalTickDecodes": 0,
+  "Orders": 0,
+  "NewBrokerRequests": 0,
+  "PortfolioNetAdjusted": false,
+  "Scope": "Reconcile the exact original charge observation against preserved normalized BID/ASK and response coverage. Distinguish stale, absent, conflicting and incomplete coverage from extra ASK dependence. Compute only source-eligible conditional tax; no assumed recovery, no raw-price publication, no economic rerun or rate freshness relaxation."
+}
