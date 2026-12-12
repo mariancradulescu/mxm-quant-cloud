@@ -172,7 +172,7 @@ def _verify(root):
                 need(mid in opens and (k=="FINANCING" and mid in held or k=="CLOSED_FUNDING_SETTLEMENT" and mid in closes),"MONEY_AUDIT_FUNDING_ID")
                 expected=e["SignedFundingEur"];funding[mid]+=expected
             else:
-                need(k in ("REQUEST_CLOSE","MODEL_NATIVE_STOP_TRIGGER","MODEL_GLOBAL_PROTECTION_SUPERSEDE") and mid in held,"MONEY_AUDIT_EVENT_KIND")
+                need(k in ("REQUEST_CLOSE","MODEL_NATIVE_STOP_TRIGGER","MODEL_GLOBAL_PROTECTION_SUPERSEDE","MODEL_AUTHORITY_PROTECTION_SUPERSEDE") and mid in held,"MONEY_AUDIT_EVENT_KIND")
             cash+=expected;need(close(expected,e["ExpectedDeltaEur"]) and close(cash,e["CashAfterEur"]),"MONEY_AUDIT_EVENT_DELTA")
         need(close(cash,c["CashEur"]) and {x["ModelId"]:x["Units"] for x in c["Held"]}==held and
             {x["ModelId"]:x["Units"] for x in c["Pending"]}==pending,"MONEY_AUDIT_CLOCK_EXPOSURE")

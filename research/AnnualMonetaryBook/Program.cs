@@ -244,8 +244,8 @@ internal static partial class Program
         {
             BeforeEconomicEvent(at);
             var before=ledger.Summary(at);var e=new LedgerEvent(name+"-"+(++sequence),at,kind,id,symbol,side,units,price,fee,margin,0,
-                at,at,kind.StartsWith("REQUEST")||kind is "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER"?1:0,reason,env.M.RegistrationSha256,kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER"?Array.Empty<LedgerQuote>():Quotes(at),financing)
-                {UnavailableQuoteSymbols=kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER"?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
+                at,at,kind.StartsWith("REQUEST")||kind is "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?1:0,reason,env.M.RegistrationSha256,kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?Array.Empty<LedgerQuote>():Quotes(at),financing)
+                {UnavailableQuoteSymbols=kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
             ledger.Apply(e);facts.Add(e);var after=ledger.Summary(at);
             var nativeValuations=env.RobustPolicy?ledger.InspectConditionalPositions(at,Array.Empty<LedgerQuote>()).ToDictionary(x=>x.PositionId):null;
             var operands=ledger.PositionSnapshot().Select(p=>
@@ -280,7 +280,7 @@ internal static partial class Program
         {
             if(pending.ContainsKey(p.Id))
             {
-                if(env.RobustPolicy)TryProtectiveSupersession(at,p,reason);
+                TryProtectiveSupersession(at,p,reason);
                 return;
             }
             bool partial=units<p.Units;

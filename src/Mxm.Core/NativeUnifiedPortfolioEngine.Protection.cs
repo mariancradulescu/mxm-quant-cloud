@@ -49,7 +49,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             .Where(p=>p.Kind=="REQUEST_OPEN"||p.Kind=="REQUEST_CLOSE"&&
                 p.Reason.StartsWith("MODEL_UNTRANSMITTED_",StringComparison.Ordinal)&&p.Reason!=NativeStopModelReason)
             .Select(p=>new Ucp1IntentWatch(p.PositionId,p.Symbol,p.Kind=="REQUEST_OPEN"?p.Side>0:p.Side<0,
-                p.Kind=="REQUEST_OPEN",p.At,p.At+p.LatencyMs,NativeSimulatedCloseLifecycle.IsPersistentPortfolioClose(p.Reason)?long.MaxValue:p.At+600_000L)).ToArray();
+                p.Kind=="REQUEST_OPEN",p.At,p.At+p.LatencyMs,NativeSimulatedCloseLifecycle.IsPersistentProtection(p.Reason)?long.MaxValue:p.At+600_000L)).ToArray();
 
     internal Ucp1MarginObservation[] EurMarginExceedances => eurMarginExceedances.ToArray();
     internal Ucp1MarginObservation[] EurMarginMaxima => eurMarginMaxima.Values.OrderBy(x=>x.Phase,StringComparer.Ordinal).ToArray();
@@ -81,11 +81,21 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var capital=Cpe1FundingCapital(summary,frame);
         if(capital is null||!WitnessedPortfolioProtectionDue(capital.ResearchAdmissionEquityEur,
             capital.MaximumSampledFundingAdjustedDrawdown))return;
-        var pending=model.Ledger.PendingSnapshot().Select(x=>x.PositionId).ToHashSet(StringComparer.Ordinal);
+        var pending=model.Ledger.PendingSnapshot().ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
         foreach(var held in model.Ledger.PositionSnapshot().OrderBy(x=>x.Id,StringComparer.Ordinal))
         {
-            if(held.EntryAt>=frame.At||pending.Contains(held.Id)||!plans.TryGetValue(held.Id,out var plan)||
+            if(held.EntryAt>=frame.At||!plans.TryGetValue(held.Id,out var plan)||
                 plan.Integrated is null||plan.NativeStop is not null)continue;
+            if(pending.TryGetValue(held.Id,out var prior))
+            {
+                if(prior.Kind!="REQUEST_CLOSE" ||
+                    !NativeProtectiveIntentPriority.CanSupersede(prior.Reason,"MODEL_GLOBAL_PROTECTION_SUPERSEDE"))continue;
+                Apply(Event("MODEL_GLOBAL_PROTECTION_SUPERSEDE",frame.At,held.Id,held.Symbol,held.Side,held.Units,
+                    reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason)
+                    with{AvailableAt=frame.At,CalibratedThrough=frame.At,Quotes=Array.Empty<LedgerQuote>()});
+                closeRequests++;Count("EUR_GLOBAL_PROTECTION_PREEMPTED_LOCAL_ECONOMIC_INTENT");
+                continue;
+            }
             // The existing intent watcher requires a later genuine executable
             // tick after latency; no valuation-only mark enters Markets.
             Apply(Event("REQUEST_CLOSE",frame.At,held.Id,held.Symbol,held.Side,held.Units,

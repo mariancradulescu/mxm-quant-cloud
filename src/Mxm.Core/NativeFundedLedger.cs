@@ -290,13 +290,26 @@ public sealed partial class NativeFundedLedger
                     (e.Side!=closePosition.Side || e.Units<=0m || e.Units>=closePosition.Units))
                     throw new ArgumentException("NATIVE_LEDGER_CLOSE_INTENT");
                 state.Pending.Add(e.PositionId,e);break;
+            case NativeProtectiveIntentPriority.AuthorityKind:
+                if(state.MonetaryDomain!="MODEL_REPLAY" ||
+                    !state.Positions.TryGetValue(e.PositionId,out var authorityPosition) ||
+                    authorityPosition.MonetaryDomain!="MODEL_REPLAY" ||
+                    !state.Pending.TryGetValue(e.PositionId,out var authorityPrior) ||
+                    authorityPrior.Kind!="REQUEST_CLOSE" ||
+                    !NativeProtectiveIntentPriority.IsLocalEconomic(authorityPrior.Reason) ||
+                    !NativeProtectiveIntentPriority.IsAuthorityReason(e.Reason) ||
+                    e.Symbol!=authorityPosition.Symbol || e.Side!=authorityPosition.Side ||
+                    e.Units!=authorityPosition.Units || e.At<authorityPrior.At || e.LatencyMs<=0 ||
+                    e.ExecutionPrice!=0m || e.FeeEur!=0m || e.SignedFinancingEur!=0m || e.Quotes.Length!=0)
+                    throw new ArgumentException("MODEL_AUTHORITY_PROTECTION_SUPERSESSION_INVALID");
+                state.Pending[e.PositionId]=e with{Kind="REQUEST_CLOSE"};break;
             case "MODEL_GLOBAL_PROTECTION_SUPERSEDE":
                 // Only a local, never-transmitted economic intent may be
                 // replaced. Native stop/full protective instructions are not cancelled.
                 if(!state.Positions.TryGetValue(e.PositionId,out var superseded)||
                     !state.Pending.TryGetValue(e.PositionId,out var priorReduction)||
                     priorReduction.Kind!="REQUEST_CLOSE"||
-                    (priorReduction.Reason!=NativeRemainingReductionExecution.Reason&&priorReduction.Reason!=NativeRemainingCloseExecution.Reason)||
+                    !NativeProtectiveIntentPriority.CanSupersede(priorReduction.Reason,e.Kind)||
                     e.Symbol!=superseded.Symbol||e.Side!=superseded.Side||e.Units!=superseded.Units||
                     e.At<priorReduction.At||e.LatencyMs<=0||
                     e.Reason!=NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason||

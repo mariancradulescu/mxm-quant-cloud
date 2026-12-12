@@ -81,14 +81,16 @@ internal static partial class Program
         }
         void TryProtectiveSupersession(long at,LedgerPosition p,string reason)
         {
-            if(!pending.TryGetValue(p.Id,out var prior)||!prior.Close||
-                prior.Reason!=NativeRemainingReductionExecution.Reason&&prior.Reason!=NativeRemainingCloseExecution.Reason)return;
+            if(!pending.TryGetValue(p.Id,out var prior)||!prior.Close)return;
             string kind,authority;
             if(reason=="OBSERVED_TRADE_SIDE_STOP_TRIGGER")
             {kind="MODEL_NATIVE_STOP_TRIGGER";authority=NativeUnifiedPortfolioEngine.NativeStopModelReason;}
             else if(reason=="PROJECTED_GLOBAL_HELD_PENDING_PROTECTION")
             {kind="MODEL_GLOBAL_PROTECTION_SUPERSEDE";authority=NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason;}
+            else if(NativeProtectiveIntentPriority.AuthorityReason(reason) is string monetaryReason)
+            {kind=NativeProtectiveIntentPriority.AuthorityKind;authority=monetaryReason;}
             else return;
+            if(!NativeProtectiveIntentPriority.CanSupersede(prior.Reason,kind))return;
             Event(at,kind,p.Id,p.Symbol,p.Side,p.Units,reason:authority);
             pending[p.Id]=new(p.Id,held[p.Id].Source,at,p.Units,true,authority);
             // The supersession contract carries no quotes. A separate MARK
