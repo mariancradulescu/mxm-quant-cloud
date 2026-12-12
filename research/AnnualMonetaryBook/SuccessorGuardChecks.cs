@@ -1,7 +1,9 @@
 using Mxm.Core;
 internal static partial class Program
 {
-    static void VerifyAsOfFundingAndProtectivePreemption()
+    sealed partial class Book
+    {
+    public static void VerifyAsOfFundingAndProtectivePreemption()
     {
         string root=Path.Combine(Path.GetTempPath(),"mxm-successor-guards-"+Guid.NewGuid().ToString("N"));
         const long from=86400000L,charge=5*86400000L,until=10*86400000L;
@@ -64,5 +66,6 @@ internal static partial class Program
             foreach(var b in opened){b.money.Dispose();b.management.Dispose();b.admissions.Dispose();b.facts.Dispose();}
             if(Directory.Exists(root))Directory.Delete(root,true);
         }
+    }
     }
 }

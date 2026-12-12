@@ -601,7 +601,7 @@ internal static partial class Program
             }
             finally{File.Delete(journalPath);}
 
-            VerifyAsOfFundingAndProtectivePreemption();
+            Book.VerifyAsOfFundingAndProtectivePreemption();
             VerifyRobustEconomicUtility();
             VerifyOriginalFxRoutes();
             Book.VerifyPendingFundingGuard();
