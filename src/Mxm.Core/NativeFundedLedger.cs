@@ -584,6 +584,15 @@ public sealed partial class NativeFundedLedger
         decimal? basis=requireContinuousUpper?evidence.DemonstrableContinuousUpperEur:evidence.CompleteSampledPeakEur;
         return basis is decimal p?Math.Max(p,state.UnderwritingPeakFloorEur??0m):null;
     }
+    // A necessary LOWER constraint for a fully funded model clock. This is
+    // neither a continuous historical upper bound nor broker risk authority.
+    // It does not record an intra-clock equity peak before settlement.
+    public decimal? MinimumFundedRiskPeak(long at,bool fundingComplete)
+    {
+        if(state.MonetaryDomain!="MODEL_REPLAY"||at!=state.Clock||!fundingComplete||
+            Summary(at).LiquidationEquityEur is not decimal equity)return null;
+        return Math.Max(Math.Max(state.ObservedPeakEur,equity),state.UnderwritingPeakFloorEur??0m);
+    }
     public decimal? RetainedUnderwritingPeakFloorEur=>state.UnderwritingPeakFloorEur;
     public LedgerSummary Summary(long? observedAt=null)
     {

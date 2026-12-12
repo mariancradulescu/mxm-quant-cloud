@@ -66,12 +66,14 @@ internal static partial class Program
                 ContinuousDrawdownCertified=false});
             economicClockFinalized=true;
         }
+        decimal? RiskPeak(LedgerSummary summary)
+            =>env.RobustPolicy?ledger.MinimumFundedRiskPeak(economicClock,fundingGaps.Count==0):summary.ObservedPeakEur;
         decimal UnitsAfterFullClose(Offer alternative,LedgerPosition position,LedgerSummary now)
         {
-            if(now.LiquidationEquityEur is not decimal equity||now.FreeMarginEur is not decimal free)return 0m;
+            if(now.LiquidationEquityEur is not decimal equity||now.FreeMarginEur is not decimal free||RiskPeak(now) is not decimal peak)return 0m;
             var c=env.TermsBy[alternative.Symbol].Terms.Contract;
             decimal releasedRisk=position.Units*held[position.Id].Source.RiskPerUnit;
-            decimal global=.299m*now.ObservedPeakEur-(now.ObservedPeakEur-equity)-ReservedRisk()+releasedRisk;
+            decimal global=.299m*peak-(peak-equity)-ReservedRisk()+releasedRisk;
             decimal available=Math.Min(equity*.10m,global);
             decimal availableMargin=.70m*(free+position.Units*Math.Max(position.MarginPerUnit,env.Quote(position.Symbol,alternative.At)!.MarginPerUnit)-PendingMargin());
             return c.MinimumUnits*alternative.RiskPerUnit<=available&&c.MinimumUnits*alternative.UnitMargin<=availableMargin?

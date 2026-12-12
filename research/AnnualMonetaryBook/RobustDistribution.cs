@@ -114,10 +114,10 @@ internal static partial class Program
         decimal RobustUnits(Offer offer,LedgerSummary summary)
         {
             if(summary.LiquidationEquityEur is not decimal equity||summary.FreeMarginEur is not decimal free||
-                env.Quote(offer.Symbol,offer.At) is not {} q)return 0m;
+                env.Quote(offer.Symbol,offer.At) is not {} q||RiskPeak(summary) is not decimal peak)return 0m;
             var c=env.TermsBy[offer.Symbol].Terms.Contract;
             decimal reserved=ReservedRisk(),pendingMargin=PendingMargin();
-            decimal global=.299m*summary.ObservedPeakEur-(summary.ObservedPeakEur-equity)-reserved;
+            decimal global=.299m*peak-(peak-equity)-reserved;
             decimal budget=Math.Min(equity*.10m,global),margin=.70m*(free-pendingMargin);
             decimal raw=Math.Min(c.MaximumUnits,Math.Min(budget/offer.RiskPerUnit,margin/offer.UnitMargin));
             var candidates=new HashSet<decimal>();
@@ -139,7 +139,7 @@ internal static partial class Program
                 var d=distribution.Value;var u=NativeRobustEconomicUtility.Evaluate(d.Nets,d.Weights,d.Days,equity);
                 bool selected=u.LowerMeanEur>0&&double.IsFinite(u.LowerExpectedLog)&&u.LowerExpectedLog>best;
                 admissions.Add(new{At=offer.At,offer.Symbol,offer.H,Decision="ROBUST_LEGAL_VOLUME_CANDIDATE",Units=units,
-                    EquityEur=equity,summary.ObservedPeakEur,GlobalHeadroomEur=global,ReservedRiskEur=reserved,PendingMarginEur=pendingMargin,
+                    EquityEur=equity,summary.ObservedPeakEur,UnderwritingPeakEur=peak,GlobalHeadroomEur=global,ReservedRiskEur=reserved,PendingMarginEur=pendingMargin,
                     AvailableRiskEur=budget,AvailableMarginEur=margin,MinimumUnits=c.MinimumUnits,StepUnits=c.VolumeStepUnits,
                     ScenarioNetEur=d.Nets,ScenarioWeights=d.Weights,ScenarioDays=d.Days,
                     ScenarioOrigins=offer.Distribution!.Select(x=>x.Origin).ToArray(),
