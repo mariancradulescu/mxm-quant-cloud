@@ -140,16 +140,10 @@ public sealed partial class MxmCloud
                 Ticks ticks;
                 try{ticks=MarketData.GetTicks(name);}
                 finally{watch.Stop();_fxTickReads++;_fxTickReadElapsed+=watch.ElapsedTicks;}
-                if(ticks.Count>0)
-                {
-                    var t=ticks.Last();long time=Stamp(t.Time);
-                    bool conflict=false;
-                    for(int i=ticks.Count-2;i>=0&&Stamp(ticks[i].Time)==time;i--)
-                        if(ticks[i].Bid!=t.Bid||ticks[i].Ask!=t.Ask){conflict=true;break;}
-                    if(!conflict&&time<=at&&at-time<=NativeCurrentFxRoutes.MaximumAgeMs&&t.Bid>0&&t.Ask>=t.Bid)
-                        value=new(name,s.BaseAsset.Name,s.QuoteAsset.Name,time,(decimal)t.Bid,(decimal)t.Ask,false);
-                    else if(conflict)MarketDiagnostic(name,"FX_CONFLICTING_LATEST_TIMESTAMP",at);
-                }
+                var selected=ReadNativeAsOfTicks(ticks,at,NativeCurrentFxRoutes.MaximumAgeMs);
+                if(selected.Tick is {} point)
+                    value=new(name,s.BaseAsset.Name,s.QuoteAsset.Name,point.At,point.Bid,point.Ask,false);
+                else MarketDiagnostic(name,"FX_"+selected.Status,at);
             }
         }
         catch(Exception e){MarketDiagnostic(name,"FX_SOURCE_"+e.GetType().Name,at);}
@@ -232,9 +226,9 @@ public sealed partial class MxmCloud
         {Action<SymbolTickEventArgs> handler=_=>_dirty=true;_tickSubscribed.Add(name,handler);s.Tick+=handler;}
         if(ticks.Count==0||!valuationOnly&&(mode!=0||!s.IsTradingEnabled||!s.MarketHours.IsOpened()))
         {MarketDiagnostic(name,"NO_TICKS_OR_OPENING_MODE_UNAVAILABLE",at);return null;}
-        var last=ticks.Last();long witness=Stamp(last.Time);
-        if(witness>at||at-witness>60000L||last.Bid<=0||last.Ask<last.Bid)
-        {MarketDiagnostic(name,"QUOTE_NOT_CURRENT_OR_INVALID",at);return null;}
+        var selected=ReadNativeAsOfTicks(ticks,at,60000L);
+        if(selected.Tick is not {} last){MarketDiagnostic(name,"QUOTE_"+selected.Status,at);return null;}
+        long witness=last.At;
         var terms=ReadNativeContract(s,at);if(terms is null)return null;
         var route=CurrentRoute(terms.QuoteAsset,at);if(route is null)return null;
         var fx=NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(terms.QuoteAsset,at,route);
