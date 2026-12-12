@@ -1,0 +1,32 @@
+{
+  "Study": "OWNER_REMAINING_CAUSAL_METHOD_VALUE_1",
+  "AuditCommit": "c7259c3cf4f64b49d897f200b875b94d48277be2",
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "TargetCommit": "a517f74ca3245e5df34bea30bb0ac4133a67afd2",
+  "TargetRun": "48879941673",
+  "TargetCheckpointBlob": "0896303a20fa5ed0f4ef83bc13089f166f616667",
+  "HourlyCommit": "1bafa4b5b47752ce30d17232e1fba44bf35a367c",
+  "HourlyRun": "48875077986",
+  "HourlyCheckpointBlob": "31b703045f70b7e1bd6c9aa48ccc070d1800bc31",
+  "HistoricalCommit": "34aee96a0ab1fd2b1e68c821092e9903a78d0d9b",
+  "HistoricalManifestBlob": "e8b1e7942c8c06136ac8fe4f92aa49b511ab228d",
+  "MinimumOrigins": 24,
+  "MinimumDays": 5,
+  "ContextMerge": "SAME_PHYSICAL_ID_AND_ORIGIN_SAME_KNOWN_MONEY_AND_GEOMETRY_NO_KNOWN_COLUMN_DIFFERENCE",
+  "MoneyOnlyMerge": "SAME_PHYSICAL_ID_AND_ORIGIN_EXACT_KNOWN_MONEY_AND_GEOMETRY_CONTEXT_NOT_CONSUMED",
+  "CausalMethodObjective": "MATURE_PAIRED_MONETARY_BENEFIT_EQUAL_ORIGIN_DAY",
+  "Models": [
+    "UNCONDITIONAL_PRIOR",
+    "GEOMETRY",
+    "CONTEXT_Local",
+    "CONTEXT_Relational"
+  ],
+  "OriginalLabelsRegenerated": false,
+  "OriginalBooksReplayed": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CommonCapitalOpportunityPriced": false,
+  "PortfolioProfitMeasured": false,
+  "IndependentConfirmation": false
+}
