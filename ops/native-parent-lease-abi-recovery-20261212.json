@@ -1,0 +1,24 @@
+{
+  "Study": "NATIVE_OFFICIAL_PARENT_LEASE_ABI_RECOVERY_1",
+  "RecoveryOf": 48941167662,
+  "Revision": "d9957515d2a75bcbe79490c215b4e940595e0b25",
+  "FailedJob": 150526352481,
+  "ObservedKernelDenial": "PARENT_CREATE_INET_STREAM_PROTOCOL_ZERO_AND_TCP_SIX",
+  "RefutedHypotheses": [
+    "AUXILIARY_PROCESS_ROLE_AS_ROOT_CAUSE",
+    "PROTOCOL_ZERO_ALONE_AS_ROOT_CAUSE"
+  ],
+  "PolicyAbi": "4.0",
+  "AbiFallbackAllowed": false,
+  "ParentNetworkPermissions": "EXPLICIT_CREATE_BIND_LISTEN_ACCEPT_CONNECT_SHUTDOWN_GETATTR_SETATTR_GETOPT_SETOPT_SEND_RECEIVE_FOR_INET_STREAM_AND_INET6_STREAM",
+  "ChildProtectionsRelaxed": false,
+  "ParentPrivateCloseOnExecRetained": true,
+  "NetworkNamespace": "NONE",
+  "RealCredentialsAuthorized": false,
+  "OnStartQualification": false,
+  "RequiredCriteriaUnchanged": true,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OfficialReference": "https://www.apparmor.net/man/4.0/apparmor.d/"
+}

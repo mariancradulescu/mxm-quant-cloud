@@ -12,7 +12,10 @@ from .decode import need
 REG=Path("ops/native-parent-lease-boundary-20261212.json")
 RECOVERY=Path("ops/native-parent-lease-boundary-recovery-20261212.json")
 PROTOCOL_RECOVERY=Path("ops/native-parent-lease-protocol-recovery-20261212.json")
+ABI_RECOVERY=Path("ops/native-parent-lease-abi-recovery-20261212.json")
 OUT=Path("evidence/native-parent-lease-boundary")
+def sha256_file(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+
 def check():
     p=read(REG)
     need(p["Study"]=="NATIVE_OFFICIAL_PARENT_LEASE_BOUNDARY_1" and p["OfficialImage"]==IMAGE and
@@ -27,6 +30,10 @@ def check():
         n=read(PROTOCOL_RECOVERY)
         need(n["RecoveryOf"]==48939897644 and n["Revision"]=="42f40decd08f013488db3e3516e6b38e1631bbba" and
             n["ParentStreamProtocol"]=="EXPLICIT_TCP_6" and not n["ProtectionsRelaxed"],"LEASE_PROTOCOL_RECOVERY_BINDING")
+    if ABI_RECOVERY.exists():
+        n=read(ABI_RECOVERY)
+        need(n["RecoveryOf"]==48941167662 and n["Revision"]=="d9957515d2a75bcbe79490c215b4e940595e0b25" and
+            n["PolicyAbi"]=="4.0" and not n["ChildProtectionsRelaxed"],"LEASE_ABI_RECOVERY_BINDING")
     return p
 def execute():
     p=check()
@@ -35,6 +42,7 @@ def execute():
     OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
     if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     if PROTOCOL_RECOVERY.exists():(OUT/"protocol-recovery.json").write_bytes(PROTOCOL_RECOVERY.read_bytes())
+    if ABI_RECOVERY.exists():(OUT/"abi-recovery.json").write_bytes(ABI_RECOVERY.read_bytes())
     root=Path(tempfile.mkdtemp(prefix="mxm-lease-",dir=os.environ["RUNNER_TEMP"]));public=root/"public";private=root/"private"
     public.mkdir();private.mkdir(mode=0o700);(public/"trace").mkdir();(public/"publication").mkdir()
     fixture=private/"lease.fixture";fixture.write_bytes(b"MXM_SYNTHETIC_LEASE_ONLY");fixture.chmod(0o600)
@@ -83,7 +91,12 @@ def execute():
         call("sdk-fixture-build",["build","/work/source/LeaseCompileProbe.csproj","-c","Release","--no-restore","-v:minimal"],entry="dotnet")
         for stage in ("unconfined","confined"):shutil.copytree(source,public/(stage+"-source"),ignore=shutil.ignore_patterns("bin","obj"))
         call("unconfined-parent",["build","/work/unconfined-source/LeaseCompileProbe.csproj"],observe=True)
-        profile_file.write_text("profile "+parent+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> "+parent+"//&"+child+",\n}\nprofile "+child+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny network inet,\n deny network inet6,\n deny /parent-private/** rwklm,\n deny /proc/1/** rwklm,\n deny /proc/[0-9]*/environ r,\n deny /proc/[0-9]*/cmdline r,\n deny /proc/[0-9]*/mem rw,\n deny /proc/[0-9]*/fd/ r,\n deny /proc/[0-9]*/fd/** rwklm,\n deny ptrace (read,trace),\n}\n")
+        abi=Path("/etc/apparmor.d/abi/4.0")
+        need(abi.is_file(),"LEASE_PINNED_APPARMOR_ABI_NOT_INSTALLED")
+        parser=subprocess.run(["apparmor_parser","--version"],env={"PATH":os.defpath},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True)
+        write(OUT/"policy-environment.json",dict(PolicyAbi="4.0",AbiSha256=sha256_file(abi),ParserVersion=parser.stdout.decode(errors="replace"),
+            AbiFallbackUsed=False,NetworkNamespace="NONE"))
+        profile_file.write_text("abi <abi/4.0>,\nprofile "+parent+" flags=(attach_disconnected) {\n file,\n network (create,bind,listen,accept,connect,shutdown,getattr,setattr,getopt,setopt,send,receive) inet stream,\n network (create,bind,listen,accept,connect,shutdown,getattr,setattr,getopt,setopt,send,receive) inet6 stream,\n network unix stream,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> "+parent+"//&"+child+",\n}\nprofile "+child+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny network inet,\n deny network inet6,\n deny /parent-private/** rwklm,\n deny /proc/1/** rwklm,\n deny /proc/[0-9]*/environ r,\n deny /proc/[0-9]*/cmdline r,\n deny /proc/[0-9]*/mem rw,\n deny /proc/[0-9]*/fd/ r,\n deny /proc/[0-9]*/fd/** rwklm,\n deny ptrace (read,trace),\n}\n")
         subprocess.run(["sudo","apparmor_parser","-r",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30);profiles.append(str(profile_file))
         shutil.copyfile(profile_file,OUT/"synthetic-boundary.apparmor")
         call("confined-parent",["build","/work/confined-source/LeaseCompileProbe.csproj"],observe=True,hardened=True)
