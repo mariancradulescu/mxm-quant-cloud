@@ -49,7 +49,7 @@ public sealed record NativeOriginalFxRate(
     decimal CreditToEur,decimal DebitToEur,string[] RouteSymbols);
 public sealed record NativeObservedRolloverQuote(decimal? Bid,NativeOriginalFxRate? QuoteToEur);
 
-public static class NativeBrokerContractCosts
+public static partial class NativeBrokerContractCosts
 {
     /// <summary>
     /// Compose genuinely observed as-of bid/ask conversion rates into the
