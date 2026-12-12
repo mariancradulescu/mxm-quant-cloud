@@ -4,7 +4,7 @@ on:
     paths: ['research/owner_three_front_authentic_readback.py','ops/three-front-authentic-readback-20261212.json','ops/three-front-authentic-readback-recovery-20261212.json','.github/workflows/owner-three-front-authentic-readback.yml']
   push:
     branches: [main]
-    paths: ['ops/three-front-authentic-readback-20261212.json']
+    paths: ['ops/three-front-authentic-readback-20261212.json','ops/three-front-authentic-readback-recovery-20261212.json']
 permissions:
   contents: read
   actions: read
