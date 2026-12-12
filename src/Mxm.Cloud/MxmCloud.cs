@@ -70,6 +70,7 @@ public partial class MxmCloud : Robot
 
     protected override void OnStart()
     {
+        ReportNativeStartupBoundary();
         // The actual delivered .algo is OBSERVATION ONLY: no order code,
         // no live/demo permission and no external runtime dependencies.
         // Timer resumes native reconciliation after a recoverable exception.
@@ -193,16 +194,8 @@ public partial class MxmCloud : Robot
 
     private (decimal Bid,decimal Ask,long At)? ReadTickAsOf(string symbol,long clock)
     {
-        var ticks=MarketData.GetTicks(symbol);
-        for(int i=ticks.Count-1;i>=0;i--)
-        {
-            var tick=ticks[i];
-            long stamp=Stamp(tick.Time);
-            if(stamp>clock)continue;
-            if(clock-stamp>30000L || tick.Bid<=0d || tick.Ask<tick.Bid)return null;
-            return ((decimal)tick.Bid,(decimal)tick.Ask,stamp);
-        }
-        return null;
+        var result=ReadNativeAsOfTicks(MarketData.GetTicks(symbol),clock,30000L);
+        return result.Tick is {} tick?(tick.Bid,tick.Ask,tick.At):null;
     }
 
     private NativeProductMarket? ReadProductResearchMarket(string name,long clock,bool fullSession=false)
