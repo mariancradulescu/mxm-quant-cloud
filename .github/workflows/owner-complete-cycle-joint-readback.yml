@@ -1,10 +1,10 @@
 name: OWNER complete-cycle joint-capital durable monetary and distribution arithmetic readback
 on:
   pull_request:
-    paths: ['research/owner_complete_cycle_joint_readback.py','ops/complete-cycle-joint-readback-20261212.json','.github/workflows/owner-complete-cycle-joint-readback.yml']
+    paths: ['research/owner_complete_cycle_joint_readback.py','research/owner_robust_successor_readback.py','ops/complete-cycle-joint-readback-20261212.json','ops/complete-cycle-joint-readback-recovery-20261212.json','.github/workflows/owner-complete-cycle-joint-readback.yml']
   push:
     branches: [main]
-    paths: ['ops/complete-cycle-joint-readback-20261212.json']
+    paths: ['ops/complete-cycle-joint-readback-20261212.json','ops/complete-cycle-joint-readback-recovery-20261212.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/complete-cycle-joint-readback-20261212\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/complete-cycle-joint-readback(-recovery)?-20261212\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
