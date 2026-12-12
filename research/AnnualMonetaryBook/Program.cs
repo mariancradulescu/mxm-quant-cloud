@@ -107,7 +107,7 @@ internal static class Program
             decimal width=cells.GroupBy(x=>x.Mature/Day).Average(g=>g.Select(x=>x.Error).OrderBy(x=>x).ElementAt((int)Math.Floor((g.Count()-1)*.9m)));
             var result=(width,cells.Count,days,cells.Max(x=>x.Mature));UncertaintyCache[key]=result;return result;
         }
-        public Offer? Build(string symbol,int h,long at)
+        public Offer? Build(string symbol,int h,long at,int? heldSide=null)
         {
             if(!TermsBy.TryGetValue(symbol,out var captured)||Quote(symbol,at) is not {} q||
                 !Forecasts.TryGetValue((symbol,h,at,"Endpoint"),out var f)||f.Adaptive is not {} model||
@@ -115,7 +115,7 @@ internal static class Program
                 !Forecasts.TryGetValue((symbol,h,at,"Favorable"),out var favorable)||favorable.Adaptive is null||
                 !Forecasts.TryGetValue((symbol,h,at,"Adverse"),out var adverse)||adverse.Adaptive is null||
                 Panel.State(symbol,at-15000,at) is not {} state||ResidualWidth(symbol,h,at) is not {} residual)return null;
-            int side=Math.Sign(model.Mean);if(side==0||side<0&&!captured.Terms.ShortAllowed)return null;
+            int side=heldSide??Math.Sign(model.Mean);if(side==0||side<0&&!captured.Terms.ShortAllowed)return null;
             decimal projectedMid=state.Anchor+state.Scale*model.Mean;
             decimal spread=q.Ask-q.Bid;
             if(projectedMid<=spread)return null;
@@ -125,12 +125,12 @@ internal static class Program
                 NativeExecutableEconomics.EntryPrice(q,side,0),side>0?future.Bid:future.Ask,0);
             decimal? finance=Finance(symbol,at,at+h*Hour,side,min,at,q);
             if(finance is null)return null;
-            expected+=finance.Value;if(expected<=0)return null;
+            expected+=finance.Value;if(heldSide is null&&expected<=0)return null;
             decimal adverseSize=state.Scale*(Math.Max(0,side>0?adverse.Adaptive.Mean:favorable.Adaptive.Mean)+residual.Width);
             decimal liquid=side>0?q.Bid:q.Ask;
             decimal stop=liquid-side*(adverseSize+2*Gap.GetValueOrDefault(symbol));
             decimal target=side>0?future.Bid:future.Ask;
-            if(stop<=0||side*(target-liquid)<=0)return null;
+            if(stop<=0||heldSide is null&&side*(target-liquid)<=0)return null;
             decimal risk=-NativeExecutableEconomics.EstimateNet(q,q,side,min,NativeExecutableEconomics.EntryPrice(q,side,0),stop,0)-
                 Math.Min(0,finance.Value);
             if(risk<=0)return null;
@@ -231,7 +231,8 @@ internal static class Program
             foreach(var p in ledger.PositionSnapshot())
             {
                 if(pending.ContainsKey(p.Id))continue;
-                var h=held[p.Id];var next=offers.FirstOrDefault(x=>x.Symbol==p.Symbol&&x.Side==p.Side);
+                var h=held[p.Id];var next=name=="ECONOMIC_MANAGEMENT"?env.Build(p.Symbol,h.Source.H,at,p.Side):
+                    offers.FirstOrDefault(x=>x.Symbol==p.Symbol&&x.Side==p.Side);
                 if(name=="ECONOMIC_MANAGEMENT"&&env.Quote(p.Symbol,at) is {} q)
                 {
                     Offer? alternative=offers.FirstOrDefault(x=>x.Symbol!=p.Symbol);
@@ -245,13 +246,18 @@ internal static class Program
                             +futureFunding.Value-NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
                     }
                     var now=ledger.Summary(at);
-                    if(next is null||remaining is not >0m)Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
+                    if(next is null||remaining is null)Close(at,p,p.Units,"REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE",next,alternative);
+                    else if(remaining<=0m)Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
                     else if(next is not null&&remaining is decimal remainingValue&&alternative is not null&&now.FreeMarginEur is decimal free&&
                         alternative.NetPerUnit/alternative.UnitMargin/alternative.H>remainingValue/(p.Units*q.MarginPerUnit*next.H))
                     {
                         var ac=env.TermsBy[alternative.Symbol].Terms.Contract;var pc=env.TermsBy[p.Symbol].Terms.Contract;
-                        decimal need=ac.MinimumUnits*alternative.UnitMargin+PendingMargin()-free;
-                        decimal release=need>0?Math.Ceiling(need/q.MarginPerUnit/pc.VolumeStepUnits)*pc.VolumeStepUnits:0;
+                        decimal marginNeed=Math.Max(0,ac.MinimumUnits*alternative.UnitMargin-(free-PendingMargin())*.70m);
+                        decimal riskAvailable=now.LiquidationEquityEur is decimal equity?
+                            .299m*now.ObservedPeakEur-(now.ObservedPeakEur-equity)-ReservedRisk():0m;
+                        decimal riskNeed=Math.Max(0,ac.MinimumUnits*alternative.RiskPerUnit-riskAvailable);
+                        decimal required=Math.Max(marginNeed/q.MarginPerUnit,riskNeed/h.Source.RiskPerUnit);
+                        decimal release=required>0?Math.Ceiling(required/pc.VolumeStepUnits)*pc.VolumeStepUnits:0;
                         if(release>=pc.MinimumUnits&&p.Units-release>=pc.MinimumUnits)
                             Close(at,p,release,"ALTERNATIVE_CAPITAL_PRODUCTIVITY",next,alternative);
                     }
