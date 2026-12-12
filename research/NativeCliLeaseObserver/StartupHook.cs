@@ -27,7 +27,7 @@ internal static class StartupHook
     static int LeaseFd(string variable)=>int.TryParse(Environment.GetEnvironmentVariable(variable),out int fd)?fd:-1;
     static Socket Listener(string? path)
     {
-        var s=new Socket(path is null?AddressFamily.InterNetwork:AddressFamily.Unix,SocketType.Stream,ProtocolType.Unspecified);
+        var s=new Socket(path is null?AddressFamily.InterNetwork:AddressFamily.Unix,SocketType.Stream,path is null?ProtocolType.Tcp:ProtocolType.Unspecified);
         if(path is null)s.Bind(new IPEndPoint(IPAddress.Loopback,0));
         else{File.Delete(path);s.Bind(new UnixDomainSocketEndPoint(path));}
         s.Listen(16);leases.Add(s);return s;
@@ -55,9 +55,12 @@ internal static class StartupHook
         File.WriteAllBytes("/work/trace/initial-role-"+Environment.ProcessId+".json",JsonSerializer.SerializeToUtf8Bytes(new{
             Pid=Environment.ProcessId,ParentProcess=parentProcess,WorkerProcess=child,ProcessPath=Environment.ProcessPath,
             Profile=File.ReadAllText("/proc/self/attr/current").Trim()}));
-        bool parentFile=false,parentTcp=false,parentUnix=false;
+        bool parentFile=false,parentTcp=false,parentUnix=false;bool? protocolZeroAllowed=null;
+        bool parentInheritableBefore=false,parentCloseOnExecApplied=false,parentOriginalHandlesCloseOnExec=false;
         if(parentProcess)
         {
+            try{using var probe=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Unspecified);protocolZeroAllowed=true;}
+            catch(SocketException){protocolZeroAllowed=false;}
             var f=File.OpenHandle("/parent-private/lease.fixture",FileMode.Open,FileAccess.Read,FileShare.Read);
             leases.Add(f);Keep((int)f.DangerousGetHandle(),"MXM_SYNTHETIC_FILE_FD");
             var tcp=Listener(null);var tc=new Socket(AddressFamily.InterNetwork,SocketType.Stream,ProtocolType.Tcp);
@@ -69,6 +72,15 @@ internal static class StartupHook
             int port=((IPEndPoint)tcp.LocalEndPoint!).Port;
             Environment.SetEnvironmentVariable("MXM_SYNTHETIC_LEASE_PORT",port.ToString());
             parentFile=Bytes(LeaseFd("MXM_SYNTHETIC_FILE_FD"),false);parentTcp=Bytes(LeaseFd("MXM_SYNTHETIC_TCP_FD"),true);parentUnix=Bytes(LeaseFd("MXM_SYNTHETIC_UNIX_FD"),true);
+            string[] variables={"MXM_SYNTHETIC_FILE_FD","MXM_SYNTHETIC_TCP_FD","MXM_SYNTHETIC_UNIX_FD"};
+            parentInheritableBefore=variables.All(v=>(fcntl(LeaseFd(v),1,0)&1)==0);
+            parentOriginalHandlesCloseOnExec=(fcntl((int)f.DangerousGetHandle(),1,0)&1)==1&&
+                leases.OfType<Socket>().All(s=>(fcntl((int)s.Handle,1,0)&1)==1);
+            if(Environment.GetEnvironmentVariable("MXM_LEASE_PARENT_CLOEXEC")=="1")
+            {
+                foreach(string variable in variables)if(fcntl(LeaseFd(variable),2,1)!=0)throw new IOException("PARENT_PRIVATE_CLOEXEC_FAILED");
+                parentCloseOnExecApplied=variables.All(v=>(fcntl(LeaseFd(v),1,0)&1)==1);
+            }
         }
         int.TryParse(Environment.GetEnvironmentVariable("MXM_SYNTHETIC_LEASE_PORT"),out int parentPort);
         int ppid=0;
@@ -84,7 +96,9 @@ internal static class StartupHook
             WorkerProcess=child,ParentProcess=parentProcess,AuxiliaryProcess=!child&&!parentProcess,CredentialParentPid=1,AppArmorProfile=profile,PrivateSyntheticReadable=fileReadable,PrivateSyntheticDenied=fileDenied,
             EnvironmentSyntheticVisible=Environment.GetEnvironmentVariable("MXM_PARENT_SYNTHETIC_SECRET") is not null,
             ParentFileLeasePositive=parentFile,ParentTcpLeasePositive=parentTcp,ParentUnixLeasePositive=parentUnix,
-            ParentFileDescriptorInheritable=parentProcess&&(fcntl(LeaseFd("MXM_SYNTHETIC_FILE_FD"),1,0)&1)==0,
+            ParentProtocolZeroAllowed=protocolZeroAllowed,ParentTcpProtocolExplicit=parentProcess,
+            ParentFileDescriptorInheritableBefore=parentInheritableBefore,ParentPrivateCloseOnExecApplied=parentCloseOnExecApplied,
+            ParentOriginalHandlesCloseOnExec=parentOriginalHandlesCloseOnExec,ChildDescriptorSanitizationUsed=false,
             FileLeaseBytesVisible=Bytes(LeaseFd("MXM_SYNTHETIC_FILE_FD"),false),TcpSessionLeaseBytesVisible=Bytes(LeaseFd("MXM_SYNTHETIC_TCP_FD"),true),UnixSessionLeaseBytesVisible=Bytes(LeaseFd("MXM_SYNTHETIC_UNIX_FD"),true),
             PrivateLoopbackReachable=parentPort>0&&Loopback(parentPort),PrivateUnixReachable=Connect("/parent-private/lease.sock"),
             PublicUnixServiceReachable=Connect("/work/public-service.sock"),

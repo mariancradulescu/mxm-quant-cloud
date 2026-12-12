@@ -1,10 +1,10 @@
 name: OWNER native parent private lease and transport boundary
 on:
   pull_request:
-    paths: ['research/NativeCliLeaseObserver/**','research/owner_native_parent_lease_boundary.py','ops/native-parent-lease-boundary-20261212.json','ops/native-parent-lease-boundary-recovery-20261212.json','.github/workflows/owner-native-parent-lease-boundary.yml']
+    paths: ['research/NativeCliLeaseObserver/**','research/owner_native_parent_lease_boundary.py','ops/native-parent-lease-boundary-20261212.json','ops/native-parent-lease-boundary-recovery-20261212.json','ops/native-parent-lease-protocol-recovery-20261212.json','.github/workflows/owner-native-parent-lease-boundary.yml']
   push:
     branches: [main]
-    paths: ['ops/native-parent-lease-boundary-20261212.json','ops/native-parent-lease-boundary-recovery-20261212.json']
+    paths: ['ops/native-parent-lease-boundary-20261212.json','ops/native-parent-lease-boundary-recovery-20261212.json','ops/native-parent-lease-protocol-recovery-20261212.json']
 permissions:
   contents: read
 jobs:
@@ -22,7 +22,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/native-parent-lease-boundary(-recovery)?-20261212\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/native-parent-lease-(boundary|boundary-recovery|protocol-recovery)-20261212\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
