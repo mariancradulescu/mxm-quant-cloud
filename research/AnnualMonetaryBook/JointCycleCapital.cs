@@ -200,6 +200,11 @@ internal static partial class Program
                 Touch(at+7);book.Tick(at+7);
                 Check(book.ledger.PositionSnapshot().Single().Symbol=="T"&&book.pending.Count==0,
                     "REALLOCATED_OPEN_REQUIRES_ITS_OWN_LATER_FILL_REVALIDATION");
+                var signed=book.ownCycles[0] with{SignedFinancingEur=-.25m,NetEur=book.ownCycles[0].NetEur-.25m};
+                var funded=NativeCausalMonetaryCalibration.SelectCompleteCycles(new[]{signed},signed.Symbol,signed.Side,
+                    signed.Horizon,at+8,at+8,NativeResearchMonetaryScenario.Domain,1,1);
+                Check(funded.Length==1&&funded[0].Outcome.SignedFinancingEur==-.25m,
+                    "CONSUMER_COMPLETE_CYCLE_SIGNED_DEBIT_IS_NOT_POSITIVE_COST_COLUMN");
                 Console.WriteLine("JOINT_DIRECTION_LEGAL_VOLUME_CONFIRMED_RELEASE_REVALIDATION_RESTORE_AND_COMPLETE_LOSS_LEARNING_PASS");
             }
             finally

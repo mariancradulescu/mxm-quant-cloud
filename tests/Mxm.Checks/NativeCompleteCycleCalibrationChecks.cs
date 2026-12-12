@@ -13,15 +13,12 @@ internal static class NativeCompleteCycleCalibrationChecks
             1m,2m,gross,1m,0m,1m,0m,0m,gross-2m,"MODEL_REPLAY","REGISTERED_SOURCE_V1",
             new string('a',64),true,own);
         var source=Enumerable.Range(1,6).Select(n=>Row(n,n==2?-3m:5m)).ToList();
-        source[0]=source[0] with{SignedFinancingEur=-.25m,NetEur=source[0].NetEur-.25m};
         source.Add(Row(3,-4m,true));
         source.Add(Row(7,10000m) with{AvailableAt=now});
         source.Add(Row(8,10000m) with{MonetaryComplete=false});
         var sample=NativeCausalMonetaryCalibration.SelectCompleteCycles(source,"S",1,1,now,now,"MODEL_REPLAY",5,5);
         Check(sample.Length==6&&sample.Any(x=>x.Outcome.Id=="own-3")&&!sample.Any(x=>x.Outcome.Id=="reference-3")&&
             sample.Any(x=>x.Outcome.NetEur<0),"COMPLETE_CYCLE_UNIQUE_ORIGIN_MATURITY_AND_LOSSES");
-        Check(sample.Any(x=>x.Outcome.SignedFinancingEur==-0.25m),
-            "COMPLETE_CYCLE_SIGNED_DEBIT_IS_NOT_POSITIVE_COST_COLUMN");
         Check(sample.Sum(x=>x.Weight)>0.999999999999999999999999m,"COMPLETE_CYCLE_DAY_MASS");
         Check(NativeCausalMonetaryCalibration.SelectCompleteCycles(source,"S",-1,1,now,now,"MODEL_REPLAY",5,5).Length==0,
             "COMPLETE_CYCLE_OTHER_DIRECTION_IS_NOT_IMPUTED");
