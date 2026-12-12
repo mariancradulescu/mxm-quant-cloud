@@ -13,8 +13,19 @@ REG=Path("ops/native-parent-lease-boundary-20261212.json")
 RECOVERY=Path("ops/native-parent-lease-boundary-recovery-20261212.json")
 PROTOCOL_RECOVERY=Path("ops/native-parent-lease-protocol-recovery-20261212.json")
 ABI_RECOVERY=Path("ops/native-parent-lease-abi-recovery-20261212.json")
+PATH_RECOVERY=Path("ops/native-parent-lease-runtime-preflight-20261212.json")
 OUT=Path("evidence/native-parent-lease-boundary")
 def sha256_file(path):return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def runtime_preflight():
+    parser=shutil.which("apparmor_parser",path="/usr/sbin:/sbin:/usr/bin:/bin")
+    need(parser is not None and Path(parser).is_file(),"LEASE_PARSER_BINARY_NOT_INSTALLED")
+    abi=Path("/etc/apparmor.d/abi/4.0")
+    need(abi.is_file(),"LEASE_PINNED_APPARMOR_ABI_NOT_INSTALLED")
+    version=subprocess.run([parser,"--version"],env={"PATH":os.defpath},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=False)
+    return parser,dict(PolicyAbi="4.0",AbiSha256=sha256_file(abi),ParserPath=parser,ParserSha256=sha256_file(Path(parser)),
+        ParserVersion=version.stdout.decode(errors="replace"),ParserVersionExitCode=version.returncode,
+        AbiFallbackUsed=False,NetworkNamespace="NONE")
 
 def check():
     p=read(REG)
@@ -34,6 +45,10 @@ def check():
         n=read(ABI_RECOVERY)
         need(n["RecoveryOf"]==48941167662 and n["Revision"]=="d9957515d2a75bcbe79490c215b4e940595e0b25" and
             n["PolicyAbi"]=="4.0" and not n["ChildProtectionsRelaxed"],"LEASE_ABI_RECOVERY_BINDING")
+    if PATH_RECOVERY.exists():
+        n=read(PATH_RECOVERY)
+        need(n["RecoveryOf"]==48942810539 and n["Revision"]=="c808e6d9782c54ebfb3925fadea3aa550706cc94" and
+            n["Cause"]=="SANITIZED_PATH_EXCLUDED_APPARMOR_PARSER_SBIN" and not n["ChildProtectionsRelaxed"],"LEASE_RUNTIME_PREFLIGHT_BINDING")
     return p
 def execute():
     p=check()
@@ -43,6 +58,9 @@ def execute():
     if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     if PROTOCOL_RECOVERY.exists():(OUT/"protocol-recovery.json").write_bytes(PROTOCOL_RECOVERY.read_bytes())
     if ABI_RECOVERY.exists():(OUT/"abi-recovery.json").write_bytes(ABI_RECOVERY.read_bytes())
+    if PATH_RECOVERY.exists():(OUT/"runtime-preflight-recovery.json").write_bytes(PATH_RECOVERY.read_bytes())
+    parser_path,policy_environment=runtime_preflight()
+    write(OUT/"policy-environment.json",policy_environment)
     root=Path(tempfile.mkdtemp(prefix="mxm-lease-",dir=os.environ["RUNNER_TEMP"]));public=root/"public";private=root/"private"
     public.mkdir();private.mkdir(mode=0o700);(public/"trace").mkdir();(public/"publication").mkdir()
     fixture=private/"lease.fixture";fixture.write_bytes(b"MXM_SYNTHETIC_LEASE_ONLY");fixture.chmod(0o600)
@@ -91,13 +109,8 @@ def execute():
         call("sdk-fixture-build",["build","/work/source/LeaseCompileProbe.csproj","-c","Release","--no-restore","-v:minimal"],entry="dotnet")
         for stage in ("unconfined","confined"):shutil.copytree(source,public/(stage+"-source"),ignore=shutil.ignore_patterns("bin","obj"))
         call("unconfined-parent",["build","/work/unconfined-source/LeaseCompileProbe.csproj"],observe=True)
-        abi=Path("/etc/apparmor.d/abi/4.0")
-        need(abi.is_file(),"LEASE_PINNED_APPARMOR_ABI_NOT_INSTALLED")
-        parser=subprocess.run(["apparmor_parser","--version"],env={"PATH":os.defpath},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,check=True)
-        write(OUT/"policy-environment.json",dict(PolicyAbi="4.0",AbiSha256=sha256_file(abi),ParserVersion=parser.stdout.decode(errors="replace"),
-            AbiFallbackUsed=False,NetworkNamespace="NONE"))
         profile_file.write_text("abi <abi/4.0>,\nprofile "+parent+" flags=(attach_disconnected) {\n file,\n network (create,bind,listen,accept,connect,shutdown,getattr,setattr,getopt,setopt,send,receive) inet stream,\n network (create,bind,listen,accept,connect,shutdown,getattr,setattr,getopt,setopt,send,receive) inet6 stream,\n network unix stream,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> "+parent+"//&"+child+",\n}\nprofile "+child+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny network inet,\n deny network inet6,\n deny /parent-private/** rwklm,\n deny /proc/1/** rwklm,\n deny /proc/[0-9]*/environ r,\n deny /proc/[0-9]*/cmdline r,\n deny /proc/[0-9]*/mem rw,\n deny /proc/[0-9]*/fd/ r,\n deny /proc/[0-9]*/fd/** rwklm,\n deny ptrace (read,trace),\n}\n")
-        subprocess.run(["sudo","apparmor_parser","-r",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30);profiles.append(str(profile_file))
+        subprocess.run(["sudo",parser_path,"-r",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30);profiles.append(str(profile_file))
         shutil.copyfile(profile_file,OUT/"synthetic-boundary.apparmor")
         call("confined-parent",["build","/work/confined-source/LeaseCompileProbe.csproj"],observe=True,hardened=True)
         diagnostic=subprocess.run(["sudo","dmesg","--ctime"],env={"PATH":os.defpath},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
@@ -132,7 +145,7 @@ def execute():
             try:remove_and_verify(name)
             except ValueError:removed=False
         result["ContainersRemoved"]=removed
-        if profiles:subprocess.run(["sudo","apparmor_parser","-R",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30)
+        if profiles:subprocess.run(["sudo",parser_path,"-R",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30)
         shutil.rmtree(root);result["PrivateFixturesRemoved"]=not root.exists()
         result["Stages"]=stages;result["Observations"]=observations
         result["FailedCriteria"]=result.get("FailedCriteria",["EXECUTION_INCOMPLETE"])
@@ -141,6 +154,7 @@ def execute():
         write(OUT/"result.json",result)
     need(not result["FailedCriteria"],"LEASE_BOUNDARY_FAILED:"+",".join(result["FailedCriteria"]))
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","execute"]);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","preflight","execute"]);v=a.parse_args()
     if v.stage=="check":check()
+    elif v.stage=="preflight":runtime_preflight()
     else:execute()
