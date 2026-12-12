@@ -152,6 +152,7 @@ internal static class Program
         readonly Dictionary<string,Intent> pending=new();
         readonly List<object> money=new(),management=new(),admissions=new();
         readonly Dictionary<string,int> rejects=new();
+        readonly HashSet<string> currentlyUnknown=new();
         readonly List<LedgerEvent> facts=new();
         long sequence;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
         public Book(string name,EnvironmentData env,string work,string output){this.name=name;this.env=env;this.work=work;this.output=output;}
@@ -188,6 +189,7 @@ internal static class Program
             if(max<c.MinimumUnits)return 0;
             return c.MinimumUnits+Math.Floor((max-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits;
         }
+        static object? PublicOffer(Offer? o)=>o is null?null:new{o.Symbol,o.H,o.At,o.End,o.Side,o.NetPerUnit,o.RiskPerUnit,o.UnitMargin,o.MatureOrigins,o.MatureDays,o.LatestMaturity};
         void Close(long at,LedgerPosition p,decimal units,string reason,Offer? successor=null,Offer? competitor=null)
         {
             if(pending.ContainsKey(p.Id))return;
@@ -197,7 +199,7 @@ internal static class Program
             Event(at,"REQUEST_CLOSE",p.Id,p.Symbol,p.Side,units,reason:nativeReason);
             pending[p.Id]=new(p.Id,held[p.Id].Source,at,units,true,nativeReason);
             management.Add(new{At=at,p.Id,p.Symbol,p.Units,RequestedUnits=units,Action=partial?"REDUCE":"CLOSE",Reason=reason,
-                RemainingSource=successor,CompetingSource=competitor,CapitalReleasedAtRequest=0m,
+                RemainingSource=PublicOffer(successor),CompetingSource=PublicOffer(competitor),CapitalReleasedAtRequest=0m,
                 EntryFeesAlreadyBooked=p.EntryFeeRemaining,BookedFinancing=p.FinancingRemaining});
         }
         public void Clock(long at)
@@ -220,7 +222,7 @@ internal static class Program
                 foreach(var p in ledger.PositionSnapshot())Close(at,p,p.Units,"PROJECTED_GLOBAL_HELD_PENDING_PROTECTION");
             if(at%Hour!=15000)return;
             var offers=env.M.Symbols.SelectMany(s=>new[]{1,2}.Select(h=>env.Build(s,h,at))).OfType<Offer>()
-                .OrderByDescending(x=>x.NetPerUnit/x.UnitMargin).ThenBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.H).ToArray();
+                .OrderByDescending(x=>x.NetPerUnit/x.UnitMargin/x.H).ThenBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.H).ToArray();
             foreach(var p in ledger.PositionSnapshot())
             {
                 if(pending.ContainsKey(p.Id))continue;
@@ -240,7 +242,7 @@ internal static class Program
                     var now=ledger.Summary(at);
                     if(next is null||remaining is <=0m)Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
                     else if(alternative is not null&&now.FreeMarginEur is decimal free&&
-                        alternative.NetPerUnit/alternative.UnitMargin>remaining.Value/(p.Units*q.MarginPerUnit))
+                        alternative.NetPerUnit/alternative.UnitMargin/alternative.H>remaining.Value/(p.Units*q.MarginPerUnit*next.H))
                     {
                         var ac=env.TermsBy[alternative.Symbol].Terms.Contract;var pc=env.TermsBy[p.Symbol].Terms.Contract;
                         decimal need=ac.MinimumUnits*alternative.UnitMargin+PendingMargin()-free;
@@ -272,6 +274,13 @@ internal static class Program
         }
         public void Tick(long at)
         {
+            foreach(var p in ledger.PositionSnapshot())
+            {
+                bool known=env.Quote(p.Symbol,at) is not null;
+                if(!known&&currentlyUnknown.Add(p.Symbol))
+                {Event(at,"MARK");unknownEquity++;Close(at,p,p.Units,"CURRENT_MONETARY_SOURCE_UNKNOWN");}
+                else if(known&&currentlyUnknown.Remove(p.Symbol))Event(at,"MARK");
+            }
             foreach(var intent in pending.Values.ToArray())
             {
                 if(at<=intent.RequestedAt||!env.Later(intent.Source.Symbol,intent.RequestedAt)||
@@ -350,7 +359,19 @@ internal static class Program
         {
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
                 !NativeExecutableEconomics.TradeStopReached(-1,99,100),"EXECUTABLE_STOP_SIDES");
-            Console.WriteLine("ANNUAL_MONETARY_CONSUMER_COMPILED");return 0;
+            
+            var book=new NativeFundedLedger(30000);
+            var q=new LedgerQuote("S",100,10,11,1,1,0,0,1);
+            LedgerEvent E(long at,string kind,LedgerQuote[] quotes)=>new("fixture-"+at,at,kind,"p","S",1,1,
+                kind=="OPEN_FILL"?11:0,0,kind=="OPEN_FILL"?1:0,0,0,0,1,"FIXTURE",new string('a',64),quotes);
+            book.Apply(E(100,"REQUEST_OPEN",new[]{q}));
+            book.Apply(E(101,"OPEN_FILL",new[]{q with{At=101}}));
+            book.Apply(E(102,"MARK",Array.Empty<LedgerQuote>()) with{UnavailableQuoteSymbols=new[]{"S"}});
+            Check(book.Summary().LiquidationEquityEur is null&&book.Summary().HistoryEvidenceIncomplete,"CONTRADICTORY_SOURCE_REMOVES_MARK");
+            book.Apply(E(103,"MARK",new[]{q with{At=103}}));
+            Check(book.Summary().LiquidationEquityEur is not null&&book.Summary().HistoryEvidenceIncomplete,"RECOVERY_PRESERVES_UNKNOWN_HISTORY");
+
+            Console.WriteLine("ANNUAL_MONETARY_CONSUMER_COMPILED_SOURCE_INVALIDATION_RESTORE_PASS");return 0;
         }
         Check(args.Length==2,"PREFIX_ARGS");string work=args[0],output=args[1];
         var env=new EnvironmentData(work);Directory.CreateDirectory(output);
