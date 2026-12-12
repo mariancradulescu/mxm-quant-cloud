@@ -81,6 +81,9 @@ internal static partial class Program
             else return;
             Event(at,kind,p.Id,p.Symbol,p.Side,p.Units,reason:authority);
             pending[p.Id]=new(p.Id,held[p.Id].Source,at,p.Units,true,authority);
+            // The supersession contract carries no quotes. A separate MARK
+            // supplies the actual current valuation before clock finalization.
+            Event(at,"MARK");
             management.Add(new{At=at,p.Id,p.Symbol,Action="PROTECTIVE_PREEMPTION_OF_UNTRANSMITTED_ECONOMIC_INTENT",
                 PriorUnits=prior.Units,ProtectedUnits=p.Units,OriginalProtectionReason=reason,CapitalReleasedAtRequest=0m,
                 BrokerCancellationClaimed=false});

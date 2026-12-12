@@ -247,10 +247,12 @@ internal static partial class Program
                 at,at,kind.StartsWith("REQUEST")||kind is "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER"?1:0,reason,env.M.RegistrationSha256,kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER"?Array.Empty<LedgerQuote>():Quotes(at),financing)
                 {UnavailableQuoteSymbols=kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER"?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
             ledger.Apply(e);facts.Add(e);var after=ledger.Summary(at);
+            var nativeValuations=env.RobustPolicy?ledger.InspectConditionalPositions(at,Array.Empty<LedgerQuote>()).ToDictionary(x=>x.PositionId):null;
             var operands=ledger.PositionSnapshot().Select(p=>
             {
-                var q=env.Quote(p.Symbol,at);
-                decimal? value=q is null||p.EntryPrice is null?null:NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
+                var q=nativeValuations is null?env.Quote(p.Symbol,at):nativeValuations[p.Id].Mark;
+                decimal? value=nativeValuations is not null?nativeValuations[p.Id].FloatingAfterExitCostsEur:
+                    q is null||p.EntryPrice is null?null:NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
                 return new {p.Id,p.Symbol,p.Units,FloatingLiquidationEur=value};
             }).ToArray();
             money.Add(new{At=at,Kind=kind,Id=id,Symbol=symbol,Units=units,CashBefore=before.CashEur,CashDelta=after.CashEur-before.CashEur,
@@ -414,6 +416,7 @@ internal static partial class Program
                 {
                     if(!FundingAllowsOpen)
                     {
+                        if(env.RobustPolicy)Event(at,"MARK");
                         Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,intent.Source.Symbol,intent.Source.Side,intent.Units,
                             reason:"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");
                         pending.Remove(intent.Id);Reject("FILL_FINANCING_AUTHORITY_UNKNOWN");continue;
