@@ -1,0 +1,16 @@
+{
+  "Study": "OWNER_CHARGE_WIRE_BOUNDARY_1",
+  "ChargeAt": 1731448800000,
+  "SourceCommit": "eaa478c5198c36057be7a350845693f7472fc3b0",
+  "PriorQuoteFreshnessMs": 30000,
+  "ScopeDays": 1,
+  "SidePartitions": 26,
+  "StrategiesReplayed": 0,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "FundingAdjusted": false,
+  "HistoricalSessionCertified": false,
+  "Reason": "NEW_SHARED_ROLLOVER_CACHE_VERSUS_ORIGINAL_WIRE_CAUSAL_HYPOTHESIS",
+  "OriginalAnnualResultsUnchanged": true,
+  "CloudActivated": false
+}
