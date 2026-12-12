@@ -568,6 +568,7 @@ internal static partial class Program
         if(args is ["--extract-terms",var source,var terms,var inventory])return ExtractTerms(source,terms,inventory);
         if(args is ["--authority-cases",var caseWork,var caseOutput])return DiagnoseOriginalAuthority(caseWork,caseOutput);
         if(args is ["--successor",var successorWork,var successorOutput])return EvaluateSuccessor(successorWork,successorOutput);
+        if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
         if(args is ["--check"])
         {
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
