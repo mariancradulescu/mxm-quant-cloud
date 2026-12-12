@@ -1,0 +1,22 @@
+{
+  "Study": "OWNER_THREE_FRONT_AUTHENTIC_READBACK_RECOVERY_1",
+  "RecoveryOf": 48930693780,
+  "FailedMain": "e6b265d2b7a7e8f7774c24023d93841979c629f2",
+  "OriginalRegistrationBlob": "496bafa33896c598418e35a99e444b8ae881ccfb",
+  "Failure": "UNDECLARED_REQUESTS_DEPENDENCY_IN_CLEAN_PYTHON_3_12",
+  "ResourcePullRequests": [
+    1094,
+    1095,
+    1096,
+    1097,
+    1098,
+    1099
+  ],
+  "OriginalStudiesReexecuted": false,
+  "ExistingResultsModified": false,
+  "OriginalDataSourcesRestored": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
