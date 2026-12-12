@@ -25,7 +25,12 @@ def check():
         not p["IndependentConfirmation"],"JOINT_READBACK_REGISTERED_SCOPE")
     return p
 def prepare(work):
-    p=check();work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
+    p=check()
+    from . import owner_intervention_resource_closure as metadata
+    source=metadata.api("/actions/runs/"+str(p["SourceRun"]))
+    need(source["head_sha"]==p["SourceRevision"] and source["head_branch"]=="main" and source["event"]=="push" and
+        source["status"]=="completed" and source["conclusion"]=="success","JOINT_SOURCE_AUTHENTIC_EXECUTION_SUCCESS")
+    work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
     ref="refs/heads/evidence/complete-cycle-joint-capital-"+str(p["SourceRun"])
     subprocess.run(["git","fetch","--no-tags","--depth=1","origin",ref],check=True)
@@ -38,6 +43,9 @@ def prepare(work):
     files=bounded.restore(work/"protected-cipher",work/"restored",os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode(),
         p["SourceRun"],p["SourceStudy"],sha(work/"input-binding.json"),sha(work/"registration.json"))
     need(set(files)==required,"JOINT_READBACK_COMPLETE_CONSUMER_INVENTORY")
+    for name in BOOKS:
+        status=read(work/"restored"/(name+"-status.json"))
+        need(status["Complete"] and status["StudyComplete"],"JOINT_SOURCE_COMPLETE_LEDGER_PRESERVED")
     write(OUT/"durable-restoration.json",dict(SourceCommit=commit,SourceRun=p["SourceRun"],Members=members,ProtectedFiles=files,
         ActionsArchivesUsed=False,RawSourceDecodedAgain=False,KeyDurabilityCertified=False))
 def cycles(work,name):

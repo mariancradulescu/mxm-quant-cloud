@@ -1,0 +1,363 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.IO.Compression;
+using Mxm.Core;
+internal static partial class Program
+{
+    static long[] OfferOrigins(Offer offer,bool remaining=false)=>!remaining&&offer.Cycles is {} cycles?
+        cycles.Select(x=>x.Outcome.OriginAt).ToArray():offer.Distribution!.Select(x=>x.Origin).ToArray();
+    sealed partial class EnvironmentData
+    {
+        public NativeCompleteCycleOutcome[] ReferenceCycles=Array.Empty<NativeCompleteCycleOutcome>();
+        public object? LastCycleOperands;
+        public EnvironmentData(string work,bool alternativeFx,string context):this(work,alternativeFx)
+        {M=M with{ContextMode=context};ReferenceCycles=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"cycle-bank.json"));}
+        public Offer[] BuildAll(string symbol,int h,long at)=>new[]{BuildDistribution(symbol,h,at,null,1),
+            BuildDistribution(symbol,h,at,null,-1)}.OfType<Offer>().ToArray();
+        public decimal? CompleteEntryRisk(Offer offer,LedgerQuote q,decimal units,long at)
+        {
+            var finance=ProjectedFinance(offer.Symbol,at,offer.End,offer.Side,units,at,q);
+            if(finance is null)return null;
+            return -NativeExecutableEconomics.EstimateNet(q,q,offer.Side,units,
+                NativeExecutableEconomics.EntryPrice(q,offer.Side,0),offer.Stop,0)-Math.Min(0,finance.Value);
+        }
+        public (decimal[] Nets,decimal[] Weights,long[] Days)? CompleteCycleDistribution(Offer offer,LedgerQuote q,
+            decimal units,long at,NativeCompleteCycleSample[] sample)
+        {
+            if(CompleteEntryRisk(offer,q,units,at) is not decimal risk||risk<=0m)return null;
+            decimal costs=NativeExecutableEconomics.EstimateNet(q,q,offer.Side,units,
+                NativeExecutableEconomics.EntryPrice(q,offer.Side,0),offer.Side>0?q.Bid:q.Ask,0);
+            var financing=new List<decimal>();
+            var nets=NativeCausalMonetaryCalibration.RepriceCompleteCycleNet(sample,risk,costs,r=>
+            {
+                long through=at+r.ClosedAt-r.OpenedAt;
+                decimal? value=through>=M.Until?null:ProjectedFinance(offer.Symbol,at,through,offer.Side,units,at,q);
+                if(value is decimal known)financing.Add(known);return value;
+            });
+            if(nets is null)return null;
+            LastCycleOperands=new{CurrentRiskEur=risk,CurrentRoundTripCostNetEur=costs,
+                ProjectedSignedFinancingEur=financing.ToArray(),SourceIds=sample.Select(x=>x.Outcome.Id).ToArray(),
+                HistoricalNetScaled=false,ReferencePolicyTransferAssumption=true,PolicyTransferCertified=false};
+            return(nets,sample.Select(x=>x.Weight).ToArray(),sample.Select(x=>x.Day).ToArray());
+        }
+    }
+    sealed record JointAllocation(Offer Offer,decimal Units,decimal RiskEur,decimal LowerMeanEur,double LowerLog);
+    sealed partial class Book
+    {
+        readonly Dictionary<string,Offer> reallocations=new();
+        readonly List<NativeCompleteCycleOutcome> ownCycles=new();
+        readonly Dictionary<string,object> completeCycleSupport=new();
+        bool CycleLearningEnabled=>name is "JOINT_CYCLE" or "JOINT_CYCLE_MANAGEMENT";
+        Offer WithCompleteCycles(Offer offer,long at)
+        {
+            if(!CycleLearningEnabled)return offer;
+            long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
+            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles),
+                offer.Symbol,offer.Side,offer.H,origin,at,NativeResearchMonetaryScenario.Domain,24,5);
+            completeCycleSupport[offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at]=new{At=at,offer.Symbol,offer.H,offer.Side,
+                Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
+                OwnPolicyOrigins=samples.Count(x=>x.Outcome.CurrentPolicy),ReferenceOrigins=samples.Count(x=>!x.Outcome.CurrentPolicy),
+                Authority=samples.Length==0?"NO_MATURE_COMPLETE_CYCLE_SUPPORT_ENDPOINT_PRIOR_FALLBACK":"COMPLETE_CYCLE_PROJECTION",
+                LastAvailableAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.AvailableAt)};
+            return samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
+                MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
+        }
+        JointAllocation? JointChoice(Offer original,LedgerSummary summary,long at,decimal? projectedEquity=null,
+            decimal? projectedFreeMargin=null,decimal releasedRisk=0m,bool hypothetical=false)
+        {
+            if(summary.LiquidationEquityEur is not decimal actualEquity||summary.FreeMarginEur is not decimal actualFree||
+                RiskPeak(summary) is not decimal peak||env.Quote(original.Symbol,at) is not {} q||at>=original.End)return null;
+            var offer=WithCompleteCycles(original,at);
+            if(NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop))return null;
+            decimal equity=projectedEquity??actualEquity,free=projectedFreeMargin??actualFree;
+            if(equity<=0||free<=0)return null;
+            var c=env.TermsBy[offer.Symbol].Terms.Contract;
+            decimal reserved=Math.Max(0,ReservedRisk()-releasedRisk),pm=PendingMargin();
+            decimal global=.299m*peak-(peak-equity)-reserved;
+            decimal budget=Math.Min(equity*.10m,global),margin=.70m*(free-pm);
+            decimal? Risk(decimal units)=>env.CompleteEntryRisk(offer,q,units,at);
+            decimal max=NativeContractVolumeSearch.Maximum(c.MinimumUnits,c.VolumeStepUnits,c.MaximumUnits,
+                q.MarginPerUnit,budget,margin,Risk);
+            if(max<=0m)
+            {
+                admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision="JOINT_WAIT_NO_LEGAL_VOLUME",
+                    Hypothetical=hypothetical,EquityEur=equity,FreeMarginEur=free,UnderwritingPeakEur=peak,
+                    GlobalRiskBudgetEur=global,AvailableRiskEur=budget,AvailableMarginEur=margin,
+                    MinimumUnits=c.MinimumUnits,MinimumRiskEur=Risk(c.MinimumUnits),MinimumMarginEur=c.MinimumUnits*q.MarginPerUnit,
+                    IndividualRiskExceeded=Risk(c.MinimumUnits) is decimal ir&&ir>.10m*equity,
+                    GlobalRiskExceeded=Risk(c.MinimumUnits) is decimal gr&&gr>global,
+                    MarginExceeded=c.MinimumUnits*q.MarginPerUnit>=margin,
+                    MonetaryRiskUnknown=Risk(c.MinimumUnits) is null});
+                return null;
+            }
+            var candidates=new HashSet<decimal>{c.MinimumUnits,max};
+            for(int j=1;j<=6;j++)
+            {
+                decimal trial=max/(1<<j);
+                if(trial>=c.MinimumUnits)candidates.Add(c.MinimumUnits+Math.Floor((trial-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits);
+            }
+            JointAllocation? chosen=null;
+            foreach(decimal units in candidates.OrderBy(x=>x))
+            {
+                if(Risk(units) is not decimal risk||risk<=0m||risk>budget||units*q.MarginPerUnit>=margin)continue;
+                var d=env.MonetaryDistribution(offer,q,units,at);if(d is null)continue;
+                var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true);
+                bool feasible=u.LowerMeanEur>0&&double.IsFinite(u.LowerExpectedLog)&&u.LowerExpectedLog>0;
+                admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision=hypothetical?
+                    "JOINT_HYPOTHETICAL_RELEASE_VOLUME":"JOINT_ACTUAL_LEGAL_VOLUME",Units=units,EquityEur=equity,
+                    UnderwritingPeakEur=peak,AvailableRiskEur=budget,AvailableMarginEur=margin,CompleteRiskEur=risk,
+                    HypotheticalReleasedRiskEur=releasedRisk,CapitalAlreadyReleased=false,
+                    DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS",
+                    ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
+                    ScenarioOrigins=OfferOrigins(offer),u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,
+                    LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
+                    u.Days,u.Origins,LatestMaturity=offer.LatestMaturity,Feasible=feasible,
+                    CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false});
+                if(feasible&&(chosen is null||u.LowerExpectedLog>chosen.LowerLog))
+                    chosen=new(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog);
+            }
+            return chosen;
+        }
+        void RequestAllocation(long at,JointAllocation choice,string reason)
+        {
+            var offer=choice.Offer with{RiskPerUnit=choice.RiskEur/choice.Units};
+            string id=name+"-P"+(++sequence);
+            Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,choice.Units,reason:"NATIVE_CONDITIONAL_SELECTION");
+            pending[id]=new(id,offer,at,choice.Units,false,"NATIVE_CONDITIONAL_SELECTION");
+            admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="JOINT_REQUEST_OPEN",
+                Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
+                DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
+                ActualFundingAndCapitalRechecked=true,GlobalOptimalityCertified=false});
+        }
+        void AllocateJoint(long at,Offer[] offers)
+        {
+            while(true)
+            {
+                var available=offers.Where(o=>!ledger.PositionSnapshot().Any(p=>p.Symbol==o.Symbol)&&
+                    !pending.Values.Any(p=>p.Source.Symbol==o.Symbol)).ToArray();
+                var now=ledger.Summary(at);
+                var choices=available.Select(o=>JointChoice(o,now,at)).OfType<JointAllocation>()
+                    .OrderByDescending(x=>x.LowerLog).ThenByDescending(x=>x.LowerMeanEur)
+                    .ThenBy(x=>x.Offer.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Offer.H).ThenBy(x=>x.Offer.Side).ToArray();
+                if(choices.Length==0)break;
+                RequestAllocation(at,choices[0],"COMPARE_BOTH_DIRECTIONS_HORIZONS_AND_ACTUAL_LEGAL_VOLUMES");
+                // Reservations are now real Pending. Recompute every remaining
+                // opportunity against that same continuous common book.
+            }
+        }
+        public static void VerifyJointChoiceAndConfirmedRelease()
+        {
+            string root=Path.Combine(Path.GetTempPath(),"mxm-joint-fixture-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);const long at=7*Day+Hour+15000;Book? book=null;
+            string[] symbols={"S","T","EURUSD"};
+            try
+            {
+                Write(Path.Combine(root,"manifest.json"),new Manifest(Study,Day,10*Day,101*Day,new string('a',64),
+                    new string('b',64),"h1.json",new string('c',64),symbols,Policy:"COMPLETE_CYCLE_JOINT_CAPITAL_V2"));
+                Write(Path.Combine(root,"terms.json"),symbols.Select(symbol=>
+                {
+                    var c=new NativeObservedContractTerms(symbol,"USD",100*Day,1,1,100,1,4,0,1,0,"USD",0,
+                        0,-1m,2m,2,24,0,3,false,0);
+                    return new Captured(symbol,Day,100*Day,new Terms(c,new[]{new Margin(1,1,1)},true,0,false,0,2,2,new string('d',64),"FIXTURE"));
+                }).ToArray());
+                Write(Path.Combine(root,"frozen.json"),Array.Empty<Frozen>());
+                Write(Path.Combine(root,"h1.json"),new Input(Array.Empty<NativeSourceSeries>()));
+                Write(Path.Combine(root,"cycle-bank.json"),Array.Empty<NativeCompleteCycleOutcome>());
+                Write(Path.Combine(root,"coverage.json"),symbols.SelectMany(symbol=>new[]{"BID","ASK"}.Select(side=>
+                    new Coverage(symbol,side,Day,new[]{new long[]{Day,10*Day-1}}))).ToArray());
+                var env=new EnvironmentData(root,true,"UNCONDITIONAL");
+                void Touch(long clock)
+                {
+                    foreach(string symbol in symbols)
+                    {
+                        env.Points[symbol][0].At=env.Points[symbol][1].At=clock;
+                        env.Points[symbol][0].Value=symbol=="EURUSD"?1.10m:100m;
+                        env.Points[symbol][1].Value=symbol=="EURUSD"?1.11m:100.01m;
+                    }
+                    env.InvalidateQuoteCaches();
+                }
+                Touch(at);book=new Book("JOINT_PRIOR",env,root,root);book.Event(at,"MARK");
+                Offer Proposal(string symbol,int side,decimal target,decimal stop)=>new(symbol,1,at,at+Hour,side,
+                    100,1,target-100,stop,side>0?target:target+.01m,side>0?4m:5m,1,1,24,6,6*Day,
+                    Enumerable.Range(0,24).Select(i=>new MonetaryScenario(target,1m/24,(i/4+1),Day+i,6*Day,1)).ToArray(),
+                    ForecastOrigin:at);
+                var longer=Proposal("S",1,105m,99.5m);var shorter=Proposal("S",-1,94.5m,101m);
+                var s=book.ledger.Summary(at);var l=book.JointChoice(longer,s,at);var r=book.JointChoice(shorter,s,at);
+                Check(l is not null&&r is not null&&l.LowerLog>r.LowerLog&&shorter.NetPerUnit>longer.NetPerUnit,
+                    "FULL_LEGAL_VOLUME_CAN_REVERSE_MINIMUM_UNIT_DIRECTION_RANK");
+                book.RequestAllocation(at,l!,"FIXTURE_JOINT_SELECTION");
+                Check(book.ledger.PositionSnapshot().Length==0&&book.pending.Count==1,"ALLOCATION_REQUEST_IS_NOT_FILL");
+                Touch(at+2);book.Tick(at+2);
+                var p=book.ledger.PositionSnapshot().Single();var alternate=Proposal("T",1,104m,99.5m);
+                book.Close(at+3,p,p.Units,"ECONOMIC_CONTINUATION",competitor:alternate);book.reallocations[p.Id]=alternate;
+                Check(book.ledger.PositionSnapshot().Single().Units==p.Units&&!book.pending.Values.Any(x=>x.Source.Symbol=="T"),
+                    "MANAGEMENT_CANNOT_SPEND_REQUESTED_RELEASE");
+                book.MonthlyRestore(at+3);Touch(at+5);book.Tick(at+5);
+                Check(book.ledger.PositionSnapshot().Length==0&&book.pending.Values.Single().Source.Symbol=="T"&&
+                    book.ownCycles.Count==1&&book.ownCycles[0].NetEur<0,
+                    "CONFIRMED_CLOSE_REVALIDATES_ALTERNATIVE_AND_LEARNS_COMPLETE_LOSS");
+                Touch(at+7);book.Tick(at+7);
+                Check(book.ledger.PositionSnapshot().Single().Symbol=="T"&&book.pending.Count==0,
+                    "REALLOCATED_OPEN_REQUIRES_ITS_OWN_LATER_FILL_REVALIDATION");
+                var signed=book.ownCycles[0] with{SignedFinancingEur=-.25m,NetEur=book.ownCycles[0].NetEur-.25m};
+                var funded=NativeCausalMonetaryCalibration.SelectCompleteCycles(new[]{signed},signed.Symbol,signed.Side,
+                    signed.Horizon,at+8,at+8,NativeResearchMonetaryScenario.Domain,1,1);
+                Check(funded.Length==1&&funded[0].Outcome.SignedFinancingEur==-.25m,
+                    "CONSUMER_COMPLETE_CYCLE_SIGNED_DEBIT_IS_NOT_POSITIVE_COST_COLUMN");
+                Console.WriteLine("JOINT_DIRECTION_LEGAL_VOLUME_CONFIRMED_RELEASE_REVALIDATION_RESTORE_AND_COMPLETE_LOSS_LEARNING_PASS");
+            }
+            finally
+            {
+                if(book is not null){book.money.Dispose();book.management.Dispose();book.admissions.Dispose();book.facts.Dispose();}
+                Directory.Delete(root,true);
+            }
+        }
+        public void SaveCompleteCycleFeedback()
+        {
+            Write(Path.Combine(output,name+"-complete-cycle-feedback.json"),ownCycles);
+            WriteShards(output,name+"-complete-cycle-support",completeCycleSupport.Values);
+        }
+        void RememberCompleteCycle(LedgerPosition position,long at)
+        {
+            if(!env.JointPolicy)return;
+            var h=held[position.Id];var fragments=ledger.ClosedFragments(position.Id);
+            if(h.InitialRiskEur is not decimal initialRisk||initialRisk<=0m||h.InitialUnits is not decimal initialUnits||initialUnits<=0m||h.InitialOrigin is not long origin||
+                h.OpenedAt is not long opened||fragments.Count(x=>x.CompletesRoundTrip)!=1||
+                fundingGaps.Values.Any(x=>x.PositionId==position.Id))return;
+            decimal units=fragments.Sum(x=>x.Units);if(units!=initialUnits)return;
+            string evidence=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
+                new{position.Id,Fragments=fragments,h.InitialRiskEur,h.InitialUnits,Origin=origin},J)))).ToLowerInvariant();
+            if(fragments.Any(x=>x.SpreadEur is null||x.SlippageEur is null||x.ConversionEur is null))return;
+            var r=new NativeCompleteCycleOutcome(position.Id,position.Symbol,position.Side,h.Source.H,origin,opened,at,at,
+                units,initialRisk,fragments.Sum(x=>x.GrossEur),fragments.Sum(x=>x.SpreadEur!.Value),
+                fragments.Sum(x=>x.SlippageEur!.Value),fragments.Sum(x=>x.CommissionsEur),fragments.Sum(x=>x.ConversionEur!.Value),
+                -fragments.Sum(x=>x.FinancingEur),fragments.Sum(x=>x.NetEur),NativeResearchMonetaryScenario.Domain,name,evidence,true,true);
+            ownCycles.Add(r);
+        }
+        decimal? RemainingForUnits(Offer next,LedgerQuote q,LedgerPosition position,decimal units,long at)
+        {
+            if(units==0)return 0m;
+            var d=env.MonetaryDistribution(next,q,units,at,position with{Units=units});if(d is null)return null;
+            var s=ledger.Summary(at);if(s.LiquidationEquityEur is not decimal equity)return null;
+            return NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true).LowerMeanEur;
+        }
+        void ManageJointCapital(long at,LedgerPosition p,Offer? next,Offer[] offers,LedgerQuote q)
+        {
+            var now=ledger.Summary(at);
+            decimal? hold=next is null?null:RemainingForUnits(next,q,p,p.Units,at);
+            if(hold is null){Close(at,p,p.Units,"REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE");return;}
+            if(hold<=0){Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next);return;}
+            if(now.LiquidationEquityEur is not decimal equity||now.FreeMarginEur is not decimal free)return;
+            var c=env.TermsBy[p.Symbol].Terms.Contract;var h=held[p.Id];
+            var releases=new HashSet<decimal>{p.Units};
+            for(int j=0;j<=6;j++)
+            {
+                decimal raw=p.Units/(1<<j);
+                if(raw>=c.MinimumUnits)releases.Add(c.MinimumUnits+Math.Floor((raw-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits);
+            }
+            decimal bestValue=hold.Value,bestRelease=0;JointAllocation? best=null;
+            var alternatives=offers.Where(o=>o.Symbol!=p.Symbol&&!ledger.PositionSnapshot().Any(x=>x.Symbol==o.Symbol)&&
+                !pending.Values.Any(x=>x.Source.Symbol==o.Symbol)).ToArray();
+            foreach(decimal release in releases.OrderBy(x=>x))
+            {
+                if(release<=0||release>p.Units)continue;decimal left=p.Units-release;
+                try{NativeBrokerContractCosts.Validate(c,release);if(left>0)NativeBrokerContractCosts.Validate(c,left);}
+                catch(ArgumentException){continue;}
+                decimal? retained=RemainingForUnits(next!,q,p,left,at);if(retained is null)continue;
+                decimal extraFee=NativeFundedLedger.Fee(q,release,-p.Side)+(left>0?NativeFundedLedger.Fee(q,left,-p.Side):0m)
+                    -NativeFundedLedger.Fee(q,p.Units,-p.Side);
+                decimal afterEquity=equity-extraFee,afterFree=free+release*Math.Max(p.MarginPerUnit,q.MarginPerUnit)-extraFee;
+                foreach(var alternative in alternatives)
+                {
+                    var choice=JointChoice(alternative,now,at,afterEquity,afterFree,release*h.Source.RiskPerUnit,true);
+                    if(choice is null)continue;
+                    decimal value=retained.Value+choice.LowerMeanEur-extraFee;
+                    management.Add(new{At=at,p.Id,p.Symbol,Decision="JOINT_HOLD_REDUCE_CLOSE_COMPARISON",ReleaseUnits=release,
+                        RetainedUnits=left,HoldLowerEur=hold,RetainedLowerEur=retained,ExtraSplitFeeEur=extraFee,
+                        Alternative=PublicOffer(choice.Offer),AlternativeUnits=choice.Units,AlternativeLowerEur=choice.LowerMeanEur,
+                        CombinedConditionalValueEur=value,HypotheticalEquityEur=afterEquity,CapitalReleasedAtRequest=0m,
+                        CommonCorrelationBoundCertified=false});
+                    if(value>bestValue){bestValue=value;bestRelease=release;best=choice;}
+                }
+            }
+            if(best is not null)
+            {
+                Close(at,p,bestRelease,bestRelease==p.Units?"ECONOMIC_CONTINUATION":"ALTERNATIVE_CAPITAL_PRODUCTIVITY",next,best.Offer);
+                if(pending.TryGetValue(p.Id,out var instruction)&&NativeProtectiveIntentPriority.IsLocalEconomic(instruction.Reason))
+                    reallocations[p.Id]=best.Offer;
+            }
+        }
+        void RevalidateReleasedOpportunity(string positionId,string filledReason,long at)
+        {
+            if(!reallocations.Remove(positionId,out var original))return;
+            if(!NativeProtectiveIntentPriority.IsLocalEconomic(filledReason)||!FundingAllowsOpen||
+                ledger.PositionSnapshot().Any(x=>x.Symbol==original.Symbol)||pending.Values.Any(x=>x.Source.Symbol==original.Symbol))
+            {management.Add(new{At=at,PositionId=positionId,Decision="REALLOCATION_REFUSED_AFTER_CLOSE_FILL",Reason=filledReason});return;}
+            var choice=JointChoice(original,ledger.Summary(at),at);
+            if(choice is null){management.Add(new{At=at,PositionId=positionId,Decision="ALTERNATIVE_REVALIDATION_FAILED_AFTER_CONFIRMED_FILL"});return;}
+            RequestAllocation(at,choice,"ALTERNATIVE_REVALIDATED_ONLY_AFTER_CONFIRMED_CLOSE_FILL");
+        }
+    }
+    static int EvaluateJointCycles(string work,string output)
+    {
+        Directory.CreateDirectory(output);
+        var all=new EnvironmentData(work,true,"UNCONDITIONAL");
+        var matched=new EnvironmentData(work,true,"MATCHED_PRIOR");
+        var context=new EnvironmentData(work,true,"MATCHED_CONTEXT");
+        Check(all.JointPolicy&&all.M.Resume is null&&all.M.From==1727740800000&&all.M.Until==1733011200000,"JOINT_NEW_PROTOCOL_SCOPE");
+        var envs=new[]{all,matched,context};
+        var books=new[]{new Book("MIN_PROXY_PRIOR",all,work,output),new Book("JOINT_PRIOR",all,work,output),
+            new Book("JOINT_MATCHED_PRIOR",matched,work,output),new Book("JOINT_CONTEXT",context,work,output),
+            new Book("JOINT_CYCLE",all,work,output),new Book("JOINT_CYCLE_MANAGEMENT",all,work,output)};
+        var clockSet=Enumerable.Range(0,(int)((all.M.Until-all.M.From)/60000)).Select(i=>all.M.From+i*60000L)
+            .Concat(all.Forecasts.Values.Where(x=>x.At>=all.M.From&&x.At<all.M.Until).Select(x=>x.At)).ToHashSet();
+        foreach(var c in all.TermsBy.Values.Select(x=>x.Terms.Contract))
+        {
+            long cursor=all.M.From-1;
+            while(NativeBrokerContractCosts.NextScheduledSwapCharge(c,cursor) is long next&&next<all.M.Until)
+            {Check(next>cursor,"JOINT_FUNDING_SCHEDULER_PROGRESS");clockSet.Add(next);cursor=next;}
+        }
+        var clocks=clockSet.OrderBy(x=>x).ToArray();int clock=0;long groups=0;bool complete=false;
+        void Clock(long at)
+        {
+            foreach(var b in books)b.Clock(at);
+            var date=DateTimeOffset.FromUnixTimeMilliseconds(at);
+            if(at>all.M.From&&date.Day==1&&at%Day==0)
+            {foreach(var e in envs)e.VerifyFundingFixingRestore();foreach(var b in books)b.MonthlyRestore(at);}
+        }
+        using var raw=File.OpenRead(Path.Combine(work,all.M.Ticks));
+        using var stream=new GZipStream(raw,CompressionMode.Decompress,true);using var reader=new BinaryReader(stream);
+        Tick? tick=Next(reader);
+        try
+        {
+            while(tick is not null)
+            {
+                long at=tick.At;
+                while(clock<clocks.Length&&clocks[clock]<at){Clock(clocks[clock]);clock++;}
+                do{foreach(var e in envs)e.Update(tick);tick=Next(reader);}while(tick is not null&&tick.At==at);
+                if(clock<clocks.Length&&clocks[clock]==at){Clock(at);clock++;}
+                foreach(var b in books)b.Tick(at);groups++;
+            }
+            while(clock<clocks.Length){Clock(clocks[clock]);clock++;}
+            foreach(var b in books)b.FinalizeNative(all.M.Until-1);
+            var result=books.Select(b=>b.Finish(all.M.Until-1)).ToArray();
+            foreach(var b in books)b.SaveCompleteCycleFeedback();
+            Write(Path.Combine(output,"summary.json"),new{Study="OWNER_COMPLETE_CYCLE_JOINT_CAPITAL_1",all.M.From,all.M.Until,
+                Books=result,RawTimestampGroups=groups,ReferenceCompleteCycles=all.ReferenceCycles.Length,
+                SourceBrokerRequests=0,Orders=0,OriginalModelsRefitted=0,CapitalResets=0,InitialCapitalEurPerAlternative=300,
+                AlternativeProfitsSummed=false,AnnualQualification=false,HistoricalBrokerAuthorityCertified=false,
+                ContinuousDrawdownCertified=false,IndependentConfirmation=false,CloudActivated=false,
+                Optimization="GREEDY_FULL_LEGAL_VOLUME_UTILITY_RECOMPUTED_AFTER_EACH_RESERVATION_NOT_GLOBAL_OPTIMUM",
+                MultipleSelectionInferenceCertified=false});
+            complete=true;return 0;
+        }
+        finally
+        {
+            foreach(var b in books)b.PreservePartial(complete);
+            string root=Path.Combine(work,"protected");Directory.CreateDirectory(root);
+            all.SaveFundingFixings(root,"UNCONDITIONAL");matched.SaveFundingFixings(root,"MATCHED_PRIOR");
+            context.SaveFundingFixings(root,"MATCHED_CONTEXT");
+        }
+    }
+}
