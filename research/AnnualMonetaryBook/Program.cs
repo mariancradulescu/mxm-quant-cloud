@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin");
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -31,7 +31,7 @@ internal static partial class Program
     {public Dictionary<string,FundingGap>? FundingGaps {get;init;}}
     record MarketPoint(string Symbol,long BidAt,decimal? Bid,long AskAt,decimal? Ask);
     record MarketResume(string Schema,bool Complete,long From,long Until,long? LastReportedAt,Dictionary<string,decimal> Gap,MarketPoint[] Points);
-    sealed class EnvironmentData
+    sealed partial class EnvironmentData
     {
         public readonly Manifest M;
         public readonly Dictionary<string,Captured> TermsBy;
@@ -46,6 +46,7 @@ internal static partial class Program
         {
             M=Read<Manifest>(Path.Combine(work,"manifest.json"));Check(M.Study==Study,"PREFIX_SCOPE");
             TermsBy=Read<Captured[]>(Path.Combine(work,"terms.json")).ToDictionary(x=>x.Symbol);
+            CurrencyGraph=M.CurrencyGraph is string graph?Read<CurrencyPair[]>(Path.Combine(work,graph)):Array.Empty<CurrencyPair>();
             Forecasts=Read<Frozen[]>(Path.Combine(work,"frozen.json")).ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
             endpoints=Forecasts.Values.Where(x=>x.Target=="Endpoint"&&x.Adaptive is not null).GroupBy(x=>(x.Symbol,x.H)).ToDictionary(g=>g.Key,g=>g.ToArray());
             Panel=new(Read<Input>(Path.Combine(work,M.H1)).Series);
@@ -66,6 +67,7 @@ internal static partial class Program
         public NativeResearchMonetaryScenario Scenario(string symbol)=>new(M.RegistrationSha256,M.SourceSha256,M.DeclaredAt,M.From,M.Until,TermsBy[symbol].Terms.Contract);
         public void Update(Tick t)
         {
+            InvalidateQuoteCaches();
             string s=M.Symbols[t.Symbol];var p=Points[s][t.Side];decimal? next=t.Value>0?t.Value/100000m:null;
             if(p.Value is decimal previous&&next is decimal current)
                 Gap[s]=Math.Max(Gap.GetValueOrDefault(s),Math.Abs(current-previous));
@@ -93,21 +95,16 @@ internal static partial class Program
                 if(Direct(symbol,at) is {} p)
                     return NativeBrokerContractCosts.ComposeCausalQuoteToEur(asset,at,new[]{new NativeOriginalFxHop(symbol,baseAsset,quoteAsset,
                         Points[symbol].Min(x=>x.At),p.Bid,p.Ask,true)});
+            if(M.AllowAlternativeFx)
+            {
+                var observations=CurrencyGraph.Select(c=>Direct(c.Symbol,at) is {} q?new NativeOriginalFxHop(c.Symbol,c.BaseAsset,c.QuoteAsset,
+                    Points[c.Symbol].Min(x=>x.At),q.Bid,q.Ask,true):null).OfType<NativeOriginalFxHop>().ToArray();
+                var route=NativeCurrentFxRoutes.ResolveOriginal(asset,at,observations);
+                if(route is not null)return NativeBrokerContractCosts.ComposeCausalQuoteToEur(asset,at,route);
+            }
             return null;
         }
-        public LedgerQuote? Quote(string symbol,long at)
-        {
-            if(!TermsBy.TryGetValue(symbol,out var captured)||captured.SourceAcquiredAt!=captured.Terms.Contract.ObservedAtUtcMs||
-                Direct(symbol,at) is not {} p||Fx(captured.Terms.Contract.QuoteAsset,at) is not {} fx)return null;
-            var terms=captured.Terms;var c=terms.Contract;
-            decimal unitMargin=terms.Margin.Where(x=>x.Units>0).Select(x=>Math.Max(x.BuyMargin,x.SellMargin)/x.Units).DefaultIfEmpty().Max();
-            if(unitMargin<=0||terms.TradingMode!=0)return null;
-            decimal usd=Fx("USD",at)?.DebitToEur??0;
-            decimal? minimum=c.MinimumCommissionAsset is string asset?Fx(asset,at)?.DebitToEur:null;
-            try{return NativeBrokerContractCosts.DeclaredResearchQuote(Scenario(symbol),new(at,p.Bid,p.Ask,fx.CreditToEur,
-                fx.DebitToEur,usd,minimum,unitMargin*c.MinimumUnits,c.MinimumUnits,0)).Quote;}
-            catch(ArgumentException){return null;}
-        }
+        public LedgerQuote? Quote(string symbol,long at)=>DiagnoseQuote(symbol,at).Quote;
         public (decimal Width,int Origins,int Days,long Latest)? ResidualWidth(string symbol,int h,long at)
         {
             long cutoff=at/Day*Day;var key=(symbol,h,cutoff);
@@ -512,6 +509,7 @@ internal static partial class Program
     public static int Main(string[] args)
     {
         if(args is ["--extract-terms",var source,var terms,var inventory])return ExtractTerms(source,terms,inventory);
+        if(args is ["--authority-cases",var caseWork,var caseOutput])return DiagnoseOriginalAuthority(caseWork,caseOutput);
         if(args is ["--check"])
         {
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
@@ -564,6 +562,7 @@ internal static partial class Program
             }
             finally{File.Delete(journalPath);}
 
+            VerifyOriginalFxRoutes();
             Book.VerifyPendingFundingGuard();
             Console.WriteLine("ANNUAL_MONETARY_STREAM_CONTINUATION_LITERAL_PASS");return 0;
         }
