@@ -146,6 +146,18 @@ def outcome_metrics(net,weights,actual):
     difference=d96.sub(probability,Decimal(actual>0))
     return dict(ForecastMeanEur=mean,PositiveProbability=probability,
         AbsoluteErrorEur=abs(d96.sub(actual,mean)),Brier=d96.mul(difference,difference))
+def day_origin_weighted(rows,field):
+    # Reused horizons, directions and fragments never create extra origin mass.
+    days=collections.defaultdict(lambda:collections.defaultdict(lambda:collections.defaultdict(list)))
+    for r in rows:days[r["OriginAt"]//86400000][r["OriginAt"]][r["Symbol"]].append(r[field])
+    if not days:return None
+    clock_means=[]
+    for clocks in days.values():
+        values=[]
+        for symbols in clocks.values():
+            values.append(d96.div(d96.total(d96.div(d96.total(v),len(v)) for v in symbols.values()),len(symbols)))
+        clock_means.append(d96.div(d96.total(values),len(values)))
+    return d96.div(d96.total(clock_means),len(clock_means))
 def calibrate_cycles(work,name):
     own={r["Id"]:r for r in read(work/(name+"-complete-cycle-feedback.json"))}
     opens={}
@@ -164,22 +176,17 @@ def calibrate_cycles(work,name):
         value=outcome_metrics(r["ScenarioNetEur"],r["ScenarioWeights"],actual["NetEur"])
         rows.append(dict(PositionId=pid,Symbol=r["Symbol"],H=r["H"],OriginAt=actual["OriginAt"],
             ForecastAt=r["At"],OutcomeAvailableAt=actual["AvailableAt"],ActualCompleteNetEur=actual["NetEur"],**value))
-    grouped=collections.defaultdict(list)
-    for r in rows:grouped[(r["Symbol"],r["H"],r["OriginAt"])].append(r)
-    by_day=collections.defaultdict(list)
-    for origin,items in grouped.items():by_day[origin[2]//86400000].append(items)
-    def weighted(field):
-        if not by_day:return None
-        return d96.div(d96.total(d96.div(d96.total(d96.div(d96.total(r[field] for r in items),len(items))
-            for items in origins),len(origins)) for origins in by_day.values()),len(by_day))
+    origins={(r["Symbol"],r["OriginAt"]) for r in rows};clocks={r["OriginAt"] for r in rows}
+    origin_days={r["OriginAt"]//86400000 for r in rows}
+    def weighted(field):return day_origin_weighted(rows,field)
     write(OUT/(name+"-complete-cycle-calibration.json"),dict(Rows=rows,
-        WholeCycleProjectionFilledCompleteEpisodes=len(rows),DistinctOrigins=len(grouped),DistinctOriginDays=len(by_day),
+        WholeCycleProjectionFilledCompleteEpisodes=len(rows),DistinctPhysicalSymbolOrigins=len(origins),DistinctCommonOriginClocks=len(clocks),DistinctOriginDays=len(origin_days),
         DayOriginWeightedBrier=weighted("Brier"),DayOriginWeightedAbsoluteErrorEur=weighted("AbsoluteErrorEur"),
         ConstantHalfProbabilityBrier=Decimal(".25") if rows else None,
         EndpointFallbackFillsNotScoredAsWholeCycle=fallback,UnsettledOrIncompleteOutcomesNotScored=unsettled,
         EvaluationOnAcceptedPositionsOnly=True,FormalCalibrationCertified=False,PolicyTransferCertified=False,
         OutcomesScoredOnlyAfterCompleteClosure=True,CounterfactualProfitClaimed=False))
-    return dict(Book=name,CompleteCycleCalibrationEpisodes=len(rows),DistinctOrigins=len(grouped),DistinctOriginDays=len(by_day),
+    return dict(Book=name,CompleteCycleCalibrationEpisodes=len(rows),DistinctPhysicalSymbolOrigins=len(origins),DistinctCommonOriginClocks=len(clocks),DistinctOriginDays=len(origin_days),
         DayOriginWeightedBrier=weighted("Brier"),DayOriginWeightedAbsoluteErrorEur=weighted("AbsoluteErrorEur"),
         EndpointFallbackFillsNotScoredAsWholeCycle=fallback,UnsettledOrIncompleteOutcomesNotScored=unsettled,
         FormalCalibrationCertified=False,SelectionBiasAndTemporalDependenceRemain=True)
@@ -261,6 +268,9 @@ def literal():
     fixture=outcome_metrics([Decimal(2),Decimal(-2)],[Decimal(".75"),Decimal(".25")],Decimal(1))
     need(fixture["ForecastMeanEur"]==1 and fixture["AbsoluteErrorEur"]==0 and fixture["Brier"]==Decimal(".0625"),
         "JOINT_WHOLE_CYCLE_OUTCOME_CALIBRATION_TYPED_OPERANDS")
+    origin_rows=[dict(Symbol="S",OriginAt=86400001,Brier=Decimal(".25"))]*20+[
+        dict(Symbol="T",OriginAt=172800001,Brier=Decimal(".75"))]
+    need(day_origin_weighted(origin_rows,"Brier")==Decimal(".5"),"JOINT_REUSED_HORIZONS_DONT_MULTIPLY_DAY_ORIGIN_SUPPORT")
     print("JOINT_READBACK_TYPED_MONETARY_STATISTICAL_AND_CALENDAR_CONTRACT_PASS")
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","literal","prepare","evaluate","resources"]);a.add_argument("--work",type=Path);v=a.parse_args()
