@@ -442,6 +442,7 @@ internal static partial class Program
                             distributionFill=u.LowerMeanEur>0&&u.LowerExpectedLog>0;
                             admissions.Add(new{At=at,offer.Symbol,Decision="ROBUST_FILL_DISTRIBUTION_REVALIDATION",Units=intent.Units,
                                 ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
+                                offer.H,ScenarioOrigins=offer.Distribution!.Select(x=>x.Origin).ToArray(),
                                 EquityEur=e,u.MeanEur,u.LowerMeanEur,LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
                                 Admitted=distributionFill});
                         }

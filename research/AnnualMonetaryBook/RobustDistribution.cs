@@ -70,7 +70,10 @@ internal static partial class Program
                 }).ToArray();
                 var utility=NativeRobustEconomicUtility.Evaluate(nets,distribution.Select(x=>x.Weight).ToArray(),
                     distribution.Select(x=>x.Day).ToArray(),300m);
-                if(heldSide is null&&utility.LowerMeanEur<=0)continue;
+                // Minimum-size fee floors cannot veto a larger volume that
+                // is legal under the common-book risk/margin constraints.
+                // The actual volume gate recomputes every scenario and cost.
+
                 decimal targetBid=distribution.Sum(x=>x.ProjectedBid*x.Weight)/distribution.Sum(x=>x.Weight);
                 decimal move=pathRows.GroupBy(x=>x.Label.AvailableAt/Day).Average(g=>g.Select(x=>(side>0?x.Label.Adverse:x.Label.Favorable)!.Value)
                     .OrderBy(x=>x).ElementAt((int)Math.Floor((g.Count()-1)*.9m)));
@@ -139,6 +142,7 @@ internal static partial class Program
                     EquityEur=equity,summary.ObservedPeakEur,GlobalHeadroomEur=global,ReservedRiskEur=reserved,PendingMarginEur=pendingMargin,
                     AvailableRiskEur=budget,AvailableMarginEur=margin,MinimumUnits=c.MinimumUnits,StepUnits=c.VolumeStepUnits,
                     ScenarioNetEur=d.Nets,ScenarioWeights=d.Weights,ScenarioDays=d.Days,
+                    ScenarioOrigins=offer.Distribution!.Select(x=>x.Origin).ToArray(),
                     u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,
                     ExpectedLog=double.IsFinite(u.ExpectedLog)?(double?)u.ExpectedLog:null,
                     LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,u.Days,u.Origins,SelectedAtThisStep=selected});
@@ -161,6 +165,7 @@ internal static partial class Program
             management.Add(new{At=at,position.Id,position.Symbol,Decision="REMAINING_DISTRIBUTION_OPERANDS",
                 SunkEntryFeeEur=position.EntryFeeRemaining,BookedFinancingEur=position.FinancingRemaining,
                 ScenarioIncrementalNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
+                HorizonHours=offer.H,ScenarioOrigins=offer.Distribution!.Select(x=>x.Origin).ToArray(),
                 u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,u.Days,u.Origins,
                 CurrentLiquidationIncrementalEur=NativeExecutableEconomics.LiquidationIncremental(q,position.Side,position.Units,position.EntryPrice!.Value),
                 CapitalReleasedAtRequest=0m});
