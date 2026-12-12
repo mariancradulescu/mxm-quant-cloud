@@ -11,6 +11,9 @@ static class Program
         Check(NativeBrokerContractCosts.ObservedDailySwapChargeClocks(terms,day,2*day,1,1,false) is null,"ORIGINAL_HISTORICAL_GUARD_RETAINED");
         var amount=NativeBrokerContractCosts.DeclaredResearchSwapEur(scenario,day+1,2*day,1,2,false,0,2,2,
             _=>new(100,new(.8m,.9m,Array.Empty<string>())),day+1);
+        Check(amount==0m,"DECLARED_WEEKEND_EXCLUDED");
+        amount=NativeBrokerContractCosts.DeclaredResearchSwapEur(scenario,4*day+1,5*day,1,2,false,0,2,2,
+            _=>new(100,new(.8m,.9m,Array.Empty<string>())),4*day+1);
         Check(amount==-.02m,"DIRECTIONAL_SWAP_DEBIT_AND_ACCOUNT_ROUNDING");
         Check(terms.ObservedAtUtcMs==100*day&&!terms.HistoricalTariffContinuityCertified,"CAPTURED_TIME_NOT_REWRITTEN");
         Check(NativeBrokerContractCosts.DeclaredResearchSwapClocks(scenario,day,2*day,1,1,null,day) is null,"UNKNOWN_SWAPFREE_NOT_ZERO");
