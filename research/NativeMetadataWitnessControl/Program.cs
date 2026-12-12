@@ -1,0 +1,1 @@
+System.Console.WriteLine("MXM_METADATA_CONTROL_MAIN_OBSERVED");
