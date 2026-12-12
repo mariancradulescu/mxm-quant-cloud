@@ -1,0 +1,18 @@
+{
+  "Study": "OWNER_ANNUAL_MONETARY_CAUSES_1",
+  "SourceRun": 48945955063,
+  "SourceCommit": "57375b2c8bfb3cc3ccb7f5b3452e7db7a1aaf9ff",
+  "From": 1727740800000,
+  "Until": 1733011200000,
+  "Days": 61,
+  "OriginalStrategiesReplayed": 0,
+  "OriginalModelsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "HistoricalTermsCertified": false,
+  "PortfolioQualified": false,
+  "Scope": "Original 1152 episodes, 427 source-unknown closures, 37 nonpositive target episodes, 72620 late flat-book capital refusals; derive one reusable protected source subset for materially different successor comparisons. No original strategy replay.",
+  "OriginalResultImmutable": true,
+  "CurrencyGraph": "Original account asset IDs; captured metadata conditional; original eligible historical BID/ASK only. Direct original FX preferred, fallback shortest path in lexical symbol order, <=30s, <=4 composition legs, no future or conflicting group.",
+  "PreparedSourceCache": "61 days original tick partitions plus immutable H1 and original frozen forecasts. No original protected annual ledgers duplicated."
+}

@@ -8,6 +8,10 @@ public static class NativeCurrentFxRoutes
     public const long MaximumAgeMs=30000L;
 
     public static NativeOriginalFxHop[]? Resolve(string asset,long at,IEnumerable<NativeOriginalFxHop> observed)
+        =>ResolveDomain(asset,at,observed,false);
+    public static NativeOriginalFxHop[]? ResolveOriginal(string asset,long at,IEnumerable<NativeOriginalFxHop> observed)
+        =>ResolveDomain(asset,at,observed,true);
+    static NativeOriginalFxHop[]? ResolveDomain(string asset,long at,IEnumerable<NativeOriginalFxHop> observed,bool original)
     {
         if(string.IsNullOrWhiteSpace(asset)||at<=0)throw new ArgumentException("NATIVE_CURRENT_ROUTE_INPUT");
         if(asset=="EUR")return Array.Empty<NativeOriginalFxHop>();
@@ -16,7 +20,7 @@ public static class NativeCurrentFxRoutes
             var a=g.ToArray();long latest=a.Max(x=>x.AtUtcMs);
             // Do not conceal a future observation, contract mismatch or
             // latest-timestamp conflicting quotes behind an older valid row.
-            if(a.Any(x=>x.AtUtcMs>at||x.BaseAsset!=a[0].BaseAsset||x.QuoteAsset!=a[0].QuoteAsset||x.OriginalBrokerAuthenticated))return null;
+            if(a.Any(x=>x.AtUtcMs>at||x.BaseAsset!=a[0].BaseAsset||x.QuoteAsset!=a[0].QuoteAsset||x.OriginalBrokerAuthenticated!=original))return null;
             var t=a.Where(x=>x.AtUtcMs==latest).Distinct().ToArray();
             if(t.Length!=1)return null;
             var h=t[0];
@@ -39,7 +43,8 @@ public static class NativeCurrentFxRoutes
                 var route=x.Route.Append(h).ToArray();
                 if(next=="EUR")
                 {
-                    try{NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(asset,at,route);return route;}
+                    try{if(original)NativeBrokerContractCosts.ComposeCausalQuoteToEur(asset,at,route);
+                        else NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(asset,at,route);return route;}
                     catch(ArgumentException){continue;}
                     catch(OverflowException){continue;}
                     catch(DivideByZeroException){continue;}
