@@ -872,5 +872,6 @@ Check(Rejects(()=>OpportunityOrchestrator.Estimate(rcpConditional with {CommonHo
     "RCP1 cannot disguise mixed horizons as a single common execution horizon");
 Check(OpportunityOrchestrator.Estimate(estimatedRequest with {LedgerReconciled=false}).Allocations.Length==0,
     "conditional research still refuses unreconciled capital");
+NativeCompleteCycleCalibrationChecks.Run();
 Console.WriteLine($"PASS {passed} recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification.");
 

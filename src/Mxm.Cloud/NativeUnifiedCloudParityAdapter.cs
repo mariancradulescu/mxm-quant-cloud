@@ -55,6 +55,14 @@ public sealed class NativeUnifiedCloudParityAdapter
             funding,fundingAvailableAt,pathComplete,marginHours);
     public NativeEconomicActionForecast? EstimateActionTarget(NativeWeightedActionOutcome[] history,string key,long at)
         =>NativeEconomicActionLearning.Estimate(history,key,at);
+    // Reconstruct from explicit complete-cycle operands, never a GitHub model,
+    // a persisted fitted state, or an assumed historical broker authority.
+    public NativeCompleteCycleProjection? ProjectCompleteCycles(NativeCompleteCycleSample[] sample,
+        decimal equity,decimal risk,decimal roundTripCostNet,Func<NativeCompleteCycleOutcome,decimal?> projectedFunding)
+        =>NativeCausalMonetaryCalibration.ProjectCompleteCycles(sample,equity,risk,roundTripCostNet,projectedFunding);
+    public decimal MaximumContractVolume(decimal minimum,decimal step,decimal maximum,decimal unitMargin,
+        decimal riskBudget,decimal marginBudget,Func<decimal,decimal?> completeRisk)
+        =>NativeContractVolumeSearch.Maximum(minimum,step,maximum,unitMargin,riskBudget,marginBudget,completeRisk);
     public string Checkpoint()=>engine.Checkpoint();
     public void Restore(string checkpoint)
     {

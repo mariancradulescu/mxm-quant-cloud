@@ -11,7 +11,7 @@ public sealed record NativeMaturedEconomicOutcome(string PositionId,string Symbo
 public sealed record NativeCausalMonetaryForecast(decimal FamilyMeanNetR,decimal FamilyPositiveFraction,
     decimal LocalMeanNetR,decimal LocalPositiveFraction,int FamilyDays,int LocalDays);
 
-public sealed class NativeCausalMonetaryCalibration
+public sealed partial class NativeCausalMonetaryCalibration
 {
     const long Day=86_400_000L;
     sealed class Daily

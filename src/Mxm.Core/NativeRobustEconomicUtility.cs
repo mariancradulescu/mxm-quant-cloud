@@ -5,7 +5,7 @@ internal static class NativeRobustEconomicUtility
 {
     // Registered research estimator. Decimal money; floating-point log and HAC
     // are statistical objectives, never cash or execution authority.
-    internal static NativeEconomicUtility Evaluate(decimal[] net,decimal[] weights,long[] days,decimal equity)
+    internal static NativeEconomicUtility Evaluate(decimal[] net,decimal[] weights,long[] days,decimal equity,bool calendarDistances=false)
     {
         if(net.Length==0||net.Length!=weights.Length||net.Length!=days.Length||equity<=0||
             weights.Any(x=>x<=0))throw new ArgumentException("ROBUST_UTILITY_OPERANDS");
@@ -23,9 +23,18 @@ internal static class NativeRobustEconomicUtility
             double average=x.Average();int n=x.Length;
             if(n<2)return double.PositiveInfinity;
             double v=x.Sum(y=>(y-average)*(y-average))/n;
-            int lag=Math.Min(7,n-1);
-            for(int k=1;k<=lag;k++){double cov=0;for(int j=k;j<n;j++)cov+=(x[j]-average)*(x[j-k]-average);
-                v+=2d*(1d-k/(lag+1d))*cov/n;}
+            int lag=calendarDistances?(int)Math.Min(7,groups[^1].Key-groups[0].Key):Math.Min(7,n-1);
+            for(int k=1;k<=lag;k++)
+            {
+                double cov=0;
+                if(calendarDistances)
+                {
+                    for(int j=0;j<n;j++)for(int i=0;i<j;i++)
+                        if(groups[j].Key-groups[i].Key==k)cov+=(x[j]-average)*(x[i]-average);
+                }
+                else for(int j=k;j<n;j++)cov+=(x[j]-average)*(x[j-k]-average);
+                v+=2d*(1d-k/(lag+1d))*cov/n;
+            }
             return Math.Sqrt(Math.Max(0d,v)/n);
         }
         double monetarySe=Se(daily),log=logs?.Average()??double.NegativeInfinity;
