@@ -1,0 +1,16 @@
+{
+  "Study": "NATIVE_OFFICIAL_METADATA_PHASE_WITNESS_1",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "Operations": [
+    "metadata"
+  ],
+  "RealCredentialsAuthorized": false,
+  "OnStartQualification": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "Scope": "Execute the documented credential-free official metadata operation with module-initializer, Robot-constructor and OnStart witnesses plus exact official process observations. Positive ordinary .NET witness control is separate. This does not repeat the accepted parent/compiler private-lease test or authenticate.",
+  "UnexpectedOnStart": "FAIL_AND_PRESERVE",
+  "WorkerQualified": false,
+  "IndependentAuditAccepted": false
+}
