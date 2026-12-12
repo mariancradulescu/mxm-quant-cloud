@@ -56,11 +56,17 @@ def packet_for(source,lo,hi,identifier,side,work,key,archives,days):
     packet=packets[ordinal-1]
     req=ingest.week.src.decode(packet["reqType"],packet["req"])
     res=ingest.week.src.decode(packet["resType"],packet["res"])
-    need(type(req) is ingest.m.ProtoOAGetTickDataReq and type(res) is ingest.m.ProtoOAGetTickDataRes and
-        ingest.week.src.original_account(req.ctidTraderAccountId) and res.ctidTraderAccountId==req.ctidTraderAccountId and
+    need(type(req) is ingest.m.ProtoOAGetTickDataReq and
+        ingest.week.src.original_account(req.ctidTraderAccountId) and
         req.symbolId==identifier and ingest.e.ProtoOAQuoteType.Name(req.type)==side and
         req.fromTimestamp<=lo<=hi<=req.toTimestamp,"CHARGE_WIRE_EXACT_REQUEST_BINDING")
-    return wire_ticks(res,req.fromTimestamp,req.toTimestamp),packet
+    if type(res) is ingest.m.ProtoOAErrorRes:
+        need(ingest.week.src.matching(res,ingest.m.ProtoOAErrorRes,req.ctidTraderAccountId) and
+            res.errorCode=="NO_QUOTES","CHARGE_WIRE_EXPECTED_COMPLETE_EMPTY_RESPONSE")
+        return [],packet,"NO_QUOTES",None
+    need(type(res) is ingest.m.ProtoOAGetTickDataRes and res.ctidTraderAccountId==req.ctidTraderAccountId,
+        "CHARGE_WIRE_ACCOUNT_RESPONSE")
+    return wire_ticks(res,req.fromTimestamp,req.toTimestamp),packet,"TICK_DATA",False
 def prepare(work):
     p=check();started=time.monotonic();work.mkdir(mode=0o700,parents=True,exist_ok=False)
     OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
@@ -79,6 +85,8 @@ def prepare(work):
             record,folder,run=history[-1];target=work/(name+".sqlite3")
             inc.restore_part(folder,record,key,run,target);metrics["SidePartitionsRestored"]+=1
             groups=collections.defaultdict(set);ranges=[];sources=[];wire_checked=0
+            prefix="Bid" if side=="BID" else "Ask";prior_at=witnesses[symbol][prefix+"At"]
+            before=after=None;before_values=set();after_values=set()
             with sqlite3.connect(target.resolve().as_uri()+"?mode=ro",uri=True) as db:
                 need(json.loads(db.execute("SELECT identity FROM domain").fetchone()[0])==[domain,day],"CHARGE_BOUNDARY_DOMAIN")
                 query="SELECT a.id,a.source,a.lo,a.hi,a.complete,o.sha,o.width,o.records,o.payload FROM accessions a JOIN objects o ON a.object_sha=o.sha ORDER BY a.id"
@@ -89,27 +97,30 @@ def prepare(work):
                     need(all(lo<=t<=hi and v>0 for t,v in decoded),"CHARGE_CANONICAL_RECORD_WINDOW")
                     if complete:ranges.append([lo,hi])
                     for t,v in decoded:
+                        if t<=AT:
+                            if before is None or t>before:before=t;before_values={v}
+                            elif t==before:before_values.add(v)
+                        else:
+                            if after is None or t<after:after=t;after_values={v}
+                            elif t==after:after_values.add(v)
                         if AT-300000<=t<=AT+300000:groups[t].add(v)
-                    if complete and lo<=AT<=hi:
+                    if complete and (lo<=AT+300000 and hi>=AT-300000 or lo<=prior_at<=hi):
                         identity=json.loads(source)
-                        original,packet=packet_for(identity,lo,hi,identifier,side,work,key,archives,days)
+                        original,packet,response_kind,has_more=packet_for(identity,lo,hi,identifier,side,work,key,archives,days)
                         selected=[x for x in original if day<=x[0]<day+DAY and lo<=x[0]<=hi]
                         need(collections.Counter(selected)==collections.Counter(decoded),"CHARGE_WIRE_CANONICAL_EXACT_MULTIPLICITY")
                         wire_checked+=1;metrics["OriginalWirePacketsChecked"]+=1
                         original_packets[accession]=dict(Source=identity,Packet=packet)
                         sources.append(dict(Accession=accession,ObjectSha256=obj,Records=len(decoded),WireExact=True,
-                            HasMore=False,Archive=identity["Archive"],Run=identity["Run"],ArchiveSha256=identity["ArchiveSHA256"]))
+                            ResponseKind=response_kind,HasMore=has_more,Archive=identity["Archive"],Run=identity["Run"],ArchiveSha256=identity["ArchiveSHA256"]))
             target.unlink()
-            before=max((t for t in groups if t<=AT),default=None);after=min((t for t in groups if t>AT),default=None)
-            # AAPL's last quote may lie outside the ten-minute window.
-            # Its exact old point remains known in the immutable prior witness.
-            prefix="Bid" if side=="BID" else "Ask";prior_at=witnesses[symbol][prefix+"At"]
-            last=before if before is not None else prior_at
-            need(before is None or before==prior_at,"CHARGE_CANONICAL_LAST_CLOCK_MATCHES_PRESERVED_CACHE")
+            need(before==prior_at,"CHARGE_CANONICAL_LAST_CLOCK_MATCHES_PRESERVED_CACHE")
             minute=collections.Counter(t//60000*60000 for t in groups for _ in [0])
             rows.append(dict(Symbol=symbol,Side=side,Day=day,ChargeAt=AT,PriorCacheAt=prior_at,
                 CanonicalLastAt=before,FirstAfterAt=after,LastWithinWindowMatchesCache=before is None or before==prior_at,
-                LastBeforeOutsideWindow=before is None,LastGroupConflicting=before is not None and len(groups[before])!=1,
+                LastBeforeOutsideWindow=before is None or before<AT-300000,LastGroupConflicting=len(before_values)!=1,
+                PrivateLastGroup=dict(At=before,Values=sorted(before_values)),
+                PrivateFirstGroup=dict(At=after,Values=sorted(after_values)),
                 OriginalCompletePacketComparisons=wire_checked,OriginalSources=sources,Coverage=core.union(ranges),
                 MinuteGroups=[dict(At=t,Groups=n) for t,n in sorted(minute.items())],
                 PrivateGroups=[dict(At=t,Values=sorted(v)) for t,v in sorted(groups.items())]))
@@ -135,7 +146,7 @@ def evaluate(work):
         sha(work/"original-wire-packets.json")==binding["OriginalWireSha256"],"CHARGE_BOUNDARY_PREFLIGHT")
     data=read(work/"boundary-input.json");rows=[]
     for r in data["Rows"]:
-        published={k:v for k,v in r.items() if k not in ("PrivateGroups",)}
+        published={k:v for k,v in r.items() if not k.startswith("Private")}
         published["AtChargeMinuteObservedGroups"]=sum(x["Groups"] for x in r["MinuteGroups"] if x["At"]==AT)
         rows.append(published)
     write(OUT/"boundary-parity.json",rows)
