@@ -1,0 +1,19 @@
+{
+  "Study": "OWNER_ANNUAL_MONETARY_CONTINUATION_RECOVERY_1",
+  "RecoveryOf": 48943605670,
+  "Revision": "4f3c1757974d9781c4034b86f1cffd2718622a44",
+  "FailedJob": 150534336149,
+  "Cause": "BOUNDARY_TARGET_BASENAME_VIOLATED_CANONICAL_PARTITION_CONTRACT",
+  "WrongTargetSuffix": ".boundary.sqlite3",
+  "RequiredTargetSuffix": ".sqlite3",
+  "ManifestAndHashChecksRemoved": false,
+  "SharedPreflightBeforeDecryptAndFileCreation": true,
+  "EconomicProtocolChanged": false,
+  "PrefixStrategiesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "RemainingTickRowsDecodedInFailedAttempt": 0,
+  "FinancialContinuationStartedInFailedAttempt": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
