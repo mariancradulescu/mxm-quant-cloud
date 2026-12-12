@@ -35,6 +35,20 @@ public sealed partial class NativeCausalMonetaryCalibration
         if(rows.Length<minimumOrigins||days.Length<minimumDays)return Array.Empty<NativeCompleteCycleSample>();
         return days.SelectMany(g=>g.Select(x=>new NativeCompleteCycleSample(x,1m/days.Length/g.Count(),g.Key))).ToArray();
     }
+    public static decimal[]? RepriceCompleteCycleNet(NativeCompleteCycleSample[] sample,
+        decimal currentRiskEur,decimal currentRoundTripCostNet,Func<NativeCompleteCycleOutcome,decimal?> projectedSignedFunding)
+    {
+        if(sample.Length==0)return null;
+        if(currentRiskEur<=0||currentRoundTripCostNet>0)throw new ArgumentException("COMPLETE_CYCLE_REPRICE_OPERANDS");
+        var nets=new decimal[sample.Length];
+        for(int i=0;i<sample.Length;i++)
+        {
+            var r=sample[i].Outcome;decimal? finance=projectedSignedFunding(r);
+            if(finance is null)return null; // never discard an unavailable path
+            nets[i]=r.GrossEur/r.InitialRiskEur*currentRiskEur+currentRoundTripCostNet+finance.Value;
+        }
+        return nets;
+    }
     // Historical NET is NOT scaled by volume. Reprice the actual risk-normalized
     // gross distribution with current nonlinear fees, spread and projected funding.
     public static NativeCompleteCycleProjection? ProjectCompleteCycles(NativeCompleteCycleSample[] sample,
@@ -43,13 +57,8 @@ public sealed partial class NativeCausalMonetaryCalibration
     {
         if(sample.Length==0)return null;
         if(equity<=0||currentRiskEur<=0||currentRoundTripCostNet>0)throw new ArgumentException("COMPLETE_CYCLE_PROJECTION");
-        var nets=new decimal[sample.Length];
-        for(int i=0;i<sample.Length;i++)
-        {
-            var r=sample[i].Outcome;decimal? finance=projectedSignedFunding(r);
-            if(finance is null)return null; // never discard an unavailable path
-            nets[i]=r.GrossEur/r.InitialRiskEur*currentRiskEur+currentRoundTripCostNet+finance.Value;
-        }
+        var nets=RepriceCompleteCycleNet(sample,currentRiskEur,currentRoundTripCostNet,projectedSignedFunding);
+        if(nets is null)return null;
         var weights=sample.Select(x=>x.Weight).ToArray();var days=sample.Select(x=>x.Day).ToArray();
         var u=NativeRobustEconomicUtility.Evaluate(nets,weights,days,equity,calendarDistances:true);
         return new(nets,weights,days,sample.Select(x=>x.Outcome.OriginAt).ToArray(),u.MeanEur,u.LowerMeanEur,

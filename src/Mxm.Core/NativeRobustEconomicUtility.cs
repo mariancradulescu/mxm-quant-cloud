@@ -14,6 +14,7 @@ internal static class NativeRobustEconomicUtility
         decimal acc=0,down=net[ordered[^1]];
         foreach(int i in ordered){acc+=weights[i];if(acc>=mass*.1m){down=net[i];break;}}
         var groups=Enumerable.Range(0,net.Length).GroupBy(i=>days[i]).OrderBy(g=>g.Key).ToArray();
+        var calendarIndex=calendarDistances?groups.Select((g,i)=>(Day:g.Key,Index:i)).ToDictionary(x=>x.Day,x=>x.Index):null;
         var daily=groups.Select(g=>g.Sum(i=>net[i]*weights[i])/g.Sum(i=>weights[i])).Select(x=>(double)x).ToArray();
         bool bankrupt=net.Any(x=>x<=-equity);
         var logs=bankrupt?null:groups.Select(g=>g.Sum(i=>(double)weights[i]*Math.Log(1d+(double)(net[i]/equity)))/
@@ -29,8 +30,8 @@ internal static class NativeRobustEconomicUtility
                 double cov=0;
                 if(calendarDistances)
                 {
-                    for(int j=0;j<n;j++)for(int i=0;i<j;i++)
-                        if(groups[j].Key-groups[i].Key==k)cov+=(x[j]-average)*(x[i]-average);
+                    for(int j=0;j<n;j++)
+                        if(calendarIndex!.TryGetValue(groups[j].Key-k,out int i))cov+=(x[j]-average)*(x[i]-average);
                 }
                 else for(int j=k;j<n;j++)cov+=(x[j]-average)*(x[j-k]-average);
                 v+=2d*(1d-k/(lag+1d))*cov/n;

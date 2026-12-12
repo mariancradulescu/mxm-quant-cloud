@@ -27,7 +27,7 @@ def inventory(receipt):
         need(offset==f["Bytes"] and (f["Bytes"]==0 or bool(f["Parts"])),"BOUNDED_RESTORE_FILE_LAYOUT")
     return paths,parts
 
-def restore(folder,target,key,run,study,source_sha,protocol_sha):
+def restore(folder,target,key,run,study,source_sha,protocol_sha,*,required_paths=None):
     folder=Path(folder);target=Path(target);need(not target.exists(),"BOUNDED_RESTORE_FRESH_TARGET")
     receipt=read(folder/"checkpoint-receipt.json")
     paths,parts=inventory(receipt)
@@ -40,9 +40,19 @@ def restore(folder,target,key,run,study,source_sha,protocol_sha):
     need(manifest=={k:v for k,v in receipt.items() if k!="ManifestCipherSha256"},"BOUNDED_RESTORE_AUTHENTIC_MANIFEST")
     expected=parts|{"manifest.sealed","checkpoint-receipt.json"}
     need({p.name for p in folder.iterdir() if p.is_file()}==expected,"BOUNDED_RESTORE_CIPHER_INVENTORY")
+    # The complete authenticated inventory remains mandatory. A consumer may
+    # select explicit exact files, never an unchecked prefix or omitted metadata.
+    requested=paths if required_paths is None else set(safe_name(n) for n in required_paths)
+    need(bool(requested) and requested<=paths and
+        (required_paths is None or len(requested)==len(required_paths)),"BOUNDED_RESTORE_REQUIRED_FILE_INVENTORY")
+    part_specs={p["File"]:p for f in manifest["Files"] for p in f["Parts"]}
+    for name,expected_part in part_specs.items():
+        part=folder/name
+        need(not part.is_symlink() and sha(part)==expected_part["CipherSha256"],"BOUNDED_RESTORE_PART_CIPHER")
+    selected=[f for f in manifest["Files"] if f["Path"] in requested]
     # Complete manifest/path/authority validation precedes creation of any output.
     target.mkdir(mode=0o700,parents=True)
-    for f in manifest["Files"]:
+    for f in selected:
         path=target/f["Path"];path.parent.mkdir(parents=True,exist_ok=True)
         with path.open("xb") as writer:
             for p in f["Parts"]:
@@ -54,7 +64,7 @@ def restore(folder,target,key,run,study,source_sha,protocol_sha):
                         "BOUNDED_RESTORE_PART_PLAIN")
                 need(writer.tell()==p["Offset"],"BOUNDED_RESTORE_PART_OFFSET");writer.write(plain)
         need(path.stat().st_size==f["Bytes"] and sha(path)==f["Sha256"],"BOUNDED_RESTORE_COMPLETE_FILE")
-    return {f["Path"]:f["Sha256"] for f in manifest["Files"]}
+    return {f["Path"]:f["Sha256"] for f in selected}
 
 def literal():
     import tempfile
@@ -73,6 +83,14 @@ def literal():
         receipt=seal_files([(source/"multi.json","nested/multi.json"),(source/"empty","empty")],folder,public,"1","FIXTURE","a"*64,protocol_sha="b"*64)
         files=restore(folder,root/"restored",private,"1","FIXTURE","a"*64,"b"*64)
         need(files=={"nested/multi.json":sha(source/"multi.json"),"empty":sha(source/"empty")},"BOUNDED_AUTHENTIC_MULTI_PART_AND_EMPTY")
+        one=restore(folder,root/"selected",private,"1","FIXTURE","a"*64,"b"*64,required_paths=["empty"])
+        need(one=={"empty":sha(source/"empty")} and not (root/"selected/nested").exists(),"BOUNDED_EXACT_CONSUMER_SELECTION")
+        for required in (["missing-summary.json"],["empty","empty"]):
+            target=root/("missing" if len(required)==1 else "duplicate")
+            try:restore(folder,target,private,"1","FIXTURE","a"*64,"b"*64,required_paths=required)
+            except CaptureContractError as e:need(str(e)=="BOUNDED_RESTORE_REQUIRED_FILE_INVENTORY" and not target.exists(),
+                "BOUNDED_MISSING_OR_DUPLICATED_CONSUMER_REQUIREMENT_FAILS_BEFORE_WRITE")
+            else:raise AssertionError("BOUNDED_CONSUMER_INVENTORY_ACCEPTED")
         changed=read(folder/"checkpoint-receipt.json");changed["Files"][0]["Path"]="alias.json";write(folder/"checkpoint-receipt.json",changed)
         try:restore(folder,root/"untrusted-manifest",private,"1","FIXTURE","a"*64,"b"*64)
         except CaptureContractError as e:need(str(e)=="BOUNDED_RESTORE_AUTHENTIC_MANIFEST" and not (root/"untrusted-manifest").exists(),"BOUNDED_MANIFEST_FAILS_BEFORE_WRITE")
@@ -82,6 +100,6 @@ def literal():
         try:restore(folder,root/"tampered",private,"1","FIXTURE","a"*64,"b"*64)
         except CaptureContractError as e:need(str(e)=="BOUNDED_RESTORE_PART_CIPHER","BOUNDED_CIPHER_TAMPER_REJECTED")
         else:raise AssertionError("BOUNDED_ACCEPTED_TAMPERED_CIPHER")
-    print("BOUNDED_RESULT_AUTHENTIC_MULTI_PART_EMPTY_MANIFEST_AND_TAMPER_LITERAL_PASS")
+    print("BOUNDED_RESULT_AUTHENTIC_MULTI_PART_EMPTY_EXACT_CONSUMER_SELECTION_MANIFEST_AND_TAMPER_LITERAL_PASS")
 
 if __name__=="__main__":literal()

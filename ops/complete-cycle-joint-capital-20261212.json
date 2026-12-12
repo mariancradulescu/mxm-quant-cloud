@@ -1,0 +1,53 @@
+{
+  "Study": "OWNER_COMPLETE_CYCLE_JOINT_CAPITAL_1",
+  "SourceCommit": "af937a7d762930e317a94e657afe87d33d7cdde1",
+  "SourceRun": 48985028905,
+  "SourceCacheCommit": "618cd28acab933218db1be0d71b5a2ce77911e9f",
+  "From": 1727740800000,
+  "Until": 1733011200000,
+  "InitialCapitalEurPerAlternative": 300,
+  "Books": [
+    "MIN_PROXY_PRIOR",
+    "JOINT_PRIOR",
+    "JOINT_MATCHED_PRIOR",
+    "JOINT_CONTEXT",
+    "JOINT_CYCLE",
+    "JOINT_CYCLE_MANAGEMENT"
+  ],
+  "CapitalResets": 0,
+  "OriginalStrategiesReplayed": 0,
+  "OriginalModelsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "HistoricalTermsCertified": false,
+  "PortfolioQualified": false,
+  "ReferenceBank": {
+    "Book": "ROBUST_GRAPH",
+    "CompleteEpisodes": 542,
+    "UnsettledExcluded": 1,
+    "OriginDeduplication": true,
+    "StrictMaturity": true,
+    "RetainLosingOutcomes": true
+  },
+  "CoreLearning": "COMPLETE_CYCLE_RISK_SCALED_GROSS_REPRICED_CURRENT_NONLINEAR_COSTS",
+  "ReferencePolicyTransferAssumption": true,
+  "OwnMatureCyclePreferredByPhysicalOrigin": true,
+  "ContextComparisons": [
+    "UNCONDITIONAL_PRIOR",
+    "MATCHED_PRIOR",
+    "MATCHED_CONTEXT_NO_IMPUTATION"
+  ],
+  "Allocation": "ALL_DIRECTIONS_HORIZONS_ACTUAL_LEGAL_VOLUME_GREEDY_COMMON_CAPITAL_RECOMPUTED",
+  "GlobalOptimalityCertified": false,
+  "FinancingFreshnessRelaxed": false,
+  "HacCalendarDays": true,
+  "FormalUncertaintyCoverageCertified": false,
+  "ResearchExposureDeclared": true,
+  "SelectionMultiplicityReported": true,
+  "AnnualQualification": false,
+  "CloudActivated": false,
+  "EndpointPositiveMeanIsJointDirectionPreFilter": false,
+  "CompleteCycleFundingOperand": "SIGNED_CASH_DELTA_NEGATIVE_OF_CLOSED_FINANCING_COST",
+  "TargetGeometry": "FROZEN_ENDPOINT_GEOMETRY_WITH_POSITIVE_CURRENT_LIQUIDATION_GUARD_NOT_OPTIMIZED_FULL_CYCLE_POLICY",
+  "FullCyclePolicyTransferQualified": false
+}
