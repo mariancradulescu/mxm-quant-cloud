@@ -126,7 +126,7 @@ def verify_book(work,name,p):
             need(request["Kind"]=="REQUEST_OPEN" and e["At"]>request["At"] and e["ExecutionPrice"]==(q["Ask"] if e["Side"]>0 else q["Bid"]) and
                 e["FeeEur"]==fee(q,e["Units"],e["Side"]),"ANNUAL_FULL_PROTECTED_ENTRY")
             positions[pid]=dict(Symbol=e["Symbol"],Side=e["Side"],Units=e["Units"],Entry=e["ExecutionPrice"],
-                EntryFee=e["FeeEur"],Finance=Decimal(0),OpenedAt=e["At"],Margin=e["MarginPerUnit"])
+                EntryFee=e["FeeEur"],Finance=Decimal(0),OpenedAt=e["At"],Margin=e["MarginPerUnit"],EntryQuote=q,Slippage=e["SlippagePerSide"])
             cash=d96.sub(cash,e["FeeEur"])
         elif kind=="CLOSE_FILL":
             pos=positions[pid];q=quotes[pos["Symbol"]];request=pending.pop(pid)
@@ -138,10 +138,17 @@ def verify_book(work,name,p):
             price=converted(q,movement);fraction=d96.div(e["Units"],pos["Units"])
             allocation=d96.mul(pos["EntryFee"],fraction);finance=d96.mul(pos["Finance"],fraction)
             net=d96.add(d96.sub(d96.sub(price,allocation),e["FeeEur"]),finance)
+            eq=pos["EntryQuote"];reference=d96.div(d96.add(q["EurCredit"],q["EurDebit"]),2)
+            midpoint=d96.sub(d96.div(d96.add(q["Bid"],q["Ask"]),2),d96.div(d96.add(eq["Bid"],eq["Ask"]),2))
+            gross=d96.mul(d96.mul(d96.mul(pos["Side"],e["Units"]),midpoint),reference)
+            spread=d96.mul(d96.div(d96.mul(e["Units"],d96.add(d96.sub(eq["Ask"],eq["Bid"]),d96.sub(q["Ask"],q["Bid"]))),2),reference)
+            slippage=d96.mul(d96.mul(e["Units"],d96.add(pos["Slippage"],e.get("ObservedExitSlippagePerSide",pos["Slippage"]))),reference)
+            conversion=max(Decimal(0),d96.sub(d96.sub(d96.sub(gross,spread),slippage),price))
             row=next(closed,sentinel);complete=e["Units"]==pos["Units"]
             need(row is not sentinel and row["PositionId"]==pid and row["Symbol"]==pos["Symbol"] and row["OpenedAt"]==pos["OpenedAt"] and
                 row["ClosedAt"]==e["At"] and row["Units"]==e["Units"] and row["NetEur"]==net and
                 row["CommissionsEur"]==d96.add(allocation,e["FeeEur"]) and row["FinancingEur"]==d96.sub(0,finance) and
+                row["GrossEur"]==gross and row["SpreadEur"]==spread and row["SlippageEur"]==slippage and row["ConversionEur"]==conversion and
                 row["CompletesRoundTrip"]==complete,"ANNUAL_FULL_PARTIAL_NET_AND_COST_ALLOCATION")
             cash=d96.sub(d96.add(cash,price),e["FeeEur"])
             if complete:positions.pop(pid)
@@ -185,9 +192,13 @@ def verify_book(work,name,p):
     net=d96.total(r["NetEur"] for r in closed_rows)
     need(net==summary["ClosedNetEur"] and sum(r["CompletesRoundTrip"] for r in closed_rows)==summary["CompleteRoundTrips"] and
         partial==sum(not r["CompletesRoundTrip"] for r in closed_rows),"ANNUAL_FULL_ALL_CLOSED_FRAGMENTS")
-    return dict(Book=name,MonetaryRows=n,CashEur=cash,PeakEur=peak,SampledDrawdown=dd,UnknownEquityRows=unknown,
+    return dict(Book=name,MonetaryRows=n,CashEur=cash,LiquidationEquityEur=summary["LiquidationEquityEur"],UsedMarginEur=summary["UsedMarginEur"],
+        FreeMarginEur=summary["FreeMarginEur"],PeakEur=peak,SampledDrawdown=dd,UnknownEquityRows=unknown,
         HistoryEvidenceIncomplete=summary["HistoryEvidenceIncomplete"],ClosedNetEur=net,OpenPositions=len(positions),PendingIntents=len(pending),
         CompleteEpisodes=summary["CompleteRoundTrips"],PartialFillFragments=partial,PartialRequests=reduction_requests,
+        GrossEur=d96.total(r["GrossEur"] for r in closed_rows),SpreadEur=d96.total(r["SpreadEur"] for r in closed_rows),
+        CommissionsEur=d96.total(r["CommissionsEur"] for r in closed_rows),SlippageEur=d96.total(r["SlippageEur"] for r in closed_rows),
+        ConversionEur=d96.total(r["ConversionEur"] for r in closed_rows),FinancingCostEur=d96.total(r["FinancingEur"] for r in closed_rows),
         FinancingEvents=financing_events,FinancingCashEur=financing_cash,ExpiredUnfilledRequests=expired,MaximumCloseRequestToModelFillMs=max_wait,
         CompleteIsoWeeks=len(weeks),WeeksWithAtLeast21Episodes=sum(v>=21 for v in weeks.values()),WeeklyEpisodes=list(weeks.values()),
         ByKind=dict(kinds),ExactPublicArithmetic=True,ProtectedQuoteOperandsReconciled=True,HistoricalBrokerAuthorityCertified=False,
