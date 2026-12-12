@@ -19,6 +19,8 @@ def check():
     return p
 def execute():
     p=check()
+    package=Path(os.environ.get("NUGET_PACKAGES",str(Path.home()/".nuget/packages")))/"ctrader.automate"/PACKAGE/("ctrader.automate."+PACKAGE+".nupkg")
+    need(hashlib.sha256(package.read_bytes()).hexdigest()==PACKAGE_SHA,"METADATA_OFFICIAL_PACKAGE_PIN")
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","GITHUB_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN",
         "R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD","R3_CTRADER_CLI_CTID","R3_CTRADER_CLI_ACCOUNT")),"METADATA_REAL_CREDENTIALS_PROHIBITED")
     OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
