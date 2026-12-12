@@ -194,6 +194,11 @@ internal static class Program
         {
             if(pending.ContainsKey(p.Id))return;
             bool partial=units<p.Units;
+            if(partial)
+            {
+                try{var c=env.TermsBy[p.Symbol].Terms.Contract;NativeBrokerContractCosts.Validate(c,units);NativeBrokerContractCosts.Validate(c,p.Units-units);}
+                catch(ArgumentException){Reject("ILLEGAL_PARTIAL_CONTRACT_VOLUME");return;}
+            }
             string nativeReason=partial?NativeRemainingReductionExecution.Reason:
                 reason=="ECONOMIC_CONTINUATION"?NativeRemainingCloseExecution.Reason:reason;
             Event(at,"REQUEST_CLOSE",p.Id,p.Symbol,p.Side,units,reason:nativeReason);
@@ -333,6 +338,10 @@ internal static class Program
             Write(Path.Combine(root,name+"-events.json"),facts);
             File.WriteAllText(Path.Combine(root,name+"-checkpoint.json"),ledger.Checkpoint());
             Write(Path.Combine(root,name+"-status.json"),new{Complete=complete,Summary=ledger.Summary(),Orders=0});
+            Write(Path.Combine(root,name+"-continuation.json"),new{Schema="MXM_ANNUAL_MONETARY_CONTINUATION_V1",Name=name,Complete=complete,
+                LedgerSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(ledger.Checkpoint()))).ToLowerInvariant(),
+                Held=held,Pending=pending,Sequence=sequence,UnknownFunding=unknownFunding,UnknownEquity=unknownEquity,
+                ObservedGuardViolations=observedGuardViolations,PartialFills=partialFills,CurrentlyUnknown=currentlyUnknown,Rejects=rejects});
         }
         public object Finish(long at)
         {
@@ -423,6 +432,10 @@ internal static class Program
         finally
         {
             foreach(var b in books)b.PreservePartial(complete);
+            string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
+            Write(Path.Combine(privateRoot,"market-continuation.json"),new{Schema="MXM_ANNUAL_MONETARY_MARKET_PREFIX_V1",Complete=complete,
+                env.M.From,env.M.Until,LastReportedAt=complete?env.M.Until-1:(long?)null,Gap=env.Gap,
+                Points=env.Points.Select(x=>new{Symbol=x.Key,BidAt=x.Value[0].At,Bid=x.Value[0].Value,AskAt=x.Value[1].At,Ask=x.Value[1].Value}).ToArray()});
         }
     }
 }
