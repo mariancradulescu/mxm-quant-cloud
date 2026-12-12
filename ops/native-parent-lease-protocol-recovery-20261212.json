@@ -1,0 +1,26 @@
+{
+  "Study": "NATIVE_OFFICIAL_PARENT_LEASE_PROTOCOL_RECOVERY_1",
+  "RecoveryOf": 48939897644,
+  "Revision": "42f40decd08f013488db3e3516e6b38e1631bbba",
+  "FailedJob": 150522186895,
+  "ObservedKernelDenial": {
+    "Profile": "PARENT",
+    "Class": "net",
+    "Operation": "create",
+    "Family": "inet",
+    "SocketType": "stream",
+    "Protocol": 0
+  },
+  "RefutedHypothesis": "THE_CRASH_WAS_IN_AN_AUXILIARY_DOTNET_PROCESS",
+  "ParentPidOneObserved": true,
+  "ParentStreamProtocol": "EXPLICIT_TCP_6",
+  "UnixProtocol": "UNSPECIFIED_0_REQUIRED_BY_AF_UNIX",
+  "AdditionalControl": "RECORD_PROTOCOL_ZERO_PROBE_WITHOUT_ABORTING_FIXTURE",
+  "ProtectionsRelaxed": false,
+  "ProfileRulesChanged": false,
+  "RealCredentialsAuthorized": false,
+  "OnStartQualification": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

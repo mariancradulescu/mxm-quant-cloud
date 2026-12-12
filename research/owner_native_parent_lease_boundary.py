@@ -11,6 +11,7 @@ from .merge_eur_scenarios import read
 from .decode import need
 REG=Path("ops/native-parent-lease-boundary-20261212.json")
 RECOVERY=Path("ops/native-parent-lease-boundary-recovery-20261212.json")
+PROTOCOL_RECOVERY=Path("ops/native-parent-lease-protocol-recovery-20261212.json")
 OUT=Path("evidence/native-parent-lease-boundary")
 def check():
     p=read(REG)
@@ -22,6 +23,10 @@ def check():
         r=read(RECOVERY)
         need(r["RecoveryOf"]==48938777761 and r["Revision"]=="de2e36897874f9cfdfb9a3afbe7886c6e4ac9c3f" and
             not r["ProtectionsRelaxed"] and not r["RealCredentialsAuthorized"],"NATIVE_LEASE_RECOVERY_BINDING")
+    if PROTOCOL_RECOVERY.exists():
+        n=read(PROTOCOL_RECOVERY)
+        need(n["RecoveryOf"]==48939897644 and n["Revision"]=="42f40decd08f013488db3e3516e6b38e1631bbba" and
+            n["ParentStreamProtocol"]=="EXPLICIT_TCP_6" and not n["ProtectionsRelaxed"],"LEASE_PROTOCOL_RECOVERY_BINDING")
     return p
 def execute():
     p=check()
@@ -29,6 +34,7 @@ def execute():
         "R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD","R3_CTRADER_CLI_CTID","R3_CTRADER_CLI_ACCOUNT")),"LEASE_REAL_CREDENTIALS_PROHIBITED")
     OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
     if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
+    if PROTOCOL_RECOVERY.exists():(OUT/"protocol-recovery.json").write_bytes(PROTOCOL_RECOVERY.read_bytes())
     root=Path(tempfile.mkdtemp(prefix="mxm-lease-",dir=os.environ["RUNNER_TEMP"]));public=root/"public";private=root/"private"
     public.mkdir();private.mkdir(mode=0o700);(public/"trace").mkdir();(public/"publication").mkdir()
     fixture=private/"lease.fixture";fixture.write_bytes(b"MXM_SYNTHETIC_LEASE_ONLY");fixture.chmod(0o600)
