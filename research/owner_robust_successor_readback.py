@@ -17,7 +17,7 @@ BOOKS=("ROBUST_DIRECT","ROBUST_GRAPH","ROBUST_GRAPH_MANAGEMENT")
 array=accepted.array
 def check():
     p=read(REG)
-    need(p["Study"]=="OWNER_ROBUST_SUCCESSOR_READBACK_1" and p["SourceRun"]==48984185706 and p["SourceRevision"]=="d5a8151dda350e2cb7cc1bcd8f4f27cdf924eb18" and
+    need(p["Study"]=="OWNER_ROBUST_SUCCESSOR_READBACK_1" and p["SourceRun"]==48985028905 and p["SourceRevision"]=="a98f3262f9007803f9b6ed308b76855566d26bad" and
         p["From"]==1727740800000 and p["Until"]==1733011200000 and
         p["Orders"]==p["StrategyReplays"]==p["TicksDecoded"]==p["ModelsRefitted"]==0 and not p["IndependentConfirmation"],
         "ROBUST_READBACK_SCOPE")

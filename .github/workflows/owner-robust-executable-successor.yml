@@ -1,10 +1,10 @@
 name: OWNER robust executable monetary distribution common-book comparison
 on:
   pull_request:
-    paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/NativeRobustEconomicUtility.cs','research/owner_robust_executable_successor.py','ops/robust-executable-successor-20261212.json','.github/workflows/owner-robust-executable-successor.yml']
+    paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/NativeRobustEconomicUtility.cs','research/owner_robust_executable_successor.py','ops/robust-executable-successor-20261212.json','ops/robust-executable-successor-recovery-20261212.json','.github/workflows/owner-robust-executable-successor.yml']
   push:
     branches: [main]
-    paths: ['ops/robust-executable-successor-20261212.json']
+    paths: ['ops/robust-executable-successor-20261212.json','ops/robust-executable-successor-recovery-20261212.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/robust-executable-successor-20261212.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/robust-executable-successor(-recovery)?-20261212\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -48,6 +48,7 @@ jobs:
           python3 -m pip install -r research/requirements.txt
           python3 -m py_compile research/owner_robust_executable_successor.py
           python3 -m research.owner_robust_executable_successor check
+          python3 -m research.owner_robust_executable_successor literal
 
   evaluate:
     needs: technical
