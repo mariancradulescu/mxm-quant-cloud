@@ -170,7 +170,7 @@ internal static partial class Program
         readonly Dictionary<string,int> rejects=new();
         readonly HashSet<string> currentlyUnknown=new();
         readonly RecordJournal<LedgerEvent> facts;
-        long sequence;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
+        long sequence;long protectedSavedSequence=-1;bool nativeComplete;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
         public Book(string name,EnvironmentData env,string work,string output)
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
@@ -196,7 +196,8 @@ internal static partial class Program
                 foreach(var p in prior.Held)held.Add(p.Key,p.Value);
                 foreach(var p in prior.Pending)pending.Add(p.Key,p.Value);
                 foreach(var p in prior.Rejects)rejects.Add(p.Key,p.Value);
-                foreach(var p in prior.CurrentlyUnknown)currentlyUnknown.Add(p);
+                foreach(var p in prior.CurrentlyUnknown)
+                    if(ledger.PositionSnapshot().Any(x=>x.Symbol==p))currentlyUnknown.Add(p);
                 sequence=prior.Sequence;unknownFunding=prior.UnknownFunding;unknownEquity=prior.UnknownEquity;
                 observedGuardViolations=prior.ObservedGuardViolations;partialFills=prior.PartialFills;
             }
@@ -368,7 +369,7 @@ internal static partial class Program
                     Event(at,"CLOSE_FILL",p.Id,p.Symbol,p.Side,intent.Units,p.Side>0?q.Bid:q.Ask,NativeFundedLedger.Fee(q,intent.Units,-p.Side),
                         reason:intent.Reason);
                     pending.Remove(p.Id);
-                    if(intent.Units==p.Units)held.Remove(p.Id);else partialFills++;
+                    if(intent.Units==p.Units){held.Remove(p.Id);currentlyUnknown.Remove(p.Symbol);}else partialFills++;
                 }
                 else
                 {
@@ -407,20 +408,24 @@ internal static partial class Program
         public void PreservePartial(bool complete)
         {
             string root=Path.Combine(work,"protected");Directory.CreateDirectory(root);
-            Write(Path.Combine(root,name+"-events.json"),facts);
-            File.WriteAllText(Path.Combine(root,name+"-checkpoint.json"),ledger.Checkpoint());
-            Write(Path.Combine(root,name+"-status.json"),new{Complete=complete,Summary=ledger.Summary(),Orders=0});
-            Write(Path.Combine(root,name+"-continuation.json"),new{Schema="MXM_ANNUAL_MONETARY_CONTINUATION_V1",Name=name,Complete=complete,
+            if(protectedSavedSequence!=sequence)
+            {
+                Write(Path.Combine(root,name+"-events.json"),facts);
+                File.WriteAllText(Path.Combine(root,name+"-checkpoint.json"),ledger.Checkpoint());protectedSavedSequence=sequence;
+            }
+            Write(Path.Combine(root,name+"-status.json"),new{Complete=nativeComplete,StudyComplete=complete,Summary=ledger.Summary(),Orders=0});
+            Write(Path.Combine(root,name+"-continuation.json"),new{Schema="MXM_ANNUAL_MONETARY_CONTINUATION_V1",Name=name,Complete=nativeComplete,
                 LedgerSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(ledger.Checkpoint()))).ToLowerInvariant(),
                 Held=held,Pending=pending,Sequence=sequence,UnknownFunding=unknownFunding,UnknownEquity=unknownEquity,
                 ObservedGuardViolations=observedGuardViolations,PartialFills=partialFills,CurrentlyUnknown=currentlyUnknown,Rejects=rejects});
         }
+        public void FinalizeNative(long at)
+        {
+            Event(at,"MARK");nativeComplete=true;PreservePartial(false);
+        }
         public object Finish(long at)
         {
-            Event(at,"MARK");var s=ledger.Summary(at);
-            string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
-            Write(Path.Combine(privateRoot,name+"-events.json"),facts);
-            File.WriteAllText(Path.Combine(privateRoot,name+"-checkpoint.json"),ledger.Checkpoint());
+            if(!nativeComplete)FinalizeNative(at);var s=ledger.Summary(at);
             if(env.M.SegmentFrom.HasValue)
             {
                 WriteShards(output,name+"-money",money);WriteShards(output,name+"-management",management);WriteShards(output,name+"-admissions",admissions);
@@ -470,6 +475,7 @@ internal static partial class Program
     }
     public static int Main(string[] args)
     {
+        if(args is ["--extract-terms",var source,var terms,var inventory])return ExtractTerms(source,terms,inventory);
         if(args is ["--check"])
         {
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
@@ -503,7 +509,19 @@ internal static partial class Program
             Check(projection.Bid==110&&projection.Ask==112&&
                 NativeExecutableEconomics.EstimateNet(price,projection,1,1,102,projection.Bid,0)==8&&
                 NativeExecutableEconomics.EstimateNet(price,projection,-1,1,100,projection.Ask,0)==-12,"BID_TARGET_DIRECTIONAL_EXECUTABLE_MAPPING");
-            Console.WriteLine("ANNUAL_MONETARY_CONSUMER_SOURCE_INVALIDATION_LOCAL_EXPIRY_BID_CONTRACT_PASS");return 0;
+            
+            string journalPath=Path.Combine(Path.GetTempPath(),"mxm-journal-"+Guid.NewGuid().ToString("N")+".jsonl");
+            try
+            {
+                using var journal=new RecordJournal<LedgerEvent>(journalPath,J);
+                var value=new LedgerEvent("j",1,"MARK","","",0,.1234567890123456789012345678m,0,0,0,0,0,0,0,"fixture",
+                    new string('a',64),Array.Empty<LedgerQuote>()){UnavailableQuoteSymbols=new[]{"S"}};
+                journal.Add(value);
+                Check(JsonSerializer.Serialize(journal.Single(),J)==JsonSerializer.Serialize(value,J),"ANNUAL_JOURNAL_EXACT_DECIMAL_EVENT_PARITY");
+            }
+            finally{File.Delete(journalPath);}
+
+            Console.WriteLine("ANNUAL_MONETARY_STREAM_CONTINUATION_LITERAL_PASS");return 0;
         }
         Check(args.Length==2,"PREFIX_ARGS");string work=args[0],output=args[1];
         var env=new EnvironmentData(work);Directory.CreateDirectory(output);
@@ -535,6 +553,7 @@ internal static partial class Program
             groups++;
         }
         while(clock<clocks.Length){foreach(var b in books)b.Clock(clocks[clock]);MonthRestore(clocks[clock]);clock++;}
+        foreach(var b in books)b.FinalizeNative(env.M.Until-1);
         var results=books.Select(b=>b.Finish(env.M.Until-1)).ToArray();
         Write(Path.Combine(output,"summary.json"),new{Study,From=env.M.From,Until=env.M.Until,Books=results,RawTimestampGroups=groups,
             OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,AnnualQualification=false,
