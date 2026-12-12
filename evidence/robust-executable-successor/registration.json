@@ -1,0 +1,40 @@
+{
+  "Study": "OWNER_ROBUST_EXECUTABLE_SUCCESSOR_1",
+  "SourceRun": 48980810911,
+  "SourceRevision": "cc821c49bee7219d558db745c9a0c68fe87b3fa2",
+  "From": 1727740800000,
+  "Until": 1733011200000,
+  "InitialCapitalEurPerAlternative": 300,
+  "CapitalResets": 0,
+  "OriginalStrategiesReplayed": 0,
+  "OriginalModelsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "HistoricalTermsCertified": false,
+  "PortfolioQualified": false,
+  "Exposure": "Previously researched October-November 2024; incremental material successor comparison, not annual qualification or unexposed generalization.",
+  "Books": [
+    "ROBUST_DIRECT",
+    "ROBUST_GRAPH",
+    "ROBUST_GRAPH_MANAGEMENT"
+  ],
+  "Hypothesis": "Day-balanced context-weighted residual-implied executable NET distributions, uncertainty-aware expected-log legal volume allocation and next-quote full revalidation can preserve common capital better than accepting a positive mean price projection. Direct versus original official-identity FX graph; graph versus graph plus economic management isolate each new comparison.",
+  "Distribution": "Immutable original Endpoint forecasts + strictly mature same-symbol/horizon signed residuals. Every eligible origin once. Independent V2 available feature intersections 0..8; missing features remain missing. Affinity 1/(1+mean scaled absolute distance), normalized within maturity day, then equal day mass. No future labels, clipping or deletion of invalid lower tails.",
+  "ScopeParameters": {
+    "MinimumMatureOrigins": 24,
+    "MinimumMatureDays": 5,
+    "HacLags": 7,
+    "OneSidedNormalMultiplier": 1.645,
+    "LegalVolumeHalvings": 6,
+    "MaximumIndividualEquityRiskFraction": 0.1,
+    "ProjectedGlobalPeakFraction": 0.299,
+    "FreeMarginFraction": 0.7,
+    "QuoteFreshnessMs": 30000
+  },
+  "Uncertainty": "Newey-West Bartlett estimate on daily monetary/log utility averages; descriptive model uncertainty, no independent generalization certificate. Decimal monetary operands; binary floating-point log/HAC statistics are not cash.",
+  "Volume": "Contract minimum, legal maximum and six rounded halvings; choose highest positive lower expected log with positive lower monetary mean. WAIT otherwise. No increased original risk ceiling.",
+  "Management": "Conditional lower remaining incremental NET vs liquidation now, sunk entry fee excluded; legal partial release or full economic CLOSE for competing robust minimum-size opportunity only when projected post-close common capital admits it. No release before actual modeled fill.",
+  "Funding": "Capture source as-of at scheduled charge clocks, with eligible earlier tick permitted within unchanged freshness and coverage. Persist observations; unknown remains unknown, no advancing over missing charge and no future rate.",
+  "Drawdown": "Finalize all event kinds of each fully funded clock, including REQUEST_CLOSE. Preserve unknown history. Sampled event clocks do not certify continuous DD.",
+  "Protections": "Native stop/global protection may supersede only untransmitted economic intent through existing Core events; protective native instructions remain. Each book EUR300 continuous. No broker requests, orders, real credentials or Cloud."
+}
