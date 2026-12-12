@@ -91,6 +91,51 @@ public static class NativePooledRemainingLearning
         return new(current.SourceIdentity,current.State.ComparisonKey,current.State.DecisionAt,rows.Length,origins,days,
             rows.Max(x=>x.AvailableAt),Summarize(weights,current.State.DecisionAt));
     }
+    // A caller can distinguish absent mature money support from a context gate.
+    // These counts describe the exact supplied bank, never the full estate.
+    public static NativePooledRemainingSupport Diagnose(IEnumerable<NativePooledRemainingFeedback> prefix,
+        NativePooledRemainingState current,NativeEconomicActionInformation info,int minimumOrigins=24,int minimumDays=5)
+    {
+        if(minimumOrigins<2||minimumDays<2)throw new ArgumentException("POOLED_REMAINING_SUPPORT_MINIMA");
+        var input=prefix.ToArray();var c=current.State;
+        if(!Valid(current))return new("CURRENT_STATE_INVALID",input.Length,0,0,0,0,0,0,0,0,false);
+        var source=input.Where(r=>Valid(r.State)&&r.State.SourceIdentity==current.SourceIdentity).ToArray();
+        var recipe=source.Where(r=>r.State.State.ComparisonKey==c.ComparisonKey).ToArray();
+        var volume=recipe.Where(r=>r.State.State.OriginalUnits==c.OriginalUnits&&
+            r.State.State.AlternativeResidualUnits==c.AlternativeResidualUnits).ToArray();
+        var mature=Eligible(volume,current);
+        var compatible=mature.Where(r=>NativeEconomicActionInformationWeights.Supports(r.State.State.MarketContext,info)).ToArray();
+        int origins=mature.Select(r=>r.State.State.Origin).Distinct().Count(),
+            days=mature.Select(r=>r.State.State.Origin/86400000L).Distinct().Count(),
+            co=compatible.Select(r=>r.State.State.Origin).Distinct().Count(),
+            cd=compatible.Select(r=>r.State.State.Origin/86400000L).Distinct().Count();
+        bool context=NativeEconomicActionInformationWeights.Supports(c.MarketContext,info);
+        string reason=origins<minimumOrigins?"MATURE_MONEY_ORIGINS_INSUFFICIENT":days<minimumDays?"MATURE_MONEY_DAYS_INSUFFICIENT":
+            !context?"CURRENT_CONTEXT_UNAVAILABLE":co<minimumOrigins?"CONTEXT_COMPATIBLE_ORIGINS_INSUFFICIENT":
+            cd<minimumDays?"CONTEXT_COMPATIBLE_DAYS_INSUFFICIENT":"SUPPORTED";
+        return new(reason,input.Length,source.Length,recipe.Length,volume.Length,mature.Length,origins,days,
+            compatible.Length,co,context){ContextDays=cd};
+    }
+    // Same exact money/source/volume support as the unconditional prior, with
+    // geometry weighting only. No market feature is filled or required.
+    public static NativePooledRemainingPriorEstimate? EstimateGeometry(IEnumerable<NativePooledRemainingFeedback> prefix,
+        NativePooledRemainingState current,int minimumOrigins=24,int minimumDays=5)
+    {
+        if(minimumOrigins<2||minimumDays<2)throw new ArgumentException("POOLED_REMAINING_SUPPORT_MINIMA");
+        if(!Valid(current))return null;
+        var rows=Eligible(prefix,current);
+        int origins=rows.Select(r=>r.State.State.Origin).Distinct().Count(),days=rows.Select(r=>r.State.State.Origin/86400000L).Distinct().Count();
+        if(origins<minimumOrigins||days<minimumDays)return null;
+        decimal Kernel(NativePooledRemainingFeedback x)
+        {
+            decimal distance=0m;for(int i=0;i<3;i++)
+                distance+=(decimal)Math.Abs(Math.Atan((double)x.State.State.GeometryContext[i])-Math.Atan((double)current.State.GeometryContext[i]));
+            return 1m/(1m+distance/3m);
+        }
+        var weights=BaseWeights(rows).Select(x=>(x.Row,W:x.Base*Kernel(x.Row))).ToArray();
+        return new(current.SourceIdentity,current.State.ComparisonKey,current.State.DecisionAt,rows.Length,origins,days,
+            rows.Max(x=>x.AvailableAt),Summarize(weights,current.State.DecisionAt));
+    }
     public static NativePooledRemainingEstimate? Estimate(IEnumerable<NativePooledRemainingFeedback> prefix,
         NativePooledRemainingState current,NativeEconomicActionInformation info,
         int minimumOrigins=24,int minimumDays=5,int? maximumOrigins=null)
@@ -124,4 +169,10 @@ public static class NativePooledRemainingLearning
         return new(current.SourceIdentity,c.ComparisonKey,c.DecisionAt,info.ToString(),rows.Length,origins.Length,days.Length,
             rows.Max(x=>x.AvailableAt),Moment(0),Moment(1),Moment(2));
     }
+}
+
+public sealed record NativePooledRemainingSupport(string Status,int InputRows,int SameSourceRows,int SameRecipeRows,
+    int SameVolumeRows,int MatureRows,int MatureOrigins,int MatureDays,int ContextRows,int ContextOrigins,bool CurrentContextKnown)
+{
+    public int ContextDays {get;init;}
 }
