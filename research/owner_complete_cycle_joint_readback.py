@@ -139,6 +139,50 @@ def distributions(work,name):
         DistinctSymbolHorizonOrigins=len(origins),DistinctMaturityDays=len(day_keys),CalendarDistanceHac=True,
         RowsAreNotIndependentExperiments=True,FormalUncertaintyCoverageCertified=False,
         PublicCycleProjectionOperandsRecalculated=True,HistoricalBrokerAuthorityCertified=False)
+def outcome_metrics(net,weights,actual):
+    mass=d96.total(weights)
+    mean=d96.div(d96.total(d96.mul(x,w) for x,w in zip(net,weights)),mass)
+    probability=d96.div(d96.total(w for x,w in zip(net,weights) if x>0),mass)
+    difference=d96.sub(probability,Decimal(actual>0))
+    return dict(ForecastMeanEur=mean,PositiveProbability=probability,
+        AbsoluteErrorEur=abs(d96.sub(actual,mean)),Brier=d96.mul(difference,difference))
+def calibrate_cycles(work,name):
+    own={r["Id"]:r for r in read(work/(name+"-complete-cycle-feedback.json"))}
+    opens={}
+    for e in accepted.array(work/"restored"/(name+"-events.json")):
+        if e["Kind"]!="OPEN_FILL":continue
+        key=(e["At"],e["Symbol"],e["Units"])
+        need(key not in opens,"JOINT_CALIBRATION_UNIQUE_FILLED_IDENTITY");opens[key]=e["PositionId"]
+    rows=[];fallback=0;unsettled=0
+    for r in common.shards(work,name+"-admissions"):
+        if r["Decision"]!="ROBUST_FILL_DISTRIBUTION_REVALIDATION":continue
+        pid=opens.get((r["At"],r["Symbol"],r["Units"]))
+        if pid is None:continue
+        if r.get("CompleteCycleOperands") is None:fallback+=1;continue
+        actual=own.get(pid)
+        if actual is None:unsettled+=1;continue
+        value=outcome_metrics(r["ScenarioNetEur"],r["ScenarioWeights"],actual["NetEur"])
+        rows.append(dict(PositionId=pid,Symbol=r["Symbol"],H=r["H"],OriginAt=actual["OriginAt"],
+            ForecastAt=r["At"],OutcomeAvailableAt=actual["AvailableAt"],ActualCompleteNetEur=actual["NetEur"],**value))
+    grouped=collections.defaultdict(list)
+    for r in rows:grouped[(r["Symbol"],r["H"],r["OriginAt"])].append(r)
+    by_day=collections.defaultdict(list)
+    for origin,items in grouped.items():by_day[origin[2]//86400000].append(items)
+    def weighted(field):
+        if not by_day:return None
+        return d96.div(d96.total(d96.div(d96.total(d96.div(d96.total(r[field] for r in items),len(items))
+            for items in origins),len(origins)) for origins in by_day.values()),len(by_day))
+    write(OUT/(name+"-complete-cycle-calibration.json"),dict(Rows=rows,
+        WholeCycleProjectionFilledCompleteEpisodes=len(rows),DistinctOrigins=len(grouped),DistinctOriginDays=len(by_day),
+        DayOriginWeightedBrier=weighted("Brier"),DayOriginWeightedAbsoluteErrorEur=weighted("AbsoluteErrorEur"),
+        ConstantHalfProbabilityBrier=Decimal(".25") if rows else None,
+        EndpointFallbackFillsNotScoredAsWholeCycle=fallback,UnsettledOrIncompleteOutcomesNotScored=unsettled,
+        EvaluationOnAcceptedPositionsOnly=True,FormalCalibrationCertified=False,PolicyTransferCertified=False,
+        OutcomesScoredOnlyAfterCompleteClosure=True,CounterfactualProfitClaimed=False))
+    return dict(Book=name,CompleteCycleCalibrationEpisodes=len(rows),DistinctOrigins=len(grouped),DistinctOriginDays=len(by_day),
+        DayOriginWeightedBrier=weighted("Brier"),DayOriginWeightedAbsoluteErrorEur=weighted("AbsoluteErrorEur"),
+        EndpointFallbackFillsNotScoredAsWholeCycle=fallback,UnsettledOrIncompleteOutcomesNotScored=unsettled,
+        FormalCalibrationCertified=False,SelectionBiasAndTemporalDependenceRemain=True)
 def evaluate(work):
     p=check();common.OUT=OUT
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN",
@@ -146,11 +190,12 @@ def evaluate(work):
     binding=read(OUT/"durable-restoration.json")
     need(all(sha(work/n)==h for n,h in binding["Members"].items()) and
         all(sha(work/"restored"/n)==h for n,h in binding["ProtectedFiles"].items()),"JOINT_READBACK_CONSUMER_HASHES")
-    rows=[];stats=[];feedback=[]
+    rows=[];stats=[];feedback=[];calibration=[]
     for name in BOOKS:
         row=common.verify_book(work,name,p);rows.append(row);write(OUT/(name+"-result.json"),row)
         model=distributions(work,name);stats.append(model);write(OUT/(name+"-distribution-verification.json"),model)
         labels=cycles(work,name);feedback.append(labels);write(OUT/(name+"-cycle-verification.json"),labels)
+        calibration.append(calibrate_cycles(work,name))
     funding_sources=[]
     for name in BOOKS:
         lane="MATCHED_PRIOR" if name=="JOINT_MATCHED_PRIOR" else "MATCHED_CONTEXT" if name=="JOINT_CONTEXT" else "UNCONDITIONAL"
@@ -169,7 +214,7 @@ def evaluate(work):
         pairs.append(dict(Reference=BOOKS[a],Successor=BOOKS[b],
             ConditionalTerminalNetDeltaEur=None if left is None or right is None else d96.sub(right,left),
             CommonSourceAndProtocol=True,EarlierV1FxRecoveryCausalEffectClaimed=False))
-    write(OUT/"summary.json",dict(Study=p["Study"],Books=rows,Distributions=stats,CycleFeedback=feedback,PolicyPairs=pairs,
+    write(OUT/"summary.json",dict(Study=p["Study"],Books=rows,Distributions=stats,CycleFeedback=feedback,CompleteCycleCalibration=calibration,PolicyPairs=pairs,
         MonetaryRows=sum(r["MonetaryRows"] for r in rows),FinalizedClocks=sum(r["FinalizedClocks"] for r in rows),
         CompleteEpisodes=sum(r["CompleteEpisodes"] for r in rows),ExactPublicProtectedMonetaryArithmetic=True,
         ContinuousDrawdownCertified=False,HistoricalBrokerAuthorityCertified=False,IndependentConfirmation=False,
@@ -213,6 +258,9 @@ def literal():
     need(Decimal("2")-Decimal("1")-Decimal(".25")==Decimal(".75"),"JOINT_SIGNED_FINANCING_OPERAND_BOUNDARY")
     need(abs(se_calendar([1.,2.,-1.,-2.],[1,2,10,11])**2-1.0625)<1e-14,
         "JOINT_EXACT_IRREGULAR_CALENDAR_COVARIANCE_FIXTURE")
+    fixture=outcome_metrics([Decimal(2),Decimal(-2)],[Decimal(".75"),Decimal(".25")],Decimal(1))
+    need(fixture["ForecastMeanEur"]==1 and fixture["AbsoluteErrorEur"]==0 and fixture["Brier"]==Decimal(".0625"),
+        "JOINT_WHOLE_CYCLE_OUTCOME_CALIBRATION_TYPED_OPERANDS")
     print("JOINT_READBACK_TYPED_MONETARY_STATISTICAL_AND_CALENDAR_CONTRACT_PASS")
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","literal","prepare","evaluate","resources"]);a.add_argument("--work",type=Path);v=a.parse_args()
