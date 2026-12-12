@@ -1,0 +1,102 @@
+name: OWNER official metadata execution phase witnesses
+on:
+  pull_request:
+    paths: ['research/NativeMetadata*/**','research/owner_native_metadata_phase.py','ops/native-metadata-phase-witness-20261212.json','.github/workflows/owner-native-metadata-phase.yml']
+  push:
+    branches: [main]
+    paths: ['ops/native-metadata-phase-witness-20261212.json']
+permissions:
+  contents: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    outputs:
+      new_study: ${{ steps.scope.outputs.new_study }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/native-metadata-phase-witness-20261212.json'; then
+            echo 'new_study=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'new_study=false' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: |
+          set -euo pipefail
+          sdkroot="$RUNNER_TEMP/lease-sdk10"
+          mkdir "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable"}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          dotnet build "$GITHUB_WORKSPACE/research/NativeMetadataObserver" -c Release
+          dotnet build "$GITHUB_WORKSPACE/research/NativeMetadataLoadProbe" -c Release
+          dotnet build "$GITHUB_WORKSPACE/research/NativeMetadataWitnessControl" -c Release
+          cd "$GITHUB_WORKSPACE"
+          python3 -m pip install -r research/requirements.txt
+          python3 -m py_compile research/owner_native_metadata_phase.py
+          python3 -m research.owner_native_metadata_phase check
+
+  official_parent:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      artifact: ${{ steps.result.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: |
+          sdkroot="$RUNNER_TEMP/lease-exec-sdk10"
+          mkdir "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable"}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          dotnet build "$GITHUB_WORKSPACE/research/NativeMetadataObserver" -c Release
+          dotnet build "$GITHUB_WORKSPACE/research/NativeMetadataLoadProbe" -c Release
+          dotnet build "$GITHUB_WORKSPACE/research/NativeMetadataWitnessControl" -c Release
+          cd "$GITHUB_WORKSPACE"
+          python3 -m pip install -r research/requirements.txt
+      - run: python3 -m research.owner_native_metadata_phase execute
+      - id: result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && hashFiles('evidence/native-metadata-phase-witness/result.json') != ''
+        with:
+          name: native-metadata-phase-witness
+          path: evidence/native-metadata-phase-witness/
+          retention-days: 90
+  conserve:
+    needs: official_parent
+    if: always() && needs.official_parent.outputs.artifact != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-metadata-phase-witness
+          path: evidence/native-metadata-phase-witness
+      - run: |
+          set -euo pipefail
+          target=evidence/native-metadata-phase-witness
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="evidence/native-metadata-phase-witness-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -f "$target"
+          git commit -m 'Conserve official metadata process and executable loading-phase witnesses'
+          git push origin "HEAD:refs/heads/$branch"
