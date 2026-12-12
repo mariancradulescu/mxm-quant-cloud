@@ -1,0 +1,21 @@
+{
+  "Study": "NATIVE_OFFICIAL_PARENT_LEASE_BOUNDARY_RECOVERY_1",
+  "RecoveryOf": 48938777761,
+  "Revision": "de2e36897874f9cfdfb9a3afbe7886c6e4ac9c3f",
+  "FailedJob": 150518520791,
+  "ObservedFailure": "SOCKET_PERMISSION_DENIED_DURING_FIXTURE_INITIALIZATION_BEFORE_CONFINED_CHILD_WITNESS",
+  "Hypothesis": "PROCESS_PATH_ALONE_CONFLATES_PARENT_AND_AUXILIARY_DOTNET_PROCESS",
+  "Repairs": [
+    "Distinguish container parent PID1 from auxiliary processes and exact official host",
+    "Preserve pre-initialization role/profile evidence",
+    "Allocate private lease descriptors without overwriting existing runtime descriptors",
+    "Preserve filtered kernel denials"
+  ],
+  "PreviousUnconfinedLeaseExposureConserved": true,
+  "ProtectionsRelaxed": false,
+  "RealCredentialsAuthorized": false,
+  "OnStartQualification": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

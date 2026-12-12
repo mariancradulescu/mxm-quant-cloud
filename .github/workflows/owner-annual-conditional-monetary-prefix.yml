@@ -1,10 +1,10 @@
 name: OWNER annual conditional monetary prefix common book
 on:
   pull_request:
-    paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/NativeResearchMonetaryScenario.cs','src/Mxm.Core/NativeFundedLedger.cs','research/owner_annual_conditional_monetary_prefix.py','ops/annual-conditional-monetary-prefix-20261212.json','ops/annual-conditional-monetary-decimal-recovery-20261212.json','.github/workflows/owner-annual-conditional-monetary-prefix.yml']
+    paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/NativeResearchMonetaryScenario.cs','src/Mxm.Core/NativeFundedLedger.cs','research/owner_annual_conditional_monetary_prefix.py','ops/annual-conditional-monetary-prefix-20261212.json','ops/annual-conditional-monetary-decimal-recovery-20261212.json','ops/annual-conditional-monetary-numeric-recovery-20261212.json','.github/workflows/owner-annual-conditional-monetary-prefix.yml']
   push:
     branches: [main]
-    paths: ['ops/annual-conditional-monetary-prefix-20261212.json','ops/annual-conditional-monetary-decimal-recovery-20261212.json']
+    paths: ['ops/annual-conditional-monetary-prefix-20261212.json','ops/annual-conditional-monetary-decimal-recovery-20261212.json','ops/annual-conditional-monetary-numeric-recovery-20261212.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/annual-conditional-monetary-(prefix|decimal-recovery)-20261212\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/annual-conditional-monetary-(prefix|decimal-recovery|numeric-recovery)-20261212\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"

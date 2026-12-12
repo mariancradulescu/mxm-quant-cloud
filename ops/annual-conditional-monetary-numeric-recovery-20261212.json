@@ -1,0 +1,18 @@
+{
+  "Study": "OWNER_ANNUAL_CONDITIONAL_MONETARY_NUMERIC_RECOVERY_1",
+  "RecoveryOf": 48939147450,
+  "Revision": "cdee380faa7ee710b8a451c24fe4c08fad59f17b",
+  "FailedJob": 150519841911,
+  "Cause": "ORIGINAL_DECIMAL_STRING_COMPARED_WITH_INT_IN_AUTHORITY_MATRIX",
+  "ProducerRepresentation": "ORIGINAL_CONTRACT_DECIMALS_ARE_JSON_STRINGS",
+  "ConsumerCorrection": "EXACT_DECIMAL_READER_FOR_MATRIX_PREDICATES_WITH_UNKNOWN_AND_BOOLEAN_REJECTION",
+  "EconomicProtocolChanged": false,
+  "OriginalForecastsRefitted": 0,
+  "OriginalPoliciesReplayed": 0,
+  "TickPartitionsDecodedInFailedAttempt": 0,
+  "FinancialEvaluationStarted": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "HistoricalAuthorityCertified": false
+}

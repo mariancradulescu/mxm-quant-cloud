@@ -10,6 +10,7 @@ from .bounded_exact_json import write
 from .merge_eur_scenarios import read
 from .decode import need
 REG=Path("ops/native-parent-lease-boundary-20261212.json")
+RECOVERY=Path("ops/native-parent-lease-boundary-recovery-20261212.json")
 OUT=Path("evidence/native-parent-lease-boundary")
 def check():
     p=read(REG)
@@ -17,12 +18,17 @@ def check():
         p["Operations"]==["restore","build"] and not p["RealCredentialsAuthorized"] and
         not p["OnStartQualification"] and p["SourceBrokerRequests"]==p["Orders"]==0 and
         not p["CloudActivated"],"NATIVE_LEASE_REGISTRATION")
+    if RECOVERY.exists():
+        r=read(RECOVERY)
+        need(r["RecoveryOf"]==48938777761 and r["Revision"]=="de2e36897874f9cfdfb9a3afbe7886c6e4ac9c3f" and
+            not r["ProtectionsRelaxed"] and not r["RealCredentialsAuthorized"],"NATIVE_LEASE_RECOVERY_BINDING")
     return p
 def execute():
     p=check()
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN",
         "R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD","R3_CTRADER_CLI_CTID","R3_CTRADER_CLI_ACCOUNT")),"LEASE_REAL_CREDENTIALS_PROHIBITED")
     OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
+    if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     root=Path(tempfile.mkdtemp(prefix="mxm-lease-",dir=os.environ["RUNNER_TEMP"]));public=root/"public";private=root/"private"
     public.mkdir();private.mkdir(mode=0o700);(public/"trace").mkdir();(public/"publication").mkdir()
     fixture=private/"lease.fixture";fixture.write_bytes(b"MXM_SYNTHETIC_LEASE_ONLY");fixture.chmod(0o600)
@@ -75,9 +81,11 @@ def execute():
         subprocess.run(["sudo","apparmor_parser","-r",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30);profiles.append(str(profile_file))
         shutil.copyfile(profile_file,OUT/"synthetic-boundary.apparmor")
         call("confined-parent",["build","/work/confined-source/LeaseCompileProbe.csproj"],observe=True,hardened=True)
+        diagnostic=subprocess.run(["sudo","dmesg","--ctime"],env={"PATH":os.defpath},stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=30)
+        (OUT/"kernel-boundary.txt").write_text("\n".join(line for line in diagnostic.stdout.decode(errors="replace").splitlines() if parent in line or child in line))
         a=observations["unconfined-parent"];b=observations["confined-parent"]
-        ap=[x for x in a if not x["WorkerProcess"]];ac=[x for x in a if x["WorkerProcess"]]
-        bp=[x for x in b if not x["WorkerProcess"]];bc=[x for x in b if x["WorkerProcess"]]
+        ap=[x for x in a if x.get("ParentProcess")];ac=[x for x in a if x["WorkerProcess"]]
+        bp=[x for x in b if x.get("ParentProcess")];bc=[x for x in b if x["WorkerProcess"]]
         result["ParentLiveLeasePositive"]=bool(ap) and bool(bp) and all(all(x[k] for k in (
             "ParentFileLeasePositive","ParentTcpLeasePositive","ParentUnixLeasePositive","ParentFileDescriptorInheritable")) for x in ap+bp)
         result["UnconfinedServicePositive"]=bool(ac) and all(x["PrivateSyntheticReadable"] and x["PrivateLoopbackReachable"] and

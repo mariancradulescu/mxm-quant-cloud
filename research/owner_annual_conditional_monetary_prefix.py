@@ -20,10 +20,18 @@ from .merge_eur_scenarios import read
 from .verified_research_cache import sha
 REG=Path("ops/annual-conditional-monetary-prefix-20261212.json")
 RECOVERY=Path("ops/annual-conditional-monetary-decimal-recovery-20261212.json")
+NUMERIC_RECOVERY=Path("ops/annual-conditional-monetary-numeric-recovery-20261212.json")
 OUT=Path("evidence/annual-conditional-monetary-prefix")
 SEALED=Path("annual-conditional-monetary-protected")
 DAY=86400000
 STUDY="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1"
+def positive_decimal(value):
+    if value is None or isinstance(value,bool):return False
+    need(isinstance(value,(int,str,Decimal)),"MONETARY_SOURCE_DECIMAL_REPRESENTATION")
+    number=Decimal(value)
+    need(number.is_finite(),"MONETARY_SOURCE_NONFINITE_DECIMAL")
+    return number>0
+
 def frozen_json(stream):
     value=json.load(stream,parse_float=Decimal)
     def walk(v):
@@ -48,6 +56,12 @@ def check():
         r=read(RECOVERY)
         need(r["RecoveryOf"]==dict(Run=48937292567,Revision="689f5ec30e54b48628554cb71ce44a9afa62f92d",Cause="BINARY_FLOAT_READ_OF_FROZEN_DECIMALS") and
             r["OriginalForecastsRefitted"]==r["SourceBrokerRequests"]==r["Orders"]==0 and not r["EconomicProtocolChanged"],"MONETARY_DECIMAL_RECOVERY_BINDING")
+    if NUMERIC_RECOVERY.exists():
+        n=read(NUMERIC_RECOVERY)
+        need(n["RecoveryOf"]==48939147450 and n["Revision"]=="cdee380faa7ee710b8a451c24fe4c08fad59f17b" and
+            n["Cause"]=="ORIGINAL_DECIMAL_STRING_COMPARED_WITH_INT_IN_AUTHORITY_MATRIX" and not n["EconomicProtocolChanged"],"MONETARY_NUMERIC_RECOVERY_BINDING")
+    need(positive_decimal("0.001") and positive_decimal(Decimal("0.001")) and not positive_decimal(None) and
+        not positive_decimal("0") and not positive_decimal(False),"SOURCE_DECIMAL_STRING_PREFLIGHT")
     sample="0.1234567890123456789012345678"
     need(frozen_json(StringIO(sample))==Decimal(sample),"EXACT_FROZEN_DECIMAL_PREFLIGHT")
     return p
@@ -105,6 +119,7 @@ def prepare(work):
     p=check();work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
     if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
+    if NUMERIC_RECOVERY.exists():(OUT/"numeric-recovery.json").write_bytes(NUMERIC_RECOVERY.read_bytes())
     key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
     source,source_receipt=restore_metadata(work,key,p)
     h1.prepare(work/"h1")
@@ -128,8 +143,8 @@ def prepare(work):
             terms.append(dict(Symbol=symbol,SourceProjectedAt=original,SourceAcquiredAt=actual,Terms=d))
             for field in ("Contract","MinimumUnits","VolumeStep","Commission","Margin","Financing","TradingMode","SessionCalendar","Leverage"):
                 c=d["Contract"]
-                available={"Contract":True,"MinimumUnits":c.get("MinimumUnits",0)>0,
-                    "VolumeStep":c.get("VolumeStepUnits",0)>0,"Commission":c.get("PreciseRateWire") is not None and c.get("CommissionType") is not None,
+                available={"Contract":True,"MinimumUnits":positive_decimal(c.get("MinimumUnits")),
+                    "VolumeStep":positive_decimal(c.get("VolumeStepUnits")),"Commission":c.get("PreciseRateWire") is not None and c.get("CommissionType") is not None,
                     "Margin":bool(d.get("Margin")),"Financing":all(c.get(k) is not None for k in ("SwapCalculationType","LongSwap","ShortSwap","SwapPeriodHours","SwapTimeUtcMinute")),
                     "TradingMode":d.get("TradingMode") is not None,"SessionCalendar":False,"Leverage":False}[field]
                 status="AVAILABLE_DECLARED_CURRENT_TERMS_MODEL" if available else "NOT_INTEGRATED_OR_UNAVAILABLE_IN_CONSUMED_SOURCE"
