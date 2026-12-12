@@ -1,0 +1,68 @@
+using Mxm.Core;
+internal static partial class Program
+{
+    static void VerifyAsOfFundingAndProtectivePreemption()
+    {
+        string root=Path.Combine(Path.GetTempPath(),"mxm-successor-guards-"+Guid.NewGuid().ToString("N"));
+        const long from=86400000L,charge=5*86400000L,until=10*86400000L;
+        var opened=new List<Book>();
+        EnvironmentData Setup(string lane,long pointAt)
+        {
+            string folder=Path.Combine(root,lane);Directory.CreateDirectory(folder);
+            string[] symbols={"S","EURUSD"};
+            Write(Path.Combine(folder,"manifest.json"),new Manifest(Study,from,until,101*Day,new string('a',64),new string('b',64),
+                "h1.json",new string('c',64),symbols,Policy:"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1"));
+            Write(Path.Combine(folder,"terms.json"),symbols.Select(symbol=>
+            {
+                var c=new NativeObservedContractTerms(symbol,"USD",100*Day,1,1,100,1,4,0,1,0,"USD",0,
+                    0,-1m,2m,2,24,0,3,false,0);
+                return new Captured(symbol,from,100*Day,new Terms(c,new[]{new Margin(1,1,1)},true,0,false,0,2,2,new string('d',64),"FIXTURE"));
+            }).ToArray());
+            Write(Path.Combine(folder,"frozen.json"),Array.Empty<Frozen>());
+            Write(Path.Combine(folder,"h1.json"),new Input(Array.Empty<NativeSourceSeries>()));
+            Write(Path.Combine(folder,"coverage.json"),symbols.SelectMany(symbol=>new[]{"BID","ASK"}.Select(side=>
+                new Coverage(symbol,side,from,new[]{new[]{from,until-1}}))).ToArray());
+            var env=new EnvironmentData(folder);
+            foreach(string symbol in symbols)
+            {
+                env.Points[symbol][0].At=env.Points[symbol][1].At=pointAt;
+                env.Points[symbol][0].Value=symbol=="EURUSD"?1.10m:100m;
+                env.Points[symbol][1].Value=symbol=="EURUSD"?1.11m:100.01m;
+            }
+            return env;
+        }
+        try
+        {
+            var known=Setup("known",charge-10);known.ObserveFundingAt(charge);
+            decimal? first=known.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10);
+            Check(first is <0m,"ELIGIBLE_EARLIER_TICK_AT_CHARGE_MUST_ACCRUE_NONZERO");
+            known.VerifyFundingFixingRestore();
+            Check(known.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10)==first,"ASOF_CHARGE_FIXING_RESTORE_EXACT");
+            var future=Setup("future",charge+1);future.ObserveFundingAt(charge);
+            Check(future.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10) is null,"FUTURE_TICK_CANNOT_SETTLE_EARLIER_CHARGE");
+            var stale=Setup("stale",charge-30001);stale.ObserveFundingAt(charge);
+            Check(stale.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10) is null,"STALE_TICK_CANNOT_SETTLE_CHARGE");
+            var env=Setup("preempt",charge-100);
+            string folder=Path.Combine(root,"preempt");var b=new Book("ROBUST_GRAPH_MANAGEMENT",env,folder,folder);opened.Add(b);
+            var offer=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);
+            b.Event(charge-100,"REQUEST_OPEN","p","S",1,2,reason:"NATIVE_CONDITIONAL_SELECTION");
+            var q=env.Quote("S",charge-99)!;
+            b.Event(charge-99,"OPEN_FILL","p","S",1,2,q.Ask,NativeFundedLedger.Fee(q,2,1),q.MarginPerUnit);
+            b.held["p"]=new(offer,charge-99);
+            var p=b.ledger.PositionSnapshot().Single();
+            b.Close(charge-98,p,1,"ALTERNATIVE_CAPITAL_PRODUCTIVITY");
+            Check(b.pending["p"].Units==1,"LEGAL_PARTIAL_ECONOMIC_INTENT_SEEDED");
+            b.TryProtectiveSupersession(charge-97,p,"OBSERVED_TRADE_SIDE_STOP_TRIGGER");
+            Check(b.pending["p"].Units==2&&b.pending["p"].Reason==NativeUnifiedPortfolioEngine.NativeStopModelReason&&
+                b.ledger.PositionSnapshot().Single().Units==2,"NATIVE_STOP_PREEMPTS_PARTIAL_WITHOUT_RELEASING_HELD_CAPITAL");
+            b.FinalizeEconomicClock();
+            Check(b.ledger.Summary().CashEur==300-NativeFundedLedger.Fee(q,2,1),"PENDING_PROTECTIVE_REPLACEMENT_DOES_NOT_BOOK_LIQUIDATION");
+            Console.WriteLine("ASOF_NONZERO_FUNDING_FUTURE_STALE_RESTORE_AND_PROTECTIVE_PARTIAL_PREEMPTION_PASS");
+        }
+        finally
+        {
+            foreach(var b in opened){b.money.Dispose();b.management.Dispose();b.admissions.Dispose();b.facts.Dispose();}
+            if(Directory.Exists(root))Directory.Delete(root,true);
+        }
+    }
+}
