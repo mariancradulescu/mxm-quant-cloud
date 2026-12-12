@@ -240,9 +240,9 @@ internal static class Program
                             +futureFunding.Value-NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
                     }
                     var now=ledger.Summary(at);
-                    if(next is null||remaining is <=0m)Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
-                    else if(alternative is not null&&now.FreeMarginEur is decimal free&&
-                        alternative.NetPerUnit/alternative.UnitMargin/alternative.H>remaining.Value/(p.Units*q.MarginPerUnit*next.H))
+                    if(next is null||remaining is not >0m)Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
+                    else if(next is not null&&remaining is decimal remainingValue&&alternative is not null&&now.FreeMarginEur is decimal free&&
+                        alternative.NetPerUnit/alternative.UnitMargin/alternative.H>remainingValue/(p.Units*q.MarginPerUnit*next.H))
                     {
                         var ac=env.TermsBy[alternative.Symbol].Terms.Contract;var pc=env.TermsBy[p.Symbol].Terms.Contract;
                         decimal need=ac.MinimumUnits*alternative.UnitMargin+PendingMargin()-free;
