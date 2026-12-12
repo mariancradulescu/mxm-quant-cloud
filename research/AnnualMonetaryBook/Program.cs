@@ -267,10 +267,10 @@ internal static partial class Program
             pending.Values.Where(x=>!x.Close).Sum(x=>x.Units*x.Source.RiskPerUnit);
         decimal Units(Offer offer,LedgerSummary summary)
         {
-            if(summary.LiquidationEquityEur is not decimal equity||summary.FreeMarginEur is not decimal free)return 0;
+            if(summary.LiquidationEquityEur is not decimal equity||summary.FreeMarginEur is not decimal free||RiskPeak(summary) is not decimal peak)return 0;
             if(env.RobustPolicy)return RobustUnits(offer,summary);
             var c=env.TermsBy[offer.Symbol].Terms.Contract;
-            decimal budget=Math.Min(equity*.10m,.299m*summary.ObservedPeakEur-(summary.ObservedPeakEur-equity)-ReservedRisk());
+            decimal budget=Math.Min(equity*.10m,.299m*peak-(peak-equity)-ReservedRisk());
             decimal max=Math.Min(c.MaximumUnits,Math.Min(budget/offer.RiskPerUnit,.70m*(free-PendingMargin())/offer.UnitMargin));
             if(max<c.MinimumUnits)return 0;
             return c.MinimumUnits+Math.Floor((max-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits;
@@ -324,8 +324,8 @@ internal static partial class Program
                 }
             }
             summary=ledger.Summary(at);
-            if(summary.LiquidationEquityEur is decimal guarded&&
-                (summary.MaximumSampledDrawdown>=.30m||summary.ObservedPeakEur-guarded+ReservedRisk()>=.30m*summary.ObservedPeakEur))
+            if(summary.LiquidationEquityEur is decimal guarded&&RiskPeak(summary) is decimal guardedPeak&&
+                (summary.MaximumSampledDrawdown>=.30m||guardedPeak-guarded+ReservedRisk()>=.30m*guardedPeak))
                 foreach(var p in ledger.PositionSnapshot())Close(at,p,p.Units,"PROJECTED_GLOBAL_HELD_PENDING_PROTECTION");
             if(at%Hour!=15000)return;
             var offers=env.M.Symbols.SelectMany(s=>new[]{1,2}.Select(h=>env.Build(s,h,at))).OfType<Offer>()
@@ -356,8 +356,8 @@ internal static partial class Program
                     {
                         var ac=env.TermsBy[alternative.Symbol].Terms.Contract;var pc=env.TermsBy[p.Symbol].Terms.Contract;
                         decimal marginNeed=Math.Max(0,ac.MinimumUnits*alternative.UnitMargin-(free-PendingMargin())*.70m);
-                        decimal riskAvailable=now.LiquidationEquityEur is decimal equity?
-                            .299m*now.ObservedPeakEur-(now.ObservedPeakEur-equity)-ReservedRisk():0m;
+                        decimal riskAvailable=now.LiquidationEquityEur is decimal equity&&RiskPeak(now) is decimal riskPeak?
+                            .299m*riskPeak-(riskPeak-equity)-ReservedRisk():0m;
                         decimal riskNeed=Math.Max(0,ac.MinimumUnits*alternative.RiskPerUnit-riskAvailable);
                         decimal required=Math.Max(marginNeed/q.MarginPerUnit,riskNeed/h.Source.RiskPerUnit);
                         decimal release=required>0?Math.Ceiling(required/pc.VolumeStepUnits)*pc.VolumeStepUnits:0;
@@ -432,6 +432,7 @@ internal static partial class Program
                     var s=ledger.Summary(at);
                     decimal newRisk=Math.Max(offer.RiskPerUnit,(-NativeExecutableEconomics.EstimateNet(q,q,offer.Side,intent.Units,entry,offer.Stop,0)-Math.Min(0,funding??0))/intent.Units);
                     decimal ownRisk=intent.Units*offer.RiskPerUnit,ownMargin=intent.Units*offer.UnitMargin;
+                    decimal? fundedRiskPeak=RiskPeak(s);
                     bool distributionFill=true;
                     if(env.RobustPolicy)
                     {
@@ -456,7 +457,8 @@ internal static partial class Program
                             FundingEstimateEur=funding,NewRiskEur=intent.Units*newRisk,EquityEur=s.LiquidationEquityEur,
                             s.ObservedPeakEur,PendingRequiredMarginEur=requiredMargin,FreeMarginEur=s.FreeMarginEur,
                             HeldAndPendingRiskEur=ReservedRisk(),OwnPreviouslyReservedRiskEur=ownRisk,
-                            GlobalProjectedRiskEur=s.LiquidationEquityEur is decimal ce?s.ObservedPeakEur-ce+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit):(decimal?)null,
+                            UnderwritingPeakEur=fundedRiskPeak,
+                            GlobalProjectedRiskEur=s.LiquidationEquityEur is decimal ce&&fundedRiskPeak is decimal rp?rp-ce+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit):(decimal?)null,
                             IndividualRiskExceeded=s.LiquidationEquityEur is decimal ie&&intent.Units*newRisk>ie*.10m,
                             MarginExceeded=s.FreeMarginEur is not decimal me||requiredMargin>=me*.70m,
                             StopAlreadyReached=NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop),
@@ -464,7 +466,7 @@ internal static partial class Program
                     }
                     bool allowed=distributionFill&&at<offer.End&&funding.HasValue&&net+funding.Value>0&&s.LiquidationEquityEur is decimal eq&&
                         s.FreeMarginEur is decimal free&&free>PendingMargin()&&
-                        s.ObservedPeakEur-eq+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit)<.30m*s.ObservedPeakEur&&s.MaximumSampledDrawdown<.30m;
+                        fundedRiskPeak is decimal fp&&fp-eq+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit)<.30m*fp&&s.MaximumSampledDrawdown<.30m;
                     if(!allowed)
                     {
                         Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,offer.Symbol,offer.Side,intent.Units,
@@ -619,6 +621,7 @@ internal static partial class Program
             finally{File.Delete(journalPath);}
 
             Book.VerifyAsOfFundingAndProtectivePreemption();
+            VerifyFundedRiskPeakFloor();
             VerifyRobustEconomicUtility();
             VerifyOriginalFxRoutes();
             Book.VerifyPendingFundingGuard();
