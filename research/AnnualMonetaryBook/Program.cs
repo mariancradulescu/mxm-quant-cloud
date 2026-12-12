@@ -376,7 +376,7 @@ internal static partial class Program
                     Event(at,"MARK");
                     var offer=intent.Source;decimal entry=NativeExecutableEconomics.EntryPrice(q,offer.Side,0);
                     decimal mid=offer.Anchor+offer.Scale*offer.Mean,spread=q.Ask-q.Bid;
-                    var expected=q with{Bid=mid-spread/2,Ask=mid+spread/2};
+                    var expected=ProjectBid(q,mid);
                     decimal? funding=env.Finance(offer.Symbol,at,offer.End,offer.Side,intent.Units,at,q);
                     decimal net=mid>0?NativeExecutableEconomics.EstimateNet(q,expected,offer.Side,intent.Units,entry,
                         offer.Side>0?expected.Bid:expected.Ask,0):-1;
@@ -509,6 +509,13 @@ internal static partial class Program
             Check(projection.Bid==110&&projection.Ask==112&&
                 NativeExecutableEconomics.EstimateNet(price,projection,1,1,102,projection.Bid,0)==8&&
                 NativeExecutableEconomics.EstimateNet(price,projection,-1,1,100,projection.Ask,0)==-12,"BID_TARGET_DIRECTIONAL_EXECUTABLE_MAPPING");
+            
+            decimal futureBid=110m;
+            var fillProjection=ProjectBid(price,futureBid);
+            Check(fillProjection.Bid==110m&&fillProjection.Ask==112m&&
+                NativeExecutableEconomics.EstimateNet(price,fillProjection,1,1,102,fillProjection.Bid,0)==8m&&
+                NativeExecutableEconomics.EstimateNet(price,fillProjection,-1,1,100,fillProjection.Ask,0)==-12m,
+                "FILL_REVALIDATION_PRESERVES_ORIGINAL_BID_TERMINAL_BASIS");
             
             string journalPath=Path.Combine(Path.GetTempPath(),"mxm-journal-"+Guid.NewGuid().ToString("N")+".jsonl");
             try

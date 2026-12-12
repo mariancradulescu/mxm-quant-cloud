@@ -1,0 +1,19 @@
+{
+  "Study": "OWNER_ANNUAL_MONETARY_BID_FILL_CONTINUATION_1",
+  "SupersedesRun": 48944960989,
+  "SupersedesRevision": "c6be2d862430be3c18830220f2efb0a1cf3ac59c",
+  "Cause": "FILL_REVALIDATION_USED_MIDPOINT_FOR_ORIGINAL_BID_TARGET",
+  "Projection": "ORIGINAL_BID_TARGET_PLUS_CURRENT_EXECUTABLE_SPREAD",
+  "EffectiveFrom": 1728950400000,
+  "PrefixReplayed": 0,
+  "PrefixResultsImmutable": true,
+  "CapitalResets": 0,
+  "PeakResets": 0,
+  "ResearchProtocolChangeDeclared": true,
+  "HistoricalBrokerAuthorityCertified": false,
+  "ContinuousDrawdownCertified": false,
+  "AnnualQualification": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}
