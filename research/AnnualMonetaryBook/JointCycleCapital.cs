@@ -37,7 +37,7 @@ internal static partial class Program
             });
             if(nets is null)return null;
             LastCycleOperands=new{CurrentRiskEur=risk,CurrentRoundTripCostNetEur=costs,
-                ProjectedSignedFinancingEur=financing.ToArray(),Sources=sample.Select(x=>x.Outcome).ToArray(),
+                ProjectedSignedFinancingEur=financing.ToArray(),SourceIds=sample.Select(x=>x.Outcome.Id).ToArray(),
                 HistoricalNetScaled=false,ReferencePolicyTransferAssumption=true,PolicyTransferCertified=false};
             return(nets,sample.Select(x=>x.Weight).ToArray(),sample.Select(x=>x.Day).ToArray());
         }
