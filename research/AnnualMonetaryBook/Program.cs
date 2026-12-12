@@ -162,8 +162,8 @@ internal static class Program
             decimal fee=0,decimal margin=0,string reason="",decimal financing=0)
         {
             var before=ledger.Summary(at);var e=new LedgerEvent(name+"-"+(++sequence),at,kind,id,symbol,side,units,price,fee,margin,0,
-                at,at,kind.StartsWith("REQUEST")?1:0,reason,env.M.RegistrationSha256,Quotes(at),financing)
-                {UnavailableQuoteSymbols=env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
+                at,at,kind.StartsWith("REQUEST")?1:0,reason,env.M.RegistrationSha256,kind=="MODEL_OPEN_INTENT_EXPIRED"?Array.Empty<LedgerQuote>():Quotes(at),financing)
+                {UnavailableQuoteSymbols=kind=="MODEL_OPEN_INTENT_EXPIRED"?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
             ledger.Apply(e);facts.Add(e);var after=ledger.Summary(at);
             var operands=ledger.PositionSnapshot().Select(p=>
             {
@@ -311,7 +311,7 @@ internal static class Program
                     if(!allowed)
                     {
                         Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,offer.Symbol,offer.Side,intent.Units,
-                            reason:"NATIVE_CONDITIONAL_SELECTION");pending.Remove(intent.Id);Reject("FILL_REVALIDATION_REFUSED");continue;
+                            reason:"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");pending.Remove(intent.Id);Reject("FILL_REVALIDATION_REFUSED");continue;
                     }
                     Event(at,"OPEN_FILL",intent.Id,offer.Symbol,offer.Side,intent.Units,entry,NativeFundedLedger.Fee(q,intent.Units,offer.Side),
                         q.MarginPerUnit,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
@@ -378,7 +378,19 @@ internal static class Program
             book.Apply(E(103,"MARK",new[]{q with{At=103}}));
             Check(book.Summary().LiquidationEquityEur is not null&&book.Summary().HistoryEvidenceIncomplete,"RECOVERY_PRESERVES_UNKNOWN_HISTORY");
 
-            Console.WriteLine("ANNUAL_MONETARY_CONSUMER_COMPILED_SOURCE_INVALIDATION_RESTORE_PASS");return 0;
+            
+            var r=new LedgerEvent("pending-1",104,"REQUEST_OPEN","p2","S",1,1,0,0,0,0,104,104,1,"NATIVE_CONDITIONAL_SELECTION",
+                new string('b',64),new[]{q with{At=104}});
+            book.Apply(r);
+            bool expiryRejected=false;
+            try{book.Apply(r with{EventId="bad-expiry",At=105,Kind="MODEL_OPEN_INTENT_EXPIRED",Reason="INVALID",Quotes=Array.Empty<LedgerQuote>()});}
+            catch(ArgumentException){expiryRejected=true;}
+            Check(expiryRejected&&book.Summary().PendingIntents==1,"INVALID_EXPIRY_CANNOT_RELEASE_PENDING");
+            book.Apply(r with{EventId="valid-expiry",At=105,Kind="MODEL_OPEN_INTENT_EXPIRED",
+                Reason="MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED",Quotes=Array.Empty<LedgerQuote>()});
+            Check(book.Summary().PendingIntents==0,"VALID_LOCAL_EXPIRY_RELEASES_UNFILLED_ONLY");
+
+            Console.WriteLine("ANNUAL_MONETARY_CONSUMER_SOURCE_INVALIDATION_LOCAL_EXPIRY_PASS");return 0;
         }
         Check(args.Length==2,"PREFIX_ARGS");string work=args[0],output=args[1];
         var env=new EnvironmentData(work);Directory.CreateDirectory(output);

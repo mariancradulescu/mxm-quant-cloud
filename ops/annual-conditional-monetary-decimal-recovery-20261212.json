@@ -14,5 +14,14 @@
   "Orders": 0,
   "CloudActivated": false,
   "OriginalRunNotEconomicEvidence": true,
-  "ActionsWriteScope": "EXACT_BOUND_STOP_JOB_ONLY_NO_KEYS_OR_MONETARY_EXECUTION"
+  "ActionsWriteScope": "EXACT_BOUND_STOP_JOB_ONLY_NO_KEYS_OR_MONETARY_EXECUTION",
+  "ObservedFailure": {
+    "Run": 48937292567,
+    "Job": 150513779728,
+    "Exception": "MODEL_OPEN_EXPIRY_MUST_BE_UNTRANSMITTED",
+    "Cause": "CALLER_SUPPLIED_WRONG_LOCAL_EXPIRY_REASON_AND_NONEMPTY_QUOTE_SET"
+  },
+  "PartialPreservationRepair": "ALWAYS_PERSIST_NATIVE_FACTS_AND_CHECKPOINT_IN_FINALLY_BEFORE_PUBLIC_VERIFICATION",
+  "OriginalPartialLedgerDurablyPreserved": false,
+  "OriginalRawSourcesRemainConserved": true
 }
