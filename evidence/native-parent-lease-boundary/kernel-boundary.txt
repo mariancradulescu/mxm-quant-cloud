@@ -1,0 +1,4 @@
+[Sat Dec 12 06:23:22 2026] audit: type=1400 audit(1797056602.759:127): apparmor="STATUS" operation="profile_load" profile="unconfined" name="mxm-lease-child-48941167662" pid=3241 comm="apparmor_parser"
+[Sat Dec 12 06:23:22 2026] audit: type=1400 audit(1797056602.759:128): apparmor="STATUS" operation="profile_load" profile="unconfined" name="mxm-lease-parent-48941167662" pid=3241 comm="apparmor_parser"
+[Sat Dec 12 06:23:23 2026] audit: type=1400 audit(1797056602.937:129): apparmor="DENIED" operation="create" class="net" profile="mxm-lease-parent-48941167662" pid=3286 comm="dotnet" family="inet" sock_type="stream" protocol=0 requested="create" denied="create"
+[Sat Dec 12 06:23:23 2026] audit: type=1400 audit(1797056602.949:130): apparmor="DENIED" operation="create" class="net" profile="mxm-lease-parent-48941167662" pid=3286 comm="dotnet" family="inet" sock_type="stream" protocol=6 requested="create" denied="create"
