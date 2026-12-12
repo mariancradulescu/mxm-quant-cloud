@@ -45,10 +45,10 @@ internal static class AnnualCommonBook
             var s=new RawSide("S","BID",1,100,new[]{new long[]{1,10},new long[]{2,20},new long[]{2,21}},new[]{new long[]{1,99}},true);
             Check(Point(s,3).Status=="CONFLICTING_TIMESTAMP","ANNUAL_POINT_CONFLICT");
             Check(Point(s,101).Status=="OUTSIDE_INTEGRATED_SEED_DAY_NOT_SOURCE_UNAVAILABLE","ANNUAL_POINT_SCOPE");
-            var engine=new NativeUnifiedPortfolioEngine("JOINT");
-            engine.Advance(new(15_000,Array.Empty<Ucp1MarketFrame>()));
-            var before=engine.ModelSummary;engine=NativeUnifiedPortfolioEngine.Restore(engine.Checkpoint());
-            Check(before==engine.ModelSummary&&before.CashEur==300m,"ANNUAL_SHARED_BOOK_RESTORE");
+            var proofBook=new NativeUnifiedPortfolioEngine("JOINT");
+            proofBook.Advance(new(15_000,Array.Empty<Ucp1MarketFrame>()));
+            var before=proofBook.ModelSummary;proofBook=NativeUnifiedPortfolioEngine.Restore(proofBook.Checkpoint());
+            Check(before==proofBook.ModelSummary&&before.CashEur==300m,"ANNUAL_SHARED_BOOK_RESTORE");
             Console.WriteLine("ANNUAL_INCREMENTAL_SCOPE_AND_CONTINUOUS_BOOK_PROOF_PASS");return 0;
         }
         Check(args.Length==2,"ANNUAL_BRIDGE_ARGUMENTS");
