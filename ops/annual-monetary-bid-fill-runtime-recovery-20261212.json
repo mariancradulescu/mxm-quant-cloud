@@ -1,0 +1,12 @@
+{
+  "Study": "OWNER_ANNUAL_MONETARY_BID_FILL_RUNTIME_RECOVERY_1",
+  "RecoveryOf": 48945519559,
+  "FailedJob": 150540472088,
+  "Revision": "f413d86e15f799721005b3c349c6b384ade48e11",
+  "Cause": "PURE_PREPARATION_CONTROL_IMPORTED_BROKER_PROTOBUF_IN_MINIMAL_JOB",
+  "Correction": "STDLIB_ONLY_CONTROL_PLUS_PYTHON_S_PREFLIGHT",
+  "NativeEconomicExecutionStarted": false,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false
+}
