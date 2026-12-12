@@ -168,7 +168,7 @@ internal static partial class Program
                     ?new NativeResearchRolloverObservation(charge,new(current.Bid,Fx(c.Contract.QuoteAsset,charge))):null,opened);
         }
     }
-    sealed class Book
+    sealed partial class Book
     {
         readonly string name;readonly EnvironmentData env;readonly string work,output;
         NativeFundedLedger ledger=new(Age);
@@ -237,6 +237,7 @@ internal static partial class Program
                 before.OpenPositions,before.PendingIntents,before.CompleteRoundTrips,before.EventChainHash,
                 LedgerRestored=true,StrategyRestored=true,CapitalReset=false,PeakReset=false});
         }
+        bool FundingAllowsOpen=>unknownFunding==0&&fundingGaps.Count==0;
         void Reject(string reason){rejects[reason]=rejects.GetValueOrDefault(reason)+1;}
         LedgerQuote[] Quotes(long at)=>env.M.Symbols.Select(s=>env.Quote(s,at)).OfType<LedgerQuote>().ToArray();
         void Event(long at,string kind,string id="",string symbol="",int side=0,decimal units=0,decimal price=0,
@@ -362,7 +363,7 @@ internal static partial class Program
                     RiskPerUnit=Math.Max(h.Source.RiskPerUnit,next.RiskPerUnit)}};
                 else if(at>=h.Source.End&&!pending.ContainsKey(p.Id))Close(at,p,p.Units,"FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR");
             }
-            if(unknownFunding>0||summary.LiquidationEquityEur is null||summary.MaximumSampledDrawdown>=.30m)return;
+            if(!FundingAllowsOpen||summary.LiquidationEquityEur is null||summary.MaximumSampledDrawdown>=.30m)return;
             foreach(var offer in offers)
             {
                 if(ledger.PositionSnapshot().Any(x=>x.Symbol==offer.Symbol)||pending.Values.Any(x=>x.Source.Symbol==offer.Symbol))continue;
@@ -398,6 +399,12 @@ internal static partial class Program
                 }
                 else
                 {
+                    if(!FundingAllowsOpen)
+                    {
+                        Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,intent.Source.Symbol,intent.Source.Side,intent.Units,
+                            reason:"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");
+                        pending.Remove(intent.Id);Reject("FILL_FINANCING_AUTHORITY_UNKNOWN");continue;
+                    }
                     Event(at,"MARK");
                     var offer=intent.Source;decimal entry=NativeExecutableEconomics.EntryPrice(q,offer.Side,0);
                     decimal mid=offer.Anchor+offer.Scale*offer.Mean,spread=q.Ask-q.Bid;
@@ -557,6 +564,7 @@ internal static partial class Program
             }
             finally{File.Delete(journalPath);}
 
+            Book.VerifyPendingFundingGuard();
             Console.WriteLine("ANNUAL_MONETARY_STREAM_CONTINUATION_LITERAL_PASS");return 0;
         }
         Check(args.Length==2,"PREFIX_ARGS");string work=args[0],output=args[1];
