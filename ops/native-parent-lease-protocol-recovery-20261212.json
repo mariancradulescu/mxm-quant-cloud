@@ -22,5 +22,12 @@
   "OnStartQualification": false,
   "SourceBrokerRequests": 0,
   "Orders": 0,
-  "CloudActivated": false
+  "CloudActivated": false,
+  "ParentPrivateLeaseHygiene": "PARENT_APPLIES_FD_CLOEXEC_TO_ITS_EXPLICIT_PRIVATE_LEASES_BEFORE_OFFICIAL_MAIN",
+  "InheritanceControl": "ORIGINALS_VERIFIED_CLOEXEC_DUPLICATES_INHERITABLE_BEFORE_HARDENING_UNCONFINED_LEAK_REMAINS_POSITIVE",
+  "ChildDescriptorSanitizationUsed": false,
+  "RequiredAdditionalCriteria": [
+    "ParentPrivateCloseOnExecDemonstrated",
+    "ConfinedParentBuildSucceeded"
+  ]
 }

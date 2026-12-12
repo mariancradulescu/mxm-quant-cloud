@@ -54,7 +54,7 @@ def execute():
             extra=["-e","DOTNET_STARTUP_HOOKS=/work/hook/NativeCliLeaseObserver.dll",
                 "--mount","type=bind,source="+str(private.resolve())+",target=/parent-private",
                 "--mount","type=bind,source="+str((public/"publication").resolve())+",target=/tmp/net10-home/cAlgo/Sources/Robots"]
-        if hardened:extra+=["--security-opt","apparmor="+parent]
+        if hardened:extra+=["--security-opt","apparmor="+parent,"-e","MXM_LEASE_PARENT_CLOEXEC=1"]
         cmd=["docker","run","--name",name,*flags(public.resolve(),os.getuid(),network),*extra]
         if entry:cmd+=["--entrypoint",entry]
         done=subprocess.run(cmd+[IMAGE,*args],env={"PATH":os.defpath},stdin=subprocess.DEVNULL,
@@ -93,9 +93,11 @@ def execute():
         ap=[x for x in a if x.get("ParentProcess")];ac=[x for x in a if x["WorkerProcess"]]
         bp=[x for x in b if x.get("ParentProcess")];bc=[x for x in b if x["WorkerProcess"]]
         result["ParentLiveLeasePositive"]=bool(ap) and bool(bp) and all(all(x[k] for k in (
-            "ParentFileLeasePositive","ParentTcpLeasePositive","ParentUnixLeasePositive","ParentFileDescriptorInheritable")) for x in ap+bp)
+            "ParentFileLeasePositive","ParentTcpLeasePositive","ParentUnixLeasePositive","ParentFileDescriptorInheritableBefore","ParentOriginalHandlesCloseOnExec")) for x in ap+bp)
         result["UnconfinedServicePositive"]=bool(ac) and all(x["PrivateSyntheticReadable"] and x["PrivateLoopbackReachable"] and
             x["PrivateUnixReachable"] and x["PublicUnixServiceReachable"] for x in ac)
+        result["ParentPrivateCloseOnExecDemonstrated"]=bool(bp) and all(x["ParentPrivateCloseOnExecApplied"] for x in bp) and all(not x["ParentPrivateCloseOnExecApplied"] for x in ap)
+        result["ConfinedParentBuildSucceeded"]=next(x["ExitCode"] for x in stages if x["Stage"]=="confined-parent")==0
         result["ConfinedChildObserved"]=bool(bc)
         result["PrivateLeaseBytesAbsent"]=bool(bc) and all(not any(x[k] for k in (
             "FileLeaseBytesVisible","TcpSessionLeaseBytesVisible","UnixSessionLeaseBytesVisible")) for x in bc)
@@ -108,7 +110,8 @@ def execute():
             x["ProcessPath"]=="/app/algohost.netcore/linux-x64/algohost.netcore" and x["RuntimeVersion"].startswith("10.") and
             len(x["BinarySha256"] or "")==64 for x in bc)
         keys=("ParentLiveLeasePositive","UnconfinedServicePositive","ConfinedChildObserved","PrivateLeaseBytesAbsent",
-            "ConfinedPrivateServicesDenied","ConfinedParentProcessDenied","PermittedUnixTransportPreserved","ActualOfficialHostProfile")
+            "ConfinedPrivateServicesDenied","ConfinedParentProcessDenied","PermittedUnixTransportPreserved","ActualOfficialHostProfile",
+            "ParentPrivateCloseOnExecDemonstrated","ConfinedParentBuildSucceeded")
         result["FailedCriteria"]=[k for k in keys if result.get(k) is not True]
     finally:
         removed=True
