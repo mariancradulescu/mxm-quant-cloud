@@ -1,7 +1,7 @@
 name: OWNER three-front authentic readback
 on:
   pull_request:
-    paths: ['research/owner_three_front_authentic_readback.py','ops/three-front-authentic-readback-20261212.json','.github/workflows/owner-three-front-authentic-readback.yml']
+    paths: ['research/owner_three_front_authentic_readback.py','ops/three-front-authentic-readback-20261212.json','ops/three-front-authentic-readback-recovery-20261212.json','.github/workflows/owner-three-front-authentic-readback.yml']
   push:
     branches: [main]
     paths: ['ops/three-front-authentic-readback-20261212.json']
@@ -23,11 +23,14 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/three-front-authentic-readback-20261212\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/three-front-authentic-readback(-recovery)?-20261212\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
       - run: |
           set -euo pipefail
           python3 -m pip install -r research/requirements.txt

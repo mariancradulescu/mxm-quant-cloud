@@ -2,7 +2,7 @@
 import argparse,collections,hashlib,json,os,subprocess
 from decimal import Decimal,localcontext
 from pathlib import Path
-import requests
+import urllib.parse,urllib.request
 from .remaining_causal_method_arithmetic import verify as arithmetic,shards,same
 from .owner_intrahour_forecast_readback import resource_job
 from .merge_eur_scenarios import read
@@ -10,6 +10,7 @@ from .bounded_exact_json import write
 from .verified_research_cache import sha
 from .decode import need
 REG=Path("ops/three-front-authentic-readback-20261212.json")
+RECOVERY=Path("ops/three-front-authentic-readback-recovery-20261212.json")
 OUT=Path("evidence/three-front-authentic-readback")
 STUDY="OWNER_THREE_FRONT_AUTHENTIC_READBACK_1"
 REPO="mariancradulescu/mxm-quant-cloud"
@@ -25,6 +26,16 @@ def check():
         "THREE_FRONT_REGISTRATION")
     need(timed(dict(Conclusion="cancelled",StartedAt=None,CompletedAt=None))["ElapsedSeconds"] is None,
         "THREE_FRONT_MISSING_TIME_NOT_ZERO")
+    if RECOVERY.is_file():
+        recovery=read(RECOVERY)
+        need(recovery["Study"]=="OWNER_THREE_FRONT_AUTHENTIC_READBACK_RECOVERY_1" and recovery["RecoveryOf"]==48930693780 and
+            recovery["FailedMain"]=="e6b265d2b7a7e8f7774c24023d93841979c629f2" and
+            recovery["OriginalRegistrationBlob"]=="496bafa33896c598418e35a99e444b8ae881ccfb" and
+            subprocess.check_output(["git","hash-object",str(REG)],text=True).strip()==recovery["OriginalRegistrationBlob"] and
+            recovery["Failure"]=="UNDECLARED_REQUESTS_DEPENDENCY_IN_CLEAN_PYTHON_3_12" and
+            recovery["ResourcePullRequests"]==[1094,1095,1096,1097,1098,1099] and
+            not recovery["OriginalStudiesReexecuted"] and not recovery["ExistingResultsModified"],
+            "THREE_FRONT_RECOVERY_IDENTITY")
     return p
 def gitbytes(commit,path):return subprocess.check_output(["git","show",commit+":"+path])
 def restore(commit,root,target):
@@ -51,14 +62,19 @@ def fetch(work):
     restore(dependency["Commit"],dependency["Path"],work/"management-dependencies")
     need(sha(work/"management-dependencies"/"source-needs.json")==dependency["SourceNeedsSha256"],"THREE_FRONT_DEPENDENCY_BINDING")
     write(work/"restore.json",receipts)
-    binding=dict(Study=STUDY,RegistrationSha256=sha(REG),NewStudyRestoredFiles=sum(r["Files"] for r in receipts),ResourceMetadataComplete=False)
+    binding=dict(Study=STUDY,RegistrationSha256=sha(REG),NewStudyRestoredFiles=sum(r["Files"] for r in receipts),ResourceMetadataComplete=False,
+        RecoveryOf=48930693780 if RECOVERY.is_file() else None,
+        RecoveryRegistrationSha256=sha(RECOVERY) if RECOVERY.is_file() else None)
     write(work/"binding.json",binding)
     try:
-        session=requests.Session();session.headers.update(Authorization="Bearer "+os.environ["GH_TOKEN"],Accept="application/vnd.github+json")
         def api(path,params=None):
-            r=session.get("https://api.github.com/repos/"+REPO+path,params=params,timeout=60);r.raise_for_status();return r.json()
+            url="https://api.github.com/repos/"+REPO+path
+            if params:url+="?"+urllib.parse.urlencode(params)
+            request=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"})
+            with urllib.request.urlopen(request,timeout=60) as response:return json.load(response)
         commits=set()
-        for pr in p["StudyPullRequests"]:
+        resource_prs=read(RECOVERY)["ResourcePullRequests"] if RECOVERY.is_file() else p["StudyPullRequests"]
+        for pr in resource_prs:
             info=api("/pulls/"+str(pr));need(info["merged"] and info["base"]["ref"]=="main","THREE_FRONT_MERGED_SCOPE")
             commits.add(info["merge_commit_sha"]);rows=api("/pulls/"+str(pr)+"/commits",dict(per_page=100))
             need(len(rows)<100,"THREE_FRONT_COMMIT_PAGINATION");commits.update(r["sha"] for r in rows)
@@ -79,7 +95,7 @@ def fetch(work):
                     jobs.append(dict(Run=r["id"],Attempt=attempt,Id=j["id"],Name=j["name"],Conclusion=j["conclusion"],
                         StartedAt=j["started_at"],CompletedAt=j["completed_at"]))
         write(work/"runs.json",records);write(work/"jobs.json",jobs)
-        binding.update(Commits=sorted(commits),Runs=len(records),Jobs=len(jobs),ResourceMetadataComplete=True)
+        binding.update(Commits=sorted(commits),Runs=len(records),Jobs=len(jobs),ResourcePullRequests=resource_prs,ResourceMetadataComplete=True)
         write(work/"binding.json",binding)
     except Exception as error:
         write(work/"resource-fetch-failure.json",dict(ErrorType=type(error).__name__,SourceEvidenceRestored=True,
@@ -87,8 +103,9 @@ def fetch(work):
 def evaluate(work):
     p=check();need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN",
         "R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD")),"THREE_FRONT_CREDENTIAL_FREE")
-    need(read(work/"binding.json")["RegistrationSha256"]==sha(REG),"THREE_FRONT_BINDING")
+    need(read(work/"binding.json")["RegistrationSha256"]==sha(REG) and read(work/"binding.json")["RecoveryRegistrationSha256"]==(sha(RECOVERY) if RECOVERY.is_file() else None),"THREE_FRONT_BINDING")
     OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
+    if RECOVERY.is_file():(OUT/"recovery-registration.json").write_bytes(RECOVERY.read_bytes())
     for name in ("binding.json","restore.json","runs.json"):
         if (work/name).is_file():(OUT/name).write_bytes((work/name).read_bytes())
     write(OUT/"study-status.json",dict(Study=STUDY,Complete=False,PublicSourceRestored=True))
