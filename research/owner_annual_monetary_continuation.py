@@ -17,6 +17,7 @@ from .merge_eur_scenarios import read
 from .decode import need
 REG=Path("ops/annual-monetary-continuation-20261212.json")
 RECOVERY=Path("ops/annual-monetary-continuation-recovery-20261212.json")
+FILL_BASIS=Path("ops/annual-monetary-bid-fill-continuation-20261212.json")
 OUT=Path("evidence/annual-monetary-continuation")
 DAY=86400000
 STUDY="OWNER_ANNUAL_MONETARY_CONTINUATION_1"
@@ -37,6 +38,10 @@ def check():
         need(r["RecoveryOf"]==48943605670 and r["Revision"]=="4f3c1757974d9781c4034b86f1cffd2718622a44" and
             r["Cause"]=="BOUNDARY_TARGET_BASENAME_VIOLATED_CANONICAL_PARTITION_CONTRACT" and not r["EconomicProtocolChanged"],
             "ANNUAL_CONTINUATION_RECOVERY_BINDING")
+    f=read(FILL_BASIS)
+    need(f["SupersedesRun"]==48944960989 and f["SupersedesRevision"]=="c6be2d862430be3c18830220f2efb0a1cf3ac59c" and
+        f["EffectiveFrom"]==p["From"] and f["PrefixReplayed"]==f["CapitalResets"]==0 and
+        f["Projection"]=="ORIGINAL_BID_TARGET_PLUS_CURRENT_EXECUTABLE_SPREAD","ANNUAL_CONTINUATION_BID_FILL_BINDING")
     return p,old
 def boundary(parents,key,work,roster,day):
     coverage=[];count=0
@@ -55,6 +60,7 @@ def boundary(parents,key,work,roster,day):
 def prepare(work):
     p,old=check();work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
+    (OUT/"bid-fill-protocol.json").write_bytes(FILL_BASIS.read_bytes())
     if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
     prior=work/"prior"
