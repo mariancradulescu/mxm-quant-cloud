@@ -52,7 +52,7 @@ internal static partial class Program
             Panel=new(Read<Input>(Path.Combine(work,M.H1)).Series);
             Points=M.Symbols.ToDictionary(x=>x,x=>new[]{new Point(),new Point()});
             Cover=Read<Coverage[]>(Path.Combine(work,"coverage.json")).GroupBy(x=>(x.Symbol,x.Side))
-                .ToDictionary(g=>g.Key,g=>g.SelectMany(x=>x.Intervals).OrderBy(x=>x[0]).ToArray());
+                .ToDictionary(g=>g.Key,g=>RobustPolicy?UnionCoverage(g.SelectMany(x=>x.Intervals)):g.SelectMany(x=>x.Intervals).OrderBy(x=>x[0]).ToArray());
             if(M.Resume is string resume)
             {
                 var prior=Read<MarketResume>(Path.Combine(work,resume,"market-continuation.json"));
@@ -443,7 +443,19 @@ internal static partial class Program
                                 Admitted=distributionFill});
                         }
                         decimal requiredMargin=Math.Max(0,PendingMargin()-ownMargin)+intent.Units*q.MarginPerUnit;
-                        distributionFill=distributionFill&&s.FreeMarginEur is decimal fm&&requiredMargin<fm*.70m;
+                        distributionFill=distributionFill&&s.FreeMarginEur is decimal fm&&requiredMargin<fm*.70m&&
+                            s.LiquidationEquityEur is decimal fundedEquity&&intent.Units*newRisk<=fundedEquity*.10m&&
+                            !NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop);
+                        admissions.Add(new{At=at,offer.Symbol,Decision="ROBUST_FILL_OVERLAPPING_GATES",Units=intent.Units,
+                            FundingKnown=funding.HasValue,FundingHistoryAllowsOpen=FundingAllowsOpen,FutureNetMeanEur=net,
+                            FundingEstimateEur=funding,NewRiskEur=intent.Units*newRisk,EquityEur=s.LiquidationEquityEur,
+                            s.ObservedPeakEur,PendingRequiredMarginEur=requiredMargin,FreeMarginEur=s.FreeMarginEur,
+                            HeldAndPendingRiskEur=ReservedRisk(),OwnPreviouslyReservedRiskEur=ownRisk,
+                            GlobalProjectedRiskEur=s.LiquidationEquityEur is decimal ce?s.ObservedPeakEur-ce+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit):(decimal?)null,
+                            IndividualRiskExceeded=s.LiquidationEquityEur is decimal ie&&intent.Units*newRisk>ie*.10m,
+                            MarginExceeded=s.FreeMarginEur is not decimal me||requiredMargin>=me*.70m,
+                            StopAlreadyReached=NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop),
+                            DistributionAndCurrentContractAllowed=distributionFill});
                     }
                     bool allowed=distributionFill&&at<offer.End&&funding.HasValue&&net+funding.Value>0&&s.LiquidationEquityEur is decimal eq&&
                         s.FreeMarginEur is decimal free&&free>PendingMargin()&&

@@ -86,8 +86,21 @@ internal static partial class Program
                 BrokerCancellationClaimed=false});
         }
     }
+    static long[][] UnionCoverage(IEnumerable<long[]> input)
+    {
+        var result=new List<long[]>();
+        foreach(var r in input.OrderBy(x=>x[0]))
+        {
+            Check(r.Length==2&&r[0]<=r[1],"SUCCESSOR_COVERAGE_INTERVAL");
+            if(result.Count>0&&r[0]<=result[^1][1]+1)result[^1][1]=Math.Max(result[^1][1],r[1]);
+            else result.Add(new[]{r[0],r[1]});
+        }
+        return result.ToArray();
+    }
     static void VerifyRobustEconomicUtility()
     {
+        var intervals=UnionCoverage(new[]{new long[]{1,10},new long[]{11,20},new long[]{22,30}});
+        Check(intervals.Length==2&&intervals[0][0]==1&&intervals[0][1]==20&&intervals[1][0]==22,"COVERAGE_UNION_PRESERVES_REAL_GAP");
         var a=NativeRobustEconomicUtility.Evaluate(new[]{1m,2m,1m,2m,1m,2m},Enumerable.Repeat(1m,6).ToArray(),
             new long[]{1,2,3,4,5,6},300m);
         var b=NativeRobustEconomicUtility.Evaluate(new[]{-1m,-2m,-1m,-2m,-1m,-2m},Enumerable.Repeat(1m,6).ToArray(),
