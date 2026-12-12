@@ -19,6 +19,14 @@ internal static partial class Program
                 fundingFixings.Add(key,new(at,new(Direct(pair.Key,at)?.Bid,Fx(c.QuoteAsset,at))));
             }
         }
+        public decimal? AccruedFinanceAtClock(string symbol,long from,long through,int side,decimal units,long opened)
+        {
+            if(RobustPolicy)return AccruedFinanceAsOf(symbol,from,through,side,units,opened);
+            var c=TermsBy[symbol].Terms;
+            return NativeBrokerContractCosts.DeclaredResearchAccruedSwapEur(Scenario(symbol),from,through,side,units,c.AccountSwapFree,
+                c.AccountType,c.MoneyDigits,c.PriceDigits,charge=>charge==through?
+                    new NativeResearchRolloverObservation(charge,new(Direct(symbol,charge)?.Bid,Fx(c.Contract.QuoteAsset,charge))):null,opened);
+        }
         public decimal? AccruedFinanceAsOf(string symbol,long from,long through,int side,decimal units,long opened)
         {
             var c=TermsBy[symbol].Terms;
@@ -154,7 +162,7 @@ internal static partial class Program
             var results=books.Select(b=>b.Finish(direct.M.Until-1)).ToArray();
             Write(Path.Combine(output,"summary.json"),new{Study="OWNER_ROBUST_EXECUTABLE_SUCCESSOR_1",direct.M.From,direct.M.Until,Books=results,
                 RawTimestampGroups=groups,InitialCapitalEurPerAlternative=300,CapitalResets=0,AlternativeProfitsSummed=false,
-                Policy=direct.M.Policy,ParameterSearchAfterExposure=false,OriginalForecastsRefitted=0,
+                Policy=direct.M.Policy,NoOutcomeDrivenParameterRetuningWithinExecution=true,OriginalForecastsRefitted=0,
                 PriorResearchExposureDeclared=true,AnnualQualification=false,HistoricalBrokerAuthorityCertified=false,
                 ContinuousDrawdownCertified=false,IndependentConfirmation=false,SourceBrokerRequests=0,Orders=0,CloudActivated=false});
             complete=true;return 0;

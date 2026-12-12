@@ -8,12 +8,12 @@ internal static partial class Program
         string root=Path.Combine(Path.GetTempPath(),"mxm-successor-guards-"+Guid.NewGuid().ToString("N"));
         const long from=86400000L,charge=5*86400000L,until=10*86400000L;
         var opened=new List<Book>();
-        EnvironmentData Setup(string lane,long pointAt)
+        EnvironmentData Setup(string lane,long pointAt,bool robust=true)
         {
             string folder=Path.Combine(root,lane);Directory.CreateDirectory(folder);
             string[] symbols={"S","EURUSD"};
             Write(Path.Combine(folder,"manifest.json"),new Manifest(Study,from,until,101*Day,new string('a',64),new string('b',64),
-                "h1.json",new string('c',64),symbols,Policy:"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1"));
+                "h1.json",new string('c',64),symbols,Policy:robust?"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1":null));
             Write(Path.Combine(folder,"terms.json"),symbols.Select(symbol=>
             {
                 var c=new NativeObservedContractTerms(symbol,"USD",100*Day,1,1,100,1,4,0,1,0,"USD",0,
@@ -44,6 +44,29 @@ internal static partial class Program
             Check(future.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10) is null,"FUTURE_TICK_CANNOT_SETTLE_EARLIER_CHARGE");
             var stale=Setup("stale",charge-30001);stale.ObserveFundingAt(charge);
             Check(stale.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10) is null,"STALE_TICK_CANNOT_SETTLE_CHARGE");
+            foreach(bool robust in new[]{false,true})
+            foreach(bool rateKnown in new[]{false,true})
+            {
+                string lane="no-mark-"+robust+"-"+rateKnown;long entryAt=charge-Hour;
+                var source=Setup(lane,entryAt,robust);
+                string path=Path.Combine(root,lane);
+                var funded=new Book(robust?"ROBUST_GRAPH_MANAGEMENT":"ENTRY_AND_PROTECTION",source,path,path);opened.Add(funded);
+                var proposal=new Offer("S",1,entryAt,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);
+                funded.Event(entryAt,"REQUEST_OPEN","funded","S",1,2,reason:"NATIVE_CONDITIONAL_SELECTION");
+                var entryQuote=source.Quote("S",entryAt+1)!;
+                funded.Event(entryAt+1,"OPEN_FILL","funded","S",1,2,entryQuote.Ask,NativeFundedLedger.Fee(entryQuote,2,1),entryQuote.MarginPerUnit);
+                funded.held["funded"]=new(proposal,entryAt+1);
+                source.Points["EURUSD"][0].At=source.Points["EURUSD"][1].At=rateKnown?charge-10:entryAt;
+                source.InvalidateQuoteCaches();
+                Check(source.Quote("S",charge) is null,"MISSING_INSTRUMENT_MARK_CONTROL");
+                funded.Clock(charge);
+                if(rateKnown)
+                    Check(funded.ledger.Summary().CashEur<300&&funded.held["funded"].FundingLast==charge&&
+                        funded.fundingGaps.Count==0,"KNOWN_CHARGE_MUST_POST_WITHOUT_UNNECESSARY_INSTRUMENT_MARK");
+                else
+                    Check(!funded.FundingAllowsOpen&&funded.fundingGaps.Count>0&&funded.held["funded"].FundingLast<charge,
+                        "UNKNOWN_CHARGE_WITHOUT_MARK_MUST_BLOCK_PENDING_FILL_AND_NOT_ADVANCE");
+            }
             var env=Setup("preempt",charge-100);
             string folder=Path.Combine(root,"preempt");var b=new Book("ROBUST_GRAPH_MANAGEMENT",env,folder,folder);opened.Add(b);
             var offer=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);

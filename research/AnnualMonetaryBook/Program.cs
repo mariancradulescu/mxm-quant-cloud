@@ -306,8 +306,9 @@ internal static partial class Program
             foreach(var position in ledger.PositionSnapshot())
             {
                 var h=held[position.Id];var q=env.Quote(position.Symbol,at);
-                if(q is null)continue;
-                decimal? funding=env.AccruedFinance(position.Symbol,h.FundingLast,at,position.Side,position.Units,position.EntryAt,q);
+                decimal? funding=q is null?
+                    env.AccruedFinanceAtClock(position.Symbol,h.FundingLast,at,position.Side,position.Units,position.EntryAt):
+                    env.AccruedFinance(position.Symbol,h.FundingLast,at,position.Side,position.Units,position.EntryAt,q);
                 if(funding is null)
                 {
                     unknownFunding++;Reject("UNSETTLED_FINANCING");
