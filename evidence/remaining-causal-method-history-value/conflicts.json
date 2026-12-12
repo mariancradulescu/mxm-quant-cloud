@@ -1,0 +1,834 @@
+[
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "9308bf30c8a49bc6842e512778efb38660b64b2c05eba4b9f6e9ce6f901a8811",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "e26c812314a0109c0ca0d60c1fe49910c99c939458fb3114e540d09012ed5834",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "6ee3dd683064e09b864e8857c5a225436e13d8ae1ecaf85853a344448f83ac55",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "48f662dd56411fd038a55d4669b20b58c3c93465fb9be76058c975f2f8f01088",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "d2e2e77b7fc1e1ab7bdff35df9932ffc000ef28064cce02eb4692bff9df9ac6f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "658679f780f1a0dfa455b6b9e574e6b6375cf2198c31a4454b4fa5c2a14c5d13",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "f7e029928fc99a0576a2e8689ad37e9aa409e74330e67fe0dbe4fc76a6e7c0f6",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "67334b7dae1817c8ffed93e615059283964d2c0d4f73aa70a01baa53dc289f72",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "d04020451aa53358d0a6bb7008e61d2569103cbdf67490f9c018969e46dddc10",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "df815dedc59488755f4f49465cba6386f6b75b9027fa5e2a7be2f593ef2e72bd",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "25f831e30d85ea07bb31609db9539e70ac0d70b9ed8d495422b231ba8ac1bfae",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "3ffd570305325e904648666e2c383dc9cae09f014fcb7579f1425975075ac758",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "70c8d2bbcb5c259cf1fe443ffdfaa4f9c3957ad7e4312054b3028e6d2a8d2020",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "5ccccb79bb22c656e99b627b5cf920a69c73f98ee855631e0743725cdf072d0f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "a57e5b8779c82e3ff79f2a071e91b0074e04fd81045bd3a8d146b96d86fda2bf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "df430e1471a72332437f535285b8331efabb53aa5e5c97d4cc24c96d37f17adf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "b590e193a465899a615689b51699753f36d2f6393351eed98d397f25aa12c682",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "21b55148e5352f8770512a15c33830df2feefe69b0bb1122cfaee6c372777ade",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "968a3839a9b304e3e6563ce444a490eb953ea29a63065ac720fc38cc4ae058af",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "d1a6623e054e35497c0ce5b222370990225232f72d7d66b3d4ab590dadaeff04",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "c48ac5fdf8b0ee606214d9c84496158497856cda777876f3fc4d9f7351cb1bf4",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "6bf8d1f805155dc15240b65583eeee798d2b8351b921d58c72bfdec1dd789193",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "1c85d3184dd7ef8cc21f6b6d304bda7170055dd97eba2eb7aca58a11fdb2f012",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "65bcc45f7cf800789fbc7d9016fcbf5dc56c68cfe25797125f0181b2403e82b7",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "0f60c190dde50d2fab19789abe7bf27dc37550e44dcd330c67f9f8b8ed1882a1",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "21cab5f5cba01bf854b522aafcdf0bb551ce0e0ff0e7873ed201b03c0bc79382",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "9308bf30c8a49bc6842e512778efb38660b64b2c05eba4b9f6e9ce6f901a8811",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "e26c812314a0109c0ca0d60c1fe49910c99c939458fb3114e540d09012ed5834",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "6ee3dd683064e09b864e8857c5a225436e13d8ae1ecaf85853a344448f83ac55",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "48f662dd56411fd038a55d4669b20b58c3c93465fb9be76058c975f2f8f01088",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "d2e2e77b7fc1e1ab7bdff35df9932ffc000ef28064cce02eb4692bff9df9ac6f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "658679f780f1a0dfa455b6b9e574e6b6375cf2198c31a4454b4fa5c2a14c5d13",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "f7e029928fc99a0576a2e8689ad37e9aa409e74330e67fe0dbe4fc76a6e7c0f6",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "67334b7dae1817c8ffed93e615059283964d2c0d4f73aa70a01baa53dc289f72",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "d04020451aa53358d0a6bb7008e61d2569103cbdf67490f9c018969e46dddc10",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "df815dedc59488755f4f49465cba6386f6b75b9027fa5e2a7be2f593ef2e72bd",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "25f831e30d85ea07bb31609db9539e70ac0d70b9ed8d495422b231ba8ac1bfae",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "3ffd570305325e904648666e2c383dc9cae09f014fcb7579f1425975075ac758",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "70c8d2bbcb5c259cf1fe443ffdfaa4f9c3957ad7e4312054b3028e6d2a8d2020",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "5ccccb79bb22c656e99b627b5cf920a69c73f98ee855631e0743725cdf072d0f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "a57e5b8779c82e3ff79f2a071e91b0074e04fd81045bd3a8d146b96d86fda2bf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "df430e1471a72332437f535285b8331efabb53aa5e5c97d4cc24c96d37f17adf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "b590e193a465899a615689b51699753f36d2f6393351eed98d397f25aa12c682",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "21b55148e5352f8770512a15c33830df2feefe69b0bb1122cfaee6c372777ade",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "968a3839a9b304e3e6563ce444a490eb953ea29a63065ac720fc38cc4ae058af",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "d1a6623e054e35497c0ce5b222370990225232f72d7d66b3d4ab590dadaeff04",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "c48ac5fdf8b0ee606214d9c84496158497856cda777876f3fc4d9f7351cb1bf4",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "6bf8d1f805155dc15240b65583eeee798d2b8351b921d58c72bfdec1dd789193",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "1c85d3184dd7ef8cc21f6b6d304bda7170055dd97eba2eb7aca58a11fdb2f012",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "65bcc45f7cf800789fbc7d9016fcbf5dc56c68cfe25797125f0181b2403e82b7",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "0f60c190dde50d2fab19789abe7bf27dc37550e44dcd330c67f9f8b8ed1882a1",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_FLAT_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "21cab5f5cba01bf854b522aafcdf0bb551ce0e0ff0e7873ed201b03c0bc79382",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "9308bf30c8a49bc6842e512778efb38660b64b2c05eba4b9f6e9ce6f901a8811",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "e26c812314a0109c0ca0d60c1fe49910c99c939458fb3114e540d09012ed5834",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "6ee3dd683064e09b864e8857c5a225436e13d8ae1ecaf85853a344448f83ac55",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "48f662dd56411fd038a55d4669b20b58c3c93465fb9be76058c975f2f8f01088",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "d2e2e77b7fc1e1ab7bdff35df9932ffc000ef28064cce02eb4692bff9df9ac6f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "658679f780f1a0dfa455b6b9e574e6b6375cf2198c31a4454b4fa5c2a14c5d13",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "f7e029928fc99a0576a2e8689ad37e9aa409e74330e67fe0dbe4fc76a6e7c0f6",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "67334b7dae1817c8ffed93e615059283964d2c0d4f73aa70a01baa53dc289f72",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "d04020451aa53358d0a6bb7008e61d2569103cbdf67490f9c018969e46dddc10",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "df815dedc59488755f4f49465cba6386f6b75b9027fa5e2a7be2f593ef2e72bd",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "25f831e30d85ea07bb31609db9539e70ac0d70b9ed8d495422b231ba8ac1bfae",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "3ffd570305325e904648666e2c383dc9cae09f014fcb7579f1425975075ac758",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "70c8d2bbcb5c259cf1fe443ffdfaa4f9c3957ad7e4312054b3028e6d2a8d2020",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "5ccccb79bb22c656e99b627b5cf920a69c73f98ee855631e0743725cdf072d0f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "a57e5b8779c82e3ff79f2a071e91b0074e04fd81045bd3a8d146b96d86fda2bf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "df430e1471a72332437f535285b8331efabb53aa5e5c97d4cc24c96d37f17adf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "b590e193a465899a615689b51699753f36d2f6393351eed98d397f25aa12c682",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "21b55148e5352f8770512a15c33830df2feefe69b0bb1122cfaee6c372777ade",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "968a3839a9b304e3e6563ce444a490eb953ea29a63065ac720fc38cc4ae058af",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "d1a6623e054e35497c0ce5b222370990225232f72d7d66b3d4ab590dadaeff04",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "c48ac5fdf8b0ee606214d9c84496158497856cda777876f3fc4d9f7351cb1bf4",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "6bf8d1f805155dc15240b65583eeee798d2b8351b921d58c72bfdec1dd789193",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "1c85d3184dd7ef8cc21f6b6d304bda7170055dd97eba2eb7aca58a11fdb2f012",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "65bcc45f7cf800789fbc7d9016fcbf5dc56c68cfe25797125f0181b2403e82b7",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "0f60c190dde50d2fab19789abe7bf27dc37550e44dcd330c67f9f8b8ed1882a1",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 0,
+    "Identity": "21cab5f5cba01bf854b522aafcdf0bb551ce0e0ff0e7873ed201b03c0bc79382",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "9308bf30c8a49bc6842e512778efb38660b64b2c05eba4b9f6e9ce6f901a8811",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "e26c812314a0109c0ca0d60c1fe49910c99c939458fb3114e540d09012ed5834",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "6ee3dd683064e09b864e8857c5a225436e13d8ae1ecaf85853a344448f83ac55",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "48f662dd56411fd038a55d4669b20b58c3c93465fb9be76058c975f2f8f01088",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "d2e2e77b7fc1e1ab7bdff35df9932ffc000ef28064cce02eb4692bff9df9ac6f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "658679f780f1a0dfa455b6b9e574e6b6375cf2198c31a4454b4fa5c2a14c5d13",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "f7e029928fc99a0576a2e8689ad37e9aa409e74330e67fe0dbe4fc76a6e7c0f6",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "67334b7dae1817c8ffed93e615059283964d2c0d4f73aa70a01baa53dc289f72",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "d04020451aa53358d0a6bb7008e61d2569103cbdf67490f9c018969e46dddc10",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "df815dedc59488755f4f49465cba6386f6b75b9027fa5e2a7be2f593ef2e72bd",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "25f831e30d85ea07bb31609db9539e70ac0d70b9ed8d495422b231ba8ac1bfae",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "3ffd570305325e904648666e2c383dc9cae09f014fcb7579f1425975075ac758",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "70c8d2bbcb5c259cf1fe443ffdfaa4f9c3957ad7e4312054b3028e6d2a8d2020",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "5ccccb79bb22c656e99b627b5cf920a69c73f98ee855631e0743725cdf072d0f",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 2,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "a57e5b8779c82e3ff79f2a071e91b0074e04fd81045bd3a8d146b96d86fda2bf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "df430e1471a72332437f535285b8331efabb53aa5e5c97d4cc24c96d37f17adf",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "b590e193a465899a615689b51699753f36d2f6393351eed98d397f25aa12c682",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "21b55148e5352f8770512a15c33830df2feefe69b0bb1122cfaee6c372777ade",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "968a3839a9b304e3e6563ce444a490eb953ea29a63065ac720fc38cc4ae058af",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "d1a6623e054e35497c0ce5b222370990225232f72d7d66b3d4ab590dadaeff04",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "c48ac5fdf8b0ee606214d9c84496158497856cda777876f3fc4d9f7351cb1bf4",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "6bf8d1f805155dc15240b65583eeee798d2b8351b921d58c72bfdec1dd789193",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "1c85d3184dd7ef8cc21f6b6d304bda7170055dd97eba2eb7aca58a11fdb2f012",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "65bcc45f7cf800789fbc7d9016fcbf5dc56c68cfe25797125f0181b2403e82b7",
+    "Kind": "EXACT_PHYSICAL_CLOSED_BAR_KNOWN_VALUES_COALESCED",
+    "Appearances": 4,
+    "KnownColumnsRecovered": 1
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "0f60c190dde50d2fab19789abe7bf27dc37550e44dcd330c67f9f8b8ed1882a1",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  },
+  {
+    "Policy": "CONTEXT_EXPANDING_REGIME_UTILITY_RISK",
+    "Cost": 2,
+    "Identity": "21cab5f5cba01bf854b522aafcdf0bb551ce0e0ff0e7873ed201b03c0bc79382",
+    "Kind": "MONETARY_FEEDBACK_INCOMPLETE_NOT_KNOWN_VALUE_CONTRADICTION",
+    "Appearances": 1,
+    "KnownFeedbackRows": 0
+  }
+]
