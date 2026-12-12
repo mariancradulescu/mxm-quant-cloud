@@ -4,12 +4,12 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Mxm.Core;
 
-internal static class Program
+internal static partial class Program
 {
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin");
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -24,6 +24,11 @@ internal static class Program
         decimal Stop,decimal Target,decimal NetPerUnit,decimal RiskPerUnit,decimal UnitMargin,int MatureOrigins,int MatureDays,long LatestMaturity);
     record Held(Offer Source,long FundingLast);
     record Intent(string Id,Offer Source,long RequestedAt,decimal Units,bool Close,string Reason);
+    record BookResume(string Schema,string Name,bool Complete,string LedgerSha256,Dictionary<string,Held> Held,
+        Dictionary<string,Intent> Pending,long Sequence,int UnknownFunding,int UnknownEquity,int ObservedGuardViolations,
+        int PartialFills,HashSet<string> CurrentlyUnknown,Dictionary<string,int> Rejects);
+    record MarketPoint(string Symbol,long BidAt,decimal? Bid,long AskAt,decimal? Ask);
+    record MarketResume(string Schema,bool Complete,long From,long Until,long? LastReportedAt,Dictionary<string,decimal> Gap,MarketPoint[] Points);
     sealed class EnvironmentData
     {
         public readonly Manifest M;
@@ -45,6 +50,16 @@ internal static class Program
             Points=M.Symbols.ToDictionary(x=>x,x=>new[]{new Point(),new Point()});
             Cover=Read<Coverage[]>(Path.Combine(work,"coverage.json")).GroupBy(x=>(x.Symbol,x.Side))
                 .ToDictionary(g=>g.Key,g=>g.SelectMany(x=>x.Intervals).OrderBy(x=>x[0]).ToArray());
+            if(M.Resume is string resume)
+            {
+                var prior=Read<MarketResume>(Path.Combine(work,resume,"market-continuation.json"));
+                Check(prior.Schema=="MXM_ANNUAL_MONETARY_MARKET_PREFIX_V1"&&prior.Complete&&prior.From==M.From&&prior.Until==M.SegmentFrom&&
+                    prior.LastReportedAt==M.SegmentFrom-1&&prior.Points.Select(x=>x.Symbol).OrderBy(x=>x).SequenceEqual(M.Symbols.OrderBy(x=>x)),
+                    "ANNUAL_CONTINUATION_MARKET_SCOPE");
+                foreach(var p in prior.Points){Points[p.Symbol][0].At=p.BidAt;Points[p.Symbol][0].Value=p.Bid;
+                    Points[p.Symbol][1].At=p.AskAt;Points[p.Symbol][1].Value=p.Ask;}
+                foreach(var p in prior.Gap)Gap[p.Key]=p.Value;
+            }
         }
         public NativeResearchMonetaryScenario Scenario(string symbol)=>new(M.RegistrationSha256,M.SourceSha256,M.DeclaredAt,M.From,M.Until,TermsBy[symbol].Terms.Contract);
         public void Update(Tick t)
@@ -150,12 +165,63 @@ internal static class Program
         NativeFundedLedger ledger=new(Age);
         readonly Dictionary<string,Held> held=new();
         readonly Dictionary<string,Intent> pending=new();
-        readonly List<object> money=new(),management=new(),admissions=new();
+        readonly RecordJournal<object> money,management,admissions;
+        readonly List<object> monthly=new();
         readonly Dictionary<string,int> rejects=new();
         readonly HashSet<string> currentlyUnknown=new();
-        readonly List<LedgerEvent> facts=new();
+        readonly RecordJournal<LedgerEvent> facts;
         long sequence;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
-        public Book(string name,EnvironmentData env,string work,string output){this.name=name;this.env=env;this.work=work;this.output=output;}
+        public Book(string name,EnvironmentData env,string work,string output)
+        {
+            this.name=name;this.env=env;this.work=work;this.output=output;
+            string spool=Path.Combine(work,"spool");Directory.CreateDirectory(spool);
+            money=new(Path.Combine(spool,name+"-money.jsonl"),J);management=new(Path.Combine(spool,name+"-management.jsonl"),J);
+            admissions=new(Path.Combine(spool,name+"-admissions.jsonl"),J);facts=new(Path.Combine(spool,name+"-facts.jsonl"),J);
+            if(env.M.Resume is string resume)
+            {
+                string root=Path.Combine(work,resume);
+                var prior=Read<BookResume>(Path.Combine(root,name+"-continuation.json"));
+                string checkpoint=File.ReadAllText(Path.Combine(root,name+"-checkpoint.json"));
+                Check(prior.Schema=="MXM_ANNUAL_MONETARY_CONTINUATION_V1"&&prior.Complete&&prior.Name==name&&
+                    Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(checkpoint))).ToLowerInvariant()==prior.LedgerSha256,
+                    "ANNUAL_CONTINUATION_LEDGER_BINDING");
+                ledger=NativeFundedLedger.Restore(checkpoint);
+                Check(ledger.PositionSnapshot().Select(x=>x.Id).OrderBy(x=>x).SequenceEqual(prior.Held.Keys.OrderBy(x=>x))&&
+                    ledger.Summary().PendingIntents==prior.Pending.Count,"ANNUAL_CONTINUATION_EXPOSURE_ROSTER");
+                using(var doc=JsonDocument.Parse(checkpoint))
+                using(var payload=JsonDocument.Parse(doc.RootElement.GetProperty("Payload").GetString()!))
+                    Check(payload.RootElement.GetProperty("Clock").GetInt64()==env.M.SegmentFrom-1&&
+                        payload.RootElement.GetProperty("Pending").EnumerateObject().Select(x=>x.Name).OrderBy(x=>x)
+                            .SequenceEqual(prior.Pending.Keys.OrderBy(x=>x)),"ANNUAL_CONTINUATION_CLOCK_AND_PENDING_IDENTITIES");
+                foreach(var p in prior.Held)held.Add(p.Key,p.Value);
+                foreach(var p in prior.Pending)pending.Add(p.Key,p.Value);
+                foreach(var p in prior.Rejects)rejects.Add(p.Key,p.Value);
+                foreach(var p in prior.CurrentlyUnknown)currentlyUnknown.Add(p);
+                sequence=prior.Sequence;unknownFunding=prior.UnknownFunding;unknownEquity=prior.UnknownEquity;
+                observedGuardViolations=prior.ObservedGuardViolations;partialFills=prior.PartialFills;
+            }
+        }
+        public void MonthlyRestore(long at)
+        {
+            var before=ledger.Summary(at);string checkpoint=ledger.Checkpoint();
+            var restored=NativeFundedLedger.Restore(checkpoint);
+            Check(before==restored.Summary(at),"ANNUAL_MONETARY_MONTHLY_LEDGER_PARITY");
+            string state=JsonSerializer.Serialize(new{Held=held,Pending=pending,Unknown=currentlyUnknown},J);
+            using var doc=JsonDocument.Parse(state);
+            var heldAgain=doc.RootElement.GetProperty("Held").Deserialize<Dictionary<string,Held>>(J)!;
+            var pendingAgain=doc.RootElement.GetProperty("Pending").Deserialize<Dictionary<string,Intent>>(J)!;
+            var unknownAgain=doc.RootElement.GetProperty("Unknown").Deserialize<HashSet<string>>(J)!;
+            Check(JsonSerializer.Serialize(heldAgain,J)==JsonSerializer.Serialize(held,J)&&
+                JsonSerializer.Serialize(pendingAgain,J)==JsonSerializer.Serialize(pending,J)&&unknownAgain.SetEquals(currentlyUnknown),
+                "ANNUAL_MONETARY_MONTHLY_STRATEGY_PARITY");
+            ledger=restored;held.Clear();pending.Clear();currentlyUnknown.Clear();
+            foreach(var p in heldAgain)held.Add(p.Key,p.Value);
+            foreach(var p in pendingAgain)pending.Add(p.Key,p.Value);
+            foreach(var p in unknownAgain)currentlyUnknown.Add(p);
+            monthly.Add(new{At=at,before.CashEur,before.LiquidationEquityEur,before.ObservedPeakEur,before.MaximumSampledDrawdown,
+                before.OpenPositions,before.PendingIntents,before.CompleteRoundTrips,before.EventChainHash,
+                LedgerRestored=true,StrategyRestored=true,CapitalReset=false,PeakReset=false});
+        }
         void Reject(string reason){rejects[reason]=rejects.GetValueOrDefault(reason)+1;}
         LedgerQuote[] Quotes(long at)=>env.M.Symbols.Select(s=>env.Quote(s,at)).OfType<LedgerQuote>().ToArray();
         void Event(long at,string kind,string id="",string symbol="",int side=0,decimal units=0,decimal price=0,
@@ -355,9 +421,16 @@ internal static class Program
             string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
             Write(Path.Combine(privateRoot,name+"-events.json"),facts);
             File.WriteAllText(Path.Combine(privateRoot,name+"-checkpoint.json"),ledger.Checkpoint());
-            Write(Path.Combine(output,name+"-money.json"),money);
-            Write(Path.Combine(output,name+"-management.json"),management);
-            Write(Path.Combine(output,name+"-admissions.json"),admissions);
+            if(env.M.SegmentFrom.HasValue)
+            {
+                WriteShards(output,name+"-money",money);WriteShards(output,name+"-management",management);WriteShards(output,name+"-admissions",admissions);
+            }
+            else
+            {
+                Write(Path.Combine(output,name+"-money.json"),money);Write(Path.Combine(output,name+"-management.json"),management);
+                Write(Path.Combine(output,name+"-admissions.json"),admissions);
+            }
+            Write(Path.Combine(output,name+"-monthly-restores.json"),monthly);
             Write(Path.Combine(output,name+"-closed.json"),ledger.ClosedFragments());
             Write(Path.Combine(output,name+"-summary.json"),s);
             var restored=NativeFundedLedger.Restore(ledger.Checkpoint());
@@ -373,9 +446,28 @@ internal static class Program
     }
     static LedgerQuote ProjectBid(LedgerQuote quote,decimal projectedBid)=>quote with{Bid=projectedBid,Ask=projectedBid+quote.Ask-quote.Bid};
     static T Read<T>(string p)=>JsonSerializer.Deserialize<T>(File.ReadAllBytes(p),J)!;
-    static void Write(string p,object value)=>File.WriteAllBytes(p,JsonSerializer.SerializeToUtf8Bytes(value,J));
+    static void Write(string p,object value){using var stream=File.Create(p);JsonSerializer.Serialize(stream,value,J);}
+    static void WriteShards(string root,string prefix,IEnumerable<object> rows)
+    {
+        var index=new List<object>();var batch=new List<object>(2048);int n=0;
+        void Save()
+        {
+            string name=prefix+"-"+(n++).ToString("D5")+".json";string path=Path.Combine(root,name);
+            Write(path,batch);using var file=File.OpenRead(path);
+            index.Add(new{File=name,Rows=batch.Count,Sha256=Convert.ToHexString(SHA256.HashData(file)).ToLowerInvariant()});batch.Clear();
+        }
+        foreach(var row in rows){batch.Add(row);if(batch.Count==2048)Save();}
+        if(batch.Count>0)Save();Write(Path.Combine(root,prefix+"-index.json"),index);
+    }
     static void Check(bool b,string error){if(!b)throw new InvalidDataException(error);}
-    static Tick? Next(BinaryReader r)=>r.BaseStream.Position==r.BaseStream.Length?null:new(r.ReadInt64(),r.ReadInt32(),r.ReadByte(),r.ReadInt64());
+    static Tick? Next(BinaryReader reader)
+    {
+        int first=reader.BaseStream.ReadByte();if(first<0)return null;
+        Span<byte> data=stackalloc byte[21];data[0]=(byte)first;reader.BaseStream.ReadExactly(data[1..]);
+        return new(System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(data),
+            System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(data[8..]),data[12],
+            System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(data[13..]));
+    }
     public static int Main(string[] args)
     {
         if(args is ["--check"])
@@ -416,10 +508,18 @@ internal static class Program
         Check(args.Length==2,"PREFIX_ARGS");string work=args[0],output=args[1];
         var env=new EnvironmentData(work);Directory.CreateDirectory(output);
         var books=new[]{new Book("ENTRY_AND_PROTECTION",env,work,output),new Book("ECONOMIC_MANAGEMENT",env,work,output)};
-        var clocks=Enumerable.Range(0,(int)((env.M.Until-env.M.From)/60000)).Select(i=>env.M.From+i*60000L)
-            .Concat(env.Forecasts.Values.Where(x=>x.At>=env.M.From&&x.At<env.M.Until).Select(x=>x.At)).Distinct().OrderBy(x=>x).ToArray();
+        long segment=env.M.SegmentFrom??env.M.From;
+        var clocks=Enumerable.Range(0,(int)((env.M.Until-segment)/60000)).Select(i=>segment+i*60000L)
+            .Concat(env.Forecasts.Values.Where(x=>x.At>=segment&&x.At<env.M.Until).Select(x=>x.At)).Distinct().OrderBy(x=>x).ToArray();
         int clock=0;long groups=0;
-        using var reader=new BinaryReader(File.OpenRead(Path.Combine(work,"ticks.bin")));
+        void MonthRestore(long at)
+        {
+            var date=DateTimeOffset.FromUnixTimeMilliseconds(at);
+            if(at>segment&&date.Day==1&&at%Day==0){foreach(var b in books)b.MonthlyRestore(at);}
+        }
+        using var raw=File.OpenRead(Path.Combine(work,env.M.Ticks));
+        using Stream tickStream=env.M.Ticks.EndsWith(".gz",StringComparison.Ordinal)?new GZipStream(raw,CompressionMode.Decompress,true):raw;
+        using var reader=new BinaryReader(tickStream);
         Tick? next=Next(reader);
         bool complete=false;
         try
@@ -427,13 +527,14 @@ internal static class Program
         while(next is not null)
         {
             long at=next.At;
-            while(clock<clocks.Length&&clocks[clock]<at){foreach(var b in books)b.Clock(clocks[clock]);clock++;}
+            while(clock<clocks.Length&&clocks[clock]<at){foreach(var b in books)b.Clock(clocks[clock]);
+                MonthRestore(clocks[clock]);clock++;}
             do{env.Update(next);next=Next(reader);}while(next is not null&&next.At==at);
-            if(clock<clocks.Length&&clocks[clock]==at){foreach(var b in books)b.Clock(at);clock++;}
+            if(clock<clocks.Length&&clocks[clock]==at){foreach(var b in books)b.Clock(at);MonthRestore(at);clock++;}
             foreach(var b in books)b.Tick(at);
             groups++;
         }
-        while(clock<clocks.Length){foreach(var b in books)b.Clock(clocks[clock]);clock++;}
+        while(clock<clocks.Length){foreach(var b in books)b.Clock(clocks[clock]);MonthRestore(clocks[clock]);clock++;}
         var results=books.Select(b=>b.Finish(env.M.Until-1)).ToArray();
         Write(Path.Combine(output,"summary.json"),new{Study,From=env.M.From,Until=env.M.Until,Books=results,RawTimestampGroups=groups,
             OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0,AnnualQualification=false,
