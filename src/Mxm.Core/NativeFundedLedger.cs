@@ -19,6 +19,10 @@ public sealed record LedgerEvent(string EventId,long At,string Kind,string Posit
 {
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public decimal? ObservedExitSlippagePerSide { get; init; }
+    // Explicit loss of usable source authority, including contradictory latest groups.
+    // It removes a current mark, never an old missing-history witness or a position.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? UnavailableQuoteSymbols { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public long? FundingFromExclusive { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
@@ -241,6 +245,11 @@ public sealed partial class NativeFundedLedger
             throw new InvalidOperationException("MODEL_PEAK_INTERVAL_CLOCK_OR_BOOK_MISMATCH");
         bool unboundedBetweenClocks=advancing&&state.Positions.Count>0&&interval is null;
         var quotes=new Dictionary<string,LedgerQuote>(state.Quotes,StringComparer.Ordinal);
+        var unavailable=e.UnavailableQuoteSymbols??Array.Empty<string>();
+        if(unavailable.Any(string.IsNullOrWhiteSpace)||unavailable.Distinct(StringComparer.Ordinal).Count()!=unavailable.Length||
+            unavailable.Intersect(e.Quotes.Select(q=>q.Symbol),StringComparer.Ordinal).Any())
+            throw new ArgumentException("NATIVE_LEDGER_QUOTE_AVAILABILITY_CONFLICT");
+        foreach(string symbol in unavailable)quotes.Remove(symbol);
         foreach(var q in e.Quotes)
         {
             if(string.IsNullOrWhiteSpace(q.Symbol) || q.At>e.At || e.At-q.At>maximumStalenessMs || q.Bid<=0 || q.Ask<q.Bid ||

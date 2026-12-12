@@ -1,0 +1,42 @@
+{
+  "Study": "OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1",
+  "From": 1727740800000,
+  "Until": 1728950400000,
+  "DeclaredAt": 1797053400000,
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Forecasts": [
+    16244612498,
+    48219389549,
+    "cfadcf43eff35a68c2204b75a37cb6fe88bc7b6e51cbc40e75deaca7f915060a"
+  ],
+  "MonetaryDomain": "DECLARED_CURRENT_TERMS_MODEL_REPLAY",
+  "Books": [
+    "ENTRY_AND_PROTECTION",
+    "ECONOMIC_MANAGEMENT"
+  ],
+  "InitialCapitalEur": 300,
+  "FreshnessMs": 30000,
+  "FillMinimumLatencyMs": 1,
+  "MarkClockMs": 60000,
+  "Contracts": "Captured current original-account terms, original acquisition retained; applied only as registered counterfactual tariff",
+  "Margin": "Maximum captured EUR margin per unit across observed BUY/SELL grids, fixed model scenario; no historical leverage certification",
+  "Financing": "Captured current schedule/rate declared fixed; account precision and directional actual charge-clock FX; unknown stays unknown",
+  "Spread": "Actual observed BID/ASK; forecast spread held at current value is projection only",
+  "Slippage": "Two fixed scenarios are not mixed: this prefix evaluates zero additional slippage only, observed later quote movement retained",
+  "Volume": "Positive expected NET, legal maximum within 10 percent equity projected stop/gap risk and 70 percent available-margin scenario, with strict aggregate 30 percent projected loss budget",
+  "Risk": "Observed minute equity and every direct tick stop trigger; projected stop plus twice causal observed maximum tick jump, no continuous drawdown certificate",
+  "Decision": "Frozen Adaptive Endpoint/Favorable/Adverse H1/H2; original models not refitted, positive expected executable NET, same-clock competing capital priced by positive offer productivity",
+  "Management": "Remaining projected advantage versus liquidation and competing capital; legal partial released volume only after later observed fill; unpriced alternatives disclosed",
+  "Duration": "Forecast economic support, refreshed by supported successor; experimental H1/H2 are not universal runtime time exits",
+  "PoliciesRegisteredBeforeOutcomes": true,
+  "AllPeriodsPreviouslyExposed": true,
+  "OriginalForecastsRefitted": 0,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "HistoricalBrokerAuthorityCertified": false,
+  "AnnualQualification": false,
+  "ContinuousDrawdownCertified": false,
+  "IndependentConfirmation": false,
+  "CloudActivated": false
+}
