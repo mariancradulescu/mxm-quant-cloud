@@ -1,6 +1,6 @@
 {
   "Schema": "MXM_ALGORITHM_RUNTIME_ISOLATION_REVIEW_V1",
-  "Status": "COMPILE_ONLY_RUNTIME_NOT_EXECUTED",
+  "Status": "OFFICIAL_PARENT_COMPILER_CHILD_BOUNDARY_DEMONSTRATED_ALGORITHM_ONSTART_NOT_EXECUTED",
   "RealCredentialsAuthorized": false,
   "CertifiedAuthentication": {
     "Revision": "6cf2b26992ffbea512a3120ae4cff3f89a194a99",
@@ -44,5 +44,23 @@
   ],
   "NativeBacktestPasses": 0,
   "NativeOptimizationPasses": 0,
-  "CredentialIsolationCertified": false
+  "CredentialIsolationCertified": false,
+  "ParentCompilerBoundary": {
+    "Run": 48943968066,
+    "Commit": "b8f34403089a852719440d64fa6804fa91ff055f",
+    "Scope": "OFFICIAL_PARENT_COMPILER_CHILD_SYNTHETIC_LEASES",
+    "OfficialParentExecuted": true,
+    "ActualOfficialCompilerChildObserved": true,
+    "ParentCloexecBeforeOfficialMain": true,
+    "ParentPrivateLeasesPreserved": true,
+    "ChildPrivateFileDescriptorsServicesAndParentProcessDenied": true,
+    "PublicUnixControlPermitted": true,
+    "ConfinedOfficialBuildSucceeded": true,
+    "AllTenExperimentCriteriaPassed": true,
+    "ActualAlgorithmWorkerExecuted": false,
+    "OnStartExecuted": false,
+    "RealCredentialsUsed": false,
+    "IndependentAuditAccepted": false,
+    "CredentialAssociationAuthorized": false
+  }
 }
