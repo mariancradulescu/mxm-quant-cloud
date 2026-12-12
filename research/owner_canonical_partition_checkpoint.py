@@ -19,8 +19,15 @@ CHUNK=32*1024*1024
 REPO="mariancradulescu/mxm-quant-cloud"
 def file_sha(p):
     with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+def partition_target(root,row):
+    name=row["Partition"]
+    need(isinstance(name,str) and re.fullmatch(r"[a-f0-9]{64}",name) is not None,"CANONICAL_PARTITION_TARGET_ID")
+    return Path(root)/(name+".sqlite3")
+def require_partition_target(path,row):
+    need(Path(path).name==partition_target(Path(path).parent,row).name,"CANONICAL_PARTITION_TARGET_NAME")
 def verify_partition(path,row):
-    need(path.name==row["Partition"]+".sqlite3" and path.stat().st_size==row["Bytes"] and file_sha(path)==row["SHA256"],
+    require_partition_target(path,row)
+    need(path.stat().st_size==row["Bytes"] and file_sha(path)==row["SHA256"],
         "CANONICAL_PARTITION_BYTE_IDENTITY")
     # Open read-only, not a reconstruction or a schema rewrite.
     db=sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)

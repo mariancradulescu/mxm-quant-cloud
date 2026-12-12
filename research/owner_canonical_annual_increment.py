@@ -53,6 +53,7 @@ def read_manifest(folder,key,run,stage,expected_sources):
     return m
 
 def restore_part(folder,row,key,run,target):
+    cp.require_partition_target(target,row)
     offset=0
     with target.open("xb") as f:
         for p in row["Parts"]:
