@@ -1,0 +1,12 @@
+Unhandled exception. System.Reflection.TargetInvocationException: Exception has been thrown by the target of an invocation.
+ ---> System.Net.Sockets.SocketException (13): Permission denied
+   at System.Net.Sockets.Socket..ctor(AddressFamily addressFamily, SocketType socketType, ProtocolType protocolType)
+   at StartupHook.Listener(String path) in /home/runner/work/mxm-quant-cloud/mxm-quant-cloud/research/NativeCliLeaseObserver/StartupHook.cs:line 27
+   at StartupHook.Initialize() in /home/runner/work/mxm-quant-cloud/mxm-quant-cloud/research/NativeCliLeaseObserver/StartupHook.cs:line 56
+   at System.Reflection.MethodBaseInvoker.InterpretedInvoke_Method(Object obj, IntPtr* args)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+   --- End of inner exception stack trace ---
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+   at System.Reflection.RuntimeMethodInfo.Invoke(Object obj, BindingFlags invokeAttr, Binder binder, Object[] parameters, CultureInfo culture)
+   at System.StartupHookProvider.CallStartupHook(StartupHookNameOrPath startupHook)
+   at System.StartupHookProvider.ProcessStartupHooks(String diagnosticStartupHooks)
