@@ -1,0 +1,13 @@
+{
+  "Study": "OWNER_ROBUST_SUCCESSOR_READBACK_RECOVERY_1",
+  "RecoveryOf": 48986024055,
+  "Revision": "e8747976807f34916084a6dbcf96d4c3ba08ab38",
+  "Cause": "DECIMAL_PARSED_BINARY_LOG_STATISTIC_TYPE",
+  "EconomicResultsUnchanged": true,
+  "ProtectionsRelaxed": false,
+  "SourceRun": 48985028905,
+  "Orders": 0,
+  "StrategyReplays": 0,
+  "RawPricesPublished": false,
+  "Remedy": "Convert only the declared binary-double log statistic after lossless Decimal JSON parsing. Decimal96 money comparisons and numerical tolerances unchanged. Reconcile all books before auxiliary model statistics. Expose financing source presence and a separate funded-current-peak gate countercheck without replay or causal NET claim."
+}
