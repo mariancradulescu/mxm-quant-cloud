@@ -1394,3 +1394,31 @@ Autoîmbunătățire aplicată: lista exactă a dependențelor la restore, verif
 Surse oficiale consultate: https://help.ctrader.com/open-api/messages/ și https://help.ctrader.com/open-api/model-messages/ pentru wire, swapTime în minute UTC, schedule în secunde săptămânale și fusul contractual; https://pepperstone.com/en/about-us/trading-hours și documentul Costs and Charges pentru pauze/rollover; https://help.ctrader.com/ctrader-cli/optimisation/ și https://help.ctrader.com/ctrader-algo/documentation/changelog/ pentru Grid/Genetic/GetFitness/tick-csv/precise conversion. Documentația actuală distinge CLI local/internal/cloud și conține referințe de framework care nu înlocuiesc binarele .NET10 verificate. Existența API nu certifică disponibilitatea în workerul protejat.
 
 RealCredentialsAuthorized=false. Zero asociere a acreditărilor reale, zero refresh real consumat, zero sesiuni/IPC fabricate. Cele 12 domenii MANAGEMENT/19 dependențe din iulie 2026 nu sunt rezolvate de acest domeniu 2024. Toate cele 26 responsabilități, trei fronturi și închideri punctuale rămân active; OWNER_SPEC și registrul AUDITORULUI sunt neschimbate. Niciun avantaj NET recurent, MANAGEMENT integral, finanțare autentică nenulă, calificare anuală/HARD21/DD continuu/worker/produs sau acceptare independentă nouă nu este declarat aici. Toate protecțiile și zero dependență operațională GitHub rămân absolute.
+
+
+### Evaluare autentică V2 și recuperarea verificării monetare
+
+Run 49028662541, revizie 0274fc0182ad6ec7d17f1bec1b191ed2b6a8d69e, este 3/3 SUCCESS (technical/evaluate/conserve). Dovezile complete sunt la db2cdaa123a913c2fe0c3eb892513fb44c245ab1, evidence/complete-cycle-joint-capital. ZIP 16640094107: 785.716.410 bytes, digest SHA256 raportat de GitHub ced230ebcef281a699885920d5001d001094c312e1e265e88e1791d83c9818a3. Sunt reutilizate intrările normalizate; 41.022.826 grupuri temporale au fost parcurse pentru cele șase alternative, cu 541 cicluri complete eligibile de referință, fără refit, colectare broker sau resetări.
+
+| Alternativă | NET închis contabilizat EUR, înaintea finanțării nerezolvate | Episoade complete | Fragmente REDUCE | NET terminal |
+|---|---:|---:|---:|---|
+| MIN_PROXY_PRIOR | −51,022688 | 341 | 0 | Necunoscut |
+| JOINT_PRIOR | −40,338060 | 150 | 0 | Necunoscut |
+| JOINT_MATCHED_PRIOR | −40,338060 | 150 | 0 | Necunoscut |
+| JOINT_CONTEXT | −78,950121 | 375 | 0 | Necunoscut |
+| JOINT_CYCLE | −36,981084 | 150 | 0 | Necunoscut |
+| JOINT_CYCLE_MANAGEMENT | −41,227821 | 150 | 14 | Necunoscut |
+
+Sumele alternativelor nu sunt însumate. Toate au zero Held/Pending terminal, dar păstrează datorii de finanțare nerezolvate. Cele 3.871/948/948/3/948/948 recepții de necunoscut sunt martori suprapuși, nu taxe aditive. DD eșantionat raportat 22,171059%/16,767811%/16,767811%/28,677864%/15,707970%/15,847280% este incomplet finanțat; nu demonstrează DD global continuu sub 30%. Cele 14 reduceri sunt fragmente ale episoadelor, nu episoade HARD21 noi; apar pe SpotCrude, EURJPY, SpotBrent, US500 și ETHUSD. Nu au fost crescute artificial bugetele de risc pentru a genera REDUCE.
+
+Nu există avantaj economic NET demonstrat. Diferențele dintre sumele contabilizate nu sunt promovate ca efecte cauzale ale MANAGEMENT sau feedbackului, întrucât NET terminal este necunoscut. Priorul nu este promovat, iar contextul nu este exclus permanent. Anualul negativ original și toate V1 rămân imuabile.
+
+#1132, merge 69e42e72c3a50cbc109ecf5c0690d7759f404f52, adaugă readback distinct, verificarea distribuțiilor/operanzilor ciclurilor și calibrarea pe rezultatele complete acceptate, cu ponderare pe zi și origine fizică. Orizonturile, direcțiile și fragmentele reutilizate nu sporesc artificial masa originii. Endpoint fallback nu este evaluat ca distribuție calificată a întregului ciclu.
+
+Readback 49031320369 a eșuat la ROBUST_READBACK_EXACT_PUBLIC_PROTECTED_EQUITY, job 150815821443. Rezultatele primare nu sunt afectate și sunt conservate separat; dovezile parțiale/readback și resursele sunt la 858b4c83283ae2a3556cde6a31ab79379bbca742. #1133, merge f70571aee435ae23c99e284d303bc85f0769ee5e, înregistrează recuperarea explicită, legată de această execuție/revizie/job și de sursa economică originală.
+
+Contractul verificatorului este întărit: fiecare identitate, simbol, volum și valoare flotantă publică se reconciliază cu operanzii protejați; suma folosește ordinea autentică PositionSnapshot, aceeași cu NativeFundedLedger.Equity. System.Decimal nu este asociativ la precizia finită, iar ordinea Dictionary după ștergeri/reutilizări diferă de inserția Python. Și marja folosește ordinea producerului. Proba Decimal96 demonstrează diferența și refuzul pozițiilor omise; orice nou eșec produce recepție monetară fără prețuri brute. Nu se introduc toleranțe și nu se schimbă ledgerul sau mecanismul economic. Confirmarea acestei cauze pe întreg domeniul aparține rezultatului recuperării, consemnat separat.
+
+Sursele oficiale evidențiază și unități incompatibile care nu se confundă: Open API ProtoOASymbol.swapTime/swapPeriod sunt minute UTC/ore; modelul public server Spotware prezintă secunde/zile. Formula specifică PERCENTAGE a serverului folosește BID și 365; formulele generale de pe paginile brokerului nu suprascriu automat modelul platformei sau sursa contractului. Aceste constatări nu califică fixing-uri istorice noi și nu justifică relaxarea prospețimii.
+
+Măsurarea inițială a resurselor: exact PR1128–1131, 14 commituri distincte, 207 execuții, toate încercările; 26.426 secunde observate pentru 286 joburi cu durată cunoscută, 128 durate necunoscute și 629 joburi SKIPPED. Domeniul este incomplet ca timp, exclude #1132/#1133 și lucrările ulterioare; nu reprezintă consumul integral al intervenției, minute facturate sau economie comparativă. Reutilizarea și reducerea duplicării trebuie dezvoltate în continuare.
