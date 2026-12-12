@@ -1,0 +1,18 @@
+{
+  "Study": "OWNER_NATIVE_ASOF_OFFICIAL_PARENT_BOUNDARY_1",
+  "SourceChange": "COMPLETE_WITNESSED_ASOF_GROUP_SHARED_BY_NATIVE_DIRECT_AND_FX_READERS",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "FxAgeMs": 30000,
+  "DirectExistingAgeMs": 60000,
+  "FreshnessRelaxed": false,
+  "RuntimeAttempt": "BACKTEST_NEW_CANDIDATE_CREDENTIAL_FREE_NETWORK_NONE_EMPTY_CSV_BOUNDARY",
+  "RealCredentialsUsed": false,
+  "AuthenticationRepeated": false,
+  "RefreshConsumed": false,
+  "AccountAuthorityExtended": false,
+  "Orders": 0,
+  "CloudActivated": false,
+  "WorkerQualificationClaimed": false,
+  "OnStartQualificationClaimed": false,
+  "IndependentConfirmation": false
+}

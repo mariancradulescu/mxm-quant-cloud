@@ -28,6 +28,7 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
     static decimal? Price(double? p)=>p.HasValue?(decimal)p.Value:null;
     protected override void OnStart()
     {
+        ReportNativeStartupBoundary();
         _binding=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("ctrader-native-account:"+Account.Number))).ToLowerInvariant();
         Positions.Opened+=_=>{_dirty=true;_historyDirty=true;};Positions.Closed+=_=>{_dirty=true;_historyDirty=true;};Positions.Modified+=_=>{_dirty=true;_historyDirty=true;};
         PendingOrders.Created+=_=>{_dirty=true;_historyDirty=true;};PendingOrders.Modified+=_=>{_dirty=true;_historyDirty=true;};
