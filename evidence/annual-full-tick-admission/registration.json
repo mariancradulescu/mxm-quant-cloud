@@ -1,0 +1,28 @@
+{
+  "Study": "OWNER_ANNUAL_FULL_TICK_ADMISSION_1",
+  "G": [
+    16490239909,
+    48720700226,
+    "006480b59431b5848298a68c85ea4207edb7b331775fe4f0ff66848e2b5f4cbd"
+  ],
+  "LogicalManifestSha256": "7964e11e3caca4a391901669ff2b8e429b2a3e09348a6eace4b971ec7e97d534",
+  "TickRecords": 524180558,
+  "PartitionsIncludingBars": 14235,
+  "FromMs": 1727740800000,
+  "UntilMs": 1759276800000,
+  "FreshnessMs": 30000,
+  "BridgeCommit": "239d8902b0b3dc9593a74234c5a225e41690347e",
+  "BridgeRun": 48926269525,
+  "BridgeSummaryBlob": "f3d0952391897f26a31c65c9b45feac2807ea09c",
+  "BridgePriceIndications": 151136,
+  "OriginalForecastsRefitted": false,
+  "OriginalCommonBookReplayed": false,
+  "PortfolioProfitMeasured": false,
+  "HistoricalMonetaryTermsInvented": false,
+  "AnnualEconomicQualification": false,
+  "GlobalTickUniquenessCertified": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
