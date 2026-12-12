@@ -10,7 +10,7 @@
   "SegmentFrom": 1728950400000,
   "Until": 1759276800000,
   "InitialCapitalEur": 300,
-  "NumericContract": "MXM_DOTNET_DECIMAL96_EXACT_ARITHMETIC_V1",
+  "NumericContract": "MXM_DOTNET_DECIMAL96_MONETARY_ARITHMETIC_V1",
   "TicksDecoded": 0,
   "StrategyReplays": 0,
   "CapitalResets": 0,
