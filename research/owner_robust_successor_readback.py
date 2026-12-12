@@ -90,7 +90,7 @@ def verify_book(work,name,p):
             need(pid in positions and pid not in pending and 0<e["Units"]<=positions[pid]["Units"],"ROBUST_READBACK_CLOSE_INTENT_IDENTITY")
             pending[pid]=dict(Kind=kind,Units=e["Units"],At=e["At"],Reason=e["Reason"])
             reduction_requests+=e["Units"]<positions[pid]["Units"]
-        elif kind in ("MODEL_GLOBAL_PROTECTION_SUPERSEDE","MODEL_NATIVE_STOP_TRIGGER"):
+        elif kind in ("MODEL_GLOBAL_PROTECTION_SUPERSEDE","MODEL_NATIVE_STOP_TRIGGER","MODEL_AUTHORITY_PROTECTION_SUPERSEDE"):
             need(pid in positions and pid in pending and pending[pid]["Kind"]=="REQUEST_CLOSE" and
                 e["Units"]==positions[pid]["Units"] and not e["Quotes"] and e["FeeEur"]==e["ExecutionPrice"]==0,
                 "ROBUST_PROTECTION_PREEMPTION_PRESERVES_HELD")

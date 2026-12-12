@@ -30,8 +30,9 @@ public static class NativeSimulatedCloseLifecycle
 {
     internal const string PersistentPortfolioCloseReason="MODEL_UNTRANSMITTED_INTEGRATED_PERSISTENT_PORTFOLIO_DD_PROTECTION";
     internal static bool IsPersistentPortfolioClose(string reason)=>reason==PersistentPortfolioCloseReason;
+    internal static bool IsPersistentProtection(string reason)=>IsPersistentPortfolioClose(reason)||NativeProtectiveIntentPriority.IsAuthorityReason(reason);
     internal static bool CloseIntentExpired(string reason,long elapsed,long window)=>
-        !IsPersistentPortfolioClose(reason)&&elapsed>window;
+        !IsPersistentProtection(reason)&&elapsed>window;
     internal const string MarginReduction = "INTEGRATED_EUR_GENERAL_MARGIN_REDUCTION";
     internal const string AdaptiveContinuationReduction = "INTEGRATED_EUR_ADVERSE_CONTINUATION_REDUCE";
     internal const string AdaptiveContinuationClose = "INTEGRATED_EUR_ADVERSE_CONTINUATION_CLOSE";

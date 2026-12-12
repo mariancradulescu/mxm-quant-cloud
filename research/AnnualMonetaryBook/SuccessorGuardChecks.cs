@@ -67,6 +67,53 @@ internal static partial class Program
                     Check(!funded.FundingAllowsOpen&&funded.fundingGaps.Count>0&&funded.held["funded"].FundingLast<charge,
                         "UNKNOWN_CHARGE_WITHOUT_MARK_MUST_BLOCK_PENDING_FILL_AND_NOT_ADVANCE");
             }
+            foreach(bool robust in new[]{false,true})
+            foreach(string cause in new[]{"UNRESOLVED_MONETARY_AUTHORITY","CURRENT_MONETARY_SOURCE_UNKNOWN",
+                "REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE","FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR",
+                "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION"})
+            {
+                string lane="priority-"+robust+"-"+cause;
+                var source=Setup(lane,charge-100,robust);string path=Path.Combine(root,lane);
+                var guarded=new Book(robust?"ROBUST_GRAPH_MANAGEMENT":"ECONOMIC_MANAGEMENT",source,path,path);opened.Add(guarded);
+                var proposal=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);
+                guarded.Event(charge-100,"REQUEST_OPEN","priority","S",1,2,reason:"NATIVE_CONDITIONAL_SELECTION");
+                var current=source.Quote("S",charge-99)!;
+                guarded.Event(charge-99,"OPEN_FILL","priority","S",1,2,current.Ask,NativeFundedLedger.Fee(current,2,1),current.MarginPerUnit);
+                guarded.held["priority"]=new(proposal,charge-99);
+                var position=guarded.ledger.PositionSnapshot().Single();
+                guarded.Close(charge-98,position,1,"ALTERNATIVE_CAPITAL_PRODUCTIVITY");
+                decimal cashBefore=guarded.ledger.Summary().CashEur,riskBefore=guarded.ReservedRisk();
+                if(cause=="UNRESOLVED_MONETARY_AUTHORITY")
+                {
+                    source.Points["EURUSD"][0].At=source.Points["EURUSD"][1].At=charge-30001;
+                    source.InvalidateQuoteCaches();guarded.Clock(charge);
+                    Check(!guarded.FundingAllowsOpen,"FUNDING_LOSS_CASE_MUST_BE_AUTHENTIC_CONSUMER_BRANCH");
+                }
+                else if(cause=="CURRENT_MONETARY_SOURCE_UNKNOWN")
+                {
+                    source.Points["S"][0].At=charge-30001;
+                    source.InvalidateQuoteCaches();guarded.Tick(charge);
+                }
+                else guarded.Close(charge,position,position.Units,cause);
+                Check(guarded.pending["priority"].Units==2&&guarded.pending["priority"].Close&&
+                    guarded.ledger.PendingSnapshot().Single().Units==2&&guarded.ledger.PositionSnapshot().Single()==position&&
+                    guarded.ledger.Summary().CashEur==cashBefore&&guarded.ReservedRisk()==riskBefore,
+                    "FULL_PROTECTION_PREEMPTS_PARTIAL_WITHOUT_RELEASE_"+cause);
+                guarded.MonthlyRestore(charge);
+                Check(guarded.pending["priority"].Units==2&&guarded.ledger.PendingSnapshot().Single().Units==2,
+                    "PROTECTION_PRIORITY_SURVIVES_LEDGER_AND_STRATEGY_RESTORE");
+                guarded.Close(charge,position,1,"ALTERNATIVE_CAPITAL_PRODUCTIVITY");
+                Check(guarded.pending["priority"].Units==2,"ECONOMIC_INTENT_CANNOT_DOWNGRADE_PENDING_PROTECTION");
+                foreach(string symbol in new[]{"S","EURUSD"})
+                    source.Points[symbol][0].At=source.Points[symbol][1].At=charge+2;
+                source.InvalidateQuoteCaches();guarded.Tick(charge+2);
+                Check(guarded.ledger.PositionSnapshot().Length==0&&guarded.pending.Count==0&&
+                    guarded.ledger.ClosedFragments().Single().CompletesRoundTrip&&guarded.partialFills==0,
+                    "LATER_ELIGIBLE_FILL_MUST_CLOSE_FULL_EXPOSURE_AFTER_RESTORE");
+                if(cause=="UNRESOLVED_MONETARY_AUTHORITY")
+                    Check(!guarded.FundingAllowsOpen&&guarded.fundingGaps.Count>0,
+                        "FULL_CLOSE_CANNOT_ERASE_UNSETTLED_FINANCING");
+            }
             var env=Setup("preempt",charge-100);
             string folder=Path.Combine(root,"preempt");var b=new Book("ROBUST_GRAPH_MANAGEMENT",env,folder,folder);opened.Add(b);
             var offer=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);
@@ -82,7 +129,7 @@ internal static partial class Program
                 b.ledger.PositionSnapshot().Single().Units==2,"NATIVE_STOP_PREEMPTS_PARTIAL_WITHOUT_RELEASING_HELD_CAPITAL");
             b.FinalizeEconomicClock();
             Check(b.ledger.Summary().CashEur==300-NativeFundedLedger.Fee(q,2,1),"PENDING_PROTECTIVE_REPLACEMENT_DOES_NOT_BOOK_LIQUIDATION");
-            Console.WriteLine("ASOF_NONZERO_FUNDING_FUTURE_STALE_RESTORE_AND_PROTECTIVE_PARTIAL_PREEMPTION_PASS");
+            Console.WriteLine("ASOF_NONZERO_FUNDING_FUTURE_STALE_RESTORE_AND_ALL_PROTECTIVE_PARTIAL_PREEMPTIONS_PASS");
         }
         finally
         {
