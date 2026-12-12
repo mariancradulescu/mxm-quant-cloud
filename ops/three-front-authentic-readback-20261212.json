@@ -1,0 +1,62 @@
+{
+  "Study": "OWNER_THREE_FRONT_AUTHENTIC_READBACK_1",
+  "AuditCommit": "c7259c3cf4f64b49d897f200b875b94d48277be2",
+  "Evidence": [
+    {
+      "Commit": "eced9e7f268ff752374c46d598bc71cafe867c46",
+      "Path": "evidence/remaining-causal-method-value",
+      "Summary": "summary.json",
+      "SummarySha256": "d3e2c5ac6e7735ce5bbaab2413c0e2588fdbfa1e642696b38fa0c6575379083d"
+    },
+    {
+      "Commit": "c325394eaad71790cbcfc370c11bc43086733ade",
+      "Path": "evidence/remaining-causal-method-history-value",
+      "Summary": "summary.json",
+      "SummarySha256": "f4ccceffad0ebc98157d871035b0fae9c63dafecdbc3fc4495b32de4e9b17035"
+    },
+    {
+      "Commit": "b67df2bc6124b17279bfcfebc31d25dd7f9b1479",
+      "Path": "evidence/native-asof-official-parent-boundary",
+      "Summary": "result.json",
+      "SummarySha256": "f50a512c7ebced1328b406ae1286713c42517a4080b3c0c4cc702924e2e08184"
+    },
+    {
+      "Commit": "239d8902b0b3dc9593a74234c5a225e41690347e",
+      "Path": "evidence/annual-common-book-admission-bridge",
+      "Summary": "summary.json",
+      "SummarySha256": "bddbd67feccd9cb2683b7bddb717fc393c5f197adaee6581b67e1d1bf01f4dae"
+    },
+    {
+      "Commit": "0882e65b8ac89d5facd6ee61bc9a8f7325359f80",
+      "Path": "evidence/annual-full-tick-admission",
+      "Summary": "summary.json",
+      "SummarySha256": "8ebafd94f3e77381a4ed7cacb509cc181b5d2e94876bf82e80e95d7131bd5fa3"
+    }
+  ],
+  "StudyPullRequests": [
+    1094,
+    1095,
+    1096,
+    1097,
+    1098
+  ],
+  "OriginalForecastProjection": {
+    "Commit": "156e61af81bbf9e04ee09864006bd921401ebd88",
+    "Path": "evidence/intrahour-monetary-forecast-readback/forecast-operands.json",
+    "Sha256": "ab10fbfc4ca69040709a8d283ee6f93c30357fcdee42cdb0acabd4db43f13b80"
+  },
+  "ManagementDependencies": {
+    "Commit": "e77befb550f6f43e12b6b0425ec9182994ff9f4f",
+    "Path": "evidence/management-exposure-dependencies",
+    "SourceNeedsSha256": "9d35b56da3b6dda79f63c18c066ffd5a1c4dcfce5b5093095af86797a21c03bd"
+  },
+  "ModelsRerun": false,
+  "LabelsRegenerated": false,
+  "PortfolioReplayed": false,
+  "IndependentConfirmation": false,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "BilledMinutesClaimed": false,
+  "ControlledSavingsClaimed": false
+}
