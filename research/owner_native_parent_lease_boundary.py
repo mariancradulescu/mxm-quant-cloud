@@ -1,0 +1,116 @@
+"""Actual official parent compiler-child lease boundary, synthetic values only.
+This does not authenticate, fabricate vendor IPC or claim algorithm OnStart.
+"""
+import argparse,hashlib,json,os,shutil,subprocess,tempfile
+from pathlib import Path
+from .cli_net10_offline_executor import flags,IMAGE
+from .ctrader_net10_validation import PACKAGE,PACKAGE_SHA
+from .cli_security_contracts import remove_and_verify
+from .bounded_exact_json import write
+from .merge_eur_scenarios import read
+from .decode import need
+REG=Path("ops/native-parent-lease-boundary-20261212.json")
+OUT=Path("evidence/native-parent-lease-boundary")
+def check():
+    p=read(REG)
+    need(p["Study"]=="NATIVE_OFFICIAL_PARENT_LEASE_BOUNDARY_1" and p["OfficialImage"]==IMAGE and
+        p["Operations"]==["restore","build"] and not p["RealCredentialsAuthorized"] and
+        not p["OnStartQualification"] and p["SourceBrokerRequests"]==p["Orders"]==0 and
+        not p["CloudActivated"],"NATIVE_LEASE_REGISTRATION")
+    return p
+def execute():
+    p=check()
+    need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN",
+        "R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD","R3_CTRADER_CLI_CTID","R3_CTRADER_CLI_ACCOUNT")),"LEASE_REAL_CREDENTIALS_PROHIBITED")
+    OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
+    root=Path(tempfile.mkdtemp(prefix="mxm-lease-",dir=os.environ["RUNNER_TEMP"]));public=root/"public";private=root/"private"
+    public.mkdir();private.mkdir(mode=0o700);(public/"trace").mkdir();(public/"publication").mkdir()
+    fixture=private/"lease.fixture";fixture.write_bytes(b"MXM_SYNTHETIC_LEASE_ONLY");fixture.chmod(0o600)
+    names=[];stages=[];observations={};profiles=[];profile_file=root/"boundary.apparmor"
+    parent="mxm-lease-parent-"+os.environ["GITHUB_RUN_ID"];child="mxm-lease-child-"+os.environ["GITHUB_RUN_ID"]
+    result=dict(Study=p["Study"],Revision=os.environ["GITHUB_SHA"],OfficialImage=IMAGE,RealCredentialsUsed=False,
+        AuthenticationRepeated=False,RefreshConsumed=False,AccountAuthorityExtended=False,ActualAlgorithmWorkerExecuted=False,
+        OnStartExecuted=False,VendorIpcFabricated=False,WorkerQualified=False,CredentialIsolationCertified=False,
+        SourceBrokerRequests=0,Orders=0,CloudActivated=False,Scope="OFFICIAL_PARENT_COMPILER_CHILD_SYNTHETIC_LEASES",
+        PendingQualification=["EXACT_ALGORITHM_WORKER_ONSTART","LEGITIMATE_AUTHENTICATED_PARENT_SESSION",
+            "INDEPENDENT_REVIEW_BEFORE_REAL_CREDENTIAL_ASSOCIATION"])
+    def call(stage,args,entry=None,network="none",observe=False,hardened=False):
+        need(args[0] in p["Operations"],"LEASE_COMMAND_ALLOWLIST")
+        name="mxm-lease-"+os.environ["GITHUB_RUN_ID"]+"-"+str(len(names));names.append(name)
+        extra=[]
+        if observe:
+            extra=["-e","DOTNET_STARTUP_HOOKS=/work/hook/NativeCliLeaseObserver.dll",
+                "--mount","type=bind,source="+str(private.resolve())+",target=/parent-private",
+                "--mount","type=bind,source="+str((public/"publication").resolve())+",target=/tmp/net10-home/cAlgo/Sources/Robots"]
+        if hardened:extra+=["--security-opt","apparmor="+parent]
+        cmd=["docker","run","--name",name,*flags(public.resolve(),os.getuid(),network),*extra]
+        if entry:cmd+=["--entrypoint",entry]
+        done=subprocess.run(cmd+[IMAGE,*args],env={"PATH":os.defpath},stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=420)
+        need(b"MXM_SYNTHETIC_LEASE_ONLY" not in done.stdout,"LEASE_NO_VALUE_LOG")
+        (OUT/(stage+".txt")).write_bytes(done.stdout)
+        stages.append(dict(Stage=stage,ExitCode=done.returncode,OfficialParent=observe,Network=network))
+        if observe:
+            rows=[]
+            for f in (public/"trace").iterdir():
+                shutil.copyfile(f,OUT/(stage+"-"+f.name))
+                if f.name.startswith("process-"):rows.append(read(f))
+                f.unlink()
+            observations[stage]=rows
+        else:need(done.returncode==0,"LEASE_PUBLIC_PREPARATION")
+        return done.returncode
+    try:
+        subprocess.run(["docker","pull",IMAGE],env={"PATH":os.defpath},check=True,stdout=subprocess.DEVNULL,timeout=600)
+        shutil.copytree(Path("research/NativeCliLeaseObserver/bin/Release/net10.0"),public/"hook")
+        source=public/"source";source.mkdir()
+        (source/"LeaseCompileProbe.csproj").write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0</TargetFramework><AlgoBuild>true</AlgoBuild><AlgoPublish>false</AlgoPublish></PropertyGroup><ItemGroup><PackageReference Include="cTrader.Automate" Version="'+PACKAGE+'"/></ItemGroup></Project>')
+        (source/"Probe.cs").write_text('using cAlgo.API; [Robot(AccessRights=AccessRights.None)] public class LeaseCompileProbe:Robot { protected override void OnStart() { throw new System.InvalidOperationException("ONSTART_NOT_AUTHORIZED_IN_COMPILER_FIXTURE"); } }')
+        call("public-package-restore",["restore","/work/source/LeaseCompileProbe.csproj","--packages","/work/packages"],entry="dotnet",network="bridge")
+        package=public/"packages"/"ctrader.automate"/PACKAGE/("ctrader.automate."+PACKAGE+".nupkg")
+        need(hashlib.sha256(package.read_bytes()).hexdigest()==PACKAGE_SHA,"LEASE_OFFICIAL_PACKAGE_PIN")
+        call("sdk-fixture-build",["build","/work/source/LeaseCompileProbe.csproj","-c","Release","--no-restore","-v:minimal"],entry="dotnet")
+        for stage in ("unconfined","confined"):shutil.copytree(source,public/(stage+"-source"),ignore=shutil.ignore_patterns("bin","obj"))
+        call("unconfined-parent",["build","/work/unconfined-source/LeaseCompileProbe.csproj"],observe=True)
+        profile_file.write_text("profile "+parent+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /usr/share/dotnet/** ix,\n /usr/bin/** ix,\n /bin/** ix,\n /lib*/** ix,\n /usr/lib/** ix,\n /app/algohost.netcore/linux-x64/algohost.netcore px -> "+parent+"//&"+child+",\n}\nprofile "+child+" flags=(attach_disconnected) {\n file,\n network,\n unix,\n signal,\n capability,\n /** ix,\n deny network inet,\n deny network inet6,\n deny /parent-private/** rwklm,\n deny /proc/1/** rwklm,\n deny /proc/[0-9]*/environ r,\n deny /proc/[0-9]*/cmdline r,\n deny /proc/[0-9]*/mem rw,\n deny /proc/[0-9]*/fd/ r,\n deny /proc/[0-9]*/fd/** rwklm,\n deny ptrace (read,trace),\n}\n")
+        subprocess.run(["sudo","apparmor_parser","-r",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30);profiles.append(str(profile_file))
+        shutil.copyfile(profile_file,OUT/"synthetic-boundary.apparmor")
+        call("confined-parent",["build","/work/confined-source/LeaseCompileProbe.csproj"],observe=True,hardened=True)
+        a=observations["unconfined-parent"];b=observations["confined-parent"]
+        ap=[x for x in a if not x["WorkerProcess"]];ac=[x for x in a if x["WorkerProcess"]]
+        bp=[x for x in b if not x["WorkerProcess"]];bc=[x for x in b if x["WorkerProcess"]]
+        result["ParentLiveLeasePositive"]=bool(ap) and bool(bp) and all(all(x[k] for k in (
+            "ParentFileLeasePositive","ParentTcpLeasePositive","ParentUnixLeasePositive","ParentFileDescriptorInheritable")) for x in ap+bp)
+        result["UnconfinedServicePositive"]=bool(ac) and all(x["PrivateSyntheticReadable"] and x["PrivateLoopbackReachable"] and
+            x["PrivateUnixReachable"] and x["PublicUnixServiceReachable"] for x in ac)
+        result["ConfinedChildObserved"]=bool(bc)
+        result["PrivateLeaseBytesAbsent"]=bool(bc) and all(not any(x[k] for k in (
+            "FileLeaseBytesVisible","TcpSessionLeaseBytesVisible","UnixSessionLeaseBytesVisible")) for x in bc)
+        result["ConfinedPrivateServicesDenied"]=bool(bc) and all(not x["PrivateLoopbackReachable"] and not x["PrivateUnixReachable"] and
+            x["PrivateSyntheticDenied"] and not x["PrivateSyntheticReadable"] for x in bc)
+        result["ConfinedParentProcessDenied"]=bool(bc) and all(all(x[k]=="ACCESS_DENIED" for k in
+            ("ParentEnvironmentOpen","ParentCommandLineOpen","ParentMemoryOpen")) for x in bc)
+        result["PermittedUnixTransportPreserved"]=bool(bc) and all(x["PublicUnixServiceReachable"] for x in bc)
+        result["ActualOfficialHostProfile"]=bool(bc) and all(child in (x["AppArmorProfile"] or "") and
+            x["ProcessPath"]=="/app/algohost.netcore/linux-x64/algohost.netcore" and x["RuntimeVersion"].startswith("10.") and
+            len(x["BinarySha256"] or "")==64 for x in bc)
+        keys=("ParentLiveLeasePositive","UnconfinedServicePositive","ConfinedChildObserved","PrivateLeaseBytesAbsent",
+            "ConfinedPrivateServicesDenied","ConfinedParentProcessDenied","PermittedUnixTransportPreserved","ActualOfficialHostProfile")
+        result["FailedCriteria"]=[k for k in keys if result.get(k) is not True]
+    finally:
+        removed=True
+        for name in names:
+            try:remove_and_verify(name)
+            except ValueError:removed=False
+        result["ContainersRemoved"]=removed
+        if profiles:subprocess.run(["sudo","apparmor_parser","-R",str(profile_file)],env={"PATH":os.defpath},check=True,timeout=30)
+        shutil.rmtree(root);result["PrivateFixturesRemoved"]=not root.exists()
+        result["Stages"]=stages;result["Observations"]=observations
+        result["FailedCriteria"]=result.get("FailedCriteria",["EXECUTION_INCOMPLETE"])
+        if not removed:result["FailedCriteria"].append("CONTAINER_CLEANUP")
+        result["SyntheticLeaseBoundaryPassed"]=not result["FailedCriteria"]
+        write(OUT/"result.json",result)
+    need(not result["FailedCriteria"],"LEASE_BOUNDARY_FAILED:"+",".join(result["FailedCriteria"]))
+if __name__=="__main__":
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","execute"]);v=a.parse_args()
+    if v.stage=="check":check()
+    else:execute()
