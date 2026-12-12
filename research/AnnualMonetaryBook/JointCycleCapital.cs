@@ -347,6 +347,12 @@ internal static partial class Program
                 MultipleSelectionInferenceCertified=false});
             complete=true;return 0;
         }
-        finally{foreach(var b in books)b.PreservePartial(complete);}
+        finally
+        {
+            foreach(var b in books)b.PreservePartial(complete);
+            string root=Path.Combine(work,"protected");Directory.CreateDirectory(root);
+            all.SaveFundingFixings(root,"UNCONDITIONAL");matched.SaveFundingFixings(root,"MATCHED_PRIOR");
+            context.SaveFundingFixings(root,"MATCHED_CONTEXT");
+        }
     }
 }
