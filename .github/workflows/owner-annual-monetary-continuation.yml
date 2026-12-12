@@ -1,10 +1,10 @@
 name: OWNER annual monetary continuation on conserved common capital
 on:
   pull_request:
-    paths: ['research/AnnualMonetaryBook/**','research/owner_annual_conditional_monetary_prefix.py','src/Mxm.Core/NativeResearchMonetaryScenario.cs','src/Mxm.Core/NativeFundedLedger.cs','research/owner_annual_monetary_continuation.py','ops/annual-monetary-continuation-20261212.json','.github/workflows/owner-annual-monetary-continuation.yml']
+    paths: ['research/AnnualMonetaryBook/**','research/owner_annual_conditional_monetary_prefix.py','src/Mxm.Core/NativeResearchMonetaryScenario.cs','src/Mxm.Core/NativeFundedLedger.cs','research/owner_annual_monetary_continuation.py','ops/annual-monetary-continuation-20261212.json','ops/annual-monetary-continuation-recovery-20261212.json','.github/workflows/owner-annual-monetary-continuation.yml']
   push:
     branches: [main]
-    paths: ['ops/annual-monetary-continuation-20261212.json']
+    paths: ['ops/annual-monetary-continuation-20261212.json','ops/annual-monetary-continuation-recovery-20261212.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/annual-monetary-continuation-20261212\.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Exq 'ops/annual-monetary-continuation(-recovery)?-20261212\.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -48,6 +48,7 @@ jobs:
           python3 -m pip install -r research/requirements.txt
           python3 -m py_compile research/owner_annual_monetary_continuation.py
           python3 -m research.owner_annual_monetary_continuation check
+          python3 -m research.owner_annual_monetary_continuation literal
   evaluate:
     needs: technical
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'

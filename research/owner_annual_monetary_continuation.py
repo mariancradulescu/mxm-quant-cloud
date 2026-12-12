@@ -7,6 +7,7 @@ from . import owner_annual_ag_quote_decomposition as ag
 from . import owner_canonical_annual_quote_information as q
 from . import owner_canonical_source_store as core
 from . import owner_canonical_annual_increment as inc
+from . import owner_canonical_partition_checkpoint as checkpoint
 from . import owner_annual_h1_adaptive_prediction as h1
 from .owner_earlier_lifecycle_digest_recovery import verified_download
 from .verified_research_cache import sha,seal_files
@@ -15,6 +16,7 @@ from .bounded_exact_json import write
 from .merge_eur_scenarios import read
 from .decode import need
 REG=Path("ops/annual-monetary-continuation-20261212.json")
+RECOVERY=Path("ops/annual-monetary-continuation-recovery-20261212.json")
 OUT=Path("evidence/annual-monetary-continuation")
 DAY=86400000
 STUDY="OWNER_ANNUAL_MONETARY_CONTINUATION_1"
@@ -30,6 +32,11 @@ def check():
         p["InitialCapitalEur"]==300 and p["CapitalResets"]==p["PrefixStrategiesReplayed"]==p["OriginalForecastsRefitted"]==
         p["SourceBrokerRequests"]==p["Orders"]==0 and not p["AnnualQualification"] and
         p["PrefixResultsPreserved"] and p["HistoricalTermsRemainConditional"],"ANNUAL_CONTINUATION_REGISTRATION")
+    if RECOVERY.exists():
+        r=read(RECOVERY)
+        need(r["RecoveryOf"]==48943605670 and r["Revision"]=="4f3c1757974d9781c4034b86f1cffd2718622a44" and
+            r["Cause"]=="BOUNDARY_TARGET_BASENAME_VIOLATED_CANONICAL_PARTITION_CONTRACT" and not r["EconomicProtocolChanged"],
+            "ANNUAL_CONTINUATION_RECOVERY_BINDING")
     return p,old
 def boundary(parents,key,work,roster,day):
     coverage=[];count=0
@@ -37,7 +44,7 @@ def boundary(parents,key,work,roster,day):
         for which in ("BID","ASK"):
             d=q.domain(identifier,which);name=core.digest(core.canon([d,day]));history=parents.rows.get(name)
             need(bool(history),"ANNUAL_CONTINUATION_BOUNDARY_PARTITION")
-            row,folder,run=history[-1];target=work/(name+".boundary.sqlite3");inc.restore_part(folder,row,key,run,target)
+            row,folder,run=history[-1];target=checkpoint.partition_target(work,row);inc.restore_part(folder,row,key,run,target)
             try:
                 with sqlite3.connect(target.resolve().as_uri()+"?mode=ro",uri=True) as db:
                     need(json.loads(db.execute("SELECT identity FROM domain").fetchone()[0])==[d,day],"ANNUAL_CONTINUATION_BOUNDARY_DOMAIN")
@@ -47,7 +54,9 @@ def boundary(parents,key,work,roster,day):
     return coverage,count
 def prepare(work):
     p,old=check();work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
-    (OUT/"registration.json").write_bytes(REG.read_bytes());key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
+    (OUT/"registration.json").write_bytes(REG.read_bytes())
+    if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
+    key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
     prior=work/"prior"
     restored.prepare(prior)
     summary=read(prior/"summary.json")
@@ -139,9 +148,21 @@ def seal(work):
         complete=complete,protocol_sha=sha(REG))
     write(OUT/"protected-custody-status.json",dict(Complete=complete,Files=len(files),Parts=sum(len(x["Parts"]) for x in receipt["Files"]),
         MaximumPlainChunkBytes=receipt["MaximumPlainChunkBytes"],GlobalKeyDurabilityCertified=False,Orders=0))
+def literal():
+    import tempfile
+    from .guard import CaptureContractError
+    with tempfile.TemporaryDirectory() as d:
+        root=Path(d);row={"Partition":"a"*64};bad=root/"alias.boundary.sqlite3"
+        try:inc.restore_part(root/"absent-source",row,b"","fixture",bad)
+        except CaptureContractError as e:need(str(e)=="CANONICAL_PARTITION_TARGET_NAME" and not bad.exists(),"CANONICAL_TARGET_PREFLIGHT_BEFORE_IO")
+        else:raise AssertionError("CANONICAL_TARGET_ACCEPTED_ALIAS")
+        need(checkpoint.partition_target(root,row).name=="a"*64+".sqlite3","CANONICAL_EXACT_TARGET")
+    print("CANONICAL_TARGET_REJECTED_BEFORE_SOURCE_IO_PASS")
+
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","literal","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);v=a.parse_args()
     if v.stage=="check":check()
+    elif v.stage=="literal":literal()
     elif v.stage=="prepare":prepare(v.work)
     elif v.stage=="evaluate":evaluate(v.work)
     else:seal(v.work)
