@@ -1,0 +1,36 @@
+{
+  "Study": "NATIVE_OFFICIAL_PARENT_LEASE_BOUNDARY_1",
+  "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:6a339e15ee895de270be4a4e293fdb3f2fcdbecfbbace460105703125742e5ad",
+  "Operations": [
+    "restore",
+    "build"
+  ],
+  "Scope": "Synthetic private descriptor, live TCP/Unix leases and fine-grained private-service denial in the actual official parent compiler-child path",
+  "PositiveControls": [
+    "Original parent readable file lease marked inheritable",
+    "Original parent live TCP and Unix sessions",
+    "Unconfined child private services",
+    "Permitted Unix transport under confined profile"
+  ],
+  "PrivateFixtureMount": "Read-write synthetic fixture only; no real credential, source key, account context or OAuth token mounted",
+  "CandidateBoundary": "Parent network and private leases remain available; actual official host child denies inet/inet6, parent-private files and parent process interfaces while retaining Unix transport",
+  "VendorIpcFabricated": false,
+  "OnStartQualification": false,
+  "RealCredentialsAuthorized": false,
+  "HistoricalBacktestPasses": 0,
+  "OptimizationPasses": 0,
+  "RequiredBeforeRealCredentialAssociation": [
+    "Exact runtime algorithm OnStart checklist",
+    "Legitimate official parent authenticated session",
+    "Independent review of exact executable closure"
+  ],
+  "OfficialReferences": [
+    "https://help.ctrader.com/ctrader-cli/",
+    "https://help.ctrader.com/ctrader-cli/optimisation/",
+    "https://manpages.ubuntu.com/manpages/noble/man5/apparmor.d.5.html"
+  ],
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
