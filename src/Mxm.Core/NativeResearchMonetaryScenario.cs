@@ -16,6 +16,9 @@ public sealed record NativeResearchMonetaryScenario(string RegistrationSha256,st
         NativeBrokerContractCosts.Validate(CapturedContract,units);
     }
 }
+// A dated charge-clock monetary observation; a projected rate is a different authority.
+public sealed record NativeResearchRolloverObservation(long At,NativeObservedRolloverQuote Quote);
+
 public static partial class NativeBrokerContractCosts
 {
     public static NativeCostAttribution DeclaredResearchQuote(NativeResearchMonetaryScenario scenario,NativeMarketCostContext quote)
@@ -33,6 +36,21 @@ public static partial class NativeBrokerContractCosts
         if(accountSwapFree is not false)return null;
         return ConditionalSwapChargeClocks(scenario.CapturedContract,from,through,side,opened);
     }
+    public static decimal? DeclaredResearchAccruedSwapEur(NativeResearchMonetaryScenario scenario,long from,long through,
+        int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,
+        Func<long,NativeResearchRolloverObservation?> observedAt,long opened)
+        =>DeclaredResearchSwapEur(scenario,from,through,side,units,accountSwapFree,accountType,moneyDigits,priceDigits,
+            charge=>observedAt(charge) is {} observation&&observation.At==charge
+                ?observation.Quote:new NativeObservedRolloverQuote(null,null),opened);
+
+    public static decimal? DeclaredResearchProjectedSwapEur(NativeResearchMonetaryScenario scenario,long from,long through,
+        int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,
+        Func<long,NativeObservedRolloverQuote> projectedAt,long opened)
+        =>DeclaredResearchSwapEur(scenario,from,through,side,units,accountSwapFree,accountType,moneyDigits,priceDigits,
+            projectedAt,opened);
+
+    // Preserved for earlier registered experiments. New consumers distinguish
+    // projected cost estimates from observed charge-clock accruals explicitly.
     public static decimal? DeclaredResearchSwapEur(NativeResearchMonetaryScenario scenario,long from,long through,
         int side,decimal units,bool? accountSwapFree,int? accountType,int? moneyDigits,int? priceDigits,
         Func<long,NativeObservedRolloverQuote> quoteAt,long opened)

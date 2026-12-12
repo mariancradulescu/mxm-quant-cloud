@@ -24,9 +24,11 @@ internal static partial class Program
         decimal Stop,decimal Target,decimal NetPerUnit,decimal RiskPerUnit,decimal UnitMargin,int MatureOrigins,int MatureDays,long LatestMaturity);
     record Held(Offer Source,long FundingLast);
     record Intent(string Id,Offer Source,long RequestedAt,decimal Units,bool Close,string Reason);
+    record FundingGap(string PositionId,string Symbol,long FromExclusive,long ThroughInclusive,long ObservedAt,decimal Units,string Authority);
     record BookResume(string Schema,string Name,bool Complete,string LedgerSha256,Dictionary<string,Held> Held,
         Dictionary<string,Intent> Pending,long Sequence,int UnknownFunding,int UnknownEquity,int ObservedGuardViolations,
-        int PartialFills,HashSet<string> CurrentlyUnknown,Dictionary<string,int> Rejects);
+        int PartialFills,HashSet<string> CurrentlyUnknown,Dictionary<string,int> Rejects)
+    {public Dictionary<string,FundingGap>? FundingGaps {get;init;}}
     record MarketPoint(string Symbol,long BidAt,decimal? Bid,long AskAt,decimal? Ask);
     record MarketResume(string Schema,bool Complete,long From,long Until,long? LastReportedAt,Dictionary<string,decimal> Gap,MarketPoint[] Points);
     sealed class EnvironmentData
@@ -138,7 +140,7 @@ internal static partial class Program
             var c=captured.Terms.Contract;decimal min=c.MinimumUnits;
             decimal expected=NativeExecutableEconomics.EstimateNet(q,future,side,min,
                 NativeExecutableEconomics.EntryPrice(q,side,0),side>0?future.Bid:future.Ask,0);
-            decimal? finance=Finance(symbol,at,at+h*Hour,side,min,at,q);
+            decimal? finance=ProjectedFinance(symbol,at,at+h*Hour,side,min,at,q);
             if(finance is null)return null;
             expected+=finance.Value;if(heldSide is null&&expected<=0)return null;
             decimal adverseSize=state.Scale*(Math.Max(0,side>0?adverse.Adaptive.Mean:favorable.Adaptive.Mean)+residual.Width);
@@ -152,11 +154,18 @@ internal static partial class Program
             return new(symbol,h,at,at+h*Hour,side,state.Anchor,state.Scale,model.Mean,stop,target,expected/min,risk/min,q.MarginPerUnit,
                 residual.Origins,residual.Days,residual.Latest);
         }
-        public decimal? Finance(string symbol,long from,long through,int side,decimal units,long opened,LedgerQuote projection)
+        public decimal? ProjectedFinance(string symbol,long from,long through,int side,decimal units,long opened,LedgerQuote projection)
         {
             var c=TermsBy[symbol].Terms;
-            return NativeBrokerContractCosts.DeclaredResearchSwapEur(Scenario(symbol),from,through,side,units,c.AccountSwapFree,
+            return NativeBrokerContractCosts.DeclaredResearchProjectedSwapEur(Scenario(symbol),from,through,side,units,c.AccountSwapFree,
                 c.AccountType,c.MoneyDigits,c.PriceDigits,t=>new(projection.Bid,Fx(c.Contract.QuoteAsset,projection.At)),opened);
+        }
+        public decimal? AccruedFinance(string symbol,long from,long through,int side,decimal units,long opened,LedgerQuote current)
+        {
+            var c=TermsBy[symbol].Terms;
+            return NativeBrokerContractCosts.DeclaredResearchAccruedSwapEur(Scenario(symbol),from,through,side,units,c.AccountSwapFree,
+                c.AccountType,c.MoneyDigits,c.PriceDigits,charge=>charge==current.At
+                    ?new NativeResearchRolloverObservation(charge,new(current.Bid,Fx(c.Contract.QuoteAsset,charge))):null,opened);
         }
     }
     sealed class Book
@@ -168,6 +177,7 @@ internal static partial class Program
         readonly RecordJournal<object> money,management,admissions;
         readonly List<object> monthly=new();
         readonly Dictionary<string,int> rejects=new();
+        readonly Dictionary<string,FundingGap> fundingGaps=new();
         readonly HashSet<string> currentlyUnknown=new();
         readonly RecordJournal<LedgerEvent> facts;
         long sequence;long protectedSavedSequence=-1;bool nativeComplete;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
@@ -196,6 +206,7 @@ internal static partial class Program
                 foreach(var p in prior.Held)held.Add(p.Key,p.Value);
                 foreach(var p in prior.Pending)pending.Add(p.Key,p.Value);
                 foreach(var p in prior.Rejects)rejects.Add(p.Key,p.Value);
+                foreach(var p in prior.FundingGaps??new Dictionary<string,FundingGap>())fundingGaps.Add(p.Key,p.Value);
                 foreach(var p in prior.CurrentlyUnknown)
                     if(ledger.PositionSnapshot().Any(x=>x.Symbol==p))currentlyUnknown.Add(p);
                 sequence=prior.Sequence;unknownFunding=prior.UnknownFunding;unknownEquity=prior.UnknownEquity;
@@ -207,18 +218,21 @@ internal static partial class Program
             var before=ledger.Summary(at);string checkpoint=ledger.Checkpoint();
             var restored=NativeFundedLedger.Restore(checkpoint);
             Check(before==restored.Summary(at),"ANNUAL_MONETARY_MONTHLY_LEDGER_PARITY");
-            string state=JsonSerializer.Serialize(new{Held=held,Pending=pending,Unknown=currentlyUnknown},J);
+            string state=JsonSerializer.Serialize(new{Held=held,Pending=pending,Unknown=currentlyUnknown,FundingGaps=fundingGaps},J);
             using var doc=JsonDocument.Parse(state);
             var heldAgain=doc.RootElement.GetProperty("Held").Deserialize<Dictionary<string,Held>>(J)!;
             var pendingAgain=doc.RootElement.GetProperty("Pending").Deserialize<Dictionary<string,Intent>>(J)!;
             var unknownAgain=doc.RootElement.GetProperty("Unknown").Deserialize<HashSet<string>>(J)!;
+            var fundingAgain=doc.RootElement.GetProperty("FundingGaps").Deserialize<Dictionary<string,FundingGap>>(J)!;
             Check(JsonSerializer.Serialize(heldAgain,J)==JsonSerializer.Serialize(held,J)&&
-                JsonSerializer.Serialize(pendingAgain,J)==JsonSerializer.Serialize(pending,J)&&unknownAgain.SetEquals(currentlyUnknown),
+                JsonSerializer.Serialize(pendingAgain,J)==JsonSerializer.Serialize(pending,J)&&unknownAgain.SetEquals(currentlyUnknown)&&
+                JsonSerializer.Serialize(fundingAgain,J)==JsonSerializer.Serialize(fundingGaps,J),
                 "ANNUAL_MONETARY_MONTHLY_STRATEGY_PARITY");
-            ledger=restored;held.Clear();pending.Clear();currentlyUnknown.Clear();
+            ledger=restored;held.Clear();pending.Clear();currentlyUnknown.Clear();fundingGaps.Clear();
             foreach(var p in heldAgain)held.Add(p.Key,p.Value);
             foreach(var p in pendingAgain)pending.Add(p.Key,p.Value);
             foreach(var p in unknownAgain)currentlyUnknown.Add(p);
+            foreach(var p in fundingAgain)fundingGaps.Add(p.Key,p.Value);
             monthly.Add(new{At=at,before.CashEur,before.LiquidationEquityEur,before.ObservedPeakEur,before.MaximumSampledDrawdown,
                 before.OpenPositions,before.PendingIntents,before.CompleteRoundTrips,before.EventChainHash,
                 LedgerRestored=true,StrategyRestored=true,CapitalReset=false,PeakReset=false});
@@ -241,7 +255,8 @@ internal static partial class Program
             money.Add(new{At=at,Kind=kind,Id=id,Symbol=symbol,Units=units,CashBefore=before.CashEur,CashDelta=after.CashEur-before.CashEur,
                 CashAfter=after.CashEur,Equity=after.LiquidationEquityEur,UsedMargin=after.UsedMarginEur,HeldOperands=operands,
                 FeeEur=fee,FinancingEur=financing,Peak=after.ObservedPeakEur,SampledDrawdown=after.MaximumSampledDrawdown,
-                Held=after.OpenPositions,Pending=after.PendingIntents,after.EventChainHash});
+                Held=after.OpenPositions,Pending=after.PendingIntents,after.EventChainHash,
+                FundingAuthorityKnown=fundingGaps.Count==0,FundingAdjustedEquityEur=fundingGaps.Count==0?after.LiquidationEquityEur:null});
         }
         decimal PendingMargin()=>pending.Values.Where(x=>!x.Close).Sum(x=>x.Units*x.Source.UnitMargin);
         decimal ReservedRisk()=>held.Where(x=>ledger.PositionSnapshot().Any(p=>p.Id==x.Key))
@@ -283,10 +298,20 @@ internal static partial class Program
             {
                 var h=held[position.Id];var q=env.Quote(position.Symbol,at);
                 if(q is null)continue;
-                decimal? funding=env.Finance(position.Symbol,h.FundingLast,at,position.Side,position.Units,position.EntryAt,q);
-                if(funding is null){unknownFunding++;Reject("UNSETTLED_FINANCING");Close(at,position,position.Units,"UNRESOLVED_MONETARY_AUTHORITY");}
-                else if(funding!=0)Event(at,"FINANCING",position.Id,position.Symbol,position.Side,position.Units,reason:"DECLARED_CURRENT_TERMS_MODEL_REPLAY",financing:funding.Value);
-                held[position.Id]=h with{FundingLast=at};
+                decimal? funding=env.AccruedFinance(position.Symbol,h.FundingLast,at,position.Side,position.Units,position.EntryAt,q);
+                if(funding is null)
+                {
+                    unknownFunding++;Reject("UNSETTLED_FINANCING");
+                    fundingGaps[position.Id+":"+at]=new(position.Id,position.Symbol,h.FundingLast,at,at,position.Units,
+                        "CHARGE_CLOCK_MONETARY_OBSERVATION_UNAVAILABLE_NOT_ZERO_NOT_ADDITIVE");
+                    Close(at,position,position.Units,"UNRESOLVED_MONETARY_AUTHORITY");
+                }
+                else
+                {
+                    if(funding!=0)Event(at,"FINANCING",position.Id,position.Symbol,position.Side,position.Units,
+                        reason:"DECLARED_CURRENT_TERMS_MODEL_REPLAY",financing:funding.Value);
+                    held[position.Id]=h with{FundingLast=at};
+                }
             }
             summary=ledger.Summary(at);
             if(summary.LiquidationEquityEur is decimal guarded&&
@@ -308,7 +333,7 @@ internal static partial class Program
                     {
                         decimal mid=next.Anchor+next.Scale*next.Mean,spread=q.Ask-q.Bid;
                         var expected=ProjectBid(q,mid);
-                        decimal? futureFunding=env.Finance(p.Symbol,at,next.End,p.Side,p.Units,p.EntryAt,q);
+                        decimal? futureFunding=env.ProjectedFinance(p.Symbol,at,next.End,p.Side,p.Units,p.EntryAt,q);
                         if(futureFunding is not null)remaining=NativeExecutableEconomics.LiquidationIncremental(expected,p.Side,p.Units,p.EntryPrice!.Value)
                             +futureFunding.Value-NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
                     }
@@ -377,7 +402,7 @@ internal static partial class Program
                     var offer=intent.Source;decimal entry=NativeExecutableEconomics.EntryPrice(q,offer.Side,0);
                     decimal mid=offer.Anchor+offer.Scale*offer.Mean,spread=q.Ask-q.Bid;
                     var expected=ProjectBid(q,mid);
-                    decimal? funding=env.Finance(offer.Symbol,at,offer.End,offer.Side,intent.Units,at,q);
+                    decimal? funding=env.ProjectedFinance(offer.Symbol,at,offer.End,offer.Side,intent.Units,at,q);
                     decimal net=mid>0?NativeExecutableEconomics.EstimateNet(q,expected,offer.Side,intent.Units,entry,
                         offer.Side>0?expected.Bid:expected.Ask,0):-1;
                     var s=ledger.Summary(at);
@@ -417,7 +442,7 @@ internal static partial class Program
             Write(Path.Combine(root,name+"-continuation.json"),new{Schema="MXM_ANNUAL_MONETARY_CONTINUATION_V1",Name=name,Complete=nativeComplete,
                 LedgerSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(ledger.Checkpoint()))).ToLowerInvariant(),
                 Held=held,Pending=pending,Sequence=sequence,UnknownFunding=unknownFunding,UnknownEquity=unknownEquity,
-                ObservedGuardViolations=observedGuardViolations,PartialFills=partialFills,CurrentlyUnknown=currentlyUnknown,Rejects=rejects});
+                ObservedGuardViolations=observedGuardViolations,PartialFills=partialFills,CurrentlyUnknown=currentlyUnknown,Rejects=rejects,FundingGaps=fundingGaps});
         }
         public void FinalizeNative(long at)
         {
@@ -438,13 +463,17 @@ internal static partial class Program
             Write(Path.Combine(output,name+"-monthly-restores.json"),monthly);
             Write(Path.Combine(output,name+"-closed.json"),ledger.ClosedFragments());
             Write(Path.Combine(output,name+"-summary.json"),s);
+            Write(Path.Combine(output,name+"-funding-authority.json"),new{FundingAuthorityKnown=fundingGaps.Count==0,
+                FundingAdjustedEquityEur=fundingGaps.Count==0?s.LiquidationEquityEur:null,Witnesses=fundingGaps.Values,
+                RawLedgerEquityExcludesUnsettledFunding=true,HistoricalBrokerAuthorityCertified=false});
             var restored=NativeFundedLedger.Restore(ledger.Checkpoint());
             Check(restored.Summary()==ledger.Summary(),"PREFIX_COMMON_BOOK_RESTORE");
             return new{Name=name,ModelCashEur=s.CashEur,ModelLiquidationEquityEur=s.LiquidationEquityEur,
                 ModelClosedNetEur=s.ClosedNetEur,CompleteEpisodes=s.CompleteRoundTrips,PartialCloseFills=partialFills,
                 s.OpenPositions,s.PendingIntents,s.MaximumSampledDrawdown,UnknownFundingClocks=unknownFunding,
                 UnknownEquityClocks=unknownEquity,ObservedDrawdownGuardViolations=observedGuardViolations,
-                QualifiedPortfolioNetEur=(decimal?)null,Rejects=rejects,DistinctRestorePassed=true,
+                QualifiedPortfolioNetEur=(decimal?)null,FundingAdjustedLiquidationEquityEur=fundingGaps.Count==0?s.LiquidationEquityEur:null,
+                UnresolvedFundingWindows=fundingGaps.Count,Rejects=rejects,DistinctRestorePassed=true,
                 ByInstrument=ledger.ClosedFragments().GroupBy(x=>x.Symbol).Select(g=>new{Symbol=g.Key,NetEur=g.Sum(x=>x.NetEur),
                     Episodes=g.Count(x=>x.CompletesRoundTrip),PartialFragments=g.Count(x=>!x.CompletesRoundTrip)}).ToArray()};
         }

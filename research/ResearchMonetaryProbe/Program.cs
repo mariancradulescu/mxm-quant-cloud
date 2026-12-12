@@ -15,6 +15,16 @@ static class Program
         amount=NativeBrokerContractCosts.DeclaredResearchSwapEur(scenario,4*day+1,5*day,1,2,false,0,2,2,
             _=>new(100,new(.8m,.9m,Array.Empty<string>())),4*day+1);
         Check(amount==-.02m,"DIRECTIONAL_SWAP_DEBIT_AND_ACCOUNT_ROUNDING");
+        amount=NativeBrokerContractCosts.DeclaredResearchAccruedSwapEur(scenario,4*day+1,5*day,1,2,false,0,2,2,
+            clock=>new(clock,new(100,new(.8m,.9m,Array.Empty<string>()))),4*day+1);
+        Check(amount==-.02m,"OBSERVED_CHARGE_CLOCK_NONZERO_DEBIT");
+        amount=NativeBrokerContractCosts.DeclaredResearchAccruedSwapEur(scenario,4*day+1,5*day,1,2,false,0,2,2,
+            clock=>new(clock+1,new(100,new(.8m,.9m,Array.Empty<string>()))),4*day+1);
+        Check(amount is null,"LATER_RATE_CANNOT_SETTLE_EARLIER_CHARGE");
+        amount=NativeBrokerContractCosts.DeclaredResearchAccruedSwapEur(scenario,4*day+1,5*day,1,2,false,0,2,2,
+            _=>null,4*day+1);
+        Check(amount is null,"MISSING_CHARGE_CLOCK_IS_UNKNOWN_NOT_ZERO");
+
         Check(terms.ObservedAtUtcMs==100*day&&!terms.HistoricalTariffContinuityCertified,"CAPTURED_TIME_NOT_REWRITTEN");
         Check(NativeBrokerContractCosts.DeclaredResearchSwapClocks(scenario,day,2*day,1,1,null,day) is null,"UNKNOWN_SWAPFREE_NOT_ZERO");
         bool refused=false;try{scenario.Validate(10*day,1);}catch(ArgumentException){refused=true;}
