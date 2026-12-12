@@ -1,10 +1,10 @@
 name: OWNER annual conditional monetary prefix common book
 on:
   pull_request:
-    paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/NativeResearchMonetaryScenario.cs','src/Mxm.Core/NativeFundedLedger.cs','research/owner_annual_conditional_monetary_prefix.py','ops/annual-conditional-monetary-prefix-20261212.json','.github/workflows/owner-annual-conditional-monetary-prefix.yml']
+    paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/NativeResearchMonetaryScenario.cs','src/Mxm.Core/NativeFundedLedger.cs','research/owner_annual_conditional_monetary_prefix.py','ops/annual-conditional-monetary-prefix-20261212.json','ops/annual-conditional-monetary-decimal-recovery-20261212.json','.github/workflows/owner-annual-conditional-monetary-prefix.yml']
   push:
     branches: [main]
-    paths: ['ops/annual-conditional-monetary-prefix-20261212.json']
+    paths: ['ops/annual-conditional-monetary-prefix-20261212.json','ops/annual-conditional-monetary-decimal-recovery-20261212.json']
 permissions:
   contents: read
   actions: read
@@ -48,8 +48,33 @@ jobs:
           python3 -m pip install -r research/requirements.txt
           python3 -m py_compile research/owner_annual_conditional_monetary_prefix.py
           python3 -m research.owner_annual_conditional_monetary_prefix check
-  evaluate:
+  stop_invalid_precision_run:
     needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Stop only the exact registered execution with the invalid decimal reader
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/mariancradulescu/mxm-quant-cloud/actions/runs/48937292567 > "$RUNNER_TEMP/invalid-run.json"
+          python3 - "$RUNNER_TEMP/invalid-run.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r['id']==48937292567 and r['head_sha']=='689f5ec30e54b48628554cb71ce44a9afa62f92d'
+          assert r['event']=='push' and r['head_branch']=='main' and r['run_attempt']==1
+          assert r['path']=='.github/workflows/owner-annual-conditional-monetary-prefix.yml'
+          PY
+          status=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$RUNNER_TEMP/invalid-run.json")
+          if [ "$status" != completed ]; then
+            gh api --method POST repos/mariancradulescu/mxm-quant-cloud/actions/runs/48937292567/cancel
+          fi
+  evaluate:
+    needs: [technical, stop_invalid_precision_run]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1

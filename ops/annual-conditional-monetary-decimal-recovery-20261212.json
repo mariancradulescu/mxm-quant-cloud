@@ -1,0 +1,18 @@
+{
+  "ExecutionStudy": "OWNER_ANNUAL_CONDITIONAL_MONETARY_DECIMAL_RECOVERY_1",
+  "RecoveryOf": {
+    "Run": 48937292567,
+    "Revision": "689f5ec30e54b48628554cb71ce44a9afa62f92d",
+    "Cause": "BINARY_FLOAT_READ_OF_FROZEN_DECIMALS"
+  },
+  "OriginalStudy": "OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1",
+  "OriginalForecastsRefitted": 0,
+  "OriginalPoliciesReplayed": 0,
+  "EconomicProtocolChanged": false,
+  "StopExactInvalidRun": true,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OriginalRunNotEconomicEvidence": true,
+  "ActionsWriteScope": "EXACT_BOUND_STOP_JOB_ONLY_NO_KEYS_OR_MONETARY_EXECUTION"
+}

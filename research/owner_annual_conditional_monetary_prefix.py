@@ -3,6 +3,7 @@ Original prices and forecasts stay protected and unchanged. No broker requests.
 """
 import argparse,collections,datetime,gzip,hashlib,heapq,json,os,shutil,sqlite3,struct,subprocess
 from pathlib import Path
+from decimal import Decimal
 from . import owner_annual_ag_quote_decomposition as ag
 from . import owner_canonical_annual_quote_information as q
 from . import owner_canonical_source_store as core
@@ -17,6 +18,7 @@ from .bounded_exact_json import write
 from .merge_eur_scenarios import read
 from .verified_research_cache import sha
 REG=Path("ops/annual-conditional-monetary-prefix-20261212.json")
+RECOVERY=Path("ops/annual-conditional-monetary-decimal-recovery-20261212.json")
 OUT=Path("evidence/annual-conditional-monetary-prefix")
 SEALED=Path("annual-conditional-monetary-protected")
 DAY=86400000
@@ -30,6 +32,12 @@ def check():
         p["Books"]==["ENTRY_AND_PROTECTION","ECONOMIC_MANAGEMENT"] and p["InitialCapitalEur"]==300 and
         not p["HistoricalBrokerAuthorityCertified"] and not p["AnnualQualification"] and
         p["PoliciesRegisteredBeforeOutcomes"],"ANNUAL_MONETARY_REGISTRATION")
+    if RECOVERY.exists():
+        r=read(RECOVERY)
+        need(r["RecoveryOf"]==dict(Run=48937292567,Revision="689f5ec30e54b48628554cb71ce44a9afa62f92d",Cause="BINARY_FLOAT_READ_OF_FROZEN_DECIMALS") and
+            r["OriginalForecastsRefitted"]==r["SourceBrokerRequests"]==r["Orders"]==0 and not r["EconomicProtocolChanged"],"MONETARY_DECIMAL_RECOVERY_BINDING")
+    sample="0.1234567890123456789012345678"
+    need(json.loads(sample,parse_float=Decimal)==Decimal(sample),"EXACT_FROZEN_DECIMAL_PREFLIGHT")
     return p
 def restore_metadata(work,key,p):
     spec=staged.monetary_resume()["Artifacts"]["PreparedSource"];folder=work/"metadata-cipher"
@@ -84,6 +92,7 @@ def side(parents,key,work,identifier,which,day,metrics,ordinal):
 def prepare(work):
     p=check();work.mkdir(mode=0o700,parents=True,exist_ok=False);OUT.mkdir(parents=True,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
+    if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
     source,source_receipt=restore_metadata(work,key,p)
     h1.prepare(work/"h1")
@@ -91,7 +100,7 @@ def prepare(work):
     subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=forecasts,check=True)
     records=[]
     for f in sorted(forecasts.glob("forecast-receipts*.json.gz")):
-        with gzip.open(f,"rt") as g:records.extend(json.load(g))
+        with gzip.open(f,"rt") as g:records.extend(json.load(g,parse_float=Decimal))
     need(records and len({(r["Symbol"],r["At"],r["H"],r["Target"]) for r in records})==len(records),"MONETARY_FROZEN_FORECAST_IDENTITY")
     # Keep exact original records and warmup forecasts; fitting is never repeated.
     write(work/"frozen.json",[r for r in records if r["At"]<p["Until"]])
