@@ -1,0 +1,20 @@
+{
+  "Study": "OWNER_EXPOSED_AUTHORITY_SOURCE_1",
+  "OriginalBooksCommit": "db2cdaa123a913c2fe0c3eb892513fb44c245ab1",
+  "OriginalBooksRevision": "0274fc0182ad6ec7d17f1bec1b191ed2b6a8d69e",
+  "OriginalInputBindingBlob": "40f4048524d9f5cb79e13fb495bca3ec208ecacd",
+  "SourceCacheCommit": "618cd28acab933218db1be0d71b5a2ce77911e9f",
+  "SourceCacheRun": 48980810911,
+  "TargetRun": 49116829930,
+  "TargetArtifact": 16677107559,
+  "TargetRevision": "938aa00dee1c55d2708ffbbb57448e5e550e14a3",
+  "TargetCount": 5350,
+  "From": 1727740800000,
+  "Until": 1733011200000,
+  "OriginalStrategyReplays": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "RealCredentialsAuthorized": false,
+  "HistoricalContractCertified": false
+}
