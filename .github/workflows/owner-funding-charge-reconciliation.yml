@@ -1,10 +1,10 @@
 name: OWNER unique funding-charge reconciliation and fresh-process proof
 on:
   pull_request:
-    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','research/AnnualMonetaryBook/Program.cs','.github/workflows/owner-funding-charge-reconciliation.yml']
+    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','research/AnnualMonetaryBook/FundingConsumerChecks.cs','research/AnnualMonetaryBook/FundingWitnessReadback.cs','research/AnnualMonetaryBook/Program.cs','.github/workflows/owner-funding-charge-reconciliation.yml']
   push:
     branches: [main]
-    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','.github/workflows/owner-funding-charge-reconciliation.yml']
+    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','research/AnnualMonetaryBook/FundingConsumerChecks.cs','research/AnnualMonetaryBook/FundingWitnessReadback.cs','.github/workflows/owner-funding-charge-reconciliation.yml']
 permissions:
   contents: read
 jobs:
@@ -35,11 +35,21 @@ jobs:
           target=evidence/funding-charge-reconciliation
           mkdir -p "$target"
           consumer=research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll
+          dotnet "$consumer" --funding-consumer-proof "$target/consumer-proof.json"
           dotnet "$consumer" --funding-charge-proof seed "$target/synthetic-events.json"
           dotnet "$consumer" --funding-charge-proof restore "$target/synthetic-events.json"
           dotnet "$consumer" --funding-charge-proof rebuild "$target/synthetic-events.json"
           echo "$GITHUB_SHA" > "$target/revision.txt"
           (cd "$target" && sha256sum ./*.json revision.txt > SHA256SUMS)
+      - name: Read existing public funding dependencies without economic replay
+        run: |
+          set -euo pipefail
+          source_commit=504c4fdfb46dd2c5536d3e328b22fe869b0078a4
+          source_path=evidence/complete-cycle-joint-readback/financing-source-operands.json
+          git fetch --filter=blob:none --no-tags --depth=1 origin "$source_commit"
+          git show "$source_commit:$source_path" > "$RUNNER_TEMP/accepted-financing-source-operands.json"
+          dotnet research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll --funding-witness-readback "$RUNNER_TEMP/accepted-financing-source-operands.json" evidence/funding-charge-reconciliation/authentic-dependencies.json
+          (cd evidence/funding-charge-reconciliation && sha256sum ./*.json revision.txt > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: funding-charge-reconciliation
