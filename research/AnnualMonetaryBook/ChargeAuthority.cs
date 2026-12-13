@@ -24,10 +24,9 @@ internal static partial class Program
             decimal? oldBid=direct?.Bid;
             var old=c.OriginalFixings[c.Symbol+":"+at];
             Check(old.At==at&&old.Quote.Bid==oldBid&&SameRate(old.Quote.QuoteToEur,fx),"CHARGE_ORIGINAL_FIXING_RECONCILED_WITH_SOURCE");
-            var point=env.Points[c.Symbol][0];var authority=env.DirectAuthorityAt(c.Symbol,at);
-            bool bidEligible=point.Value is >0m&&point.At<=at&&at-point.At<=Age&&authority.BidCoverage&&
-                !authority.Causes.Contains("DIRECT_CROSSED_BID_ASK");
-            decimal? bid=bidEligible?point.Value:null;
+            var authority=env.DirectAuthorityAt(c.Symbol,at);
+            decimal? bid=env.FundingBidAt(c.Symbol,at);
+            bool bidEligible=bid.HasValue;
             decimal? Tax(decimal? fixingBid)=>NativeBrokerContractCosts.DeclaredResearchAccruedSwapEur(env.Scenario(c.Symbol),
                 c.FromExclusive,c.ThroughInclusive,c.Side,c.Units,terms.AccountSwapFree,terms.AccountType,terms.MoneyDigits,
                 terms.PriceDigits,t=>t==at?new NativeResearchRolloverObservation(t,new(fixingBid,fx)):null,c.OpenedAt);
