@@ -3,10 +3,11 @@ on:
   pull_request:
     paths: ['research/owner_exposed_witness_baselines.py','.github/workflows/owner-exposed-witness-baselines.yml']
   push:
-    branches: [main, director/monetary-witness-and-causal-baselines-20261213]
+    branches: [main]
     paths: ['research/owner_exposed_witness_baselines.py','.github/workflows/owner-exposed-witness-baselines.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   preflight:
     runs-on: ubuntu-24.04
@@ -16,38 +17,24 @@ jobs:
         with:
           persist-credentials: false
       - run: |
+          set -euo pipefail
           python -m py_compile research/owner_exposed_witness_baselines.py
           python research/owner_exposed_witness_baselines.py check
-  predictive-comparators:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Bind exact original cycle and forecast blobs
-        run: |
-          set -euo pipefail
-          for revision in db2cdaa123a913c2fe0c3eb892513fb44c245ab1 ced1aa752ad48dc3c99aeaaab666ae4c0e02e7e0; do
+          for revision in 1c60c66cf06b8b5dce0faf43a3ca3c2a3ea98cc0 938aa00dee1c55d2708ffbbb57448e5e550e14a3; do
             git fetch --no-tags --filter=blob:none --depth=1 origin "$revision"
+            git show "$revision:research/owner_exposed_witness_baselines.py" > "$RUNNER_TEMP/$revision.py"
           done
-          git show db2cdaa123a913c2fe0c3eb892513fb44c245ab1:evidence/complete-cycle-joint-capital/reference-complete-cycles.json > "$RUNNER_TEMP/cycles.json"
-          git show ced1aa752ad48dc3c99aeaaab666ae4c0e02e7e0:evidence/prequential-cycle-gross-transfer/prequential-forecasts.json > "$RUNNER_TEMP/forecasts.json"
-          test "$(git hash-object "$RUNNER_TEMP/cycles.json")" = 8c0b52fef48d1bd049e1f4babf655b292c60fe23
-          test "$(git hash-object "$RUNNER_TEMP/forecasts.json")" = 426457d296f61f2df1d38434fd685612436b1903
-          python research/owner_exposed_witness_baselines.py predict "$RUNNER_TEMP/cycles.json" "$RUNNER_TEMP/forecasts.json" evidence/cycle-strong-baselines
-          git rev-parse HEAD > evidence/cycle-strong-baselines/revision.txt
-          (cd evidence/cycle-strong-baselines && sha256sum ./*.json revision.txt > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: cycle-strong-baselines
-          path: evidence/cycle-strong-baselines
-          if-no-files-found: error
-          retention-days: 90
-  read-existing-predictive:
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+          cmp research/owner_exposed_witness_baselines.py "$RUNNER_TEMP/938aa00dee1c55d2708ffbbb57448e5e550e14a3.py"
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          t=Path(os.environ["RUNNER_TEMP"])
+          a=(t/"1c60c66cf06b8b5dce0faf43a3ca3c2a3ea98cc0.py").read_text()
+          b=(t/"938aa00dee1c55d2708ffbbb57448e5e550e14a3.py").read_text()
+          assert a.split("def risk(",1)[0]==b.split("def risk(",1)[0]
+          assert a.split("def balance(",1)[1]==b.split("def balance(",1)[1]
+          PY
+  readback:
     needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -57,43 +44,39 @@ jobs:
           name: cycle-strong-baselines
           run-id: 49116293632
           github-token: ${{ github.token }}
-          path: original-predictive
-      - run: |
-          set -euo pipefail
-          cd original-predictive
-          sha256sum -c SHA256SUMS
-          test "$(cat revision.txt)" = 1c60c66cf06b8b5dce0faf43a3ca3c2a3ea98cc0
-          cat summary.json
-  exposed-witness:
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - name: Restore only the public finalized clocks and monetary projections
-        run: |
-          set -euo pipefail
-          src="$RUNNER_TEMP/public-projections"
-          git init "$src"
-          git -C "$src" remote add origin https://github.com/mariancradulescu/mxm-quant-cloud.git
-          git -C "$src" config remote.origin.promisor true
-          git -C "$src" config remote.origin.partialclonefilter blob:none
-          git -C "$src" fetch --no-tags --depth=1 --filter=blob:none origin db2cdaa123a913c2fe0c3eb892513fb44c245ab1
-          git -C "$src" sparse-checkout set --no-cone '/evidence/complete-cycle-joint-capital/DURABLE_SHA256SUMS' '/evidence/complete-cycle-joint-capital/*-finalized-clocks-*.json' '/evidence/complete-cycle-joint-capital/*-money-*.json'
-          git -C "$src" checkout --detach db2cdaa123a913c2fe0c3eb892513fb44c245ab1
-          python research/owner_exposed_witness_baselines.py risk "$src/evidence/complete-cycle-joint-capital" evidence/exposed-monetary-witnesses
-          git rev-parse HEAD > evidence/exposed-monetary-witnesses/revision.txt
-          (cd evidence/exposed-monetary-witnesses && sha256sum ./*.json revision.txt > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+          path: evidence/cycle-strong-baselines
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: exposed-monetary-witnesses
+          run-id: 49116829930
+          github-token: ${{ github.token }}
           path: evidence/exposed-monetary-witnesses
+      - run: |
+          set -euo pipefail
+          for target in evidence/cycle-strong-baselines evidence/exposed-monetary-witnesses; do
+            (cd "$target" && sha256sum -c SHA256SUMS)
+            cat "$target/summary.json"
+          done
+          test "$(cat evidence/cycle-strong-baselines/revision.txt)" = 1c60c66cf06b8b5dce0faf43a3ca3c2a3ea98cc0
+          test "$(cat evidence/exposed-monetary-witnesses/revision.txt)" = 938aa00dee1c55d2708ffbbb57448e5e550e14a3
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("evidence/cycle-strong-baselines/summary.json").read_text())
+          r=json.loads(Path("evidence/exposed-monetary-witnesses/summary.json").read_text())
+          assert p["AllSupported"]["Rows"]==399 and not p["NetAdvantageDemonstrated"]
+          assert sum(x["MissingRawClocks"] for x in r["Reports"])==9037
+          assert sum(x["FundingOverlap"] for x in r["Reports"])==7667
+          assert not r["ContinuousRiskAuthorityRestored"] and not r["AdmissionAuthorityRestored"]
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-existing-study-readback
+          path: evidence
           if-no-files-found: error
           retention-days: 90
   conserve:
-    needs: [predictive-comparators, exposed-witness]
+    needs: readback
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
@@ -102,21 +85,18 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: cycle-strong-baselines
-          path: evidence/cycle-strong-baselines
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: exposed-monetary-witnesses
-          path: evidence/exposed-monetary-witnesses
+          name: exact-existing-study-readback
+          path: evidence
       - run: |
           set -euo pipefail
           for target in evidence/cycle-strong-baselines evidence/exposed-monetary-witnesses; do
             (cd "$target" && sha256sum -c SHA256SUMS)
-            test "$(cat "$target/revision.txt")" = "$GITHUB_SHA"
           done
+          test "$(cat evidence/cycle-strong-baselines/revision.txt)" = 1c60c66cf06b8b5dce0faf43a3ca3c2a3ea98cc0
+          test "$(cat evidence/exposed-monetary-witnesses/revision.txt)" = 938aa00dee1c55d2708ffbbb57448e5e550e14a3
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "evidence/exposed-witness-baselines-$GITHUB_RUN_ID"
           git add -f evidence/cycle-strong-baselines evidence/exposed-monetary-witnesses
-          git commit -m 'Conserve exact monetary witnesses and matched causal baseline results'
+          git commit -m 'Conserve exact original witness and comparator artifacts without rerunning studies'
           git push origin "HEAD:refs/heads/evidence/exposed-witness-baselines-$GITHUB_RUN_ID"

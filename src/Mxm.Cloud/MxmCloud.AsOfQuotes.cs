@@ -6,7 +6,24 @@ using Mxm.Core;
 namespace cAlgo.Robots;
 public partial class MxmCloud
 {
-    void ReportNativeStartupBoundary()=>Print("MXM_NATIVE_START_BOUNDARY_V1 runtime={0} mode={1}; orders disabled.",Environment.Version,RunningMode.ToString());
+    void ReportNativeStartupBoundary()
+    {
+#if MXM_HISTORICAL_WORKER_VALIDATION
+        const bool historicalOnly=true;
+#else
+        const bool historicalOnly=false;
+#endif
+        var algo=typeof(MxmCloud).Assembly;var core=typeof(NativeFundedLedger).Assembly;
+        string Framework(System.Reflection.Assembly assembly)=>
+            System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Runtime.Versioning.TargetFrameworkAttribute>(assembly)?.FrameworkName??"";
+        var guard=Mxm.Cloud.NativeHistoricalWorkerGuard.Assess(RunningMode.ToString(),Framework(algo),Framework(core),
+            Environment.Version,historicalOnly);
+        Print("MXM_NATIVE_START_IDENTITY_V2 "+System.Text.Json.JsonSerializer.Serialize(new{
+            Stage="ONSTART_ENTERED",Guard=guard,AlgorithmModule=algo.ManifestModule.ModuleVersionId,
+            CoreModule=core.ManifestModule.ModuleVersionId,CredentialIsolationCertified=false,OrdersEnabled=false}));
+        if(!guard.Allowed)throw new InvalidOperationException(guard.Reason);
+        Print("MXM_NATIVE_START_BOUNDARY_V1 runtime={0} mode={1}; orders disabled.",Environment.Version,RunningMode.ToString());
+    }
     static NativeAsOfBidAskSelection ReadNativeAsOfTicks(Ticks ticks,long at,long maximumAgeMs)
     {
         int count=ticks.Count;
