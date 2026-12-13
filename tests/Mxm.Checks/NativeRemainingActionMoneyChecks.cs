@@ -222,6 +222,62 @@ public static class NativeRemainingActionMoneyChecks
         check(jointProposals.Length==3&&jointProposals.Single(p=>p.ResidualUnits==2m).Paths.All(p=>p.CompetingCapitalValue==0m)&&
             jointProposals.Single(p=>p.ResidualUnits==4m).Paths.All(p=>p.CompetingCapitalValue==20m),
             "matched complete branch outcomes price competing capital on a common reference");
+        // Whole-book conditional trajectories: no penalty coefficient or
+        // artificial reward for REDUCE. Test affine endpoints, competing use
+        // after settlement, and intrapath risk independent of terminal profit.
+        NativeRemainingJointBatch Strict(NativeRemainingMoneyState s,NativePortfolioLossBudget b,
+            decimal other,bool holdRisk=false,bool premature=false)
+        {
+            var batch=Joint(s,b);
+            return batch with{RequireCommonTrajectoryAuthority=true,Scenarios=batch.Scenarios.Select(sc=>sc with{
+                Branches=sc.Branches.Select(br=>{
+                    var p=br.Path;long start=b.At,mid=start+10,end=start+100;
+                    decimal initial=b.LiquidationEquity!.Value,peak=b.PeakEquity!.Value;
+                    decimal net=NativeRemainingActionEconomics.Evaluate(s,new[]{p with{CompetingCapitalValue=0m}})!.ExpectedIncrementalNet;
+                    decimal competing=p.ResidualUnits==2m?other:0m;
+                    decimal terminal=initial+net+competing;
+                    decimal release=p.ClosedUnits>0m?4m:0m;
+                    var interval1=new NativeRemainingTrajectoryInterval(start,mid,initial,initial,initial,initial,
+                        4m,10m,premature&&p.ResidualUnits==2m?4m:0m,0m,true,true,"SYNTHETIC_1");
+                    var interval2=new NativeRemainingTrajectoryInterval(mid,end,initial,terminal,
+                        holdRisk&&p.ResidualUnits==4m?.70m*peak:Math.Min(initial,terminal),Math.Max(initial,terminal),
+                        p.ResidualUnits,10m,release,competing>0m?4m:0m,true,true,"SYNTHETIC_2");
+                    return br with{PortfolioThrough=br.PortfolioFrom+100,PortfolioKnownAt=br.PortfolioFrom+101,
+                        OtherPortfolioNet=competing,CommonTrajectory=new(p.PathIdentity,br.BranchReceiptIdentity,
+                            br.PortfolioFrom+102,end,peak,competing,new[]{interval1,interval2})};
+                }).ToArray()}).ToArray()};
+        }
+        var strictState=ledger.RemainingMoneyState("held",at,1m,1m)!;
+        NativeRemainingActionProposal[] StrictProposals(decimal other,bool risk=false,bool early=false)=>
+            NativeRemainingJointEvidence.Build(strictState,budget,Strict(strictState,budget,other,risk,early),2,1);
+        NativeRemainingAuthorityDecision StrictDecision(NativeRemainingActionProposal[] pp)=>
+            NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,pp,true);
+        check(StrictDecision(StrictProposals(0m)).Decision.Action=="HOLD","strict trajectory without incremental competing value selects endpoint HOLD");
+        check(StrictDecision(StrictProposals(20m)).Decision.Action=="REDUCE","strict trajectory selects REDUCE only for greater common money");
+        check(StrictDecision(StrictProposals(0m,true)).Decision.Action=="REDUCE","strict trajectory rejects profitable HOLD at the exact 30 percent boundary");
+        check(StrictProposals(20m,false,true).Length==0,"premature release is rejected before optimization");
+        var strictLedger=NativeFundedLedger.Restore(ledger.Checkpoint());
+        var strictIntent=NativeRemainingReductionExecution.Request(strictLedger,budget,riskHeld,execution,at+100,1m,1m,
+            StrictProposals(20m),true,true,"strict-request",new string('c',64));
+        check(strictIntent is {RequiresCommonTrajectoryAuthority:true}&&strictLedger.Summary().UsedMarginEur==8m,
+            "strict request keeps original committed margin");
+        if(strictIntent is null)throw new InvalidOperationException("STRICT_INTENT");
+        long strictLater=at+1;
+        strictLedger.Apply(new LedgerEvent("strict-mark",strictLater,"MARK","","",0,0m,0m,0m,0m,0m,strictLater,strictLater,0,
+            "SYNTHETIC",new string('c',64),new[]{Q(strictLater,98m,99m)}));
+        var strictHeld=riskHeld with{KnownAt=strictLater};
+        var strictBudget=budget with{At=strictLater,LiquidationEquity=strictLedger.Summary().LiquidationEquityEur,HeldAndPending=new[]{strictHeld}};
+        var strictExecution=execution with{At=strictLater,KnownAt=strictLater};
+        var strictNext=strictLedger.RemainingMoneyState("held",strictLater,1m,1m)!;
+        var strictLegacy=NativeRemainingJointEvidence.Build(strictNext,strictBudget,Joint(strictNext,strictBudget),2,1);
+        var strictBefore=strictLedger.Summary();
+        check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent,strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
+            strictLegacy,true,true,0m,"strict-downgrade")==null&&strictLedger.Summary()==strictBefore,
+            "strict request cannot downgrade to terminal-only evidence at fill");
+        var strictUpdated=NativeRemainingJointEvidence.Build(strictNext,strictBudget,Strict(strictNext,strictBudget,20m),2,1);
+        check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent,strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
+            strictUpdated,true,true,0m,"strict-fill") is not null&&strictLedger.Summary() is {CashEur:294m,UsedMarginEur:4m},
+            "strict whole-book decision consumed by actual modeled partial settlement");
         var missingBranches=jointBatch.Scenarios[0].Branches.Select((x,i)=>i==0?x with{OtherPortfolioNet=null}:x).ToArray();
         check(NativeRemainingJointEvidence.Build(jointState,budget,jointBatch with{Scenarios=new[]{
             jointBatch.Scenarios[0] with{Branches=missingBranches},jointBatch.Scenarios[1]}},2,1).Length==0,

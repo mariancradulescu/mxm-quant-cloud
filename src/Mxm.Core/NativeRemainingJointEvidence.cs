@@ -10,14 +10,22 @@ namespace Mxm.Core;
 public sealed record NativeRemainingJointBranch(NativeRemainingActionPath Path,
     string CommonInitialBookIdentity,string BranchReceiptIdentity,long PortfolioFrom,
     long PortfolioThrough,long PortfolioKnownAt,decimal? OtherPortfolioNet,
-    bool CompleteMonetaryReconciliation,bool CausalCommonPortfolio,bool NoCapitalReset);
+    bool CompleteMonetaryReconciliation,bool CausalCommonPortfolio,bool NoCapitalReset)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeRemainingCommonTrajectory? CommonTrajectory {get;init;}
+}
 public sealed record NativeRemainingJointScenario(string Identity,NativeRemainingJointBranch[] Branches);
 public sealed record NativeRemainingJointTemplate(decimal ResidualUnits,NativeExposureLoss? ResidualRisk,
     bool? FinanciallyFeasible,bool? ExecutionFeasible,string EvidenceIdentity,long KnownAt,
     NativeTransitionRiskEvidence? Transition);
 public sealed record NativeRemainingJointBatch(string SourceIdentity,NativeRemainingMoneyState State,
     NativePortfolioLossBudget Budget,string ComparisonKey,NativeRemainingJointScenario[] Scenarios,
-    NativeRemainingJointTemplate[] Templates);
+    NativeRemainingJointTemplate[] Templates)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequireCommonTrajectoryAuthority {get;init;}
+}
 public sealed record NativeRemainingJointEvidenceFile(string Study,string SourceSha256,
     NativeRemainingJointBatch[] Batches);
 
@@ -55,6 +63,8 @@ public static class NativeRemainingJointEvidence
                 string.IsNullOrWhiteSpace(t.EvidenceIdentity)||!t.FinanciallyFeasible.HasValue||
                 !t.ExecutionFeasible.HasValue||t.Transition is null))return No();
         var paths=templates.ToDictionary(t=>t.ResidualUnits,_=>new List<NativeRemainingActionPath>());
+        bool strict=batch.RequireCommonTrajectoryAuthority||batch.Scenarios.Any(s=>s.Branches.Any(b=>b.CommonTrajectory is not null));
+        var trajectories=templates.ToDictionary(t=>t.ResidualUnits,_=>new List<NativeRemainingCommonTrajectory>());
         var physical=new HashSet<(long Origin,string Book,long From,long Through)>();
         var receipts=new HashSet<string>(StringComparer.Ordinal);
         foreach(var scenario in batch.Scenarios.OrderBy(x=>x.Identity,StringComparer.Ordinal))
@@ -87,15 +97,27 @@ public static class NativeRemainingJointEvidence
                     p.ResidualUnits>0m&&(p.ResidualExitProjection is null||p.ResidualExitProjection.At<=state.DecisionAt))
                     return No();
             }
+            if(strict)
+            {
+                foreach(var leg in legs)
+                {
+                    var tr=leg.CommonTrajectory;
+                    if(tr is null||tr.BranchReceiptIdentity!=leg.BranchReceiptIdentity||
+                        tr.OtherPortfolioNet!=leg.OtherPortfolioNet||tr.KnownAt<leg.PortfolioKnownAt||
+                        tr.Through-state.DecisionAt!=leg.PortfolioThrough-leg.PortfolioFrom||
+                        NativeRemainingTrajectoryAuthority.Evaluate(state,budget,leg.Path,tr) is null)return No();
+                    trajectories[leg.Path.ResidualUnits].Add(tr);
+                }
+            }
             if(legs.Select(x=>x.BranchReceiptIdentity).Distinct(StringComparer.Ordinal).Count()!=legs.Length)return No();
-            long mature=legs.Max(x=>Math.Max(x.Path.AvailableAt,x.PortfolioKnownAt));
+            long mature=legs.Max(x=>Math.Max(Math.Max(x.Path.AvailableAt,x.PortfolioKnownAt),x.CommonTrajectory?.KnownAt??0L));
             // The best common competing book is the same reference for every
             // action. Its difference preserves relative *total* conditional
             // portfolio utility; never assume that CLOSE has zero cost.
             decimal reference=legs.Max(x=>x.OtherPortfolioNet!.Value);
             string identity=NativeActionTargets.Hash(new{batch.SourceIdentity,scenario.Identity,
                 first.CommonInitialBookIdentity,first.PortfolioFrom,first.PortfolioThrough,
-                Receipts=legs.Select(x=>new{x.BranchReceiptIdentity,x.Path.EvidenceIdentity}).ToArray()});
+                Receipts=legs.Select(x=>new{x.BranchReceiptIdentity,x.Path.EvidenceIdentity,x.CommonTrajectory}).ToArray()});
             foreach(var leg in legs)
                 paths[leg.Path.ResidualUnits].Add(leg.Path with{AvailableAt=mature,EvidenceIdentity=identity,
                     CompetingCapitalValue=reference-leg.OtherPortfolioNet!.Value});
@@ -111,19 +133,25 @@ public static class NativeRemainingJointEvidence
             .ToDictionary(x=>x.PathIdentity,x=>x.Weight,StringComparer.Ordinal);
         var proposals=templates.Select(t=>new NativeRemainingActionProposal(t.ResidualUnits,
             paths[t.ResidualUnits].Select(p=>p with {Weight=weights[p.PathIdentity]}).ToArray(),t.ResidualRisk,t.FinanciallyFeasible,t.ExecutionFeasible,
-            t.EvidenceIdentity,t.KnownAt,true,true){Transition=t.Transition}).ToArray();
+            t.EvidenceIdentity,t.KnownAt,true,true){Transition=t.Transition,CommonTrajectories=strict?trajectories[t.ResidualUnits].ToArray():null}).ToArray();
         // Validate the actual native monetary calculation for every branch.
         return proposals.All(p=>NativeRemainingActionEconomics.Evaluate(state,p.Paths) is not null)?proposals:No();
     }
 }
 
 public sealed record NativeEconomicReductionIntent(string PositionId,string Symbol,int Side,decimal OriginalUnits,
-    decimal ClosedUnits,decimal ResidualUnits,long RequestedAt,long ExpiresAt,string EvidenceHash);
+    decimal ClosedUnits,decimal ResidualUnits,long RequestedAt,long ExpiresAt,string EvidenceHash)
+{
+    public bool RequiresCommonTrajectoryAuthority {get;init;}
+}
 public sealed record NativeEconomicReductionFill(NativeRemainingMoneyState ResidualState,
     NativeExposureLoss ResidualRisk,LedgerClosedFragment Fragment,LedgerSummary Summary);
 
 public sealed record NativeEconomicCloseIntent(string PositionId,string Symbol,int Side,decimal Units,
-    long RequestedAt,long ExpiresAt,string EvidenceHash);
+    long RequestedAt,long ExpiresAt,string EvidenceHash)
+{
+    public bool RequiresCommonTrajectoryAuthority {get;init;}
+}
 public sealed record NativeEconomicCloseFill(LedgerClosedFragment Fragment,LedgerSummary Summary);
 
 // Local, untransmitted economic intent only. Protective and provider-accepted
@@ -149,7 +177,8 @@ public static class NativeRemainingCloseExecution
         if(!Authorized(review))return null;
         long at=budget.At;
         var intent=new NativeEconomicCloseIntent(held.Identity,held.Symbol,state.Position.Side,held.Units,
-            at,checked(at+NativeSimulatedCloseLifecycle.ModelCloseResponseWindowMs),evidenceHash);
+            at,checked(at+NativeSimulatedCloseLifecycle.ModelCloseResponseWindowMs),evidenceHash)
+            {RequiresCommonTrajectoryAuthority=proposals.Any(p=>p.CommonTrajectories is not null)};
         ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
             held.Units,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
             Array.Empty<LedgerQuote>()));
@@ -162,6 +191,7 @@ public static class NativeRemainingCloseExecution
         bool currentRiskBasis,bool fundingKnown,string eventId,bool requireDependenceSupport=true)
     {
         long at=budget.At;
+        if(intent.RequiresCommonTrajectoryAuthority&&proposals.Any(p=>p.CommonTrajectories is null))return null;
         if(!fundingKnown||!currentRiskBasis||at<=intent.RequestedAt||at>intent.ExpiresAt||
             held.Identity!=intent.PositionId||held.Symbol!=intent.Symbol||held.Units!=intent.Units)return null;
         var state=ledger.RemainingMoneyState(held.Identity,at,minimumUnits,unitStep);
@@ -228,7 +258,8 @@ public static class NativeRemainingReductionExecution
         decimal close=held.Units-residual;
         long at=budget.At;
         var intent=new NativeEconomicReductionIntent(held.Identity,held.Symbol,state.Position.Side,held.Units,
-            close,residual,at,checked(at+ResponseWindowMs),evidenceHash);
+            close,residual,at,checked(at+ResponseWindowMs),evidenceHash)
+            {RequiresCommonTrajectoryAuthority=proposals.Any(p=>p.CommonTrajectories is not null)};
         ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
             close,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
             Array.Empty<LedgerQuote>()));
@@ -242,6 +273,7 @@ public static class NativeRemainingReductionExecution
         Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null,bool requireDependenceSupport=false)
     {
         long at=budget.At;
+        if(intent.RequiresCommonTrajectoryAuthority&&proposals.Any(p=>p.CommonTrajectories is null))return null;
         if(!fundingKnown||!currentRiskBasis||pendingOpenMargin is not >=0m||
             at<=intent.RequestedAt||at>intent.ExpiresAt||held.Identity!=intent.PositionId||
             held.Symbol!=intent.Symbol||held.Units!=intent.OriginalUnits||

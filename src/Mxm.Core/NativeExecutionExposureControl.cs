@@ -58,6 +58,7 @@ public sealed record NativeResidualExposureAlternative(string Action,decimal Res
     public string FeasibilityEvidenceIdentity {get;init;}="";
     public long FeasibilityKnownAt {get;init;}
     public bool ResidualRiskFromCurrentLiquidation {get;init;}
+    public bool? CommonTrajectoryRiskAdmissible {get;init;}
 }
 public sealed record NativeRemainingActionAssessment(decimal ResidualUnits,string Action,
     string ContractStatus,string FinancialStatus,string ExecutionStatus,string ProtectionStatus,
@@ -165,6 +166,8 @@ public static class NativeExecutionExposureControl
                         protection=risk.Eligible?"ADMISSIBLE":
                             risk.Reason=="STRICT_COMMON_DRAWDOWN_BUDGET_EXCEEDED"?"INADMISSIBLE":"UNKNOWN";
                     }
+                    // A conservative whole-trajectory bound is a risk-policy veto, not a realized breach.
+                    if(a.CommonTrajectoryRiskAdmissible==false)protection="INADMISSIBLE";
                     // Unknown support is not exclusion. A proven constraint can exclude
                     // this action without pretending to know its economic outcome.
                     if(financial=="INFEASIBLE"||executable=="INFEASIBLE"||protection=="INADMISSIBLE")
