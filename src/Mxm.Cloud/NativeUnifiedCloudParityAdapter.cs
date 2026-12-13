@@ -63,6 +63,11 @@ public sealed class NativeUnifiedCloudParityAdapter
     public decimal MaximumContractVolume(decimal minimum,decimal step,decimal maximum,decimal unitMargin,
         decimal riskBudget,decimal marginBudget,Func<decimal,decimal?> completeRisk)
         =>NativeContractVolumeSearch.Maximum(minimum,step,maximum,unitMargin,riskBudget,marginBudget,completeRisk);
+    // Native callers supply reconstructed mature official/model outcomes;
+    // no GitHub feed, stored fitted parameter or order authority is introduced.
+    public NativeCycleGrossForecast? ForecastCompleteCycleGross(IEnumerable<NativeCompleteCycleOutcome> history,
+        NativeCycleGrossQuery query,IEnumerable<NativeCycleGrossCalibration> calibration,int minimumOrigins,int minimumDays,bool monetaryCalibration=true)
+        =>NativePrequentialCycleTransfer.Forecast(history,query,calibration,minimumOrigins,minimumDays,monetaryCalibration);
     public string Checkpoint()=>engine.Checkpoint();
     public void Restore(string checkpoint)
     {
