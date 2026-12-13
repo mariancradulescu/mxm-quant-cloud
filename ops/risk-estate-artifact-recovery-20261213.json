@@ -1,0 +1,12 @@
+{
+  "study": "immutable sealed artifact recovery after draft HTTP 403",
+  "failed_run": 49167549079,
+  "original_run": 48643156655,
+  "original_artifact": 16457450730,
+  "archive_sha256": "51b49731e792bc40ddfd3f95e02907765ec7868b2ae6bd332ad3fcfe82c2e39f",
+  "read_only_permissions": true,
+  "original_policies_replayed": 0,
+  "real_credentials_authorized": false,
+  "orders": 0,
+  "cloud": false
+}
