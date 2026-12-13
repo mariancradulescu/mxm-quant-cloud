@@ -3,7 +3,7 @@ using Mxm.Cloud;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-static class Program
+static partial class Program
 {
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
     const long Day=86400000L;
@@ -35,6 +35,7 @@ static class Program
     }
     static int Main(string[] args)
     {
+        if(args is ["--funding-risk-restatement",var riskWork,var riskOutput])return FundingRiskRestatement(riskWork,riskOutput);
         Check();if(args is ["--check"])return 0;
         Need(args.Length==2,"CYCLE_GROSS_ARGS");
         byte[] raw=File.ReadAllBytes(args[0]);
