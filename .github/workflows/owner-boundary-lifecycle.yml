@@ -26,6 +26,17 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          filter: blob:none
+      - name: Verify complete history and exact historical source with lazy blobs
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse --is-shallow-repository)" = false
+          test "$(git config --get remote.origin.promisor)" = true
+          test "$(git config --get remote.origin.partialclonefilter)" = blob:none
+          test "$(git rev-parse e53a5fe416c539517e84a1799eff95061a7d54e8:src/Mxm.Core/NativeFundedLedger.cs)" = 440631524084f2ffc364d5b5832f9aa5623b33e9
+          test "$(git cat-file blob 440631524084f2ffc364d5b5832f9aa5623b33e9 | git hash-object --stdin)" = 440631524084f2ffc364d5b5832f9aa5623b33e9
+          git count-objects -vH
+          echo MXM_FULL_HISTORY_HISTORICAL_SOURCE_EXACT_LAZY_BLOBS_PASS
       - id: scope
         env:
           EVENT_NAME: ${{ github.event_name }}
