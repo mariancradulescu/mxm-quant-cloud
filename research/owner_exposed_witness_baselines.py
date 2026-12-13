@@ -100,10 +100,12 @@ def risk(root, out):
             if key not in missing: continue
             clock=missing.pop(key)
             held=row["HeldOperands"]
-            need(row["Equity"] is None and clock["OpenPositions"]==row["Held"]==len(held)
-                 and clock["PendingIntents"]==row["Pending"] and
-                 clock["CashEur"]==row["CashAfter"] and
-                 clock["FundingComplete"]==row["FundingAuthorityKnown"],"EXACT_CLOCK_LEDGER_BINDING")
+            checks=dict(RawEquity=row["Equity"] is None,
+                        Held=clock["OpenPositions"]==row["Held"]==len(held),
+                        Pending=clock["PendingIntents"]==row["Pending"],
+                        Cash=clock["CashEur"]==row["CashAfter"],
+                        Funding=clock["FundingComplete"]==row["FundingAuthorityKnown"])
+            need(all(checks.values()),"EXACT_CLOCK_LEDGER_BINDING "+str((book, key, checks, clock, row)))
             need(len({p["Id"] for p in held})==len(held),"HELD_IDENTITIES")
             unknown=[p for p in held if p["FloatingLiquidationEur"] is None]
             for p in unknown:
