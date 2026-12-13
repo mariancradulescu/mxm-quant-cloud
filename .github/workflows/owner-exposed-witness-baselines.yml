@@ -19,6 +19,7 @@ jobs:
           python -m py_compile research/owner_exposed_witness_baselines.py
           python research/owner_exposed_witness_baselines.py check
   predictive-comparators:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -45,6 +46,24 @@ jobs:
           path: evidence/cycle-strong-baselines
           if-no-files-found: error
           retention-days: 90
+  read-existing-predictive:
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cycle-strong-baselines
+          run-id: 49116293632
+          github-token: ${{ github.token }}
+          path: original-predictive
+      - run: |
+          set -euo pipefail
+          cd original-predictive
+          sha256sum -c SHA256SUMS
+          test "$(cat revision.txt)" = 1c60c66cf06b8b5dce0faf43a3ca3c2a3ea98cc0
+          cat summary.json
   exposed-witness:
     needs: preflight
     runs-on: ubuntu-24.04

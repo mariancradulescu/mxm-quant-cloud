@@ -103,9 +103,17 @@ def risk(root, out):
             checks=dict(RawEquity=row["Equity"] is None,
                         Held=clock["OpenPositions"]==row["Held"]==len(held),
                         Pending=clock["PendingIntents"]==row["Pending"],
-                        Cash=clock["CashEur"]==row["CashAfter"],
-                        Funding=clock["FundingComplete"]==row["FundingAuthorityKnown"])
+                        Cash=clock["CashEur"]==row["CashAfter"])
             need(all(checks.values()),"EXACT_CLOCK_LEDGER_BINDING "+str((book, key, checks, clock, row)))
+            # Original Clock() emits MARK before fundingGaps mutation. Close() can
+            # return without another Event when a close is already pending.
+            # FinalizeEconomicClock reads fundingGaps afterwards. Chain equality
+            # binds ledger state, not the intervening external funding authority.
+            # Preserve both snapshots, never substitute known for incomplete.
+            need(isinstance(clock["FundingComplete"],bool) and isinstance(row["FundingAuthorityKnown"],bool),
+                 "FUNDING_SNAPSHOT_TYPES")
+            need(not clock["FundingComplete"] or row["FundingAuthorityKnown"],
+                 "UNEXPECTED_FUNDING_AUTHORITY_RECOVERY")
             need(len({p["Id"] for p in held})==len(held),"HELD_IDENTITIES")
             unknown=[p for p in held if p["FloatingLiquidationEur"] is None]
             for p in unknown:
@@ -113,7 +121,8 @@ def risk(root, out):
                 position_domains[(book,p["Id"],p["Symbol"])].append(row["At"])
             witness.append(dict(At=row["At"],Chain=row["EventChainHash"],
                 Held=held,Pending=list(pending.values()),UnknownFloatingPositions=[p["Id"] for p in unknown],
-                UsedMarginKnown=row["UsedMargin"] is not None,FundingAuthorityKnown=row["FundingAuthorityKnown"],
+                UsedMarginKnown=row["UsedMargin"] is not None,FundingAuthorityKnown=row["FundingAuthorityKnown"],FinalizedFundingComplete=clock["FundingComplete"],
+                FundingSnapshotDisagrees=clock["FundingComplete"]!=row["FundingAuthorityKnown"],
                 OperandCause="QUOTE_OR_FX_OR_OTHER_MONETARY_DEPENDENCY_NOT_YET_IDENTIFIED"))
         need(not missing,"UNBOUND_ORIGINAL_UNKNOWN_CLOCKS "+book)
         write(out/(book+"-exposed-witnesses.json"),witness)
@@ -121,7 +130,8 @@ def risk(root, out):
             ExposedClocks=sum(bool(x["Held"]) for x in witness),
             PendingClocks=sum(bool(x["Pending"]) for x in witness),
             UnknownFloatingClocks=sum(bool(x["UnknownFloatingPositions"]) for x in witness),
-            FundingOverlap=sum(not x["FundingAuthorityKnown"] for x in witness),
+            FundingOverlap=sum(not x["FinalizedFundingComplete"] for x in witness),
+            FundingSnapshotDisagreements=sum(x["FundingSnapshotDisagrees"] for x in witness),
             MissingMarginClocks=sum(not x["UsedMarginKnown"] for x in witness)))
     need(sum(x["OriginalClocks"] for x in reports)==539593,"ORIGINAL_CLOCK_TOTAL")
     need(sum(x["MissingRawClocks"] for x in reports)==9037,"UNKNOWN_TOTAL")
