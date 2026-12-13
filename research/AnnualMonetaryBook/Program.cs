@@ -218,6 +218,9 @@ internal static partial class Program
                     if(ledger.PositionSnapshot().Any(x=>x.Symbol==p))currentlyUnknown.Add(p);
                 sequence=prior.Sequence;unknownFunding=prior.UnknownFunding;unknownEquity=prior.UnknownEquity;
                 observedGuardViolations=prior.ObservedGuardViolations;partialFills=prior.PartialFills;
+                if(env.M.ReconcileFundingCharges)
+                    Check(unknownFunding>=0&&unknownFunding==ledger.FundingChargeSnapshot().Sum(x=>x.UnknownWitnesses.Length)+fundingGaps.Count,
+                        "RESTORED_FUNDING_HISTORY_MUST_HAVE_RECONSTRUCTED_CHARGES_OR_PRESERVED_GAPS");
             }
         }
         public void MonthlyRestore(long at)
