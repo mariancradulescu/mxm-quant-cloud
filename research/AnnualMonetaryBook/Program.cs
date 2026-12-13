@@ -614,6 +614,7 @@ internal static partial class Program
     }
     public static int Main(string[] args)
     {
+        if(args is ["--exposed-authority-source",var exposedWork,var exposedOutput])return DiagnoseExposedAuthority(exposedWork,exposedOutput);
         if(args is ["--funding-source-recovery",var recoveryWork,var recoveryOutput])return RecoverFundingSource(recoveryWork,recoveryOutput);
         if(args is ["--funding-witness-readback",var witnessInput,var witnessOutput])return FundingWitnessReadback(witnessInput,witnessOutput);
         if(args is ["--funding-consumer-proof",var consumerPhase,var consumerRoot,var consumerOutput])return FundingConsumerProof(consumerPhase,consumerRoot,consumerOutput);
