@@ -71,16 +71,19 @@ internal static partial class Program
         void FinalizeEconomicClock()
         {
             if(economicClock<0||economicClockFinalized)return;
-            ledger.FinalizeModelClock(economicClock,fundingGaps.Count==0);
+            ledger.FinalizeModelClock(economicClock,CurrentFundingKnown);
             var s=ledger.Summary(economicClock);
             finalizedClocks.Add(new{At=economicClock,CashEur=s.CashEur,EquityEur=s.LiquidationEquityEur,
-                FundingAdjustedEquityEur=fundingGaps.Count==0?s.LiquidationEquityEur:null,s.ObservedPeakEur,s.MaximumSampledDrawdown,
-                s.OpenPositions,s.PendingIntents,FundingComplete=fundingGaps.Count==0,s.EventChainHash,
+                FundingAdjustedEquityEur=CurrentFundingKnown?s.LiquidationEquityEur:null,s.ObservedPeakEur,s.MaximumSampledDrawdown,
+                s.OpenPositions,s.PendingIntents,FundingComplete=CurrentFundingKnown,s.EventChainHash,
                 ContinuousDrawdownCertified=false});
             economicClockFinalized=true;
         }
         decimal? RiskPeak(LedgerSummary summary)
-            =>env.RobustPolicy?ledger.MinimumFundedRiskPeak(economicClock,fundingGaps.Count==0):summary.ObservedPeakEur;
+            =>env.M.ReconcileFundingCharges?(env.RobustPolicy?
+                ledger.ModelRiskBudgetPeak(economicClock,CurrentFundingKnown,requireContinuousUpper:true):
+                CurrentFundingKnown&&!summary.HistoryEvidenceIncomplete?summary.ObservedPeakEur:null):
+                env.RobustPolicy?ledger.MinimumFundedRiskPeak(economicClock,CurrentFundingKnown):summary.ObservedPeakEur;
         decimal UnitsAfterFullClose(Offer alternative,LedgerPosition position,LedgerSummary now)
         {
             if(now.LiquidationEquityEur is not decimal equity||now.FreeMarginEur is not decimal free||RiskPeak(now) is not decimal peak)return 0m;

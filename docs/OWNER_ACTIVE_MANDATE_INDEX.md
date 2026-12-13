@@ -58,3 +58,7 @@ Autoînvățarea aplicată și dovezile #1128–#1131 sunt consemnate în [regis
 
 
 Rezultatul aplicării este consemnat autentic în [registrul unic](OWNER_PROBLEM_CLOSURE_REGISTER.md): evaluare V2 49028662541 și recuperare readback 49032751913, ambele 3/3 SUCCESS, cu aritmetică exactă a 545.151 rânduri, 1.316 episoade și 14 reduceri modelate. Toate cele șase NET terminale rămân necunoscute; zero avantaj economic sau calibrare pe fill-uri de ciclu complet este demonstrat. Eșecul inițial al verificatorului a fost recuperat prin ordinea autentică Decimal96 și reconciliere per poziție, fără toleranțe sau replay economic. Aceste limite sunt lecții aplicabile dezvoltării, nu închideri fundamentale. Autoritatea AUDITORULUI, cele 26 responsabilități și toate protecțiile rămân nemodificate.
+
+OWNER transfer 13 decembrie 2026: [decizia permanentă de rezolvare a cauzelor](OWNER_EXECUTIVE_AUTONOMY_AND_INFORMATION_EXPANSION_20261211.md#owner--transfer-executiv-13-decembrie-2026-rezolvarea-obligatorie-a-cauzelor) și [registrul unic](OWNER_PROBLEM_CLOSURE_REGISTER.md) consolidează toate mandatele compatibile, autoînvățarea aplicată, cele 26 responsabilități și trei fronturi. Audit independent ac9f0aaa/blob8ffce136, strict read-only. Cauzele fundamentale, validarea autentică, efectul economic și prevenția au prioritate față de numărul execuțiilor. OWNER_SPEC și protecțiile rămân neschimbate.
+
+Aplicare FUND: reconcilierea charge-urilor unice, feedbackul amânat și demonstrațiile după restart sunt urmărite în registrul unic; restabilirea finanțării nu certifică riscul istoric.
