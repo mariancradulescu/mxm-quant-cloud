@@ -1,0 +1,67 @@
+name: OWNER native historical-worker startup guard and exact build identity
+on:
+  pull_request:
+    paths: ['src/Mxm.Cloud/NativeHistoricalWorkerGuard.cs','src/Mxm.Cloud/MxmCloud.AsOfQuotes.cs','src/Mxm.Cloud/Mxm.Cloud.csproj','research/HistoricalWorkerGuardChecks/**','.github/workflows/owner-native-historical-worker-guard.yml']
+  push:
+    branches: [main]
+    paths: ['src/Mxm.Cloud/NativeHistoricalWorkerGuard.cs','src/Mxm.Cloud/MxmCloud.AsOfQuotes.cs','src/Mxm.Cloud/Mxm.Cloud.csproj','research/HistoricalWorkerGuardChecks/**','.github/workflows/owner-native-historical-worker-guard.yml']
+permissions:
+  contents: read
+jobs:
+  native-startup-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Compile the historical-only native worker validation profile
+        run: |
+          set -euo pipefail
+          sdkroot="$RUNNER_TEMP/native-startup-sdk"
+          mkdir "$sdkroot"
+          echo '{"sdk":{"version":"10.0.404","rollForward":"disable"}}' > "$sdkroot/global.json"
+          cd "$sdkroot"
+          dotnet build "$GITHUB_WORKSPACE/src/Mxm.Cloud" -c Release -p:MxmHistoricalWorkerValidation=true
+          dotnet build "$GITHUB_WORKSPACE/research/HistoricalWorkerGuardChecks" -c Release
+      - name: Check fail-closed modes and inspect real compiled module identities without Robot activation
+        run: |
+          set -euo pipefail
+          target=evidence/native-historical-worker-guard
+          mkdir -p "$target"
+          dotnet research/HistoricalWorkerGuardChecks/bin/Release/net10.0/HistoricalWorkerGuardChecks.dll src/Mxm.Cloud/bin/Release/net10.0/Mxm.Cloud.dll src/Mxm.Cloud/bin/Release/net10.0/Mxm.Core.dll "$target/build-identity.json"
+          cp src/Mxm.Cloud/bin/Release/net10.0/*.algo "$target/"
+          git rev-parse HEAD > "$target/revision.txt"
+          (cd "$target" && sha256sum ./*.json ./*.algo revision.txt > ARTIFACT_SHA256SUMS)
+          (cd "$target" && sha256sum ./*.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: native-historical-worker-guard
+          path: evidence/native-historical-worker-guard
+          if-no-files-found: error
+          retention-days: 90
+  conserve:
+    needs: native-startup-guard
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: native-historical-worker-guard
+          path: evidence/native-historical-worker-guard
+      - run: |
+          set -euo pipefail
+          target=evidence/native-historical-worker-guard
+          (cd "$target" && sha256sum -c ARTIFACT_SHA256SUMS && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/native-historical-worker-guard-$GITHUB_RUN_ID"
+          git add -f "$target/build-identity.json" "$target/revision.txt" "$target/SHA256SUMS" "$target/ARTIFACT_SHA256SUMS"
+          git commit -m 'Conserve native historical validation build identities without worker activation'
+          git push origin "HEAD:refs/heads/evidence/native-historical-worker-guard-$GITHUB_RUN_ID"
