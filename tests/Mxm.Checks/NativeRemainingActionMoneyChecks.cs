@@ -255,6 +255,22 @@ public static class NativeRemainingActionMoneyChecks
         check(StrictDecision(StrictProposals(0m)).Decision.Action=="HOLD","strict trajectory without incremental competing value selects endpoint HOLD");
         check(StrictDecision(StrictProposals(20m)).Decision.Action=="REDUCE","strict trajectory selects REDUCE only for greater common money");
         check(StrictDecision(StrictProposals(0m,true)).Decision.Action=="REDUCE","strict trajectory rejects profitable HOLD at the exact 30 percent boundary");
+        var vetoUnknown=StrictProposals(0m,true).Select(p=>p.ResidualUnits==4m?p:p with{FinanciallyFeasible=null,ExecutionFeasible=null}).ToArray();
+        var vetoFallback=StrictDecision(vetoUnknown).Decision;
+        check(vetoFallback.Action=="CLOSE"&&vetoFallback.ProtectiveActionRequired&&!vetoFallback.EconomicDominanceDemonstrated&&
+            vetoFallback.ProtectiveCloseExecutionFeasible is null&&vetoFallback.SupportedAlternatives==0,
+            "HOLD veto persists when other actions lack execution or financial support");
+        var vetoExcluded=StrictDecision(vetoUnknown.Select(p=>p.ResidualUnits==4m?p:p with{FinanciallyFeasible=false}).ToArray()).Decision;
+        check(vetoExcluded.Action=="CLOSE"&&vetoExcluded.ProtectiveActionRequired&&vetoExcluded.ProtectiveCloseExecutionFeasible==false,
+            "protective obligation does not imply executable CLOSE when all alternatives excluded");
+        var vetoGuarded=NativeRemainingActionAuthority.Decide(ledger,budget,riskHeld,execution,at+100,1m,1m,
+            StrictProposals(0m,true),true,requireDependenceSupport:true);
+        check(vetoGuarded.DependenceGuardApplied&&vetoGuarded.Decision.Action=="CLOSE"&&vetoGuarded.Decision.ProtectiveActionRequired&&
+            !vetoGuarded.Decision.EconomicDominanceDemonstrated&&vetoGuarded.Decision.SupportedAlternatives==0,
+            "dependence fallback preserves known risk veto without economic superiority");
+        var incompleteVeto=StrictProposals(0m,true).Select(p=>p.ResidualUnits==0m?p with{CommonTrajectories=null}:p).ToArray();
+        check(StrictDecision(incompleteVeto).Decision is {Action:"CLOSE",ProtectiveActionRequired:true,EconomicDominanceDemonstrated:false},
+            "incomplete sibling trajectory cannot erase a validated HOLD veto");
         check(StrictProposals(20m,false,true).Length==0,"premature release is rejected before optimization");
         var strictLedger=NativeFundedLedger.Restore(ledger.Checkpoint());
         var strictIntent=NativeRemainingReductionExecution.Request(strictLedger,budget,riskHeld,execution,at+100,1m,1m,
@@ -278,6 +294,12 @@ public static class NativeRemainingActionMoneyChecks
         check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent with{RequiresCommonTrajectoryAuthority=false},strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
             strictLegacy,true,true,0m,"strict-forged-downgrade")==null&&strictLedger.Summary()==strictBefore,
             "restored ledger binds trajectory requirement independently of caller intent");
+        var forgedStrictFill=new LedgerEvent("strict-direct-fill",strictLater,"CLOSE_FILL","held","X",1,2m,98m,1m,0m,0m,
+            strictLater,strictLater,1,NativeRemainingReductionExecution.Reason,new string('c',64),new[]{Q(strictLater,98m,99m)})
+            {RequiresCommonTrajectoryAuthority=true,CommonTrajectoryDecisionHash=new string('d',64),ObservedExitSlippagePerSide=0m};
+        bool directRejected=false;
+        try{strictLedger.Apply(forgedStrictFill);}catch(ArgumentException ex){directRejected=ex.Message=="NATIVE_LEDGER_TRAJECTORY_AUTHORITY_REQUIRED";}
+        check(directRejected&&strictLedger.Summary()==strictBefore,"direct ledger caller cannot forge strict revalidation using a flag or hash");
         var strictUpdated=NativeRemainingJointEvidence.Build(strictNext,strictBudget,Strict(strictNext,strictBudget,20m),2,1);
         check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent,strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
             strictUpdated,true,true,0m,"strict-fill") is not null&&strictLedger.Summary() is {CashEur:294m,UsedMarginEur:4m},

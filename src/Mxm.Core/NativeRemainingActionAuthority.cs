@@ -34,9 +34,11 @@ public static class NativeRemainingActionAuthority
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
         bool allHeldLossesUseCurrentLiquidation,bool requireDependenceSupport=false)
     {
+        var fallbackEvidence=new List<NativeResidualExposureAlternative>();
         NativeRemainingAuthorityDecision Fallback(string status)=>new(
             NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,
-                Array.Empty<NativeResidualExposureAlternative>()),
+                fallbackEvidence.Select(a=>a with{IndividualCounterfactualSupported=false,RemainingExpectedNet=null,
+                    CompetingCapitalValue=null,FutureCost=null,FutureFundingDebit=null}).ToArray()),
             Array.Empty<NativeRemainingValueDistribution>(),status,false);
         var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
         if(state is null||state.Position.Symbol!=held.Symbol||state.Position.Units!=held.Units||
@@ -47,6 +49,23 @@ public static class NativeRemainingActionAuthority
             return new(new NativeExposureManagement("CLOSE",0m,"LEDGER_HELD_PENDING_ROSTER_MISMATCH",null,false)
                 {ProtectiveActionRequired=true},Array.Empty<NativeRemainingValueDistribution>(),
                 "LEDGER_HELD_PENDING_ROSTER_MISMATCH",false);
+        // Validate each independently bound risk witness before economic roster matching.
+        // Missing siblings or insufficient statistical support cannot erase a known veto.
+        foreach(var p in proposals.Where(p=>p.CommonTrajectories is not null&&p.KnownAt>0&&p.KnownAt<=budget.At&&
+            !string.IsNullOrWhiteSpace(p.EvidenceIdentity)&&proposals.Count(q=>q.ResidualUnits==p.ResidualUnits)==1))
+        {
+            bool veto=p.Paths.Any(path=>path.ResidualUnits==p.ResidualUnits&&
+                p.Paths.Count(q=>q.PathIdentity==path.PathIdentity)==1&&
+                p.CommonTrajectories!.Count(t=>t.PathIdentity==path.PathIdentity)==1&&
+                p.CommonTrajectories!.Single(t=>t.PathIdentity==path.PathIdentity) is var t&&t.KnownAt<=path.AvailableAt&&
+                NativeRemainingTrajectoryAuthority.Evaluate(state,budget,path,t) is {RiskPolicyAdmissible:false});
+            if(!veto)continue;
+            string action=p.ResidualUnits==0m?"CLOSE":p.ResidualUnits==held.Units?"HOLD":"REDUCE";
+            fallbackEvidence.Add(new(action,p.ResidualUnits,p.ResidualRisk,null,null,null,null,0L){
+                PositionIdentity=held.Identity,OriginalUnits=held.Units,ClosedUnits=held.Units-p.ResidualUnits,
+                DecisionAt=budget.At,ReferenceLiquidationEquity=reference,FeasibilityEvidenceIdentity=p.EvidenceIdentity,
+                FeasibilityKnownAt=p.KnownAt,CommonTrajectoryRiskAdmissible=false});
+        }
         if(!allHeldLossesUseCurrentLiquidation)return Fallback("PORTFOLIO_RESIDUAL_RISK_BASIS_UNSUPPORTED");
         if(proposals.Select(p=>p.ResidualUnits).Distinct().Count()!=proposals.Length)
             return Fallback("DUPLICATE_CONTRACT_ALTERNATIVE");
@@ -141,6 +160,7 @@ public static class NativeRemainingActionAuthority
                 CommonTrajectoryRiskAdmissible=strict?trajectoryAdmissibility[p.ResidualUnits]:null
             });
         }
+        fallbackEvidence=alternatives;
         var result=NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,alternatives.ToArray());
 
         if(requireDependenceSupport&&matched)

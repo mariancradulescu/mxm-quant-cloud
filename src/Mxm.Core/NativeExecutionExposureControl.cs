@@ -67,6 +67,9 @@ public sealed record NativeExposureManagement(string Action,decimal ResidualUnit
     decimal? RemainingValue,bool EconomicDominanceDemonstrated,bool BrokerActionTransmitted=false)
 {
     public bool ProtectiveActionRequired {get;init;}
+    // Obligation is not evidence that a close can execute at this clock.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? ProtectiveCloseExecutionFeasible {get;init;}
     public bool ComparableSubsetSuperiority {get;init;}
     public bool ContractVolumeDomainComplete {get;init;}
     public decimal? ContractVolumeAlternatives {get;init;}
@@ -191,11 +194,18 @@ public static class NativeExecutionExposureControl
             }
             assessments.Add(new(a.ResidualUnits,a.Action,contract,financial,executable,protection,economic,value));
         }
+        // A proven HOLD veto survives loss of economic comparison support.
+        bool holdVeto=assessments.Any(x=>x.ResidualUnits==held.Units&&x.Action=="HOLD"&&x.ProtectionStatus=="INADMISSIBLE");
+        supported &= !holdVeto;
+        var closeAssessment=assessments.SingleOrDefault(x=>x.ResidualUnits==0m&&x.ContractStatus=="FEASIBLE"&& !duplicateVolumes.Contains(0m));
+        bool? closeFeasible=closeAssessment is null?null:
+            closeAssessment.ExecutionStatus=="INFEASIBLE"||closeAssessment.FinancialStatus=="INFEASIBLE"?false:
+            closeAssessment.ExecutionStatus=="FEASIBLE"&&closeAssessment.FinancialStatus=="FEASIBLE"?true:null;
         bool compatible=valid.Select(x=>x.A.ComparisonKey).Distinct(StringComparer.Ordinal).Count()<=1;
         if(!compatible)valid.Clear();
         bool complete=compatible&&domain.HasValue&&valid.Count+excluded.Count==domain.Value;
         NativeExposureManagement Describe(NativeExposureManagement result,bool superior=false)=>result with {
-            ProtectiveActionRequired=!supported,ComparableSubsetSuperiority=superior,
+            ProtectiveActionRequired=!supported,ProtectiveCloseExecutionFeasible=!supported&&holdVeto?closeFeasible:null,ComparableSubsetSuperiority=superior,
             ContractVolumeDomainComplete=complete,ContractVolumeAlternatives=domain,
             SupportedAlternatives=valid.Count,ProvenExcludedAlternatives=excluded.Count,Assessments=assessments.ToArray()};
         if(valid.Count>0)

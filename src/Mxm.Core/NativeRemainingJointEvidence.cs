@@ -182,9 +182,11 @@ public static class NativeRemainingCloseExecution
         var intent=new NativeEconomicCloseIntent(held.Identity,held.Symbol,state.Position.Side,held.Units,
             at,checked(at+NativeSimulatedCloseLifecycle.ModelCloseResponseWindowMs),evidenceHash)
             {RequiresCommonTrajectoryAuthority=proposals.Any(p=>p.CommonTrajectories is not null)};
-        ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
+        var request=new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
             held.Units,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
-            Array.Empty<LedgerQuote>()){RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority});
+            Array.Empty<LedgerQuote>()){RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority};
+        if(intent.RequiresCommonTrajectoryAuthority)ledger.ApplyTrajectoryAuthorized(request,review,proposals);
+        else ledger.Apply(request);
         return intent;
     }
 
@@ -211,13 +213,14 @@ public static class NativeRemainingCloseExecution
             review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,intent.EvidenceHash,new[]{q})
             {ObservedExitSlippagePerSide=slip,RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority};
         var preview=NativeFundedLedger.Restore(ledger.Checkpoint());
-        try{preview.Apply(fact);}
+        try{if(intent.RequiresCommonTrajectoryAuthority)preview.ApplyTrajectoryAuthorized(fact,review,proposals);else preview.Apply(fact);}
         catch(ArgumentException){return null;}
         catch(InvalidOperationException){return null;}
         var post=preview.RebaseRiskAfterSettlement(budget,budget.HeldAndPending.Where(x=>x.Identity!=held.Identity).ToArray());
         if(post is null)return null;
         preview.RetainSettledRiskPeak(post);
-        ledger.Apply(fact);
+        if(intent.RequiresCommonTrajectoryAuthority)ledger.ApplyTrajectoryAuthorized(fact,review,proposals);
+        else ledger.Apply(fact);
         var committed=ledger.RebaseRiskAfterSettlement(budget,post.HeldAndPending);
         if(ledger.Summary(at)!=preview.Summary(at)||committed is null||committed.PeakEquity!=post.PeakEquity||
             committed.Headroom!=post.Headroom||committed.RequiresContinuousPeakUpper!=post.RequiresContinuousPeakUpper)
@@ -264,9 +267,11 @@ public static class NativeRemainingReductionExecution
         var intent=new NativeEconomicReductionIntent(held.Identity,held.Symbol,state.Position.Side,held.Units,
             close,residual,at,checked(at+ResponseWindowMs),evidenceHash)
             {RequiresCommonTrajectoryAuthority=proposals.Any(p=>p.CommonTrajectories is not null)};
-        ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
+        var request=new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
             close,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
-            Array.Empty<LedgerQuote>()){RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority});
+            Array.Empty<LedgerQuote>()){RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority};
+        if(intent.RequiresCommonTrajectoryAuthority)ledger.ApplyTrajectoryAuthorized(request,review,proposals);
+        else ledger.Apply(request);
         return intent;
     }
 
@@ -303,7 +308,7 @@ public static class NativeRemainingReductionExecution
         // fee floors and actual new liquidation reference, before committing.
         // Cloning is only used for an authorized reduction, never every clock.
         var preview=NativeFundedLedger.Restore(ledger.Checkpoint());
-        try{preview.Apply(fact);}
+        try{if(intent.RequiresCommonTrajectoryAuthority)preview.ApplyTrajectoryAuthorized(fact,review,proposals);else preview.Apply(fact);}
         catch(ArgumentException){return null;}
         catch(InvalidOperationException){return null;}
         var after=preview.Summary(at);
@@ -325,7 +330,8 @@ public static class NativeRemainingReductionExecution
             !NativeExecutionExposureControl.Underwrite(post,residual,execution,commitmentUntil,held.Identity).Eligible)
             return null;
         preview.RetainSettledRiskPeak(post);
-        ledger.Apply(fact);
+        if(intent.RequiresCommonTrajectoryAuthority)ledger.ApplyTrajectoryAuthorized(fact,review,proposals);
+        else ledger.Apply(fact);
         var settled=ledger.Summary(at);
         var committed=ledger.RebaseRiskAfterSettlement(budget,post.HeldAndPending);
         if(settled!=after||committed is null||committed.PeakEquity!=post.PeakEquity||
