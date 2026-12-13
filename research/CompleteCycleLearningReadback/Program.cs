@@ -35,6 +35,7 @@ static partial class Program
     }
     static int Main(string[] args)
     {
+        if(args is ["--remaining-roster-readback",var labelRoot,var labelOutput])return RemainingRosterReadback(labelRoot,labelOutput);
         if(args is ["--funding-risk-restatement",var riskWork,var riskOutput])return FundingRiskRestatement(riskWork,riskOutput);
         Check();if(args is ["--check"])return 0;
         Need(args.Length==2,"CYCLE_GROSS_ARGS");

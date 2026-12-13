@@ -1,0 +1,31 @@
+name: OWNER exact priority side and FX authority readback
+on:
+  push:
+    branches: [director/priority-side-fx-readback-20261213]
+    paths: ['research/owner_priority_side_fx_readback.py','.github/workflows/owner-priority-side-fx-readback.yml']
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python -m py_compile research/owner_priority_side_fx_readback.py
+          python research/owner_priority_side_fx_readback.py
+          for revision in b3fa493d081f72e3c6471134f553e5d92d47105c acb2658cd428eadd62202a7886561680f39525ed db2cdaa123a913c2fe0c3eb892513fb44c245ab1; do
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$revision"
+          done
+          python research/owner_priority_side_fx_readback.py evidence/priority-side-fx-readback
+          git rev-parse HEAD > evidence/priority-side-fx-readback/revision.txt
+          (cd evidence/priority-side-fx-readback && sha256sum ./*.json revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: priority-side-fx-readback
+          path: evidence/priority-side-fx-readback
+          if-no-files-found: error
+          retention-days: 90
