@@ -49,23 +49,26 @@ def mechanisms(out):
 def prepare(work):
     s=scope();authority();work.mkdir(mode=0o700,parents=True,exist_ok=False)
     key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
-    release=remote.api("releases/477313185")
-    need(release["draft"] and release["published_at"] is None and
-        release["tag_name"]=="research-custody-v3-mature-stop-policy-48643156655","ESTATE_ORIGINAL_DRAFT")
-    assets={a["id"]:a for a in remote.assets(477313185)}
+    # Use the separately retained original Actions artifact with read-only
+    # authority, not the draft release endpoint which refused HTTP 403.
+    # The four ciphertexts must match the previously verified draft receipts.
+    sealed=work/"original-sealed-artifact"
+    verified_download(16457450730,48643156655,
+        "51b49731e792bc40ddfd3f95e02907765ec7868b2ae6bd332ad3fcfe82c2e39f",sealed)
     for row in s["Reports"]:
-        c=row["Custody"];aid=c["AssetId"];a=assets[aid]
+        c=row["Custody"]
         need(c["ReleaseId"]==477313185 and c["CompleteRemoteReadbackVerified"] and
-            a["name"]==row["SealedName"] and a["size"]==row["Bytes"] and
-            a["digest"]=="sha256:"+row["SealedSha256"],"ESTATE_SEALED_IDENTITY")
-        cipher=remote.gh(["api","-H","Accept: application/octet-stream",f"repos/{remote.REPO}/releases/assets/{aid}"])
+            Path(row["SealedName"]).name==row["SealedName"],"ESTATE_SEALED_IDENTITY")
+        matches=list(sealed.rglob(row["SealedName"]))
+        need(len(matches)==1 and matches[0].is_file(),"ESTATE_ORIGINAL_SEALED_MEMBER")
+        cipher=matches[0].read_bytes()
         need(len(cipher)==row["Bytes"] and hashlib.sha256(cipher).hexdigest()==row["SealedSha256"],"ESTATE_CIPHER_HASH")
         raw=unseal_new(cipher,key,"48643156655")
         need(hashlib.sha256(raw).hexdigest()==row["RawArchiveSha256"],"ESTATE_RAW_HASH")
         target=work/(row["Source"]+"-S"+str(row["Cost"])+".zip")
         target.write_bytes(raw);target.chmod(0o600)
         del cipher,raw
-    print("ESTATE_FOUR_SEALED_BOOKS_RESTORED",flush=True)
+    print("ESTATE_FOUR_SEALED_BOOKS_RESTORED_FROM_ORIGINAL_ACTIONS_ARTIFACT",flush=True)
 def norm(x):return x.split("/",1)[1] if "/" in x else x
 def risk(work,out):
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN",
@@ -105,19 +108,26 @@ def risk(work,out):
                 Gross=gross,Net=net,GrossMinusNet=gross-net,PositiveNetFragments=sum(x["NetEur"]>0 for x in rows),
                 SumNetWins=sum((max(D(0),x["NetEur"]) for x in rows),D(0)),
                 SumNetLosses=sum((min(D(0),x["NetEur"]) for x in rows),D(0)))
-        by_symbol=collections.defaultdict(list);by_week=collections.defaultdict(list)
+        by_symbol=collections.defaultdict(list);by_week=collections.defaultdict(list);by_reason=collections.defaultdict(list);by_duration=collections.defaultdict(list)
+        for x in closed:
+            hours=D(x["ClosedAt"]-x["OpenedAt"])/D(3600000)
+            need(hours>=0,"ESTATE_NONNEGATIVE_DURATION")
+            by_duration["LT_1H" if hours<1 else "1_TO_4H" if hours<4 else "4_TO_24H" if hours<24 else "GE_24H"].append(x)
+            by_reason[str(x.get("Reason", "UNAVAILABLE"))].append(x)
         for (symbol,side,week),rows in groups.items():
             by_symbol[symbol].extend(rows);by_week[week].extend(rows)
         report=dict(Source=row["Source"],Cost=row["Cost"],OriginalBookSha256=expected["BookSha256"],
             Total=aggregate(closed),BySymbol=[dict(Symbol=k,**aggregate(v)) for k,v in sorted(by_symbol.items())],
             ByCloseWeek=[dict(Week=k,**aggregate(v)) for k,v in sorted(by_week.items())],
+            ByCloseReason=[dict(Reason=k,**aggregate(v)) for k,v in sorted(by_reason.items())],
+            ByHoldingDuration=[dict(Duration=k,**aggregate(v)) for k,v in sorted(by_duration.items())],
             BySymbolSideWeek=[dict(Symbol=k[0],Side=k[1],Week=k[2],**aggregate(v)) for k,v in sorted(groups.items())],
             SourceRiskOverruns=expected["RiskOverruns"],SourceSampledDD=expected["SampledDD"],
             GrossPerRoundTrip=expected["BRUT"]/expected["Closures"],NetPerRoundTrip=expected["NET"]/expected["Closures"])
         reports.append(report)
     need(len(reports)==4,"ESTATE_FOUR_DOMAIN_RESULTS")
     write(out/"summary.json",dict(Study="OWNER_RISK_ESTATES_EXACT_ATTRIBUTION_1",Reports=reports,
-        PriorExposedConditionalBooks=True,OriginalPoliciesReplayed=0,NewPortfolioExecuted=False,
+        PriorExposedConditionalBooks=True,OriginalSealedArtifact=16457450730,OriginalSealedArtifactSha256="51b49731e792bc40ddfd3f95e02907765ec7868b2ae6bd332ad3fcfe82c2e39f",OriginalPoliciesReplayed=0,NewPortfolioExecuted=False,
         CapitalSummedAcrossBooks=False,GeneralizationCertified=False,Orders=0,CloudActivated=False))
     print("RISK_ESTATES_EXACT_ATTRIBUTION",json.dumps([dict(Source=x["Source"],Cost=x["Cost"],Total=x["Total"],
         BySymbol=x["BySymbol"],GrossPerRoundTrip=x["GrossPerRoundTrip"]) for x in reports],default=str),flush=True)
