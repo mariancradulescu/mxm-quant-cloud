@@ -29,6 +29,10 @@ public sealed record LedgerEvent(string EventId,long At,string Kind,string Posit
     public bool TracksLateFunding { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool ModelOpenRemainderCancelled { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public long? FundingChargeAt { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? FundingTermsSha256 { get; init; }
 }
 public sealed record LedgerPosition(string Id,string Symbol,int Side,decimal Units,decimal? EntryPrice,long EntryAt,
     decimal EntryFeeRemaining,decimal MarginPerUnit,decimal SlippagePerSide,LedgerQuote? EntryQuote,decimal FinancingRemaining,
@@ -67,6 +71,8 @@ public sealed record LedgerState(string Version,decimal InitialCashEur,decimal C
     public bool SeparateObservedPeakBoundFromMissingSamples {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public decimal? UnderwritingPeakFloorEur {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string,NativeFundingCharge>? FundingCharges {get;init;}
 }
 public sealed record NativeModelPeakEvidence(long At,decimal ObservedFinalizedPeakEur,
     decimal? CompleteSampledPeakEur,decimal? DemonstrableContinuousUpperEur,long? LastFinalizedClock,
@@ -194,7 +200,7 @@ public sealed partial class NativeFundedLedger
     }
     public void Apply(LedgerEvent e)
     {
-        if(e.Kind=="CLOSED_FUNDING_SETTLEMENT")
+        if(e.Kind is "CLOSED_FUNDING_SETTLEMENT" or FundingChargeDueKind or FundingChargeSettlementKind)
         {
             var previous=state;
             try {Apply(e,validateSummary:false);}
@@ -266,11 +272,15 @@ public sealed partial class NativeFundedLedger
         decimal realizedLateFunding=0m,heldFundingAfter=heldLateFundingEur;
         if(e.Kind!="CLOSED_FUNDING_SETTLEMENT" && e.FundingFromExclusive.HasValue)
             throw new ArgumentException("NATIVE_LEDGER_UNEXPECTED_FUNDING_WINDOW");
+        if(e.Kind is not (FundingChargeDueKind or FundingChargeSettlementKind)&&
+            (e.FundingChargeAt.HasValue||e.FundingTermsSha256 is not null))
+            throw new ArgumentException("NATIVE_LEDGER_UNEXPECTED_CHARGE_IDENTITY");
         if(e.Kind!="REQUEST_OPEN" && e.TracksLateFunding)
             throw new ArgumentException("NATIVE_LEDGER_UNEXPECTED_FUNDING_DIRECTION_REQUEST");
         switch(e.Kind)
         {
             case "REQUEST_OPEN":
+                if(!FundingChargeAuthorityKnown)throw new InvalidOperationException("NATIVE_LEDGER_FUNDING_CHARGE_AUTHORITY_UNKNOWN");
                 if(string.IsNullOrWhiteSpace(e.PositionId) || string.IsNullOrWhiteSpace(e.Symbol) || e.Side is not (-1 or 1) ||
                     e.Units<=0 || e.AvailableAt>e.At || e.CalibratedThrough>e.AvailableAt || e.CalibratedThrough<0 ||
                     e.LatencyMs<=0 || state.UsedPositionIds.Contains(e.PositionId) || state.Pending.ContainsKey(e.PositionId))
@@ -329,6 +339,7 @@ public sealed partial class NativeFundedLedger
                     throw new ArgumentException("NATIVE_LEDGER_MODEL_STOP_TRIGGER");
                 state.Pending[e.PositionId]=e with { Kind="REQUEST_CLOSE" };break;
             case "OPEN_FILL":
+                if(!FundingChargeAuthorityKnown)throw new InvalidOperationException("NATIVE_LEDGER_FUNDING_CHARGE_AUTHORITY_UNKNOWN");
                 if(!state.Pending.TryGetValue(e.PositionId,out var request) || request.Kind!="REQUEST_OPEN" ||
                     request.Symbol!=e.Symbol || request.Side!=e.Side || !ModeledOpenUnitsAgree(request,e) || e.At<request.At+request.LatencyMs ||
                     e.ExecutionPrice<=0 || e.FeeEur<0 || e.MarginPerUnit<=0 || e.SlippagePerSide<0 || e.SlippagePerSide!=request.SlippagePerSide)
@@ -432,11 +443,29 @@ public sealed partial class NativeFundedLedger
                 if(!state.Pending.ContainsKey(e.PositionId) || string.IsNullOrWhiteSpace(e.Reason))
                     throw new ArgumentException("NATIVE_LEDGER_CANCELLATION_EVIDENCE");
                 state.Pending.Remove(e.PositionId);break;
+            case FundingChargeDueKind:
+                RegisterFundingCharge(e);fundingSide=e.Side;break;
+            case FundingChargeSettlementKind:
+                closedFunding=SettleFundingCharge(e);
+                if(closedFunding is not null)
+                {
+                    fundingSide=e.Side;
+                    decimal alreadyClosed=ClosedUnitsSince(closedFunding);
+                    realizedLateFunding=AllocatedFunding(closedFunding,alreadyClosed);
+                    heldFundingAfter+=e.SignedFinancingEur-realizedLateFunding;
+                    state=state with{CashEur=state.CashEur+e.SignedFinancingEur};
+                }
+                break;
             case "FINANCING":
+                if(state.FundingCharges?.Values.Any(x=>x.PositionId==e.PositionId)==true)
+                    throw new ArgumentException("NATIVE_LEDGER_MIXED_FUNDING_ACCOUNTING");
                 if(!state.Positions.TryGetValue(e.PositionId,out var financed))throw new ArgumentException("NATIVE_LEDGER_FINANCING_POSITION");
                 state.Positions[e.PositionId]=financed with {FinancingRemaining=financed.FinancingRemaining+e.SignedFinancingEur};
                 state=state with {CashEur=state.CashEur+e.SignedFinancingEur};break;
             case "CLOSED_FUNDING_SETTLEMENT":
+                if(state.FundingCharges?.Values.Any(x=>x.PositionId==e.PositionId&&
+                    x.ChargeAt>e.FundingFromExclusive&&x.ChargeAt<=e.CalibratedThrough)==true)
+                    throw new ArgumentException("NATIVE_LEDGER_MIXED_FUNDING_ACCOUNTING");
                 if(e.FundingFromExclusive is not long from || from<0 || e.CalibratedThrough<=from ||
                     e.AvailableAt<e.CalibratedThrough || e.AvailableAt>e.At || e.Units<=0m ||
                     e.Side is not (-1 or 1) || e.SignedFinancingEur==0m ||
@@ -520,6 +549,7 @@ public sealed partial class NativeFundedLedger
         if(!state.FinalizeClockSampling||state.MonetaryDomain!="MODEL_REPLAY"||
             state.Clock!=at||state.LastFinalizedClock==at)
             throw new InvalidOperationException("MODEL_CLOCK_FINALIZATION_IDENTITY");
+        fundingComplete=fundingComplete&&FundingChargeAuthorityKnown;
         decimal? equity=fundingComplete?Summary(at).LiquidationEquityEur:null;
         if(equity is decimal eq)
         {
@@ -539,6 +569,7 @@ public sealed partial class NativeFundedLedger
     {
         if(!state.FinalizeClockSampling||state.Clock!=at)
             throw new InvalidOperationException("MODEL_PEAK_CLOCK_IDENTITY");
+        fundingComplete=fundingComplete&&FundingChargeAuthorityKnown;
         var eq=fundingComplete?Summary(at).LiquidationEquityEur:null;
         bool sampledComplete=!state.HistoryEvidenceIncomplete&&eq.HasValue;
         // The current fully funded valuation is a conservative floor on the
@@ -602,7 +633,7 @@ public sealed partial class NativeFundedLedger
     // It does not record an intra-clock equity peak before settlement.
     public decimal? MinimumFundedRiskPeak(long at,bool fundingComplete)
     {
-        if(state.MonetaryDomain!="MODEL_REPLAY"||at!=state.Clock||!fundingComplete||
+        if(state.MonetaryDomain!="MODEL_REPLAY"||at!=state.Clock||!fundingComplete||!FundingChargeAuthorityKnown||
             Summary(at).LiquidationEquityEur is not decimal equity)return null;
         return Math.Max(Math.Max(state.ObservedPeakEur,equity),state.UnderwritingPeakFloorEur??0m);
     }
@@ -614,6 +645,7 @@ public sealed partial class NativeFundedLedger
         decimal? equity=null,margin=null;
         try {equity=Equity(state.Quotes,valuationClock);margin=state.Positions.Values.Sum(p=>p.Units*Math.Max(p.MarginPerUnit,Quote(state.Quotes,p.Symbol,valuationClock).MarginPerUnit));}
         catch(InvalidOperationException){}
+        if(!FundingChargeAuthorityKnown)equity=null;
         return new(state.CashEur,equity,margin,equity-margin,state.ObservedPeakEur,state.MaximumSampledDrawdown,
             state.Positions.Count,state.Pending.Count,completeRoundTrips,closedNetEur,
             state.HistoryEvidenceIncomplete,state.EventChainHash);
@@ -711,6 +743,7 @@ public sealed partial class NativeFundedLedger
             throw new ArgumentException("MODEL_PEAK_BOUND_CHECKPOINT_DOMAIN");
         foreach(var key in restored.Positions.Keys.ToArray())restored.Positions[key]=restored.Positions[key] with {MonetaryDomain=restored.Positions[key].MonetaryDomain??"MODEL_REPLAY"};
         var ledger=new NativeFundedLedger(root.GetProperty("MaximumStalenessMs").GetInt64()){state=restored};
+        ledger.ValidateFundingChargeState();
         ledger.RebuildSettlementTotals();
         ledger.Reconcile();
         return ledger;

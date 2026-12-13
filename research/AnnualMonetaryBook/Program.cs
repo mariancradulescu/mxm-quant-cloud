@@ -584,6 +584,7 @@ internal static partial class Program
     }
     public static int Main(string[] args)
     {
+        if(args is ["--funding-charge-proof",var fundingPhase,var fundingPath])return FundingChargeProof(fundingPhase,fundingPath);
         if(args is ["--extract-terms",var source,var terms,var inventory])return ExtractTerms(source,terms,inventory);
         if(args is ["--authority-cases",var caseWork,var caseOutput])return DiagnoseOriginalAuthority(caseWork,caseOutput);
         if(args is ["--joint-cycle",var jointWork,var jointOutput])return EvaluateJointCycles(jointWork,jointOutput);
