@@ -1,6 +1,7 @@
 """Targeted immutable conditional monetary restatement, never strategy replay."""
 import argparse,collections,itertools,os,subprocess
 from pathlib import Path
+from decimal import Decimal as D
 from . import owner_exposed_authority_source as source
 from . import owner_annual_complete_monetary_readback as accepted
 from . import owner_robust_successor_readback as common
@@ -43,6 +44,8 @@ def prepare(work,targets):
         required_prefixes=tuple(b+"-exposed-witnesses.json" for b in BOOKS))
     write(work/"bindings.json",dict(Members=members,Protected=protected,Priority=pm,Witness=wm))
     (OUT/"priority-registration.json").write_bytes(REG.read_bytes())
+def held_row(h):
+    return dict(h,Units=D(str(h['Units'])),FloatingLiquidationEur=None if h['FloatingLiquidationEur'] is None else D(str(h['FloatingLiquidationEur'])))
 def bind(work):
     p=check()
     b=read(work/"bindings.json");original=work/"original-books"
@@ -78,12 +81,13 @@ def bind(work):
             key=(r["At"],r["EventChainHash"])
             if key not in witnesses:continue
             w=witnesses.pop(key);want=candidates[(book,r["At"])]
-            need(w["Held"]==r["HeldOperands"] and w["FundingAuthorityKnown"] and w["FinalizedFundingComplete"] and
+            need([held_row(h) for h in w["Held"]]==[held_row(h) for h in r["HeldOperands"]] and w["FundingAuthorityKnown"] and w["FinalizedFundingComplete"] and
                 r["FundingAuthorityKnown"] and r["Equity"] is None and r["Held"]==len(held) and
                 set(held)=={p["Id"] for p in w["Held"]} and r["Pending"]==len(w["Pending"]),
                 "PRIORITY_CAUSAL_HELD_CLOCK_BINDING")
             operands=[]
-            for h in w["Held"]:
+            for raw in w["Held"]:
+                h=held_row(raw)
                 pos=held[h["Id"]];need(pos["Symbol"]==h["Symbol"] and pos["Units"]==h["Units"],"PRIORITY_CAUSAL_HELD_OPERANDS")
                 candidate=want.get(h["Id"])
                 if candidate is not None:
