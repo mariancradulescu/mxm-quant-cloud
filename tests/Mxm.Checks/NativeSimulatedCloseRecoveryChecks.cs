@@ -49,6 +49,18 @@ internal static class NativeSimulatedCloseRecoveryChecks
         persistentSession.ApplyResearchFacts(new[]{E("persistent/request","REQUEST_CLOSE",requestAt,
             reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason)});
         long later=requestAt+86400000L;
+        // Direct ledger calls must not bypass the lifecycle's persistent
+        // protection guard. A rejected local expiry cannot release exposure.
+        var protectedSnapshot=persistentSession.Checkpoint();
+        bool refusedPersistentExpiry=false;
+        try
+        {
+            persistentSession.ApplyResearchFacts(new[]{E("persistent/invalid-expiry","MODEL_CLOSE_INTENT_EXPIRED",later,
+                reason:"MODEL_UNTRANSMITTED_CLOSE_RESPONSE_WINDOW_EXPIRED") with {MarginPerUnit=0m}});
+        }
+        catch(ArgumentException){refusedPersistentExpiry=true;}
+        check(refusedPersistentExpiry&&persistentSession.Checkpoint()==protectedSnapshot,
+            "direct ledger rejects expiry of persistent protective intent without state change");
         var missing=NativeSimulatedCloseLifecycle.Advance(persistentSession,persistentProtection,new(later,null));
         check(missing.CommonBook.PendingIntents==1&&missing.CommonBook.OpenPositions==1&&
             !missing.AppliedFacts.Any(e=>e.Kind is "MODEL_CLOSE_INTENT_EXPIRED" or "CLOSE_FILL"),
