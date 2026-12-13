@@ -3,8 +3,11 @@ internal sealed record NativeEconomicUtility(decimal MeanEur,decimal LowerMeanEu
     decimal PositiveProbability,double ExpectedLog,double LowerExpectedLog,int Days,int Origins);
 internal static class NativeRobustEconomicUtility
 {
-    // Registered research estimator. Decimal money; floating-point log and HAC
-    // are statistical objectives, never cash or execution authority.
+    // Research estimator: all statistics target the same supplied probability mass.
+    // HAC uses day-level ratio-estimator influences, not unweighted daily means
+    // around a differently weighted target. 1.645 and lag 7 remain research
+    // heuristics; neither is a certified bound under small samples or selection.
+    // Decimal money; floating-point log and HAC are not cash or execution authority.
     internal static NativeEconomicUtility Evaluate(decimal[] net,decimal[] weights,long[] days,decimal equity,bool calendarDistances=false)
     {
         if(net.Length==0||net.Length!=weights.Length||net.Length!=days.Length||equity<=0||
@@ -15,10 +18,28 @@ internal static class NativeRobustEconomicUtility
         foreach(int i in ordered){acc+=weights[i];if(acc>=mass*.1m){down=net[i];break;}}
         var groups=Enumerable.Range(0,net.Length).GroupBy(i=>days[i]).OrderBy(g=>g.Key).ToArray();
         var calendarIndex=calendarDistances?groups.Select((g,i)=>(Day:g.Key,Index:i)).ToDictionary(x=>x.Day,x=>x.Index):null;
-        var daily=groups.Select(g=>g.Sum(i=>net[i]*weights[i])/g.Sum(i=>weights[i])).Select(x=>(double)x).ToArray();
+        var dayMass=groups.Select(g=>g.Sum(i=>weights[i])).ToArray();
+        // For theta = sum(w*y)/sum(w), day influence is n*W_d/W*(y_d-theta).
+        // This reduces to the former daily estimator for equal day masses.
+        double[] monetaryInfluence=groups.Select((g,d)=>
+            groups.Length*(double)(dayMass[d]/mass)*
+            (double)(g.Sum(i=>net[i]*weights[i])/dayMass[d]-mean)).ToArray();
         bool bankrupt=net.Any(x=>x<=-equity);
-        var logs=bankrupt?null:groups.Select(g=>g.Sum(i=>(double)weights[i]*Math.Log(1d+(double)(net[i]/equity)))/
-            (double)g.Sum(i=>weights[i])).ToArray();
+        // Compute log wealth without rounding a solvent loss to -100% or a
+        // small positive return to zero in binary floating-point subtraction.
+        double LogGrowth(decimal value)
+        {
+            if(value< -equity/2m)
+                return Math.Log((double)(equity+value)/(double)equity);
+            double ratio=(double)value/(double)equity;
+            double wealth=1d+ratio;
+            return wealth==1d?ratio:Math.Log(wealth)*(ratio/(wealth-1d));
+        }
+        var dailyLogs=bankrupt?null:groups.Select((g,d)=>
+            g.Sum(i=>(double)(weights[i]/dayMass[d])*LogGrowth(net[i]))).ToArray();
+        double log=dailyLogs is null?double.NegativeInfinity:
+            dailyLogs.Select((x,d)=>x*(double)(dayMass[d]/mass)).Sum();
+        var logInfluence=dailyLogs?.Select((x,d)=>groups.Length*(double)(dayMass[d]/mass)*(x-log)).ToArray();
         double Se(double[] x)
         {
             double average=x.Average();int n=x.Length;
@@ -38,9 +59,9 @@ internal static class NativeRobustEconomicUtility
             }
             return Math.Sqrt(Math.Max(0d,v)/n);
         }
-        double monetarySe=Se(daily),log=logs?.Average()??double.NegativeInfinity;
+        double monetarySe=Se(monetaryInfluence);
         decimal lower=double.IsFinite(monetarySe)?mean-(decimal)(1.645d*monetarySe):decimal.MinValue;
         return new(mean,lower,down,net.Select((x,i)=>x>0?weights[i]:0m).Sum()/mass,log,
-            logs is null?double.NegativeInfinity:log-1.645d*Se(logs),groups.Length,net.Length);
+            logInfluence is null?double.NegativeInfinity:log-1.645d*Se(logInfluence),groups.Length,net.Length);
     }
 }
