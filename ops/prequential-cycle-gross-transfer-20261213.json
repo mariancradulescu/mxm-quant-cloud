@@ -11,7 +11,7 @@
   "MinimumOrigins": 24,
   "MinimumOriginDays": 5,
   "Transfer": "RISK_NORMALIZED_SAME_SIDE_HORIZON_CROSS_INSTRUMENT_POOL",
-  "AdaptiveMixture": "CAUSAL_MATURE_MATCHED_SQUARED_ERROR_REGRESSION_CLIPPED_TO_0_1",
+  "AdaptiveMixture": "CAUSAL_MATURE_MATCHED_EUR_SQUARED_ERROR_REGRESSION_CLIPPED_TO_0_1",
   "EconomicDay": "ORIGIN_DAY",
   "KnowledgeGate": "AVAILABLE_AT_STRICTLY_BEFORE_DECISION",
   "OriginalStrategiesReplayed": 0,
@@ -21,5 +21,9 @@
   "NativeWorkerExecuted": false,
   "RealCredentialsAuthorized": false,
   "Orders": 0,
-  "CloudActivated": false
+  "CloudActivated": false,
+  "PreservedNormalizedCalibrationRevision": "8307e24c2164a8ad9c9de736e3df5e19468fbdd9",
+  "CorrectionCause": "NORMALIZED_LOSS_AND_EUR_MSE_ARE_DIFFERENT_OBJECTIVES_WHEN_INITIAL_RISK_DIFFERS",
+  "CorrectionExposedToEarlierPredictiveResults": true,
+  "WinnerSelectionRule": "REPORT_BOTH_ALIGNED_COHORTS_NO_RETROSPECTIVE_MODEL_PROMOTION"
 }

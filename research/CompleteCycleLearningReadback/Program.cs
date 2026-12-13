@@ -25,7 +25,13 @@ static class Program
         Need(d?.PoolOriginDays==30,"LATE_BATCH_AVAILABILITY_MUST_NOT_COLLAPSE_ECONOMIC_DAYS");
         Need(NativePrequentialCycleTransfer.Forecast(rows,query with{OriginAt=5*Day,DecisionAt=5*Day+1},
             Array.Empty<NativeCycleGrossCalibration>(),24,5) is null,"INSUFFICIENT_SUPPORT_MUST_REMAIN_UNSUPPORTED");
-        Console.WriteLine("CYCLE_GROSS_TRANSFER_CAUSALITY_ORIGIN_CLUSTER_AND_SUPPORT_PASS");
+        var paired=new[]{new NativeCycleGrossCalibration("low",31*Day,31*Day+1,1,0,0,1),
+            new NativeCycleGrossCalibration("high",32*Day,32*Day+1,1,0,1,10)};
+        var unweighted=NativePrequentialCycleTransfer.Forecast(rows.Take(2),query,paired,2,2,false);
+        var monetary=NativePrequentialCycleTransfer.Forecast(rows.Take(2),query,paired,2,2,true);
+        Need(unweighted?.LocalMixtureWeight==.5m&&monetary?.LocalMixtureWeight==100m/101m,
+            "CALIBRATION_MUST_MATCH_EUR_SQUARED_ERROR_OBJECTIVE");
+        Console.WriteLine("CYCLE_GROSS_TRANSFER_CAUSALITY_ORIGIN_CLUSTER_SUPPORT_AND_MONETARY_OBJECTIVE_PASS");
     }
     static int Main(string[] args)
     {
@@ -36,24 +42,26 @@ static class Program
         Need(rows.Length==541&&rows.Select(x=>x.Id).Distinct().Count()==541,"AUTHENTIC_REFERENCE_541_FULL_CYCLES");
         var calibration=new List<NativeCycleGrossCalibration>();var records=new List<object>();
         var score=new List<(NativeCompleteCycleOutcome Row,NativeCycleGrossForecast Forecast)>();
+        var legacyScore=new List<(NativeCompleteCycleOutcome Row,NativeCycleGrossForecast Forecast)>();
         var adapter=new NativeUnifiedCloudParityAdapter();
         foreach(var r in rows.OrderBy(x=>x.OriginAt).ThenBy(x=>x.Id,StringComparer.Ordinal))
         {
             // Initial risk was bound to the actual original opening-fill record.
             // Terminal gross is used only below as subsequently released truth.
             var query=new NativeCycleGrossQuery(r.Symbol,r.Side,r.Horizon,r.OriginAt,r.OpenedAt,r.InitialRiskEur,r.BookDomain);
-            var f=NativePrequentialCycleTransfer.Forecast(rows,query,calibration,24,5);
+            var legacy=NativePrequentialCycleTransfer.Forecast(rows,query,calibration,24,5,false);
+            var f=NativePrequentialCycleTransfer.Forecast(rows,query,calibration,24,5,true);
             var native=adapter.ForecastCompleteCycleGross(rows,query,calibration,24,5);
             Need(JsonSerializer.Serialize(f,J)==JsonSerializer.Serialize(native,J),"CORE_NATIVE_FORECAST_PARITY");
             if(f is null){records.Add(new{r.Id,r.Symbol,r.OriginAt,Supported=false});continue;}
             Need(f.LatestAvailableAt<query.DecisionAt,"AUTHENTIC_FORECAST_STRICT_MATURITY");
-            score.Add((r,f));
+            score.Add((r,f));legacyScore.Add((r,legacy!));
             records.Add(new{r.Id,r.Symbol,r.Side,r.Horizon,r.OriginAt,DecisionAt=query.DecisionAt,r.AvailableAt,
-                Supported=true,Forecast=f,ActualCompleteCycleGrossEur=r.GrossEur,ActualNetEur=r.NetEur,
+                Supported=true,Forecast=f,PreservedNormalizedCalibrationForecast=legacy,ActualCompleteCycleGrossEur=r.GrossEur,ActualNetEur=r.NetEur,
                 Target="COMPLETE_POLICY_CYCLE_GROSS_NOT_ENDPOINT_OR_NET"});
             if(f.LocalMeanGrossEur is decimal local)
                 calibration.Add(new(r.Id,r.OriginAt,r.AvailableAt,local/r.InitialRiskEur,
-                    f.PooledMeanGrossEur/r.InitialRiskEur,r.GrossEur/r.InitialRiskEur));
+                    f.PooledMeanGrossEur/r.InitialRiskEur,r.GrossEur/r.InitialRiskEur,r.InitialRiskEur));
         }
         object Metrics(IEnumerable<(NativeCompleteCycleOutcome Row,NativeCycleGrossForecast Forecast)> source)
         {
@@ -80,6 +88,11 @@ static class Program
             NonzeroLearnedLocalMixtures=score.Count(x=>x.Forecast.LocalMixtureWeight>0m),
             UnconditionalPoolForecasts=score.Count(x=>x.Forecast.LocalMixtureWeight==0m),
             AllSupported=Metrics(score),MatchedLocalSupport=Metrics(score.Where(x=>x.Forecast.LocalMeanGrossEur.HasValue)),
+            PreservedNormalizedCalibration=new{AllSupported=Metrics(legacyScore),
+                MatchedLocalSupport=Metrics(legacyScore.Where(x=>x.Forecast.LocalMeanGrossEur.HasValue))},
+            CalibrationObjective="PAST_MATURE_DAY_ORIGIN_BALANCED_EUR_SQUARED_ERROR",
+            EarlierNormalizedCalibrationRevision="8307e24c2164a8ad9c9de736e3df5e19468fbdd9",
+            RevisedAfterViewingNormalizedPredictiveResults=true,SelectionByFutureResults=false,
             PredictiveTarget="ACTUAL_COMPLETE_REFERENCE_POLICY_CYCLE_GROSS",
             OriginDaysDifferFromCausalAvailability=true,NativeCoreParity=true,OriginalStrategiesReplayed=0,ModelsRefitted=0,
             NewGrossPredictorFittedPrequentially=true,CurrentV2FillAuthorityChanged=false,NetAdvantageDemonstrated=false,

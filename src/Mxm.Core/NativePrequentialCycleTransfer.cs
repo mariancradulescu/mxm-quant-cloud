@@ -3,7 +3,7 @@ namespace Mxm.Core;
 public sealed record NativeCycleGrossQuery(string Symbol,int Side,int Horizon,long OriginAt,long DecisionAt,
     decimal InitialRiskEur,string BookDomain);
 public sealed record NativeCycleGrossCalibration(string Id,long OriginAt,long AvailableAt,
-    decimal LocalNormalizedGross,decimal PooledNormalizedGross,decimal ActualNormalizedGross);
+    decimal LocalNormalizedGross,decimal PooledNormalizedGross,decimal ActualNormalizedGross,decimal InitialRiskEur=1m);
 public sealed record NativeCycleGrossForecast(decimal MeanGrossEur,decimal PositiveGrossProbability,
     decimal? LocalMeanGrossEur,decimal? LocalPositiveGrossProbability,decimal PooledMeanGrossEur,
     decimal LocalMixtureWeight,int PoolOrigins,int PoolOriginDays,int LocalOrigins,int LocalOriginDays,
@@ -23,7 +23,7 @@ public static class NativePrequentialCycleTransfer
             o.Select(x=>(x,1m/rows.Select(r=>r.OriginAt/Day).Distinct().Count()/d.Select(r=>r.OriginAt).Distinct().Count()/o.Count())))).ToArray();
     public static NativeCycleGrossForecast? Forecast(IEnumerable<NativeCompleteCycleOutcome> source,
         NativeCycleGrossQuery query,IEnumerable<NativeCycleGrossCalibration> calibration,
-        int minimumOrigins,int minimumDays)
+        int minimumOrigins,int minimumDays,bool monetaryCalibration=false)
     {
         if(query.Side is not (1 or -1)||query.Horizon<=0||query.OriginAt<=0||query.DecisionAt<query.OriginAt||
             query.InitialRiskEur<=0m||minimumOrigins<2||minimumDays<2)throw new ArgumentException("CYCLE_TRANSFER_QUERY");
@@ -46,7 +46,7 @@ public static class NativePrequentialCycleTransfer
         decimal Mean((NativeCompleteCycleOutcome Row,decimal Weight)[] a)=>a.Sum(x=>x.Weight*x.Row.GrossEur/x.Row.InitialRiskEur)/a.Sum(x=>x.Weight);
         decimal Probability((NativeCompleteCycleOutcome Row,decimal Weight)[] a)=>a.Sum(x=>x.Weight*(x.Row.GrossEur>0m?1m:0m))/a.Sum(x=>x.Weight);
         decimal pooled=Mean(p);decimal? own=localSupported?Mean(l):null;decimal alpha=0m;
-        var paired=calibration.Where(x=>x.OriginAt<query.OriginAt&&x.AvailableAt<query.DecisionAt&&x.AvailableAt>x.OriginAt).ToArray();
+        var paired=calibration.Where(x=>x.OriginAt<query.OriginAt&&x.AvailableAt<query.DecisionAt&&x.AvailableAt>x.OriginAt&&x.InitialRiskEur>0m).ToArray();
         if(paired.GroupBy(x=>x.Id,StringComparer.Ordinal).Any(g=>g.Distinct().Count()!=1))
             throw new ArgumentException("CYCLE_TRANSFER_CALIBRATION_CONFLICT");
         paired=paired.Distinct().ToArray();
@@ -57,6 +57,8 @@ public static class NativePrequentialCycleTransfer
             foreach(var d in days)foreach(var o in d.GroupBy(x=>x.OriginAt))foreach(var r in o)
             {
                 decimal w=1m/days.Length/d.Select(x=>x.OriginAt).Distinct().Count()/o.Count();
+                // EUR squared errors equal normalized squared errors times initial risk squared.
+                if(monetaryCalibration)w*=r.InitialRiskEur*r.InitialRiskEur;
                 decimal difference=r.LocalNormalizedGross-r.PooledNormalizedGross;
                 numerator+=w*difference*(r.ActualNormalizedGross-r.PooledNormalizedGross);
                 denominator+=w*difference*difference;
