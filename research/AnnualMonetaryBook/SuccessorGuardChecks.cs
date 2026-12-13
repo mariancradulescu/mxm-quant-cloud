@@ -8,7 +8,7 @@ internal static partial class Program
         string root=Path.Combine(Path.GetTempPath(),"mxm-successor-guards-"+Guid.NewGuid().ToString("N"));
         const long from=86400000L,charge=5*86400000L,until=10*86400000L;
         var opened=new List<Book>();
-        EnvironmentData Setup(string lane,long pointAt,bool robust=true)
+        EnvironmentData Setup(string lane,long pointAt,bool robust=true,int swapType=0)
         {
             string folder=Path.Combine(root,lane);Directory.CreateDirectory(folder);
             string[] symbols={"S","EURUSD"};
@@ -17,7 +17,7 @@ internal static partial class Program
             Write(Path.Combine(folder,"terms.json"),symbols.Select(symbol=>
             {
                 var c=new NativeObservedContractTerms(symbol,"USD",100*Day,1,1,100,1,4,0,1,0,"USD",0,
-                    0,-1m,2m,2,24,0,3,false,0);
+                    swapType,swapType==1?-365m:-1m,2m,2,24,0,3,false,0);
                 return new Captured(symbol,from,100*Day,new Terms(c,new[]{new Margin(1,1,1)},true,0,false,0,2,2,new string('d',64),"FIXTURE"));
             }).ToArray());
             Write(Path.Combine(folder,"frozen.json"),Array.Empty<Frozen>());
@@ -44,6 +44,40 @@ internal static partial class Program
             Check(future.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10) is null,"FUTURE_TICK_CANNOT_SETTLE_EARLIER_CHARGE");
             var stale=Setup("stale",charge-30001);stale.ObserveFundingAt(charge);
             Check(stale.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10) is null,"STALE_TICK_CANNOT_SETTLE_CHARGE");
+            // The previous independent diagnostic knew how to separate BID
+            // from ASK; now the actual financing consumer uses that authority.
+            // Test a percentage tariff (BID required), not a points tariff.
+            foreach(bool robust in new[]{false,true})
+            {
+                decimal? Charge(EnvironmentData e)
+                {
+                    if(robust)e.ObserveFundingAt(charge);
+                    return e.AccruedFinanceAtClock("S",4*Day+10,charge,1,1,4*Day+10);
+                }
+                var full=Setup("percentage-full-"+robust,charge-10,robust,1);
+                decimal? baseline=Charge(full);
+                Check(baseline is <0m,"PERCENTAGE_CHARGE_REQUIRES_ACTUAL_BID");
+                var bidOnly=Setup("percentage-bid-only-"+robust,charge-10,robust,1);
+                bidOnly.Points["S"][1].At=charge-30001;
+                Check(bidOnly.Direct("S",charge) is null&&bidOnly.Quote("S",charge) is null,
+                    "FIXING_AUTHORITY_MUST_NOT_AUTHORIZE_EXECUTION");
+                Check(Charge(bidOnly)==baseline,"FRESH_COVERED_BID_SETTLES_PERCENTAGE_WITH_STALE_ASK");
+                var staleBid=Setup("percentage-stale-bid-"+robust,charge-10,robust,1);
+                staleBid.Points["S"][0].At=charge-30001;
+                Check(Charge(staleBid) is null,"STALE_BID_REMAINS_UNKNOWN");
+                var futureBid=Setup("percentage-future-bid-"+robust,charge-10,robust,1);
+                futureBid.Points["S"][0].At=charge+1;
+                Check(Charge(futureBid) is null,"FUTURE_BID_REMAINS_UNKNOWN");
+                var gapBid=Setup("percentage-uncovered-bid-"+robust,charge-10,robust,1);
+                gapBid.Cover[("S","BID")]=new[]{new[]{from,charge-1}};
+                Check(Charge(gapBid) is null,"UNCOVERED_BID_REMAINS_UNKNOWN");
+                var crossed=Setup("percentage-crossed-"+robust,charge-10,robust,1);
+                crossed.Points["S"][1].Value=99m;
+                Check(Charge(crossed) is null,"CROSSED_OBSERVED_PAIR_REMAINS_UNKNOWN");
+                var missingFx=Setup("percentage-fx-"+robust,charge-10,robust,1);
+                missingFx.Points["EURUSD"][0].At=missingFx.Points["EURUSD"][1].At=charge-30001;
+                Check(Charge(missingFx) is null,"VALID_BID_CANNOT_SUBSTITUTE_FOR_MISSING_FX");
+            }
             foreach(bool robust in new[]{false,true})
             foreach(bool rateKnown in new[]{false,true})
             {

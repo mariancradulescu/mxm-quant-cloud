@@ -1,10 +1,10 @@
 name: OWNER unique funding-charge reconciliation and fresh-process proof
 on:
   pull_request:
-    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','research/AnnualMonetaryBook/FundingConsumerChecks.cs','research/AnnualMonetaryBook/FundingWitnessReadback.cs','research/AnnualMonetaryBook/Program.cs','.github/workflows/owner-funding-charge-reconciliation.yml']
+    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','research/AnnualMonetaryBook/FundingConsumerChecks.cs','research/AnnualMonetaryBook/FundingWitnessReadback.cs','research/RobustUtilityReadback/**','research/funding_utility_readback.py','research/AnnualMonetaryBook/Program.cs','.github/workflows/owner-funding-charge-reconciliation.yml']
   push:
     branches: [main]
-    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','research/AnnualMonetaryBook/FundingConsumerChecks.cs','research/AnnualMonetaryBook/FundingWitnessReadback.cs','.github/workflows/owner-funding-charge-reconciliation.yml']
+    paths: ['src/Mxm.Core/NativeFundedLedger*.cs','research/AnnualMonetaryBook/FundingChargeChecks.cs','research/AnnualMonetaryBook/FundingReconciliation.cs','research/AnnualMonetaryBook/FundingConsumerChecks.cs','research/AnnualMonetaryBook/FundingWitnessReadback.cs','research/RobustUtilityReadback/**','research/funding_utility_readback.py','.github/workflows/owner-funding-charge-reconciliation.yml']
 permissions:
   contents: read
 jobs:
@@ -50,6 +50,20 @@ jobs:
           git show "$source_commit:$source_path" > "$RUNNER_TEMP/accepted-financing-source-operands.json"
           dotnet research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll --funding-witness-readback "$RUNNER_TEMP/accepted-financing-source-operands.json" evidence/funding-charge-reconciliation/authentic-dependencies.json
           (cd evidence/funding-charge-reconciliation && sha256sum ./*.json revision.txt > SHA256SUMS)
+      - name: Measure the mathematical correction on existing public operands
+        run: |
+          set -euo pipefail
+          python3 research/funding_utility_readback.py prepare "$RUNNER_TEMP/utility-operands"
+          git show 504c4fdfb46dd2c5536d3e328b22fe869b0078a4:src/Mxm.Core/NativeRobustEconomicUtility.cs > "$RUNNER_TEMP/original-utility.cs"
+          test "$(git hash-object "$RUNNER_TEMP/original-utility.cs")" = 9949089911f6e534091542b6e3575caa5b94a163
+          target="$GITHUB_WORKSPACE/evidence/funding-charge-reconciliation"
+          project="$GITHUB_WORKSPACE/research/RobustUtilityReadback/RobustUtilityReadback.csproj"
+          cd "$RUNNER_TEMP/funding-charge-sdk"
+          dotnet run --project "$project" -c Release -p:UtilitySource="$RUNNER_TEMP/original-utility.cs" -p:BaseIntermediateOutputPath="$RUNNER_TEMP/utility-original-obj/" -p:OutputPath="$RUNNER_TEMP/utility-original-bin/" -- "$RUNNER_TEMP/utility-operands/inputs.json" "$target/utility-original.json"
+          dotnet run --project "$project" -c Release -p:UtilitySource="$GITHUB_WORKSPACE/src/Mxm.Core/NativeRobustEconomicUtility.cs" -p:BaseIntermediateOutputPath="$RUNNER_TEMP/utility-current-obj/" -p:OutputPath="$RUNNER_TEMP/utility-current-bin/" -- "$RUNNER_TEMP/utility-operands/inputs.json" "$target/utility-current.json"
+          cd "$GITHUB_WORKSPACE"
+          python3 research/funding_utility_readback.py compare "$RUNNER_TEMP/utility-operands" "$target"
+          (cd "$target" && sha256sum ./*.json revision.txt > SHA256SUMS)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: funding-charge-reconciliation
