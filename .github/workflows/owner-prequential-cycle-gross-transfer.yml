@@ -3,7 +3,7 @@ on:
   pull_request:
     paths: ['src/Mxm.Core/NativePrequentialCycleTransfer.cs','src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs','research/CompleteCycleLearningReadback/**','ops/prequential-cycle-gross-transfer-20261213.json','.github/workflows/owner-prequential-cycle-gross-transfer.yml']
   push:
-    branches: [main]
+    branches: [main, director/cycle-learning-preflight-20261213]
     paths: ['src/Mxm.Core/NativePrequentialCycleTransfer.cs','src/Mxm.Cloud/NativeUnifiedCloudParityAdapter.cs','research/CompleteCycleLearningReadback/**','ops/prequential-cycle-gross-transfer-20261213.json','.github/workflows/owner-prequential-cycle-gross-transfer.yml']
 permissions:
   contents: read

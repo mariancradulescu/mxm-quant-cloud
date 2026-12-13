@@ -7,7 +7,7 @@ static class Program
 {
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
     const long Day=86400000L;
-    static void Need(bool condition,string message){if(!condition)throw new InvalidDataException(message);}
+    static void Need([System.Diagnostics.CodeAnalysis.DoesNotReturnIf(false)] bool condition,string message){if(!condition)throw new InvalidDataException(message);}
     static void Check()
     {
         var rows=Enumerable.Range(1,30).Select(i=>new NativeCompleteCycleOutcome("s"+i,"S",1,1,i*Day,i*Day+1,i*Day+2,
