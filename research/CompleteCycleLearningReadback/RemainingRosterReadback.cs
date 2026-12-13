@@ -97,8 +97,15 @@ static partial class Program
                     foreach(var action in q.Actions.Where(a=>a.ResidualUnits>0m))
                     {
                         if(!supported)break;
-                        var feedback=compatible!.Select(x=>NativeRemainingPairFeedback.FromLabels(
-                            RRState(x.Row,action.ResidualUnits),x.Labels![0m],x.Labels[action.ResidualUnits])).ToArray();
+                        var feedback=compatible!.Select(x=>
+                        {
+                            var labels=x.Labels!;
+                            var pair=NativeRemainingPairFeedback.FromLabels(RRState(x.Row,action.ResidualUnits),
+                                labels[0m],labels[action.ResidualUnits]);
+                            // All alternatives inherit the later availability
+                            // of the complete roster; never change originals.
+                            return pair is null?null:pair with {AvailableAt=labels.Values.Max(l=>l.AvailableAt)};
+                        }).ToArray();
                         Need(feedback.All(x=>x is not null),"ROSTER_MATURE_PAIRED_LABEL");
                         var estimate=NativeRemainingActionLearning.Estimate(feedback.OfType<NativeRemainingPairFeedback>(),
                             RRState(q,action.ResidualUnits),mode);
