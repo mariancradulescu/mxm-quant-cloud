@@ -6,6 +6,19 @@ internal static partial class Program
     sealed partial class EnvironmentData
     {
         readonly Dictionary<string,NativeResearchRolloverObservation> fundingFixings=new();
+        // Percentage financing requires a causal BID fixing, not an
+        // executable two-sided quote. Preserve the same age and BID response
+        // coverage checks; a crossed observed pair is still rejected.
+        // FX conversion and execution continue to require their own authority.
+        public decimal? FundingBidAt(string symbol,long at)
+        {
+            if(!Points.TryGetValue(symbol,out var p))return null;
+            var bid=p[0];var ask=p[1];
+            if(bid.Value is not >0m||bid.At<0||bid.At>at||at-bid.At>Age||
+                !Covered(symbol,0,bid.At,at))return null;
+            if(ask.At>=0&&ask.At<=at&&ask.Value is decimal a&&bid.Value.Value>a)return null;
+            return bid.Value;
+        }
         public void ObserveFundingAt(long at)
         {
             foreach(var pair in TermsBy)
@@ -16,7 +29,7 @@ internal static partial class Program
                 if(fundingFixings.ContainsKey(key))continue;
                 // Query the actual as-of prefix at the charge clock. The
                 // source tick itself may precede that clock within its age bound.
-                fundingFixings.Add(key,new(at,new(Direct(pair.Key,at)?.Bid,Fx(c.QuoteAsset,at))));
+                fundingFixings.Add(key,new(at,new(FundingBidAt(pair.Key,at),Fx(c.QuoteAsset,at))));
             }
         }
         public decimal? AccruedFinanceAtClock(string symbol,long from,long through,int side,decimal units,long opened)
@@ -25,7 +38,7 @@ internal static partial class Program
             var c=TermsBy[symbol].Terms;
             return NativeBrokerContractCosts.DeclaredResearchAccruedSwapEur(Scenario(symbol),from,through,side,units,c.AccountSwapFree,
                 c.AccountType,c.MoneyDigits,c.PriceDigits,charge=>charge==through?
-                    new NativeResearchRolloverObservation(charge,new(Direct(symbol,charge)?.Bid,Fx(c.Contract.QuoteAsset,charge))):null,opened);
+                    new NativeResearchRolloverObservation(charge,new(FundingBidAt(symbol,charge),Fx(c.Contract.QuoteAsset,charge))):null,opened);
         }
         public decimal? AccruedFinanceAsOf(string symbol,long from,long through,int side,decimal units,long opened)
         {
