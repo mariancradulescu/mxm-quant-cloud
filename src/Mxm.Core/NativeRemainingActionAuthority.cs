@@ -17,6 +17,9 @@ public sealed record NativeRemainingActionProposal(decimal ResidualUnits,
     public NativeTransitionRiskEvidence? Transition {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeRemainingCommonTrajectory[]? CommonTrajectories {get;init;}
+    // Strict producer refusal carries independently verified vetoes only.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StrictEconomicComparisonRefused {get;init;}
 }
 public sealed record NativeRemainingAuthorityDecision(NativeExposureManagement Decision,
     NativeRemainingValueDistribution[] Distributions,string MonetaryStatus,
@@ -66,6 +69,7 @@ public static class NativeRemainingActionAuthority
                 DecisionAt=budget.At,ReferenceLiquidationEquity=reference,FeasibilityEvidenceIdentity=p.EvidenceIdentity,
                 FeasibilityKnownAt=p.KnownAt,CommonTrajectoryRiskAdmissible=false});
         }
+        if(proposals.Any(p=>p.StrictEconomicComparisonRefused))return Fallback("STRICT_COMMON_TRAJECTORY_PRODUCER_REFUSED");
         if(!allHeldLossesUseCurrentLiquidation)return Fallback("PORTFOLIO_RESIDUAL_RISK_BASIS_UNSUPPORTED");
         if(proposals.Select(p=>p.ResidualUnits).Distinct().Count()!=proposals.Length)
             return Fallback("DUPLICATE_CONTRACT_ALTERNATIVE");

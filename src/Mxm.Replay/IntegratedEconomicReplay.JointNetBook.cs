@@ -567,7 +567,8 @@ internal static partial class IntegratedEconomicReplay
                         var action=review.Decision;
                         if(remainingProposalSource is not null)
                         {
-                            Count(proposals.Length>0?"ECONOMIC_REMAINING_PROPOSALS_SUPPORTED":"ECONOMIC_REMAINING_PROPOSALS_UNSUPPORTED");
+                            Count(proposals.Any(p=>p.StrictEconomicComparisonRefused)?"ECONOMIC_REMAINING_STRICT_PRODUCER_REFUSED":
+                                proposals.Length>0?"ECONOMIC_REMAINING_PROPOSALS_SUPPORTED":"ECONOMIC_REMAINING_PROPOSALS_UNSUPPORTED");
                             managementReceipts.Add(new{plan.Id,At=at,action.Action,action.Reason,action.ResidualUnits,
                                 action.EconomicDominanceDemonstrated,action.ComparableSubsetSuperiority,action.ContractVolumeDomainComplete,
                                 ProposalCount=proposals.Length,review.MonetaryStatus,review.MatchedScenarioSupport,review.DependenceGuardApplied,review.PairedComparisons});

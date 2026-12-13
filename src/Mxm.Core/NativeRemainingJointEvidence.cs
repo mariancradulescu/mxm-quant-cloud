@@ -40,11 +40,56 @@ public static class NativeRemainingJointEvidence
         a.HeldAndPending.OrderBy(x=>x.Identity,StringComparer.Ordinal).SequenceEqual(
             b.HeldAndPending.OrderBy(x=>x.Identity,StringComparer.Ordinal));
 
+    // Economic qualification is conjunctive over the matched population.
+    // A risk veto is existential over independently bound, mature branches.
+    // Never invent a competing opportunity price to carry a protective witness.
+    static NativeRemainingActionProposal[] StrictRefusal(NativeRemainingMoneyState state,
+        NativePortfolioLossBudget budget,NativeRemainingJointBatch batch)
+    {
+        NativeRemainingActionProposal Refused(decimal units,NativeRemainingActionPath[] paths,
+            NativeRemainingCommonTrajectory[] trajectories,string identity)=>new(units,paths,null,null,null,
+                identity,state.DecisionAt,false,false){CommonTrajectories=trajectories,StrictEconomicComparisonRefused=true};
+        NativeRemainingActionProposal[] Unknown()=>new[]{Refused(state.Position.Units,Array.Empty<NativeRemainingActionPath>(),
+            Array.Empty<NativeRemainingCommonTrajectory>(),"STRICT_COMMON_TRAJECTORY_REFUSED")};
+        if(batch.State!=state||!SameBudget(batch.Budget,budget)||state.DecisionAt!=budget.At||
+            !budget.LiquidationSupported||budget.LiquidationEquity is null||
+            string.IsNullOrWhiteSpace(batch.SourceIdentity)||string.IsNullOrWhiteSpace(batch.ComparisonKey))return Unknown();
+        var receipts=batch.Scenarios.SelectMany(s=>s.Branches).GroupBy(x=>x.BranchReceiptIdentity,StringComparer.Ordinal)
+            .ToDictionary(g=>g.Key,g=>g.Count(),StringComparer.Ordinal);
+        var vetoes=new List<(NativeRemainingActionPath Path,NativeRemainingCommonTrajectory Trajectory)>();
+        foreach(var sc in batch.Scenarios.GroupBy(x=>x.Identity,StringComparer.Ordinal).Where(g=>g.Count()==1).Select(g=>g.Single()))
+        foreach(var leg in sc.Branches.GroupBy(x=>x.Path.ResidualUnits).Where(g=>g.Count()==1).Select(g=>g.Single()))
+        {
+            var p=leg.Path;var tr=leg.CommonTrajectory;
+            if(tr is null||string.IsNullOrWhiteSpace(sc.Identity)||p.PathIdentity!=sc.Identity||
+                p.PositionIdentity!=state.Position.Id||p.ComparisonKey!=batch.ComparisonKey||
+                string.IsNullOrWhiteSpace(leg.CommonInitialBookIdentity)||string.IsNullOrWhiteSpace(leg.BranchReceiptIdentity)||
+                receipts[leg.BranchReceiptIdentity]!=1||tr.BranchReceiptIdentity!=leg.BranchReceiptIdentity||
+                p.SourceOrigin<=0||p.SourceOrigin>leg.PortfolioFrom||leg.PortfolioFrom>=leg.PortfolioThrough||
+                leg.PortfolioKnownAt<leg.PortfolioThrough||tr.KnownAt<leg.PortfolioKnownAt||
+                tr.KnownAt>=state.DecisionAt||tr.Through-state.DecisionAt!=leg.PortfolioThrough-leg.PortfolioFrom||
+                p.AvailableAt<=p.SourceOrigin||p.AvailableAt>=state.DecisionAt||p.CompetingCapitalValue.HasValue||
+                !leg.CompleteMonetaryReconciliation||!leg.CausalCommonPortfolio||!leg.NoCapitalReset||
+                leg.OtherPortfolioNet is null||tr.OtherPortfolioNet!=leg.OtherPortfolioNet)continue;
+            if(NativeRemainingTrajectoryAuthority.Evaluate(state,budget,p,tr) is not {RiskPolicyAdmissible:false})continue;
+            var bound=p with{AvailableAt=Math.Max(p.AvailableAt,tr.KnownAt),
+                EvidenceIdentity=NativeActionTargets.Hash(new{batch.SourceIdentity,sc.Identity,
+                    leg.CommonInitialBookIdentity,leg.PortfolioFrom,leg.PortfolioThrough,
+                    leg.BranchReceiptIdentity,p.EvidenceIdentity,Trajectory=tr})};
+            vetoes.Add((bound,tr));
+        }
+        if(vetoes.Count==0)return Unknown();
+        return vetoes.GroupBy(v=>v.Path.ResidualUnits).OrderBy(g=>g.Key)
+            .Select(g=>Refused(g.Key,g.Select(v=>v.Path).ToArray(),g.Select(v=>v.Trajectory).ToArray(),
+                NativeActionTargets.Hash(new{batch.SourceIdentity,Status="STRICT_REFUSED_WITH_VETO",Residual=g.Key}))).ToArray();
+    }
+
     public static NativeRemainingActionProposal[] Build(NativeRemainingMoneyState state,
         NativePortfolioLossBudget budget,NativeRemainingJointBatch batch,
         int minimumOrigins=24,int minimumDays=5)
     {
-        NativeRemainingActionProposal[] No()=>Array.Empty<NativeRemainingActionProposal>();
+        bool strict=batch.RequireCommonTrajectoryAuthority||batch.Scenarios.Any(s=>s.Branches.Any(b=>b.CommonTrajectory is not null));
+        NativeRemainingActionProposal[] No()=>strict?StrictRefusal(state,budget,batch):Array.Empty<NativeRemainingActionProposal>();
         if(minimumOrigins<2||minimumDays<1)throw new ArgumentException("JOINT_REMAINING_SUPPORT_POLICY");
         if(batch.State!=state||!SameBudget(batch.Budget,budget)||
             state.DecisionAt!=budget.At||!budget.LiquidationSupported||budget.LiquidationEquity is null||
@@ -63,7 +108,6 @@ public static class NativeRemainingJointEvidence
                 string.IsNullOrWhiteSpace(t.EvidenceIdentity)||!t.FinanciallyFeasible.HasValue||
                 !t.ExecutionFeasible.HasValue||t.Transition is null))return No();
         var paths=templates.ToDictionary(t=>t.ResidualUnits,_=>new List<NativeRemainingActionPath>());
-        bool strict=batch.RequireCommonTrajectoryAuthority||batch.Scenarios.Any(s=>s.Branches.Any(b=>b.CommonTrajectory is not null));
         var trajectories=templates.ToDictionary(t=>t.ResidualUnits,_=>new List<NativeRemainingCommonTrajectory>());
         var physical=new HashSet<(long Origin,string Book,long From,long Through)>();
         var receipts=new HashSet<string>(StringComparer.Ordinal);

@@ -271,7 +271,26 @@ public static class NativeRemainingActionMoneyChecks
         var incompleteVeto=StrictProposals(0m,true).Select(p=>p.ResidualUnits==0m?p with{CommonTrajectories=null}:p).ToArray();
         check(StrictDecision(incompleteVeto).Decision is {Action:"CLOSE",ProtectiveActionRequired:true,EconomicDominanceDemonstrated:false},
             "incomplete sibling trajectory cannot erase a validated HOLD veto");
-        check(StrictProposals(20m,false,true).Length==0,"premature release is rejected before optimization");
+        var prematureRefusal=StrictProposals(20m,false,true);
+        check(prematureRefusal.Length>0&&prematureRefusal.All(p=>p.StrictEconomicComparisonRefused)&&
+            !StrictDecision(prematureRefusal).MatchedScenarioSupport,
+            "premature release is explicitly rejected before optimization");
+        var sparseStrict=NativeRemainingJointEvidence.Build(strictState,budget,Strict(strictState,budget,0m,true),3,1);
+        var sparseReview=StrictDecision(sparseStrict);
+        check(sparseStrict.All(p=>p.StrictEconomicComparisonRefused)&&
+            sparseReview.MonetaryStatus=="STRICT_COMMON_TRAJECTORY_PRODUCER_REFUSED"&&
+            sparseReview.Decision is {Action:"CLOSE",ProtectiveActionRequired:true,EconomicDominanceDemonstrated:false}&&
+            !sparseReview.MatchedScenarioSupport&&sparseReview.Distributions.Length==0,
+            "producer preserves a bound veto when origin support fails");
+        var missingStrict=Strict(strictState,budget,0m,true);
+        missingStrict=missingStrict with{Scenarios=missingStrict.Scenarios.Select(sc=>sc with{
+            Branches=sc.Branches.Where(br=>br.Path.ResidualUnits!=0m).ToArray()}).ToArray()};
+        var missingReview=StrictDecision(NativeRemainingJointEvidence.Build(strictState,budget,missingStrict,2,1));
+        check(missingReview.Decision is {Action:"CLOSE",ProtectiveActionRequired:true,EconomicDominanceDemonstrated:false}&&
+            !missingReview.MatchedScenarioSupport,"producer preserves a bound veto when a sibling is absent");
+        var noRiskSparse=StrictDecision(NativeRemainingJointEvidence.Build(strictState,budget,Strict(strictState,budget,0m),3,1));
+        check(!noRiskSparse.Decision.ProtectiveActionRequired&&!noRiskSparse.MatchedScenarioSupport,
+            "unqualified strict comparison without a risk veto is not a fabricated protective close");
         var strictLedger=NativeFundedLedger.Restore(ledger.Checkpoint());
         var strictIntent=NativeRemainingReductionExecution.Request(strictLedger,budget,riskHeld,execution,at+100,1m,1m,
             StrictProposals(20m),true,true,"strict-request",new string('c',64));
