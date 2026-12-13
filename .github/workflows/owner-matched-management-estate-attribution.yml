@@ -1,8 +1,8 @@
 name: OWNER native matched remaining roster and conserved economic estates
 on:
   push:
-    branches: [director/matched-management-estate-attribution-20261213, main]
-    paths: ['research/CompleteCycleLearningReadback/Program.cs','research/CompleteCycleLearningReadback/RemainingRosterReadback.cs','research/owner_economic_estate_attribution.py']
+    branches: [main]
+    paths: ['ops/risk-estate-attribution-20261213.json']
   pull_request:
     paths: ['research/CompleteCycleLearningReadback/Program.cs','research/CompleteCycleLearningReadback/RemainingRosterReadback.cs','research/owner_economic_estate_attribution.py','.github/workflows/owner-matched-management-estate-attribution.yml']
 permissions:
@@ -24,42 +24,61 @@ jobs:
           dotnet build research/CompleteCycleLearningReadback -c Release
           dotnet research/CompleteCycleLearningReadback/bin/Release/net10.0/CompleteCycleLearningReadback.dll --check
           python -m py_compile research/owner_economic_estate_attribution.py
-  matched-roster:
+  readback:
     needs: technical
-    if: github.event_name == 'push' && github.ref == 'refs/heads/director/matched-management-estate-attribution-20261213'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
-        with:
-          dotnet-version: '10.0.404'
-      - run: |
-          set -euo pipefail
-          dotnet build research/CompleteCycleLearningReadback -c Release
-          python -m pip install -r research/requirements.txt
-      - run: |
-          python -m research.owner_economic_estate_attribution labels --work "$RUNNER_TEMP/remaining-labels"
-          (cd "$RUNNER_TEMP/remaining-labels" && sha256sum -c SHA256SUMS)
-        env:
-          GH_TOKEN: ${{ github.token }}
-      - run: |
-          set -euo pipefail
-          mkdir -p evidence/matched-native-remaining-roster
-          dotnet research/CompleteCycleLearningReadback/bin/Release/net10.0/CompleteCycleLearningReadback.dll --remaining-roster-readback "$RUNNER_TEMP/remaining-labels" evidence/matched-native-remaining-roster
-          python -m research.owner_economic_estate_attribution mechanisms --out evidence/matched-native-remaining-roster
-          git rev-parse HEAD > evidence/matched-native-remaining-roster/revision.txt
-          (cd evidence/matched-native-remaining-roster && sha256sum ./*.json revision.txt > SHA256SUMS)
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: matched-native-remaining-roster
+          run-id: 49146402433
+          github-token: ${{ github.token }}
           path: evidence/matched-native-remaining-roster
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: priority-side-fx-readback
+          run-id: 49146545514
+          github-token: ${{ github.token }}
+          path: evidence/priority-side-fx-readback
+      - run: |
+          set -euo pipefail
+          for target in evidence/matched-native-remaining-roster evidence/priority-side-fx-readback; do
+            (cd "$target" && sha256sum -c SHA256SUMS)
+          done
+          test "$(cat evidence/matched-native-remaining-roster/revision.txt)" = 5f9019ea8248268f82a3973d1df5b2baa2475bac
+          test "$(cat evidence/priority-side-fx-readback/revision.txt)" = bb7a6ec5d9d39dbd9dd9ba579d2d0d715a02dd20
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: exact-completed-economic-readback
+          path: evidence
           if-no-files-found: error
           retention-days: 90
-      - if: always()
-        run: rm -rf "$RUNNER_TEMP/remaining-labels"
+  conserve-readback:
+    needs: readback
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: exact-completed-economic-readback
+          path: evidence
+      - run: |
+          set -euo pipefail
+          for target in evidence/matched-native-remaining-roster evidence/priority-side-fx-readback; do
+            (cd "$target" && sha256sum -c SHA256SUMS)
+          done
+          test "$(cat evidence/matched-native-remaining-roster/revision.txt)" = 5f9019ea8248268f82a3973d1df5b2baa2475bac
+          test "$(cat evidence/priority-side-fx-readback/revision.txt)" = bb7a6ec5d9d39dbd9dd9ba579d2d0d715a02dd20
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/economic-authority-readback-$GITHUB_RUN_ID"
+          git add -f evidence/matched-native-remaining-roster evidence/priority-side-fx-readback
+          git commit -m 'Conserve completed matched roster and priority authority without recalculation'
+          git push origin "HEAD:refs/heads/evidence/economic-authority-readback-$GITHUB_RUN_ID"
   risk-attribution:
     needs: technical
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor_id == '322088485' && github.run_attempt == 1
@@ -90,3 +109,25 @@ jobs:
           retention-days: 90
       - if: always()
         run: rm -rf "$RUNNER_TEMP/risk-private"
+  conserve-risk:
+    needs: risk-attribution
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: risk-estate-attribution
+          path: evidence/risk-estate-attribution
+      - run: |
+          set -euo pipefail
+          (cd evidence/risk-estate-attribution && sha256sum -c SHA256SUMS)
+          test "$(cat evidence/risk-estate-attribution/revision.txt)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/risk-estate-attribution-$GITHUB_RUN_ID"
+          git add -f evidence/risk-estate-attribution
+          git commit -m 'Conserve authenticated immutable RISK attribution'
+          git push origin "HEAD:refs/heads/evidence/risk-estate-attribution-$GITHUB_RUN_ID"
