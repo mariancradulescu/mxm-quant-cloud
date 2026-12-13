@@ -4,6 +4,8 @@ using System.Linq;
 
 namespace Mxm.Core;
 
+public sealed record NativeFundingExposure(string PositionId,string Symbol,int Side,decimal Units,long OpenedAt);
+
 public sealed record NativeFundingChargeWitness(string EventId,long ObservedAt);
 public sealed record NativeFundingCharge(string Key,string PositionId,string Symbol,int Side,decimal Units,
     long OpenedAt,long ChargeAt,string TermsSha256,long FirstObservedAt,NativeFundingChargeWitness[] UnknownWitnesses,
@@ -20,6 +22,23 @@ public sealed partial class NativeFundedLedger
     public NativeFundingCharge[] FundingChargeSnapshot()=>state.FundingCharges?.Values.OrderBy(x=>x.ChargeAt)
         .ThenBy(x=>x.PositionId,StringComparer.Ordinal).Select(x=>x with{UnknownWitnesses=x.UnknownWitnesses.ToArray()}).ToArray()
         ??Array.Empty<NativeFundingCharge>();
+
+    // Reconstruct retained + subsequently closed units at the contractual
+    // charge. A reduction before the charge is excluded; one at that clock
+    // follows the charge under this ledger's producer ordering.
+    public NativeFundingExposure? FundingExposureAt(string positionId,long charge)
+    {
+        var fragments=state.Closed.Where(x=>x.PositionId==positionId).ToArray();
+        state.Positions.TryGetValue(positionId,out var held);
+        string? symbol=held?.Symbol??fragments.FirstOrDefault()?.Symbol;
+        long? opened=held?.EntryAt??fragments.FirstOrDefault()?.OpenedAt;
+        int? side=held?.Side;
+        if(side is null&&state.FundingPositionSides?.TryGetValue(positionId,out int known)==true)side=known;
+        if(symbol is null||opened is null||side is not (1 or -1)||charge<=opened||
+            fragments.Any(x=>x.Symbol!=symbol||x.OpenedAt!=opened))return null;
+        decimal units=(held?.Units??0m)+fragments.Where(x=>x.ClosedAt>=charge).Sum(x=>x.Units);
+        return units>0m?new(positionId,symbol,side.Value,units,opened.Value):null;
+    }
 
     static bool FundingHash(string? value)=>value is {Length:64}&&value.All(Uri.IsHexDigit);
     static void ValidateChargeEvent(LedgerEvent e)
@@ -49,12 +68,11 @@ public sealed partial class NativeFundedLedger
         }
         else
         {
-            if(!state.Positions.TryGetValue(e.PositionId,out var p)||p.Symbol!=e.Symbol||p.Side!=e.Side||
-                charge<=p.EntryAt||e.Units!=p.Units||
-                state.Closed.Any(x=>x.PositionId==p.Id&&x.ClosedAt>=charge)||
-                state.ClosedFunding?.Any(x=>x.PositionId==p.Id&&charge>x.FromExclusive&&charge<=x.ThroughInclusive)==true)
+            var exposure=FundingExposureAt(e.PositionId,charge);
+            if(exposure is null||exposure.Symbol!=e.Symbol||exposure.Side!=e.Side||e.Units!=exposure.Units||
+                state.ClosedFunding?.Any(x=>x.PositionId==e.PositionId&&charge>x.FromExclusive&&charge<=x.ThroughInclusive)==true)
                 throw new ArgumentException("NATIVE_LEDGER_FUNDING_CHARGE_EXPOSURE");
-            charges.Add(key,new(key,p.Id,p.Symbol,p.Side,p.Units,p.EntryAt,charge,e.FundingTermsSha256!,e.At,
+            charges.Add(key,new(key,exposure.PositionId,exposure.Symbol,exposure.Side,exposure.Units,exposure.OpenedAt,charge,e.FundingTermsSha256!,e.At,
                 e.Reason=="CONTRACT_CHARGE_OPERANDS_UNKNOWN"?new[]{new NativeFundingChargeWitness(e.EventId,e.At)}:
                     Array.Empty<NativeFundingChargeWitness>()));
         }

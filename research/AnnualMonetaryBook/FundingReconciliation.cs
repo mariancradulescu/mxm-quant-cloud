@@ -12,6 +12,26 @@ internal static partial class Program
     sealed partial class EnvironmentData
     {
         readonly Dictionary<string,FundingEvidence> recoveredFundingEvidence=new();
+        FundingRecoverySource[] recoveryFeed=Array.Empty<FundingRecoverySource>();
+        readonly HashSet<string> consumedRecoverySources=new();
+        void LoadFundingRecoveryFeed(string work)
+        {
+            if(M.FundingRecoveryFeed is not string path)return;
+            Check(M.ReconcileFundingCharges&&M.FundingRecoveryFeedSha256 is {Length:64},"RECOVERY_FEED_EXPLICIT_PROTOCOL");
+            byte[] raw=File.ReadAllBytes(Path.Combine(work,path));
+            Check(Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant()==M.FundingRecoveryFeedSha256,"RECOVERY_FEED_HASH");
+            recoveryFeed=JsonSerializer.Deserialize<FundingRecoverySource[]>(raw,J)!;
+            Check(recoveryFeed.GroupBy(x=>(x.Symbol,x.ChargeAt,x.AvailableAt)).All(g=>g.Count()==1),"RECOVERY_FEED_IDENTITIES");
+        }
+        public void ConsumeFundingRecoveries(long at)
+        {
+            foreach(var r in recoveryFeed.Where(x=>x.AvailableAt<=at))
+            {
+                string key=r.Symbol+":"+r.ChargeAt+":"+r.SourceSha256;
+                if(consumedRecoverySources.Contains(key))continue;
+                AcceptFundingRecovery(r,at);consumedRecoverySources.Add(key);
+            }
+        }
         public FundingEvidence[] FundingEvidenceSnapshot()=>fundingFixings.Select(x=>
         {
             string symbol=x.Key[..x.Key.LastIndexOf(':')];long charge=x.Value.At;
@@ -36,15 +56,20 @@ internal static partial class Program
         // caller; this path does not authenticate a broker or invent a fixing.
         public void AcceptFundingRecovery(FundingRecoverySource r,long knownAt)
         {
-            Check(TermsBy.ContainsKey(r.Symbol)&&r.ChargeAt>0&&r.AvailableAt>=r.ChargeAt&&r.AvailableAt<=knownAt&&
-                r.SourceSha256.Length==64&&r.SourceSha256.All(Uri.IsHexDigit)&&r.Bid is >0m&&r.BidAt is long bidAt&&
-                bidAt<=r.ChargeAt&&r.ChargeAt-bidAt<=Age&&r.BidResponseComplete&&
+            Check(TermsBy.ContainsKey(r.Symbol),"RECOVERED_FUNDING_SYMBOL");
+            bool needsBid=NativeFundingOperandAuthority.NeedsBid(TermsBy[r.Symbol].Terms.Contract.SwapCalculationType);
+            Check(r.ChargeAt>0&&r.AvailableAt>=r.ChargeAt&&r.AvailableAt<=knownAt&&
+                r.SourceSha256.Length==64&&r.SourceSha256.All(Uri.IsHexDigit)&&
+                (!needsBid||NativeFundingOperandAuthority.FreshBid(r.ChargeAt,Age,r.Bid,r.BidAt??-1,r.BidResponseComplete) is not null)&&
                 r.FxRoute.All(x=>x.AtUtcMs<=r.ChargeAt&&r.ChargeAt-x.AtUtcMs<=Age),
                 "RECOVERED_FUNDING_PREFIX_OR_AVAILABILITY");
             string asset=TermsBy[r.Symbol].Terms.Contract.QuoteAsset;
             var fx=NativeBrokerContractCosts.ComposeCausalQuoteToEur(asset,r.ChargeAt,r.FxRoute);
+            decimal? bid=needsBid?r.Bid:
+                NativeFundingOperandAuthority.FreshBid(r.ChargeAt,Age,r.Bid,r.BidAt??-1,r.BidResponseComplete)??
+                    fundingFixings.GetValueOrDefault(r.Symbol+":"+r.ChargeAt)?.Quote.Bid;
             RestoreFundingEvidence(new[]{new FundingEvidence(r.Symbol,r.ChargeAt,r.AvailableAt,r.SourceSha256,
-                new(r.ChargeAt,new(r.Bid,fx)))},knownAt);
+                new(r.ChargeAt,new(bid,fx)))},knownAt);
         }
         public FundingEvidence? FundingEvidenceAt(string symbol,long charge,long at)
         {
@@ -56,6 +81,7 @@ internal static partial class Program
     sealed partial class Book
     {
         readonly Dictionary<string,DeferredFundingCycle> deferredFundingCycles=new();
+        readonly Dictionary<string,ResolvedFundingWindow> resolvedFundingWindows=new();
         string ContractChargeHash(string symbol)=>Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             JsonSerializer.Serialize(new{env.M.RegistrationSha256,env.M.SourceSha256,env.TermsBy[symbol].Terms},J)))).ToLowerInvariant();
         decimal? KnownCharge(string symbol,long charge,int side,decimal units,long opened,long at)
@@ -79,6 +105,8 @@ internal static partial class Program
         }
         void ProcessContractualFunding(long at)
         {
+            env.ConsumeFundingRecoveries(at);
+            ResolveFundingSchedules(at);
             foreach(var p in ledger.PositionSnapshot())
             {
                 var h=held[p.Id];var c=env.TermsBy[p.Symbol].Terms;
@@ -89,6 +117,7 @@ internal static partial class Program
                     string key="UNRESOLVED_SCHEDULE:"+p.Id+":"+h.FundingLast;
                     if(!fundingGaps.ContainsKey(key))
                     {fundingGaps.Add(key,new(p.Id,p.Symbol,h.FundingLast,at,at,p.Units,"CONTRACTUAL_CHARGE_SCHEDULE_UNKNOWN"));unknownFunding++;}
+                    else fundingGaps[key]=fundingGaps[key] with{ThroughInclusive=at};
                     Close(at,p,p.Units,"UNRESOLVED_MONETARY_AUTHORITY");continue;
                 }
                 foreach(long charge in charges)
@@ -112,11 +141,9 @@ internal static partial class Program
                 if(ledger.PositionFundingChargeAuthorityKnown(p.Id)&&!fundingGaps.Values.Any(x=>x.PositionId==p.Id))
                     held[p.Id]=held[p.Id] with{FundingLast=at};
             foreach(var deferred in deferredFundingCycles.ToArray())
-                if(ledger.PositionFundingChargeAuthorityKnown(deferred.Key))
-                {
-                    RememberCompleteCycle(deferred.Value.Position,deferred.Value.ClosedAt,deferred.Value.Holding,at);
+                if(ledger.PositionFundingChargeAuthorityKnown(deferred.Key)&&!fundingGaps.Values.Any(x=>x.PositionId==deferred.Key)&&
+                    RememberCompleteCycle(deferred.Value.Position,deferred.Value.ClosedAt,deferred.Value.Holding,at))
                     deferredFundingCycles.Remove(deferred.Key);
-                }
         }
     }
 }

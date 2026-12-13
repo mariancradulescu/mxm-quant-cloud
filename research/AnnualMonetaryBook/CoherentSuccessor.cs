@@ -14,10 +14,8 @@ internal static partial class Program
         {
             if(!Points.TryGetValue(symbol,out var p))return null;
             var bid=p[0];var ask=p[1];
-            if(bid.Value is not >0m||bid.At<0||bid.At>at||at-bid.At>Age||
-                !Covered(symbol,0,bid.At,at))return null;
-            if(ask.At>=0&&ask.At<=at&&ask.Value is decimal a&&bid.Value.Value>a)return null;
-            return bid.Value;
+            return NativeFundingOperandAuthority.FreshBid(at,Age,bid.Value,bid.At,
+                bid.At>=0&&Covered(symbol,0,bid.At,at),ask.Value,ask.At);
         }
         public void ObserveFundingAt(long at)
         {

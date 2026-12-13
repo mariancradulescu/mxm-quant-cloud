@@ -9,10 +9,10 @@ internal static partial class Program
     {
         public static void VerifyFundingChargeConsumer(string phase,string root,string output)
         {
-            Check(phase is "seed" or "restore","CONSUMER_PROCESS_PHASE");
+            Check(phase is "seed" or "restore" or "schedule","CONSUMER_PROCESS_PHASE");
             var opened=new List<Book>();const long charge=5*Day,from=Day,until=10*Day;
             string[] symbols={"S","T","EURUSD"};
-            EnvironmentData Setup(string folder,long? segment=null)
+            EnvironmentData Setup(string folder,long? segment=null,bool unknownSchedule=false)
             {
                 Directory.CreateDirectory(folder);
                 Write(Path.Combine(folder,"manifest.json"),new Manifest(Study,from,until,101*Day,new string('a',64),new string('b',64),
@@ -21,7 +21,7 @@ internal static partial class Program
                 Write(Path.Combine(folder,"terms.json"),symbols.Select(symbol=>
                 {
                     var c=new NativeObservedContractTerms(symbol,"USD",100*Day,1,1,100,1,4,0,1,0,"USD",0,
-                        1,-365m,365m,2,24,0,3,false,0);
+                        1,-365m,365m,2,24,unknownSchedule?(int?)null:0,3,false,0);
                     return new Captured(symbol,from,100*Day,new Terms(c,new[]{new Margin(1,1,1)},true,0,false,0,2,2,new string('d',64),"FIXTURE"));
                 }).ToArray());
                 Write(Path.Combine(folder,"frozen.json"),Array.Empty<Frozen>());
@@ -42,6 +42,51 @@ internal static partial class Program
             try
             {
                 string original=Path.Combine(root,"original");
+                if(phase=="schedule")
+                {
+                    var env=Setup(original);
+                    var b=new Book("JOINT_CYCLE_MANAGEMENT",env,original,Path.Combine(original,"public"));opened.Add(b);
+                    var offer=new Offer("S",1,charge-200,charge+Hour,1,100,1,5,90,110,4,10,1,24,5,from-1);
+                    Touch(env,charge-200);b.Event(charge-200,"REQUEST_OPEN","late","S",1,3,reason:"NATIVE_CONDITIONAL_SELECTION");
+                    Touch(env,charge-199);var q=env.Quote("S",charge-199)!;
+                    b.Event(charge-199,"OPEN_FILL","late","S",1,3,q.Ask,NativeFundedLedger.Fee(q,3,1),q.MarginPerUnit);
+                    b.held["late"]=new(offer,charge-199,30m,3m,charge-200,charge-199);
+                    Touch(env,charge-5);b.Close(charge-5,b.ledger.PositionSnapshot().Single(),1,"ALTERNATIVE_CAPITAL_PRODUCTIVITY");
+                    Touch(env,charge-4);b.Tick(charge-4);
+                    Check(b.ledger.PositionSnapshot().Single().Units==2,"CALENDAR_PROOF_PARTIAL_CLOSE_PRECEDES_CHARGE");
+                    var beforeUnknown=env.TermsBy["S"];
+                    env.TermsBy["S"]=beforeUnknown with{Terms=beforeUnknown.Terms with{Contract=beforeUnknown.Terms.Contract with{SwapTimeUtcMinute=null}}};
+                    Touch(env,charge+1);b.Clock(charge+1);Touch(env,charge+2);b.Tick(charge+2);
+                    Check(b.fundingGaps.Count==1&&b.deferredFundingCycles.Count==1&&b.ownCycles.Count==0&&
+                        b.ledger.PositionSnapshot().Length==0,"UNKNOWN_CALENDAR_PRESERVES_CLOSED_FEEDBACK");
+                    var contract=env.TermsBy["S"].Terms.Contract with{SwapTimeUtcMinute=0};
+                    env.AcceptFundingSchedule(new("S",charge+10,new string('f',64),contract),charge+10);
+                    env.AcceptFundingRecovery(new("S",charge,charge+10,new string('e',64),100m,charge-10,true,
+                        new[]{new NativeOriginalFxHop("EURUSD","EUR","USD",charge-10,1.10m,1.11m,true)}),charge+10);
+                    var deferred=b.deferredFundingCycles["late"];
+                    b.deferredFundingCycles["late"]=deferred with{Holding=deferred.Holding with{InitialRiskEur=null}};
+                    Touch(env,charge+10);b.Clock(charge+10);
+                    var debt=b.ledger.FundingChargeSnapshot().Single();
+                    Check(debt.Units==2&&debt.SignedDeltaEur==-1.82m&&b.fundingGaps.Count==0&&
+                        b.resolvedFundingWindows.Count==1&&b.CurrentFundingKnown&&b.unknownFunding==1,
+                        "CALENDAR_RECOVERY_RECONSTRUCTS_POST_REDUCE_POST_CLOSE_EXPOSURE_ONCE");
+                    Check(b.deferredFundingCycles.Count==1&&b.ownCycles.Count==0,"FAILED_LABEL_REBUILD_MUST_REMAIN_DEFERRED");
+                    b.deferredFundingCycles["late"]=deferred;
+                    Touch(env,charge+11);b.Clock(charge+11);
+                    Check(b.ownCycles.Count==1&&b.deferredFundingCycles.Count==0&&
+                        b.ownCycles[0].SignedFinancingEur==-1.82m&&b.ownCycles[0].AvailableAt==charge+11,
+                        "CALENDAR_FEEDBACK_WAITED_FOR_ALL_MONETARY_AND_LABEL_AUTHORITIES");
+                    decimal cash=b.ledger.Summary().CashEur;b.MonthlyRestore(charge+11);
+                    Touch(env,charge+12);b.Clock(charge+12);
+                    Check(b.ledger.Summary().CashEur==cash&&b.ownCycles.Count==1&&b.resolvedFundingWindows.Count==1,
+                        "CALENDAR_REPEATED_WINDOW_NO_DUPLICATE_CASH_OR_LABEL");
+                    Write(output,new{Schema="MXM_UNKNOWN_CALENDAR_RECOVERY_CONSUMER_V1",Passed=true,SyntheticEvidence=true,
+                        HistoricalWitnesses=1,ResolvedWindows=1,ChargeUnits=2,SignedChargeEur=-1.82m,
+                        PartialCloseBeforeCharge=true,SettlementAfterFullClose=true,IneligibleDeferredFeedbackRetained=true,
+                        SampledAndContinuousRiskUnchanged=true,ProductStatelessCertified=false,Orders=0,CloudActivated=false});
+                    Console.WriteLine("UNKNOWN_CALENDAR_TO_DISTINCT_CHARGE_POST_REDUCE_POST_CLOSE_DEFERRED_FEEDBACK_PASS");
+                    return;
+                }
                 if(phase=="seed")
                 {
                 var env=Setup(original);
