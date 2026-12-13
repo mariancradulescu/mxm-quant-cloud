@@ -23,12 +23,15 @@ def check():
         p["SourceCommit"]=="57375b2c8bfb3cc3ccb7f5b3452e7db7a1aaf9ff" and not p["HistoricalBrokerAuthorityCertified"],"ANNUAL_FULL_READBACK_SCOPE")
     return p
 
-def restore_git(commit,root,target,manifest):
+def restore_git(commit,root,target,manifest,required_prefixes=None):
     subprocess.run(["git","fetch","--no-tags","--depth=1","origin",commit],check=True)
     lines=prefix.gitbytes(commit,root+manifest).decode().splitlines();members={}
     for line in lines:
         digest,name=line.split("  ",1);name=name.removeprefix("./");bounded.safe_name(name)
         need(name not in members,"ANNUAL_FULL_DUPLICATE_GIT_MEMBER");members[name]=digest
+    if required_prefixes is not None:
+        need(all(any(n.startswith(p) for n in members) for p in required_prefixes),"ANNUAL_SELECTED_GIT_PREFIX_PRESENT")
+        members={n:h for n,h in members.items() if any(n.startswith(p) for p in required_prefixes)}
     for name,digest in members.items():
         data=prefix.gitbytes(commit,root+name);need(hashlib.sha256(data).hexdigest()==digest,"ANNUAL_FULL_GIT_MEMBER_SHA")
         path=target/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(data)

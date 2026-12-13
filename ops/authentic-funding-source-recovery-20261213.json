@@ -1,0 +1,89 @@
+{
+  "Study": "OWNER_AUTHENTIC_FUNDING_SOURCE_RECOVERY_1",
+  "PriorMain": "962cb86c75f2a736a532cc3b0f6e6e8c8e052cc0",
+  "SourceCacheCommit": "618cd28acab933218db1be0d71b5a2ce77911e9f",
+  "SourceCacheRun": 48980810911,
+  "OriginalBooksCommit": "db2cdaa123a913c2fe0c3eb892513fb44c245ab1",
+  "OriginalBooksRun": 49028662541,
+  "OriginalBooksRevision": "0274fc0182ad6ec7d17f1bec1b191ed2b6a8d69e",
+  "From": 1727740800000,
+  "Until": 1733011200000,
+  "Debts": [
+    {
+      "Book": "JOINT_CONTEXT",
+      "Position": "JOINT_CONTEXT-P58658",
+      "Symbol": "ETHUSD",
+      "Units": 0.02,
+      "ChargeAt": 1731016800000
+    },
+    {
+      "Book": "JOINT_CYCLE",
+      "Position": "JOINT_CYCLE-P25935",
+      "Symbol": "AAPL.US",
+      "Units": 0.2,
+      "ChargeAt": 1729202400000
+    },
+    {
+      "Book": "JOINT_CYCLE_MANAGEMENT",
+      "Position": "JOINT_CYCLE_MANAGEMENT-P26012",
+      "Symbol": "AAPL.US",
+      "Units": 0.3,
+      "ChargeAt": 1729202400000
+    },
+    {
+      "Book": "JOINT_MATCHED_PRIOR",
+      "Position": "JOINT_MATCHED_PRIOR-P25951",
+      "Symbol": "AAPL.US",
+      "Units": 0.2,
+      "ChargeAt": 1729202400000
+    },
+    {
+      "Book": "JOINT_PRIOR",
+      "Position": "JOINT_PRIOR-P25951",
+      "Symbol": "AAPL.US",
+      "Units": 0.2,
+      "ChargeAt": 1729202400000
+    },
+    {
+      "Book": "MIN_PROXY_PRIOR",
+      "Position": "MIN_PROXY_PRIOR-P39192",
+      "Symbol": "AAPL.US",
+      "Units": 0.7,
+      "ChargeAt": 1729893600000
+    },
+    {
+      "Book": "MIN_PROXY_PRIOR",
+      "Position": "MIN_PROXY_PRIOR-P39192",
+      "Symbol": "AAPL.US",
+      "Units": 0.7,
+      "ChargeAt": 1729980000000
+    },
+    {
+      "Book": "MIN_PROXY_PRIOR",
+      "Position": "MIN_PROXY_PRIOR-P39192",
+      "Symbol": "AAPL.US",
+      "Units": 0.7,
+      "ChargeAt": 1730066400000
+    }
+  ],
+  "AdditionalSeparateV1Target": {
+    "Symbol": "ETHUSD",
+    "ChargeAt": 1731448800000
+  },
+  "ReferenceScenario": {
+    "Basis": "PRESERVED_LAST_COMPLETE_PREFIX_CONDITIONAL_NOT_HISTORICAL_FIXING_AUTHORITY",
+    "MaximumAgeMs": 345600000,
+    "GeneralExecutionFreshnessChanged": false,
+    "ContractCalendar": "ORIGINAL_V2_FIXED_UTC_CAPTURED_TERMS_SCENARIO",
+    "OriginalDecisionsChanged": false
+  },
+  "OfficialHistoricalDocument": "https://files.pepperstone.com/legal/CYSEC/Costs_and_Charges_Information_Examples.pdf",
+  "OriginalStrategyReplays": 0,
+  "ModelsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "HistoricalTariffCertified": false,
+  "PortfolioQualified": false,
+  "RealCredentialsAuthorized": false
+}

@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -32,7 +32,9 @@ internal static partial class Program
         public Dictionary<string,Offer>? Reallocations {get;init;}
         public NativeCompleteCycleOutcome[]? OwnCycles {get;init;}
         public Dictionary<string,DeferredFundingCycle>? DeferredFundingCycles {get;init;}
-        public FundingEvidence[]? FundingEvidence {get;init;}}
+        public FundingEvidence[]? FundingEvidence {get;init;}
+        public FundingScheduleRecovery[]? FundingSchedules {get;init;}
+        public Dictionary<string,ResolvedFundingWindow>? ResolvedFundingWindows {get;init;}}
     record MarketPoint(string Symbol,long BidAt,decimal? Bid,long AskAt,decimal? Ask);
     record MarketResume(string Schema,bool Complete,long From,long Until,long? LastReportedAt,Dictionary<string,decimal> Gap,MarketPoint[] Points);
     sealed partial class EnvironmentData
@@ -57,6 +59,7 @@ internal static partial class Program
             Points=M.Symbols.ToDictionary(x=>x,x=>new[]{new Point(),new Point()});
             Cover=Read<Coverage[]>(Path.Combine(work,"coverage.json")).GroupBy(x=>(x.Symbol,x.Side))
                 .ToDictionary(g=>g.Key,g=>RobustPolicy?UnionCoverage(g.SelectMany(x=>x.Intervals)):g.SelectMany(x=>x.Intervals).OrderBy(x=>x[0]).ToArray());
+            LoadFundingRecoveryFeed(work);
             if(M.Resume is string resume)
             {
                 var prior=Read<MarketResume>(Path.Combine(work,resume,"market-continuation.json"));
@@ -212,14 +215,21 @@ internal static partial class Program
                 foreach(var p in prior.Reallocations??new Dictionary<string,Offer>())reallocations.Add(p.Key,p.Value);
                 ownCycles.AddRange(prior.OwnCycles??Array.Empty<NativeCompleteCycleOutcome>());
                 foreach(var row in prior.DeferredFundingCycles??new Dictionary<string,DeferredFundingCycle>())deferredFundingCycles.Add(row.Key,row.Value);
-                if(env.M.ReconcileFundingCharges)env.RestoreFundingEvidence(prior.FundingEvidence??Array.Empty<FundingEvidence>(),env.M.SegmentFrom!.Value-1);
+                if(env.M.ReconcileFundingCharges)
+                {
+                    foreach(var schedule in prior.FundingSchedules??Array.Empty<FundingScheduleRecovery>())
+                        env.AcceptFundingSchedule(schedule,env.M.SegmentFrom!.Value-1);
+                    env.RestoreFundingEvidence(prior.FundingEvidence??Array.Empty<FundingEvidence>(),env.M.SegmentFrom!.Value-1);
+                    foreach(var w in prior.ResolvedFundingWindows??new Dictionary<string,ResolvedFundingWindow>())
+                        resolvedFundingWindows.Add(w.Key,w.Value);
+                }
                 foreach(var p in prior.FundingGaps??new Dictionary<string,FundingGap>())fundingGaps.Add(p.Key,p.Value);
                 foreach(var p in prior.CurrentlyUnknown)
                     if(ledger.PositionSnapshot().Any(x=>x.Symbol==p))currentlyUnknown.Add(p);
                 sequence=prior.Sequence;unknownFunding=prior.UnknownFunding;unknownEquity=prior.UnknownEquity;
                 observedGuardViolations=prior.ObservedGuardViolations;partialFills=prior.PartialFills;
                 if(env.M.ReconcileFundingCharges)
-                    Check(unknownFunding>=0&&unknownFunding==ledger.FundingChargeSnapshot().Sum(x=>x.UnknownWitnesses.Length)+fundingGaps.Count,
+                    Check(unknownFunding>=0&&unknownFunding==ledger.FundingChargeSnapshot().Sum(x=>x.UnknownWitnesses.Length)+fundingGaps.Count+resolvedFundingWindows.Count,
                         "RESTORED_FUNDING_HISTORY_MUST_HAVE_RECONSTRUCTED_CHARGES_OR_PRESERVED_GAPS");
             }
         }
@@ -228,7 +238,7 @@ internal static partial class Program
             var before=ledger.Summary(at);string checkpoint=ledger.Checkpoint();
             var restored=NativeFundedLedger.Restore(checkpoint);
             Check(before==restored.Summary(at),"ANNUAL_MONETARY_MONTHLY_LEDGER_PARITY");
-            string state=JsonSerializer.Serialize(new{Held=held,Pending=pending,Unknown=currentlyUnknown,FundingGaps=fundingGaps,Reallocations=reallocations,OwnCycles=ownCycles,DeferredFundingCycles=deferredFundingCycles},J);
+            string state=JsonSerializer.Serialize(new{Held=held,Pending=pending,Unknown=currentlyUnknown,FundingGaps=fundingGaps,Reallocations=reallocations,OwnCycles=ownCycles,DeferredFundingCycles=deferredFundingCycles,ResolvedFundingWindows=resolvedFundingWindows},J);
             using var doc=JsonDocument.Parse(state);
             var heldAgain=doc.RootElement.GetProperty("Held").Deserialize<Dictionary<string,Held>>(J)!;
             var pendingAgain=doc.RootElement.GetProperty("Pending").Deserialize<Dictionary<string,Intent>>(J)!;
@@ -242,6 +252,8 @@ internal static partial class Program
             var cyclesAgain=doc.RootElement.GetProperty("OwnCycles").Deserialize<NativeCompleteCycleOutcome[]>(J)!;
             var deferredAgain=doc.RootElement.GetProperty("DeferredFundingCycles").Deserialize<Dictionary<string,DeferredFundingCycle>>(J)!;
             Check(JsonSerializer.Serialize(deferredAgain,J)==JsonSerializer.Serialize(deferredFundingCycles,J),"DEFERRED_CYCLE_FUNDING_RESTORE");
+            Check(JsonSerializer.Serialize(doc.RootElement.GetProperty("ResolvedFundingWindows").Deserialize<Dictionary<string,ResolvedFundingWindow>>(J),J)==
+                JsonSerializer.Serialize(resolvedFundingWindows,J),"RESOLVED_FUNDING_WINDOW_HISTORY_RESTORE");
             Check(JsonSerializer.Serialize(reallocationsAgain,J)==JsonSerializer.Serialize(reallocations,J)&&
                 JsonSerializer.Serialize(cyclesAgain,J)==JsonSerializer.Serialize(ownCycles,J),"JOINT_LEARNING_AND_REALLOCATION_RESTORE");
             ledger=restored;held.Clear();pending.Clear();currentlyUnknown.Clear();fundingGaps.Clear();reallocations.Clear();ownCycles.Clear();deferredFundingCycles.Clear();
@@ -265,7 +277,7 @@ internal static partial class Program
             BeforeEconomicEvent(at);
             var before=ledger.Summary(at);var e=new LedgerEvent(name+"-"+(++sequence),at,kind,id,symbol,side,units,price,fee,margin,0,
                 at,chargeAt??at,kind.StartsWith("REQUEST")||kind is "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?1:0,reason,sourceEvidence??env.M.RegistrationSha256,kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?Array.Empty<LedgerQuote>():Quotes(at),financing)
-                {FundingChargeAt=chargeAt,FundingTermsSha256=fundingTerms,UnavailableQuoteSymbols=kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
+                {FundingChargeAt=chargeAt,FundingTermsSha256=fundingTerms,TracksLateFunding=env.M.ReconcileFundingCharges&&kind=="REQUEST_OPEN",UnavailableQuoteSymbols=kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
             ledger.Apply(e);facts.Add(e);var after=ledger.Summary(at);
             var nativeValuations=env.RobustPolicy?ledger.InspectConditionalPositions(at,Array.Empty<LedgerQuote>()).ToDictionary(x=>x.PositionId):null;
             var operands=ledger.PositionSnapshot().Select(p=>
@@ -535,7 +547,9 @@ internal static partial class Program
                 LedgerSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(ledger.Checkpoint()))).ToLowerInvariant(),
                 Held=held,Pending=pending,Sequence=sequence,UnknownFunding=unknownFunding,UnknownEquity=unknownEquity,
                 ObservedGuardViolations=observedGuardViolations,PartialFills=partialFills,CurrentlyUnknown=currentlyUnknown,Rejects=rejects,FundingGaps=fundingGaps,Reallocations=reallocations,OwnCycles=ownCycles,
-                 DeferredFundingCycles=deferredFundingCycles,FundingEvidence=env.M.ReconcileFundingCharges?env.FundingEvidenceSnapshot():null});
+                 DeferredFundingCycles=deferredFundingCycles,FundingEvidence=env.M.ReconcileFundingCharges?env.FundingEvidenceSnapshot():null,
+                 FundingSchedules=env.M.ReconcileFundingCharges?env.FundingScheduleSnapshot():null,
+                 ResolvedFundingWindows=env.M.ReconcileFundingCharges?resolvedFundingWindows:null});
         }
         public void FinalizeNative(long at)
         {
@@ -600,6 +614,7 @@ internal static partial class Program
     }
     public static int Main(string[] args)
     {
+        if(args is ["--funding-source-recovery",var recoveryWork,var recoveryOutput])return RecoverFundingSource(recoveryWork,recoveryOutput);
         if(args is ["--funding-witness-readback",var witnessInput,var witnessOutput])return FundingWitnessReadback(witnessInput,witnessOutput);
         if(args is ["--funding-consumer-proof",var consumerPhase,var consumerRoot,var consumerOutput])return FundingConsumerProof(consumerPhase,consumerRoot,consumerOutput);
         if(args is ["--funding-charge-proof",var fundingPhase,var fundingPath])return FundingChargeProof(fundingPhase,fundingPath);
@@ -666,6 +681,7 @@ internal static partial class Program
             VerifyRobustEconomicUtility();
             VerifyOriginalFxRoutes();
             Book.VerifyPendingFundingGuard();
+            VerifyFundingOperandAuthority();
             Console.WriteLine("ANNUAL_MONETARY_STREAM_CONTINUATION_LITERAL_PASS");return 0;
         }
         Check(args.Length==2,"PREFIX_ARGS");string work=args[0],output=args[1];

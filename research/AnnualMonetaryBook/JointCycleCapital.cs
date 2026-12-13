@@ -218,28 +218,29 @@ internal static partial class Program
             Write(Path.Combine(output,name+"-complete-cycle-feedback.json"),ownCycles);
             WriteShards(output,name+"-complete-cycle-support",completeCycleSupport.Values);
         }
-        void RememberCompleteCycle(LedgerPosition position,long at,Held? recoveredHeld=null,long? availableAt=null)
+        bool RememberCompleteCycle(LedgerPosition position,long at,Held? recoveredHeld=null,long? availableAt=null)
         {
-            if(!env.JointPolicy)return;
+            if(!env.JointPolicy)return false;
             var h=recoveredHeld??held[position.Id];
-            if(env.M.ReconcileFundingCharges&&!ledger.PositionFundingChargeAuthorityKnown(position.Id))
-            {deferredFundingCycles[position.Id]=new(position,h,at);return;}
-            if(ownCycles.Any(x=>x.Id==position.Id))return;
+            if(env.M.ReconcileFundingCharges&&(!ledger.PositionFundingChargeAuthorityKnown(position.Id)||
+                fundingGaps.Values.Any(x=>x.PositionId==position.Id)))
+            {deferredFundingCycles[position.Id]=new(position,h,at);return false;}
+            if(ownCycles.Any(x=>x.Id==position.Id))return true;
             var fragments=ledger.ClosedFragments(position.Id);
             var reconciled=env.M.ReconcileFundingCharges?ledger.ReconciledFragments(position.Id,availableAt??at):null;
             if(h.InitialRiskEur is not decimal initialRisk||initialRisk<=0m||h.InitialUnits is not decimal initialUnits||initialUnits<=0m||h.InitialOrigin is not long origin||
                 h.OpenedAt is not long opened||fragments.Count(x=>x.CompletesRoundTrip)!=1||
-                fundingGaps.Values.Any(x=>x.PositionId==position.Id))return;
-            decimal units=fragments.Sum(x=>x.Units);if(units!=initialUnits)return;
+                fundingGaps.Values.Any(x=>x.PositionId==position.Id))return false;
+            decimal units=fragments.Sum(x=>x.Units);if(units!=initialUnits)return false;
             string evidence=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(
                 new{position.Id,Fragments=fragments,Reconciled=reconciled,h.InitialRiskEur,h.InitialUnits,Origin=origin},J)))).ToLowerInvariant();
-            if(fragments.Any(x=>x.SpreadEur is null||x.SlippageEur is null||x.ConversionEur is null))return;
+            if(fragments.Any(x=>x.SpreadEur is null||x.SlippageEur is null||x.ConversionEur is null))return false;
             var r=new NativeCompleteCycleOutcome(position.Id,position.Symbol,position.Side,h.Source.H,origin,opened,at,availableAt??at,
                 units,initialRisk,fragments.Sum(x=>x.GrossEur),fragments.Sum(x=>x.SpreadEur!.Value),
                 fragments.Sum(x=>x.SlippageEur!.Value),fragments.Sum(x=>x.CommissionsEur),fragments.Sum(x=>x.ConversionEur!.Value),
                 -fragments.Sum(x=>x.FinancingEur)+(reconciled?.Sum(x=>x.SignedLateFundingEur)??0m),
                 reconciled?.Sum(x=>x.NetEur)??fragments.Sum(x=>x.NetEur),NativeResearchMonetaryScenario.Domain,name,evidence,true,true);
-            ownCycles.Add(r);
+            ownCycles.Add(r);return true;
         }
         decimal? RemainingForUnits(Offer next,LedgerQuote q,LedgerPosition position,decimal units,long at)
         {
