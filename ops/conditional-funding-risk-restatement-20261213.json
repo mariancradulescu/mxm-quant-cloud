@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_CONDITIONAL_FUNDING_RISK_RESTATEMENT_1",
+  "OriginalCommit": "db2cdaa123a913c2fe0c3eb892513fb44c245ab1",
+  "FundingSourceCommit": "e3d5f9567979dec160cb973b6805aad57bb1a906",
+  "OriginalClocks": 539593,
+  "Books": [
+    "MIN_PROXY_PRIOR",
+    "JOINT_PRIOR",
+    "JOINT_MATCHED_PRIOR",
+    "JOINT_CONTEXT",
+    "JOINT_CYCLE",
+    "JOINT_CYCLE_MANAGEMENT"
+  ],
+  "SourceTicksRestored": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalModelsRefitted": 0,
+  "RetrospectiveAuditOnly": true,
+  "CurrentAdmissionAuthorityChanged": false,
+  "ContinuousRiskAuthorityRestored": false,
+  "HistoricalTariffCertified": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
