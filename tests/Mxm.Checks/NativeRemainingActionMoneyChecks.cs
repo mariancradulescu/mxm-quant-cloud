@@ -262,6 +262,7 @@ public static class NativeRemainingActionMoneyChecks
         check(strictIntent is {RequiresCommonTrajectoryAuthority:true}&&strictLedger.Summary().UsedMarginEur==8m,
             "strict request keeps original committed margin");
         if(strictIntent is null)throw new InvalidOperationException("STRICT_INTENT");
+        strictLedger=NativeFundedLedger.Restore(strictLedger.Checkpoint());
         long strictLater=at+1;
         strictLedger.Apply(new LedgerEvent("strict-mark",strictLater,"MARK","","",0,0m,0m,0m,0m,0m,strictLater,strictLater,0,
             "SYNTHETIC",new string('c',64),new[]{Q(strictLater,98m,99m)}));
@@ -274,6 +275,9 @@ public static class NativeRemainingActionMoneyChecks
         check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent,strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
             strictLegacy,true,true,0m,"strict-downgrade")==null&&strictLedger.Summary()==strictBefore,
             "strict request cannot downgrade to terminal-only evidence at fill");
+        check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent with{RequiresCommonTrajectoryAuthority=false},strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
+            strictLegacy,true,true,0m,"strict-forged-downgrade")==null&&strictLedger.Summary()==strictBefore,
+            "restored ledger binds trajectory requirement independently of caller intent");
         var strictUpdated=NativeRemainingJointEvidence.Build(strictNext,strictBudget,Strict(strictNext,strictBudget,20m),2,1);
         check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent,strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
             strictUpdated,true,true,0m,"strict-fill") is not null&&strictLedger.Summary() is {CashEur:294m,UsedMarginEur:4m},

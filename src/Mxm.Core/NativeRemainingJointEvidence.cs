@@ -115,9 +115,12 @@ public static class NativeRemainingJointEvidence
             // action. Its difference preserves relative *total* conditional
             // portfolio utility; never assume that CLOSE has zero cost.
             decimal reference=legs.Max(x=>x.OtherPortfolioNet!.Value);
-            string identity=NativeActionTargets.Hash(new{batch.SourceIdentity,scenario.Identity,
+            string identity=strict?NativeActionTargets.Hash(new{batch.SourceIdentity,scenario.Identity,
                 first.CommonInitialBookIdentity,first.PortfolioFrom,first.PortfolioThrough,
-                Receipts=legs.Select(x=>new{x.BranchReceiptIdentity,x.Path.EvidenceIdentity,x.CommonTrajectory}).ToArray()});
+                Receipts=legs.Select(x=>new{x.BranchReceiptIdentity,x.Path.EvidenceIdentity,x.CommonTrajectory}).ToArray()}):
+                NativeActionTargets.Hash(new{batch.SourceIdentity,scenario.Identity,
+                first.CommonInitialBookIdentity,first.PortfolioFrom,first.PortfolioThrough,
+                Receipts=legs.Select(x=>new{x.BranchReceiptIdentity,x.Path.EvidenceIdentity}).ToArray()});
             foreach(var leg in legs)
                 paths[leg.Path.ResidualUnits].Add(leg.Path with{AvailableAt=mature,EvidenceIdentity=identity,
                     CompetingCapitalValue=reference-leg.OtherPortfolioNet!.Value});
@@ -181,7 +184,7 @@ public static class NativeRemainingCloseExecution
             {RequiresCommonTrajectoryAuthority=proposals.Any(p=>p.CommonTrajectories is not null)};
         ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
             held.Units,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
-            Array.Empty<LedgerQuote>()));
+            Array.Empty<LedgerQuote>()){RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority});
         return intent;
     }
 
@@ -191,7 +194,8 @@ public static class NativeRemainingCloseExecution
         bool currentRiskBasis,bool fundingKnown,string eventId,bool requireDependenceSupport=true)
     {
         long at=budget.At;
-        if(intent.RequiresCommonTrajectoryAuthority&&proposals.Any(p=>p.CommonTrajectories is null))return null;
+        if(!ledger.MatchesPendingTrajectoryAuthority(intent.PositionId,intent.RequiresCommonTrajectoryAuthority)||
+            (intent.RequiresCommonTrajectoryAuthority&&proposals.Any(p=>p.CommonTrajectories is null)))return null;
         if(!fundingKnown||!currentRiskBasis||at<=intent.RequestedAt||at>intent.ExpiresAt||
             held.Identity!=intent.PositionId||held.Symbol!=intent.Symbol||held.Units!=intent.Units)return null;
         var state=ledger.RemainingMoneyState(held.Identity,at,minimumUnits,unitStep);
@@ -205,7 +209,7 @@ public static class NativeRemainingCloseExecution
         var fact=new LedgerEvent(eventId,at,"CLOSE_FILL",held.Identity,held.Symbol,intent.Side,intent.Units,
             px,NativeFundedLedger.Fee(q,intent.Units,-intent.Side),0m,0m,at,
             review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,intent.EvidenceHash,new[]{q})
-            {ObservedExitSlippagePerSide=slip};
+            {ObservedExitSlippagePerSide=slip,RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority};
         var preview=NativeFundedLedger.Restore(ledger.Checkpoint());
         try{preview.Apply(fact);}
         catch(ArgumentException){return null;}
@@ -262,7 +266,7 @@ public static class NativeRemainingReductionExecution
             {RequiresCommonTrajectoryAuthority=proposals.Any(p=>p.CommonTrajectories is not null)};
         ledger.Apply(new LedgerEvent(eventId,at,"REQUEST_CLOSE",held.Identity,held.Symbol,intent.Side,
             close,0m,0m,0m,0m,at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,evidenceHash,
-            Array.Empty<LedgerQuote>()));
+            Array.Empty<LedgerQuote>()){RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority});
         return intent;
     }
 
@@ -273,7 +277,8 @@ public static class NativeRemainingReductionExecution
         Func<NativeRemainingMoneyState,decimal?>? residualPriceCostFloor=null,bool requireDependenceSupport=false)
     {
         long at=budget.At;
-        if(intent.RequiresCommonTrajectoryAuthority&&proposals.Any(p=>p.CommonTrajectories is null))return null;
+        if(!ledger.MatchesPendingTrajectoryAuthority(intent.PositionId,intent.RequiresCommonTrajectoryAuthority)||
+            (intent.RequiresCommonTrajectoryAuthority&&proposals.Any(p=>p.CommonTrajectories is null)))return null;
         if(!fundingKnown||!currentRiskBasis||pendingOpenMargin is not >=0m||
             at<=intent.RequestedAt||at>intent.ExpiresAt||held.Identity!=intent.PositionId||
             held.Symbol!=intent.Symbol||held.Units!=intent.OriginalUnits||
@@ -293,7 +298,7 @@ public static class NativeRemainingReductionExecution
         var fact=new LedgerEvent(eventId,at,"CLOSE_FILL",held.Identity,held.Symbol,intent.Side,
             intent.ClosedUnits,px,NativeFundedLedger.Fee(q,intent.ClosedUnits,-intent.Side),0m,0m,
             at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,intent.EvidenceHash,new[]{q})
-            {ObservedExitSlippagePerSide=slip};
+            {ObservedExitSlippagePerSide=slip,RequiresCommonTrajectoryAuthority=intent.RequiresCommonTrajectoryAuthority};
         // Preview the precise same attributable settlement, including the two
         // fee floors and actual new liquidation reference, before committing.
         // Cloning is only used for an authorized reduction, never every clock.

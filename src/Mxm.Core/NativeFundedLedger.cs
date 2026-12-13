@@ -29,6 +29,8 @@ public sealed record LedgerEvent(string EventId,long At,string Kind,string Posit
     public bool TracksLateFunding { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool ModelOpenRemainderCancelled { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequiresCommonTrajectoryAuthority { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public long? FundingChargeAt { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -292,7 +294,7 @@ public sealed partial class NativeFundedLedger
                 catch(InvalidOperationException) { throw new ArgumentException("NATIVE_LEDGER_CURRENT_HOLDING_MARK_UNKNOWN"); }
                 state.Pending.Add(e.PositionId,e);break;
             case "REQUEST_CLOSE":
-                if(!state.Positions.TryGetValue(e.PositionId,out var closePosition) || closePosition.Symbol!=e.Symbol ||
+                if(e.RequiresCommonTrajectoryAuthority&&e.Reason!=NativeRemainingCloseExecution.Reason&&e.Reason!=NativeRemainingReductionExecution.Reason ||!state.Positions.TryGetValue(e.PositionId,out var closePosition) || closePosition.Symbol!=e.Symbol ||
                     e.LatencyMs<=0 || state.Pending.ContainsKey(e.PositionId) ||
                     e.Reason==NativeRemainingCloseExecution.Reason&&
                     (e.Side!=closePosition.Side||e.Units!=closePosition.Units)||
@@ -357,7 +359,7 @@ public sealed partial class NativeFundedLedger
                 state=state with {CashEur=state.CashEur-e.FeeEur};state.Positions.Add(e.PositionId,position);state.Pending.Remove(e.PositionId);break;
             case "CLOSE_FILL":
                 if(!state.Positions.TryGetValue(e.PositionId,out var closedPosition) || !state.Pending.TryGetValue(e.PositionId,out var close) ||
-                    close.Kind!="REQUEST_CLOSE" || close.Symbol!=e.Symbol || closedPosition.Symbol!=e.Symbol ||
+                    close.Kind!="REQUEST_CLOSE" || close.RequiresCommonTrajectoryAuthority!=e.RequiresCommonTrajectoryAuthority || close.Symbol!=e.Symbol || closedPosition.Symbol!=e.Symbol ||
                     closedPosition.Side!=e.Side || e.At<close.At+close.LatencyMs || e.Units<=0 || e.Units>closedPosition.Units || e.FeeEur<0 ||
                     // A modeled reduction is one exact, attributable close instruction.
                     // Ordinary close fragments and native-stop supersession retain their contracts.
@@ -722,6 +724,8 @@ public sealed partial class NativeFundedLedger
         =>state.Closed.Last(x=>x.PositionId==positionId&&x.CompletesRoundTrip);
     internal LedgerClosedFragment[] ClosedFragments(string positionId)
         =>state.Closed.Where(x=>x.PositionId==positionId).ToArray();
+    internal bool MatchesPendingTrajectoryAuthority(string positionId,bool required)=>
+        state.Pending.TryGetValue(positionId,out var p)&&p.Kind=="REQUEST_CLOSE"&&p.RequiresCommonTrajectoryAuthority==required;
     public string Checkpoint()
     {
         string payload=JsonSerializer.Serialize(state);return JsonSerializer.Serialize(new {Payload=payload,Sha256=Hash(payload),MaximumStalenessMs=maximumStalenessMs});
