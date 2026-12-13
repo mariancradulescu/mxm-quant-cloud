@@ -1,0 +1,26 @@
+{
+  "Study": "RISK_ENTRY_GEOMETRY_PREQUENTIAL_1",
+  "OriginalRun": 48643156655,
+  "OriginalSealedArtifact": 16457450730,
+  "OriginalAttributionCommit": "6a696eb56db30d8ab39432418b80e6261fe3ddee",
+  "MinimumMatureOrigins": 24,
+  "MinimumMatureDays": 5,
+  "Features": [
+    "fill reward/risk",
+    "spread/risk",
+    "stop distance/price"
+  ],
+  "Target": "original realized gross and net divided by positive original as-of fill reserve",
+  "Comparisons": [
+    "zero",
+    "same support equal-day prior",
+    "geometry kernel",
+    "matched local symbol-side"
+  ],
+  "NoPortfolioClaim": true,
+  "NoUnexecutedOutcomeInferred": true,
+  "AllSourcesPreviouslyExposed": true,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
