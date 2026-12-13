@@ -428,6 +428,7 @@ public sealed partial class NativeFundedLedger
                 if(!state.Pending.TryGetValue(e.PositionId,out var staleClose) ||
                    staleClose.Kind!="REQUEST_CLOSE" ||
                    staleClose.Reason==NativeUnifiedPortfolioEngine.NativeStopModelReason ||
+                   NativeSimulatedCloseLifecycle.IsPersistentProtection(staleClose.Reason) ||
                    !staleClose.Reason.StartsWith("MODEL_UNTRANSMITTED_",StringComparison.Ordinal) ||
                    !state.Positions.TryGetValue(e.PositionId,out var retained) ||
                    e.At<=staleClose.At ||
@@ -643,7 +644,9 @@ public sealed partial class NativeFundedLedger
         long valuationClock=observedAt??state.Clock;
         if(valuationClock<state.Clock)throw new ArgumentException("NATIVE_LEDGER_VALUATION_CLOCK_BEFORE_STATE");
         decimal? equity=null,margin=null;
-        try {equity=Equity(state.Quotes,valuationClock);margin=state.Positions.Values.Sum(p=>p.Units*Math.Max(p.MarginPerUnit,Quote(state.Quotes,p.Symbol,valuationClock).MarginPerUnit));}
+        try {equity=Equity(state.Quotes,valuationClock);}
+        catch(InvalidOperationException){}
+        try {margin=ModeledUsedMargin(state.Quotes,valuationClock);}
         catch(InvalidOperationException){}
         if(!FundingChargeAuthorityKnown)equity=null;
         return new(state.CashEur,equity,margin,equity-margin,state.ObservedPeakEur,state.MaximumSampledDrawdown,
