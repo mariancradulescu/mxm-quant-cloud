@@ -11,7 +11,8 @@ var inputs=JsonSerializer.Deserialize<string[]>(File.ReadAllBytes(args[0]))!;
 var results=new List<object>();int missing=0;
 foreach(string path in inputs)
 {
-    using var doc=JsonDocument.Parse(File.ReadAllBytes(path));int index=0;
+    byte[] bytes=File.ReadAllBytes(path);string sourceHash=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+    using var doc=JsonDocument.Parse(bytes);int index=0;
     foreach(var row in doc.RootElement.EnumerateArray())
     {
         int ordinal=index++;
@@ -23,7 +24,7 @@ foreach(string path in inputs)
         if(n.Length==0){missing++;continue;}
         var utility=NativeRobustEconomicUtility.Evaluate(n,w,d,e,calendarDistances:true);
         var mass=Enumerable.Range(0,n.Length).GroupBy(i=>d[i]).Select(g=>g.Sum(i=>w[i])).ToArray();
-        results.Add(new{SourceFile=Path.GetFileName(path),Row=ordinal,SourceRowsSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path))).ToLowerInvariant(),
+        results.Add(new{SourceFile=Path.GetFileName(path),Row=ordinal,SourceRowsSha256=sourceHash,
             Cases=n.Length,DayMassRange=mass.Max()-mass.Min(),DayMassRelativeRange=(mass.Max()-mass.Min())/w.Sum(),
             utility.MeanEur,utility.LowerMeanEur,utility.DownsideEur,utility.PositiveProbability,utility.Days,utility.Origins,
             ExpectedLog=double.IsFinite(utility.ExpectedLog)?(double?)utility.ExpectedLog:null,

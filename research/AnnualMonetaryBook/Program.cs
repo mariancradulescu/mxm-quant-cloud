@@ -598,7 +598,7 @@ internal static partial class Program
     public static int Main(string[] args)
     {
         if(args is ["--funding-witness-readback",var witnessInput,var witnessOutput])return FundingWitnessReadback(witnessInput,witnessOutput);
-        if(args is ["--funding-consumer-proof",var consumerOutput])return FundingConsumerProof(consumerOutput);
+        if(args is ["--funding-consumer-proof",var consumerPhase,var consumerRoot,var consumerOutput])return FundingConsumerProof(consumerPhase,consumerRoot,consumerOutput);
         if(args is ["--funding-charge-proof",var fundingPhase,var fundingPath])return FundingChargeProof(fundingPhase,fundingPath);
         if(args is ["--extract-terms",var source,var terms,var inventory])return ExtractTerms(source,terms,inventory);
         if(args is ["--authority-cases",var caseWork,var caseOutput])return DiagnoseOriginalAuthority(caseWork,caseOutput);

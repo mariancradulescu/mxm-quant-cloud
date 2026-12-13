@@ -1,15 +1,15 @@
 using Mxm.Core;
 internal static partial class Program
 {
-    static int FundingConsumerProof(string output)
+    static int FundingConsumerProof(string phase,string root,string output)
     {
-        Book.VerifyFundingChargeConsumer(output);return 0;
+        Book.VerifyFundingChargeConsumer(phase,root,output);return 0;
     }
     sealed partial class Book
     {
-        public static void VerifyFundingChargeConsumer(string output)
+        public static void VerifyFundingChargeConsumer(string phase,string root,string output)
         {
-            string root=Path.Combine(Path.GetTempPath(),"mxm-charge-consumer-"+Guid.NewGuid().ToString("N"));
+            Check(phase is "seed" or "restore","CONSUMER_PROCESS_PHASE");
             var opened=new List<Book>();const long charge=5*Day,from=Day,until=10*Day;
             string[] symbols={"S","T","EURUSD"};
             EnvironmentData Setup(string folder,long? segment=null)
@@ -41,7 +41,10 @@ internal static partial class Program
             }
             try
             {
-                string original=Path.Combine(root,"original");var env=Setup(original);
+                string original=Path.Combine(root,"original");
+                if(phase=="seed")
+                {
+                var env=Setup(original);
                 var b=new Book("JOINT_CYCLE_MANAGEMENT",env,original,Path.Combine(original,"public"));opened.Add(b);
                 var source=new Offer("S",1,charge-200,charge+Hour,1,100,1,5,90,110,4,10,1,24,5,from-1);
                 Touch(env,charge-200);b.Event(charge-200,"REQUEST_OPEN","held","S",1,3,reason:"NATIVE_CONDITIONAL_SELECTION");
@@ -58,10 +61,23 @@ internal static partial class Program
                 Check(b.ledger.PositionSnapshot().Length==0&&b.pending.Count==0&&!b.FundingAllowsOpen&&
                     b.deferredFundingCycles.Count==1&&b.ownCycles.Count==0,"CLOSED_DEBT_PENDING_REFUSAL_AND_FEEDBACK_DEFERRED");
                 b.FinalizeNative(charge+2);
+                Write(Path.Combine(original,"market-continuation.json"),new MarketResume("MXM_ANNUAL_MONETARY_MARKET_PREFIX_V1",true,from,
+                    charge+3,charge+2,env.Gap,env.Points.Select(x=>new MarketPoint(x.Key,x.Value[0].At,x.Value[0].Value,x.Value[1].At,x.Value[1].Value)).ToArray()));
+                using var process=System.Diagnostics.Process.GetCurrentProcess();
+                Write(Path.Combine(original,"process.json"),new[]{(long)Environment.ProcessId,process.StartTime.ToUniversalTime().Ticks});
+                Write(output,new{Schema="MXM_FUNDING_CONSUMER_PROCESS_SEED_V1",Passed=true,SyntheticEvidence=true,
+                    ChargeDebts=1,DeferredCycles=1,PendingIntents=0,SourceProcess=Environment.ProcessId,
+                    SourceProcessStartTicks=process.StartTime.ToUniversalTime().Ticks});
+                Console.WriteLine("CONSUMER_SEED_PERSISTED_EXITING_BEFORE_NEW_PROCESS_RESTORE");
+                return;
+                }
+                var priorProcess=Read<long[]>(Path.Combine(original,"process.json"));
+                using var processNow=System.Diagnostics.Process.GetCurrentProcess();
+                Check(priorProcess[0]!=Environment.ProcessId||priorProcess[1]!=processNow.StartTime.ToUniversalTime().Ticks,
+                    "CONSUMER_RESTORE_MUST_RUN_IN_A_DISTINCT_PROCESS");
                 string resumed=Path.Combine(root,"restored"),resume=Path.Combine(resumed,"resume");Directory.CreateDirectory(resume);
                 foreach(var file in Directory.GetFiles(Path.Combine(original,"protected")))File.Copy(file,Path.Combine(resume,Path.GetFileName(file)));
-                Write(Path.Combine(resume,"market-continuation.json"),new MarketResume("MXM_ANNUAL_MONETARY_MARKET_PREFIX_V1",true,from,
-                    charge+3,charge+2,env.Gap,env.Points.Select(x=>new MarketPoint(x.Key,x.Value[0].At,x.Value[0].Value,x.Value[1].At,x.Value[1].Value)).ToArray()));
+                File.Copy(Path.Combine(original,"market-continuation.json"),Path.Combine(resume,"market-continuation.json"));
                 var restoredEnv=Setup(resumed,charge+3);
                 var restored=new Book("JOINT_CYCLE_MANAGEMENT",restoredEnv,resumed,Path.Combine(resumed,"public"));opened.Add(restored);
                 Check(restored.unknownFunding==1&&!restored.FundingAllowsOpen&&restored.deferredFundingCycles.Count==1,
@@ -90,14 +106,16 @@ internal static partial class Program
                     NonzeroSignedChargeEur=-2.73m,CurrentFundingAuthorityRestored=true,HistoricalUnknownWitnessesRetained=1,
                     DistinctContractualCharges=1,PendingOpeningFillRefused=true,PostCloseSettlement=true,
                     DeferredFeedbackRestoredAndMatured=true,FeedbackAvailableAt=charge+10,PositionClosedAt=charge+2,
-                    SeparateBookInstanceRestored=true,HistoricalRiskAuthorityRestored=false,CapitalReset=false,PeakReset=false,
+                    SeparateBookInstanceRestored=true,FreshProcessRestored=true,SourceProcess=priorProcess[0],RestoreProcess=Environment.ProcessId,
+                    PreviousProcessMemoryAvailable=false,CheckpointRequired=true,OfficialHistoryOnlyReconstructionCertified=false,
+                    HistoricalRiskAuthorityRestored=false,CapitalReset=false,PeakReset=false,
                     HistoricalBrokerAuthorityCertified=false,ProductStatelessCertified=false,Orders=0,CloudActivated=false});
                 Console.WriteLine("ACTUAL_CONSUMER_UNIQUE_CHARGE_POST_CLOSE_NEW_BOOK_RECOVERY_AND_MATURE_FEEDBACK_PASS");
             }
             finally
             {
                 foreach(var b in opened){b.money.Dispose();b.management.Dispose();b.admissions.Dispose();b.facts.Dispose();}
-                Directory.Delete(root,true);
+                if(phase=="restore")Directory.Delete(root,true);
             }
         }
     }

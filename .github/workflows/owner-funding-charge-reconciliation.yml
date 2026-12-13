@@ -35,7 +35,8 @@ jobs:
           target=evidence/funding-charge-reconciliation
           mkdir -p "$target"
           consumer=research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll
-          dotnet "$consumer" --funding-consumer-proof "$target/consumer-proof.json"
+          dotnet "$consumer" --funding-consumer-proof seed "$RUNNER_TEMP/funding-consumer-state" "$target/consumer-seed.json"
+          dotnet "$consumer" --funding-consumer-proof restore "$RUNNER_TEMP/funding-consumer-state" "$target/consumer-proof.json"
           dotnet "$consumer" --funding-charge-proof seed "$target/synthetic-events.json"
           dotnet "$consumer" --funding-charge-proof restore "$target/synthetic-events.json"
           dotnet "$consumer" --funding-charge-proof rebuild "$target/synthetic-events.json"
