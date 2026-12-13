@@ -1,0 +1,154 @@
+{
+  "Schema": "MXM_UTILITY_WEIGHT_NUMERIC_AUTHENTIC_COMPARISON_V1",
+  "SourceCommit": "db2cdaa123a913c2fe0c3eb892513fb44c245ab1",
+  "Selection": {
+    "SourceCommit": "db2cdaa123a913c2fe0c3eb892513fb44c245ab1",
+    "Selection": "FIRST_MEDIAN_LAST_SHARD_EACH_BOOK",
+    "OutcomeIndependentSelection": true,
+    "SourceFiles": [
+      {
+        "Book": "MIN_PROXY_PRIOR",
+        "Shard": 0,
+        "File": "MIN_PROXY_PRIOR-admissions-00000.json",
+        "Rows": 128,
+        "Sha256": "6e9a85af7c7bee7a03b6657adeda890dab9bd0537a5d2aa6ce531f2a3bd8ed5a"
+      },
+      {
+        "Book": "MIN_PROXY_PRIOR",
+        "Shard": 56,
+        "File": "MIN_PROXY_PRIOR-admissions-00056.json",
+        "Rows": 128,
+        "Sha256": "fc936639a2d470201b9c427d0fbd02d8a77d9f2c90a3b43c0d1979e6a3b496d7"
+      },
+      {
+        "Book": "MIN_PROXY_PRIOR",
+        "Shard": 111,
+        "File": "MIN_PROXY_PRIOR-admissions-00111.json",
+        "Rows": 68,
+        "Sha256": "391dd07026cfcfeb1db0a1f8ebefe952978a880677867a8573e01eec0be3431c"
+      },
+      {
+        "Book": "JOINT_PRIOR",
+        "Shard": 0,
+        "File": "JOINT_PRIOR-admissions-00000.json",
+        "Rows": 128,
+        "Sha256": "5c4468fce4e25cad4b61be3a4103531ad48675096c1b301f25d42f0d3430b1b1"
+      },
+      {
+        "Book": "JOINT_PRIOR",
+        "Shard": 117,
+        "File": "JOINT_PRIOR-admissions-00117.json",
+        "Rows": 128,
+        "Sha256": "9a1e105792b635ab4eb89b4162f2d1357bc6981d61f9b1ae0322c52e6a252282"
+      },
+      {
+        "Book": "JOINT_PRIOR",
+        "Shard": 234,
+        "File": "JOINT_PRIOR-admissions-00234.json",
+        "Rows": 8,
+        "Sha256": "cd11acfe9385d7312bd1508d5e9577549ecc55341e5cc7abafa2ecb2bb4f81b4"
+      },
+      {
+        "Book": "JOINT_MATCHED_PRIOR",
+        "Shard": 0,
+        "File": "JOINT_MATCHED_PRIOR-admissions-00000.json",
+        "Rows": 128,
+        "Sha256": "5c4468fce4e25cad4b61be3a4103531ad48675096c1b301f25d42f0d3430b1b1"
+      },
+      {
+        "Book": "JOINT_MATCHED_PRIOR",
+        "Shard": 117,
+        "File": "JOINT_MATCHED_PRIOR-admissions-00117.json",
+        "Rows": 128,
+        "Sha256": "9a1e105792b635ab4eb89b4162f2d1357bc6981d61f9b1ae0322c52e6a252282"
+      },
+      {
+        "Book": "JOINT_MATCHED_PRIOR",
+        "Shard": 234,
+        "File": "JOINT_MATCHED_PRIOR-admissions-00234.json",
+        "Rows": 8,
+        "Sha256": "cd11acfe9385d7312bd1508d5e9577549ecc55341e5cc7abafa2ecb2bb4f81b4"
+      },
+      {
+        "Book": "JOINT_CONTEXT",
+        "Shard": 0,
+        "File": "JOINT_CONTEXT-admissions-00000.json",
+        "Rows": 128,
+        "Sha256": "6ecbbed8cb6c3231c6ae5e01399173ebd907348101ca60fe9dbfc21a8a259cff"
+      },
+      {
+        "Book": "JOINT_CONTEXT",
+        "Shard": 289,
+        "File": "JOINT_CONTEXT-admissions-00289.json",
+        "Rows": 128,
+        "Sha256": "8068f39dff23a16c8e175210b68d5d5681e3d3e5978872e6559d9b41a283395a"
+      },
+      {
+        "Book": "JOINT_CONTEXT",
+        "Shard": 578,
+        "File": "JOINT_CONTEXT-admissions-00578.json",
+        "Rows": 46,
+        "Sha256": "b013bd39f66eb860e46ec5206eaf8dffa51848e291e595d3bd5e312283fd3065"
+      },
+      {
+        "Book": "JOINT_CYCLE",
+        "Shard": 0,
+        "File": "JOINT_CYCLE-admissions-00000.json",
+        "Rows": 128,
+        "Sha256": "5c4468fce4e25cad4b61be3a4103531ad48675096c1b301f25d42f0d3430b1b1"
+      },
+      {
+        "Book": "JOINT_CYCLE",
+        "Shard": 117,
+        "File": "JOINT_CYCLE-admissions-00117.json",
+        "Rows": 128,
+        "Sha256": "9a1e105792b635ab4eb89b4162f2d1357bc6981d61f9b1ae0322c52e6a252282"
+      },
+      {
+        "Book": "JOINT_CYCLE",
+        "Shard": 233,
+        "File": "JOINT_CYCLE-admissions-00233.json",
+        "Rows": 88,
+        "Sha256": "2f2cdd07cfadaf542ef2fa1c615a4f868797f06d7421d3fb89ab0f9062105317"
+      },
+      {
+        "Book": "JOINT_CYCLE_MANAGEMENT",
+        "Shard": 0,
+        "File": "JOINT_CYCLE_MANAGEMENT-admissions-00000.json",
+        "Rows": 128,
+        "Sha256": "5c4468fce4e25cad4b61be3a4103531ad48675096c1b301f25d42f0d3430b1b1"
+      },
+      {
+        "Book": "JOINT_CYCLE_MANAGEMENT",
+        "Shard": 148,
+        "File": "JOINT_CYCLE_MANAGEMENT-admissions-00148.json",
+        "Rows": 128,
+        "Sha256": "73902402a1e82d49d5f0ee2ce08ae01da2eba2d9ee647a8b4c07fe655bb063e6"
+      },
+      {
+        "Book": "JOINT_CYCLE_MANAGEMENT",
+        "Shard": 296,
+        "File": "JOINT_CYCLE_MANAGEMENT-admissions-00296.json",
+        "Rows": 8,
+        "Sha256": "aa66eac0585eacbbb3339d814e163ad356b43996ad81918fdb7f1353b136506e"
+      }
+    ],
+    "CompleteDistributionDomainAudited": false
+  },
+  "ComparedRows": 1097,
+  "MeanProbabilityQuantileExactlyUnchanged": true,
+  "RowsWithUnequalExactDayMass": 1015,
+  "MaximumDayMassRelativeRange": "2.1E-27",
+  "ChangedLowerMeanRows": 103,
+  "ChangedHypotheticalGateRows": 0,
+  "OriginalPositiveGates": 105,
+  "CurrentPositiveGates": 105,
+  "MaximumAbsoluteExpectedLogDifference": "1.55E-17",
+  "PortfolioEconomicEffectCertified": false,
+  "FormalConfidenceCertified": false,
+  "EconomicReplays": 0,
+  "SourceBrokerRequests": 0,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
