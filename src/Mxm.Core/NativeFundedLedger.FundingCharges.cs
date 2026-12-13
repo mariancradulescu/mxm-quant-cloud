@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace Mxm.Core;
 
-public sealed record NativeFundingExposure(string PositionId,string Symbol,int Side,decimal Units,long OpenedAt);
+public sealed record NativeContractChargeExposure(string PositionId,string Symbol,int Side,decimal Units,long OpenedAt);
 
 public sealed record NativeFundingChargeWitness(string EventId,long ObservedAt);
 public sealed record NativeFundingCharge(string Key,string PositionId,string Symbol,int Side,decimal Units,
@@ -26,7 +26,7 @@ public sealed partial class NativeFundedLedger
     // Reconstruct retained + subsequently closed units at the contractual
     // charge. A reduction before the charge is excluded; one at that clock
     // follows the charge under this ledger's producer ordering.
-    public NativeFundingExposure? FundingExposureAt(string positionId,long charge)
+    public NativeContractChargeExposure? FundingExposureAt(string positionId,long charge)
     {
         var fragments=state.Closed.Where(x=>x.PositionId==positionId).ToArray();
         state.Positions.TryGetValue(positionId,out var held);

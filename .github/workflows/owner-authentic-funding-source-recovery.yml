@@ -3,8 +3,8 @@ on:
   pull_request:
     paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/NativeFundingOperandAuthority.cs','src/Mxm.Core/NativeFundedLedger.FundingCharges.cs','research/owner_authentic_funding_source_recovery.py','ops/authentic-funding-source-recovery-20261213.json','.github/workflows/owner-authentic-funding-source-recovery.yml']
   push:
-    branches: [main]
-    paths: ['research/owner_authentic_funding_source_recovery.py','ops/authentic-funding-source-recovery-20261213.json','.github/workflows/owner-authentic-funding-source-recovery.yml']
+    branches: [main, director/funding-preflight-20261213]
+    paths: ['research/AnnualMonetaryBook/**','src/Mxm.Core/**','research/owner_authentic_funding_source_recovery.py','ops/authentic-funding-source-recovery-20261213.json','.github/workflows/owner-authentic-funding-source-recovery.yml']
 permissions:
   contents: read
   actions: read
