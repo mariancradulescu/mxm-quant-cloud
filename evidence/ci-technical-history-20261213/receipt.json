@@ -1,0 +1,91 @@
+{
+  "Schema": "MXM_TECHNICAL_HISTORY_LAZY_BLOB_RECEIPT_V1",
+  "SourceCommit": "7c62262b2d47c8d76615ace56830995b403c7063",
+  "MergedCommit": "ab9342ffb87a749999b704d5335f8ac931a8f0b5",
+  "Scope": "SIX_EXISTING_TECHNICAL_JOBS_UNCHANGED_VALIDATION",
+  "HistoricalAnchor": "e53a5fe416c539517e84a1799eff95061a7d54e8",
+  "HistoricalLedgerBlob": "440631524084f2ffc364d5b5832f9aa5623b33e9",
+  "FetchDepth": 0,
+  "Filter": "blob:none",
+  "FullHistoryAndHistoricalBlobExactInAllSix": true,
+  "Same4947ChecksPerJob": true,
+  "IndependentTestsAdded": 0,
+  "Jobs": [
+    {
+      "job": 151037419092,
+      "url": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49100550607/job/151037419092",
+      "fullHistoryAndHistoricalBlobExact": true,
+      "packs": [
+        "2026-12-13T10:52:05.4153081Z size-pack: 51.77 MiB"
+      ],
+      "nativeChecks": [
+        "2026-12-13T10:52:52.3577561Z PASS 4947 recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification."
+      ]
+    },
+    {
+      "job": 151037419039,
+      "url": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49100550637/job/151037419039",
+      "fullHistoryAndHistoricalBlobExact": true,
+      "packs": [
+        "2026-12-13T10:52:05.2009536Z size-pack: 51.78 MiB"
+      ],
+      "nativeChecks": [
+        "2026-12-13T10:52:50.2423211Z PASS 4947 recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification."
+      ]
+    },
+    {
+      "job": 151037418958,
+      "url": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49100550603/job/151037418958",
+      "fullHistoryAndHistoricalBlobExact": true,
+      "packs": [
+        "2026-12-13T10:52:04.1468905Z size-pack: 51.61 MiB"
+      ],
+      "nativeChecks": [
+        "2026-12-13T10:53:09.6474357Z PASS 4947 recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification."
+      ]
+    },
+    {
+      "job": 151037418907,
+      "url": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49100550604/job/151037418907",
+      "fullHistoryAndHistoricalBlobExact": true,
+      "packs": [
+        "2026-12-13T10:52:06.7494673Z size-pack: 51.78 MiB"
+      ],
+      "nativeChecks": [
+        "2026-12-13T10:53:18.9725639Z PASS 4947 recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification."
+      ]
+    },
+    {
+      "job": 151037418828,
+      "url": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49100550567/job/151037418828",
+      "fullHistoryAndHistoricalBlobExact": true,
+      "packs": [
+        "2026-12-13T10:52:05.8543182Z size-pack: 51.62 MiB"
+      ],
+      "nativeChecks": [
+        "2026-12-13T10:53:16.5181849Z PASS 4947 recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification."
+      ]
+    },
+    {
+      "job": 151037418798,
+      "url": "https://github.com/mariancradulescu/mxm-quant-cloud/actions/runs/49100550578/job/151037418798",
+      "fullHistoryAndHistoricalBlobExact": true,
+      "packs": [
+        "2026-12-13T10:52:06.3077980Z size-pack: 51.78 MiB"
+      ],
+      "nativeChecks": [
+        "2026-12-13T10:53:16.8985304Z PASS 4947 recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification."
+      ]
+    }
+  ],
+  "ObservedPackSizeMiBMinimum": "51.61",
+  "ObservedPackSizeMiBMaximum": "51.78",
+  "ControlledRuntimeSpeedupCertified": false,
+  "TotalBilledResourceSavingCertified": false,
+  "EconomicEvaluationsReplayed": 0,
+  "BrokerRequests": 0,
+  "PermissionOrSecurityPolicyChanged": false,
+  "IndependentConfirmation": false,
+  "Orders": 0,
+  "CloudActivated": false
+}

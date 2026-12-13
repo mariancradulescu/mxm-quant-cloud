@@ -64,3 +64,5 @@ OWNER transfer 13 decembrie 2026: [decizia permanentă de rezolvare a cauzelor](
 Aplicare FUND: reconcilierea charge-urilor unice, feedbackul amânat și demonstrațiile după restart sunt urmărite în registrul unic; restabilirea finanțării nu certifică riscul istoric.
 
 Dovezi13decembrie: [registrul unic](OWNER_PROBLEM_CLOSURE_REGISTER.md) consemnează #1135–1137, reconcilierea exact-once și procesele OS distincte, readback7666martori și comparația1097rânduri autentice, fără performanță NET nouă. Întregul istoric/protecțiile și toate26ID rămân active; actualizarea CI păstrează sursele și testele istorice, fără replay economic.
+
+Conservare finală13dec: probele și readback-ul sunt la commit52fc98db583d443263316d5cf5966a0f9f6fb071/evidence/funding-charge-reconciliation, iar recepția celor6joburi CI păstrează full history/byte-parity și testele existente. Rezultatele/limitele finale sunt în registrul unic; nicio calificare fundamentală nouă.
