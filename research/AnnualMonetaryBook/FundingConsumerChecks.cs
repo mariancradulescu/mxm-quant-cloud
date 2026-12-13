@@ -76,9 +76,9 @@ internal static partial class Program
                     Check(b.ownCycles.Count==1&&b.deferredFundingCycles.Count==0&&
                         b.ownCycles[0].SignedFinancingEur==-1.82m&&b.ownCycles[0].AvailableAt==charge+11,
                         "CALENDAR_FEEDBACK_WAITED_FOR_ALL_MONETARY_AND_LABEL_AUTHORITIES");
-                    decimal cash=b.ledger.Summary().CashEur;b.MonthlyRestore(charge+11);
+                    decimal calendarCash=b.ledger.Summary().CashEur;b.MonthlyRestore(charge+11);
                     Touch(env,charge+12);b.Clock(charge+12);
-                    Check(b.ledger.Summary().CashEur==cash&&b.ownCycles.Count==1&&b.resolvedFundingWindows.Count==1,
+                    Check(b.ledger.Summary().CashEur==calendarCash&&b.ownCycles.Count==1&&b.resolvedFundingWindows.Count==1,
                         "CALENDAR_REPEATED_WINDOW_NO_DUPLICATE_CASH_OR_LABEL");
                     Write(output,new{Schema="MXM_UNKNOWN_CALENDAR_RECOVERY_CONSUMER_V1",Passed=true,SyntheticEvidence=true,
                         HistoricalWitnesses=1,ResolvedWindows=1,ChargeUnits=2,SignedChargeEur=-1.82m,
