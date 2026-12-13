@@ -42,6 +42,29 @@ internal static class NativeCompleteCycleCalibrationChecks
         var a=NativeRobustEconomicUtility.Evaluate(new[]{1m,2m,-1m,-2m},new[]{1m,1m,1m,1m},gapDays,300m);
         var b=NativeRobustEconomicUtility.Evaluate(new[]{1m,2m,-1m,-2m},new[]{1m,1m,1m,1m},gapDays,300m,true);
         Check(a.LowerMeanEur!=b.LowerMeanEur,"CALENDAR_HAC_DOES_NOT_CONCATENATE_MISSING_DAYS_AS_ADJACENT");
+        // Independent two-day ratio-estimator check: day masses 3/4 and
+        // 1/4, mean 0, influence +1.5/-1.5, Bartlett lag 1, SE 0.75.
+        var unequal=NativeRobustEconomicUtility.Evaluate(new[]{1m,-3m},new[]{3m,1m},new long[]{1,2},300m,true);
+        Check(unequal.MeanEur==0m&&unequal.PositiveProbability==.75m,
+            "ROBUST_UTILITY_WEIGHTED_MONEY_AND_PROBABILITY");
+        Check(Math.Abs((double)unequal.LowerMeanEur+1.645d*.75d)<1e-12,
+            "ROBUST_UTILITY_HAC_TARGETS_SAME_WEIGHTED_MEAN");
+        double expectedLog=.75d*Math.Log(301d/300d)+.25d*Math.Log(297d/300d);
+        Check(Math.Abs(unequal.ExpectedLog-expectedLog)<1e-14,
+            "ROBUST_UTILITY_LOG_TARGETS_SAME_PROBABILITY_MASS");
+        var split=NativeRobustEconomicUtility.Evaluate(new[]{1m,1m,-3m},new[]{1m,2m,1m},new long[]{1,1,2},300m,true);
+        Check(split.MeanEur==unequal.MeanEur&&split.LowerMeanEur==unequal.LowerMeanEur&&
+            Math.Abs(split.LowerExpectedLog-unequal.LowerExpectedLog)<1e-14,
+            "ROBUST_UTILITY_SPLITTING_WEIGHT_WITHIN_DAY_DOES_NOT_CREATE_SUPPORT");
+        const decimal solvent=-.9999999999999999999999999999m;
+        var edge=NativeRobustEconomicUtility.Evaluate(new[]{solvent,solvent},new[]{1m,1m},new long[]{1,2},1m,true);
+        Check(double.IsFinite(edge.ExpectedLog)&&double.IsFinite(edge.LowerExpectedLog)&&edge.ExpectedLog< -20,
+            "ROBUST_UTILITY_NEAR_BANKRUPTCY_IS_NOT_NUMERIC_BANKRUPTCY");
+        var bankrupt=NativeRobustEconomicUtility.Evaluate(new[]{-1m,0m},new[]{1m,1m},new long[]{1,2},1m,true);
+        Check(double.IsNegativeInfinity(bankrupt.LowerExpectedLog),"ROBUST_UTILITY_TRUE_BANKRUPTCY_REJECTED");
+        var tiny=NativeRobustEconomicUtility.Evaluate(new[]{.0000000000000000000000000001m,.0000000000000000000000000001m},
+            new[]{1m,1m},new long[]{1,2},1m,true);
+        Check(tiny.ExpectedLog>0d,"ROBUST_UTILITY_TINY_POSITIVE_RETURN_NOT_ROUNDED_TO_ZERO");
         bool bad=false;
         try{NativeCausalMonetaryCalibration.SelectCompleteCycles(source.Append(Row(9,5m) with{NetEur=100m}),
             "S",1,1,now,now,"MODEL_REPLAY",5,5);}
