@@ -614,6 +614,7 @@ internal static partial class Program
     }
     public static int Main(string[] args)
     {
+        if(args is ["--priority-single-side-money",var priorityWork,var priorityOutput])return RecoverPriorityMoney(priorityWork,priorityOutput);
         if(args is ["--exposed-authority-source",var exposedWork,var exposedOutput])return DiagnoseExposedAuthority(exposedWork,exposedOutput);
         if(args is ["--funding-source-recovery",var recoveryWork,var recoveryOutput])return RecoverFundingSource(recoveryWork,recoveryOutput);
         if(args is ["--funding-witness-readback",var witnessInput,var witnessOutput])return FundingWitnessReadback(witnessInput,witnessOutput);
@@ -626,6 +627,7 @@ internal static partial class Program
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
         if(args is ["--check"])
         {
+            CheckPrioritySingleSide();
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
                 !NativeExecutableEconomics.TradeStopReached(-1,99,100),"EXECUTABLE_STOP_SIDES");
             
