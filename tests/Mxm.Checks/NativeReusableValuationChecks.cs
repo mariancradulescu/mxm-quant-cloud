@@ -63,8 +63,16 @@ internal static class NativeReusableValuationChecks
         book.Apply(E("REQUEST_OPEN",1000));book.Apply(E("OPEN_FILL",1001,101m));
         var heldCheckpoint=book.Checkpoint();
         check(book.Summary(5000).LiquidationEquityEur is null,"frozen held book retains its missing original mark");
-        var measured=book.InspectConditionalValuation(5000,new[]{Q(5000,102m)});
-        check(measured.LiquidationEquityEur==301m&&measured.UsedMarginEur==1m,
+        var staleMargin=book.InspectModeledHeldMargin(5000);
+        check(staleMargin.RecordedEntryMarginFloorEur==1m&&staleMargin.CurrentModeledMarginEur is null&&
+            !staleMargin.CurrentBrokerMarginCertified&&!staleMargin.FreeMarginCertified&&
+            book.Summary(5000).FreeMarginEur is null&&book.Checkpoint()==heldCheckpoint,
+            "known modeled entry margin lower bound never masquerades as current or free margin");
+        var freshMargin=book.InspectModeledHeldMargin(1001);
+        check(freshMargin.RecordedEntryMarginFloorEur==1m&&freshMargin.CurrentModeledMarginEur==1m,
+            "fresh modeled margin is calculated independently");
+        var measured=book.InspectConditionalValuation(5000,new[]{Q(5000,102m) with {MarginPerUnit=2m}});
+        check(measured.LiquidationEquityEur==301m&&measured.UsedMarginEur==2m&&measured.FreeMarginEur==299m,
             "new authentic-shaped held marks recover liquidation equity and margin without a new fill");
         check(book.Checkpoint()==heldCheckpoint&&book.Summary().CashEur==300m,
             "held restatement leaves the original event chain position and cash byte-identical");

@@ -6,19 +6,48 @@ namespace Mxm.Core;
 public sealed record LedgerConditionalPositionValuation(string PositionId,string Symbol,int Side,decimal Units,
     decimal? FloatingAfterExitCostsEur,decimal? MarginEur,LedgerQuote? Mark,string Status);
 
+public sealed record LedgerModeledMarginEvidence(long At,decimal? RecordedEntryMarginFloorEur,
+    decimal? CurrentModeledMarginEur,int HeldPositions,int PendingIntents,
+    bool CurrentBrokerMarginCertified=false,bool FreeMarginCertified=false);
+
 public sealed partial class NativeFundedLedger
 {
+    // Independent modeled margin calculation. It still requires a valid
+    // current margin operand; missing liquidation evidence cannot bypass it.
+    decimal ModeledUsedMargin(Dictionary<string,LedgerQuote> quotes,long at)
+    {
+        if(state.Positions.Values.Any(p=>p.MonetaryDomain!="MODEL_REPLAY"))
+            throw new InvalidOperationException("MODEL_MARGIN_DOMAIN_UNSUPPORTED");
+        return state.Positions.Values.Sum(p=>p.Units*Math.Max(p.MarginPerUnit,Quote(quotes,p.Symbol,at).MarginPerUnit));
+    }
+
+    // Exact lower bound for the existing max(entry,current) model formula,
+    // NOT a current margin estimate, broker margin, or free-capital authority.
+    // Includes held units until actual model settlement; pending remain
+    // separate commitments in the existing capital gate.
+    public LedgerModeledMarginEvidence InspectModeledHeldMargin(long at)
+    {
+        if(at<state.Clock)throw new ArgumentException("VALUATION_BEFORE_LEDGER_CLOCK");
+        decimal? floor=null,current=null;
+        if(state.MonetaryDomain=="MODEL_REPLAY"&&state.Positions.Values.All(p=>
+            p.MonetaryDomain=="MODEL_REPLAY"&&p.Units>0m&&p.MarginPerUnit>0m))
+        {
+            floor=state.Positions.Values.Sum(p=>p.Units*p.MarginPerUnit);
+            try {current=ModeledUsedMargin(state.Quotes,at);}
+            catch(InvalidOperationException){}
+        }
+        return new(at,floor,current,state.Positions.Count,state.Pending.Count);
+    }
+
     // Read-only restatement of a saved model book. Cash, fills, decisions,
     // event hashes and the original observed peak remain untouched.
     public LedgerSummary InspectConditionalValuation(long at,IEnumerable<LedgerQuote> marks)
     {
         var quotes=ConditionalValuationQuotes(at,marks);
         decimal? equity=null,margin=null;
-        try
-        {
-            equity=Equity(quotes,at);
-            margin=state.Positions.Values.Sum(p=>p.Units*Math.Max(p.MarginPerUnit,Quote(quotes,p.Symbol,at).MarginPerUnit));
-        }
+        try {equity=Equity(quotes,at);}
+        catch(InvalidOperationException){}
+        try {margin=ModeledUsedMargin(quotes,at);}
         catch(InvalidOperationException){}
         var before=Summary(at);
         return before with {LiquidationEquityEur=equity,UsedMarginEur=margin,FreeMarginEur=equity-margin};
@@ -45,17 +74,18 @@ public sealed partial class NativeFundedLedger
         var quotes=ConditionalValuationQuotes(at,marks);
         return state.Positions.Values.Select(p=>
         {
-            try
+            LedgerQuote? q=null;decimal? floating=null,margin=null;
+            try {q=Quote(quotes,p.Symbol,at);}
+            catch(InvalidOperationException){}
+            if(q is not null)
             {
-                var q=Quote(quotes,p.Symbol,at);
-                return new LedgerConditionalPositionValuation(p.Id,p.Symbol,p.Side,p.Units,Floating(p,q),
-                    p.Units*Math.Max(p.MarginPerUnit,q.MarginPerUnit),q,"CONDITIONAL_MONETARY_VALUE");
+                try {floating=Floating(p,q);}
+                catch(InvalidOperationException){}
+                if(p.MonetaryDomain=="MODEL_REPLAY")margin=p.Units*Math.Max(p.MarginPerUnit,q.MarginPerUnit);
             }
-            catch(InvalidOperationException)
-            {
-                return new LedgerConditionalPositionValuation(p.Id,p.Symbol,p.Side,p.Units,null,null,null,
+            return new LedgerConditionalPositionValuation(p.Id,p.Symbol,p.Side,p.Units,floating,margin,
+                floating.HasValue?q:null,floating.HasValue&&margin.HasValue?"CONDITIONAL_MONETARY_VALUE":
                     "CONDITIONAL_MONETARY_VALUE_UNKNOWN");
-            }
         }).ToArray();
     }
 }
