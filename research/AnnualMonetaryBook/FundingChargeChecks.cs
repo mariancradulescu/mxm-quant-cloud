@@ -34,7 +34,8 @@ internal static partial class Program
             Refuse(Fact(112,"OPEN_FILL","t","T",1),"PENDING_OPEN_GUARD");
             Refuse(Fact(112,"REQUEST_OPEN","new","T",1),"NEW_ADMISSION_GUARD");
             Refuse(Due(112,110) with{FundingTermsSha256=new string('c',64)},"CONTRACT_CONFLICT");
-            Apply(Fact(113,"REQUEST_CLOSE",units:4));Apply(Fact(114,"CLOSE_FILL",units:4));
+            Apply(Fact(113,"REQUEST_CLOSE",units:4) with{Reason=NativeRemainingReductionExecution.Reason});
+            Apply(Fact(114,"CLOSE_FILL",units:4) with{Reason=NativeRemainingReductionExecution.Reason});
             string prefix=book.Checkpoint();int cut=events.Count;
             Apply(Settle(115,110,-1m));
             Check(book.FundingChargeAuthorityKnown&&book.Summary().CashEur==299m&&book.Summary().LiquidationEquityEur==299m&&
