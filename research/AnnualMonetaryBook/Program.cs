@@ -48,12 +48,17 @@ internal static partial class Program
         public readonly Dictionary<(string,string),long[][]> Cover;
         public readonly Dictionary<(string,int,long),(decimal Width,int Origins,int Days,long Latest)?> UncertaintyCache=new();
         readonly Dictionary<(string,int),Frozen[]> endpoints;
-        public EnvironmentData(string work)
+        public readonly Dictionary<(string Symbol,long At),long>? NativeMaturities;
+        public bool NativeComplementaryEconomicStudy=>NativeMaturities is not null;
+        public EnvironmentData(string work,Frozen[]? newForecasts=null,Dictionary<(string Symbol,long At),long>? nativeMaturities=null)
         {
             M=Read<Manifest>(Path.Combine(work,"manifest.json"));Check(M.Study==Study,"PREFIX_SCOPE");
             TermsBy=Read<Captured[]>(Path.Combine(work,"terms.json")).ToDictionary(x=>x.Symbol);
             CurrencyGraph=M.CurrencyGraph is string graph?Read<CurrencyPair[]>(Path.Combine(work,graph)):Array.Empty<CurrencyPair>();
-            Forecasts=Read<Frozen[]>(Path.Combine(work,"frozen.json")).ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
+            Check((newForecasts is null)==(nativeMaturities is null),"NATIVE_COMPLEMENTARY_STUDY_SCOPE");
+            NativeMaturities=nativeMaturities;
+            if(NativeComplementaryEconomicStudy)M=M with{AllowAlternativeFx=true,ContextMode="UNCONDITIONAL"};
+            Forecasts=(newForecasts??Read<Frozen[]>(Path.Combine(work,"frozen.json"))).ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
             endpoints=Forecasts.Values.Where(x=>x.Target=="Endpoint"&&x.Adaptive is not null).GroupBy(x=>(x.Symbol,x.H)).ToDictionary(g=>g.Key,g=>g.ToArray());
             Panel=new(Read<Input>(Path.Combine(work,M.H1)).Series);
             Points=M.Symbols.ToDictionary(x=>x,x=>new[]{new Point(),new Point()});
@@ -624,6 +629,8 @@ internal static partial class Program
         if(args is ["--authority-cases",var caseWork,var caseOutput])return DiagnoseOriginalAuthority(caseWork,caseOutput);
         if(args is ["--joint-cycle",var jointWork,var jointOutput])return EvaluateJointCycles(jointWork,jointOutput);
         if(args is ["--successor",var successorWork,var successorOutput])return EvaluateSuccessor(successorWork,successorOutput);
+        if(args is ["--native-complementary-economic",var nativeWork,var nativeOutput])return EvaluateNativeComplementaryEconomic(nativeWork,nativeOutput);
+        if(args is ["--native-complementary-economic-check"]){VerifyNativeComplementaryEconomic();return 0;}
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
         if(args is ["--check"])
         {
