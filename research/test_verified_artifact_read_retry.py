@@ -152,6 +152,38 @@ class VerifiedArtifactRetry(unittest.TestCase):
         with patch.object(custody,"read_api",side_effect=lambda endpoint,output,binary:output.write(b"abc")):
             self.assertEqual(custody.remote_readback(part,whole),3)
         self.assertEqual(whole.hexdigest(),hashlib.sha256(b"prefixabc").hexdigest())
+    def test_legacy_custody_get_adapter_consumes_bounded_transport(self):
+        from . import owner_terminal_ciphertext_custody as custody
+        from . import durable_research_archive as durable
+        import subprocess
+        stream=io.BytesIO()
+        with patch.object(custody,"REPO","SYNTHETIC/ONLY"),patch("subprocess.run") as run,patch("time.sleep") as wait:
+            def failed(command,stdout,stderr,check,timeout):
+                if hasattr(stdout,"write"):stdout.write(b"partial")
+                self.assertEqual(command[:6],["gh","api","--hostname","github.com","--method","GET"])
+                return subprocess.CompletedProcess(command,1,b"",b"HTTP 404")
+            run.side_effect=failed
+            with self.assertRaises(transport.ReadFailure) as error:
+                custody.gh(self.command[1:],stream)
+            self.assertTrue(durable.absent(error.exception))
+            self.assertEqual(stream.getvalue(),b"")
+            run.assert_called_once();wait.assert_not_called()
+            run.reset_mock()
+            with self.assertRaises(CaptureContractError):
+                custody.gh(["api","-f","name=value","repos/SYNTHETIC/ONLY/releases"])
+            run.assert_not_called()
+    def test_ciphertext_consumers_import_with_existing_frozen_guard(self):
+        import subprocess,sys,hashlib,json
+        from pathlib import Path
+        registry=json.loads(Path("research/evidence_registry.json").read_text())
+        self.assertEqual(hashlib.sha256(Path("research/guard.py").read_bytes()).hexdigest(),
+            registry["frozenFileSha256"]["research/guard.py"])
+        # Import with the project's pinned runtime dependencies. No broker or
+        # network calls and no credentials required for this import check.
+        p=subprocess.run([sys.executable,"-c",
+            "import research.github_read_transport; import research.owner_canonical_durable_custody; import research.owner_canonical_later_custody"],
+            capture_output=True,text=True,check=False,timeout=30)
+        self.assertEqual(p.returncode,0,p.stderr)
     def test_status_classification_absolute(self):
         self.assertEqual(transport.classify(b"gh: Internal Server Error (HTTP 500)"),("HTTP_500",True))
         self.assertEqual(transport.classify(b"connection reset by peer (HTTP 403)"),("HTTP_403",False))

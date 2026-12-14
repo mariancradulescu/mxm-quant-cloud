@@ -11,6 +11,19 @@ from pathlib import Path
 from .decode import need
 from .guard import CaptureContractError
 
+class ReadFailure(CaptureContractError):
+    """Machine-readable final read failure; no raw CLI stderr or URL."""
+    def __init__(self,reason):
+        self.reason=reason
+        super().__init__("GITHUB_READ_FAILED_"+reason)
+
+    @property
+    def original_absent(self):
+        # Mixed statuses, permanent auth errors and exhausted retries cannot
+        # certify absence. 404/410 are not retried by this transport.
+        return self.reason in ("HTTP_404","HTTP_410")
+
+
 TRANSIENT_HTTP={408,500,502,503,504}
 # gh's stderr does not provide authoritative Retry-After/rate-reset headers.
 # A 429 therefore fails closed instead of guessing when requests may resume.
@@ -109,7 +122,7 @@ def _run_read(argv,stream,clear,nominal_timeout):
                     clear();raise CaptureContractError("GITHUB_READ_OPERATION_DEADLINE")
                 return p.stdout if stream is None else None
             clear();reason,retry=classify(p.stderr)
-        if not retry or attempt==MAX_ATTEMPTS-1:raise CaptureContractError("GITHUB_READ_FAILED_"+reason)
+        if not retry or attempt==MAX_ATTEMPTS-1:raise ReadFailure(reason)
         backoff=2**attempt
         need(remaining()>backoff+1,"GITHUB_READ_OPERATION_DEADLINE")
         print("GITHUB_READ_TRANSIENT_RETRY",reason,attempt+1,flush=True)

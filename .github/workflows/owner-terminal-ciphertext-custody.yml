@@ -36,6 +36,7 @@ jobs:
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
           fi
+      - run: python3 -m pip install -r research/requirements.txt
       - run: python -m py_compile research/owner_terminal_ciphertext_custody.py
       - run: python -m research.owner_terminal_ciphertext_custody check
   destination:
@@ -51,6 +52,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
       - id: init
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,6 +80,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
       - env:
           GH_TOKEN: ${{ github.token }}
           CUSTODY_RELEASE_ID: ${{ needs.destination.outputs.release_id }}
@@ -102,6 +105,7 @@ jobs:
         with:
           pattern: terminal-ciphertext-custody-S*
           path: custody-results
+      - run: python3 -m pip install -r research/requirements.txt
       - run: python -m research.owner_terminal_ciphertext_custody complete --work custody-results
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
