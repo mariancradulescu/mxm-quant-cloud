@@ -37,6 +37,44 @@ internal static partial class IntegratedEconomicReplay
         if(ledger.Summary().CashEur!=297.8m||ledger.Summary().ClosedNetEur!=-2.2m||
             ledger.ReconciledFragments("A",105).Single().NetEur!=-2.1m||!NFundingReady(Array.Empty<NPlan>(),0,105))
             throw new InvalidDataException("FUNDING_LATE_RECONCILIATION_EXACT_AND_IDEMPOTENT");
+        // Exercise the same consumer transition on an actual funded ledger.
+        // This is a synthetic adverse case, not an authentic historical fork.
+        var protectedLedger=new NativeFundedLedger(0);
+        var pending=new NPlan{Id="P",Row=Row("A"),OpenAt=101,FundingThrough=104,Units=1m,CloseRequestedAt=103,
+            EconomicClose=new("P","A",1,1m,103,200,hash){RequiresCommonTrajectoryAuthority=true}};
+        protectedLedger.Apply(Fact(100,"REQUEST_OPEN",pending));
+        protectedLedger.Apply(Fact(101,"OPEN_FILL",pending,10.1m));
+        // A pre-existing modeled close intent, not a forged strict fill.
+        protectedLedger.Apply(Fact(103,"REQUEST_CLOSE",pending) with{Reason=NativeRemainingCloseExecution.Reason});
+        var before=protectedLedger.Summary();
+        var decision=new NativeExposureManagement("CLOSE",0m,"SYNTHETIC_HOLD_VETO",null,false)
+            {ProtectiveActionRequired=true,ProtectiveCloseExecutionFeasible=false};
+        var review=new NativeRemainingAuthorityDecision(decision,Array.Empty<NativeRemainingValueDistribution>(),
+            "SYNTHETIC_REFUSED",false);
+        NObserveProtection(pending,104,review,true);
+        var witness=pending.StrictProtection??throw new InvalidDataException("STRICT_PROTECTIVE_WITNESS_MISSING");
+        bool? superseded=NPromoteProtection(pending,104,sup=>{
+            if(!sup)throw new InvalidDataException("STRICT_PROTECTIVE_SUPERSESSION_REQUIRED");
+            protectedLedger.Apply(Fact(104,"MODEL_GLOBAL_PROTECTION_SUPERSEDE",pending) with{
+                Quotes=Array.Empty<LedgerQuote>(),Reason=NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason,
+                EvidenceHash=witness.EvidenceHash});
+        });
+        var after=protectedLedger.Summary();
+        if(superseded!=true||pending.EconomicClose is not null||!pending.ProtectiveClose||
+            before.CashEur!=after.CashEur||before.UsedMarginEur!=after.UsedMarginEur||
+            after.OpenPositions!=1||after.PendingIntents!=1||
+            NPromoteProtection(pending,105,_=>throw new InvalidDataException("DUPLICATE_PROTECTION")) is not null)
+            throw new InvalidDataException("STRICT_PROTECTION_NO_RELEASE_BEFORE_FILL");
+        var mark=quotes[0] with{At=105,LiquidationSlippagePerSide=0m};
+        var execution=new NativeExecutabilityEvidence("A",104,105,false,200,1,1,hash,true,true);
+        if(NStrictProtectiveFillReady(pending,105,null,execution,true)||
+            NStrictProtectiveFillReady(pending,105,mark,execution,true)||
+            NStrictProtectiveFillReady(pending,105,mark,execution with{OpenNow=true},false)||
+            !NStrictProtectiveFillReady(pending,105,mark,execution with{OpenNow=true},true))
+            throw new InvalidDataException("STRICT_PROTECTIVE_EXECUTION_SEPARATE_FROM_OBLIGATION");
+        protectedLedger.Apply(Fact(105,"CLOSE_FILL",pending,10m));
+        if(protectedLedger.Summary().OpenPositions!=0||protectedLedger.Summary().PendingIntents!=0)
+            throw new InvalidDataException("STRICT_PROTECTION_RELEASE_ONLY_AFTER_FILL");
         if(NPricePolicy("NET_PRIOR")||!NPricePolicy("ENDPOINT_PRIOR_FUND_SEPARATED"))
             throw new InvalidDataException("ATTRIBUTION_OBJECTIVE_AND_REFERENCE_GATES_DISTINCT");
         return 0;
