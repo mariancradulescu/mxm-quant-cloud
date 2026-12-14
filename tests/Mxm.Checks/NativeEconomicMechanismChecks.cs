@@ -493,7 +493,9 @@ internal static class NativeEconomicMechanismChecks
 
         var session=NativeFundedSession.Restore(captureState.Session,
             "UCP1_MODEL_EUR300_"+NativeUnifiedPortfolioEngine.EurGeneralProbe);
-        string protectReason=NativeActionTargets.ModelCloseRequestReason("UNSUPPORTED_RETENTION_OR_COMMON_LOSS_BUDGET",true);
+        string protectReason=NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason;
+        check(NativeSimulatedCloseLifecycle.IsPersistentProtection(protectReason),
+            "fixture uses the actual persistent portfolio protection contract rather than an expiring local model request");
         var protectiveRequest=new LedgerEvent("SYNTHETIC_PROTECTIVE_PENDING",at+1001L,"REQUEST_CLOSE",capturePlan.Id,
             capturePlan.Symbol,capturePlan.Side,capturePlan.Units,0m,0m,0m,0m,at,at,100L,
             protectReason,new string('a',64),Array.Empty<LedgerQuote>());

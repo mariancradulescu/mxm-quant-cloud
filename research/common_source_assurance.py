@@ -58,7 +58,7 @@ def main():
         impact["UnregisteredStaticTests"]=sorted(set(impact["Tests"])-registered)
         impact["UnregisteredDirectTests"]=sorted(set(impact["DirectTests"])-registered)
         print("COMMON_SOURCE_IMPACT "+json.dumps(impact,sort_keys=True),flush=True)
-        if impact["UnregisteredDirectTests"]:raise ValueError("COMMON_SOURCE_UNREGISTERED_DIRECT_TEST")
+        if impact["UnregisteredStaticTests"]:raise ValueError("COMMON_SOURCE_UNREGISTERED_STATIC_TEST")
     count = 0
     for argv in checks:
         if (argv[:2] != ["python", "-m"] or
