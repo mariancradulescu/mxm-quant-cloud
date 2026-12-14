@@ -42,8 +42,12 @@ public static class NativeEconomicProductivityFeedback
         // life and 3 prior day units are fixed exposed research choices.
         decimal Rate(NativeProductivityEpisode[] a)
         {
-            var days=a.GroupBy(x=>x.AvailableAt/Day).Select(g=>(W:Weight(g.Key),R:g.Sum(x=>x.NetEur)/g.Sum(Margin))).ToArray();
-            return days.Length==0?0m:days.Sum(d=>d.W*d.R)/days.Sum(d=>d.W);
+            var days=a.GroupBy(x=>x.AvailableAt/Day).Select(g=>(Day:g.Key,R:g.Sum(x=>x.NetEur)/g.Sum(Margin))).ToArray();
+            if(days.Length==0)return 0m;
+            // Relative weights preserve the rate; absolute mass below still shrinks stale allocation.
+            long newest=days.Max(d=>d.Day);
+            var scaled=days.Select(d=>(W:(decimal)Math.Pow(.5,(newest-d.Day)/7d),d.R)).ToArray();
+            return scaled.Sum(d=>d.W*d.R)/scaled.Sum(d=>d.W);
         }
         decimal reference=Rate(rows);
         return rows.GroupBy(x=>(x.Family,x.Side)).OrderBy(g=>g.Key.Family,StringComparer.Ordinal).ThenBy(g=>g.Key.Side).Select(g=>{

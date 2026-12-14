@@ -34,6 +34,16 @@ internal static class NativePathDistributionChecks
             "transfer requires an official matching asset class");
         check(NativeCausalPathDistribution.Estimate(rows,"B","FX",new double?[]{.2,.3,.1},at,"LOCAL") is null,
             "local ablation excludes peer observations");
+        var tiny=NativeCausalPathDistribution.Estimate(rows,"A","FX",new double?[]{.2,.3,.1},500*day,mode:"LOCAL",halfLifeDays:7);
+        check(tiny is {Mean:1m,Samples:24}&&tiny.EffectiveDays>=5m&&tiny.ExpectedShortfall==1m,"positive tiny weights cannot underflow squared effective support");
+        check(NativeCausalPathDistribution.Estimate(rows,"A","FX",new double?[]{.2,.3,.1},1000*day,mode:"LOCAL",halfLifeDays:7) is null,
+            "unrepresentable absolute support is not resurrected");
+        NativeProductivityEpisode Episode(string id,string family,long d,decimal net)=>new(id,family,1,d-3600000,d,d+1,net+.1m,net,1m,1m,1m);
+        var episodes=new[]{Episode("1","F",2*day,-1m),Episode("2","F",9*day,2m),Episode("3","G",9*day,-1m)};
+        var current=NativeEconomicProductivityFeedback.Estimate(episodes,10*day).Single(x=>x.Family=="F");
+        var stale=NativeEconomicProductivityFeedback.Estimate(episodes,1000*day).Single(x=>x.Family=="F");
+        check(stale.RecentNetPerMarginHour==current.RecentNetPerMarginHour&&stale.ReferenceNetPerMarginHour==current.ReferenceNetPerMarginHour&&stale.RelativeAllocationFactor==1m,
+            "stale productivity rates remain finite without reviving stale allocation support");
         var extended=rows.Select((r,i)=>r with {Outcome=(i%5-2)/10m,
             Features=new double?[]{.2,.3,.1,.1,.2,.3,.4,.5,i%5,i%5}}).ToArray();
         double?[] query={.2,.3,.1,.1,.2,.3,.4,.5,4,4};

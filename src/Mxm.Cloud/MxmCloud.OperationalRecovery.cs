@@ -117,9 +117,8 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
                 var exposure=NativeRestartExposureReconciliation.Assess(report);
                 if(changed)Print("Restart exposure {0}; held {1}; pending {2}; ambiguous identities {3}; no orders enabled.",
                     exposure.Status,exposure.Held.Length,exposure.Pending.Length,exposure.AmbiguousRequestIdentities.Length);
-                var history=NativeObservedMoneyChronology.Assess(report);
-                if(changed)Print("Observed money chronology {0}; transaction equity observations {1}; peak upper bound unknown; orders disabled.",
-                    history.Status,history.TransactionEquityObservations);
+                if(changed&&exposure.ObservedMoney is { } history)Print("Observed money chronology {0}; transaction equity observations {1}; unadjusted drawdown lower bound {2}; peak upper bound unknown; orders disabled.",
+                    history.Status,history.TransactionEquityObservations,history.CurrentUnadjustedDrawdownLowerBound);
                 ObserveEconomic(snapshot,changed,exposure);
             }
 
