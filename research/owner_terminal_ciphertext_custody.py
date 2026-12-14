@@ -24,6 +24,13 @@ def sha(path):
     with path.open('rb') as stream:return hashlib.file_digest(stream,'sha256').hexdigest()
 def gh(args,output=None):
     need(os.environ.get('GITHUB_REPOSITORY')==REPO,'CUSTODY_EXISTING_REPOSITORY_ONLY')
+    # The legacy helper is widely consumed by already-registered custody
+    # readers. Route implicit API GETs (including pagination and binary
+    # streams) through the same bounded authority, without changing write
+    # calls or allowing implicit mutation flags through read_scope.
+    if args and args[0]=="api" and "--method" not in args:
+        from .github_read_transport import read
+        return read(["gh",*args],output)
     p=subprocess.run(['gh',*args],stdout=output or subprocess.PIPE,stderr=subprocess.PIPE,check=False)
     if p.returncode:raise RuntimeError('OFFICIAL_GITHUB_CUSTODY_OPERATION_FAILED '+args[0]+' '+p.stderr.decode(errors='replace')[-2000:])
     return p.stdout

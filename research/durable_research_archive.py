@@ -3,10 +3,11 @@
 No publication, upload, decryption, source reconstruction or broker access.
 Only absence/expiry permits fallback; identity failures are never hidden.
 """
-import argparse,hashlib,json,os,re,tempfile
+import argparse,hashlib,json,os,tempfile
 from pathlib import Path
 from . import owner_terminal_ciphertext_custody as remote
 from .decode import need
+from .github_read_transport import ReadFailure
 
 # Locations of accepted original ciphertext archives, not another source or
 # problem registry. Original run/revision/bytes/hashes remain in each study.
@@ -18,9 +19,10 @@ LOCATIONS={
 }
 
 def absent(error):
-    # gh reports the HTTP status; arbitrary errors, auth failures and transport
-    # timeouts do not prove that the original artifact is unavailable.
-    return re.search(r'\bHTTP (404|410)\b',str(error)) is not None
+    # The shared GET transport reports an exact structured terminal status.
+    # No generic exception string, mixed status or integrity error can
+    # authorize an alternate source route.
+    return isinstance(error,ReadFailure) and error.original_absent
 
 def restore(path,p,validate,*,custody_only=False):
     path=Path(path);partial=path.with_name(path.name+'.partial')
@@ -29,7 +31,7 @@ def restore(path,p,validate,*,custody_only=False):
     try:
         if not custody_only:
             try:artifact=remote.api(f"actions/artifacts/{p['SealedArtifact']}")
-            except RuntimeError as error:
+            except ReadFailure as error:
                 if not absent(error):raise
                 artifact=None;reason='ORIGINAL_METADATA_HTTP_404_OR_410'
             if artifact is not None:
@@ -43,7 +45,7 @@ def restore(path,p,validate,*,custody_only=False):
                         with partial.open('xb') as out:
                             remote.gh(['api',f"repos/{remote.REPO}/actions/artifacts/{p['SealedArtifact']}/zip"],out)
                         route=dict(Kind='ACTIONS_ORIGINAL',ArtifactId=p['SealedArtifact'])
-                    except RuntimeError as error:
+                    except ReadFailure as error:
                         if not absent(error):raise
                         partial.unlink(missing_ok=True);reason='ORIGINAL_DOWNLOAD_HTTP_404_OR_410'
         if route is None:
