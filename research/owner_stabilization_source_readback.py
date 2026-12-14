@@ -250,4 +250,7 @@ def numeric_readback(work,out):
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","gap","numeric_readback"]);a.add_argument("--work",type=Path);a.add_argument("--out",type=Path);v=a.parse_args()
     if v.stage=="check":check()
-    else:globals()[v.stage](v.work,v.out)
+    elif v.stage=="gap":
+        from .github_read_transport import configured_budget
+        with configured_budget():gap(v.work,v.out)
+    else:numeric_readback(v.work,v.out)
