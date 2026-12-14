@@ -52,6 +52,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: cli-worker-channel-contract
@@ -64,6 +66,7 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           branch="evidence/cli-worker-channel-contract-$GITHUB_RUN_ID"
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.base.sha || github.sha }}"
           git switch -c "$branch"
           git add -f "$target"
           git commit -m 'Conserve official worker parent-channel metadata without vendor bodies'
