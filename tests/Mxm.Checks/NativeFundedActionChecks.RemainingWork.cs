@@ -28,6 +28,26 @@ internal static partial class NativeFundedActionChecks
                 state.Branches.Length==state.ContractAlternatives,
                 "every branch is flat at the same clock before a matched economic label is available");
         }
+        // New capture is opt-in and may not alter any settled money, clock or
+        // order of the inherited counterfactuals. It must survive slice restore.
+        var traced=NativeFundedActionResearch.BeginRemainingWork(checkpoint,offer,frames,0,frames[^1].At+1,2,8,true);
+        for(int i=0;!traced.Complete&&i<100;i++)
+            traced=JsonSerializer.Deserialize<NativeFundedActionResearch.RemainingWork>(JsonSerializer.Serialize(
+                NativeFundedActionResearch.AdvanceRemainingWork(traced,frames,contracts,1)))!;
+        check(traced.Complete&&traced.Status==reference.Status&&
+            JsonSerializer.Serialize(traced.Branches)==JsonSerializer.Serialize(reference.Branches)&&
+            traced.Chunks.All(c=>c.ObservedPath is {Length:>0}),"capturing native common-book samples does not change policy or settlement");
+        foreach(var c in traced.Chunks)
+        foreach(var volume in c.Volumes)
+        {
+            var samples=c.ObservedPath!.Where(x=>x.ResidualUnits==volume).ToArray();
+            check(samples.Length>1&&samples.Zip(samples.Skip(1)).All(p=>p.First.At<p.Second.At)&&
+                samples.All(x=>x.Book.OpenPositions==x.Held.Length&&x.Book.PendingIntents==x.Pending.Length&&
+                    !x.ContinuousIntervalCertified&&!x.CurrentDecisionAuthorityTransferQualified),
+                "common-book samples retain exact held and pending roster without continuous or transfer certification");
+            check(samples[^1].Book.EventChainHash==traced.Branches.Single(x=>x.ResidualUnits==volume).EventChainHash,
+                "sampled path terminates in the exact settled branch event chain");
+        }
         // An already observed irreversible witness must not restore or advance
         // the domain again. Inject the sticky flags in a serialized synthetic
         // prefix with genuine native checkpoints; this is not broker evidence.

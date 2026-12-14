@@ -410,6 +410,16 @@ public sealed partial class NativeUnifiedPortfolioEngine
     public LedgerSummary ModelSummary=>model.Ledger.Summary();
     internal LedgerPosition? ModelHeldPosition(string id)=>model.Ledger.PositionSnapshot().SingleOrDefault(p=>p.Id==id);
     internal LedgerClosedFragment[] ModelClosedFragments()=>model.Ledger.ClosedFragments();
+    internal LedgerClosedFundingSettlement[] ModelClosedFundingSettlements()=>model.Ledger.ClosedFundingSettlements();
+    internal NativeFundedActionResearch.RemainingObservedSample CaptureRemainingObservedSample(decimal residual,
+        int beforeFragments,int beforeFunding,NativeFundingCapital? funding,bool pathComplete)
+    {
+        var ledger=model.Ledger;
+        return new(previousClock,residual,ledger.Summary(),ledger.PositionSnapshot(),ledger.PendingSnapshot(),
+            ledger.ClosedFragments().Skip(beforeFragments).ToArray(),
+            ledger.ClosedFundingSettlements().Skip(beforeFunding).ToArray(),funding,
+            ledger.FundingChargeAuthorityKnown,pathComplete);
+    }
     public string? FundingScenarioId=>fundingReserves?.ScenarioId;
     public Scp1ChoiceReceipt[] Scp1ChoiceReceipts=>scoredChoices.ToArray();
     public NativeIntegratedCalibrationState? IntegratedCalibration()=>integratedCalibration?.Checkpoint();

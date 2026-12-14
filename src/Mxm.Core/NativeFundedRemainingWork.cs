@@ -63,20 +63,36 @@ public static partial class NativeFundedActionResearch
             engine.ModelSummary,engine.OriginalModelEvents,engine.CommonBookEquityPath);
     }
 
+    // Opt-in research evidence sampled directly from the native common book.
+    // These are not continuous intrainterval extrema or transportable scenarios.
+    internal sealed record RemainingObservedSample(long At,decimal ResidualUnits,LedgerSummary Book,
+        LedgerPosition[] Held,LedgerEvent[] Pending,LedgerClosedFragment[] NewSettlements,
+        LedgerClosedFundingSettlement[] NewClosedFunding,NativeFundingCapital? FundingCapital,
+        bool RecordedFundingChargeAuthorityKnown,bool HeldSourcePathComplete)
+    {
+        public bool ContinuousIntervalCertified=>false;
+        public bool CurrentDecisionAuthorityTransferQualified=>false;
+    }
     internal sealed record RemainingWorkChunk(decimal[] Volumes,string[]? Checkpoints,
-        int LastIndex,bool Flat,bool Gap,bool Risk,string? Failure);
+        int LastIndex,bool Flat,bool Gap,bool Risk,string? Failure)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public RemainingObservedSample[]? ObservedPath {get;init;}
+    }
     internal sealed record RemainingWork(string InitialBookIdentity,string SeedCheckpoint,NativeFundedActionOffer Offer,
         int FirstFrameIndex,long UntilExclusive,decimal ContractAlternatives,decimal Units,int OldFragments,int OldTrips,
         int ConcurrentLimit,RemainingWorkChunk[] Chunks,string Status,long? AvailableAt,RemainingBranch[] Branches,
         long AdvancedFrames=0)
     {
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+        public bool CaptureObservedPath {get;init;}
         public bool Complete=>Status!="PENDING_EXACT_CONTINUATION";
         public bool ContinuousDrawdownCertified=>false;
         public bool PortfolioPolicyQualified=>false;
     }
 
     internal static RemainingWork BeginRemainingWork(string checkpoint,NativeFundedActionOffer offer,
-        Ucp1Frame[] frames,int first,long untilExclusive,int concurrentLimit,int totalLimit)
+        Ucp1Frame[] frames,int first,long untilExclusive,int concurrentLimit,int totalLimit,bool captureObservedPath=false)
     {
         if(first<0||first>=frames.Length||frames[first].At!=offer.At||offer.Kind!=NativeFundedActionValue.Close||
             untilExclusive<=offer.At||concurrentLimit<2||totalLimit<concurrentLimit)
@@ -98,7 +114,7 @@ public static partial class NativeFundedActionResearch
         return new(identity,engine.ActionForkCheckpoint(),offer,first,untilExclusive,count,units,
             engine.ModelClosedFragments().Length,engine.CompleteModelTrips.Length,concurrentLimit,
             volumes.Chunk(concurrentLimit).Select(v=>new RemainingWorkChunk(v,null,first-1,false,false,false,null)).ToArray(),
-            "PENDING_EXACT_CONTINUATION",null,Array.Empty<RemainingBranch>());
+            "PENDING_EXACT_CONTINUATION",null,Array.Empty<RemainingBranch>()){CaptureObservedPath=captureObservedPath};
     }
 
     // Each call advances at most frameBudget chunk-frames. Inherited engines,
@@ -142,6 +158,11 @@ public static partial class NativeFundedActionResearch
             var chunk=chunks[selected];bool initial=chunk.Checkpoints is null;
             var engines=(initial?chunk.Volumes.Select(_=>NativeUnifiedPortfolioEngine.Restore(state.SeedCheckpoint)):
                 chunk.Checkpoints!.Select(NativeUnifiedPortfolioEngine.Restore)).ToArray();
+            if(state.CaptureObservedPath&&(!initial&&chunk.ObservedPath is null||
+                initial&&chunk.ObservedPath is not null))
+                throw new ArgumentException("REMAINING_OBSERVED_PATH_CONTINUATION");
+            var observed=state.CaptureObservedPath?new List<RemainingObservedSample>(
+                chunk.ObservedPath??Array.Empty<RemainingObservedSample>()):null;
             var probes=chunk.Volumes.Select(v=>new NativeFundedActionProbe
                 {RemainingPosition=state.Offer.Key,RemainingResidualUnits=v}).ToArray();
             bool gap=chunk.Gap,risk=chunk.Risk,flat=chunk.Flat;string? problem=null;
@@ -152,7 +173,14 @@ public static partial class NativeFundedActionResearch
                 for(int j=0;j<engines.Length;j++)
                 {
                     var engine=engines[j];var probe=probes[j];
+                    int beforeFragments=observed is null?0:engine.ModelClosedFragments().Length;
+                    int beforeFunding=observed is null?0:engine.ModelClosedFundingSettlements().Length;
+                    if(observed is not null&&initial&&i==state.FirstFrameIndex)
+                        observed.Add(engine.CaptureRemainingObservedSample(chunk.Volumes[j],beforeFragments,beforeFunding,null,false));
                     var result=initial&&i==state.FirstFrameIndex?Observe(engine,frame,probe):engine.Advance(frame);
+                    if(observed is not null)
+                        observed.Add(engine.CaptureRemainingObservedSample(chunk.Volumes[j],beforeFragments,beforeFunding,
+                            result.FundingCapital,engine.ActiveSymbols.All(symbol=>frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true))));
                     if(initial&&i==state.FirstFrameIndex&&(!probe.RemainingInterventionObserved||
                         !probe.Available.Any(x=>x.Kind==state.Offer.Kind&&x.Key==state.Offer.Key)))
                         problem="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE";
@@ -168,7 +196,8 @@ public static partial class NativeFundedActionResearch
             }
             if(problem is null&&!gap&&!risk&&!flat&&(last==frames.Length-1||
                 last+1<frames.Length&&frames[last+1].At>=state.UntilExclusive))problem="RIGHT_CENSORED";
-            chunks[selected]=new(chunk.Volumes,engines.Select(x=>x.Checkpoint()).ToArray(),last,flat,gap,risk,problem);
+            chunks[selected]=new(chunk.Volumes,engines.Select(x=>x.Checkpoint()).ToArray(),last,flat,gap,risk,problem)
+                {ObservedPath=observed?.ToArray()};
         }
         if(chunks.Any(c=>c.Failure=="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE"))return Done("REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE");
         if(chunks.Any(c=>c.Failure is not null))return Done("RIGHT_CENSORED");
