@@ -95,6 +95,63 @@ class VerifiedArtifactRetry(unittest.TestCase):
         with patch("subprocess.run",side_effect=subprocess.TimeoutExpired(self.command,1,stderr=b"HTTP 403")) as call,patch("time.sleep") as wait:
             with self.assertRaisesRegex(CaptureContractError,"HTTP_403"):_gh_read(self.command)
             call.assert_called_once();wait.assert_not_called()
+    def test_stage_budget_is_shared_across_calls_and_reserves_tail(self):
+        clock=[100.0];timeouts=[]
+        def run(command,stdout,stderr,check,timeout):
+            timeouts.append(timeout);clock[0]+=20
+            if stdout is not None and hasattr(stdout,"write"):stdout.write(b"ok")
+            return SimpleNamespace(returncode=0,stdout=b"ok",stderr=b"")
+        with patch.object(transport.time,"monotonic",side_effect=lambda:clock[0]),patch("subprocess.run",side_effect=run) as call:
+            with transport.operation_budget(100,30):
+                self.assertEqual(_gh_read(self.command),b"ok")
+                with transport.operation_budget(200,20):
+                    _gh_read(self.command,io.BytesIO())
+                clock[0]=170
+                stream=io.BytesIO(b"partial")
+                with self.assertRaisesRegex(CaptureContractError,"OPERATION_DEADLINE"):_gh_read(self.command,stream)
+                self.assertEqual(stream.getvalue(),b"")
+            self.assertEqual(call.call_count,2);self.assertEqual(timeouts,[69,49])
+    def test_budget_refuses_retry_that_consumes_reserved_tail(self):
+        clock=[100.0]
+        def run(command,stdout,stderr,check,timeout):
+            clock[0]=108.5;stdout.write(b"partial")
+            return SimpleNamespace(returncode=1,stderr=b"HTTP 502")
+        with patch.object(transport.time,"monotonic",side_effect=lambda:clock[0]),patch("subprocess.run",side_effect=run) as call,patch("time.sleep") as wait:
+            with transport.operation_budget(20,10):
+                stream=io.BytesIO()
+                with self.assertRaisesRegex(CaptureContractError,"OPERATION_DEADLINE"):_gh_read(self.command,stream)
+                self.assertEqual(stream.getvalue(),b"")
+            call.assert_called_once();wait.assert_not_called()
+    def test_release_route_retries_only_transient_and_preserves_no_partial(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);target=root/"part.001";calls=[]
+            def run(command,stdout,stderr,check,timeout):
+                self.assertEqual(command[0:6],["gh","release","download","tag","--repo","github.com/SYNTHETIC/ONLY"])
+                self.assertFalse(target.exists());calls.append(timeout)
+                target.write_bytes(b"partial" if len(calls)==1 else b"complete")
+                return SimpleNamespace(returncode=1 if len(calls)==1 else 0,stdout=b"",stderr=b"HTTP 502" if len(calls)==1 else b"")
+            with patch("subprocess.run",side_effect=run),patch("time.sleep"):
+                self.assertEqual(transport.release_download("tag","part.001",root).read_bytes(),b"complete")
+            self.assertEqual(len(calls),2);target.unlink()
+            def denied(command,stdout,stderr,check,timeout):
+                target.write_bytes(b"partial");return SimpleNamespace(returncode=1,stdout=b"",stderr=b"HTTP 403")
+            with patch("subprocess.run",side_effect=denied) as call,patch("time.sleep") as wait:
+                with self.assertRaisesRegex(CaptureContractError,"HTTP_403"):transport.release_download("tag","part.001",root)
+                call.assert_called_once();wait.assert_not_called();self.assertFalse(target.exists())
+                with self.assertRaisesRegex(CaptureContractError,"EXACT_NAME"):transport.release_download("tag","*",root)
+    def test_failed_remote_part_does_not_change_whole_hash(self):
+        from . import owner_terminal_ciphertext_custody as custody
+        whole=hashlib.sha256(b"prefix")
+        part=dict(Name="x",AssetId=1,Bytes=3,Sha256=hashlib.sha256(b"abc").hexdigest())
+        def transfer(endpoint,output,binary):
+            self.assertTrue(binary);output.write(b"bad")
+        with patch.object(custody,"read_api",side_effect=transfer) as call:
+            with self.assertRaisesRegex(RuntimeError,"CUSTODY_COMPLETE_REMOTE_PART_READBACK"):custody.remote_readback(part,whole)
+            call.assert_called_once()
+        self.assertEqual(whole.hexdigest(),hashlib.sha256(b"prefix").hexdigest())
+        with patch.object(custody,"read_api",side_effect=lambda endpoint,output,binary:output.write(b"abc")):
+            self.assertEqual(custody.remote_readback(part,whole),3)
+        self.assertEqual(whole.hexdigest(),hashlib.sha256(b"prefixabc").hexdigest())
     def test_status_classification_absolute(self):
         self.assertEqual(transport.classify(b"gh: Internal Server Error (HTTP 500)"),("HTTP_500",True))
         self.assertEqual(transport.classify(b"connection reset by peer (HTTP 403)"),("HTTP_403",False))

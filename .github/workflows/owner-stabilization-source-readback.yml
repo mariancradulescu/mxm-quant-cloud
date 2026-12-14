@@ -33,7 +33,10 @@ jobs:
           filter: blob:none
       - run: python -m pip install -r research/requirements.txt
       - name: Exact prior public artifact and native guard join
+        timeout-minutes: 12
         env:
+          MXM_GITHUB_READ_BUDGET_SECONDS: '600'
+          MXM_GITHUB_READ_RESERVE_SECONDS: '90'
           GH_TOKEN: ${{ github.token }}
         run: python -m research.owner_stabilization_source_readback gap --work "$RUNNER_TEMP/stabilization-gap-private" --out evidence/stabilization-source-readback/gap
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -65,7 +68,10 @@ jobs:
           git show e693d8edf214cdeb94d4af3c11a2f64f55acf10c:evidence/authentic-common-path/relative-price-capital.json >/dev/null
           python -m pip install -r research/requirements.txt
       - name: Restore only the pinned source checkpoint, not native seeds
+        timeout-minutes: 25
         env:
+          MXM_GITHUB_READ_BUDGET_SECONDS: '1200'
+          MXM_GITHUB_READ_RESERVE_SECONDS: '180'
           GH_TOKEN: ${{ github.token }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
         run: python -m research.owner_authentic_common_path prepare_price --work "$RUNNER_TEMP/stabilization-numeric-private"

@@ -496,5 +496,10 @@
         "research.test_owner_original_readback_authority"
       ]
     ]
+  },
+  "ContractRoots": {
+    "github_read_transport": [
+      "research.github_read_transport"
+    ]
   }
 }
