@@ -47,6 +47,16 @@ public static class NativePostFillCapitalGuardChecks
             catch(ArgumentException e){net=e.Message=="ESTIMATE_NET_MONETARY_OPERANDS";}
             check(liquidation&&net,"monetary projections never turn invalid costs into apparent return");
         }
+        var tiny=p with {Units=.01m,ReservedStopRiskEur=.001m};
+        foreach(int side in new[]{1,-1})
+        {
+            var unsupported=NativePostFillCapitalGuard.Assess(300m,none,new[]{tiny},
+                tiny.PositionId,side,q,1.1m);
+            check(!unsupported.Allowed&&unsupported.Reason=="POST_FILL_EXECUTABLE_PRICE_UNKNOWN"&&
+                unsupported.ProjectedPostFillLiquidationEquityEur is null&&
+                unsupported.ProjectedSpreadAndSlippageLossEur is null&&unsupported.MarginLimitEur is null,
+                "small volume cannot authorize nonpositive modeled execution and unknown money is not zero");
+        }
         var safe=NativePostFillCapitalGuard.Assess(300m,none,new[]{p},
             p.PositionId,1,q,.0002m);
         check(safe.Allowed &&

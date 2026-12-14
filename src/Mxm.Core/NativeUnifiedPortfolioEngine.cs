@@ -861,12 +861,16 @@ public sealed partial class NativeUnifiedPortfolioEngine
             {
                 decimal liquidation=NativeExecutableEconomics.ExitPrice(held.Side>0?q.Bid:q.Ask,
                     held.Side,q.LiquidationSlippagePerSide??held.SlippagePerSide);
-                decimal movement=held.Side*(liquidation-
-                    (held.EntryPrice??throw new InvalidOperationException("UCP1_NO_ENTRY")));
-                decimal eur=movement*held.Units*
-                    (movement>=0?q.EurCredit:q.EurDebit);
-                p=p with {MfeEur=Math.Max(p.MfeEur,eur),
-                    MaeEur=Math.Min(p.MaeEur,eur)};
+                if(liquidation>0m)
+                {
+                    decimal movement=held.Side*(liquidation-
+                        (held.EntryPrice??throw new InvalidOperationException("UCP1_NO_ENTRY")));
+                    decimal eur=movement*held.Units*
+                        (movement>=0?q.EurCredit:q.EurDebit);
+                    p=p with {MfeEur=Math.Max(p.MfeEur,eur),
+                        MaeEur=Math.Min(p.MaeEur,eur)};
+                }
+                else Count("HELD_EXECUTABLE_PRICE_UNKNOWN_NO_MFE_MAE_UPDATE");
             }
             p=p with {Extreme=verdict.Protection.FavorableExtreme,
                 LastObservedAt=q is null?p.LastObservedAt:t};

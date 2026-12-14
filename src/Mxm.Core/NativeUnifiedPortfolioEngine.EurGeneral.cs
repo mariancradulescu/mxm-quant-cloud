@@ -255,12 +255,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var check = NativePostFillCapitalGuard.Assess(capital.ResearchAdmissionEquityEur, held, projected,
                 next, candidate.Signal.Side, quote, candidate.Market.SlippagePerSideQuote,
                 candidate.Receipt.NextManagementFundingCeilingEur!.Value, quote.LiquidationSlippagePerSide);
-            if (!check.Allowed) return "WAIT_" + check.Reason;
+            if (!check.Allowed||check.ProjectedPostFillLiquidationEquityEur is not decimal projectedEquity) return "WAIT_" + check.Reason;
             if(eurDevelopmentProfile?.ReserveMarginForStopRisk==true&&
-                !NativePendingCapitalGate.StopAdjustedMarginFits(check.ProjectedPostFillLiquidationEquityEur,
+                !NativePendingCapitalGate.StopAdjustedMarginFits(projectedEquity,
                     check.TotalReservedMarginEur,gate.ReservedRiskAfterEur))return "WAIT_STOP_ADJUSTED_POST_FILL_MARGIN";
             return !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(
-                Math.Min(check.ProjectedPostFillLiquidationEquityEur,
+                Math.Min(projectedEquity,
                     check.PreFillLiquidationEquityEur-gate.ReservedRiskAfterEur),book.ObservedPeakEur)
                 ? "WAIT_DRAWDOWN_RISK_BUDGET" : null;
         }
@@ -362,10 +362,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var guard=NativePostFillCapitalGuard.Assess(capital.ResearchAdmissionEquityEur,held,projected,
                     next,candidate.Signal.Side,q,candidate.Market.SlippagePerSideQuote,
                     candidate.Receipt.NextManagementFundingCeilingEur!.Value,q.LiquidationSlippagePerSide);
-                return guard.Allowed&&(eurDevelopmentProfile?.ReserveMarginForStopRisk!=true||
-                    NativePendingCapitalGate.StopAdjustedMarginFits(guard.ProjectedPostFillLiquidationEquityEur,
+                return guard.Allowed&&guard.ProjectedPostFillLiquidationEquityEur is decimal projectedEquity&&
+                    (eurDevelopmentProfile?.ReserveMarginForStopRisk!=true||
+                    NativePendingCapitalGate.StopAdjustedMarginFits(projectedEquity,
                         guard.TotalReservedMarginEur,gate.ReservedRiskAfterEur))&&
-                    OwnerRiskAuthority.StrictlyAboveDrawdownFloor(Math.Min(guard.ProjectedPostFillLiquidationEquityEur,
+                    OwnerRiskAuthority.StrictlyAboveDrawdownFloor(Math.Min(projectedEquity,
                         guard.PreFillLiquidationEquityEur-gate.ReservedRiskAfterEur),book.ObservedPeakEur);
             }
             for(int i=choices.Count-1;i>=0;i--)

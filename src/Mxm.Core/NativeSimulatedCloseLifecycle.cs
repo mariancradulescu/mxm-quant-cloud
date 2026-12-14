@@ -165,6 +165,10 @@ public static class NativeSimulatedCloseLifecycle
             {
                 decimal exitPrice=NativeExecutableEconomics.ExitPrice(held.Side>0?quote.Bid:quote.Ask,
                     held.Side,quote.LiquidationSlippagePerSide??held.SlippagePerSide);
+                if(exitPrice<=0m)
+                    return new(protection with {LastObservedQuoteAt=at},
+                        "MODEL_CLOSE_EXECUTABLE_PRICE_UNKNOWN_INTENT_PRESERVED",
+                        facts.ToArray(),session.Ledger.Summary(at),false);
                 decimal units=IsReductionReason(pending.Reason)
                     ?pending.Units:held.Units;
                 if(units<=0m || units>held.Units)

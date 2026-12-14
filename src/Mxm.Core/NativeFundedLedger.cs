@@ -152,6 +152,12 @@ public sealed partial class NativeFundedLedger
     decimal Floating(LedgerPosition p,LedgerQuote q)
     {
         if(p.MonetaryDomain!="MODEL_REPLAY")throw new InvalidOperationException("BROKER_FLOATING_AND_EXIT_COST_EVIDENCE_NOT_SUPPLIED");
+        // A witnessed quote and an unsupported modeled execution price are
+        // distinct. The existing unknown-mark path preserves the held book,
+        // known margin and protective obligations without fabricating equity.
+        decimal exit=NativeExecutableEconomics.ExitPrice(p.Side>0?q.Bid:q.Ask,p.Side,
+            q.LiquidationSlippagePerSide??p.SlippagePerSide);
+        if(exit<=0m)throw new InvalidOperationException("NATIVE_LEDGER_HELD_EXECUTABLE_PRICE_UNKNOWN");
         return NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,
             p.EntryPrice??throw new InvalidOperationException("ENTRY_BASIS_UNKNOWN"),p.SlippagePerSide);
     }
