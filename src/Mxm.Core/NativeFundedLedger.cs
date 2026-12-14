@@ -29,6 +29,10 @@ public sealed record LedgerEvent(string EventId,long At,string Kind,string Posit
     public bool TracksLateFunding { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
     public bool ModelOpenRemainderCancelled { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RequiresCommonTrajectoryAuthority { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public string? CommonTrajectoryDecisionHash { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public long? FundingChargeAt { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
@@ -198,22 +202,49 @@ public sealed partial class NativeFundedLedger
             heldLateFundingEur+=funding.SignedDeltaEur-closed;
         }
     }
-    public void Apply(LedgerEvent e)
+    public void Apply(LedgerEvent e)=>ApplyChecked(e,false);
+
+    // Only the native request/fill authority can enter this path, after a fresh
+    // economic decision. Bind the evidence to this exact pre-settlement ledger.
+    // This is a modeled receipt, not a broker or historical-source certificate.
+    internal void ApplyTrajectoryAuthorized(LedgerEvent e,NativeRemainingAuthorityDecision review,
+        NativeRemainingActionProposal[] proposals)
+    {
+        if(!e.RequiresCommonTrajectoryAuthority||e.CommonTrajectoryDecisionHash is not null||
+            e.Kind is not ("REQUEST_CLOSE" or "CLOSE_FILL")||!review.MatchedScenarioSupport||
+            !review.Decision.ComparableSubsetSuperiority||review.Decision.SupportedAlternatives<2||
+            proposals.Length==0||proposals.Any(p=>p.CommonTrajectories is null||p.KnownAt>e.At)||
+            !state.Positions.TryGetValue(e.PositionId,out var held)||held.Symbol!=e.Symbol||held.Side!=e.Side||
+            held.Units-e.Units!=review.Decision.ResidualUnits||e.Units<=0m||
+            review.Decision.Action!=(e.Units==held.Units?"CLOSE":"REDUCE")||
+            !review.Distributions.Any(d=>d.ResidualUnits==review.Decision.ResidualUnits))
+            throw new ArgumentException("NATIVE_LEDGER_TRAJECTORY_DECISION_UNSUPPORTED");
+        state.Pending.TryGetValue(e.PositionId,out var pending);
+        if(e.Kind=="CLOSE_FILL"&&(pending is null||pending.CommonTrajectoryDecisionHash is null||
+            pending.EvidenceHash!=e.EvidenceHash||pending.Units!=e.Units||pending.Side!=e.Side||pending.Reason!=e.Reason))
+            throw new ArgumentException("NATIVE_LEDGER_TRAJECTORY_REQUEST_BINDING");
+        var bound=e with{CommonTrajectoryDecisionHash=NativeActionTargets.Hash(new{
+            Book=state.EventChainHash,Clock=state.Clock,Pending=pending,Fact=e,Review=review,Proposals=proposals})};
+        ApplyChecked(bound,true);
+    }
+
+    void ApplyChecked(LedgerEvent e,bool trajectoryAuthorized)
     {
         if(e.Kind is "CLOSED_FUNDING_SETTLEMENT" or FundingChargeDueKind or FundingChargeSettlementKind)
         {
             var previous=state;
-            try {Apply(e,validateSummary:false);}
+            try {Apply(e,validateSummary:false,trajectoryAuthorized:trajectoryAuthorized);}
             catch {state=previous;throw;}
         }
         else if(e.Kind=="CLOSE_FILL" && state.ClosedFunding?.Any(f=>f.PositionId==e.PositionId)==true)
-            ApplyOwnedResearchFact(e);
-        else Apply(e,validateSummary:false);
+            ApplyOwnedResearchFact(e,trajectoryAuthorized);
+        else Apply(e,validateSummary:false,trajectoryAuthorized:trajectoryAuthorized);
     }
 
     // The engine owns this model book. Stage only mutable live exposure;
     // the event identities and settlements are appended after validation.
-    internal void ApplyOwnedResearchFact(LedgerEvent fact)
+    internal void ApplyOwnedResearchFact(LedgerEvent fact)=>ApplyOwnedResearchFact(fact,false);
+    void ApplyOwnedResearchFact(LedgerEvent fact,bool trajectoryAuthorized)
     {
         var previous=state;
         if(fact.Kind!="MARK")
@@ -221,7 +252,7 @@ public sealed partial class NativeFundedLedger
                 Positions=new(state.Positions,StringComparer.Ordinal),
                 Pending=new(state.Pending,StringComparer.Ordinal)
             };
-        try {Apply(fact,validateSummary:true);}
+        try {Apply(fact,validateSummary:true,trajectoryAuthorized:trajectoryAuthorized);}
         catch
         {
             state=previous;
@@ -229,7 +260,7 @@ public sealed partial class NativeFundedLedger
         }
     }
 
-    void Apply(LedgerEvent e,bool validateSummary)
+    void Apply(LedgerEvent e,bool validateSummary,bool trajectoryAuthorized=false)
     {
         if(state.MonetaryDomain!="MODEL_REPLAY")throw new InvalidOperationException("EXECUTION_DOMAIN_MISMATCH_NO_MODEL_FILL_ON_RECOVERED_BOOK");
         string hash=Hash(JsonSerializer.Serialize(e));
@@ -239,6 +270,9 @@ public sealed partial class NativeFundedLedger
             if(validateSummary)_=Summary();
             return;
         }
+        if(e.RequiresCommonTrajectoryAuthority!=trajectoryAuthorized||
+            (e.CommonTrajectoryDecisionHash is not null)!=trajectoryAuthorized)
+            throw new ArgumentException("NATIVE_LEDGER_TRAJECTORY_AUTHORITY_REQUIRED");
         if(string.IsNullOrWhiteSpace(e.EventId) || e.At<0 || e.At<state.Clock || e.EvidenceHash.Length!=64 ||
             !e.EvidenceHash.All(Uri.IsHexDigit) || e.Quotes.Select(q=>q.Symbol).Distinct().Count()!=e.Quotes.Length)
             throw new ArgumentException("NATIVE_LEDGER_EVENT_CONTRACT");
@@ -292,7 +326,7 @@ public sealed partial class NativeFundedLedger
                 catch(InvalidOperationException) { throw new ArgumentException("NATIVE_LEDGER_CURRENT_HOLDING_MARK_UNKNOWN"); }
                 state.Pending.Add(e.PositionId,e);break;
             case "REQUEST_CLOSE":
-                if(!state.Positions.TryGetValue(e.PositionId,out var closePosition) || closePosition.Symbol!=e.Symbol ||
+                if(e.RequiresCommonTrajectoryAuthority&&e.Reason!=NativeRemainingCloseExecution.Reason&&e.Reason!=NativeRemainingReductionExecution.Reason ||!state.Positions.TryGetValue(e.PositionId,out var closePosition) || closePosition.Symbol!=e.Symbol ||
                     e.LatencyMs<=0 || state.Pending.ContainsKey(e.PositionId) ||
                     e.Reason==NativeRemainingCloseExecution.Reason&&
                     (e.Side!=closePosition.Side||e.Units!=closePosition.Units)||
@@ -357,7 +391,7 @@ public sealed partial class NativeFundedLedger
                 state=state with {CashEur=state.CashEur-e.FeeEur};state.Positions.Add(e.PositionId,position);state.Pending.Remove(e.PositionId);break;
             case "CLOSE_FILL":
                 if(!state.Positions.TryGetValue(e.PositionId,out var closedPosition) || !state.Pending.TryGetValue(e.PositionId,out var close) ||
-                    close.Kind!="REQUEST_CLOSE" || close.Symbol!=e.Symbol || closedPosition.Symbol!=e.Symbol ||
+                    close.Kind!="REQUEST_CLOSE" || close.RequiresCommonTrajectoryAuthority!=e.RequiresCommonTrajectoryAuthority || close.Symbol!=e.Symbol || closedPosition.Symbol!=e.Symbol ||
                     closedPosition.Side!=e.Side || e.At<close.At+close.LatencyMs || e.Units<=0 || e.Units>closedPosition.Units || e.FeeEur<0 ||
                     // A modeled reduction is one exact, attributable close instruction.
                     // Ordinary close fragments and native-stop supersession retain their contracts.
@@ -722,6 +756,8 @@ public sealed partial class NativeFundedLedger
         =>state.Closed.Last(x=>x.PositionId==positionId&&x.CompletesRoundTrip);
     internal LedgerClosedFragment[] ClosedFragments(string positionId)
         =>state.Closed.Where(x=>x.PositionId==positionId).ToArray();
+    internal bool MatchesPendingTrajectoryAuthority(string positionId,bool required)=>
+        state.Pending.TryGetValue(positionId,out var p)&&p.Kind=="REQUEST_CLOSE"&&p.RequiresCommonTrajectoryAuthority==required;
     public string Checkpoint()
     {
         string payload=JsonSerializer.Serialize(state);return JsonSerializer.Serialize(new {Payload=payload,Sha256=Hash(payload),MaximumStalenessMs=maximumStalenessMs});

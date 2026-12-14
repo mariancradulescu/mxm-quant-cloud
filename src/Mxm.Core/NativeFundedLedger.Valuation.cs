@@ -21,8 +21,20 @@ public sealed record NativeSeparateBookMoney(long At,string EventChainHash,decim
     int Held,int Pending,NativeSeparatePositionMoney[] Positions,decimal? BookedCashPlusFloatingEur,
     bool FundingChargeAuthorityKnown)
 {
+    // No original tariff binding is inferred from a ledger identity. The
+    // declaration is a research alternative until original source custody
+    // independently establishes the identical recipe.
+    public string ValuationScope {get;init;}="NO_COMPLETE_MONETARY_VALUE";
+    public string? DeclaredScenarioIdentity {get;init;}
+    public bool OriginalBookTariffIdentityCertified=>false;
+    public bool CompleteHistoricalFundingCertified=>false;
     public bool AdmissionAuthorityCertified=>false;
     public bool FreeCapitalCertified=>false;
+    public static decimal? SumKnownFloating(decimal bookedCash,IEnumerable<decimal?> values)
+    {
+        var rows=values.ToArray();
+        return rows.All(x=>x.HasValue)?bookedCash+rows.Sum(x=>x!.Value):null;
+    }
     public bool HistoricalContractCertified=>false;
     public bool ExecutionCertified=>false;
     public bool ContinuousDrawdownCertified=>false;
@@ -86,6 +98,13 @@ public sealed partial class NativeFundedLedger
             inputs.Any(x=>x.At!=at||x.BookEventChainHash!=state.EventChainHash||
                 !state.Positions.ContainsKey(x.PositionId)))
             throw new ArgumentException("SINGLE_SIDE_BOOK_IDENTITY");
+        // A single declared source and observation scope for the whole
+        // alternative. One instrument cannot be supplied multiple tariffs.
+        if(inputs.Select(x=>(x.Scenario.RegistrationSha256,x.Scenario.SourceSha256,
+                x.Scenario.DeclaredAt,x.Scenario.From,x.Scenario.Until)).Distinct().Count()>1||
+            inputs.GroupBy(x=>x.Scenario.CapturedContract.Symbol,StringComparer.Ordinal)
+                .Any(g=>g.Select(x=>NativeActionTargets.Hash(x.Scenario.CapturedContract)).Distinct(StringComparer.Ordinal).Count()>1))
+            throw new ArgumentException("SINGLE_SIDE_MIXED_SCENARIO");
         var by=inputs.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
         var rows=new List<NativeSeparatePositionMoney>();
         foreach(var p in state.Positions.Values.OrderBy(x=>x.Id,StringComparer.Ordinal))
@@ -137,10 +156,21 @@ public sealed partial class NativeFundedLedger
             }
             rows.Add(new(p.Id,p.Symbol,p.Side,p.Units,value,observed,status,identity));
         }
-        decimal? total=state.MonetaryDomain=="MODEL_REPLAY"&&rows.All(x=>x.FloatingAfterExitCostsEur.HasValue)
-            ?state.CashEur+rows.Sum(x=>x.FloatingAfterExitCostsEur!.Value):null;
+        bool repriced=rows.Any(x=>x.Status=="DECLARED_RESEARCH_TRADE_SIDE_MONEY_ONLY");
+        bool original=rows.Any(x=>x.Status=="ORIGINAL_LEDGER_FULL_QUOTE");
+        // Even with a common declaration, original booked quote marks cannot
+        // be assumed to share the alternative tariff. Preserve individual
+        // values but do not aggregate a hybrid into original book equity.
+        bool hybrid=repriced&&original;
+        decimal? total=state.MonetaryDomain=="MODEL_REPLAY"&&!hybrid
+            ?NativeSeparateBookMoney.SumKnownFloating(state.CashEur,rows.Select(x=>x.FloatingAfterExitCostsEur)):null;
         return new(at,state.EventChainHash,state.CashEur,state.Positions.Count,state.Pending.Count,
-            rows.ToArray(),total,FundingChargeAuthorityKnown);
+            rows.ToArray(),total,FundingChargeAuthorityKnown){
+            ValuationScope=hybrid?"MIXED_ORIGINAL_AND_DECLARED_NO_COMMON_TOTAL":
+                repriced?"ALTERNATIVE_DECLARED_TARIFF_NOT_ORIGINAL_RESTATEMENT":
+                total.HasValue?"ORIGINAL_LEDGER_MARKS_BOOKED_CASH_ONLY":"NO_COMPLETE_MONETARY_VALUE",
+            DeclaredScenarioIdentity=inputs.Length==0?null:NativeActionTargets.Hash(inputs.Select(x=>x.Scenario)
+                .OrderBy(x=>x.CapturedContract.Symbol,StringComparer.Ordinal).ToArray())};
     }
 
     Dictionary<string,LedgerQuote> ConditionalValuationQuotes(long at,IEnumerable<LedgerQuote> marks)

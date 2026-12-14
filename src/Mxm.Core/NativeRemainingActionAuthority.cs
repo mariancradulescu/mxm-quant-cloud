@@ -15,6 +15,11 @@ public sealed record NativeRemainingActionProposal(decimal ResidualUnits,
     bool ResidualRiskFromCurrentLiquidation,bool TransitionRiskIncluded)
 {
     public NativeTransitionRiskEvidence? Transition {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeRemainingCommonTrajectory[]? CommonTrajectories {get;init;}
+    // Strict producer refusal carries independently verified vetoes only.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool StrictEconomicComparisonRefused {get;init;}
 }
 public sealed record NativeRemainingAuthorityDecision(NativeExposureManagement Decision,
     NativeRemainingValueDistribution[] Distributions,string MonetaryStatus,
@@ -32,9 +37,11 @@ public static class NativeRemainingActionAuthority
         long commitmentUntil,decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
         bool allHeldLossesUseCurrentLiquidation,bool requireDependenceSupport=false)
     {
+        var fallbackEvidence=new List<NativeResidualExposureAlternative>();
         NativeRemainingAuthorityDecision Fallback(string status)=>new(
             NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,
-                Array.Empty<NativeResidualExposureAlternative>()),
+                fallbackEvidence.Select(a=>a with{IndividualCounterfactualSupported=false,RemainingExpectedNet=null,
+                    CompetingCapitalValue=null,FutureCost=null,FutureFundingDebit=null}).ToArray()),
             Array.Empty<NativeRemainingValueDistribution>(),status,false);
         var state=ledger.RemainingMoneyState(held.Identity,budget.At,minimumUnits,unitStep);
         if(state is null||state.Position.Symbol!=held.Symbol||state.Position.Units!=held.Units||
@@ -45,6 +52,24 @@ public static class NativeRemainingActionAuthority
             return new(new NativeExposureManagement("CLOSE",0m,"LEDGER_HELD_PENDING_ROSTER_MISMATCH",null,false)
                 {ProtectiveActionRequired=true},Array.Empty<NativeRemainingValueDistribution>(),
                 "LEDGER_HELD_PENDING_ROSTER_MISMATCH",false);
+        // Validate each independently bound risk witness before economic roster matching.
+        // Missing siblings or insufficient statistical support cannot erase a known veto.
+        foreach(var p in proposals.Where(p=>p.CommonTrajectories is not null&&p.KnownAt>0&&p.KnownAt<=budget.At&&
+            !string.IsNullOrWhiteSpace(p.EvidenceIdentity)&&proposals.Count(q=>q.ResidualUnits==p.ResidualUnits)==1))
+        {
+            bool veto=p.Paths.Any(path=>path.ResidualUnits==p.ResidualUnits&&
+                p.Paths.Count(q=>q.PathIdentity==path.PathIdentity)==1&&
+                p.CommonTrajectories!.Count(t=>t.PathIdentity==path.PathIdentity)==1&&
+                p.CommonTrajectories!.Single(t=>t.PathIdentity==path.PathIdentity) is var t&&t.KnownAt<=path.AvailableAt&&
+                NativeRemainingTrajectoryAuthority.Evaluate(state,budget,path,t) is {RiskPolicyAdmissible:false});
+            if(!veto)continue;
+            string action=p.ResidualUnits==0m?"CLOSE":p.ResidualUnits==held.Units?"HOLD":"REDUCE";
+            fallbackEvidence.Add(new(action,p.ResidualUnits,p.ResidualRisk,null,null,null,null,0L){
+                PositionIdentity=held.Identity,OriginalUnits=held.Units,ClosedUnits=held.Units-p.ResidualUnits,
+                DecisionAt=budget.At,ReferenceLiquidationEquity=reference,FeasibilityEvidenceIdentity=p.EvidenceIdentity,
+                FeasibilityKnownAt=p.KnownAt,CommonTrajectoryRiskAdmissible=false});
+        }
+        if(proposals.Any(p=>p.StrictEconomicComparisonRefused))return Fallback("STRICT_COMMON_TRAJECTORY_PRODUCER_REFUSED");
         if(!allHeldLossesUseCurrentLiquidation)return Fallback("PORTFOLIO_RESIDUAL_RISK_BASIS_UNSUPPORTED");
         if(proposals.Select(p=>p.ResidualUnits).Distinct().Count()!=proposals.Length)
             return Fallback("DUPLICATE_CONTRACT_ALTERNATIVE");
@@ -67,6 +92,32 @@ public static class NativeRemainingActionAuthority
                 .Select(x=>(x.PathIdentity,x.SourceOrigin,x.EvidenceIdentity,x.Weight)).ToArray();
             matched=supported.All(x=>x.Proposal.Paths.OrderBy(y=>y.PathIdentity,StringComparer.Ordinal)
                 .Select(y=>(y.PathIdentity,y.SourceOrigin,y.EvidenceIdentity,y.Weight)).SequenceEqual(first));
+        }
+        bool strict=proposals.Any(p=>p.CommonTrajectories is not null);
+        var trajectoryAdmissibility=new Dictionary<decimal,bool>();
+        if(strict)
+        {
+            if(!matched||supported.Length!=proposals.Length||proposals.Any(p=>p.CommonTrajectories is null||
+                p.CommonTrajectories.Length!=p.Paths.Length||
+                !p.CommonTrajectories.Select(t=>t.PathIdentity).OrderBy(x=>x,StringComparer.Ordinal).SequenceEqual(p.Paths.Select(t=>t.PathIdentity).OrderBy(x=>x,StringComparer.Ordinal))))
+                return Fallback("COMMON_TRAJECTORY_SUPPORT_INCOMPLETE");
+            foreach(var p in proposals)
+            {
+                bool admissible=true;
+                foreach(var path in p.Paths)
+                {
+                    var t=p.CommonTrajectories!.SingleOrDefault(x=>x.PathIdentity==path.PathIdentity);
+                    if(t is null||t.KnownAt>path.AvailableAt)return Fallback("COMMON_TRAJECTORY_IDENTITY_OR_MATURITY");
+                    var assessment=NativeRemainingTrajectoryAuthority.Evaluate(state,budget,path,t);
+                    if(assessment is null)return Fallback("COMMON_TRAJECTORY_MONETARY_OR_INTERVAL_UNSUPPORTED");
+                    decimal referenceOther=proposals.Max(x=>x.CommonTrajectories!.Single(y=>y.PathIdentity==path.PathIdentity).OtherPortfolioNet);
+                    if(path.CompetingCapitalValue!=referenceOther-t.OtherPortfolioNet||
+                        proposals.Any(x=>x.CommonTrajectories!.Single(y=>y.PathIdentity==path.PathIdentity).Through!=t.Through))
+                        return Fallback("COMMON_TRAJECTORY_COMPARISON_UNRECONCILED");
+                    admissible&=assessment.RiskPolicyAdmissible;
+                }
+                trajectoryAdmissibility.Add(p.ResidualUnits,admissible);
+            }
         }
         var audits=supported.Select(x=>NativeRemainingMonetaryAudit.ProjectValidated(state,x.Proposal.Paths,x.Value)).ToArray();
         var alternatives=new List<NativeResidualExposureAlternative>();
@@ -109,9 +160,11 @@ public static class NativeRemainingActionAuthority
                 ComparisonKey=item?.ComparisonKey??"",FeasibilityEvidenceIdentity=p.EvidenceIdentity,
                 FeasibilityKnownAt=p.KnownAt,FinanciallyFeasible=p.FinanciallyFeasible,
                 ExecutionFeasible=transition?p.ExecutionFeasible:null,ResidualRiskFromCurrentLiquidation=riskSupported,
-                IndividualCounterfactualSupported=evaluatedMoney
+                IndividualCounterfactualSupported=evaluatedMoney,
+                CommonTrajectoryRiskAdmissible=strict?trajectoryAdmissibility[p.ResidualUnits]:null
             });
         }
+        fallbackEvidence=alternatives;
         var result=NativeExecutionExposureControl.Manage(budget,held,execution,commitmentUntil,minimumUnits,unitStep,alternatives.ToArray());
 
         if(requireDependenceSupport&&matched)

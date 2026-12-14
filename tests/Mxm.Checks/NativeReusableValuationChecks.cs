@@ -94,8 +94,14 @@ internal static class NativeReusableValuationChecks
             sideMoney.Positions.Single().FloatingAfterExitCostsEur==1m&&
             sideMoney.Positions.Single().ObservedAt==4999&&!sideMoney.AdmissionAuthorityCertified&&
             !sideMoney.FreeCapitalCertified&&!sideMoney.ExecutionCertified&&!sideMoney.ContinuousDrawdownCertified&&
+            sideMoney.ValuationScope=="ALTERNATIVE_DECLARED_TARIFF_NOT_ORIGINAL_RESTATEMENT"&&
+            sideMoney.DeclaredScenarioIdentity is {Length:64}&&!sideMoney.OriginalBookTariffIdentityCertified&&
+            !sideMoney.CompleteHistoricalFundingCertified&&
             book.Summary(5000).LiquidationEquityEur is null&&book.Checkpoint()==heldCheckpoint,
             "native ledger consumes a fresh trade side without creating quote margin or admission authority");
+        // Known recorded charges alone never certify all historical windows.
+        check(sideMoney.FundingChargeAuthorityKnown&&!sideMoney.CompleteHistoricalFundingCertified,
+            "absence of recorded charge debt is not complete historical funding proof");
         var wrongSide=sideInput with{TradeSideEvidence=new[]{prefix with{Side="ASK"}}};
         check(book.InspectSeparateMonetaryValuation(5000,new[]{wrongSide}).BookedCashPlusFloatingEur is null,
             "opposite side never supplies missing trade-side money");
@@ -118,7 +124,8 @@ internal static class NativeReusableValuationChecks
             "full quote restatement cannot overwrite a known unresolved funding charge");
         var debtMoney=book.InspectSeparateMonetaryValuation(5000,new[]{sideInput with{BookEventChainHash=book.Summary().EventChainHash}});
         check(debtMoney.BookedCashPlusFloatingEur==301m&&!debtMoney.FundingChargeAuthorityKnown&&
-            !debtMoney.AdmissionAuthorityCertified&&book.Checkpoint()==debtState&&book.Summary(5000).LiquidationEquityEur is null,
+            !debtMoney.AdmissionAuthorityCertified&&!debtMoney.CompleteHistoricalFundingCertified&&
+            book.Checkpoint()==debtState&&book.Summary(5000).LiquidationEquityEur is null,
             "known floating and booked cash remain distinct from unreconciled funding and equity");
     }
 }
