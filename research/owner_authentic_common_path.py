@@ -221,6 +221,12 @@ def preserve():
     host.write(PUBLIC/"durable-custody.json",p)
     a=remote.upload(PUBLIC/"durable-custody.json",release["id"],tag=tag);remote.remote_readback(a,hashlib.sha256())
 def prepare_price(work):
+    p=json.loads(Path("ops/closed-bar-schema-recovery-20261214.json").read_text())
+    need(p["Study"]=="RELATIVE_CLOSED_BAR_CAPITAL_INFORMATION_1_SCHEMA_RECOVERY" and
+        p["OriginalFailedRun"]==49227455131 and p["OriginalRegistration"]==str(REG) and
+        p["SourceSha256"]==check()["SourceSha256"] and
+        p["NativeReruns"]==p["OriginalPilotReplays"]==p["BrokerRequests"]==p["Orders"]==0 and
+        not p["CloudActivated"] and not p["FundedPortfolioQualified"],"PRICE_SCHEMA_RECOVERY_REGISTRATION")
     prepare(work,price_only=True)
 
 if __name__=="__main__":

@@ -26,7 +26,9 @@ def bar_decimal(value):
         v=D(str(value))
     except (InvalidOperation,ValueError):
         return None
-    return v if v.is_finite() and v>ZERO else None
+    # The canonical source is emitted from native decimal prices. Reject
+    # magnitudes outside that representable domain before doing arithmetic.
+    return v if v.is_finite() and D("1e-28")<=v<=D("79228162514264337593543950335") else None
 
 def bar_time(value):
     need(not isinstance(value,bool) and (isinstance(value,int) or
@@ -190,7 +192,7 @@ def check():
     need(bar_state(index_bars(bars[:2]+bars[3:]),4*3600000,3600000,4) is None,"RELATIVE_PRICE_GAP_NOT_IMPUTED")
     serialized=[{k:str(x) if k in ("Open","High","Low","Close","OpenAt","CloseAt") else x for k,x in b.items()} for b in bars[:4]]
     need(bar_state(index_bars(serialized),4*3600000,3600000,4)==v,"RELATIVE_PRICE_AUTHENTIC_DECIMAL_STRING_SCHEMA")
-    for value in ("NaN","Infinity","-1","bad",None,True):
+    for value in ("NaN","Infinity","-1","bad","1e9999","1e-9999",None,True):
         bad=[dict(b) for b in serialized];bad[0]["Low"]=value
         need(bar_state(index_bars(bad),4*3600000,3600000,4) is None,"RELATIVE_PRICE_INVALID_VALUE_REJECTED")
     bad=[dict(b) for b in serialized];bad[0]["High"]="98"
