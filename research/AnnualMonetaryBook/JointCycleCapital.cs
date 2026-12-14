@@ -134,8 +134,7 @@ internal static partial class Program
         {
             while(true)
             {
-                var available=offers.Where(o=>!ledger.PositionSnapshot().Any(p=>p.Symbol==o.Symbol)&&
-                    !pending.Values.Any(p=>p.Source.Symbol==o.Symbol)).ToArray();
+                var available=offers.Where(o=>OpeningSymbolAvailable(o.Symbol)).ToArray();
                 var now=ledger.Summary(at);
                 var choices=available.Select(o=>JointChoice(o,now,at)).OfType<JointAllocation>()
                     .OrderByDescending(x=>x.LowerLog).ThenByDescending(x=>x.LowerMeanEur)
@@ -188,8 +187,10 @@ internal static partial class Program
                     "FULL_LEGAL_VOLUME_CAN_REVERSE_MINIMUM_UNIT_DIRECTION_RANK");
                 book.RequestAllocation(at,l!,"FIXTURE_JOINT_SELECTION");
                 Check(book.ledger.PositionSnapshot().Length==0&&book.pending.Count==1,"ALLOCATION_REQUEST_IS_NOT_FILL");
+                Check(!book.OpeningSymbolAvailable("S")&&book.OpeningSymbolAvailable("T"),"PENDING_SYMBOL_NOT_A_REPLACEMENT");
                 Touch(at+2);book.Tick(at+2);
                 var p=book.ledger.PositionSnapshot().Single();var alternate=Proposal("T",1,104m,99.5m);
+                Check(!book.OpeningSymbolAvailable("S")&&book.OpeningSymbolAvailable("T"),"HELD_SYMBOL_NOT_A_REPLACEMENT");
                 book.Close(at+3,p,p.Units,"ECONOMIC_CONTINUATION",competitor:alternate);book.reallocations[p.Id]=alternate;
                 Check(book.ledger.PositionSnapshot().Single().Units==p.Units&&!book.pending.Values.Any(x=>x.Source.Symbol=="T"),
                     "MANAGEMENT_CANNOT_SPEND_REQUESTED_RELEASE");
@@ -205,6 +206,22 @@ internal static partial class Program
                     signed.Horizon,at+8,at+8,NativeResearchMonetaryScenario.Domain,1,1);
                 Check(funded.Length==1&&funded[0].Outcome.SignedFinancingEur==-.25m,
                     "CONSUMER_COMPLETE_CYCLE_SIGNED_DEBIT_IS_NOT_POSITIVE_COST_COLUMN");
+                var tHeld=book.ledger.PositionSnapshot().Single();
+                var capture=env.TermsBy["S"];
+                env.TermsBy["S"]=capture with{Terms=capture.Terms with{Contract=capture.Terms.Contract with{MaximumUnits=1m}}};
+                long comparisonAt=at+7;
+                var current=env.Quote("T",comparisonAt)!;
+                var retainedOffer=Proposal("T",1,current.Bid+.1m/tHeld.Units,99.5m)
+                    with{At=comparisonAt,End=comparisonAt+Hour};
+                var availableOffer=Proposal("S",1,104m,99.5m)
+                    with{At=comparisonAt,End=comparisonAt+Hour};
+                var holdValue=book.RemainingForUnits(retainedOffer,current,tHeld,tHeld.Units,comparisonAt);
+                var availableChoice=book.JointChoice(availableOffer,book.ledger.Summary(comparisonAt),comparisonAt);
+                Check(holdValue is >0m&&availableChoice is not null&&availableChoice.Units==1m&&
+                    availableChoice.LowerMeanEur>holdValue.Value,"OLD_PROXY_WOULD_PREFER_UNNECESSARY_FULL_RELEASE");
+                book.ManageJointCapital(comparisonAt,tHeld,retainedOffer,new[]{availableOffer},current);
+                Check(book.pending.Count==0&&book.ledger.PositionSnapshot().Single()==tHeld,
+                    "ALREADY_FINANCEABLE_REPLACEMENT_DOES_NOT_CAUSE_CLOSE_OR_REDUCE");
                 Console.WriteLine("JOINT_DIRECTION_LEGAL_VOLUME_CONFIRMED_RELEASE_REVALIDATION_RESTORE_AND_COMPLETE_LOSS_LEARNING_PASS");
             }
             finally
@@ -263,9 +280,15 @@ internal static partial class Program
                 decimal raw=p.Units/(1<<j);
                 if(raw>=c.MinimumUnits)releases.Add(c.MinimumUnits+Math.Floor((raw-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits);
             }
-            decimal bestValue=hold.Value,bestRelease=0;JointAllocation? best=null;
-            var alternatives=offers.Where(o=>o.Symbol!=p.Symbol&&!ledger.PositionSnapshot().Any(x=>x.Symbol==o.Symbol)&&
-                !pending.Values.Any(x=>x.Source.Symbol==o.Symbol)).ToArray();
+            // A replacement is not a benefit of release if the same portfolio can
+            // finance it while retaining the position. Compare against HOLD plus
+            // the best already-financeable alternative on this same book clock.
+            // This is a conditional one-competitor proxy, not a correlation bound.
+            if(!FundingAllowsOpen)return;
+            var alternatives=offers.Where(o=>o.Symbol!=p.Symbol&&OpeningSymbolAvailable(o.Symbol)).ToArray();
+            decimal withoutRelease=alternatives.Select(o=>JointChoice(o,now,at)?.LowerMeanEur??0m).DefaultIfEmpty(0m).Max();
+            decimal holdWithAvailableCapital=hold.Value+Math.Max(0m,withoutRelease);
+            decimal bestValue=holdWithAvailableCapital,bestRelease=0;JointAllocation? best=null;
             foreach(decimal release in releases.OrderBy(x=>x))
             {
                 if(release<=0||release>p.Units)continue;decimal left=p.Units-release;
@@ -281,7 +304,8 @@ internal static partial class Program
                     if(choice is null)continue;
                     decimal value=retained.Value+choice.LowerMeanEur-extraFee;
                     management.Add(new{At=at,p.Id,p.Symbol,Decision="JOINT_HOLD_REDUCE_CLOSE_COMPARISON",ReleaseUnits=release,
-                        RetainedUnits=left,HoldLowerEur=hold,RetainedLowerEur=retained,ExtraSplitFeeEur=extraFee,
+                        RetainedUnits=left,HoldLowerEur=hold,AlreadyFinanceableAlternativeLowerEur=withoutRelease,
+                        HoldWithAvailableCapitalLowerEur=holdWithAvailableCapital,RetainedLowerEur=retained,ExtraSplitFeeEur=extraFee,
                         Alternative=PublicOffer(choice.Offer),AlternativeUnits=choice.Units,AlternativeLowerEur=choice.LowerMeanEur,
                         CombinedConditionalValueEur=value,HypotheticalEquityEur=afterEquity,CapitalReleasedAtRequest=0m,
                         CommonCorrelationBoundCertified=false});
@@ -299,7 +323,7 @@ internal static partial class Program
         {
             if(!reallocations.Remove(positionId,out var original))return;
             if(!NativeProtectiveIntentPriority.IsLocalEconomic(filledReason)||!FundingAllowsOpen||
-                ledger.PositionSnapshot().Any(x=>x.Symbol==original.Symbol)||pending.Values.Any(x=>x.Source.Symbol==original.Symbol))
+                !OpeningSymbolAvailable(original.Symbol))
             {management.Add(new{At=at,PositionId=positionId,Decision="REALLOCATION_REFUSED_AFTER_CLOSE_FILL",Reason=filledReason});return;}
             var choice=JointChoice(original,ledger.Summary(at),at);
             if(choice is null){management.Add(new{At=at,PositionId=positionId,Decision="ALTERNATIVE_REVALIDATION_FAILED_AFTER_CONFIRMED_FILL"});return;}

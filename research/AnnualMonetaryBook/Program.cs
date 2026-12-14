@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -298,6 +298,9 @@ internal static partial class Program
                 Held=after.OpenPositions,Pending=after.PendingIntents,after.EventChainHash,
                 FundingAuthorityKnown=CurrentFundingKnown,FundingAdjustedEquityEur=CurrentFundingKnown?after.LiquidationEquityEur:null});
         }
+        bool OpeningSymbolAvailable(string symbol)=>!ledger.PositionSnapshot().Any(x=>x.Symbol==symbol)&&
+            !pending.Values.Any(x=>x.Source.Symbol==symbol);
+        bool ExecutableManagementCompetition=>env.JointPolicy||env.M.ExecutableManagementCompetition;
         decimal PendingMargin()=>pending.Values.Where(x=>!x.Close).Sum(x=>x.Units*x.Source.UnitMargin);
         decimal ReservedRisk()=>held.Where(x=>ledger.PositionSnapshot().Any(p=>p.Id==x.Key))
             .Sum(x=>ledger.PositionSnapshot().First(p=>p.Id==x.Key).Units*x.Value.Source.RiskPerUnit)+
@@ -374,11 +377,11 @@ internal static partial class Program
                 if(pending.ContainsKey(p.Id))continue;
                 var h=held[p.Id];var next=ManagementEnabled?env.Build(p.Symbol,h.Source.H,at,p.Side):
                     offers.FirstOrDefault(x=>x.Symbol==p.Symbol&&x.Side==p.Side);
-                if(env.JointPolicy&&ManagementEnabled&&env.Quote(p.Symbol,at) is {} jointQuote)
+                if(ExecutableManagementCompetition&&ManagementEnabled&&env.Quote(p.Symbol,at) is {} jointQuote)
                     ManageJointCapital(at,p,next,offers,jointQuote);
                 else if(ManagementEnabled&&env.Quote(p.Symbol,at) is {} q)
                 {
-                    Offer? alternative=offers.FirstOrDefault(x=>x.Symbol!=p.Symbol);
+                    Offer? alternative=FundingAllowsOpen?offers.FirstOrDefault(x=>x.Symbol!=p.Symbol&&OpeningSymbolAvailable(x.Symbol)):null;
                     decimal? remaining=null;
                     if(next is not null)
                     {
@@ -422,7 +425,7 @@ internal static partial class Program
             foreach(var rawOffer in offers)
             {
                 var offer=rawOffer;
-                if(ledger.PositionSnapshot().Any(x=>x.Symbol==offer.Symbol)||pending.Values.Any(x=>x.Source.Symbol==offer.Symbol))continue;
+                if(!OpeningSymbolAvailable(offer.Symbol))continue;
                 var now=ledger.Summary(at);var exact=env.JointPolicy?JointChoice(offer,now,at):null;
                 decimal units=env.JointPolicy?exact?.Units??0m:Units(offer,now);
                 if(exact is not null)offer=exact.Offer with{RiskPerUnit=exact.RiskEur/exact.Units};
@@ -458,7 +461,7 @@ internal static partial class Program
                         reason:intent.Reason);
                     pending.Remove(p.Id);
                     if(intent.Units==p.Units){RememberCompleteCycle(p,at);held.Remove(p.Id);currentlyUnknown.Remove(p.Symbol);}else partialFills++;
-                    if(env.JointPolicy)RevalidateReleasedOpportunity(p.Id,intent.Reason,at);
+                    if(ExecutableManagementCompetition)RevalidateReleasedOpportunity(p.Id,intent.Reason,at);
                 }
                 else
                 {
