@@ -76,11 +76,15 @@ public static partial class NativeFundedActionResearch
         public bool ContinuousIntervalCertified=>false;
         public bool CurrentDecisionAuthorityTransferQualified=>false;
     }
+    internal sealed record RemainingGapWitness(long At,decimal ResidualUnits,string[] IntervalExposureSymbols,
+        string[] TerminalPlanSymbols,string[] MissingIntegratedPaths,bool HeldLiquidationEquityUnknown);
     internal sealed record RemainingWorkChunk(decimal[] Volumes,string[]? Checkpoints,
         int LastIndex,bool Flat,bool Gap,bool Risk,string? Failure)
     {
         [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
         public RemainingObservedSample[]? ObservedPath {get;init;}
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public RemainingGapWitness? FirstGapWitness {get;init;}
     }
     internal sealed record RemainingWork(string InitialBookIdentity,string SeedCheckpoint,NativeFundedActionOffer Offer,
         int FirstFrameIndex,long UntilExclusive,decimal ContractAlternatives,decimal Units,int OldFragments,int OldTrips,
@@ -126,6 +130,11 @@ public static partial class NativeFundedActionResearch
     internal static bool RemainingIntervalSourcePathsKnown(string[] exposureSymbols,Ucp1Frame frame)
         =>exposureSymbols.Length>0&&exposureSymbols.All(symbol=>
             frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true));
+
+    internal static string[] MissingRemainingIntervalPaths(string[] exposureSymbols,string[] terminalPlanSymbols,Ucp1Frame frame)
+        =>exposureSymbols.Concat(terminalPlanSymbols).Distinct(StringComparer.Ordinal)
+            .Where(symbol=>!frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true))
+            .OrderBy(symbol=>symbol,StringComparer.Ordinal).ToArray();
 
     internal static RemainingWork AdvanceRemainingWork(RemainingWork state,Ucp1Frame[] frames,
         IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,int frameBudget)
@@ -173,6 +182,7 @@ public static partial class NativeFundedActionResearch
             var probes=chunk.Volumes.Select(v=>new NativeFundedActionProbe
                 {RemainingPosition=state.Offer.Key,RemainingResidualUnits=v}).ToArray();
             bool gap=chunk.Gap,risk=chunk.Risk,flat=chunk.Flat;string? problem=null;
+            var firstGap=chunk.FirstGapWitness;
             int i=chunk.LastIndex+1,last=chunk.LastIndex;
             for(;i<frames.Length&&frames[i].At<state.UntilExclusive&&frameBudget>0;i++)
             {
@@ -186,11 +196,13 @@ public static partial class NativeFundedActionResearch
                         observed.Add(engine.CaptureRemainingObservedSample(chunk.Volumes[j],beforeFragments,beforeFunding,null,false));
                     // Track every native ledger fact during this frame, including a
                     // pending request that disappears before the final snapshot.
-                    var intervalSymbols=observed is null?null:engine.BeginRemainingIntervalObservation();
+                    // Feasibility always consumes the roster; optional sample
+                    // capture cannot change the path gate or economic outcome.
+                    var intervalSymbols=engine.BeginRemainingIntervalObservation();
                     var result=initial&&i==state.FirstFrameIndex?Observe(engine,frame,probe):engine.Advance(frame);
+                    var symbols=engine.EndRemainingIntervalObservation(intervalSymbols);
                     if(observed is not null)
                     {
-                        var symbols=engine.EndRemainingIntervalObservation(intervalSymbols!);
                         observed.Add(engine.CaptureRemainingObservedSample(chunk.Volumes[j],beforeFragments,beforeFunding,
                             result.FundingCapital,RemainingIntervalSourcePathsKnown(symbols,frame)) with{
                             IntervalExposureSymbols=symbols,IntraframeEventRosterObserved=true});
@@ -199,8 +211,14 @@ public static partial class NativeFundedActionResearch
                         !probe.Available.Any(x=>x.Kind==state.Offer.Kind&&x.Key==state.Offer.Key)))
                         problem="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE";
                     flat&=result.Held+result.Pending==0;
-                    gap|=result.Held>0&&result.ModelBook.LiquidationEquityEur is null||
-                        engine.ActiveSymbols.Any(symbol=>!frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true));
+                    var terminalPlans=engine.ActiveSymbols;
+                    var missing=MissingRemainingIntervalPaths(symbols,terminalPlans,frame);
+                    bool unknownEquity=result.Held>0&&result.ModelBook.LiquidationEquityEur is null;
+                    if(unknownEquity||missing.Length>0)
+                    {
+                        firstGap??=new(frame.At,chunk.Volumes[j],symbols,terminalPlans,missing,unknownEquity);
+                        gap=true;
+                    }
                     risk|=result.ModelBook.MaximumSampledDrawdown>=.30m;
                 }
                 // Finish the current simultaneous frame across the chunk,
@@ -211,7 +229,7 @@ public static partial class NativeFundedActionResearch
             if(problem is null&&!gap&&!risk&&!flat&&(last==frames.Length-1||
                 last+1<frames.Length&&frames[last+1].At>=state.UntilExclusive))problem="RIGHT_CENSORED";
             chunks[selected]=new(chunk.Volumes,engines.Select(x=>x.Checkpoint()).ToArray(),last,flat,gap,risk,problem)
-                {ObservedPath=observed?.ToArray()};
+                {ObservedPath=observed?.ToArray(),FirstGapWitness=firstGap};
         }
         if(chunks.Any(c=>c.Failure=="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE"))return Done("REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE");
         if(chunks.Any(c=>c.Failure is not null))return Done("RIGHT_CENSORED");

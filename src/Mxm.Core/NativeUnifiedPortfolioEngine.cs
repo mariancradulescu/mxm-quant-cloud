@@ -411,7 +411,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
     internal LedgerPosition? ModelHeldPosition(string id)=>model.Ledger.PositionSnapshot().SingleOrDefault(p=>p.Id==id);
     internal LedgerClosedFragment[] ModelClosedFragments()=>model.Ledger.ClosedFragments();
     internal LedgerClosedFundingSettlement[] ModelClosedFundingSettlements()=>model.Ledger.ClosedFundingSettlements();
-    // Ephemeral observer only, never decision authority or persistent product state.
+    // Ephemeral research interval roster. Used by feasibility independent of
+    // optional diagnostics; never persistent product state.
     HashSet<string>? remainingIntervalSymbols;
     internal HashSet<string> BeginRemainingIntervalObservation()
     {
