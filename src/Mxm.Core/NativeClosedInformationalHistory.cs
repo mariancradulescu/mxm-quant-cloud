@@ -19,12 +19,21 @@ public static class NativeClosedInformationalHistory
     }
     public static NativeClosedMarketBar[] Read(long at,int count,Func<int,long> openAt,
         Func<int,NativeClosedMarketBar> read,int maximumBars)=>ReadWitnessed(at,count,openAt,read,maximumBars).Select(x=>x.Bar).ToArray();
+    internal static int EligiblePrefix(long at,int count,Func<int,long> openAt)
+    {
+        if(count==0||openAt(count-1)<at)return count;
+        int lo=0,hi=count;
+        while(lo<hi){int m=lo+(hi-lo)/2;if(openAt(m)<at)lo=m+1;else hi=m;}
+        return lo;
+    }
     public static NativeWitnessedBar[] ReadWitnessed(long at,int count,Func<int,long> openAt,
         Func<int,NativeClosedMarketBar> read,int maximumBars)
     {
         if(at<=0||count<0||maximumBars<=0)throw new ArgumentException("INFORMATIONAL_NATIVE_HISTORY_ARGUMENT");
         var result=new List<NativeWitnessedBar>();
-        for(int i=Math.Max(0,count-maximumBars-1);i<count-1;i++)
+        // Cap the causally visible prefix, not future collection length.
+        int prefix=EligiblePrefix(at,count,openAt);
+        for(int i=Math.Max(0,prefix-maximumBars-1);i<prefix-1;i++)
         {
             var b=read(i);long successor=openAt(i+1);
             if(b.OpenAt!=openAt(i)||b.OpenAt<0||b.OpenAt>=b.CloseAt||b.CloseAt>=at||
@@ -51,13 +60,7 @@ public sealed class NativeInformationalLaneCache
     {
         if(at<=0||n<0||maximumBars<=0)throw new ArgumentException("INFORMATIONAL_CACHE_ARGUMENT");
         long newest=n==0?-1:openAt(n-1);
-        int prefix=n;
-        if(n>0&&newest>=at)
-        {
-            int lo=0,hi=n;
-            while(lo<hi){int m=lo+(hi-lo)/2;if(openAt(m)<at)lo=m+1;else hi=m;}
-            prefix=lo;
-        }
+        int prefix=NativeClosedInformationalHistory.EligiblePrefix(at,n,openAt);
         if(snapshot is null||at<lastAt||n!=count||newest!=lastOpen||prefix!=eligible||depth!=maximumBars)
             snapshot=NativeClosedInformationalHistory.ReadWitnessed(at,n,openAt,read,maximumBars);
         lastAt=at;count=n;lastOpen=newest;eligible=prefix;depth=maximumBars;

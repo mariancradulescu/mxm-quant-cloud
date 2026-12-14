@@ -42,7 +42,7 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
     {
         var positions=Positions.ToArray();var pending=PendingOrders.ToArray();
         long now=Stamp(Server.TimeInUtc);
-        if(_historyDirty||_historyAt==0||now-_historyAt>=60000L)
+        if(_historyDirty||_historyAt==0||now<_historyAt||now-_historyAt>=60000L)
         {
             var trades=History.ToArray();var orders=HistoricalOrders.ToArray();var cash=Transactions.ToArray();
             _oldOrders=orders.Select(o=>new NativeRecoveryOrder(o.Id.ToString(),o.SymbolName,o.PositionId?.ToString()??"",
@@ -55,7 +55,7 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
                 (decimal)c.Amount,(decimal)c.Balance)
                 {EquityAfterEur=Price(c.Equity),ReportedMinimumEquityEur=Price(c.MinEquity),
                  ReportedMaximumEquityEur=Price(c.MaxEquity)}).ToArray();
-            _oldDeals=ReadDeals(trades.Select(t=>t.ClosingDeal));_historyAt=now;_historyDirty=false;_historyReads++;
+            _oldDeals=ReadDeals(trades.Select(t=>t.ClosingDeal));_historyAt=Stamp(Server.TimeInUtc);_historyDirty=_historyAt<now;_historyReads++;
         }
         var deals=ReadDeals(positions.SelectMany(p=>p.Deals)).Concat(_oldDeals).ToArray();
         decimal? Estimate(PendingOrder p)
