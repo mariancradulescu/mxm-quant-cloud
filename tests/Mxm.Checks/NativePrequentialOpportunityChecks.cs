@@ -38,6 +38,10 @@ internal static class NativePrequentialOpportunityChecks
             .Predict(q with{At=162*day})!;
         check(sparsePrediction.Adaptive.Source=="FAMILY_ALL"&&sparsePrediction.Adaptive.PairedLabels==sparsePrediction.Baseline.PairedLabels,
             "unsupported short-window forecasts cannot create an artificial zero-error adaptive winner");
+        var localScope=model.Predict(q with{Id="local-scope",Symbol="X",At=100*day})!;
+        check(localScope.Adaptive.Source!="SYMBOL_ALL"||
+            localScope.Adaptive.FeedbackScope=="QUERY_SYMBOL_ONLY"&&localScope.Adaptive.PairedLabels<=rows.Count(x=>x.Symbol=="X"),
+            "local model feedback is bound to the queried symbol");
         var poison=rows.Concat(new[]{Row(31,999999m)});
         check(NativePrequentialOpportunitySources.Rebuild("S0",poison,31*day,options).Predict(q)==p,
             "an unavailable future outcome cannot change rebuilt monetary forecasts or selected source");
