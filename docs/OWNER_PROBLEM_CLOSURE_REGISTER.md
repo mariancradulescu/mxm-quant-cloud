@@ -1594,3 +1594,15 @@ New exact risk identity on immutable 548 scoring labels: CURRENT S0 mean reserve
 ### 2026-12-14 — capital productivity OWNER mandate
 
 Audit 26380667ae50f12ca7208d8f74f4ad2a4f0c4445 / 9a5f16a2d694d97d06fddb8cad95aae9778bd064, 795 lines read-only. #1155 merged 3af534ab603546b0d937bdf4aa3a5919a7ee5a5b after 39 SUCCESS/95 SKIPPED. Independent evidence: CURRENT NET/occupied margin-hour prior .0086550185 vs recent .0042427167; 156 shared selections, 102 prior-only and 90 recent-only; known delta -61.196561 EUR. GER40-F eight extra choices +63.7 gross, -5.3 net, +69 friction, +8688.2325 EUR-hours; XAUUSD contribution -61.889798. Descriptive only, no exclusion/specialization or promotion. Archive custody replaces repeated evaluation with exact ZIP SHA/CRC/member verification against artifact 16718967045, and immutable evidence branch after protected merge. No reevaluation to conserve. All26 active.
+
+
+### 2026-12-14 — OWNER capital productivity and native path continuation
+
+- #1155, #1157 and #1156 merged protected; exact #1156 original archive members conserved at `465c4d87765625f13fbe844bc191719f19938e3f` (run 49226037321), without repeating allocation evaluation.
+- #1157 interval exposure roster retains pre/during/post native exposure; source path diagnostic only, not interval authority. #1158 integrated at `dc81a927959d1d5b78979737d11fad47da9d517f`: bounded authentic path experiment and distinct closed-bar peer-pressure forecast; no qualified result claimed until actual evidence exists.
+- AUTO/EQ new acquisition of documented nullable Transaction.Equity/MinEquity/MaxEquity and conditional observed cash chronology. No lifetime completeness, continuous peak or original adaptive state certified. No orders, LIVE/DEMO, Cloud or deployment. All 26 fundamental responsibilities remain active. Independent register unchanged.
+
+
+### 2026-12-14 — independent audit transfer / conditional drawdown domain
+
+Audit f3485953ddb9b62c561c337d946025bc910e6444 (815 lines, blob 93fe7b52066775113056019af1434d040cdc50ad) retrieved read-only. #1159 follow-up restricts the unadjusted current drawdown lower bound to 100% when current equity is negative and observed peak positive; rejects duplicate event identities and inverted extrema. Conditional cash chronology remains a hypothesis, not proof of complete history, credit semantics, continuous equity, or broker runtime. Synthetic regression cases added; qualification pending. Run 49227455131 remains FAILURE due to OHLC serialization; no native rerun authorized solely for price repair. All 26 remain active; zero orders and Cloud.
