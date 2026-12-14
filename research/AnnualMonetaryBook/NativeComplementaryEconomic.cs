@@ -41,6 +41,7 @@ internal static partial class Program
         var manifest=Read<Manifest>(Path.Combine(work,"manifest.json"));
         Check(manifest.From==1727740800000L&&manifest.Until==1733011200000L&&manifest.Resume is null&&
             manifest.Policy=="DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1","NATIVE_ECONOMIC_MONETARY_SCOPE");
+        if(manifest.ExecutableManagementCompetition)return EvaluateNativeExecutableManagement(root,output,manifest);
         var annual=Read<NativeEconomicSource>(Path.Combine(root,"native-info/h1/source.json"));
         var m15=Read<NativeEconomicSource>(Path.Combine(root,"native-info/m15.json"));
         var moneyH1=Read<Input>(Path.Combine(work,manifest.H1)).Series;
@@ -128,9 +129,44 @@ internal static partial class Program
         Write(Path.Combine(privateRoot,"native-complementary-origin-receipts.json"),receipts);
         // Store new issued predictions, not the protected frozen original input.
         foreach(var pair in arms)Write(Path.Combine(privateRoot,pair.Key+"-native-forecasts.json"),pair.Value);
-        var envs=NativeEconomicArms.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
+        return ConsumeNativeEconomic(work,output,manifest,arms,maturity,census,NativeEconomicStudy);
+    }
+    record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt);
+    const string ExecutableManagementStudy="OWNER_NATIVE_EXECUTABLE_MANAGEMENT_COMPARISON_1";
+    static int EvaluateNativeExecutableManagement(string root,string output,Manifest manifest)
+    {
+        string work=Path.Combine(root,"model-input"),source=Path.Combine(root,"restored-native");
+        var frozen=Read<Frozen[]>(Path.Combine(source,"ADAPTIVE_NATIVE-native-forecasts.json"));
+        var receipts=Read<NativeRealizationOrigin[]>(Path.Combine(source,"native-complementary-origin-receipts.json"));
+        var issued=receipts.Where(x=>x.Forecasts.ContainsKey("ADAPTIVE_NATIVE")).ToDictionary(x=>(x.Symbol,x.At));
+        Check(manifest.AllowAlternativeFx&&manifest.ContextMode=="UNCONDITIONAL"&&frozen.Length==9649&&issued.Count==9649&&
+            frozen.Select(x=>(x.Symbol,x.At)).Distinct().Count()==frozen.Length,"EXECUTABLE_MANAGEMENT_ORIGINAL_FORECAST_ROSTER");
+        var maturity=new Dictionary<(string Symbol,long At),long>();
+        foreach(var f in frozen)
+        {
+            Check(issued.TryGetValue((f.Symbol,f.At),out var _),"EXECUTABLE_MANAGEMENT_ORIGIN_IDENTITY");
+            var x=issued[(f.Symbol,f.At)];
+            Check(f.H==1&&f.Target=="Endpoint"&&f.At>=manifest.From&&f.At<manifest.Until&&
+                f.Adaptive is not null&&f.Adaptive.At==f.At&&f.Adaptive.LatestTrainingAt<f.At&&f.LatestFeedbackAt<f.At&&
+                x.Range>0m&&x.MonetaryScale>0m&&f.Adaptive.Mean==x.Forecasts["ADAPTIVE_NATIVE"]*x.Range/x.MonetaryScale,
+                "EXECUTABLE_MANAGEMENT_ORIGINAL_MEAN_AND_CLOCK");
+            Check(x.Outcome.HasValue==x.AvailableAt.HasValue,"EXECUTABLE_MANAGEMENT_MATURITY_PAIR");
+            if(x.AvailableAt is long at){Check(at>x.At&&at<manifest.Until,"EXECUTABLE_MANAGEMENT_MATURITY_CLOCK");maturity.Add((f.Symbol,f.At),at);}
+        }
+        Check(maturity.Count==9636,"EXECUTABLE_MANAGEMENT_ORIGINAL_MATURITY_ROSTER");
+        // Source-only prefix readback, not a second run of any original policy.
+        DiagnoseExposedAuthority(work,Path.Combine(output,"authority"),true);
+        return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",frozen.ToList()}},maturity,
+            new Dictionary<string,int>{{"CommonDecisionSupport",frozen.Length},{"CommonOutcomeUnknown",frozen.Length-maturity.Count}},ExecutableManagementStudy);
+    }
+    static int ConsumeNativeEconomic(string work,string output,Manifest manifest,Dictionary<string,List<Frozen>> arms,
+        Dictionary<(string Symbol,long At),long> maturity,Dictionary<string,int> census,string study)
+    {
+        string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
+        var names=arms.Keys.ToArray();
+        var envs=names.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
         Check(envs.All(e=>e.RobustPolicy&&e.NativeComplementaryEconomicStudy&&e.M.AllowAlternativeFx),"NATIVE_ECONOMIC_COMMON_ENGINE");
-        var books=NativeEconomicArms.Select((n,i)=>new Book(n,envs[i],work,output)).ToArray();
+        var books=names.Select((n,i)=>new Book(n,envs[i],work,output)).ToArray();
         var clocks=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
             .Concat(arms.Values.First().Select(x=>x.At)).Distinct().OrderBy(x=>x).ToArray();
         long groups=0;int clock=0;bool complete=false;
@@ -160,7 +196,7 @@ internal static partial class Program
             foreach(var book in books)book.FinalizeNative(manifest.Until-1);
             var results=books.Select(book=>book.Finish(manifest.Until-1)).ToArray();
             var money=books.Select(book=>book.NativeComplementaryMoneySummary()).ToArray();
-            Write(Path.Combine(output,"summary.json"),new{Study=NativeEconomicStudy,manifest.From,manifest.Until,
+            Write(Path.Combine(output,"summary.json"),new{Study=study,manifest.From,manifest.Until,
                 OriginalSourceAnnualBars=new{H1=78605,M15=313593,Symbols=13},Coverage=census,CommonForecasts=arms.Values.First().Count,
                 Books=results,Money=money,RawTimestampGroups=groups,ZeroWaitReferenceEur=300m,ZeroWaitExecutedAsBook=false,
                 InitialCapitalEurPerAlternative=300,CapitalResets=0,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,
@@ -172,7 +208,7 @@ internal static partial class Program
         finally
         {
             foreach(var book in books)book.PreservePartial(complete);
-            for(int i=0;i<envs.Length;i++)envs[i].SaveFundingFixings(privateRoot,NativeEconomicArms[i]);
+            for(int i=0;i<envs.Length;i++)envs[i].SaveFundingFixings(privateRoot,names[i]);
         }
     }
 }

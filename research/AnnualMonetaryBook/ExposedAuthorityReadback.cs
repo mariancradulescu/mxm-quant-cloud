@@ -4,14 +4,14 @@ using Mxm.Core;
 internal static partial class Program
 {
     record ExposedAuthorityTarget(string Symbol,long At,string[] Books);
-    static int DiagnoseExposedAuthority(string work,string output)
+    static int DiagnoseExposedAuthority(string work,string output,bool nativeRealization=false)
     {
         Directory.CreateDirectory(output);
         var env=new EnvironmentData(work,true);
-        Check(env.JointPolicy&&env.M.Resume is null&&env.M.From==1727740800000L&&
+        Check((nativeRealization?env.RobustPolicy&&env.M.AllowAlternativeFx:env.JointPolicy)&&env.M.Resume is null&&env.M.From==1727740800000L&&
             env.M.Until==1733011200000L,"EXPOSED_AUTHORITY_ORIGINAL_SOURCE_SCOPE");
         var targets=Read<ExposedAuthorityTarget[]>(Path.Combine(work,"exposed-targets.json"));
-        Check(targets.Length==5350&&targets.Select(x=>(x.Symbol,x.At)).Distinct().Count()==targets.Length&&
+        Check(targets.Length==(nativeRealization?980:5350)&&targets.Select(x=>(x.Symbol,x.At)).Distinct().Count()==targets.Length&&
             targets.All(x=>env.Points.ContainsKey(x.Symbol)&&x.At>=env.M.From&&x.At<env.M.Until&&
                 x.Books.Length>0&&x.Books.Distinct().Count()==x.Books.Length),"EXPOSED_TARGET_IDENTITIES");
         var rows=new List<object>();
@@ -53,7 +53,7 @@ internal static partial class Program
         }
         Check(known+unknown==targets.Length&&rows.Count==targets.Length,"EXPOSED_TARGET_COMPLETE");
         Write(Path.Combine(output,"source-authority.json"),rows);
-        Write(Path.Combine(output,"summary.json"),new{Study="OWNER_EXPOSED_AUTHORITY_SOURCE_1",
+        Write(Path.Combine(output,"summary.json"),new{Study=nativeRealization?"OWNER_NATIVE_REALIZATION_AUTHORITY_1":"OWNER_EXPOSED_AUTHORITY_SOURCE_1",
             Targets=targets.Length,BookSymbolClockWitnesses=bookWitnesses,SourceTicksScanned=scanned,
             ConditionalQuoteKnown=known,ConditionalQuoteUnknown=unknown,DirectUnknown=directUnknown,
             QuoteAssetFxUnknown=fxUnknown,CausesOverlap=true,CauseCounts=reasons,
