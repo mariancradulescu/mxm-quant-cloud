@@ -1,0 +1,49 @@
+{
+  "Study": "OWNER_ANNUAL_EQ_EXACT_SOURCE_SUPPLEMENT_1",
+  "PriorAuthorityCommit": "b3fa493d081f72e3c6471134f553e5d92d47105c",
+  "PriorAuthorityBlob": "dc2b85c35c69c21a5b8cf2a6abe0b29830277dbe",
+  "PriorRestatementCommit": "e06fa8e75465f4a34e55116548396606e24cc4d8",
+  "PriorRestatementBlob": "c7a2c8d1d679cc9a4ade5d6e053003ea38e41bb0",
+  "FreshnessMs": 30000,
+  "Targets": [
+    {
+      "Symbol": "SpotCrude",
+      "Side": "BID",
+      "At": 1728676936145,
+      "PriorAt": 1728676905969,
+      "Appearances": 6
+    },
+    {
+      "Symbol": "SpotCrude",
+      "Side": "ASK",
+      "At": 1729479840000,
+      "PriorAt": 1729479797421,
+      "Appearances": 1
+    },
+    {
+      "Symbol": "SpotCrude",
+      "Side": "ASK",
+      "At": 1729577146520,
+      "PriorAt": 1729577116377,
+      "Appearances": 1
+    },
+    {
+      "Symbol": "SpotBrent",
+      "Side": "ASK",
+      "At": 1729789447370,
+      "PriorAt": 1729789417354,
+      "Appearances": 1
+    }
+  ],
+  "Scope": "accounts",
+  "PageBudgetPerSymbolSideDay": 8,
+  "MaximumRequestsPerDay": 16,
+  "DayDeadlineSeconds": 90,
+  "RefreshAuthorized": false,
+  "PriorWindowsWereCovered": true,
+  "OneTargetedAttempt": true,
+  "NoCredentialChange": true,
+  "Orders": 0,
+  "CloudActivated": false,
+  "HistoricalTermsCertified": false
+}
