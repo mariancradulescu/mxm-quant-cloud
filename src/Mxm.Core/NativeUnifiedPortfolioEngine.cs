@@ -135,7 +135,7 @@ public sealed record Scp1ChoiceReceipt(long At,string Symbol,string Family,int S
     decimal? ConditionalExpectedNetEur,decimal? AdverseLowerNetEur,
     double? FavorableProbability,string ModelMethod,string Decision);
 public sealed record Ucp1Plan(string Id,string Symbol,string Family,int Side,
-    decimal Atr,decimal Equilibrium,decimal RiskEur,
+    decimal Atr,decimal Equilibrium,[property: System.Text.Json.Serialization.JsonRequired] decimal RiskEur,
     decimal Stop,decimal Extreme,long OpenAt,decimal Entry,
     decimal Units,decimal MfeEur,decimal MaeEur,long LastObservedAt,
     bool CrossedUnknownHistory,NativeIntegratedPlan? Integrated=null)
@@ -365,6 +365,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(fundingReserves is not null)model.Ledger.RecoverFundingDirections(compactFacts is null?s.Events:facts);
         broker=NativeFundedSession.Restore(s.BrokerSession,s.BrokerBinding);
         foreach(var p in s.Plans)plans.Add(p.Key,p.Value);
+        // Reject inconsistent CPE1 checkpoints before exposing a runnable
+        // model. Valid pending CLOSE/REDUCE still binds to the HELD position.
+        // Never reconstruct missing economic risk from zero or market prices.
+        if(Cpe1&&!NativePendingCapitalGate.ValidReservations(
+            Cpe1Commitments(false),Cpe1Commitments(true)))
+            throw new ArgumentException("CPE1_RESTORED_RESERVATION_IDENTITY");
         if(FundingScenarioId is not null)researchPlanOrder=new(plans.Keys,planSlots);
         foreach(var p in s.LastSignalBar)lastSignalBar.Add(p.Key,p.Value);
         foreach(var p in s.Reasons)reasons.Add(p.Key,p.Value);

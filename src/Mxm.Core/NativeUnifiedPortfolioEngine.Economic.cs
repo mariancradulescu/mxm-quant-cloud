@@ -142,19 +142,30 @@ public sealed partial class NativeUnifiedPortfolioEngine
         return (stop,target);
     }
 
+    // Plans are authoritative for booked risk. Explicit zero is distinct from
+    // a missing, mismatched or negative plan. The same producer is used for
+    // restored and running CPE1 books; do not make invalid state financeable.
+    internal static decimal RequireCpe1ReservationRisk(
+        IReadOnlyDictionary<string,Ucp1Plan> source,string id,string symbol,int side)
+    {
+        if(!source.TryGetValue(id,out var plan)||plan is null||plan.Id!=id||
+            plan.Symbol!=symbol||plan.Side!=side||plan.Integrated is null||plan.RiskEur<0m)
+            throw new ArgumentException("CPE1_RESERVATION_PLAN_AUTHORITY");
+        return plan.RiskEur;
+    }
+
     NativePendingCapitalGate.Commitment[] Cpe1Commitments(bool pending,Ucp1Frame? frame=null)
     {
         var ledger=model.Ledger;
         var items=pending?ledger.PendingSnapshot()
             .Where(x=>x.Kind=="REQUEST_OPEN")
-            .Select(x=>(Id:x.PositionId,Symbol:x.Symbol,Units:x.Units,Margin:x.MarginPerUnit)).ToArray():
+            .Select(x=>(Id:x.PositionId,Symbol:x.Symbol,Side:x.Side,Units:x.Units,Margin:x.MarginPerUnit)).ToArray():
             ledger.PositionSnapshot().Select(x=>
-                (Id:x.Id,Symbol:x.Symbol,Units:x.Units,Margin:x.MarginPerUnit)).ToArray();
+                (Id:x.Id,Symbol:x.Symbol,Side:x.Side,Units:x.Units,Margin:x.MarginPerUnit)).ToArray();
         return items.Select(x=>new NativePendingCapitalGate.Commitment(
             x.Id,x.Symbol,x.Units,Math.Max(x.Margin,(fundingReserves is null?null:
                 frame?.Markets.FirstOrDefault(m=>m.Symbol==x.Symbol)?.Quote.MarginPerUnit)??0m),
-            plans.TryGetValue(x.Id,out var p)?
-                Math.Max(0m,p.RiskEur):0m,
+            RequireCpe1ReservationRisk(plans,x.Id,x.Symbol,x.Side),
             "CPE1_SINGLE_ECONOMIC_EPISODE",pending)).ToArray();
     }
 
@@ -359,8 +370,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var guard=NativePostFillCapitalGuard.Assess(equity,
             held,pending,plan.Id,plan.Side,q,intent.SlippagePerSide,debit,
             IsEurGeneral?q.LiquidationSlippagePerSide:null);
-        if(!guard.Allowed || (fundingReserves is not null && guard.ProjectedPostFillLiquidationEquityEur <
-            current.ObservedPeakEur*(1m-OwnerRiskAuthority.MaximumSystemDrawdown)))return null;
+        if(!guard.Allowed || (fundingReserves is not null &&
+            !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(guard.ProjectedPostFillLiquidationEquityEur,
+                current.ObservedPeakEur)))return null;
         if(familyProfile?.ReserveMarginForStopRisk==true&&
             !NativePendingCapitalGate.StopAdjustedMarginFits(guard.ProjectedPostFillLiquidationEquityEur,
                 guard.TotalReservedMarginEur,guard.AggregateReservedRiskEur))
@@ -370,8 +382,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 Math.Min(guard.PreFillLiquidationEquityEur,guard.ProjectedPostFillLiquidationEquityEur),
                 current.ObservedPeakEur,guard.AggregateReservedRiskEur))
         {Count("EUR_FILL_PREVENTIVE_DD_RESERVE_HEADROOM");return null;}
-        if(IsEurGeneral&&guard.PreFillLiquidationEquityEur-guard.AggregateReservedRiskEur<
-            current.ObservedPeakEur*(1m-OwnerRiskAuthority.MaximumSystemDrawdown))return null;
+        if(IsEurGeneral&&!OwnerRiskAuthority.StrictlyAboveDrawdownFloor(
+            guard.PreFillLiquidationEquityEur-guard.AggregateReservedRiskEur,current.ObservedPeakEur))return null;
         if(familyProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition)
         {
             decimal transitionCost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,

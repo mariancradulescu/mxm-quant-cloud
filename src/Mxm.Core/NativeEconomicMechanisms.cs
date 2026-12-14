@@ -57,17 +57,21 @@ public static class NativeEconomicMechanisms
         decimal fullRisk,decimal remainingRisk)
     {
         if(minimum<=0m||maximum<minimum||step<=0m||held<=0m||
-            equity<=0m||floor<0m||otherMargin<0m||otherRisk<0m||marginPerUnit<=0m||
+            equity<=0m||floor<=0m||otherMargin<0m||otherRisk<0m||marginPerUnit<=0m||
             fullRisk<0m||remainingRisk<0m||uncertaintyEurPerUnit<0m||
             remainingDebit is not decimal debit||debit<0m||fullFee<0m||closeFee<0m||remainingFee<0m)
             return null;
         decimal remainder=held-close;
         bool Legal(decimal units)=>units>=minimum&&units<=maximum&&(units-minimum)%step==0m;
         if(!Legal(held)||!Legal(close)||!Legal(remainder)||remainingRisk>fullRisk)return null;
-        bool Fits(decimal cash,decimal units,decimal risk)=>cash>=floor&&
+        // This is economic qualification of retained exposure, NOT a veto
+        // over independent mandatory protective CLOSE/REDUCE instructions.
+        bool Fits(decimal cash,decimal units,decimal risk)=>
+            OwnerRiskAuthority.StrictlyAbovePositiveFloor(cash,floor)&&
             otherMargin+units*marginPerUnit<=cash*NativePendingCapitalGate.MaximumMarginFraction&&
             otherRisk+risk<=cash*NativePendingCapitalGate.MaximumAggregateStopFraction&&
-            risk<=cash*NativePendingCapitalGate.MaximumTradeStopFraction&&cash-otherRisk-risk>=floor;
+            risk<=cash*NativePendingCapitalGate.MaximumTradeStopFraction&&
+            OwnerRiskAuthority.StrictlyAbovePositiveFloor(cash-otherRisk-risk,floor);
         if(Fits(equity,held,fullRisk))return null; // HOLD remains an eligible alternative
         decimal splitFee=closeFee+remainingFee-fullFee;
         if(splitFee<0m||!Fits(equity-splitFee,remainder,remainingRisk))return null;

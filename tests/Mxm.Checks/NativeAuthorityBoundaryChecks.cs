@@ -44,6 +44,15 @@ internal static class NativeAuthorityBoundaryChecks
               OwnerRiskAuthority.MinimumSystemRoundTripsPerEligibleWeek == 21 &&
               OwnerRiskAuthority.MaximumSystemDrawdown == .30m,
             "OWNER EUR300, systemic HARD21 and DD30 remain unchanged");
+        check(!OwnerRiskAuthority.StrictlyAboveDrawdownFloor(210m,300m)&&
+            !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(209.999999m,300m)&&
+            OwnerRiskAuthority.StrictlyAboveDrawdownFloor(210.000001m,300m),
+            "strict capital floor rejects equality and below, accepts exact positive headroom");
+        check(!OwnerRiskAuthority.StrictlyAboveDrawdownFloor(null,300m)&&
+            !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(300m,0m)&&
+            !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(280m,400m)&&
+            OwnerRiskAuthority.StrictlyAboveDrawdownFloor(280.000001m,400m),
+            "strict drawdown floor uses witnessed peak, not initial cash or unknown");
         const string ddBlock="CONTINUOUS_FLOATING_DRAWDOWN_30_PERCENT_NOT_CERTIFIED";
         var declaredContinuousBook=book with {GlobalDrawdownCertified=true};
         var declaredContinuousScore=score with {ContinuousDrawdownCertified=true};

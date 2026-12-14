@@ -43,6 +43,38 @@ internal static class NativeFundingReserveChecks
         Step(Observation(2,100.95m));
         var fill=engine.OriginalModelEvents.Single(e=>e.Kind=="OPEN_FILL");
 
+        // Exercise the real checkpoint constructor and the reservation producer
+        // against a funded HELD ledger, not a detached malformed DTO.
+        var validCheckpoint=JsonSerializer.Deserialize<Ucp1Checkpoint>(engine.Checkpoint())!;
+        var plan=validCheckpoint.Plans[fill.PositionId];
+        void RejectPlan(Dictionary<string,Ucp1Plan> changed)
+        {
+            bool refused=false;
+            try{NativeUnifiedPortfolioEngine.Restore(JsonSerializer.Serialize(validCheckpoint with {Plans=changed}));}
+            catch(ArgumentException e){refused=e.Message=="CPE1_RESERVATION_PLAN_AUTHORITY";}
+            check(refused,"actual held restoration refuses missing/mismatched/negative reservation authority");
+        }
+        var missing=new Dictionary<string,Ucp1Plan>(validCheckpoint.Plans);
+        missing.Remove(fill.PositionId);RejectPlan(missing);
+        foreach(var bad in new[]{plan with {RiskEur=-1m},plan with {Symbol="OTHER"},
+            plan with {Side=-plan.Side},plan with {Id="OTHER"},plan with {Integrated=null}})
+        {
+            var changed=new Dictionary<string,Ucp1Plan>(validCheckpoint.Plans);
+            changed[fill.PositionId]=bad;RejectPlan(changed);
+        }
+        var zero=new Dictionary<string,Ucp1Plan>(validCheckpoint.Plans);
+        zero[fill.PositionId]=plan with {RiskEur=0m};
+        check(NativeUnifiedPortfolioEngine.RequireCpe1ReservationRisk(zero,fill.PositionId,fill.Symbol,fill.Side)==0m,
+            "explicit valid plan zero is distinct from missing authority");
+        var wire=System.Text.Json.Nodes.JsonNode.Parse(engine.Checkpoint())!;
+        wire["Plans"]![fill.PositionId]!.AsObject().Remove("RiskEur");
+        bool absentRefused=false;
+        try{NativeUnifiedPortfolioEngine.Restore(wire.ToJsonString());}
+        catch(JsonException){absentRefused=true;}
+        check(absentRefused,"absent serialized risk is not silently deserialized as zero");
+        check(NativeUnifiedPortfolioEngine.Restore(engine.Checkpoint()).ModelSummary==engine.ModelSummary,
+            "valid funded checkpoint restores unchanged before protective close");
+
         var invalid=Observation(3,100.11m) with {FundingEvidence=new[]{Evidence(fill,3,4,ceiling:.4m)}};
         var before=engine.Checkpoint();
         try
