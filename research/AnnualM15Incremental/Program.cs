@@ -2,7 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 using Mxm.Core;
 
-internal static class AnnualM15Incremental
+internal static partial class AnnualM15Incremental
 {
     const string Study="OWNER_ANNUAL_M15_INCREMENTAL_PREDICTION_1";
     const long Day=86_400_000L,Hour=3_600_000L,Offset=15_000L;
@@ -67,6 +67,7 @@ internal static class AnnualM15Incremental
     public static async Task<int> Main(string[] args)
     {
         if(args is ["--check"]){Check();return 0;}
+        if(args is ["--native-multiframe",var h,var q,var output])return NativeMultiframe(h,q,output);
         Need(args.Length==4,"M15_ARGS");
         var h1=Read(args[0]);var m15=Read(args[1]);
         Need(h1.Study=="OWNER_ANNUAL_H1_ADAPTIVE_PREDICTION_1"&&m15.Study==Study&&

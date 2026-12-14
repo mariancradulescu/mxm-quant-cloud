@@ -7,6 +7,8 @@ public sealed record NativeComplementaryTimeframePrediction(string Symbol,long O
     int Samples,int ValidationDays,decimal BaselineLoss,decimal SelectedLoss,decimal MeanPriceChange,long Through)
 {
     internal NativeSourceForecast Fit {get;init;}=null!;
+    internal NativeSourceForecast BaselineFit {get;init;}=null!;
+    internal NativeSourceForecast? M15OnlyFit {get;init;}
 }
 public static class NativeComplementaryTimeframes
 {
@@ -117,7 +119,8 @@ public static class NativeComplementaryTimeframes
             output.Add(new(group.Key,anchor.CloseAt,anchor.Close,best.Mask,active.Where(i=>i>0).Select(i=>Frames[i-1]).ToArray(),
                 active.Where(i=>i>0&&(best.Mask&(1<<((i-1)/2)))!=0&&!best.Forecast.RedundantFeatures.Contains(i)).Select(i=>Frames[i-1]).ToArray(),
                 best.Forecast.Samples,best.Forecast.ValidationDays,baseline.Forecast.ValidationLoss,best.Forecast.ValidationLoss,
-                best.Forecast.Mean*best.Forecast.PriceRange,best.Forecast.LatestAvailableAt){Fit=best.Forecast});
+                best.Forecast.Mean*best.Forecast.PriceRange,best.Forecast.LatestAvailableAt){Fit=best.Forecast,BaselineFit=baseline.Forecast,
+                 M15OnlyFit=active.Contains(3)&&!active.Contains(4)?candidates.SingleOrDefault(c=>c.Mask==2)?.Forecast:null});
         }
         return output.ToArray();
     }

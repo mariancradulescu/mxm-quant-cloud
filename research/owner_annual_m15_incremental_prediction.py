@@ -108,8 +108,33 @@ def evaluate(work):
         s["OriginalForecastsRefitted"]==s["OriginalPoliciesReplayed"]==s["SourceBrokerRequests"]==s["Orders"]==0 and
         not s["PortfolioEvaluated"] and not s["IndependentConfirmation"] and not s["CloudActivated"],"M15_RESULT_SCOPE")
 
+NATIVE_REG=Path("ops/annual-native-complementary-consumption-20261214.json")
+NATIVE_OUT=Path("evidence/annual-native-complementary-consumption")
+def native_check():
+    p=read(NATIVE_REG)
+    expected={"Study":"OWNER_ANNUAL_NATIVE_COMPLEMENTARY_CONSUMPTION_1","ParentRegistration":"ops/annual-m15-incremental-prediction-20261209.json","H1Bars":78605,"M15Bars":313593,"Symbols":13,"FromMs":1727740800000,"UntilMs":1759276800000,"SplitMs":1743465600000,"ClockOffsetMs":15000,"Models":["ZERO","COMMON_H1","FIXED_M15","ADAPTIVE_NATIVE"],"Label":"NEXT_ADJACENT_H1_ENDPOINT_NORMALIZED_BY_CURRENT_H1_RANGE","Evidence":"EXPOSED_OFFICIAL_BAR_SUCCESSOR_CLOCK_PROXY_NOT_AUTHENTIC_ONLINE_AVAILABILITY","SourceBrokerRequests":0,"OriginalPoliciesReplayed":0,"OriginalForecastsRefitted":0,"Orders":0,"CloudActivated":False,"PortfolioEvaluated":False,"IndependentConfirmation":False}
+    need(p==expected,"NATIVE_COMPLEMENTARY_REGISTRATION")
+    check();return p
+def native_evaluate(work):
+    p=native_check()
+    need(not any(k in os.environ for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_OAUTH_PAIR_V1","R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN")),"NATIVE_COMPLEMENTARY_CREDENTIAL_FREE")
+    provenance=read(work/"provenance.json")
+    need(provenance["DerivedH1Sha256"]==sha(work/"h1/source.json") and provenance["DerivedM15Sha256"]==sha(work/"m15.json"),"NATIVE_COMPLEMENTARY_SOURCE_HASH")
+    NATIVE_OUT.mkdir(parents=True,exist_ok=False)
+    (NATIVE_OUT/"registration.json").write_bytes(NATIVE_REG.read_bytes())
+    (NATIVE_OUT/"provenance.json").write_bytes((work/"provenance.json").read_bytes())
+    subprocess.run(["dotnet","research/AnnualM15Incremental/bin/Release/net10.0/Mxm.Replay.dll","--native-multiframe",
+        str(work/"h1/source.json"),str(work/"m15.json"),str(NATIVE_OUT)],check=True)
+    s=read(NATIVE_OUT/"summary.json")
+    need(s["Study"]==p["Study"] and s["H1Bars"]==p["H1Bars"] and s["M15Bars"]==p["M15Bars"] and s["Symbols"]==p["Symbols"] and s["SameSupport"] and
+        s["OriginalPoliciesReplayed"]==s["OriginalForecastsRefitted"]==s["SourceBrokerRequests"]==s["Orders"]==0 and
+        not s["PortfolioEvaluated"] and not s["IndependentConfirmation"] and not s["CloudActivated"],"NATIVE_COMPLEMENTARY_RESULT_SCOPE")
+
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","native-check","native-evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
     check()
     if v.stage=="prepare":prepare(v.work)
     elif v.stage=="evaluate":evaluate(v.work)
+
+    elif v.stage=="native-check":native_check()
+    elif v.stage=="native-evaluate":native_evaluate(v.work)

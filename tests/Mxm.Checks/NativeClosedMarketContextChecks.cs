@@ -91,6 +91,9 @@ internal static class NativeClosedMarketContextChecks
         check(ReadLane(quarterBoundary,8).SequenceEqual(before),"backward clock cannot retain future M15 successor");
         laneCache.Invalidate();intrahour[5]=intrahour[5] with{TickVolume=2};
         check(ReadLane(quarterBoundary+1,8).Any(x=>x.Bar.TickVolume==2),"history revision invalidates lane despite identical count and clock");
+        var prefixShort=NativeClosedInformationalHistory.ReadWitnessed(quarterBoundary+1,8,i=>intrahour[i].OpenAt,i=>intrahour[i],3);
+        var prefixLong=NativeClosedInformationalHistory.ReadWitnessed(quarterBoundary+1,intrahour.Length,i=>intrahour[i].OpenAt,i=>intrahour[i],3);
+        check(prefixShort.SequenceEqual(prefixLong)&&prefixLong.Length==3,"future collection length cannot shorten the bounded causal history prefix");
         check(NativeClosedMarketContext.QuoteWitness(50_000, 45_000, 50_001, 30_000) is null &&
             NativeClosedMarketContext.QuoteWitness(50_000, 19_999, 49_000, 30_000) is null &&
             NativeClosedMarketContext.QuoteWitness(50_000, 48_000, 49_000, 30_000) == 49_000,
