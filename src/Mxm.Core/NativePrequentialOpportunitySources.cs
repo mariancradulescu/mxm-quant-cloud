@@ -33,26 +33,42 @@ public sealed class NativePrequentialOpportunitySources
     }
     sealed class FeedbackCell
     {
-        public int Count;
-        public decimal[] Sum=new decimal[4];
-        public void Add(decimal[] values){Count++;for(int i=0;i<4;i++)Sum[i]+=values[i];}
+        public readonly int[] Counts=new int[4];
+        public readonly decimal[] Sum=new decimal[4];
+        public void Add(decimal?[] values)
+        {
+            for(int i=0;i<4;i++)if(values[i] is decimal loss){Counts[i]++;Sum[i]+=loss;}
+        }
     }
     sealed class FeedbackPool
     {
-        public int Count;
-        public long Latest;
+        readonly int[] counts=new int[4];
+        readonly long[] latest=new long[4];
+        public int Count=>counts[0];
+        public int CountFor(int source)=>counts[source];
+        public long? LatestFor(int source)=>counts[source]>0?latest[source]:null;
         public readonly Dictionary<long,Dictionary<string,FeedbackCell>> Days=new();
-        decimal[][]? cached;
-        public void Add(long day,string symbol,long available,decimal[] values)
+        readonly Dictionary<int,decimal[]> cached=new();
+        public void Add(long day,string symbol,long available,decimal?[] values)
         {
             if(!Days.TryGetValue(day,out var symbols))Days.Add(day,symbols=new(StringComparer.Ordinal));
             if(!symbols.TryGetValue(symbol,out var cell))symbols.Add(symbol,cell=new());
-            cell.Add(values);Count++;Latest=Math.Max(Latest,available);cached=null;
+            cell.Add(values);
+            for(int i=0;i<4;i++)if(values[i].HasValue){counts[i]++;latest[i]=Math.Max(latest[i],available);}
+            cached.Clear();
         }
-        public decimal[][] Daily()=>cached??=Days.Values.Select(symbols=>Enumerable.Range(0,4)
-            .Select(i=>symbols.Values.Average(cell=>cell.Sum[i]/cell.Count)).ToArray()).ToArray();
+        public decimal[] Daily(int source)
+        {
+            if(!cached.TryGetValue(source,out var result))
+            {
+                result=Days.Values.Select(symbols=>symbols.Values.Where(cell=>cell.Counts[source]>0).ToArray())
+                    .Where(cells=>cells.Length>0).Select(cells=>cells.Average(cell=>cell.Sum[source]/cell.Counts[source])).ToArray();
+                cached.Add(source,result);
+            }
+            return result;
+        }
     }
-    sealed record Issued(NativeOpportunitySourceQuery Query,NativeEurPayoff[] Forecasts);
+    sealed record Issued(NativeOpportunitySourceQuery Query,NativeEurPayoff?[] Forecasts);
     readonly NativeOpportunitySourceOptions options;
     readonly Dictionary<(string Family,int Side),Dictionary<(long Day,string Symbol),Totals>> history=new();
     readonly Dictionary<(string Family,int Side),FeedbackPool> feedback=new();
@@ -92,11 +108,11 @@ public sealed class NativePrequentialOpportunitySources
                 return options.Objective=="ECONOMIC_REGRET"?regret:
                     (Math.Abs(p.GrossMeanEur-g)+Math.Abs(p.NetMeanEur-n))/2m+regret;
             }
-            decimal baseline=LossOf(issued.Forecasts[0]);
+            decimal baseline=LossOf(issued.Forecasts[0]!);
             if(!feedback.TryGetValue((row.Family,row.Side),out var pool))
                 feedback.Add((row.Family,row.Side),pool=new());
             pool.Add(row.DecisionAt/Day,row.Symbol,row.AvailableAt,
-                issued.Forecasts.Select(p=>LossOf(p)-baseline).ToArray());
+                issued.Forecasts.Select(p=>p is null?(decimal?)null:LossOf(p)-baseline).ToArray());
             pending.Remove(row.Id);
         }
         observed.Add(row.Id);
@@ -133,23 +149,26 @@ public sealed class NativePrequentialOpportunitySources
         Check(q);
         if(q.At<=latest)throw new ArgumentException("OPPORTUNITY_SOURCE_EQUAL_OR_FUTURE_MATURITY");
         var baseline=Estimate(q,0);if(baseline is null)return null;
-        var estimates=Enumerable.Range(0,4).Select(i=>Estimate(q,i)??baseline).ToArray();
+        // A missing cohort is not a forecast with zero comparative error.
+        var estimates=Enumerable.Range(0,4).Select(i=>i==0?baseline:Estimate(q,i)).ToArray();
         feedback.TryGetValue((q.Family,q.Side),out var pool);
         // First equalize each symbol inside a decision day, then equalize days.
         // Hundreds of overlapping labels cannot become hundreds of daily votes.
         // All observed maturities are strictly earlier (checked above). Exact
         // day/symbol sums replace rescanning individual errors. No truncation.
-        var days=pool?.Daily()??Array.Empty<decimal[]>();
         int winner=0;decimal best=0m;decimal? difference=null;
-        if((pool?.Count??0)>=options.MinimumEpisodes&&days.Length>=options.MinimumDays)
+        if(pool is not null)
             for(int i=1;i<4;i++)
             {
-                decimal mass=days.Length+options.PriorDays,mean=days.Sum(x=>x[i])/mass;
-                decimal sem=(decimal)Math.Sqrt((double)((days.Sum(x=>(x[i]-mean)*(x[i]-mean))+
+                if(estimates[i] is null||pool.CountFor(i)<options.MinimumEpisodes)continue;
+                var days=pool.Daily(i);
+                if(days.Length<options.MinimumDays)continue;
+                decimal mass=days.Length+options.PriorDays,mean=days.Sum()/mass;
+                decimal sem=(decimal)Math.Sqrt((double)((days.Sum(x=>(x-mean)*(x-mean))+
                     options.PriorDays*mean*mean)/(mass*(mass-1m))));
                 decimal upper=mean+options.SelectionPenalty*sem;
-                // A source must improve paired prior monetary loss. Exact ties
-                // and redundant forecasts conserve FAMILY_ALL.
+                // Only genuinely paired baseline/source forecasts contribute.
+                // Each source must still be supported at this decision.
                 if(upper<best){best=upper;winner=i;difference=mean;}
             }
         if(issue)
@@ -157,9 +176,10 @@ public sealed class NativePrequentialOpportunitySources
             if(observed.Contains(q.Id)||!pending.TryAdd(q.Id,new(q,estimates)))
                 throw new ArgumentException("OPPORTUNITY_SOURCE_DUPLICATE_ORIGIN");
         }
-        long? through=pool is null?null:pool.Latest;
-        var baseEstimate=new NativeOpportunitySourceEstimate(Sources[0],baseline,pool?.Count??0,days.Length,0m,through);
-        return new(q,baseEstimate,new(Sources[winner],estimates[winner],pool?.Count??0,days.Length,difference,through));
+        var baseEstimate=new NativeOpportunitySourceEstimate(Sources[0],baseline,pool?.CountFor(0)??0,
+            pool?.Daily(0).Length??0,0m,pool?.LatestFor(0));
+        return new(q,baseEstimate,new(Sources[winner],estimates[winner]!,pool?.CountFor(winner)??0,
+            pool?.Daily(winner).Length??0,difference,pool?.LatestFor(winner)));
     }
     public object Footprint()=>new {ObservedOutcomes=observed.Count,PendingPredictions=pending.Count,
         FeedbackLabels=feedback.Values.Sum(x=>x.Count),

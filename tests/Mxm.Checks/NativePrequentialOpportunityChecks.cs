@@ -23,6 +23,21 @@ internal static class NativePrequentialOpportunityChecks
         check(p==rebuilt,"prequential monetary predictions rebuild exactly from mature history without previous local state");
         check(p.Adaptive.Source=="FAMILY_RECENT7"&&p.Adaptive.Payoff.NetMeanEur<0m,
             "past paired forecast errors adapt to reversal of economic reward instead of permanently selecting one information horizon");
+        var expired=model.Predict(q with{Id="expired",At=100*day})!;
+        check(expired.Adaptive.Source is not ("FAMILY_RECENT7" or "FAMILY_RECENT28")&&
+            expired.Adaptive.Payoff.Cohort=="PREQUENTIAL_MONETARY/"+expired.Adaptive.Source,
+            "expired source cannot retain its winning label while using the pooled baseline's actual forecast");
+        // A symbol that appears only once cannot provide a local forecast;
+        // unsupported current sources remain distinct from zero loss.
+        var absent=model.Predict(q with{Id="unseen-symbol",Symbol="NEVER_OBSERVED",At=100*day})!;
+        check(absent.Adaptive.Source=="FAMILY_ALL"&&absent.Adaptive.Payoff==absent.Baseline.Payoff,
+            "no currently supported adaptive source retains authority over the common baseline");
+        var sparse=Enumerable.Range(0,8).Select(i=>Row(i) with{DecisionAt=(i+1)*20*day,
+            ClosedAt=(i+1)*20*day+1,AvailableAt=(i+1)*20*day+2}).ToArray();
+        var sparsePrediction=NativePrequentialOpportunitySources.Rebuild("S0",sparse,161*day,options)
+            .Predict(q with{At=162*day})!;
+        check(sparsePrediction.Adaptive.Source=="FAMILY_ALL"&&sparsePrediction.Adaptive.PairedLabels==sparsePrediction.Baseline.PairedLabels,
+            "unsupported short-window forecasts cannot create an artificial zero-error adaptive winner");
         var poison=rows.Concat(new[]{Row(31,999999m)});
         check(NativePrequentialOpportunitySources.Rebuild("S0",poison,31*day,options).Predict(q)==p,
             "an unavailable future outcome cannot change rebuilt monetary forecasts or selected source");
