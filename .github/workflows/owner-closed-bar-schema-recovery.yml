@@ -1,0 +1,80 @@
+name: OWNER authentic closed-bar price schema recovery
+on:
+  pull_request:
+    paths: ['research/owner_closed_bar_capital_value.py','research/owner_authentic_common_path.py','ops/closed-bar-schema-recovery-20261214.json','.github/workflows/owner-closed-bar-schema-recovery.yml']
+  push:
+    branches: [main]
+    paths: ['ops/closed-bar-schema-recovery-20261214.json']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  technical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: |
+          python -m pip install -r research/requirements.txt
+          python -m py_compile research/owner_authentic_common_path.py research/owner_closed_bar_capital_value.py
+          python -m research.owner_authentic_common_path check
+  evaluate:
+    needs: technical
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    environment: mxm-r3-custody-v1
+    # Match the existing draft-release readback authority. The token is
+    # supplied only to the pinned restore step, never to the evaluator.
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python -m pip install -r research/requirements.txt
+      - name: Restore only the pinned price source, not native seeds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+        run: python -m research.owner_authentic_common_path prepare_price --work "$RUNNER_TEMP/closed-bar-schema-private"
+      - name: Recovered price diagnostic isolated from network and credentials
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" HOME="$HOME" TMPDIR="$RUNNER_TEMP" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SHA="$GITHUB_SHA" python -m research.owner_authentic_common_path price_state --work "$RUNNER_TEMP/closed-bar-schema-private"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: closed-bar-schema-recovery-public
+          path: evidence/authentic-common-path/
+          retention-days: 90
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/closed-bar-schema-private"
+  conserve:
+    needs: evaluate
+    if: needs.evaluate.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: closed-bar-schema-recovery-public
+          path: evidence/authentic-common-path
+      - run: |
+          set -euo pipefail
+          test -f evidence/authentic-common-path/relative-price-capital.json
+          (cd evidence/authentic-common-path && sha256sum *.json > SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "evidence/closed-bar-schema-recovery-$GITHUB_RUN_ID"
+          git add -f evidence/authentic-common-path
+          git commit -m 'Conserve recovered price-state result without native replay'
+          git push origin "HEAD:refs/heads/evidence/closed-bar-schema-recovery-$GITHUB_RUN_ID"
