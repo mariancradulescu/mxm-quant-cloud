@@ -212,12 +212,18 @@ public sealed partial class MxmCloud
             _ when market.SwapCalculationType.ToString()=="Points"=>2,
             _=>null
         };
+        decimal? Rate(double value)
+        {
+            if(!double.IsFinite(value))return null;
+            decimal rate=(decimal)value;
+            return rate==0m&&value!=0d?null:rate;
+        }
         return new(market.Name,market.QuoteAsset.Name,at,(decimal)market.VolumeInUnitsMin,
             (decimal)market.VolumeInUnitsStep,(decimal)market.VolumeInUnitsMax,(decimal)market.LotSize,
             feeType,checked((long)decimal.Round((decimal)market.Commission*(feeType==3?100_000m:100_000_000m))),
             (int)market.MinCommissionType+1,checked((long)decimal.Round((decimal)market.MinCommission*100_000_000m)),
             minimumAsset,checked((int)Math.Round(market.PnLConversionFeeRate*10_000d)),
-            swapType,(decimal)market.SwapLong,(decimal)market.SwapShort,pipPosition,
+            swapType,Rate(market.SwapLong),Rate(market.SwapShort),pipPosition,
             null,null,triple,null,null,false,false);
     }
     Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire,bool valuationOnly=false,NativeRecoverySnapshot? account=null)

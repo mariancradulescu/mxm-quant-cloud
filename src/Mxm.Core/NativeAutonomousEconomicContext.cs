@@ -26,6 +26,7 @@ public sealed record NativeAutonomousPositionValue(string Id,string Symbol,decim
     public long? ForecastThrough {get;init;}
     public NativeHeldHorizonValue[]? ConditionalHeldHorizons {get;init;}
     public string? ConditionalHeldDecision {get;init;}
+    public string? ConditionalHeldFundingScenarioId {get;init;}
 }
 public sealed record NativeAutonomousEconomicReport(long At,int Markets,int ReadyWindows,string[] Families,
     NativeAutonomousCandidate[] Candidates,NativeAutonomousPositionValue[] Positions,
@@ -139,7 +140,8 @@ public static class NativeAutonomousEconomicContext
                 NativeInnovationRemainingValue.CompareLiquidation(forecast,frame.At,q.Bid,q.Ask,p.Side,p.Units,q.EurCredit,q.EurDebit,null,null)?.GrossIncrementEur,
              MeanUncertaintyEur=forecast is null||q is null?null:p.Units*forecast.MeanUncertainty*q.EurDebit,
              ForecastThrough=forecast?.Through,ConditionalHeldHorizons=held,
-             ConditionalHeldDecision=held is null?null:NativeHeldIncrementalValue.Decision(held,frame.At)};
+             ConditionalHeldDecision=held is null?null:NativeHeldIncrementalValue.Decision(held,frame.At),
+             ConditionalHeldFundingScenarioId=held?.Any(h=>h.FundingDebitCeilingEur.HasValue)==true?market?.NativeCurrentFundingScenarioId:null};
         }).ToArray();
         var result=new NativeAutonomousEconomicReport(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
             NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored).ToArray(),

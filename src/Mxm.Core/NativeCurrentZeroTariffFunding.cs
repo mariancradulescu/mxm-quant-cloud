@@ -14,7 +14,9 @@ public static class NativeCurrentZeroTariffFunding
         if(market.FundingOffers is {Length:>0}||administrativeCharge!=0m||account.Currency!="EUR"||
             string.IsNullOrWhiteSpace(account.AccountBinding)||account.At>at||at<=0||market.Quote.At!=at||
             c.ObservedAtUtcMs!=at||c.OriginalBrokerAuthenticated||c.Symbol!=market.Symbol||
-            c.SwapCalculationType is not (0 or 1 or 2)||c.MinimumUnits<=0m)return market;
+            c.SwapCalculationType is not (0 or 1 or 2)||c.MinimumUnits<=0m||
+            account.Positions.Any(p=>string.IsNullOrWhiteSpace(p.Id))||
+            account.Positions.Select(p=>p.Id).Distinct(StringComparer.Ordinal).Count()!=account.Positions.Length)return market;
         string scenario=Hash(new{Domain="NATIVE_FIXED_CURRENT_ZERO_TARIFFS_NOT_ACTUAL_FUTURE_DEBIT",account.AccountBinding,At=at});
         const long span=14_400_000L;
         var offers=new List<NativeFundingOfferEvidence>();
