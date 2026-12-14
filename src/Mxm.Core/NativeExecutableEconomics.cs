@@ -6,11 +6,31 @@ public sealed record NativeExecutableBracket(decimal Entry, decimal RiskEur, dec
 // exit still requires a later observed quote, which can exceed the level.
 public static class NativeExecutableEconomics
 {
+    // Price primitives need price operands, not fee, FX or margin authority.
+    // The algebraic result may be nonpositive in a projected scenario; callers
+    // must not treat it as an executable monetary price.
+    static bool ValidPriceOperands(int side, decimal price, decimal slippage)
+        => side is (1 or -1) && price>0m && slippage>=0m;
+
     public static decimal EntryPrice(LedgerQuote quote, int side, decimal slippage)
-        => side > 0 ? quote.Ask + slippage : quote.Bid - slippage;
+    {
+        if(quote.Bid<=0m||quote.Ask<quote.Bid||
+            !ValidPriceOperands(side,side>0?quote.Ask:quote.Bid,slippage))
+            throw new ArgumentException("ENTRY_PRICE_OPERANDS");
+        return side>0?quote.Ask+slippage:quote.Bid-slippage;
+    }
 
     public static decimal ExitPrice(decimal executableSide, int side, decimal slippage)
-        => executableSide - side * slippage;
+    {
+        if(!ValidPriceOperands(side,executableSide,slippage))
+            throw new ArgumentException("EXIT_PRICE_OPERANDS");
+        return executableSide-side*slippage;
+    }
+
+    static bool ValidTradeMoney(LedgerQuote entry,LedgerQuote exit,int side,decimal units)
+        => side is (1 or -1)&&units>0m&&entry.HasExecutableMonetaryOperands()&&
+            exit.HasExecutableMonetaryOperands()&&
+            string.Equals(entry.Symbol,exit.Symbol,StringComparison.Ordinal);
 
     // Spotware StopTriggerMethod.Trade uses Bid for a long stop and Ask for a short stop.
     // A trigger is a price observation. The execution price is independent.
@@ -20,9 +40,13 @@ public static class NativeExecutableEconomics
     public static decimal EstimateNet(LedgerQuote entryQuote, LedgerQuote exitQuote,
         int side, decimal units, decimal entry, decimal exitSide, decimal exitSlippage)
     {
-        if(!entryQuote.HasExecutableMonetaryOperands()||!exitQuote.HasExecutableMonetaryOperands())
+        // Entry may be a prior modeled/observed price and exitSide may be a
+        // prospective stop or target. Neither needs to equal today's quote.
+        if(!ValidTradeMoney(entryQuote,exitQuote,side,units)||entry<=0m||
+            !ValidPriceOperands(side,exitSide,exitSlippage))
             throw new ArgumentException("ESTIMATE_NET_MONETARY_OPERANDS");
         decimal exit = ExitPrice(exitSide, side, exitSlippage);
+        if(exit<=0m)throw new ArgumentException("ESTIMATE_NET_EXECUTABLE_PRICE");
         decimal movement = side * units * (exit - entry);
         return NativeFundedLedger.ConvertQuote(exitQuote, movement) -
             NativeFundedLedger.Fee(entryQuote,units,side)-NativeFundedLedger.Fee(exitQuote,units,-side);
@@ -35,6 +59,7 @@ public static class NativeExecutableEconomics
             mark.LiquidationSlippagePerSide is <0m||fallbackSlippage<0m)
             throw new ArgumentException("LIQUIDATION_INCREMENTAL_IDENTITY");
         decimal exit=ExitPrice(side>0?mark.Bid:mark.Ask,side,mark.LiquidationSlippagePerSide??fallbackSlippage);
+        if(exit<=0m)throw new ArgumentException("LIQUIDATION_INCREMENTAL_EXECUTABLE_PRICE");
         return NativeFundedLedger.ConvertQuote(mark,side*units*(exit-entryPrice))-NativeFundedLedger.Fee(mark,units,-side);
     }
 
@@ -50,6 +75,13 @@ public static class NativeExecutableEconomics
         LedgerQuote entry,LedgerQuote exit,int side,decimal units,decimal entryPrice,decimal exitPrice,
         decimal entrySlippage,decimal exitSlippage)
     {
+        // This decomposition is for quote-bound modeled settlement (including
+        // explicitly projected quotes), not arbitrary independent price inputs.
+        if(!ValidTradeMoney(entry,exit,side,units)||entryPrice<=0m||exitPrice<=0m||
+            entrySlippage<0m||exitSlippage<0m||
+            entryPrice!=EntryPrice(entry,side,entrySlippage)||
+            exitPrice!=ExitPrice(side>0?exit.Bid:exit.Ask,side,exitSlippage))
+            throw new ArgumentException("CLOSED_PRICE_MONEY_OPERANDS");
         decimal converted=NativeFundedLedger.ConvertQuote(exit,side*units*(exitPrice-entryPrice));
         decimal reference=(exit.EurCredit+exit.EurDebit)/2;
         decimal gross=side*units*((exit.Bid+exit.Ask)/2-(entry.Bid+entry.Ask)/2)*reference;
