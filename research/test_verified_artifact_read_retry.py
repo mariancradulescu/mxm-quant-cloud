@@ -52,6 +52,22 @@ class VerifiedArtifactRetry(unittest.TestCase):
             dest=Path(d)/"result"
             with self.assertRaises(CaptureContractError):verified_download(11,7,digest,dest)
             self.assertFalse(dest.exists());self.assertEqual(call.call_count,2);wait.assert_not_called()
+    def test_exact_verified_archive_copy_is_preserved_without_repacking(self):
+        import subprocess,zipfile
+        data=io.BytesIO()
+        with zipfile.ZipFile(data,"w") as archive:archive.writestr("receipt.json","{}")
+        payload=data.getvalue();digest=hashlib.sha256(payload).hexdigest()
+        pages=[dict(artifacts=[dict(id=11,workflow_run=dict(id=7),expired=False,digest="sha256:"+digest)])]
+        def run(command,stdout,stderr,check,timeout):
+            if "--paginate" in command:return subprocess.CompletedProcess(command,0,json.dumps(pages).encode(),b"")
+            stdout.write(payload);return subprocess.CompletedProcess(command,0,None,b"")
+        with tempfile.TemporaryDirectory() as d,patch("subprocess.run",side_effect=run) as call:
+            root=Path(d);target=root/"original.zip"
+            verified_download(11,7,digest,root/"members",archive_copy=target)
+            self.assertEqual(target.read_bytes(),payload);self.assertEqual((root/"members"/"receipt.json").read_text(),"{}")
+            self.assertEqual(call.call_count,2)
+            with self.assertRaises(FileExistsError):verified_download(11,7,digest,root/"other",archive_copy=target)
+            self.assertEqual(target.read_bytes(),payload)
     def test_timeout_cleans_partial_data_and_has_explicit_bound(self):
         import subprocess
         stream=io.BytesIO();calls=0
