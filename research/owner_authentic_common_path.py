@@ -86,8 +86,13 @@ def choose(seed,contracts,limit):
         if first is not None and interior is not None:break
     return [x for x in (first,interior) if x is not None and (x is first or x!=first)],considered
 def sample_summary(state,domain):
-    result=state["Result"];need(result["CaptureObservedPath"] is True and result["InitialBookIdentity"]==domain["InitialBookIdentity"] and
-        result["Offer"]["At"]==domain["At"] and result["ContractAlternatives"]==domain["LegalAlternatives"],"AUTHENTIC_PATH_NATIVE_DOMAIN")
+    result=state["Result"]
+    need(result["InitialBookIdentity"]==domain["InitialBookIdentity"] and result["Offer"]["At"]==domain["At"] and
+        result["ContractAlternatives"]==domain["LegalAlternatives"],"AUTHENTIC_PATH_NATIVE_DOMAIN")
+    if result["Status"]=="EXPLICIT_RESOURCE_LIMIT_FULL_VOLUME_DOMAIN_NOT_RUN":
+        need(result["Complete"] and not result["Chunks"] and not result["Branches"] and result["AdvancedFrames"]==0,
+            "AUTHENTIC_PATH_RESOURCE_REFUSAL")
+    else:need(result.get("CaptureObservedPath") is True,"AUTHENTIC_PATH_CAPTURE_REQUIRED")
     counts=[];roster=[]
     for chunk in result["Chunks"]:
         for residual in chunk["Volumes"]:
@@ -110,16 +115,21 @@ def sample_summary(state,domain):
     if result["Chunks"]:need(len(roster)==len(set(roster))==domain["LegalAlternatives"],"AUTHENTIC_PATH_FULL_VOLUME_ROSTER")
     return dict(Status=result["Status"],Complete=result["Complete"],AdvancedChunkFrames=result["AdvancedFrames"],Branches=counts,
         NativeSettledAlternatives=result["Branches"],ContinuousIntervalCertified=False,TransferQualified=False)
-def evaluate(work):
+def isolated_source(work):
     p=check()
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","GITHUB_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN",
         "R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_OAUTH_PAIR_V1","R3_CTRADER_CLI_PASSWORD")),"AUTHENTIC_PATH_NO_CREDENTIALS")
     need(sha(work/"source.json")==p["SourceSha256"],"AUTHENTIC_PATH_SOURCE_SHA")
+    return p
+def price_state(work):
+    isolated_source(work)
+    source=json.loads((work/"source.json").read_text())
+    # No raw bars published; this front cannot block the native branch front.
+    price.evaluate(source["Markets"],PUBLIC/"relative-price-capital.json")
+def evaluate(work):
+    p=isolated_source(work)
     source=json.loads((work/"source.json").read_text())
     contracts={m["Name"]:m["Contract"] for m in source["Markets"]}
-    # Price-context evaluation uses a distinct information source and the
-    # original, immutable opportunity labels. Do not retain raw price rows.
-    price.evaluate(source["Markets"],PUBLIC/"relative-price-capital.json")
     del source;gc.collect()
     SEALED.mkdir(exist_ok=False)
     domains=[]
@@ -147,23 +157,36 @@ def evaluate(work):
                         Seed=domain["Seed"],SeedSha256=domain["SeedSha256"],OfferIndex=domain["OfferIndex"],
                         ConcurrentLimit=p["ConcurrentLimit"],TotalLimit=p["CompleteLegalDomainLimit"],CaptureObservedPath=True)
                     if prior:request.update(Previous=prior["Path"],PreviousSha256=prior["RawSha256"])
-                    proc.stdin.write(json.dumps(request)+"\n");proc.stdin.flush()
-                    ack=json.loads(host.read_line(proc,600));path=work/name
-                    need(ack["Path"]==name and sha(path)==ack["Sha256"],"AUTHENTIC_PATH_ACK_SHA")
+                    path=work/name;host.write(work/(name+".request"),request)
+                    lost_ack=False
+                    try:
+                        proc.stdin.write(json.dumps(request)+"\n");proc.stdin.flush()
+                        ack=json.loads(host.read_line(proc,600))
+                        need(ack["Path"]==name and sha(path)==ack["Sha256"],"AUTHENTIC_PATH_ACK_SHA")
+                    except Exception:
+                        if proc.poll() is None:proc.kill()
+                        proc.wait()
+                        # Native writer fsyncs and renames before ACK; never adopt
+                        # a partial or an output with different request identity.
+                        if not path.exists():raise
+                        need(json.loads((work/(name+".request")).read_text())==request,"AUTHENTIC_PATH_ORPHAN_REQUEST")
+                        ack=dict(Path=name,Sha256=sha(path));lost_ack=True
                     raw=path.read_bytes();state=json.loads(raw,parse_float=D)
                     need(state["InputSha256"]==p["SourceSha256"] and state["SeedSha256"]==domain["SeedSha256"] and
                         state["OfferIndex"]==domain["OfferIndex"] and state["CostScenario"]==domain["Cost"] and
                         state["PreviousSha256"]==request.get("PreviousSha256") and state["Orders"]==state["BrokerRequests"]==0 and
                         not state["CloudActivated"],"AUTHENTIC_PATH_NATIVE_BINDING")
                     result=sample_summary(state,domain)
-                    need(result["Complete"]==ack["Complete"] and result["Status"]==ack["Status"],"AUTHENTIC_PATH_ACK_STATUS")
+                    if not lost_ack:need(result["Complete"]==ack["Complete"] and result["Status"]==ack["Status"],"AUTHENTIC_PATH_ACK_STATUS")
                     archive=host.packed(raw);cipher=seal_new(archive,(work/"recipient.pem").read_bytes(),os.environ["GITHUB_RUN_ID"])
                     sealed=SEALED/(name+".sealed");sealed.write_bytes(cipher)
                     row=dict(Domain=i,Slice=n,Path=name,RawSha256=ack["Sha256"],PlainZipSha256=hashlib.sha256(archive).hexdigest(),
-                        SealedName=sealed.name,SealedSha256=sha(sealed),Bytes=sealed.stat().st_size,PreviousSha256=request.get("PreviousSha256"),**result)
+                        SealedName=sealed.name,SealedSha256=sha(sealed),Bytes=sealed.stat().st_size,PreviousSha256=request.get("PreviousSha256"),
+                        AtomicOutputConservedWithoutAck=lost_ack,**result)
                     receipt["Results"].append(row);host.write(PUBLIC/"observed-path-manifest.json",receipt);prior=row
                     print("AUTHENTIC_PATH_SLICE",i,n,row["Status"],row["AdvancedChunkFrames"],row["RawSha256"],flush=True)
                     del raw,state,archive,cipher;gc.collect()
+                    if lost_ack:raise RuntimeError("AUTHENTIC_PATH_WORKER_ACK_LOST_EXACT_OUTPUT_CONSERVED")
                     if row["Complete"]:break
         finally:
             if proc.poll() is None:proc.kill()
@@ -198,6 +221,6 @@ def preserve():
     host.write(PUBLIC/"durable-custody.json",p)
     a=remote.upload(PUBLIC/"durable-custody.json",release["id"],tag=tag);remote.remote_readback(a,hashlib.sha256())
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","preserve"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","price_state","evaluate","preserve"]);a.add_argument("--work",type=Path);v=a.parse_args()
     if v.stage in ("check","preserve"):globals()[v.stage]()
     else:globals()[v.stage](v.work)

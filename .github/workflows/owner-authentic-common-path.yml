@@ -25,6 +25,10 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     environment: mxm-r3-custody-v1
+    # Existing draft-release custody access; token supplied only to restore.
+    permissions:
+      contents: write
+      actions: read
     timeout-minutes: 65
     outputs:
       public: ${{ steps.public.outputs.artifact-id }}
@@ -40,12 +44,19 @@ jobs:
       - run: |
           dotnet build src/Mxm.Replay -c Release
           python -m pip install -r research/requirements.txt
-      - name: Restore exact source checkpoint and pinned original seed dependencies
+      - id: prepare
+        name: Restore exact source checkpoint and pinned original seed dependencies
         env:
           GH_TOKEN: ${{ github.token }}
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
         run: python -m research.owner_authentic_common_path prepare --work "$RUNNER_TEMP/authentic-path-private"
-      - name: New closed-bar information and bounded observed branch samples, no credentials or network
+      - name: Distinct closed-bar capital information, no credentials or network
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --init-groups env -i PATH="$PATH" HOME="$HOME" DOTNET_ROOT="$DOTNET_ROOT" TMPDIR="$RUNNER_TEMP" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SHA="$GITHUB_SHA" python -m research.owner_authentic_common_path price_state --work "$RUNNER_TEMP/authentic-path-private"
+      - name: Bounded native common-book paths, even if the price diagnostic fails
+        if: always() && steps.prepare.outcome == 'success'
         run: |
           set -euo pipefail
           ulimit -c 0
