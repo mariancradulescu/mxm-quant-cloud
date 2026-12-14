@@ -44,6 +44,32 @@ class ProductLifecycleChecks(unittest.TestCase):
             self.assertTrue(result["CompilerSuccess"]);self.assertFalse(result["NaturalExit"])
             self.assertIsNone(result["ExitCode"]);self.assertEqual(result["TimeoutKind"],"POST_COMPILER_REPORT")
             self.assertTrue(result["ContainerRemoved"]);self.assertIn(["docker","top"],calls);self.assertIn(["docker","stop"],calls)
+    def test_final_compiler_conflict_and_cleanup_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);clock=[0.0];logs=[0]
+            class Fake:
+                out=root
+                def call(self,label,args,**kw):
+                    if args[1]=="inspect":raw=json.dumps(dict(Running=False,Status="exited",ExitCode=0))
+                    elif args[1]=="logs":
+                        logs[0]+=1
+                        raw=json.dumps(dict(success=True,errorCode=None,errors=[],warnings=[]))
+                        if logs[0]>1:raw+="\n"+json.dumps(dict(success=False,errorCode="CT0006",errors=[]))
+                    else:raw=""
+                    (root/(label+".stdout.txt")).write_text(raw);(root/(label+".stderr.txt")).write_text("")
+                    return raw,0
+            row=c.supervise(Fake(),"conflict",root,["build","/work/product.csproj"],timeout=10,report_grace=4,
+                watch_compiler=True,clock=lambda:clock[0],sleep=lambda n:None,cleanup=lambda name:False)
+            self.assertFalse(row["CompilerSuccess"]);self.assertFalse(row["FinalCompilerReportUnique"])
+            self.assertFalse(c.qualified_stage(row))
+    def test_metadata_workspace_and_local_publication_permissions(self):
+        import stat
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);root.chmod(0o700)
+            paths=c.local_vendor_paths(root)
+            self.assertEqual(stat.S_IMODE(root.stat().st_mode),0o755)
+            for path,_ in paths:
+                self.assertEqual(stat.S_IMODE((path/"Sources/Robots").stat().st_mode),0o777)
     def test_bundle_requires_both_exact_native_assemblies(self):
         b=dict(Bundles=[dict(AlgoSha256="a",Framework="net10.0",Assemblies=[
             dict(Name="Mxm.Core",TargetFramework=c.EXPECTED_FRAMEWORK),dict(Name="Mxm.Cloud",TargetFramework=c.EXPECTED_FRAMEWORK)])])

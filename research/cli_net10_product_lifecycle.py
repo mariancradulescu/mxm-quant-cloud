@@ -2,7 +2,7 @@
 Reuse the existing Evidence and public reader; no runtime, auth or order command.
 A compiler JSON success is never a process exit or product qualification.
 """
-import argparse,json,os,re,shutil,time,uuid
+import argparse,json,os,re,shutil,time,uuid,stat
 from pathlib import Path
 from .ctrader_net10_validation import Evidence,ROOT,product_copy,materialize_cli_targets,sources,sha,write
 from .cli_security_contracts import remove_and_verify
@@ -30,6 +30,42 @@ def metadata_valid(text):
     except ValueError:return False
     return isinstance(record,dict) and record.get("Type")=="cBot" and record.get("AccessRights")=="None" and isinstance(record.get("Parameters"),list) and REQUIRED_PARAMETERS<={x.get("PropertyName") for x in record["Parameters"] if isinstance(x,dict)}
 
+def local_vendor_paths(work):
+    # The stock official image runs as root. With capabilities dropped it
+    # cannot override runner-owned 0700/0755 permissions. Make only the
+    # dedicated credential-free scratch tree traversable and local vendor
+    # destinations writable; do not change permissions of checkout/credentials.
+    work.chmod(0o755)
+    roots=[]
+    for name,target in (("vendor-calgo","/root/cAlgo"),("vendor-documents","/root/Documents")):
+        path=work/name;path.mkdir(exist_ok=True)
+        for folder in (path,path/"Sources",path/"Sources/Robots"):
+            folder.mkdir(exist_ok=True)
+            if folder.is_symlink():raise ValueError("NET10_VENDOR_DIRECTORY_SYMLINK")
+            folder.chmod(0o777)
+        roots.append((path,target))
+    return tuple(roots)
+
+def sdk_metadata(e,work,artifact):
+    # Reuse the same directory layout as the successful 5.10.1 metadata
+    # witness. Only read the exact input bytes, with no account or network.
+    mounts=local_vendor_paths(work)
+    input_dir=work/"sdk-input";input_dir.mkdir(mode=0o755)
+    target=input_dir/"product-net10-TECHNICAL-UNQUALIFIED.algo"
+    shutil.copyfile(artifact,target);target.chmod(0o644)
+    digest=sha(artifact)
+    if sha(target)!=digest:raise ValueError("NET10_METADATA_INPUT_IDENTITY")
+    row=supervise(e,"sdk-product-metadata",work,["metadata","/work/sdk-input/"+target.name],
+        mounts=mounts,timeout=60,report_grace=20)
+    row["InputSha256"]=digest
+    row["InputUnchanged"]=sha(target)==digest
+    row["MetadataVerified"]=qualified_stage(row) and row["InputUnchanged"] and metadata_valid((e.out/"sdk-product-metadata-last.stdout.txt").read_text())
+    write(e.out/"sdk-product-metadata.lifecycle.json",row)
+    return row
+
+def qualified_stage(row):
+    return row.get("NaturalExit") is True and row.get("ExitCode")==0 and row.get("ContainerRemoved") is True and row.get("EvidenceComplete") is True
+
 def allowed(args,entrypoint):
     if entrypoint is None:
         return bool(args) and args[0] in ("build","metadata","--version")
@@ -44,8 +80,15 @@ def supervise(e,label,work,args,*,entrypoint=None,mounts=(),timeout=180,report_g
         CompilerReportObserved=False,ContainerRemoved=False,Network="none",ProductCodeExecuted=False)
     write(e.out/(label+".lifecycle.json"),row)
     start=clock();report_at=None
+    # Reserve cleanup/diagnostic time separately; each ordinary Docker call
+    # consumes the same monotonic budget including create/start and polling.
+    deadline=start+timeout
+    cleanup_deadline=deadline+60
+    finalizing=False
     def call(s,argv,required=True,limit=15):
-        return e.call(label+"-"+s,argv,env=DOCKER_ENV,timeout=limit,required=required)
+        remaining=(cleanup_deadline if finalizing else deadline)-clock()
+        if remaining<=0:raise ValueError("NET10_LIFECYCLE_DEADLINE")
+        return e.call(label+"-"+s,argv,env=DOCKER_ENV,timeout=min(limit,remaining),required=required)
     def state(s):
         raw,_=call(s,["docker","inspect","--format","{{json .State}}",name])
         value=json.loads(raw)
@@ -70,7 +113,6 @@ def supervise(e,label,work,args,*,entrypoint=None,mounts=(),timeout=180,report_g
         if entrypoint:create+=["--entrypoint",entrypoint]
         call("create",[*create,IMAGE,*args],limit=30)
         call("start",["docker","start",name],limit=30)
-        start=clock()
         while True:
             observed=state("poll-state")
             raw=logs()
@@ -93,13 +135,24 @@ def supervise(e,label,work,args,*,entrypoint=None,mounts=(),timeout=180,report_g
             now=clock()
             if now-start>=timeout or report_at is not None and now-report_at>=report_grace:
                 row["TimeoutKind"]="POST_COMPILER_REPORT" if report_at is not None else "NO_TERMINAL_RESULT"
+                finalizing=True
                 row["StateBeforeStop"]=snapshot("at-deadline")
                 # Stop the exact named diagnostic container, not the runner.
                 call("stop",["docker","stop","--time","5",name],False,20)
                 row["FinalState"]=state("after-stop")
                 logs()
                 break
-            sleep(2)
+            sleep(min(2,max(0,deadline-clock())))
+        # Re-read complete terminal logs AFTER the observed exit/stop.
+        # The first compiler report only starts a grace clock. A later
+        # contradictory/truncated report cannot qualify the result.
+        finalizing=True
+        raw=logs()
+        if watch_compiler:
+            report=compiler_result(raw)
+            row["FinalCompilerReportUnique"]=report is not None
+            row["CompilerSuccess"]=bool(report is not None and report["success"] is True and report["errorCode"] is None and report["errors"]==[])
+            if report is not None:write(e.out/(label+"-final-compiler.json"),report)
         row["ElapsedSeconds"]=clock()-start
         row["EvidenceComplete"]=True
         return row
@@ -139,23 +192,20 @@ def diagnose(work,out):
             raise ValueError("NET10_DIAGNOSTIC_CREDENTIAL_ENV")
         e.call("official-image-pull",["docker","pull",IMAGE],env=DOCKER_ENV,timeout=300)
         product=product_copy(work)
-        # Match the previously successful isolated materialized route; copy the
-        # active framework protection and disable publication only in our copy.
+        # Match the previously successful isolated embedded route. AlgoPublish
+        # means LOCAL copy to MyDocuments, not activation or remote deployment.
+        # Retain the active project's existing value (true for default product).
         shutil.copyfile(ROOT/"Directory.Build.targets",product/"Directory.Build.targets")
-        import xml.etree.ElementTree as ET
-        project=product/"src/Mxm.Cloud/Mxm.Cloud.csproj"
-        tree=ET.parse(project)
-        for node in tree.getroot().iter("AlgoPublish"):node.text="false"
-        tree.write(project,encoding="unicode")
         receipt["OwnProjectFrameworkMaterialization"]=materialize_cli_targets(product,out)
         receipt["ProjectConfigSha256"]={p.relative_to(product).as_posix():sha(p) for p in product.rglob("*.csproj")}
         write(out/"native-source-manifest.json",sources(product))
         receipt["NativeSourceExact"]=sources(product)==sources(ROOT)
         if not receipt["NativeSourceExact"]:raise ValueError("NET10_PRODUCT_SOURCE_MUTATED")
-        for directory in ("vendor-calgo","vendor-documents"):(work/directory).mkdir()
+        mounts=local_vendor_paths(work)
+        receipt["LocalPublicationDirectories"]=[dict(Path=p.relative_to(work).as_posix(),Mode=oct(stat.S_IMODE(p.stat().st_mode))) for root,_ in mounts for p in (root,root/"Sources/Robots")]
         if list(work.rglob("*.algo")):raise ValueError("NET10_DIAGNOSTIC_PREEXISTING_ALGO")
         row=supervise(e,"embedded-product",work,["build","/work/product/src/Mxm.Cloud/Mxm.Cloud.csproj"],
-            mounts=((work/"vendor-calgo","/root/cAlgo"),(work/"vendor-documents","/root/Documents")),watch_compiler=True)
+            mounts=mounts,watch_compiler=True)
         receipt["EmbeddedLifecycle"]=row
         receipt["NativeSourceExactAfter"]=sources(product)==sources(ROOT)
         algo,inventory=candidate(work);receipt["AlgoCandidates"]=inventory
@@ -172,18 +222,21 @@ def diagnose(work,out):
             (work/"inspector").mkdir()
             for p in (inspector/"bin/Release/net10.0").glob("NativeFrameworkInspector.*"):
                 if p.suffix in (".dll",".json"):shutil.copyfile(p,work/"inspector"/p.name)
+            result_dir=work/"reader-result";result_dir.mkdir(mode=0o777);result_dir.chmod(0o777)
+            selected.chmod(0o644)
             bundle=supervise(e,"embedded-bundle",work,["/work/inspector/NativeFrameworkInspector.dll",
-                "--bundle","/work/bundle.json","/app","/work/"+selected.name],entrypoint="dotnet",timeout=60,report_grace=20)
+                "--bundle","/work/reader-result/bundle.json","/app","/work/"+selected.name],entrypoint="dotnet",timeout=60,report_grace=20)
             receipt["BundleLifecycle"]=bundle
-            if bundle["NaturalExit"] and bundle["ExitCode"]==0 and (work/"bundle.json").is_file():
-                shutil.copyfile(work/"bundle.json",out/"bundle.json")
-                receipt["BundleIdentityVerified"]=verified_bundle(json.loads((work/"bundle.json").read_text()),digest)
-            meta=supervise(e,"embedded-metadata",work,["metadata","/work/"+selected.name],timeout=60,report_grace=20)
+            if qualified_stage(bundle) and (result_dir/"bundle.json").is_file():
+                shutil.copyfile(result_dir/"bundle.json",out/"bundle.json")
+                receipt["BundleIdentityVerified"]=verified_bundle(json.loads((out/"bundle.json").read_text()),digest)
+            meta=sdk_metadata(e,work,selected)
             receipt["MetadataLifecycle"]=meta
-            receipt["MetadataVerified"]=meta["NaturalExit"] and meta["ExitCode"]==0 and metadata_valid((out/"embedded-metadata-last.stdout.txt").read_text())
-        receipt["EmbeddedBuildQualified"]=bool(row["NaturalExit"] and row["ExitCode"]==0 and row["CompilerSuccess"] and
+            receipt["MetadataVerified"]=meta["MetadataVerified"]
+        receipt["EmbeddedBuildQualified"]=bool(qualified_stage(row) and row["CompilerSuccess"] and
             receipt["NativeSourceExactAfter"] and receipt["BundleIdentityVerified"] and receipt["MetadataVerified"])
-        receipt["DiagnosticComplete"]=row.get("EvidenceComplete") is True and row["ContainerRemoved"] is True
+        stages=[v for k,v in receipt.items() if k.endswith("Lifecycle")]
+        receipt["DiagnosticComplete"]=all(v.get("EvidenceComplete") is True and v.get("ContainerRemoved") is True for v in stages)
         if not receipt["DiagnosticComplete"]:raise ValueError("NET10_DIAGNOSTIC_INCOMPLETE")
     finally:
         receipt["Stages"]=e.rows;write(out/"receipt.json",receipt)

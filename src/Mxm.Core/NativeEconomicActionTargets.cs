@@ -177,12 +177,16 @@ public static class NativeEconomicActionInformationWeights
         NativeEconomicActionInformation.Relational=>new[]{0,5,6,7,8},
         _=>throw new ArgumentOutOfRangeException(nameof(information))
     };
-    public static bool Supports(decimal?[] state,NativeEconomicActionInformation information)
-        =>Columns(information).All(c=>c<state.Length&&state[c].HasValue);
-    public static decimal? Affinity(decimal?[] past,decimal?[] current,NativeEconomicActionInformation information)
+    public static bool Supports(decimal?[]? state,NativeEconomicActionInformation information)
     {
         int[] columns=Columns(information);
-        if(!Supports(past,information)||!Supports(current,information))return null;
+        return columns.Length==0||state is not null&&columns.All(c=>c<state.Length&&state[c].HasValue);
+    }
+    public static decimal? Affinity(decimal?[]? past,decimal?[]? current,NativeEconomicActionInformation information)
+    {
+        int[] columns=Columns(information);
+        if(columns.Length==0)return 1m;
+        if(past is null||current is null||!Supports(past,information)||!Supports(current,information))return null;
         decimal distance=columns.Sum(c=>(decimal)Math.Abs(Math.Atan((double)past[c]!.Value)-Math.Atan((double)current[c]!.Value)));
         return 1m/(1m+(columns.Length==0?0m:distance/columns.Length));
     }

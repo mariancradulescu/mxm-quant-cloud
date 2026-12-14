@@ -107,16 +107,15 @@ def verify(build_all,out):
         if name not in embedded or embedded[name]["TargetFramework"]!=EXPECTED or embedded[name]["Sha256"]!=own[name]["Sha256"]:raise ValueError("EMBEDDED_PRODUCT_PE_IDENTITY "+name)
     # Read the exact SDK artifact through the same bounded official metadata
     # lifecycle. No separate embedded compilation on normal Core/Cloud changes.
-    from .cli_net10_product_lifecycle import supervise,metadata_valid,IMAGE as lifecycle_image
+    from .cli_net10_product_lifecycle import sdk_metadata,IMAGE as lifecycle_image
     from .ctrader_net10_validation import Evidence
     if lifecycle_image!=IMAGE:raise ValueError("ACTIVE_CLI_IMAGE_IDENTITY")
     e=Evidence(out/"cli-metadata")
     e.call("image-pull",["docker","pull",IMAGE],timeout=300)
     with tempfile.TemporaryDirectory(prefix="mxm-active-net10-metadata-") as folder:
-        work=Path(folder);shutil.copyfile(algos[0],work/"Mxm.Cloud.algo")
-        if sha(work/"Mxm.Cloud.algo")!=sha(algos[0]):raise ValueError("ACTIVE_METADATA_ALGO_IDENTITY")
-        meta=supervise(e,"sdk-product-metadata",work,["metadata","/work/Mxm.Cloud.algo"],timeout=60,report_grace=20)
-        if not meta["NaturalExit"] or meta["ExitCode"]!=0 or not meta["ContainerRemoved"] or not metadata_valid((e.out/"sdk-product-metadata-last.stdout.txt").read_text()):
+        work=Path(folder)
+        meta=sdk_metadata(e,work,algos[0])
+        if not meta["MetadataVerified"] or meta["InputSha256"]!=sha(algos[0]):
             raise ValueError("ACTIVE_NET10_CLI_METADATA_NOT_VERIFIED")
     receipt=dict(Revision=os.environ.get("GITHUB_SHA"),Run=os.environ.get("GITHUB_RUN_ID"),SdkVersion=version,
         ProjectCount=len(projects),ActualAssemblies=metadata["Assemblies"],AlgoSha256=sha(algos[0]),
