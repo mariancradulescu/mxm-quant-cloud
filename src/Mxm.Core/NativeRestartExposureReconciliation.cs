@@ -47,6 +47,26 @@ public static class NativeRecoveryDealExecution
     }
     public static bool Executed(NativeRecoveryDeal d)=>Classify(d)==NativeDealExecutionKind.Executed;
     public static bool Contradictory(NativeRecoveryDeal d)=>Classify(d)==NativeDealExecutionKind.ContradictoryOrUnknown;
+
+    // Reconcile volume at distinct official clocks without inventing order
+    // inside equal-clock groups. For complete feedback episodes, require that
+    // no possible same-clock ordering flattens then reopens the position.
+    public static decimal? VolumePath(IEnumerable<NativeRecoveryDeal> executed,bool requireContinuous=false)
+    {
+        var facts=executed.ToArray();
+        if(facts.Length==0||facts.Any(d=>!Executed(d)))return null;
+        var groups=facts.GroupBy(d=>d.At).OrderBy(g=>g.Key).ToArray();
+        decimal running=0m;
+        for(int i=0;i<groups.Length;i++)
+        {
+            decimal opening=groups[i].Where(d=>d.Impact=="Opening").Sum(d=>d.Units);
+            decimal closing=groups[i].Where(d=>d.Impact=="Closing").Sum(d=>d.Units);
+            if(requireContinuous&&opening>0m&&closing>0m&&running<=closing)return null;
+            running+=opening-closing;
+            if(running<0m||requireContinuous&&running==0m&&i<groups.Length-1)return null;
+        }
+        return running;
+    }
 }
 
 public sealed record NativeRestartDecisionGate(string Decision,string[] Reasons,bool ProtectionReviewRequired,
@@ -77,12 +97,7 @@ public static class NativeRestartExposureReconciliation
                 (x.Impact=="Opening"&&x.Side==p.Side||x.Impact=="Closing"&&x.Side==-p.Side));
             // Same timestamp partial deals have no proved order. Only check
             // net cumulative units at each distinct completed timestamp.
-            decimal running=0m;bool nonnegative=true;
-            foreach(var group in deals.GroupBy(x=>x.At))
-            {
-                running+=group.Sum(x=>x.Impact=="Opening"?x.Units:x.Impact=="Closing"?-x.Units:0m);
-                if(running<0m)nonnegative=false;
-            }
+            bool nonnegative=deals.Length==0||NativeRecoveryDealExecution.VolumePath(deals).HasValue;
             string status=!valid||!nonnegative?"CONTRADICTORY_OR_UNSUPPORTED_DEAL_FACT":
                 opening.Length==0?"OPENING_HISTORY_UNPROVEN":
                 op-cl!=p.Units?"REMAINING_VOLUME_NOT_RECONCILED":"OBSERVED_DEAL_VOLUME_MATCHED_HISTORY_COMPLETENESS_UNPROVEN";
