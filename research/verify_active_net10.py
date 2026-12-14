@@ -14,6 +14,20 @@ def call(args,required=True):
     print(p.stdout,flush=True)
     if required and p.returncode:raise ValueError("ACTIVE_NET10_COMMAND_FAILED "+str(args[1:3]))
     return p
+def semantic_workflow_issues(text):
+    issues=[]
+    for number,line in enumerate(text.splitlines(),1):
+        active=line.strip()
+        if active.startswith("#"):continue
+        # Active workflow/job/step labels and emitted boolean results cannot
+        # misdescribe a current native product. Historical fixed-run references
+        # are not inferred from their filename.
+        if re.search(r"^(?:-\s*)?name\s*:",active,re.I) and re.search(r"\bnet[68](?:\.0)?\b",active,re.I):
+            issues.append(number)
+        if re.search(r"\b(?:CLI|PRODUCT|ACTIVE|SDK)_NET[68]_[A-Z0-9_]+\s*=\s*(?:true|1)\b",active,re.I):
+            issues.append(number)
+    return issues
+
 def verify(build_all,out):
     out.mkdir(parents=True,exist_ok=True)
     projects=sorted(p for base in ("src","tests","research") for p in (ROOT/base).rglob("*.csproj") if not {"obj","bin"}&set(p.parts))
@@ -24,9 +38,13 @@ def verify(build_all,out):
         if values!=["net10.0"]:raise ValueError("ACTIVE_PROJECT_FRAMEWORK "+str(p))
     if "MXM_NATIVE_FRAMEWORK_REGRESSION" not in (ROOT/"Directory.Build.targets").read_text():raise ValueError("BUILD_REGRESSION_GUARD_MISSING")
     for p in (ROOT/".github/workflows").glob("*.y*ml"):
-        for value in re.findall(r"dotnet-version:\s*['\"]?([^\n]+)",p.read_text()):
+        workflow=p.read_text()
+        if semantic_workflow_issues(workflow):raise ValueError("ACTIVE_WORKFLOW_FRAMEWORK_SEMANTICS "+str(p))
+        for value in re.findall(r"dotnet-version:\s*['\"]?([^\n]+)",workflow):
             if value.strip()=="|":continue
             if re.match(r"(6|8)\.0",value.strip("'\" ")):raise ValueError("ACTIVE_WORKFLOW_OLD_SDK "+str(p))
+    if semantic_workflow_issues("name: net6 current build\n- name: net8 product\necho CLI_NET6_ALGO_METADATA_EXECUTED=true")!=[1,2,3]:
+        raise ValueError("WORKFLOW_FRAMEWORK_SEMANTIC_NEGATIVE_GUARD")
     historical={"research/native_framework_parity.py","research/native_framework_phase_profile.py","research/ctrader_net8_probe.py"}
     normalization={"research/migrate_active_net10.py","research/verify_framework_path_only.py","research/verify_owner_policy.py"}
     forbidden=re.compile(r"""bin/Release/net[68]\.0|<TargetFramework>net[68]\.0|MxmTargetFramework=net[68]\.0|target\.text\s*=\s*['"]net[68]\.0""")
@@ -87,9 +105,23 @@ def verify(build_all,out):
     embedded={a["Name"]:a for a in bundles[0]["Assemblies"]}
     for name in ("Mxm.Core","Mxm.Cloud"):
         if name not in embedded or embedded[name]["TargetFramework"]!=EXPECTED or embedded[name]["Sha256"]!=own[name]["Sha256"]:raise ValueError("EMBEDDED_PRODUCT_PE_IDENTITY "+name)
+    # Read the exact SDK artifact through the same bounded official metadata
+    # lifecycle. No separate embedded compilation on normal Core/Cloud changes.
+    from .cli_net10_product_lifecycle import supervise,metadata_valid,IMAGE as lifecycle_image
+    from .ctrader_net10_validation import Evidence
+    if lifecycle_image!=IMAGE:raise ValueError("ACTIVE_CLI_IMAGE_IDENTITY")
+    e=Evidence(out/"cli-metadata")
+    e.call("image-pull",["docker","pull",IMAGE],timeout=300)
+    with tempfile.TemporaryDirectory(prefix="mxm-active-net10-metadata-") as folder:
+        work=Path(folder);shutil.copyfile(algos[0],work/"Mxm.Cloud.algo")
+        if sha(work/"Mxm.Cloud.algo")!=sha(algos[0]):raise ValueError("ACTIVE_METADATA_ALGO_IDENTITY")
+        meta=supervise(e,"sdk-product-metadata",work,["metadata","/work/Mxm.Cloud.algo"],timeout=60,report_grace=20)
+        if not meta["NaturalExit"] or meta["ExitCode"]!=0 or not meta["ContainerRemoved"] or not metadata_valid((e.out/"sdk-product-metadata-last.stdout.txt").read_text()):
+            raise ValueError("ACTIVE_NET10_CLI_METADATA_NOT_VERIFIED")
     receipt=dict(Revision=os.environ.get("GITHUB_SHA"),Run=os.environ.get("GITHUB_RUN_ID"),SdkVersion=version,
         ProjectCount=len(projects),ActualAssemblies=metadata["Assemblies"],AlgoSha256=sha(algos[0]),
         BundleFramework="net10.0",BundleReaderRoute=route,FrameworkDowngradeRejected=True,
+        ActualSdkProductCliMetadataVerified=True,CliMetadataLifecycle=meta,
         CompiledAllActiveProjects=build_all,Orders=0,SourceBrokerRequests=0,CloudActivated=False,AuthenticationRepeated=False,
         OperationalQualification=False,IndependentConfirmation=False,HistoricalPoliciesReplayed=0)
     (out/"receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")

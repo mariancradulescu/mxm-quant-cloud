@@ -1,80 +1,42 @@
-name: cTrader CLI 5.10.1 net6 read-only build and metadata
+name: cTrader CLI 5.10.1 net10 bounded product lifecycle diagnostic
 on:
-  push:
-    branches:
-      - mxm-ctrader-cli-5101-readonly-20261109
-      - main
-    paths:
-      - ".github/workflows/ctrader-cli-5101-readonly.yml"
-      - "src/Mxm.Cloud/**"
-      - "src/Mxm.Core/**"
   pull_request:
     paths:
       - ".github/workflows/ctrader-cli-5101-readonly.yml"
-      - "src/Mxm.Cloud/**"
-      - "src/Mxm.Core/**"
+      - "research/cli_net10_product_lifecycle.py"
+      - "research/test_cli_net10_product_lifecycle.py"
+      - "src/Mxm.Core/Mxm.Core.csproj"
+      - "src/Mxm.Cloud/Mxm.Cloud.csproj"
+      - "Directory.Build.props"
+      - "Directory.Build.targets"
+      - "global.json"
 permissions:
   contents: read
+concurrency:
+  group: mxm-cli-net10-lifecycle-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   verify-official-cli:
-    if: >-
-      ${{ github.head_ref != 'development/net10-native-foundation-20261207' && !(github.event_name == 'push' && contains(github.event.head_commit.message, 'Merge pull request #878 ')) }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Verify pinned official Docker image is available
-        run: |
-          set -euo pipefail
-          docker pull ghcr.io/spotware/ctrader-console:5.10.1
-          docker run --rm ghcr.io/spotware/ctrader-console:5.10.1 --version
-      - name: Build EXISTING net6 Cloud project with official CLI
-        run: |
-          set -euo pipefail
-          test -f src/Mxm.Cloud/Mxm.Cloud.csproj
-          grep -F '<TargetFramework>net10.0</TargetFramework>' src/Mxm.Cloud/Mxm.Cloud.csproj
-          CNAME="mxm-ctrader-cli-${GITHUB_RUN_ID}"
-          docker run --name "$CNAME" \
-            --mount type=bind,source="${GITHUB_WORKSPACE}",target=/root/cAlgo/Sources/Robots/MxmQuant \
-            --workdir /root/cAlgo/Sources/Robots/MxmQuant \
-            ghcr.io/spotware/ctrader-console:5.10.1 \
-            build /root/cAlgo/Sources/Robots/MxmQuant/src/Mxm.Cloud/Mxm.Cloud.csproj
-          mkdir -p ctrader-cli-5101 "$RUNNER_TEMP/ctrader-built-container"
-          docker cp "$CNAME:/root/cAlgo" "$RUNNER_TEMP/ctrader-built-container/cAlgo"
-          docker cp "$CNAME:/root/Documents" "$RUNNER_TEMP/ctrader-built-container/Documents" || true
-          docker rm "$CNAME"
-          find "$RUNNER_TEMP/ctrader-built-container" -type f -name '*.algo' -print |
-            tee ctrader-cli-5101/algo-source-paths.txt
-          ALGO="$(find "$RUNNER_TEMP/ctrader-built-container" -type f -name '*.algo' -print -quit)"
-          if [[ -z "$ALGO" ]]; then
-            echo "::error::CLI build returned success but no .algo was found in its cAlgo/Documents tree."
-            exit 62
-          fi
-          cp "$ALGO" ctrader-cli-5101/Mxm.Cloud.ctrader-cli-5101.algo
-          sha256sum ctrader-cli-5101/Mxm.Cloud.ctrader-cli-5101.algo |
-            tee ctrader-cli-5101/algo-sha256.txt
-      - name: Verify resulting algo and parse its metadata through 5.10.1
-        run: |
-          set -euo pipefail
-          mkdir -p ctrader-cli-5101
-          ALGO="ctrader-cli-5101/Mxm.Cloud.ctrader-cli-5101.algo"
-          test -s "$ALGO"
-          docker run --rm \
-            --mount type=bind,source="${GITHUB_WORKSPACE}",target=/root/cAlgo/Sources/Robots/MxmQuant \
-            --workdir /root/cAlgo/Sources/Robots/MxmQuant \
-            ghcr.io/spotware/ctrader-console:5.10.1 \
-            metadata "/root/cAlgo/Sources/Robots/MxmQuant/$ALGO" | tee ctrader-cli-5101/metadata.txt
-          test -s ctrader-cli-5101/metadata.txt
-          echo "CLI_NET6_ALGO_METADATA_EXECUTED=true" | tee ctrader-cli-5101/result.txt
-      # Credential prerequisites and 5.10.6 flag parsing are already witnessed.
-      # OWNER forbids repeating identical unauthenticated backtest probes.
-      # Authenticated execution is handled separately in protected environments.
-      - name: Upload credential-free CLI build receipt
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          name: ctrader-cli-5101-readonly-receipt
-          path: |
-            ctrader-cli-5101/
-          if-no-files-found: warn
-          retention-days: 15
+          persist-credentials: false
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - run: python -m unittest research.test_cli_net10_product_lifecycle -v
+      # Normal source changes already compile and inspect the actual SDK
+      # product in mandatory verify_active_net10. This distinct diagnostic
+      # does not certify embedded build success merely by collecting evidence.
+      - name: Observe bounded embedded compiler process and exact net10 artifact
+        run: python -m research.cli_net10_product_lifecycle --work "$RUNNER_TEMP/cli-net10-lifecycle" --out cli-net10-lifecycle-public
+      - name: Preserve compiler and lifecycle diagnostics including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ctrader-cli-5101-net10-lifecycle-receipt
+          path: cli-net10-lifecycle-public/
+          if-no-files-found: error
+          retention-days: 90
