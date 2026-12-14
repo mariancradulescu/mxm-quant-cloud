@@ -1,0 +1,36 @@
+{
+  "Study": "RISK_ENTRY_GEOMETRY_PREQUENTIAL_1",
+  "OriginalRun": 48643156655,
+  "OriginalSealedArtifact": 16457450730,
+  "OriginalAttributionCommit": "6a696eb56db30d8ab39432418b80e6261fe3ddee",
+  "MinimumMatureOrigins": 24,
+  "MinimumMatureDays": 5,
+  "Features": [
+    "fill reward/risk",
+    "spread/risk",
+    "stop distance/price"
+  ],
+  "Target": "original realized gross and net divided by positive original as-of fill reserve",
+  "Comparisons": [
+    "zero on each matched scoring population",
+    "global prior vs global geometry identical mature support",
+    "local symbol-side prior vs local geometry identical mature support",
+    "equal day/origin and equal origin weighting"
+  ],
+  "NoPortfolioClaim": true,
+  "NoUnexecutedOutcomeInferred": true,
+  "AllSourcesPreviouslyExposed": true,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OriginBinding": {
+    "Revision": "cde782b00cbec41984540d84aa87d25bd51afece",
+    "MatureStopPolicyBlob": "bf8d75bc178554503e12212ece0c7c171f8c2838",
+    "DatedEurBlob": "1fd9e624f5493201b73c9e2508084eca7acef6d7",
+    "JointBookBlob": "53fc3eadc561cfe1e4671c535d934132ee62a005",
+    "OffsetMs": 15000,
+    "Scope": "H1 close-clock plus admitted request identity; not independent information"
+  },
+  "LabelMaturity": "Predict every original OPEN_FILL query independently of its future label. NET matures on reconciled close or witnessed later settlement; unknown remains unscorable.",
+  "OutputAuthority": "Executed-fill diagnostic only, risk-normalized; no raw prices or pre-REQUEST authority. Leave-day-out sensitivity is descriptive, not confidence."
+}

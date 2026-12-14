@@ -46,6 +46,9 @@ internal static partial class IntegratedEconomicReplay
         protectedLedger.Apply(Fact(101,"OPEN_FILL",pending,10.1m));
         // A pre-existing modeled close intent, not a forged strict fill.
         protectedLedger.Apply(Fact(103,"REQUEST_CLOSE",pending) with{Reason=NativeRemainingCloseExecution.Reason});
+        // Compare both sides of the no-release transition at the same
+        // valuation clock; a 0ms quote-age ledger must not reuse 103 at 104.
+        protectedLedger.Apply(Fact(104,"MARK",pending));
         var before=protectedLedger.Summary();
         var decision=new NativeExposureManagement("CLOSE",0m,"SYNTHETIC_HOLD_VETO",null,false)
             {ProtectiveActionRequired=true,ProtectiveCloseExecutionFeasible=false};
@@ -61,7 +64,7 @@ internal static partial class IntegratedEconomicReplay
         });
         var after=protectedLedger.Summary();
         if(superseded!=true||pending.EconomicClose is not null||!pending.ProtectiveClose||
-            before.CashEur!=after.CashEur||before.UsedMarginEur!=after.UsedMarginEur||
+            before.CashEur!=after.CashEur||before.UsedMarginEur!=1m||before.UsedMarginEur!=after.UsedMarginEur||
             after.OpenPositions!=1||after.PendingIntents!=1||
             NPromoteProtection(pending,105,_=>throw new InvalidDataException("DUPLICATE_PROTECTION")) is not null)
             throw new InvalidDataException("STRICT_PROTECTION_NO_RELEASE_BEFORE_FILL");

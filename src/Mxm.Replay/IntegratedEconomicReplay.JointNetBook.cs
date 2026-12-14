@@ -475,12 +475,14 @@ internal static partial class IntegratedEconomicReplay
                     // A strict pending intent is reviewed before expiry and
                     // before execution/geometry gates. A new HOLD veto is not
                     // lost merely because the requested reduction cannot fill.
-                    var budget=Budget();var proposals=Proposals(plan,budget);
+                    NativePortfolioLossBudget? strictBudget=null;
+                    NativeRemainingActionProposal[]? strictProposals=null;
                     if(intent.RequiresCommonTrajectoryAuthority&&at>intent.RequestedAt)
                     {
+                        strictBudget=Budget();strictProposals=Proposals(plan,strictBudget);
                         var cc=markets[plan.Row.Symbol].Market.DatedDevelopment!.Contract;
-                        var review=NativeRemainingActionAuthority.Decide(ledger,budget,Loss(plan),Execution(plan),
-                            Commitment(plan),cc.MinimumUnits,cc.VolumeStepUnits,proposals,CurrentBasis(),requireDependenceSupport:true);
+                        var review=NativeRemainingActionAuthority.Decide(ledger,strictBudget,Loss(plan),Execution(plan),
+                            Commitment(plan),cc.MinimumUnits,cc.VolumeStepUnits,strictProposals,CurrentBasis(),requireDependenceSupport:true);
                         NObserveProtection(plan,at,review,true);
                         if(plan.StrictProtection is not null&&(at>intent.ExpiresAt||
                             review.Decision.Action!="REDUCE"||review.Decision.ResidualUnits!=intent.ResidualUnits||
@@ -510,6 +512,7 @@ internal static partial class IntegratedEconomicReplay
                         NativeAdaptiveVolumeDomain.Find(c,terms.Margin,reductionMark,(int)side,intent.ResidualUnits,terms.Digest) is null)
                     {Count("ECONOMIC_REDUCTION_FILL_GEOMETRY_OR_VOLUME_UNSUPPORTED");
                         if(plan.StrictProtection is not null)Protective(plan,"STRICT_REDUCTION_GEOMETRY_UNAVAILABLE");continue;}
+                    var budget=strictBudget??Budget();var proposals=strictProposals??Proposals(plan,budget);
                     var filled=NativeRemainingReductionExecution.Fill(ledger,intent,budget,Loss(plan),Execution(plan),
                         Commitment(plan),c.MinimumUnits,c.VolumeStepUnits,proposals,CurrentBasis(),fundingKnown,
                         ExactPendingCapital(),mode+"/S"+cost+"/"+(++sequence),
