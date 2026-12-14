@@ -164,6 +164,33 @@ internal static class NativeComplementarySourceChecks
             horizons[1].FundingDebitCeilingEur==0m&&horizons[1].OperationalFundingScenarioId==combined.NativeCurrentFundingScenarioId&&
             hv.ConditionalHeldFundingScenarioId==combined.NativeCurrentFundingScenarioId&&!heldMoney.OrdersEnabled,
             "actual held report preserves horizon-specific funding authority while retaining observation-only protection");
+        check(near.AuthenticReason=="SUPPORTED"&&near.SelectedSourceSha256==realOffer.SourceSha256&&
+            far.AuthenticReason=="REQUESTED_HORIZON_NOT_COVERED"&&far.ConditionalReason=="SUPPORTED"&&
+            far.SelectedSourceSha256 is {Length:64}&&!far.AuthenticConflict,
+            "funding fallback preserves exact source and authentic horizon refusal");
+        var duplicateOffer=combined with{FundingOffers=combined.FundingOffers!.Append(realOffer with{SourceSha256=new string('b',64)}).ToArray()};
+        var conflict=NativePortfolioFunding.OperationalOfferDebit(duplicateOffer,1,position.Units,decision,decision+hour,position.Id,position.EntryAt);
+        check(conflict.AuthenticReason=="NONUNIQUE"&&conflict.AuthenticConflict&&conflict.Debit is null&&conflict.ScenarioId is null,
+            "ambiguous authentic position offer cannot be masked by conditional tariff");
+        var conflictHeld=NativeAutonomousEconomicContext.Rebuild(heldAccount,new(decision,new[]{duplicateOffer}){InformationalTimeframes=nativeSeries}).Positions.Single();
+        check(conflictHeld.ConditionalHeldHorizons is {Length:2} conflictingHorizons&&
+            conflictingHorizons[0].OperationalFundingAuthority is {AuthenticConflict:true,AuthenticReason:"NONUNIQUE",Debit:null}&&
+            conflictingHorizons[1].OperationalFundingAuthority is {AuthenticConflict:false,AuthenticReason:"REQUESTED_HORIZON_NOT_COVERED",Debit:0m},
+            "actual Held report distinguishes contradictory near authority from insufficient far authority");
+        var badHeld=combined with{FundingOffers=combined.FundingOffers!.Where(f=>f!=realOffer)
+            .Append(realOffer with{EconomicOpenedAt=null}).ToArray()};
+        check(NativePortfolioFunding.OperationalOfferDebit(badHeld,1,position.Units,decision,decision+hour,position.Id,position.EntryAt)
+            is {AuthenticConflict:true,AuthenticReason:"INVALID_OFFER_DOMAIN",Debit:null},
+            "malformed held identity does not become an authentic absence");
+        var opening=realOffer with{PositionId=null,EconomicOpenedAt=decision,EffectiveFrom=decision};
+        var legacy=opening with{EconomicOpenedAt=null,CoveredFromExclusive=null};
+        var mixed=combined with{FundingOffers=combined.FundingOffers!.Concat(new[]{opening,legacy}).ToArray()};
+        var entryConflict=NativePortfolioFunding.OperationalOfferDebit(mixed,1,position.Units,decision,decision+hour);
+        check(entryConflict is {AuthenticConflict:true,AuthenticReason:"MIXED_OFFER_DOMAINS",Debit:null},
+            "mixed authentic entry domains do not become conditional authority");
+        var absent=NativePortfolioFunding.OperationalOfferDebit(zeroFunding,1,zeroMarket.Contract.MinimumUnits,decision,decision+hour);
+        check(absent is {AuthenticReason:"NO_SOURCE_OFFER",ConditionalReason:"SUPPORTED",AuthenticConflict:false,Debit:0m},
+            "missing authentic domain is distinct from invalid evidence");
         var closed=NativeComplementarySources.ClosedSeries(series,clock);
         var market=Cpe1IntegratedEconomicChecks.Frame(clock-300_000L,clock,100m,false).Markets[0]
             with {Symbol="S0",ClosedBars=new(clock,Array.Empty<NativeBarWindow>())};

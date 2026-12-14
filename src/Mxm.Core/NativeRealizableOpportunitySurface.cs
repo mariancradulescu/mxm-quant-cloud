@@ -197,12 +197,14 @@ public static class NativeRealizableOpportunitySurface
                 // Only the operational consumer selects actual authority first.
                 if(operationalFunding&&scenario is not null)throw new ArgumentException("OPERATIONAL_FUNDING_EXPLICIT_SCENARIO");
                 var selectedFunding=operationalFunding?
-                    NativePortfolioFunding.OperationalOfferDebit(m,side,units,at,at+span,positionId,opened):
-                    (Debit:positionId is not null&&opened is long original?
+                    NativePortfolioFunding.OperationalOfferDebit(m,side,units,at,at+span,positionId,opened):null;
+                decimal? cap=operationalFunding?selectedFunding!.Debit:
+                    positionId is not null&&opened is long original?
                         NativePortfolioFunding.EconomicOfferDebit(m,side,units,at,scenario,at+span,positionId,original):
-                        NativePortfolioFunding.OfferDebit(m,side,units,at,scenario,at+span),ScenarioId:(string?)null);
+                        NativePortfolioFunding.OfferDebit(m,side,units,at,scenario,at+span);
                 values.Add(new NativeHeldHorizonValue(receipt.Resolution,through,receipt.Samples,receipt.Days,p.GrossLowerEur,
-                    receipt.OptimisticGrossUpperEur,selectedFunding.Debit){OperationalFundingScenarioId=selectedFunding.ScenarioId});
+                    receipt.OptimisticGrossUpperEur,cap){OperationalFundingScenarioId=selectedFunding?.ScenarioId,
+                    OperationalFundingAuthority=selectedFunding});
                 break; // fixed resolution priority, never select by estimated payoff
             }
         return values.ToArray();
