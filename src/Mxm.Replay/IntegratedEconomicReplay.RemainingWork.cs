@@ -6,7 +6,7 @@ internal static partial class IntegratedEconomicReplay
 {
     sealed record RemainingRequest(string Stage,string CostScenario,int FrameBudget,string Output,
         string? Previous=null,string? PreviousSha256=null,string? Seed=null,string? SeedSha256=null,
-        int OfferIndex=0,int ConcurrentLimit=16,int TotalLimit=512);
+        int OfferIndex=0,int ConcurrentLimit=16,int TotalLimit=512,bool CaptureObservedPath=false);
 
     // Load authentic input and derive closed-bar frames once per worker. The
     // parent may conserve every acknowledged slice before asking for the next.
@@ -80,10 +80,11 @@ internal static partial class IntegratedEconomicReplay
                     throw new InvalidDataException("REMAINING_WORK_ORIGINAL_SEED_HASH");
                 var state=previous is null?NativeFundedActionResearch.BeginRemainingWork(checkpoint,offer.Offer,all,
                     checked((int)((offer.Offer.At-source.Start-NativeIntegratedEconomicPolicy.ClockOffsetMs)/NativeIntegratedLifecycle.IntervalMs)),
-                    source.End,request.ConcurrentLimit,request.TotalLimit):
+                    source.End,request.ConcurrentLimit,request.TotalLimit,request.CaptureObservedPath):
                     previous.RootElement.GetProperty("Result").Deserialize<NativeFundedActionResearch.RemainingWork>(Json)
                         ??throw new InvalidDataException("REMAINING_WORK_BRANCH_CHECKPOINT");
                 if(state.InitialBookIdentity!=offer.InitialBookIdentity||state.ConcurrentLimit!=request.ConcurrentLimit||
+                    state.CaptureObservedPath!=request.CaptureObservedPath||
                     JsonSerializer.Serialize(state.Offer,Json)!=JsonSerializer.Serialize(offer.Offer,Json)||
                     previous is not null&&(previous.RootElement.GetProperty("SeedSha256").GetString()!=request.SeedSha256||
                         previous.RootElement.GetProperty("TotalLimit").GetInt32()!=request.TotalLimit||
