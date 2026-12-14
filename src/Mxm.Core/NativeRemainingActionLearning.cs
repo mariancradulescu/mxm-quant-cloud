@@ -47,7 +47,7 @@ public static class NativeRemainingActionLearning
         !string.IsNullOrWhiteSpace(s.PositionIdentity)&&!string.IsNullOrWhiteSpace(s.ComparisonKey)&&
         s.Origin>0&&s.DecisionAt>s.Origin&&s.OriginalUnits>0m&&
         s.AlternativeResidualUnits>0m&&s.AlternativeResidualUnits<=s.OriginalUnits&&
-        s.GeometryContext.Length==3;
+        s.GeometryContext is {Length:3};
     public static NativeRemainingPairEstimate? Estimate(IEnumerable<NativeRemainingPairFeedback> prefix,
         NativeRemainingPairState current,NativeEconomicActionInformation information,
         int minimumOrigins=24,int minimumDays=5,int? maximumRows=null)

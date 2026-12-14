@@ -57,6 +57,18 @@ public static class NativePooledRemainingChecks
         check(NativePooledRemainingLearning.Estimate(new[]{a,b},noContext,NativeEconomicActionInformation.Local,2,2) is null&&
             fullPrior is {Rows:2,DistinctOrigins:2,Days:2}&&fullPrior.Prior==fit?.Prior&&fullPrior.LatestAvailableAt<noContext.State.DecisionAt,
             "unconditional prior remains causal without requiring or imputing market-context features");
+        var nullContext=c with {State=c.State with {MarketContext=null!}};
+        var nullGeometry=c with {State=c.State with {GeometryContext=null!}};
+        check(NativePooledRemainingLearning.Estimate(new[]{a,b},nullContext,NativeEconomicActionInformation.Local,2,2) is null&&
+            NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b},nullContext,2,2) is not null&&
+            NativeEconomicActionInformationWeights.Affinity(null,null,NativeEconomicActionInformation.Prior)==1m,
+            "missing market array is absent context, not a dereference or a veto on the unconditional prior");
+        check(NativePooledRemainingLearning.Estimate(new[]{a,b},nullGeometry,NativeEconomicActionInformation.Local,2,2) is null&&
+            NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b},nullGeometry,2,2) is null&&
+            NativeRemainingActionLearning.Estimate(new[]{new NativeRemainingPairFeedback(a.State.State,a.AvailableAt,a.CloseNet,a.AlternativeNet),
+                new NativeRemainingPairFeedback(b.State.State,b.AvailableAt,b.CloseNet,b.AlternativeNet)},nullGeometry.State,
+                NativeEconomicActionInformation.Local,2,2) is null,
+            "missing required geometry is refused consistently by pooled and paired learning");
         var priorWithMissing=NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b,bad,future},noContext,2,2);
         check(priorWithMissing is {Rows:3,DistinctOrigins:3}&&priorWithMissing.Prior.Advantage==100m/3m&&
             NativePooledRemainingLearning.EstimateUnconditionalPrior(new[]{a,b,bad,future},c,2,2)==priorWithMissing,
