@@ -60,6 +60,8 @@ internal static partial class Program
     {
         long economicClock=-1;bool economicClockFinalized;
         readonly List<object> finalizedClocks=new();
+        long nativeMarginAt=-1,nativeUnknownMarginMs;decimal? nativeMargin;
+        decimal nativeMarginHours;
         void BeforeEconomicEvent(long at)
         {
             if(!env.RobustPolicy)return;
@@ -71,11 +73,36 @@ internal static partial class Program
             if(economicClock<0||economicClockFinalized)return;
             ledger.FinalizeModelClock(economicClock,CurrentFundingKnown);
             var s=ledger.Summary(economicClock);
+            if(env.NativeComplementaryEconomicStudy)
+            {
+                if(nativeMarginAt>=0&&economicClock>nativeMarginAt)
+                {
+                    long dt=economicClock-nativeMarginAt;
+                    if(nativeMargin is decimal known)nativeMarginHours+=known*dt/Hour;
+                    else nativeUnknownMarginMs+=dt;
+                }
+                nativeMarginAt=economicClock;nativeMargin=s.UsedMarginEur is decimal heldMargin?heldMargin+PendingMargin():null;
+            }
             finalizedClocks.Add(new{At=economicClock,CashEur=s.CashEur,EquityEur=s.LiquidationEquityEur,
                 FundingAdjustedEquityEur=CurrentFundingKnown?s.LiquidationEquityEur:null,s.ObservedPeakEur,s.MaximumSampledDrawdown,
                 s.OpenPositions,s.PendingIntents,FundingComplete=CurrentFundingKnown,s.EventChainHash,
                 ContinuousDrawdownCertified=false});
             economicClockFinalized=true;
+        }
+        public object NativeComplementaryMoneySummary()
+        {
+            var s=ledger.Summary();var closed=ledger.ClosedFragments();
+            decimal gross=closed.Sum(x=>x.GrossEur),net=s.ClosedNetEur;
+            decimal? SumKnown(Func<LedgerClosedFragment,decimal?> select)=>closed.All(x=>select(x).HasValue)?closed.Sum(x=>select(x)!.Value):null;
+            return new{Name=name,ModelClosedGrossEur=gross,ModelClosedNetEur=net,ModelFragmentNetEur=closed.Sum(x=>x.NetEur),
+                ModelSpreadEur=SumKnown(x=>x.SpreadEur),ModelSlippageEur=SumKnown(x=>x.SlippageEur),
+                ModelConversionEur=SumKnown(x=>x.ConversionEur),ModelCommissionEur=closed.Sum(x=>x.CommissionsEur),
+                ModelFragmentFinancingEur=closed.Sum(x=>x.FinancingEur),SampledHeldPendingMarginHours=nativeMarginHours,
+                UnknownMarginDurationMs=nativeUnknownMarginMs,
+                ModelClosedNetPerSampledMarginHour=nativeUnknownMarginMs==0&&nativeMarginHours>0m?(decimal?)(net/nativeMarginHours):null,
+                ClosedByDaySymbol=closed.GroupBy(x=>(Day:x.ClosedAt/Day,x.Symbol)).Select(g=>new{g.Key.Day,g.Key.Symbol,
+                    Fragments=g.Count(),GrossEur=g.Sum(x=>x.GrossEur),NetEur=g.Sum(x=>x.NetEur)}).ToArray(),
+                CapitalTimeContinuousCertified=false,HistoricalSlippageCalibrated=false};
         }
         decimal? RiskPeak(LedgerSummary summary)
             =>env.M.ReconcileFundingCharges?(env.RobustPolicy?
