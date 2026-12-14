@@ -135,8 +135,8 @@ internal static class NativeRestartExposureReconciliationChecks
         var insolvent=NativeObservedMoneyChronology.Assess(Observed(moneySnapshot with{EquityEur=-10m}));
         check(insolvent.CurrentUnadjustedDrawdownLowerBound==1m&&insolvent.ObservedPeakLowerBoundEur==500m,
             "negative equity cannot use observed positive peak ratio as a global lower bound");
-        var duplicate=moneySnapshot with{Cashflows=moneySnapshot.Cashflows.Append(moneySnapshot.Cashflows[0]).ToArray()};
-        check(NativeObservedMoneyChronology.Assess(Observed(duplicate)).ObservedPeakLowerBoundEur is null,
+        var duplicateCashflow=moneySnapshot with{Cashflows=moneySnapshot.Cashflows.Append(moneySnapshot.Cashflows[0]).ToArray()};
+        check(NativeObservedMoneyChronology.Assess(Observed(duplicateCashflow)).ObservedPeakLowerBoundEur is null,
             "duplicate cashflow identity cannot certify monetary observation");
         var inverted=moneySnapshot with{Cashflows=new[]{moneySnapshot.Cashflows[0] with{ReportedMinimumEquityEur=501m}}};
         check(NativeObservedMoneyChronology.Assess(Observed(inverted)).ObservedPeakLowerBoundEur is null,
