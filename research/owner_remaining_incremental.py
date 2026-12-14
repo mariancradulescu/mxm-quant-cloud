@@ -250,6 +250,7 @@ def step(work,cost,phase,slices,seconds=600,frame_budget=None):
             except BrokenPipeError:pass
             try:worker.wait(timeout=10)
             except subprocess.TimeoutExpired:worker.kill();worker.wait()
+            finally:worker.stdout.close()
     print('REMAINING_INCREMENTAL_ACKNOWLEDGED_SLICES',phase,cost,completed,flush=True)
 
 def preserve(work):
