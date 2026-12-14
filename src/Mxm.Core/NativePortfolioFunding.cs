@@ -91,7 +91,15 @@ public sealed record NativeFundingCapital(decimal PostedFinancingEur,
 }
 
 internal sealed record NativeFundingOfferDiagnosis(string Reason,int SourceOffers,int IdentityMatches,int CausalMatches,
-    int ValidProofMatches,int ManagementClockMatches,int ManagementCoverageMatches,int HorizonMatches,decimal? DebitEur);
+    int ValidProofMatches,int ManagementClockMatches,int ManagementCoverageMatches,int HorizonMatches,decimal? DebitEur)
+{
+    // Do not change the serialized historical diagnostic protocol.
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal string? SelectedSourceSha256 {get;init;}
+}
+
+public sealed record NativeOperationalFundingAuthority(decimal? Debit,string? ScenarioId,
+    string AuthenticReason,string? ConditionalReason,string? SelectedSourceSha256,bool AuthenticConflict);
 
 internal sealed record NativeObservedFundingRate(string Unit,decimal Long,decimal Short);
 
@@ -312,17 +320,41 @@ internal sealed class NativePortfolioFunding
 
     // Operational source authority: genuine evidence first; a current-tariff
     // scenario is a separate fallback, never an authentic debit or settlement.
-    internal static (decimal? Debit,string? ScenarioId) OperationalOfferDebit(Ucp1MarketFrame market,
+    internal static NativeOperationalFundingAuthority OperationalOfferDebit(Ucp1MarketFrame market,
         int side,decimal units,long at,long through,string? positionId=null,long? opened=null)
     {
-        decimal? Debit(string? scenario)=>positionId is not null&&opened is long original?
-            EconomicOfferDebit(market,side,units,at,scenario,through,positionId,original):
-            positionId is null&&!opened.HasValue?OfferDebit(market,side,units,at,scenario,through):null;
-        var authentic=Debit(null);
-        if(authentic.HasValue)return (authentic,null);
-        if(market.NativeCurrentFundingScenarioId is not { } scenario)return (null,null);
-        var conditional=Debit(scenario);
-        return (conditional,conditional.HasValue?scenario:null);
+        NativeFundingOfferDiagnosis Diagnose(string? scenario)
+        {
+            // Distinguish an absent domain from unrelated identities.
+            var scoped=market with{FundingOffers=(market.FundingOffers??Array.Empty<NativeFundingOfferEvidence>())
+                .Where(f=>f.ScenarioId==scenario).ToArray()};
+            if(positionId is not null&&opened is long original)
+            {
+                // A position-bound, currently applicable row cannot silently
+                // masquerade as an untyped offer or another opening identity.
+                if(scoped.FundingOffers.Any(f=>f.PositionId==positionId&&f.Symbol==market.Symbol&&
+                    f.Side==side&&f.Units==units&&f.AvailableAt>0&&f.AvailableAt<=at&&
+                    f.EffectiveFrom>0&&f.EffectiveFrom<=at&&f.CoveredThrough>=Math.Max(at+300000L,through)&&
+                    (!f.CoveredFromExclusive.HasValue||f.CoveredFromExclusive==at)&&
+                    (!f.CoveredFromExclusive.HasValue||f.EconomicOpenedAt!=original)))
+                    return new("INVALID_OFFER_DOMAIN",scoped.FundingOffers.Length,0,0,0,0,0,0,null);
+                return DiagnoseEconomicOffer(scoped,side,units,at,scenario,through,positionId,original);
+            }
+            if(positionId is null&&!opened.HasValue)return DiagnoseOffer(scoped,side,units,at,scenario,through);
+            return new("INVALID_REQUEST_IDENTITY",0,0,0,0,0,0,0,null);
+        }
+        var actual=Diagnose(null);
+        if(actual.DebitEur.HasValue)return new(actual.DebitEur,null,actual.Reason,null,actual.SelectedSourceSha256,false);
+        // Missing or insufficient support permits an explicitly conditional
+        // alternative. Invalid or ambiguous authentic evidence does not.
+        bool fallback=actual.Reason is "NO_SOURCE_OFFER" or "IDENTITY_MISMATCH" or "AVAILABILITY_OR_EFFECTIVITY"
+            or "REQUESTED_HORIZON_NOT_COVERED" or "NEXT_MANAGEMENT_NOT_COVERED";
+        if(!fallback)return new(null,null,actual.Reason,null,null,true);
+        if(market.NativeCurrentFundingScenarioId is not { } scenario)
+            return new(null,null,actual.Reason,null,null,false);
+        var conditional=Diagnose(scenario);
+        return new(conditional.DebitEur,conditional.DebitEur.HasValue?scenario:null,
+            actual.Reason,conditional.Reason,conditional.SelectedSourceSha256,false);
     }
 
     internal static NativeFundingOfferDiagnosis DiagnoseOffer(Ucp1MarketFrame market,int side,decimal units,long at,
@@ -405,7 +437,7 @@ internal sealed class NativePortfolioFunding
             next==0?"NEXT_MANAGEMENT_CLOCK_INVALID":covered==0?"NEXT_MANAGEMENT_NOT_COVERED":
             horizon==0?"REQUESTED_HORIZON_NOT_COVERED":ties!=1?"NONUNIQUE":"SUPPORTED";
         return new(reason,all.Length,identity,causal,proof,next,covered,horizon,
-            ties==1?selected!.MaximumDebitEur:null);
+            ties==1?selected!.MaximumDebitEur:null){SelectedSourceSha256=ties==1?selected!.SourceSha256:null};
     }
 
     // Normalize the observed quote of a rate, without assigning a period of
