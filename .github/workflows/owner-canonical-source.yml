@@ -98,6 +98,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
       - run: python3 -m research.owner_ghcr_environment_differential
         env:
           GH_TOKEN: ${{ github.token }}
@@ -329,6 +330,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
       - id: publish
         run: python3 -m research.owner_canonical_durable_custody publish --work "$RUNNER_TEMP/canonical-encrypted"
         env:
@@ -347,6 +349,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
       - run: python3 -m research.owner_canonical_durable_custody readback --work "$RUNNER_TEMP/canonical-remote" --release-id "$RELEASE_ID" --manifest-id "$MANIFEST_ID" --manifest-sha "$MANIFEST_SHA"
         env:
           GH_TOKEN: ${{ github.token }}

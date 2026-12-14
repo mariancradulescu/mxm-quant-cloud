@@ -18,6 +18,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
+      - run: python3 -m pip install -r research/requirements.txt
       - run: python3 -m research.owner_canonical_later_custody check
       - id: scope
         env:
@@ -46,6 +47,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
       - id: publish
         run: python3 -m research.owner_canonical_later_custody publish --work "$RUNNER_TEMP/later-ciphertext"
         env:
@@ -62,6 +64,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - run: python3 -m pip install -r research/requirements.txt
       - run: python3 -m research.owner_canonical_later_custody readback --work "$RUNNER_TEMP/later-remote" --release-id "$RELEASE_ID" --manifest-id "$MANIFEST_ID" --manifest-sha "$MANIFEST_SHA"
         env:
           GH_TOKEN: ${{ github.token }}
