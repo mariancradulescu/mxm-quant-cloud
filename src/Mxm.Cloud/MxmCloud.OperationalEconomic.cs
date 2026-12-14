@@ -220,7 +220,7 @@ public sealed partial class MxmCloud
             swapType,(decimal)market.SwapLong,(decimal)market.SwapShort,pipPosition,
             null,null,triple,null,null,false,false);
     }
-    Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire,bool valuationOnly=false)
+    Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire,bool valuationOnly=false,NativeRecoverySnapshot? account=null)
     {
         var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
         int mode=NativeDirectionalEligibility.FromAlgoTradingMode(s.TradingMode.ToString());
@@ -245,9 +245,13 @@ public sealed partial class MxmCloud
             fx.CreditToEur,fx.DebitToEur,usd,fee,margin,terms.MinimumUnits,0)).Quote;
         var windows=NativeClosedMarketContext.CoverageWindows.Select(w=>Window(name,w,at,witness,acquire)).ToArray();
         var context=new NativeBarContext(at,windows);
-        return new(name,q,terms,context.For(NativeBarTimeframe.M5).Bars,context.For(NativeBarTimeframe.M15).Bars,0,
+        var market=new Ucp1MarketFrame(name,q,terms,context.For(NativeBarTimeframe.M5).Bars,context.For(NativeBarTimeframe.M15).Bars,0,
             "NATIVE_CURRENT_BID_ASK_TERMS_PLANNING_ZERO_ASSUMED_SLIPPAGE_NOT_FILLS")
             {ClosedBars=context,EurTickSize=(decimal)s.TickSize,OfficialAssetClass=OfficialClass(name,at)};
+        if(account is null||valuationOnly)return market;
+        // Missing/unsupported admin charge does not disable the price lane.
+        try{return NativeCurrentZeroTariffFunding.Attach(market,account,at,s.AdministrativeCharge==0d?0m:(decimal?)null);}
+        catch(Exception e){MarketDiagnostic(name,"FUNDING_CURRENT_TERMS_"+e.GetType().Name,at);return market;}
     }
     NativeSourceSeries InformationalH1(string name,long at)
     {
@@ -307,7 +311,7 @@ public sealed partial class MxmCloud
         foreach(string name in names)
             try
             {
-                if(EconomicMarket(name,at,acquire.Contains(name)) is { } m)markets.Add(m);
+                if(EconomicMarket(name,at,acquire.Contains(name),account:account) is { } m)markets.Add(m);
                 else if(heldSymbols.Contains(name)&&EconomicMarket(name,at,false,valuationOnly:true) is { } held)
                     heldMarks.Add(held.Quote);
             }

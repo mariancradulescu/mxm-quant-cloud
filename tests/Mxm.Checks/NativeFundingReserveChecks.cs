@@ -457,6 +457,30 @@ internal static class NativeFundingReserveChecks
 
     public static void Run(Action<bool,string> check)
     {
+        var frame=Observation(1,100.95m,null);
+        var baseMarket=frame.Markets.Single();
+        var zeroMarket=baseMarket with {Contract=baseMarket.Contract with {ObservedAtUtcMs=frame.At,
+            OriginalBrokerAuthenticated=false,SwapCalculationType=0,LongSwap=0m,ShortSwap=-1m}};
+        var position=new NativeRecoveryPosition("P","EURUSD",1,1m,frame.At-M5,100m,0m,1m,90m,120m,"",""); 
+        var account=new NativeRecoverySnapshot("SYNTHETIC","EUR",frame.At,300m,300m,1m,299m,0m,
+            new[]{position},Array.Empty<NativeRecoveryPending>(),Array.Empty<NativeRecoveryOrder>(),
+            Array.Empty<NativeRecoveryDeal>(),Array.Empty<NativeRecoverySettlement>(),Array.Empty<NativeRecoveryCashflow>());
+        var offered=NativeCurrentZeroTariffFunding.Attach(zeroMarket,account,frame.At,0m);
+        var scenario=offered.NativeCurrentFundingScenarioId;
+        check(scenario is not null&&NativePortfolioFunding.OfferDebit(offered,1,1m,frame.At,scenario,frame.At+3600000L)==0m&&
+            NativePortfolioFunding.OfferDebit(offered,1,1m,frame.At)==null&&
+            NativePortfolioFunding.OfferDebit(offered,-1,1m,frame.At,scenario)==null,
+            "explicit zero observed swap AND admin rate yields only a distinct conditional funding offer");
+        check(NativePortfolioFunding.EconomicOfferDebit(offered,1,1m,frame.At,scenario,frame.At+14400000L,"P",position.EntryAt)==0m&&
+            NativePortfolioFunding.EconomicOfferDebit(offered,1,1m,frame.At,scenario,frame.At+14400000L,"OTHER",position.EntryAt)==null,
+            "held future-only zero scenario binds exact position and does not backdate the tariff");
+        check(NativePortfolioFunding.OfferDebit(offered,1,1m,frame.At+1,scenario)==null&&
+            NativePortfolioFunding.OfferDebit(offered,1,1m,frame.At,scenario,frame.At+14400001L)==null,
+            "native zero tariff scenario expires at new decision clock and outside its horizon");
+        check(NativeCurrentZeroTariffFunding.Attach(zeroMarket,account,frame.At,null).FundingOffers is null&&
+            NativeCurrentZeroTariffFunding.Attach(zeroMarket,account,frame.At,1m).FundingOffers is null,
+            "missing or nonzero admin tariff cannot be turned into zero funding");
+
         BoundedAfterClose(check);
         ConfirmedSettlement(check);
         LateExactSettlement(check,-.40m);
