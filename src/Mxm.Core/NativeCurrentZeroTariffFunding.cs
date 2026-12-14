@@ -11,13 +11,15 @@ public static class NativeCurrentZeroTariffFunding
     public static Ucp1MarketFrame Attach(Ucp1MarketFrame market,NativeRecoverySnapshot account,long at,decimal? administrativeCharge)
     {
         var c=market.Contract;
-        if(market.FundingOffers is {Length:>0}||administrativeCharge!=0m||account.Currency!="EUR"||
+        if(market.NativeCurrentFundingScenarioId is not null||administrativeCharge!=0m||account.Currency!="EUR"||
             string.IsNullOrWhiteSpace(account.AccountBinding)||account.At>at||at<=0||market.Quote.At!=at||
             c.ObservedAtUtcMs!=at||c.OriginalBrokerAuthenticated||c.Symbol!=market.Symbol||
             c.SwapCalculationType is not (0 or 1 or 2)||c.MinimumUnits<=0m||
             account.Positions.Any(p=>string.IsNullOrWhiteSpace(p.Id))||
             account.Positions.Select(p=>p.Id).Distinct(StringComparer.Ordinal).Count()!=account.Positions.Length)return market;
         string scenario=Hash(new{Domain="NATIVE_FIXED_CURRENT_ZERO_TARIFFS_NOT_ACTUAL_FUTURE_DEBIT",account.AccountBinding,At=at});
+        var existing=market.FundingOffers??Array.Empty<NativeFundingOfferEvidence>();
+        if(existing.Any(f=>f.ScenarioId==scenario||f.CurrentZeroTariffScenario))return market;
         const long span=14_400_000L;
         var offers=new List<NativeFundingOfferEvidence>();
         void Add(int side,decimal units,string? position,long opened)
@@ -31,6 +33,6 @@ public static class NativeCurrentZeroTariffFunding
         }
         foreach(int side in new[]{1,-1})Add(side,c.MinimumUnits,null,at);
         foreach(var p in account.Positions.Where(p=>p.Symbol==market.Symbol))Add(p.Side,p.Units,p.Id,p.EntryAt);
-        return offers.Count==0?market:market with {FundingOffers=offers.ToArray(),NativeCurrentFundingScenarioId=scenario};
+        return offers.Count==0?market:market with {FundingOffers=existing.Concat(offers).ToArray(),NativeCurrentFundingScenarioId=scenario};
     }
 }
