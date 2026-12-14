@@ -80,8 +80,7 @@ public static partial class NativeCommonBookFitness
         LedgerQuote? Quote(string symbol)
         {
             if(!marks.TryGetValue(symbol,out var q)||q.At>evidence.At||evidence.At-q.At>evidence.MaximumMarkAgeMs||
-                q.Bid<=0||q.Ask<q.Bid||q.EurCredit<=0||q.EurDebit<q.EurCredit||q.MarginPerUnit<=0||
-                q.ExitFeePerUnit<0||q.ExitFeeFloor<0||q.SellFeePerUnit is <0||q.LiquidationSlippagePerSide is <0)
+                q.Symbol!=symbol||!q.HasCapitalOperands())
             {errors.Add("TERMINAL_EXECUTABLE_MARK_OR_CONVERSION_UNKNOWN");return null;}
             return q;
         }

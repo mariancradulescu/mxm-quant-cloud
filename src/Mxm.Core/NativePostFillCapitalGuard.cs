@@ -16,13 +16,13 @@ public static class NativePostFillCapitalGuard
     public sealed record PostFillCheck(
         bool Allowed,string Reason,
         decimal PreFillLiquidationEquityEur,
-        decimal ProjectedPostFillLiquidationEquityEur,
+        decimal? ProjectedPostFillLiquidationEquityEur,
         decimal EntryCommissionEur,decimal ProjectedExitCommissionEur,
-        decimal ProjectedSpreadAndSlippageLossEur,
+        decimal? ProjectedSpreadAndSlippageLossEur,
         decimal HeldMarginEur,decimal PendingMarginEur,
-        decimal TotalReservedMarginEur,decimal MarginLimitEur,
-        decimal AggregateReservedRiskEur,decimal RiskLimitEur,
-        decimal ThisPositionReservedStopRiskEur,decimal SingleRiskLimitEur);
+        decimal TotalReservedMarginEur,decimal? MarginLimitEur,
+        decimal AggregateReservedRiskEur,decimal? RiskLimitEur,
+        decimal ThisPositionReservedStopRiskEur,decimal? SingleRiskLimitEur);
 
     public static PostFillCheck Assess(
         decimal? currentMarkedEquityEur,
@@ -36,8 +36,7 @@ public static class NativePostFillCapitalGuard
         ArgumentNullException.ThrowIfNull(pendingOpen);
         ArgumentNullException.ThrowIfNull(currentQuote);
         if(side is not (1 or -1)||entrySlippage<0m||exitSlippage is <0m||extraPossibleDebitEur<0m||
-            currentQuote.Bid<=0m||currentQuote.Ask<currentQuote.Bid||
-            currentQuote.EurCredit<=0m||currentQuote.EurDebit<currentQuote.EurCredit)
+            !currentQuote.HasCapitalOperands())
             throw new ArgumentException("POST_FILL_PRICE_OR_SIDE_INVALID");
         if(!NativePendingCapitalGate.ValidReservations(held,pendingOpen))
             throw new ArgumentException("POST_FILL_DUPLICATE_OR_UNVERIFIED_RESERVE");
@@ -52,11 +51,6 @@ public static class NativePostFillCapitalGuard
         decimal entry=NativeExecutableEconomics.EntryPrice(currentQuote,side,entrySlippage);
         decimal exit=NativeExecutableEconomics.ExitPrice(
             side>0?currentQuote.Bid:currentQuote.Ask,side,exitSlippage??entrySlippage);
-        decimal quoteProfit=side*(exit-entry)*proposal[0].Units;
-        decimal converted=quoteProfit*(quoteProfit>=0m?
-            currentQuote.EurCredit:currentQuote.EurDebit);
-        decimal priceLoss=Math.Max(0m,-converted);
-        decimal projected=equity-entryFee-exitFee-priceLoss-extraPossibleDebitEur;
         decimal heldMargin=held.Sum(x=>x.MarginEur);
         decimal pendingMargin=pendingOpen.Sum(x=>x.MarginEur);
         // Original historical margin unit may be lower than a current
@@ -65,6 +59,13 @@ public static class NativePostFillCapitalGuard
             Math.Max(0m,currentQuote.MarginPerUnit-proposal[0].MarginPerUnit);
         decimal totalMargin=heldMargin+pendingMargin;
         decimal risk=combined.Sum(x=>x.ReservedStopRiskEur);
+        if(entry<=0m||exit<=0m)
+            return new(false,"POST_FILL_EXECUTABLE_PRICE_UNKNOWN",equity,null,entryFee,exitFee,null,
+                heldMargin,pendingMargin,totalMargin,null,risk,null,proposal[0].ReservedStopRiskEur,null);
+        decimal quoteProfit=side*(exit-entry)*proposal[0].Units;
+        decimal converted=NativeFundedLedger.ConvertQuote(currentQuote,quoteProfit);
+        decimal priceLoss=Math.Max(0m,-converted);
+        decimal projected=equity-entryFee-exitFee-priceLoss-extraPossibleDebitEur;
         decimal cap=Math.Max(0m,projected*NativePendingCapitalGate.MaximumMarginFraction);
         decimal riskCap=Math.Max(0m,projected*NativePendingCapitalGate.MaximumAggregateStopFraction);
         decimal tradeCap=Math.Max(0m,projected*NativePendingCapitalGate.MaximumTradeStopFraction);

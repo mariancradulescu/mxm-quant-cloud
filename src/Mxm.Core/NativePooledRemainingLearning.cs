@@ -127,11 +127,7 @@ public static class NativePooledRemainingLearning
         int origins=rows.Select(r=>r.State.State.Origin).Distinct().Count(),days=rows.Select(r=>r.State.State.Origin/86400000L).Distinct().Count();
         if(origins<minimumOrigins||days<minimumDays)return null;
         decimal Kernel(NativePooledRemainingFeedback x)
-        {
-            decimal distance=0m;for(int i=0;i<3;i++)
-                distance+=(decimal)Math.Abs(Math.Atan((double)x.State.State.GeometryContext[i])-Math.Atan((double)current.State.GeometryContext[i]));
-            return 1m/(1m+distance/3m);
-        }
+            =>1m/(1m+NativeRemainingActionLearning.GeometryDistance(x.State.State.GeometryContext,current.State.GeometryContext));
         var weights=BaseWeights(rows).Select(x=>(x.Row,W:x.Base*Kernel(x.Row))).ToArray();
         return new(current.SourceIdentity,current.State.ComparisonKey,current.State.DecisionAt,rows.Length,origins,days,
             rows.Max(x=>x.AvailableAt),Summarize(weights,current.State.DecisionAt));
@@ -155,11 +151,7 @@ public static class NativePooledRemainingLearning
         var days=origins.GroupBy(x=>x.Key/86400000L).ToArray();
         if(origins.Length<minimumOrigins||days.Length<minimumDays)return null;
         decimal Geometry(NativePooledRemainingFeedback x)
-        {
-            decimal d=0m;for(int i=0;i<3;i++)
-                d+=(decimal)Math.Abs(Math.Atan((double)x.State.State.GeometryContext[i])-Math.Atan((double)currentGeometry[i]));
-            return 1m/(1m+d/3m);
-        }
+            =>1m/(1m+NativeRemainingActionLearning.GeometryDistance(x.State.State.GeometryContext,currentGeometry));
         var support=BaseWeights(rows);
         NativePooledRemainingMoment Moment(int mode)
         {

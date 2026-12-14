@@ -209,8 +209,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
             }
             decimal slip=market.SlippagePerSideQuote;
             var q=market.Quote;
-            var bracket=NativeExecutableEconomics.Bracket(
-                q,signal.Side,units,levels.Stop,levels.Target,slip,slip);
+            if(NativeExecutableEconomics.BracketOrUnknown(
+                q,signal.Side,units,levels.Stop,levels.Target,slip,slip) is not { } bracket||
+                NativeExecutableEconomics.EstimateNetOrUnknown(q,q,signal.Side,units,bracket.Entry,
+                    signal.Side>0?q.Bid:q.Ask,slip) is not decimal immediateNet)
+            {Count("CPE1_ADMISSION_EXECUTABLE_PRICE_UNKNOWN");continue;}
             decimal risk=bracket.RiskEur+debit,reward=bracket.RewardEur-debit;
             if(bracket.RiskEur<=0m || reward<=0m ||
                signal.Side*(bracket.Entry-levels.Stop)<=0m)
@@ -242,12 +245,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 // pessimistic EUR lower bound to the FULL conditional round
                 // trip CASH alternative. No retuning by spread; same frozen
                 // risk and mandatory transaction costs for every offered leg.
-                decimal entered=NativeExecutableEconomics.EntryPrice(q,
-                    signal.Side,slip);
-                decimal liquidationSide=signal.Side>0?q.Bid:q.Ask;
-                decimal fullRoundTripCost=Math.Max(0m,-
-                    NativeExecutableEconomics.EstimateNet(q,q,signal.Side,
-                        units,entered,liquidationSide,slip));
+                decimal fullRoundTripCost=Math.Max(0m,-immediateNet);
                 if(fundingReserves is not null)
                     netProjection=EurPayoff(signal.Family,signal.Side,risk,fullRoundTripCost+debit);
                 bool superior=fundingReserves is null
@@ -342,9 +340,16 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var carriedDebit=fundingReserves is null?0m:
             NativePortfolioFunding.OfferDebit(observed,plan.Side,units,q.At,FundingScenarioId);
         if(carriedDebit is not decimal debit)return null;
-        var bracket=NativeExecutableEconomics.Bracket(q,plan.Side,units,
+        // Qualify prospective stop/target AND liquidation before deriving a
+        // reservation or invoking later capital/economic consumers. Refuse only
+        // this untransmitted open; other independent intents still advance.
+        if(NativeExecutableEconomics.BracketOrUnknown(q,plan.Side,units,
             prior.Stop,prior.Target,intent.SlippagePerSide,
-            q.LiquidationSlippagePerSide??intent.SlippagePerSide);
+            q.LiquidationSlippagePerSide??intent.SlippagePerSide) is not { } bracket||
+            NativeExecutableEconomics.EstimateNetOrUnknown(q,q,plan.Side,units,bracket.Entry,
+                plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide) is not decimal immediateNet)
+        {Count("EUR_FILL_EXECUTABLE_PRICE_UNKNOWN");return null;}
+        decimal fillCost=Math.Max(0m,-immediateNet);
         var risk=ReservedEurRisk(bracket.RiskEur,debit)+prior.GapReservePerUnitQuote*units*q.EurDebit;
         var reward=bracket.RewardEur-debit;
         if(bracket.RiskEur<=0m||reward<=0m)return null;
@@ -370,24 +375,24 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var guard=NativePostFillCapitalGuard.Assess(equity,
             held,pending,plan.Id,plan.Side,q,intent.SlippagePerSide,debit,
             IsEurGeneral?q.LiquidationSlippagePerSide:null);
-        if(!guard.Allowed || (fundingReserves is not null &&
-            !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(guard.ProjectedPostFillLiquidationEquityEur,
+        if(!guard.Allowed||guard.ProjectedPostFillLiquidationEquityEur is not decimal projectedEquity||
+            (fundingReserves is not null &&
+            !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(projectedEquity,
                 current.ObservedPeakEur)))return null;
         if(familyProfile?.ReserveMarginForStopRisk==true&&
-            !NativePendingCapitalGate.StopAdjustedMarginFits(guard.ProjectedPostFillLiquidationEquityEur,
+            !NativePendingCapitalGate.StopAdjustedMarginFits(projectedEquity,
                 guard.TotalReservedMarginEur,guard.AggregateReservedRiskEur))
         {Count("EUR_FILL_STOP_ADJUSTED_MARGIN_CAP");return null;}
         if(familyProfile?.ReservePreventiveDrawdownHeadroom==true&&
             !NativePendingCapitalGate.PreventiveDrawdownReserveFits(
-                Math.Min(guard.PreFillLiquidationEquityEur,guard.ProjectedPostFillLiquidationEquityEur),
+                Math.Min(guard.PreFillLiquidationEquityEur,projectedEquity),
                 current.ObservedPeakEur,guard.AggregateReservedRiskEur))
         {Count("EUR_FILL_PREVENTIVE_DD_RESERVE_HEADROOM");return null;}
         if(IsEurGeneral&&!OwnerRiskAuthority.StrictlyAboveDrawdownFloor(
             guard.PreFillLiquidationEquityEur-guard.AggregateReservedRiskEur,current.ObservedPeakEur))return null;
         if(familyProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition)
         {
-            decimal transitionCost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,
-                bracket.Entry,plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
+            decimal transitionCost=fillCost;
             string? horizon=familyProfile.MatchEconomicTransitionHorizonAtFill
                 ?familyProfile.EconomicGeometryTimeframe:null;
             var transitionPayoff=familyProfile.UsePav1AsymmetricPathEntry?
@@ -421,16 +426,14 @@ public sealed partial class NativeUnifiedPortfolioEngine
         }
         if(familyProfile?.UseActivityMonetaryGate==true)
         {
-            decimal activityCost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
-                plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
+            decimal activityCost=fillCost;
             var activityPayoff=NativeEconomicMechanisms.ActivityPayoff(observed,frame.At,plan.Side,units,activityCost+debit,familyProfile.EconomicGeometryTimeframe);
             Preserve(activityPayoff,"ACTIVITY");
             if(activityPayoff is not {GrossLowerEur:>0m,NetLowerEur:>0m}){Count("V33_ACTIVITY_FILL_NO_MONETARY_EDGE");return null;}
         }
         if(familyProfile is {FamilyBarrierHorizonBars:>0} familyBarrier)
         {
-            decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
-                plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
+            decimal cost=fillCost;
             var barrier=NativeEconomicMechanisms.FamilyBarrierPayoff(observed,frame.At,plan.Family,plan.Side,units,cost+debit,
                 prior.Stop,prior.Target,familyBarrier.EconomicGeometryTimeframe!,familyBarrier.FamilyBarrierHorizonBars,familyBarrier.FamilyBarrierHistoryBars);
             Preserve(barrier,"FAMILY_BARRIER");
@@ -442,8 +445,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         }
         if(familyProfile?.RealizableSurfaceMode is { } surface)
         {
-            decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,bracket.Entry,
-                plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
+            decimal cost=fillCost;
             decimal? longCarry=surface is "MULTI_RELATIVE" or "MULTI_RELATIVE_ADAPTIVE" or "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE"?
                 NativePortfolioFunding.OfferDebit(observed,plan.Side,units,frame.At,FundingScenarioId,frame.At+14_400_000L):null;
             decimal? nearCarry=surface is "MULTI_RELATIVE_MATCHED" or "MULTI_RELATIVE_MATCHED_EXECUTABLE"?
@@ -464,8 +466,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         NativeFundedFillForecast? fundedFill=null;
         if(policy is EurGeneralSelect or EurGeneralPooled)
         {
-            decimal cost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,
-                bracket.Entry,plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide));
+            decimal cost=fillCost;
             var context=DescribeEurContext(observed,frame.At,plan.Side,guard.TotalReservedMarginEur,equity,risk,cost);
             if(context is not null)context=context with {MarketState=DescribeGeneralState(observed,frame,plan.Side),
                 RelativeVolatility=familyProfile?.RevalidatePredictiveVolatilityAtFill==true||
@@ -488,8 +489,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         }
         return prior with {InitialRiskEur=risk,InitialRewardEur=reward,FundedFillForecast=fundedFill,
             OriginalFillPredictions=originals?.ToArray(),OriginalFillContext=CaptureOriginalMemory?originalContext:null,
-            OriginalFillExecutionCostEur=CaptureOriginalMemory?Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,
-                units,bracket.Entry,plan.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??intent.SlippagePerSide)):null,
+            OriginalFillExecutionCostEur=CaptureOriginalMemory?fillCost:null,
             OriginalFillFundingCeilingEur=CaptureOriginalMemory?debit:null,
             OriginalFillCapital=CaptureOriginalMemory?new(equity,held.Sum(x=>x.MarginEur),pending.Sum(x=>x.MarginEur)):null};
     }
@@ -560,13 +560,16 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(plan.EconomicEntry is not null && closed>=plan.EconomicEntry.FillAt &&
            plan.EconomicMarks.LastOrDefault()?.ObservedAt!=frame.At)
         {
-            decimal change=side*(NativeExecutableEconomics.ExitPrice(sidePrice,side,
-                    q.LiquidationSlippagePerSide??position.SlippagePerSide)
-                -(position.EntryPrice??plan.Entry))*position.Units;
-            decimal gross=change*(change>=0m?q.EurCredit:q.EurDebit);
+            decimal? exit=NativeExecutableEconomics.ExecutableExitPriceOrUnknown(sidePrice,side,
+                q.LiquidationSlippagePerSide??position.SlippagePerSide);
+            decimal? gross=null;
+            if(exit is decimal px&&q.HasExecutableMonetaryOperands())
+            {
+                decimal change=side*(px-(position.EntryPrice??plan.Entry))*position.Units;
+                gross=NativeFundedLedger.ConvertQuote(q,change);
+            }
             plan=plan with {EconomicMarks=plan.EconomicMarks.Append(
-                new NativeJointOpportunityMark(frame.At,closed,gross,
-                    q.EurCredit>0m&&q.EurDebit>=q.EurCredit)).ToArray()};
+                new NativeJointOpportunityMark(frame.At,closed,gross,gross.HasValue)).ToArray()};
         }
         var book=model.Ledger.Summary(frame.At);
         var capital=Cpe1FundingCapital(book,frame);

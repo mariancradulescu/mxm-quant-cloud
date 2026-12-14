@@ -22,9 +22,9 @@ public sealed record NativeObservedRemainingLabel(string Identity,string Compari
 
 public static class NativeRemainingObservedSettlement
 {
-    static bool ValidQuote(LedgerQuote q,string symbol)=>q.Symbol==symbol&&q.At>0&&q.Bid>0m&&q.Ask>=q.Bid&&
-        q.EurCredit>0m&&q.EurDebit>=q.EurCredit&&q.ExitFeeFloor>=0m&&q.ExitFeePerUnit>=0m&&
-        (q.SellFeePerUnit is null||q.SellFeePerUnit>=0m)&&q.LiquidationSlippagePerSide is >=0m;
+    static bool ValidQuote(LedgerQuote q,string symbol,int side)=>q.Symbol==symbol&&q.At>0&&
+        q.HasExecutableMonetaryOperands()&&q.LiquidationSlippagePerSide is decimal slip&&slip>=0m&&
+        NativeExecutableEconomics.ExecutableExitPriceOrUnknown(side>0?q.Bid:q.Ask,side,slip).HasValue;
     public static NativeObservedRemainingLabel? Settle(NativeObservedHeldState s,string identity,string comparisonKey,
         decimal closed,decimal residual,LedgerQuote? firstExit,LedgerQuote? residualExit,
         decimal? firstSignedFunding,decimal? residualSignedFunding,
@@ -35,11 +35,11 @@ public static class NativeRemainingObservedSettlement
             string.IsNullOrWhiteSpace(identity)||string.IsNullOrWhiteSpace(comparisonKey)||!completeProtectionPath||
             s.Side is not (1 or -1)||s.EntryPrice<=0m||s.OpenedAt<=0||s.Origin<=0||s.Origin>=s.DecisionAt||
             s.OpenedAt>=s.DecisionAt||s.MinimumUnits<=0m||s.UnitStep<=0m||!Grid(s.Units)||
-            s.CurrentMark.At!=s.DecisionAt||!ValidQuote(s.CurrentMark,s.Symbol)||
+            s.CurrentMark.At!=s.DecisionAt||!ValidQuote(s.CurrentMark,s.Symbol,s.Side)||
             closed<0m||residual<0m||closed+residual!=s.Units||(closed>0m&&!Grid(closed))||(residual>0m&&!Grid(residual)))
             return null;
         bool Leg(decimal units,LedgerQuote? q,decimal? funding,string reason)=>units==0m?q is null&&funding==0m:
-            q is not null&&q.At>s.DecisionAt&&ValidQuote(q,s.Symbol)&&!string.IsNullOrWhiteSpace(reason);
+            q is not null&&q.At>s.DecisionAt&&ValidQuote(q,s.Symbol,s.Side)&&!string.IsNullOrWhiteSpace(reason);
         if(!Leg(closed,firstExit,firstSignedFunding,firstReason)||!Leg(residual,residualExit,residualSignedFunding,residualReason)||
             (closed>0m&&residual>0m&&residualExit!.At<=firstExit!.At))return null;
         decimal Liquidation(LedgerQuote q,decimal units)=>NativeExecutableEconomics.LiquidationIncremental(q,s.Side,units,s.EntryPrice);

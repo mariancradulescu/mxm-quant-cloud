@@ -66,10 +66,19 @@ internal static class NativeSimulatedCloseRecoveryChecks
             !missing.AppliedFacts.Any(e=>e.Kind is "MODEL_CLOSE_INTENT_EXPIRED" or "CLOSE_FILL"),
             "persistent risk intent survives a day without an executable quote and creates no fill");
         var restoredPersistent=NativeFundedSession.Restore(persistentSession.Checkpoint(),SessionBinding);
-        var witnessed=NativeSimulatedCloseLifecycle.Advance(restoredPersistent,missing.Protection,
-            new(later+1000,Q(A,later+1000,9.7m)));
+        var impossible=NativeSimulatedCloseLifecycle.Advance(restoredPersistent,missing.Protection,
+            new(later+1000,Q(A,later+1000,9.7m) with {LiquidationSlippagePerSide=10m}));
+        check(impossible.Status=="MODEL_CLOSE_EXECUTABLE_PRICE_UNKNOWN_INTENT_PRESERVED"&&
+            impossible.CommonBook.LiquidationEquityEur is null&&impossible.CommonBook.UsedMarginEur==1m&&
+            impossible.CommonBook.OpenPositions==1&&impossible.CommonBook.PendingIntents==1&&
+            impossible.CommonBook.CashEur==missing.CommonBook.CashEur&&
+            !impossible.AppliedFacts.Any(e=>e.Kind is "CLOSE_FILL" or "MODEL_CLOSE_INTENT_EXPIRED"),
+            "unsupported modeled execution leaves unknown equity and persistent protection without false fill");
+        restoredPersistent=NativeFundedSession.Restore(restoredPersistent.Checkpoint(),SessionBinding);
+        var witnessed=NativeSimulatedCloseLifecycle.Advance(restoredPersistent,impossible.Protection,
+            new(later+2000,Q(A,later+2000,9.7m)));
         check(witnessed.ModelPositionClosed&&witnessed.CommonBook.PendingIntents==0&&
-            witnessed.AppliedFacts.Any(e=>e.Kind=="CLOSE_FILL"&&e.At==later+1000),
+            witnessed.AppliedFacts.Any(e=>e.Kind=="CLOSE_FILL"&&e.At==later+2000),
             "persistent risk closes only on a later observed quote after checkpoint restoration");
         var (session,protection)=Begin(First);
         var start=session.Ledger.Summary(First+1000);

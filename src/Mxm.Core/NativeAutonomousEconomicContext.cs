@@ -72,9 +72,11 @@ public static class NativeAutonomousEconomicContext
             foreach(var g in NativeEconomicMechanisms.Describe(family,m,frame.At,geometry.TargetRanges,frame))
             {
                 decimal u=m.Contract.MinimumUnits;
-                var bracket=NativeExecutableEconomics.Bracket(m.Quote,g.Side,u,g.Stop,g.Target,m.SlippagePerSideQuote,m.SlippagePerSideQuote);
-                decimal immediate=NativeExecutableEconomics.EstimateNet(m.Quote,m.Quote,g.Side,u,
-                    bracket.Entry,g.Side>0?m.Quote.Bid:m.Quote.Ask,m.SlippagePerSideQuote);
+                if(NativeExecutableEconomics.BracketOrUnknown(m.Quote,g.Side,u,g.Stop,g.Target,
+                    m.SlippagePerSideQuote,m.SlippagePerSideQuote) is not { } bracket||
+                    NativeExecutableEconomics.EstimateNetOrUnknown(m.Quote,m.Quote,g.Side,u,
+                        bracket.Entry,g.Side>0?m.Quote.Bid:m.Quote.Ask,m.SlippagePerSideQuote) is not decimal immediate)
+                    continue;
                 candidates.Add(new(Hash(new {Version="NATIVE_COMMON_GEOMETRY_1",account.AccountBinding,
                     m.Symbol,g.Family,g.Side,g.DecisionBar,g.Stop,g.Target,Units=u}),m.Symbol,g.Family,g.Side,
                     g.DecisionBar,g.Stop,g.Target,u,m.Quote.MarginPerUnit*u,bracket.RiskEur,bracket.RewardEur,immediate,
