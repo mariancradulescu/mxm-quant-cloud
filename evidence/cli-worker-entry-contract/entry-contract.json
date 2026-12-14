@@ -1,0 +1,151 @@
+{
+  "File": "official-worker-bootstrap.dll",
+  "Sha256": "39e0762fe6ab8113de04dbf9ffa0490cc731bdd78e436384f6e3f47be154c553",
+  "EntryPoint": ".Program.\u003CMain\u003E$",
+  "EntrySignatureHex": "0001011D0E",
+  "Instructions": [
+    {
+      "Offset": 0,
+      "Operation": "call",
+      "Operand": "System.Reflection.Assembly.GetExecutingAssembly"
+    },
+    {
+      "Offset": 5,
+      "Operation": "callvirt",
+      "Operand": "System.Reflection.Assembly.get_Location"
+    },
+    {
+      "Offset": 10,
+      "Operation": "call",
+      "Operand": "System.IO.Path.GetDirectoryName"
+    },
+    {
+      "Offset": 15,
+      "Operation": "ldstr",
+      "Operand": ".."
+    },
+    {
+      "Offset": 20,
+      "Operation": "ldstr",
+      "Operand": "cTrader.Automate.Host.NetCore.dll"
+    },
+    {
+      "Offset": 25,
+      "Operation": "call",
+      "Operand": "System.IO.Path.Combine"
+    },
+    {
+      "Offset": 30,
+      "Operation": "call",
+      "Operand": "System.Reflection.Assembly.LoadFrom"
+    },
+    {
+      "Offset": 35,
+      "Operation": "ldstr",
+      "Operand": "cTrader.Automate.Host.NetCore.Endpoint"
+    },
+    {
+      "Offset": 40,
+      "Operation": "callvirt",
+      "Operand": "System.Reflection.Assembly.GetType"
+    },
+    {
+      "Offset": 45,
+      "Operation": "ldstr",
+      "Operand": "Run"
+    },
+    {
+      "Offset": 50,
+      "Operation": "ldc.i4.s",
+      "Operand": 24
+    },
+    {
+      "Offset": 52,
+      "Operation": "callvirt",
+      "Operand": "System.Type.GetMethod"
+    },
+    {
+      "Offset": 57,
+      "Operation": "ldnull",
+      "Operand": null
+    },
+    {
+      "Offset": 58,
+      "Operation": "ldc.i4.2",
+      "Operand": null
+    },
+    {
+      "Offset": 59,
+      "Operation": "newarr",
+      "Operand": "System.Object"
+    },
+    {
+      "Offset": 64,
+      "Operation": "dup",
+      "Operand": null
+    },
+    {
+      "Offset": 65,
+      "Operation": "ldc.i4.0",
+      "Operand": null
+    },
+    {
+      "Offset": 66,
+      "Operation": "ldsfld",
+      "Operand": "System.IntPtr.Zero"
+    },
+    {
+      "Offset": 71,
+      "Operation": "box",
+      "Operand": "System.IntPtr"
+    },
+    {
+      "Offset": 76,
+      "Operation": "stelem.ref",
+      "Operand": null
+    },
+    {
+      "Offset": 77,
+      "Operation": "dup",
+      "Operand": null
+    },
+    {
+      "Offset": 78,
+      "Operation": "ldc.i4.1",
+      "Operand": null
+    },
+    {
+      "Offset": 79,
+      "Operation": "ldc.i4.1",
+      "Operand": null
+    },
+    {
+      "Offset": 80,
+      "Operation": "box",
+      "Operand": "System.Int32"
+    },
+    {
+      "Offset": 85,
+      "Operation": "stelem.ref",
+      "Operand": null
+    },
+    {
+      "Offset": 86,
+      "Operation": "callvirt",
+      "Operand": "System.Reflection.MethodBase.Invoke"
+    },
+    {
+      "Offset": 91,
+      "Operation": "pop",
+      "Operand": null
+    },
+    {
+      "Offset": 92,
+      "Operation": "ret",
+      "Operand": null
+    }
+  ],
+  "ProductCodeExecuted": false,
+  "AlgorithmLoaded": false,
+  "NativeWorkerRuntimeQualified": false
+}
