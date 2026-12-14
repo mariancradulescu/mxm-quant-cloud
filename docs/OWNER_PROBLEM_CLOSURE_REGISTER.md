@@ -1594,3 +1594,28 @@ New exact risk identity on immutable 548 scoring labels: CURRENT S0 mean reserve
 ### 2026-12-14 — capital productivity OWNER mandate
 
 Audit 26380667ae50f12ca7208d8f74f4ad2a4f0c4445 / 9a5f16a2d694d97d06fddb8cad95aae9778bd064, 795 lines read-only. #1155 merged 3af534ab603546b0d937bdf4aa3a5919a7ee5a5b after 39 SUCCESS/95 SKIPPED. Independent evidence: CURRENT NET/occupied margin-hour prior .0086550185 vs recent .0042427167; 156 shared selections, 102 prior-only and 90 recent-only; known delta -61.196561 EUR. GER40-F eight extra choices +63.7 gross, -5.3 net, +69 friction, +8688.2325 EUR-hours; XAUUSD contribution -61.889798. Descriptive only, no exclusion/specialization or promotion. Archive custody replaces repeated evaluation with exact ZIP SHA/CRC/member verification against artifact 16718967045, and immutable evidence branch after protected merge. No reevaluation to conserve. All26 active.
+
+
+### 2026-12-14 — OWNER capital productivity and native path continuation
+
+- #1155, #1157 and #1156 merged protected; exact #1156 original archive members conserved at `465c4d87765625f13fbe844bc191719f19938e3f` (run 49226037321), without repeating allocation evaluation.
+- #1157 interval exposure roster retains pre/during/post native exposure; source path diagnostic only, not interval authority. #1158 integrated at `dc81a927959d1d5b78979737d11fad47da9d517f`: bounded authentic path experiment and distinct closed-bar peer-pressure forecast; no qualified result claimed until actual evidence exists.
+- AUTO/EQ new acquisition of documented nullable Transaction.Equity/MinEquity/MaxEquity and conditional observed cash chronology. No lifetime completeness, continuous peak or original adaptive state certified. No orders, LIVE/DEMO, Cloud or deployment. All 26 fundamental responsibilities remain active. Independent register unchanged.
+
+
+### 2026-12-14 — independent audit transfer / conditional drawdown domain
+
+Audit f3485953ddb9b62c561c337d946025bc910e6444 (815 lines, blob 93fe7b52066775113056019af1434d040cdc50ad) retrieved read-only. #1159 follow-up restricts the unadjusted current drawdown lower bound to 100% when current equity is negative and observed peak positive; rejects duplicate event identities and inverted extrema. Conditional cash chronology remains a hypothesis, not proof of complete history, credit semantics, continuous equity, or broker runtime. Synthetic regression cases added; qualification pending. Run 49227455131 remains FAILURE due to OHLC serialization; no native rerun authorized solely for price repair. All 26 remain active; zero orders and Cloud.
+
+
+### 2026-12-14 — protected #1159/#1160, effective gap authority and exact native readback
+
+#1159 MERGED 7e362d300c8dc812f52dd63443c6a9490e0c9c2d, exact head f698230ca0ca87a1089ea7054d5379c000130382, 19 SUCCESS/58 SKIPPED. Negative equity drawdown bound is 100% given observed positive peak, not the ratio at a lower-bound peak. Duplicate monetary event IDs and inverted extrema refused. Initial candidate compile failure CS0128/CS1503 corrected before integration; no continuous equity, credit/flow completeness, actual official worker or stateless operating qualification.
+
+#1160 MERGED 29b554676d750ae38201f81f7c4a93ebb3be1b0d, exact synchronized head cb357174b8c88a66abf66c426dcd4d2a8755ec5c, 3 SUCCESS/46 SKIPPED. Authentic run 49227455131 remains historical FAILURE; new registration repairs OHLC Decimal-string/integer timestamp schema, validates geometry, rejects gaps/conflicts/nonfinite observations, tests original schema and excludes future bars. Price-only workflow restores exact source 6850a4dc2f41db29430a9e404422a5277100f78b330e6161dab3c057bd6e0616, no original pilot/seed/native branch replay. No new economic result yet at integration. Price features are not asserted identical to the label source; per-symbol/target support, opportunity discrimination, BRUT/NET/cost/occupancy/downside measured conditionally, not funded portfolio contribution.
+
+#1161 old head 48dbe21c28cdcb04859f146ad71f94475a67dc78 passed 29 SUCCESS/76 SKIPPED, candidate synchronized with protected main. Actual remaining-work gap guard consumes the complete observed interval exposure roster in both diagnostic modes, preserving terminal active-symbol guard and recording first gap witness (clock, residual units, exposure/terminal plan rosters, missing integrated path, unknown held equity). Distinguishes truly unexposed interval from missing support. No claim that original two domains false-passed or that all funding/FX/continuous authority is complete.
+
+#1162 candidate a44fe1dc30748da61171b2656c703ae90bed554d registers exact protected readback of #1158's two terminal refusal states from manifest c9de76ea95109f5a693d4b1620248aaf459cb3de and custody a004ab9213927bdbce77311fbc46a60500724cd6 at 2566c043e627f15f7d7e179813c18c547cd72bf9, assets 878215663/878215779; verifies ciphertext, zip, raw hash, source/checkpoint and original guard, recreates terminal frame only (zero advances, pilot or branches). Exact offending dependency remains unknown until authentic readback completes. No fabricated REDUCE or completion of refused horizons. Do not retry stopped original domains without material new source or authority.
+
+All 26 responsibility IDs active; zero new fundamental closures, no new certified BRUT/NET advantage, no new certified monetary recovery, no promotion. Preserve #1156 negative selection evidence and 210/198 conditional EQ recovery, four residual quote dependencies (no freshness relaxation), AAPL/FUND/FX/CLI/OPT/AUTO/PRODUCT residuals. OWNER_SPEC immutable; audit branch strictly read-only. Zero LIVE/DEMO/orders/Cloud/deploy/unauthorized credentials, admin, costs or contacts.
