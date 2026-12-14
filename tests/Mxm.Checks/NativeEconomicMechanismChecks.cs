@@ -512,7 +512,7 @@ internal static class NativeEconomicMechanismChecks
             protectedBook.ModelSummary.UsedMarginEur>0m,
             "unsupported current mark cannot cancel protective Pending release exposure margin or cash");
         var protectedRestart=NativeUnifiedPortfolioEngine.Restore(protectedBook.Checkpoint());
-        var eligibleCurrent=CaptureClock(at+1201000L,false);
+        var eligibleCurrent=CaptureClock(at+1201000L,false) with {ObservationEpisodeOnly=true};
         var protectedResult=protectedBook.Advance(eligibleCurrent);
         check(protectedResult==protectedRestart.Advance(eligibleCurrent)&&
             protectedBook.Checkpoint()==protectedRestart.Checkpoint()&&

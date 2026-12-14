@@ -600,6 +600,7 @@ jobs:
           dotnet build research/NativeFundingSettlement -c Release
           dotnet build research/JointNetCapital -c Release
           dotnet build research/RiskDecimalOracle -c Release
+          dotnet build research/NativeRemainingIdentity -c Release
       - name: Verify static transitive test discovery without executing source modules
         run: python -m unittest research.test_common_source_assurance -v
       - name: Shared verified read transport and all static dependent contract regression
