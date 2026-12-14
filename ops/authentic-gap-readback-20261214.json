@@ -1,0 +1,12 @@
+{
+  "OriginalRun": "49227455131",
+  "EvidenceCommit": "2566c043e627f15f7d7e179813c18c547cd72bf9",
+  "ManifestBlob": "c9de76ea95109f5a693d4b1620248aaf459cb3de",
+  "CustodyBlob": "a004ab9213927bdbce77311fbc46a60500724cd6",
+  "SourceSha256": "6850a4dc2f41db29430a9e404422a5277100f78b330e6161dab3c057bd6e0616",
+  "OriginalPilotReplays": 0,
+  "BranchAdvances": 0,
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false
+}
