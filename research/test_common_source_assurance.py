@@ -57,4 +57,23 @@ class StaticContractClosure(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"UNKNOWN_CONTRACT_MODULE"):
                 impacted_modules(root,["research.absent"])
 
+
+    def test_pr_evidence_custody_uses_authorized_base_and_retains_tested_revision(self):
+        # The evidence commit's parent is not the tested PR merge revision.
+        # Neither the source receipt nor the workflow permissions may be changed
+        # merely to let the evidence-only push succeed.
+        workflows = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        base = '${{ github.event.pull_request.base.sha || github.sha }}'
+        for name in ["owner-native-acquisition","owner-native-metadata-adapter","owner-native-typed-metadata","owner-cli-net10-offline","owner-monetary-transfer-readback","owner-cli-net10-worker-inventory","owner-cli-parent-worker-contract","owner-cli-net10-worker-startup","owner-cli-worker-entry-contract","owner-cli-worker-channel-contract"]:
+            with self.subTest(workflow=name):
+                content = (workflows / (name + ".yml")).read_text(encoding="utf-8")
+                job = content.split("\n  conserve:\n", 1)[1]
+                self.assertIn("          ref: " + base, job)
+                self.assertIn('test "$(git rev-parse HEAD)" = "' + base + '"', job)
+                self.assertIn("$GITHUB_SHA", job)
+                self.assertNotIn("git rev-parse HEAD >", job)
+                self.assertNotIn("workflows: write", job)
+                self.assertLess(job.index("          ref: "), job.index("actions/download-artifact@"))
+                self.assertLess(job.index('test "$(git rev-parse HEAD)"'), job.index("git switch -c"))
+
 if __name__=="__main__":unittest.main()

@@ -39,6 +39,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
           fetch-depth: 2
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -47,11 +48,16 @@ jobs:
       - run: |
           set -euo pipefail
           target=evidence/cli-parent-worker-hardening
-          git rev-parse HEAD > "$target/revision.txt"
+          if test -f "$target/revision.txt"; then
+            test "$(cat "$target/revision.txt")" = "$GITHUB_SHA"
+          else
+            printf '%s\n' "$GITHUB_SHA" > "$target/revision.txt"
+          fi
           (cd "$target" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           branch="evidence/cli-parent-worker-hardening-$GITHUB_RUN_ID"
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.base.sha || github.sha }}"
           git switch -c "$branch"
           git add -f "$target"
           git commit -m 'Conserve official parent compilation and child visibility with synthetic inputs only'
