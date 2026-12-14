@@ -540,18 +540,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
         catch(InvalidOperationException){return null;}
     }
 
-    (Ucp1Plan,NativeModelCloseInstruction?) Cpe1Manage(
-        Ucp1Plan plan,LedgerPosition position,Ucp1MarketFrame market,Ucp1Frame frame)
+    // Observation authority is independent of strategy permission to compare
+    // HOLD/CLOSE. Pending protection must not erase a known UNKNOWN mark.
+    Ucp1Plan Cpe1ObserveMark(Ucp1Plan plan,LedgerPosition position,Ucp1MarketFrame market,Ucp1Frame frame)
     {
-        var result=Cpe1ManageDecision(plan,position,market,frame,out var prediction);
-        RememberOriginalManagement(result.Item1,position,market,frame,result.Item2,prediction);
-        return result;
-    }
-    (Ucp1Plan,NativeModelCloseInstruction?) Cpe1ManageDecision(
-        Ucp1Plan plan,LedgerPosition position,Ucp1MarketFrame market,Ucp1Frame frame,out NativeOriginalPrediction? prediction)
-    {
-        prediction=null;
-        var geometry=plan.Integrated!;
         var q=market.Quote;
         int side=position.Side;
         decimal sidePrice=side>0?q.Bid:q.Ask;
@@ -571,6 +563,25 @@ public sealed partial class NativeUnifiedPortfolioEngine
             plan=plan with {EconomicMarks=plan.EconomicMarks.Append(
                 new NativeJointOpportunityMark(frame.At,closed,gross,gross.HasValue)).ToArray()};
         }
+        return plan;
+    }
+
+    (Ucp1Plan,NativeModelCloseInstruction?) Cpe1Manage(
+        Ucp1Plan plan,LedgerPosition position,Ucp1MarketFrame market,Ucp1Frame frame)
+    {
+        var result=Cpe1ManageDecision(plan,position,market,frame,out var prediction);
+        RememberOriginalManagement(result.Item1,position,market,frame,result.Item2,prediction);
+        return result;
+    }
+    (Ucp1Plan,NativeModelCloseInstruction?) Cpe1ManageDecision(
+        Ucp1Plan plan,LedgerPosition position,Ucp1MarketFrame market,Ucp1Frame frame,out NativeOriginalPrediction? prediction)
+    {
+        prediction=null;
+        plan=Cpe1ObserveMark(plan,position,market,frame);
+        var geometry=plan.Integrated!;
+        var q=market.Quote;
+        int side=position.Side;
+        decimal sidePrice=side>0?q.Bid:q.Ask;
         var book=model.Ledger.Summary(frame.At);
         var capital=Cpe1FundingCapital(book,frame);
         if((capital?.MaximumSampledFundingAdjustedDrawdown??book.MaximumSampledDrawdown)>=.28m)

@@ -504,6 +504,9 @@ internal static class NativeEconomicMechanismChecks
             {Session=session.Checkpoint(),Events=captureState.Events.Append(protectiveRequest).ToArray()}));
         var pendingUnknown=protectedBook.Advance(unknownCurrent);
         var pendingState=protectedBook.CaptureCoreState(true);
+        check(pendingState.Plans[capturePlan.Id].EconomicMarks.Any(m=>m.ObservedAt==unknownCurrent.At&&
+            m.JointLiquidationGrossEur is null&&!m.WholeBookQuoteAndFxKnown),
+            "protective priority retains the observed unknown economic mark independently of strategy comparison");
         var pendingSession=NativeFundedSession.Restore(pendingState.Session,
             "UCP1_MODEL_EUR300_"+NativeUnifiedPortfolioEngine.EurGeneralProbe);
         check(pendingUnknown is {Held:1,Pending:1,CloseFills:0}&&protectedBook.ModelSummary.CashEur==captureCash&&
@@ -519,7 +522,8 @@ internal static class NativeEconomicMechanismChecks
         check(protectedResult==protectedRestart.Advance(eligibleCurrent)&&
             protectedBook.Checkpoint()==protectedRestart.Checkpoint()&&
             protectedBook.ModelSummary is {OpenPositions:0,PendingIntents:0,CompleteRoundTrips:1}&&
-            protectedBook.OriginalModelEvents.Last(x=>x.Kind=="CLOSE_FILL").Reason==protectReason,
+            protectedBook.OriginalModelEvents.Last(x=>x.Kind=="CLOSE_FILL").Reason==protectReason&&
+            protectedBook.CompleteModelTrips.Single().EconomicEvidence is {UnknownMarkClocks:1,MarkCoverageComplete:false},
             "persistent protective settlement survives economic unknown and restart and consumes only later eligible quote");
         var marginal=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
             eurDevelopmentProfile:transitionProfile with {MatchEconomicTransitionHorizonAtFill=true,

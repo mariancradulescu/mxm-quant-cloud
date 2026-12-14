@@ -825,6 +825,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
             // progress must not depend on fresh strategy comparisons/forecasts.
             bool protectivePending=model.Ledger.PendingSnapshot().Any(x=>x.PositionId==held.Id&&
                 x.Kind=="REQUEST_CLOSE"&&NativeSimulatedCloseLifecycle.IsPersistentProtection(x.Reason));
+            if(!between && protectivePending && Cpe1 && input is not null)
+                p=Cpe1ObserveMark(p,held,input,frame);
             if(!between && !protectivePending && p.Integrated is not null && input is not null)
             {
                 (p,instruction)=Cpe1?Cpe1Manage(p,held,input,frame):
