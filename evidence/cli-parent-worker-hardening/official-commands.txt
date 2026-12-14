@@ -1,0 +1,158 @@
+Interactive shell commands (use number from the menu, or type the command directly):
+
+  Forms ending with "..." ask for missing arguments interactively.
+
+  Account / Context
+    accounts
+    account...
+    account <account-id>
+    account-stats
+    account switch...
+    account switch
+    account switch <account-id>
+
+  Symbols / Trading Conditions
+    symbols
+    symbol...
+    symbol <symbol>
+    sessions...
+    sessions <symbol>
+
+  Market Data
+    price...
+    price <symbol>
+    prices...
+    prices <symbols>
+    candles...
+    candles <symbol> <period> <count>
+    candles <symbol> <period> <from> <to>
+    candles <symbol> <period> <from>
+    candles <symbol> <period>
+
+  Orders
+    orders
+    order...
+    order <order-id>
+    order place-market...
+    order place-market <symbol> <side> <volume>
+    order place-market <symbol> <side> <volume> yes
+    order place-market <symbol> <side> <volume> <sl>
+    order place-market <symbol> <side> <volume> <sl> yes
+    order place-market <symbol> <side> <volume> <sl> <tp>
+    order place-market <symbol> <side> <volume> <sl> <tp> yes
+    order place-limit...
+    order place-limit <symbol> <side> <volume> <price>
+    order place-limit <symbol> <side> <volume> <price> yes
+    order place-limit <symbol> <side> <volume> <price> <sl>
+    order place-limit <symbol> <side> <volume> <price> <sl> yes
+    order place-limit <symbol> <side> <volume> <price> <sl> <tp>
+    order place-limit <symbol> <side> <volume> <price> <sl> <tp> yes
+    order place-stop...
+    order place-stop <symbol> <side> <volume> <stop-price>
+    order place-stop <symbol> <side> <volume> <stop-price> yes
+    order place-stop <symbol> <side> <volume> <stop-price> <sl>
+    order place-stop <symbol> <side> <volume> <stop-price> <sl> yes
+    order place-stop <symbol> <side> <volume> <stop-price> <sl> <tp>
+    order place-stop <symbol> <side> <volume> <stop-price> <sl> <tp> yes
+    order place-stop-limit...
+    order place-stop-limit <symbol> <side> <volume> <stop-price> <limit-range-pips>
+    order place-stop-limit <symbol> <side> <volume> <stop-price> <limit-range-pips> yes
+    order place-stop-limit <symbol> <side> <volume> <stop-price> <limit-range-pips> <sl>
+    order place-stop-limit <symbol> <side> <volume> <stop-price> <limit-range-pips> <sl> yes
+    order place-stop-limit <symbol> <side> <volume> <stop-price> <limit-range-pips> <sl> <tp>
+    order place-stop-limit <symbol> <side> <volume> <stop-price> <limit-range-pips> <sl> <tp> yes
+    order modify...
+    order modify <order-id>
+    order modify <order-id> yes
+    order modify <order-id> <price>
+    order modify <order-id> <price> yes
+    order modify <order-id> <price> <sl>
+    order modify <order-id> <price> <sl> yes
+    order modify <order-id> <price> <sl> <tp>
+    order modify <order-id> <price> <sl> <tp> yes
+    order cancel...
+    order cancel <order-id>
+    order cancel <order-id> yes
+    order cancel all
+    order cancel all yes
+
+  Positions
+    positions
+    position...
+    position <position-id>
+    position close...
+    position close <position-id>
+    position close <position-id> yes
+    position close all
+    position close all yes
+    position close-partial...
+    position close-partial <position-id> <volume>
+    position close-partial <position-id> <volume> yes
+    position modify...
+    position modify <position-id> <sl>
+    position modify <position-id> <sl> yes
+    position modify <position-id> <sl> <tp>
+    position modify <position-id> <sl> <tp> yes
+
+  History / Reporting
+    deals...
+    deals <count>
+    deals <symbol>
+    deals <symbol> <count>
+    deals <from> <to>
+    deals <symbol> <from> <to>
+    orders-history...
+    orders-history <count>
+    orders-history <from> <to>
+    exposure
+
+  Indicators / Analysis
+    indicators
+    indicator calculate...
+    indicator calculate <name> <symbol> <period>
+    indicator calculate <name> <symbol> <period> <params>
+    indicator history...
+    indicator history <name> <symbol> <period> <count>
+    indicator history <name> <symbol> <period> <count> <params>
+    indicator parameters...
+    indicator parameters <name>
+
+  Price Alerts
+    alerts
+    alert create...
+    alert create <symbol> <price> <condition>
+    alert create <symbol> <price> <condition> yes
+    alert delete...
+    alert delete <alert-id>
+    alert delete <alert-id> yes
+    alert delete all
+    alert delete all yes
+
+  cBots / Algos
+    cbots
+    create...
+    create <kind> <name>
+    create <kind> <name> <language>
+    metadata...
+    metadata <algo-file>
+    run...
+    run <algo-file> <symbol> <period>
+    run <algo-file> <symbol> <period> <params>
+    stop...
+    stop <instance-id>
+    stop <instance-id> yes
+    stop all
+    stop all yes
+    backtest...
+    backtest <algo-file> <symbol> <period> <from> <to>
+    backtest <algo-file> <symbol> <period> <from> <to> <params>
+    build...
+    build <project-path>
+
+  Help
+    help
+
+Run without --commands to enter the interactive shell.
+Run any command non-interactively by passing it on the command line, e.g.:
+  ctrader-cli order place-market --ctid=... --password=... --account=N --symbol=EURUSD --side=buy --volume=1000 -q
+
