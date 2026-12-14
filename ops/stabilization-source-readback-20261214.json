@@ -1,0 +1,21 @@
+{
+  "Study": "OWNER_STABILIZATION_EXACT_SOURCE_READBACK_1",
+  "GapArtifact": [
+    16489984415,
+    48722443638,
+    "09bfaab62a1d989b7092506771243e3de6deae9443aa589512b86fee40eb705d"
+  ],
+  "NativeCommit": "2d67f2419e44eff5417b624af17327d9b5c19083",
+  "PriceCommit": "e693d8edf214cdeb94d4af3c11a2f64f55acf10c",
+  "OriginalParserRevision": "29b554676d750ae38201f81f7c4a93ebb3be1b0d",
+  "OriginalParserBlob": "ae0242bdcf4bbeceb06e63a8c8b8663cab486c81",
+  "SourceSha256": "6850a4dc2f41db29430a9e404422a5277100f78b330e6161dab3c057bd6e0616",
+  "TerminalAt": 1785125505000,
+  "Symbol": "EURUSD",
+  "OriginalPolicyReplays": 0,
+  "BranchAdvances": 0,
+  "ForecastRefits": 0,
+  "BrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

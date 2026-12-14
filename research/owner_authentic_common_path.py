@@ -32,9 +32,15 @@ def download(location,name,size,digest,target):
     need(r["draft"] and r["published_at"] is None and r["tag_name"]==location["Tag"],"AUTHENTIC_PATH_DRAFT")
     a=remote.api("releases/assets/"+str(location["AssetId"]))
     need(a["name"]==name and a["size"]==size and a["digest"]=="sha256:"+digest,"AUTHENTIC_PATH_ASSET")
-    with target.open("xb") as out:remote.gh(["api","-H","Accept: application/octet-stream",
-        "repos/"+remote.REPO+"/releases/assets/"+str(a["id"])],out)
-    need(target.stat().st_size==size and sha(target)==digest,"AUTHENTIC_PATH_TRANSFER_SHA")
+    created=False
+    try:
+        with target.open("xb") as out:
+            created=True
+            remote.read_api("releases/assets/"+str(a["id"]),out,binary=True)
+        need(target.stat().st_size==size and sha(target)==digest,"AUTHENTIC_PATH_TRANSFER_SHA")
+    except BaseException:
+        if created:target.unlink(missing_ok=True)
+        raise
 def prepare(work,price_only=False):
     p=check();host.authority()
     j=worker.journal_blob(json.loads(OLD.read_text()))

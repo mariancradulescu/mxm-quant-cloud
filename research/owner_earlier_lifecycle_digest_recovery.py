@@ -8,6 +8,7 @@ from pathlib import Path
 from . import owner_earlier_lifecycle_estimation as earlier
 from . import owner_eur_recent_archive as archive
 from .decode import need
+from .github_read_transport import read as _gh_read
 
 FAILED_RUN=45898672019
 FAILED_REVISION='699e590c6a6e055940f74807c8dd0f4b6977acc2'
@@ -21,20 +22,6 @@ def normalized_run_id(value):
     number=int(value)
     need(number>0,'EARLIER_RECOVERY_RUN_ID')
     return number
-
-def _gh_read(command,stream=None):
-    # Retry only failed read transport. Integrity and identity failures below
-    # remain fatal. A partial response is discarded before every retry.
-    for attempt in range(4):
-        try:
-            if stream is None:return subprocess.check_output(command)
-            stream.seek(0);stream.truncate()
-            subprocess.run(command,stdout=stream,check=True)
-            return None
-        except subprocess.CalledProcessError:
-            if attempt==3:raise
-            print('EARLIER_RECOVERY_READ_RETRY',attempt+1,flush=True)
-            time.sleep(2**attempt)
 
 def verified_download(artifact_id,run_id,expected_hash,destination):
     run_id=normalized_run_id(run_id)

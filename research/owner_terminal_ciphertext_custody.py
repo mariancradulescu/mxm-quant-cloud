@@ -27,7 +27,12 @@ def gh(args,output=None):
     p=subprocess.run(['gh',*args],stdout=output or subprocess.PIPE,stderr=subprocess.PIPE,check=False)
     if p.returncode:raise RuntimeError('OFFICIAL_GITHUB_CUSTODY_OPERATION_FAILED '+args[0]+' '+p.stderr.decode(errors='replace')[-2000:])
     return p.stdout
-def api(endpoint):return json.loads(gh(['api',f'repos/{REPO}/'+endpoint]))
+def read_api(endpoint,output=None,binary=False):
+    from .github_read_transport import read
+    need(os.environ.get("GITHUB_REPOSITORY")==REPO,"CUSTODY_EXISTING_REPOSITORY_ONLY")
+    return read(["gh","api",*(["-H","Accept: application/octet-stream"] if binary else []),
+        "repos/"+REPO+"/"+endpoint],output)
+def api(endpoint):return json.loads(read_api(endpoint))
 def check():
     rows=json.loads(META.read_text())['Artifacts']
     need([(r['id'],r['size_in_bytes'],r['digest'].removeprefix('sha256:')) for r in rows]==PINS and
