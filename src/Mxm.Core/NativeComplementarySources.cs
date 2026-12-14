@@ -44,11 +44,11 @@ internal static class NativeComplementarySources
         var counts=rows.GroupBy(x=>x.AvailableAt/Day).ToDictionary(g=>g.Key,g=>g.Count());
         return rows.Select(x=>1d/(counts.Count*counts[x.AvailableAt/Day])).ToArray();
     }
-    static Model Fit(NativeSourceObservation[] rows,int mask)
+    static Model Fit(NativeSourceObservation[] rows,int mask,int[]? activeColumns=null)
     {
         var weights=Weights(rows);double mean=rows.Select((r,i)=>(double)r.Outcome*weights[i]).Sum();
         var columns=new List<Column>();var basis=new List<double[]>();var redundant=new List<int>();
-        foreach(int k in Columns(mask))
+        foreach(int k in Columns(mask).Where(k=>activeColumns is null||activeColumns.Contains(k)))
         {
             double center=rows.Select((r,i)=>(double)r.Features[k]*weights[i]).Sum();
             var x=rows.Select(r=>(double)r.Features[k]-center).ToArray();
@@ -72,7 +72,7 @@ internal static class NativeComplementarySources
         return new(mean,columns.ToArray(),redundant.ToArray());
     }
     internal static NativeSourceForecast? Estimate(IEnumerable<NativeSourceObservation> history,decimal[] target,
-        long at,int mask,int horizon=1,decimal priceRange=1m,Action<NativeSourceDayLoss[]>? captureValidation=null)
+        long at,int mask,int horizon=1,decimal priceRange=1m,Action<NativeSourceDayLoss[]>? captureValidation=null,int[]? activeColumns=null)
     {
         if(mask is <0 or >7||horizon is <1 or >2||target.Length!=7||priceRange<=0m)
             throw new ArgumentException("COMPLEMENTARY_SOURCE_OPTIONS");
@@ -88,7 +88,7 @@ internal static class NativeComplementarySources
         // purges labels crossing the internal fit/calibration boundary.
         var validation=rows.Where(r=>r.At>=split&&r.AvailableAt>=split).ToArray();
         if(train.Length<16||validation.Length<8||validation.Select(r=>r.AvailableAt/Day).Distinct().Count()<2)return null;
-        var older=Fit(train,mask);var w=Weights(validation);
+        var older=Fit(train,mask,activeColumns);var w=Weights(validation);
         var errors=validation.Select(r=>(double)r.Outcome-older.Predict(r.Features)).ToArray();
         double correction=errors.Select((v,i)=>v*w[i]).Sum();
         double loss=errors.Select((v,i)=>v*v*w[i]).Sum()/horizon;
@@ -103,7 +103,7 @@ internal static class NativeComplementarySources
         double sampleVariance=errors.Select((v,i)=>(v-correction)*(v-correction)*w[i]).Sum();
         double sem=Math.Max(Math.Sqrt(sampleVariance/Math.Max(1,validation.Length-1)),
             Math.Sqrt(days.Sum(v=>(v-correction)*(v-correction))/(days.Length*(days.Length-1d))));
-        var current=Fit(rows,mask);double predicted=current.Predict(target),mean=predicted+correction;
+        var current=Fit(rows,mask,activeColumns);double predicted=current.Predict(target),mean=predicted+correction;
         decimal Weighted(Func<NativeSourceObservation,decimal> get)=>validation.Select((r,i)=>get(r)*(decimal)w[i]).Sum();
         decimal probability=(decimal)validation.Select((r,i)=>predicted+errors[i]>0?w[i]:0d).Sum();
         return new((decimal)mean,(decimal)(mean-sem),(decimal)(mean+sem),probability,
