@@ -36,8 +36,7 @@ public static class NativePostFillCapitalGuard
         ArgumentNullException.ThrowIfNull(pendingOpen);
         ArgumentNullException.ThrowIfNull(currentQuote);
         if(side is not (1 or -1)||entrySlippage<0m||exitSlippage is <0m||extraPossibleDebitEur<0m||
-            currentQuote.Bid<=0m||currentQuote.Ask<currentQuote.Bid||
-            currentQuote.EurCredit<=0m||currentQuote.EurDebit<currentQuote.EurCredit)
+            !currentQuote.HasCapitalOperands())
             throw new ArgumentException("POST_FILL_PRICE_OR_SIDE_INVALID");
         if(!NativePendingCapitalGate.ValidReservations(held,pendingOpen))
             throw new ArgumentException("POST_FILL_DUPLICATE_OR_UNVERIFIED_RESERVE");

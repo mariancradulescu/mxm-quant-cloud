@@ -43,9 +43,8 @@ public sealed record NativeResidualDownside(decimal CurrentLifetimeNetEur,decima
 
 public static class NativeRemainingActionEconomics
 {
-    static bool QuoteValid(LedgerQuote q,string symbol)=>q.Symbol==symbol&&q.At>0&&q.Bid>0m&&q.Ask>=q.Bid&&
-        q.EurCredit>0m&&q.EurDebit>=q.EurCredit&&q.ExitFeeFloor>=0m&&q.ExitFeePerUnit>=0m&&
-        (q.SellFeePerUnit is null||q.SellFeePerUnit>=0m)&&q.LiquidationSlippagePerSide is >=0m;
+    static bool QuoteValid(LedgerQuote q,string symbol)=>q.Symbol==symbol&&q.At>0&&
+        q.HasExecutableMonetaryOperands()&&q.LiquidationSlippagePerSide is >=0m;
     static bool OnGrid(decimal units,decimal min,decimal step)=>units>=min&&units/step==decimal.Truncate(units/step);
     static bool StateValid(NativeRemainingMoneyState s)
     {

@@ -20,6 +20,8 @@ public static class NativeExecutableEconomics
     public static decimal EstimateNet(LedgerQuote entryQuote, LedgerQuote exitQuote,
         int side, decimal units, decimal entry, decimal exitSide, decimal exitSlippage)
     {
+        if(!entryQuote.HasExecutableMonetaryOperands()||!exitQuote.HasExecutableMonetaryOperands())
+            throw new ArgumentException("ESTIMATE_NET_MONETARY_OPERANDS");
         decimal exit = ExitPrice(exitSide, side, exitSlippage);
         decimal movement = side * units * (exit - entry);
         return NativeFundedLedger.ConvertQuote(exitQuote, movement) -
@@ -29,8 +31,8 @@ public static class NativeExecutableEconomics
     // Incremental to cash: entry fees and posted financing are already booked.
     public static decimal LiquidationIncremental(LedgerQuote mark,int side,decimal units,decimal entryPrice,decimal fallbackSlippage=0m)
     {
-        if(side is not (1 or -1)||units<=0m||entryPrice<=0m||mark.Bid<=0m||mark.Ask<mark.Bid||
-            mark.EurCredit<=0m||mark.EurDebit<mark.EurCredit||fallbackSlippage<0m)
+        if(side is not (1 or -1)||units<=0m||entryPrice<=0m||!mark.HasExecutableMonetaryOperands()||
+            mark.LiquidationSlippagePerSide is <0m||fallbackSlippage<0m)
             throw new ArgumentException("LIQUIDATION_INCREMENTAL_IDENTITY");
         decimal exit=ExitPrice(side>0?mark.Bid:mark.Ask,side,mark.LiquidationSlippagePerSide??fallbackSlippage);
         return NativeFundedLedger.ConvertQuote(mark,side*units*(exit-entryPrice))-NativeFundedLedger.Fee(mark,units,-side);

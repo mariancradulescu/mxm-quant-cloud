@@ -22,9 +22,8 @@ public sealed record NativeObservedRemainingLabel(string Identity,string Compari
 
 public static class NativeRemainingObservedSettlement
 {
-    static bool ValidQuote(LedgerQuote q,string symbol)=>q.Symbol==symbol&&q.At>0&&q.Bid>0m&&q.Ask>=q.Bid&&
-        q.EurCredit>0m&&q.EurDebit>=q.EurCredit&&q.ExitFeeFloor>=0m&&q.ExitFeePerUnit>=0m&&
-        (q.SellFeePerUnit is null||q.SellFeePerUnit>=0m)&&q.LiquidationSlippagePerSide is >=0m;
+    static bool ValidQuote(LedgerQuote q,string symbol)=>q.Symbol==symbol&&q.At>0&&
+        q.HasExecutableMonetaryOperands()&&q.LiquidationSlippagePerSide is >=0m;
     public static NativeObservedRemainingLabel? Settle(NativeObservedHeldState s,string identity,string comparisonKey,
         decimal closed,decimal residual,LedgerQuote? firstExit,LedgerQuote? residualExit,
         decimal? firstSignedFunding,decimal? residualSignedFunding,

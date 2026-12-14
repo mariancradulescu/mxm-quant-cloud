@@ -86,9 +86,8 @@ public static class NativeOriginalManagementLearning
         if(p.MonetaryDomain!="MODEL_REPLAY")return Unresolved("BROKER_EXIT_COST_AND_CONVERSION_NOT_SUPPLIED");
         if(!b.AccruedFundingKnown)return Unresolved("DECISION_ACCRUED_FUNDING_NOT_RECONCILED");
         if(!b.PriorPathComplete||!futureCashAndFundingComplete)return Unresolved("INCOMPLETE_FINANCED_PATH_OR_FUTURE_FUNDING");
-        if(q.Symbol!=d.Symbol||q.At!=d.At||p.EntryPrice is null||q.Bid<=0m||q.Ask<q.Bid||
-            q.EurCredit<=0m||q.EurDebit<q.EurCredit||q.ExitFeePerUnit<0m||q.SellFeePerUnit is <0m||
-            q.ExitFeeFloor<0m||q.LiquidationSlippagePerSide is <0m)
+        if(q.Symbol!=d.Symbol||q.At!=d.At||p.EntryPrice is null||
+            !q.HasExecutableMonetaryOperands()||q.LiquidationSlippagePerSide is <0m)
             return Unresolved("EXECUTABLE_DECISION_MARK_NOT_WITNESSED");
         // AvailableAt, identity and the exact native event prefix are retained.
         var positionFacts=indexed.Where(x=>x.Fact.PositionId==d.EpisodeId).ToArray();
@@ -114,7 +113,7 @@ public static class NativeOriginalManagementLearning
                 var attached=f.Quotes.Where(v=>v.Symbol==d.Symbol&&v.At==f.At).ToArray();
                 if(attached.Length==1)exit=attached[0];
             }
-            if(exit is null||exit.Symbol!=d.Symbol||exit.At!=f.At||exit.EurCredit<=0m||exit.EurDebit<exit.EurCredit)
+            if(exit is null||exit.Symbol!=d.Symbol||exit.At!=f.At||!exit.HasExecutableMonetaryOperands())
                 return Unresolved("FUTURE_EXIT_CONVERSION_NOT_WITNESSED");
             decimal exitSlip=f.ObservedExitSlippagePerSide??p.SlippagePerSide;
             if(exitSlip<0m||NativeExecutableEconomics.ExitPrice(d.Side>0?exit.Bid:exit.Ask,d.Side,exitSlip)!=f.ExecutionPrice||
