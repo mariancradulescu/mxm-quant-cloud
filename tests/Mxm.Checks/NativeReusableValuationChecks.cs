@@ -81,5 +81,51 @@ internal static class NativeReusableValuationChecks
             book.Checkpoint()==heldCheckpoint,"individual conditional value uses native exit economics without changing the book");
         check(book.InspectConditionalPositions(5000,Array.Empty<LedgerQuote>()).Single().FloatingAfterExitCostsEur is null,
             "missing held evidence remains unknown in individual monetary valuation");
+        string hash=new string('b',64);
+        var contract=new NativeObservedContractTerms("A","EUR",1000,1m,1m,10m,1m,1,0,1,0,"EUR",0,
+            null,null,null,null,null,null,null,null,null);
+        var scenario=new NativeResearchMonetaryScenario(hash,hash,1000,1000,100000,contract);
+        var prefix=new NativeValuationPrefix("A","BID",
+            new NativeHistoricalFundingPrefix("AUTHENTIC_LATEST_PREFIX",1001,5000,4999,102m,true,true),hash);
+        var sideInput=new NativeSingleSideValuationInput("P",book.Summary().EventChainHash,5000,scenario,new[]{prefix},
+            Array.Empty<NativeOriginalFxHop>(),null,null);
+        var sideMoney=book.InspectSeparateMonetaryValuation(5000,new[]{sideInput});
+        check(sideMoney is {BookedCashPlusFloatingEur:301m,Held:1,Pending:0}&&
+            sideMoney.Positions.Single().FloatingAfterExitCostsEur==1m&&
+            sideMoney.Positions.Single().ObservedAt==4999&&!sideMoney.AdmissionAuthorityCertified&&
+            !sideMoney.FreeCapitalCertified&&!sideMoney.ExecutionCertified&&!sideMoney.ContinuousDrawdownCertified&&
+            sideMoney.ValuationScope=="ALTERNATIVE_DECLARED_TARIFF_NOT_ORIGINAL_RESTATEMENT"&&
+            sideMoney.DeclaredScenarioIdentity is {Length:64}&&!sideMoney.OriginalBookTariffIdentityCertified&&
+            !sideMoney.CompleteHistoricalFundingCertified&&
+            book.Summary(5000).LiquidationEquityEur is null&&book.Checkpoint()==heldCheckpoint,
+            "native ledger consumes a fresh trade side without creating quote margin or admission authority");
+        // Known recorded charges alone never certify all historical windows.
+        check(sideMoney.FundingChargeAuthorityKnown&&!sideMoney.CompleteHistoricalFundingCertified,
+            "absence of recorded charge debt is not complete historical funding proof");
+        var wrongSide=sideInput with{TradeSideEvidence=new[]{prefix with{Side="ASK"}}};
+        check(book.InspectSeparateMonetaryValuation(5000,new[]{wrongSide}).BookedCashPlusFloatingEur is null,
+            "opposite side never supplies missing trade-side money");
+        var conflictSide=sideInput with{TradeSideEvidence=new[]{prefix,prefix with{Witness=prefix.Witness with{Price=103m}}}};
+        check(book.InspectSeparateMonetaryValuation(5000,new[]{conflictSide}).BookedCashPlusFloatingEur is null,
+            "contradictory authentic-shaped prefixes remain unknown");
+        var stale=sideInput with{At=40000,TradeSideEvidence=new[]{prefix with{Witness=prefix.Witness with{SearchThrough=40000}}}};
+        check(book.InspectSeparateMonetaryValuation(40000,new[]{stale}).BookedCashPlusFloatingEur is null,
+            "one-sided monetary consumption never relaxes 30000ms freshness");
+        bool bound=false;
+        try{book.InspectSeparateMonetaryValuation(5000,new[]{sideInput with{BookEventChainHash=new string('c',64)}});}
+        catch(ArgumentException ex){bound=ex.Message=="SINGLE_SIDE_BOOK_IDENTITY";}
+        check(bound,"trade-side witness cannot be rebound to a different ledger state");
+        book.Apply(new LedgerEvent("due",1002,NativeFundedLedger.FundingChargeDueKind,"P","A",1,1m,
+            0m,0m,0m,0m,1002,1002,0,"CONTRACT_CHARGE_OPERANDS_UNKNOWN",hash,new[]{Q(1002)})
+            {FundingChargeAt=1002,FundingTermsSha256=hash});
+        var debtState=book.Checkpoint();
+        var restated=book.InspectConditionalValuation(5000,new[]{Q(5000,102m)});
+        check(restated.LiquidationEquityEur is null&&restated.FreeMarginEur is null&&restated.UsedMarginEur==1m,
+            "full quote restatement cannot overwrite a known unresolved funding charge");
+        var debtMoney=book.InspectSeparateMonetaryValuation(5000,new[]{sideInput with{BookEventChainHash=book.Summary().EventChainHash}});
+        check(debtMoney.BookedCashPlusFloatingEur==301m&&!debtMoney.FundingChargeAuthorityKnown&&
+            !debtMoney.AdmissionAuthorityCertified&&!debtMoney.CompleteHistoricalFundingCertified&&
+            book.Checkpoint()==debtState&&book.Summary(5000).LiquidationEquityEur is null,
+            "known floating and booked cash remain distinct from unreconciled funding and equity");
     }
 }
