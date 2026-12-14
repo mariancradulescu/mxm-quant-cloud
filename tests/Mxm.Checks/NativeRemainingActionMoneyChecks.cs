@@ -319,6 +319,41 @@ public static class NativeRemainingActionMoneyChecks
         bool directRejected=false;
         try{strictLedger.Apply(forgedStrictFill);}catch(ArgumentException ex){directRejected=ex.Message=="NATIVE_LEDGER_TRAJECTORY_AUTHORITY_REQUIRED";}
         check(directRejected&&strictLedger.Summary()==strictBefore,"direct ledger caller cannot forge strict revalidation using a flag or hash");
+        // A genuine strict request was booked above. New mature bound veto
+        // is supplied at the later clock, then the actual ledger (not a local
+        // flag) retains the obligation across complete loss of the caller intent.
+        var strictProtective=NativeFundedLedger.Restore(strictLedger.Checkpoint());
+        var veto=NativeRemainingJointEvidence.Build(strictNext,strictBudget,Strict(strictNext,strictBudget,0m,true),3,1);
+        var vetoReview=NativeRemainingActionAuthority.Decide(strictProtective,strictBudget,strictHeld,strictExecution,
+            strictLater+100,1m,1m,veto,true);
+        check(vetoReview.Decision.ProtectiveActionRequired&&vetoReview.Decision.Assessments.Any(a=>
+            a.Action=="HOLD"&&a.ProtectionStatus=="INADMISSIBLE"),"new strict later HOLD veto is independently evaluated");
+        var beforeVeto=strictProtective.Summary();
+        var obligation=strictProtective.TryPersistStrictProtection(strictBudget,strictHeld,strictExecution,strictLater+100,
+            1m,1m,veto,true,"strict-protective-supersession",false);
+        check(obligation is {SupersededStrictDecisionHash.Length:64}&&strictProtective.Summary().CashEur==beforeVeto.CashEur&&
+            strictProtective.Summary().UsedMarginEur==8m&&strictProtective.Summary().PendingIntents==1&&
+            strictProtective.Summary().OpenPositions==1,"actual strict request supersession keeps full held and pending exposure");
+        var cold=NativeFundedLedger.Restore(strictProtective.Checkpoint());
+        check(cold.PendingStrictProtection("held")==obligation,"model obligation reconstructed from ledger without prior caller intent");
+        long nextClock=strictLater+1;
+        var nextQuote=Q(nextClock,98m,99m);
+        cold.Apply(new LedgerEvent("strict-protective-next",nextClock,"MARK","","",0,0m,0m,0m,0m,0m,nextClock,nextClock,0,
+            "SYNTHETIC",new string('c',64),new[]{nextQuote}));
+        var unavailable=strictExecution with{At=nextClock,KnownAt=nextClock,OpenNow=false};
+        var preUnavailable=cold.Summary();
+        check(cold.TrySettleStrictProtection("held",nextClock,null,unavailable,true,"missing")==null&&
+            cold.TrySettleStrictProtection("held",nextClock,nextQuote,unavailable,true,"closed")==null&&
+            cold.TrySettleStrictProtection("held",nextClock,nextQuote,unavailable with{OpenNow=true},false,"disabled")==null&&
+            cold.Summary()==preUnavailable&&cold.PendingStrictProtection("held")==obligation,
+            "unknown and unavailable execution never release strict protective exposure");
+        bool bypass=false;
+        try{cold.Apply(Fact("strict-protective-bypass",nextClock,"CLOSE_FILL",nextQuote,98m,1m));}
+        catch(ArgumentException){bypass=true;}
+        check(bypass&&cold.Summary()==preUnavailable,"public close cannot bypass persisted strict protective execution");
+        check(cold.TrySettleStrictProtection("held",nextClock,nextQuote,unavailable with{OpenNow=true},true,"strict-protective-fill")
+            is {CompletesRoundTrip:true}&&cold.Summary() is {CashEur:290m,UsedMarginEur:0m,PendingIntents:0,OpenPositions:0}&&
+            cold.PendingStrictProtection("held")==null,"later legitimate model fill settles reconstructed obligation exactly once");
         var strictUpdated=NativeRemainingJointEvidence.Build(strictNext,strictBudget,Strict(strictNext,strictBudget,20m),2,1);
         check(NativeRemainingReductionExecution.Fill(strictLedger,strictIntent,strictBudget,strictHeld,strictExecution,strictLater+100,1m,1m,
             strictUpdated,true,true,0m,"strict-fill") is not null&&strictLedger.Summary() is {CashEur:294m,UsedMarginEur:4m},

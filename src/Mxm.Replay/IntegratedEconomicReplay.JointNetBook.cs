@@ -417,13 +417,25 @@ internal static partial class IntegratedEconomicReplay
                 void Protective(NPlan h,string reason,decimal? room=null)
                 {
                     var q=exitMarks.GetValueOrDefault(h.Row.Symbol);
+                    if(h.OpenAt==0||h.NativeStop||h.ProtectiveClose)return;
+                    bool strict=h.StrictProtection is not null||h.EconomicReduction?.RequiresCommonTrajectoryAuthority==true||
+                        h.EconomicClose?.RequiresCommonTrajectoryAuthority==true;
+                    NativeStrictProtectionReceipt? persisted=null;
+                    if(strict)
+                    {
+                        var c=markets[h.Row.Symbol].Market.DatedDevelopment!.Contract;
+                        var b=Budget();
+                        persisted=ledger.TryPersistStrictProtection(b,Loss(h),Execution(h),Commitment(h),
+                            c.MinimumUnits,c.VolumeStepUnits,Proposals(h,b),CurrentBasis(),mode+"/S"+cost+"/"+(++sequence),
+                            independentGlobalProtection:reason is "UNKNOWN_HELD_PROTECTION" or "LIQUIDATION_BUDGET_PROTECTION");
+                        if(persisted is null){Count("STRICT_PROTECTIVE_REVIEW_UNSUPPORTED");return;}
+                    }
                     var supersedes=NPromoteProtection(h,at,sup=>{
+                        if(persisted is not null)return; // native ledger already committed the exact receipt
                         if(sup)Event(at,"MODEL_GLOBAL_PROTECTION_SUPERSEDE",h,Array.Empty<LedgerQuote>(),
-                            reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason,
-                            evidenceHash:h.StrictProtection?.EvidenceHash);
+                            reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason);
                         else Event(at,"REQUEST_CLOSE",h,q is null?Array.Empty<LedgerQuote>():new[]{q},
-                            reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason,
-                            evidenceHash:h.StrictProtection?.EvidenceHash);
+                            reason:NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason);
                     });
                     if(supersedes is null)return;
                     if(supersedes.Value)Count("GLOBAL_PROTECTION_SUPERSEDES_ECONOMIC_INTENT_NO_RELEASE");
@@ -431,8 +443,8 @@ internal static partial class IntegratedEconomicReplay
                     managementReceipts.Add(new{h.Id,At=at,Action="CLOSE",Reason=reason,
                         EconomicDominanceDemonstrated=false,RetainedRisk=h.ExposureReserve,Headroom=room,
                         CurrentMarkKnown=q is not null,InterGrid=!onGrid,FillConfirmed=false,SupersedesReduction=supersedes.Value});
-                    if(h.StrictProtection is {} witness)
-                        managementReceipts.Add(new{h.Id,At=at,Kind="STRICT_PROTECTIVE_OBLIGATION",Witness=witness,
+                    if(persisted is not null)
+                        managementReceipts.Add(new{h.Id,At=at,Kind="STRICT_PROTECTIVE_OBLIGATION",Witness=persisted,
                             HeldUnits=h.Units,FillConfirmed=false,BrokerActionTransmitted=false});
                     ScheduleNativeFill(h,at+1,NextGrid(at));
                 }
@@ -568,14 +580,9 @@ internal static partial class IntegratedEconomicReplay
                 {
                     if(!exitMarks.TryGetValue(plan.Row.Symbol,out var q))continue;
                     int side=plan.Row.Forecast.Geometry.Side;
-                    if(plan.StrictProtection is not null&&!plan.NativeStop)
-                    {
-                        var terms=markets[plan.Row.Symbol].Market.DatedDevelopment!;
-                        if(!NStrictProtectiveFillReady(plan,at,q,Execution(plan),
-                            NativeDirectionalEligibility.AllowsHeldClose(terms.TradingMode,
-                                markets[plan.Row.Symbol].Market.EnabledAtCapture,side)))
-                        {Count("STRICT_PROTECTIVE_FILL_EXECUTION_UNSUPPORTED_NO_RELEASE");continue;}
-                    }
+                    var persisted=ledger.PendingStrictProtection(plan.Id);
+                    if(persisted is null&&plan.StrictProtection is not null&&!plan.NativeStop)
+                    {Count("STRICT_PROTECTIVE_RECEIPT_UNAVAILABLE_NO_RELEASE");continue;}
                     decimal slip=q.LiquidationSlippagePerSide??0m;
                     decimal px=NativeExecutableEconomics.ExitPrice(side>0?q.Bid:q.Ask,side,slip);
                     if(plan.EconomicClose is { } economicClose)
@@ -589,6 +596,14 @@ internal static partial class IntegratedEconomicReplay
                             CurrentBasis(),fundingKnown,mode+"/S"+cost+"/"+(++sequence));
                         if(economicFill is null){Count("ECONOMIC_CLOSE_FILL_REVALIDATION_DECLINED");continue;}
                         Count("ECONOMIC_CLOSE_FILL_CONFIRMED");
+                    }
+                    else if(persisted is not null&&!plan.NativeStop)
+                    {
+                        var terms=markets[plan.Row.Symbol].Market.DatedDevelopment!;
+                        var fragment=ledger.TrySettleStrictProtection(plan.Id,at,q,Execution(plan),
+                            NativeDirectionalEligibility.AllowsHeldClose(terms.TradingMode,
+                                markets[plan.Row.Symbol].Market.EnabledAtCapture,side),mode+"/S"+cost+"/"+(++sequence));
+                        if(fragment is null){Count("STRICT_PROTECTIVE_FILL_EXECUTION_UNSUPPORTED_NO_RELEASE");continue;}
                     }
                     else Event(at,"CLOSE_FILL",plan,new[]{q},px,NativeFundedLedger.Fee(q,plan.Units,-side),
                         reason:plan.NativeStop?NativeUnifiedPortfolioEngine.NativeStopModelReason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",exitSlip:slip);
