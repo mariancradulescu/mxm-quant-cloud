@@ -39,15 +39,13 @@ public static class NativePostFillCapitalGuard
             currentQuote.Bid<=0m||currentQuote.Ask<currentQuote.Bid||
             currentQuote.EurCredit<=0m||currentQuote.EurDebit<currentQuote.EurCredit)
             throw new ArgumentException("POST_FILL_PRICE_OR_SIDE_INVALID");
+        if(!NativePendingCapitalGate.ValidReservations(held,pendingOpen))
+            throw new ArgumentException("POST_FILL_DUPLICATE_OR_UNVERIFIED_RESERVE");
         var proposal=pendingOpen.Where(x=>x.PositionId==proposedPendingPositionId)
             .ToArray();
         if(proposal.Length!=1 || proposal[0].Symbol!=currentQuote.Symbol)
             throw new ArgumentException("POST_FILL_PENDING_ID_OR_SYMBOL_UNKNOWN");
         var combined=held.Concat(pendingOpen).ToArray();
-        if(combined.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=
-           combined.Length||combined.Any(x=>x.Units<=0m||x.MarginPerUnit<=0m||
-               x.ReservedStopRiskEur<0m))
-            throw new ArgumentException("POST_FILL_DUPLICATE_OR_UNVERIFIED_RESERVE");
         decimal equity=currentMarkedEquityEur??0m;
         decimal entryFee=NativeFundedLedger.Fee(currentQuote,proposal[0].Units,side);
         decimal exitFee=NativeFundedLedger.Fee(currentQuote,proposal[0].Units,-side);

@@ -32,6 +32,24 @@ public static class NativePendingCapitalGateChecks
             pendingAB,"a")&&
             !NativePendingCapitalGate.RevalidatePendingFill(200m,true,none,
             pendingAB,"a"),"PAV1 fill revalidates shrinking equity");
+        // A malformed reservation previously passed the fill-only sums:
+        // negative risk or units could offset real outstanding obligations.
+        var valid=Reserve("a","A",true);
+        var invalid=new[]{
+            valid with {Units=-1m},valid with {MarginPerUnit=0m},
+            valid with {ReservedStopRiskEur=-1m},valid with {Symbol=""},
+            valid with {IsPendingOpen=false}};
+        foreach(var bad in invalid)
+        {
+            check(!NativePendingCapitalGate.RevalidatePendingFill(300m,true,none,new[]{bad},"a"),
+                "fill refuses malformed reservation without netting it against valid capital");
+        }
+        check(!NativePendingCapitalGate.RevalidatePendingFill(300m,true,new[]{Reserve("a","A",false)},
+            new[]{valid},"a"),"fill refuses duplicate held/pending identity");
+        check(!NativePendingCapitalGate.RevalidatePendingFill(300m,true,new[]{Reserve("other","B",true)},
+            new[]{valid},"a"),"fill refuses held reservation with pending role");
+        check(!NativePendingCapitalGate.RevalidatePendingFill(300m,true,none,new[]{valid},""),
+            "fill refuses blank pending identity");
         var heldA=new[]{Reserve("a","A",false)};
         var pendingB=new[]{Reserve("b","B",true)};
         var afterFill=NativePendingCapitalGate.Assess(300m,true,heldA,

@@ -29,6 +29,19 @@ public static class NativePendingCapitalGate
     {
         public decimal MarginEur=>Units*MarginPerUnit;
     }
+    // Shared by REQUEST admission, pre-fill revalidation and post-cost
+    // projection. Unknown/malformed reservations cannot reduce other risk.
+    internal static bool ValidReservations(IReadOnlyCollection<Commitment> held,
+        IReadOnlyCollection<Commitment> pendingOpen)
+    {
+        if(held is null||pendingOpen is null)return false;
+        var combined=held.Concat(pendingOpen).ToArray();
+        return combined.All(x=>x is not null&&!string.IsNullOrWhiteSpace(x.PositionId)&&
+            !string.IsNullOrWhiteSpace(x.Symbol)&&x.Units>0m&&x.MarginPerUnit>0m&&
+            x.ReservedStopRiskEur>=0m)&&
+            combined.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()==combined.Length&&
+            held.All(x=>!x.IsPendingOpen)&&pendingOpen.All(x=>x.IsPendingOpen);
+    }
     public sealed record Proposal(string Symbol,string RiskClass,
         decimal MinimumUnits,decimal StepUnits,decimal MaximumUnits,
         decimal MarginPerUnit,decimal RiskEurPerUnit,
@@ -56,11 +69,7 @@ public static class NativePendingCapitalGate
         // Caller must maintain separate consistent identities and must NOT
         // pass unconfirmed pending CLOSE as an offsetting negative reservation.
         var combined=held.Concat(pendingOpen).ToArray();
-        if(combined.Any(x=>string.IsNullOrWhiteSpace(x.PositionId)||
-            string.IsNullOrWhiteSpace(x.Symbol)||x.Units<=0m||
-            x.MarginPerUnit<=0m||x.ReservedStopRiskEur<0m)||
-            combined.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=combined.Length||
-            held.Any(x=>x.IsPendingOpen)||pendingOpen.Any(x=>!x.IsPendingOpen))
+        if(!ValidReservations(held,pendingOpen))
             throw new ArgumentException("PAV1_RESERVATION_IDENTITY_OR_COST_INVALID");
         decimal equity=witnessedLiquidationEquityEur??0m;
         decimal heldMargin=held.Sum(x=>x.MarginEur),pendingMargin=pendingOpen.Sum(x=>x.MarginEur);
@@ -125,7 +134,8 @@ public static class NativePendingCapitalGate
         IReadOnlyCollection<Commitment> pendingOpen,
         string pendingPositionId)
     {
-        if(!marksVerified||currentEquityEur is not >0m)return false;
+        if(!marksVerified||currentEquityEur is not >0m||
+            string.IsNullOrWhiteSpace(pendingPositionId)||!ValidReservations(held,pendingOpen))return false;
         var all=held.Concat(pendingOpen).ToArray();
         if(pendingOpen.Count(x=>x.PositionId==pendingPositionId)!=1)return false;
         decimal margin=all.Sum(x=>x.MarginEur),risk=all.Sum(x=>x.ReservedStopRiskEur);

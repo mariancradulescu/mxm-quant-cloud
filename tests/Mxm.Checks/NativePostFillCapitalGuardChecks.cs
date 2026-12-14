@@ -19,6 +19,14 @@ public static class NativePostFillCapitalGuardChecks
             post.TotalReservedMarginEur==165m &&
             post.MarginLimitEur<165m,
             "after fill costs, prefill 70pct PASS must become postfill FAIL");
+        foreach(var bad in new[]{p with {IsPendingOpen=false},p with {ReservedStopRiskEur=-1m},
+            p with {Units=-1m},p with {PositionId=""}})
+        {
+            bool refused=false;
+            try{NativePostFillCapitalGuard.Assess(300m,none,new[]{bad},bad.PositionId,1,q,.0002m);}
+            catch(ArgumentException e){refused=e.Message=="POST_FILL_DUPLICATE_OR_UNVERIFIED_RESERVE";}
+            check(refused,"post-cost projection refuses same invalid reservation identity/role as initial admission");
+        }
         var safe=NativePostFillCapitalGuard.Assess(300m,none,new[]{p},
             p.PositionId,1,q,.0002m);
         check(safe.Allowed &&

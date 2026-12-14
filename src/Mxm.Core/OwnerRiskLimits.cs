@@ -7,4 +7,9 @@ public static class OwnerRiskAuthority
     public const decimal InitialCapitalEur=300m;
     public const decimal MaximumSystemDrawdown=.30m;
     public const int MinimumSystemRoundTripsPerEligibleWeek=21;
+
+    // Strict system bound, not a certificate of continuous historical coverage.
+    public static bool StrictlyAboveDrawdownFloor(decimal? liquidationEquityEur,decimal peakEur)
+        =>peakEur>0m&&liquidationEquityEur is decimal equity&&
+            equity>peakEur*(1m-MaximumSystemDrawdown);
 }

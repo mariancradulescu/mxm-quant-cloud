@@ -359,8 +359,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
         var guard=NativePostFillCapitalGuard.Assess(equity,
             held,pending,plan.Id,plan.Side,q,intent.SlippagePerSide,debit,
             IsEurGeneral?q.LiquidationSlippagePerSide:null);
-        if(!guard.Allowed || (fundingReserves is not null && guard.ProjectedPostFillLiquidationEquityEur <
-            current.ObservedPeakEur*(1m-OwnerRiskAuthority.MaximumSystemDrawdown)))return null;
+        if(!guard.Allowed || (fundingReserves is not null &&
+            !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(guard.ProjectedPostFillLiquidationEquityEur,
+                current.ObservedPeakEur)))return null;
         if(familyProfile?.ReserveMarginForStopRisk==true&&
             !NativePendingCapitalGate.StopAdjustedMarginFits(guard.ProjectedPostFillLiquidationEquityEur,
                 guard.TotalReservedMarginEur,guard.AggregateReservedRiskEur))
@@ -370,8 +371,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 Math.Min(guard.PreFillLiquidationEquityEur,guard.ProjectedPostFillLiquidationEquityEur),
                 current.ObservedPeakEur,guard.AggregateReservedRiskEur))
         {Count("EUR_FILL_PREVENTIVE_DD_RESERVE_HEADROOM");return null;}
-        if(IsEurGeneral&&guard.PreFillLiquidationEquityEur-guard.AggregateReservedRiskEur<
-            current.ObservedPeakEur*(1m-OwnerRiskAuthority.MaximumSystemDrawdown))return null;
+        if(IsEurGeneral&&!OwnerRiskAuthority.StrictlyAboveDrawdownFloor(
+            guard.PreFillLiquidationEquityEur-guard.AggregateReservedRiskEur,current.ObservedPeakEur))return null;
         if(familyProfile?.EconomicMechanism==NativeEconomicMechanisms.Transition)
         {
             decimal transitionCost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,plan.Side,units,

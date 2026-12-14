@@ -12,6 +12,9 @@ internal static class NativePathDistributionChecks
             "tail capacity cannot manufacture missing equity");
         check(!NativeDistributionTailCapacity.Allows(211m,300m,0m,2m,1m,-2m),
             "tail capacity preserves the global portfolio drawdown floor");
+        check(!NativeDistributionTailCapacity.Allows(212m,300m,0m,2m,1m,-2m)&&
+            NativeDistributionTailCapacity.Allows(212.000001m,300m,0m,2m,1m,-2m),
+            "actual tail consumer rejects exactly 30 percent projected DD, accepts strictly positive headroom");
         check(!NativeDistributionTailCapacity.Allows(300m,300m,5m,2m,208m,-3m),
             "tail capacity reserves risk before comparing margin headroom");
         check(!NativeDistributionTailCapacity.Allows(300m,300m,0m,5m,1m,10m),
