@@ -1,0 +1,179 @@
+{
+  "OrderCreationIdentity": {
+    "Identity": "MXM/6ea759ffa4991f98fb24244910ad4a3fb9e17ff56695f5810b231b93d8500e37",
+    "Status": "BROKER_EFFECT_WITNESSED_DO_NOT_REPEAT",
+    "OrderIds": [
+      "O1"
+    ],
+    "PositionIds": [
+      "P"
+    ],
+    "WitnessedOpeningFilledUnits": 2,
+    "MoreThanOneLabelCorrelatedOrder": false,
+    "MayRepeatRequest": false
+  },
+  "PartialOrder": {
+    "Identity": "MXM/6ea759ffa4991f98fb24244910ad4a3fb9e17ff56695f5810b231b93d8500e37",
+    "Status": "BROKER_EFFECT_WITNESSED_DO_NOT_REPEAT",
+    "OrderIds": [
+      "O1"
+    ],
+    "PositionIds": [
+      "P"
+    ],
+    "WitnessedOpeningFilledUnits": 1,
+    "MoreThanOneLabelCorrelatedOrder": false,
+    "MayRepeatRequest": false
+  },
+  "BeforeConfirmation": {
+    "Identity": "MXM/6ea759ffa4991f98fb24244910ad4a3fb9e17ff56695f5810b231b93d8500e37",
+    "Status": "NO_BROKER_EFFECT_WITNESSED_OUTCOME_UNKNOWN_DO_NOT_REPEAT",
+    "OrderIds": [],
+    "PositionIds": [],
+    "WitnessedOpeningFilledUnits": 0,
+    "MoreThanOneLabelCorrelatedOrder": false,
+    "MayRepeatRequest": false
+  },
+  "Study": "NATIVE_ACQUISITION_STATE_LOSS_COMPONENT_1",
+  "SyntheticSource": true,
+  "ActualCloudSourceAccessExecuted": false,
+  "AcquisitionInterfaceExercised": true,
+  "Contexts": [
+    {
+      "Context": "FLAT",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "HELD",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "PENDING",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "BEFORE_CONFIRMATION",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "PARTIAL_FILL",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "FULL_FILL",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "PENDING_CLOSE",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "MODIFICATION",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "CANCELLATION",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "MANAGEMENT",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "DRAWDOWN",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "VERSION_UPDATE",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    },
+    {
+      "Context": "EXCEPTION_RESYNC",
+      "AcquisitionReadCalls": 2,
+      "ExactCurrentFacts": true,
+      "OriginalIntentOrPolicyReconstructed": false,
+      "MonetaryDifferenceEur": 0,
+      "Scope": "OBSERVED_CURRENT_ACCOUNT_FACTS_ONLY"
+    }
+  ],
+  "Baseline": {
+    "Status": "CURRENT_NATIVE_FACTS_REBUILT_HISTORY_AND_PEAK_UNPROVEN",
+    "Snapshot": null,
+    "CurrentInventoryStable": true,
+    "CurrentEquityIdentity": true,
+    "CurrentFreeMarginIdentity": true,
+    "ObservedCashArithmeticMatched": true,
+    "DuplicateFactsExcluded": 0,
+    "OrdersWithoutCompleteDealLinks": 0,
+    "PendingMarginEstimateEur": 10,
+    "ProtectionReviewPositionIds": [],
+    "CanonicalIdentitySha256": "b1a52c6bf364531d529a89b31eff0d29d0631ea35087d334211559ec160d3e84",
+    "CompleteLifetimeHistoryProven": false,
+    "HistoricalEquityPeakReconstructed": false,
+    "UnconfirmedLocalIntentsReconstructed": false,
+    "OriginalAdaptiveStateReconstructed": false,
+    "MayRetryUnconfirmedOrder": false,
+    "OrdersEnabled": false
+  },
+  "RebuiltPriceModel": {
+    "Symbol": "X",
+    "At": 29100001,
+    "MatureReturns": 96,
+    "MeanReturn": 0.0070354126755715857831865968,
+    "MeanAbsoluteReturn": 0.0070354126755715857831865968,
+    "PositiveProbability": 0.9897959183673469387755102041,
+    "IdentitySha256": "79631c37f0278a977439fa67836950f0a02660372c72e19e5dd1cbdf3c6474c6",
+    "MonetaryForecast": false
+  },
+  "StrategyOrFullPortfolioParityCertified": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
