@@ -44,6 +44,12 @@ internal static class NativePathDistributionChecks
         var stale=NativeEconomicProductivityFeedback.Estimate(episodes,1000*day).Single(x=>x.Family=="F");
         check(stale.RecentNetPerMarginHour==current.RecentNetPerMarginHour&&stale.ReferenceNetPerMarginHour==current.ReferenceNetPerMarginHour&&stale.RelativeAllocationFactor==1m,
             "stale productivity rates remain finite without reviving stale allocation support");
+        var recent=rows.Select(x=>x with{DecisionAt=x.DecisionAt+1000*day,AvailableAt=x.AvailableAt+1000*day}).ToArray();
+        var mixed=NativeCausalPathDistribution.Estimate(recent.Append(rows[0] with{Outcome=-123m}),"A","FX",
+            new double?[]{.2,.3,.1},1030*day,mode:"LOCAL",halfLifeDays:7)!;
+        check(mixed.RawEligibleSamples==25&&mixed.Samples==24&&mixed.MinimumOutcome==-123m&&mixed.MaximumOutcome==1m&&
+            mixed.WeightedMinimumOutcome==1m&&mixed.WeightedMaximumOutcome==1m&&mixed.LatestAvailableAt==recent.Max(x=>x.AvailableAt),
+            "raw adverse envelope and weighted statistical population remain explicitly separate");
         var extended=rows.Select((r,i)=>r with {Outcome=(i%5-2)/10m,
             Features=new double?[]{.2,.3,.1,.1,.2,.3,.4,.5,i%5,i%5}}).ToArray();
         double?[] query={.2,.3,.1,.1,.2,.3,.4,.5,4,4};

@@ -47,6 +47,8 @@ public sealed record Ucp1Frame(long At,Ucp1MarketFrame[] Markets,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeSourceSeries[]? ContextualH1Sources { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeTimeframeSourceSeries[]? InformationalTimeframes { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeAccruedFundingEvidence[]? FundingEvidence { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Ucp1ProtectionObservation? Protection { get; init; }

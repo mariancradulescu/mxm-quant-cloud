@@ -483,7 +483,7 @@ public static class NativeEconomicMechanisms
     internal static NativeIntegratedCandidate[] Describe(string mechanism,Ucp1MarketFrame m,long at,
         decimal targetRanges,Ucp1Frame? frame=null,string? geometryTimeframe=null,decimal? stopRanges=null,bool closedStructure=false,
         int structureLookback=0,bool confirmM5=false,int transitionLookback=0,bool normalizedTransition=false,string? signalSource=null,
-        bool naturalReverseTarget=false)
+        bool naturalReverseTarget=false,NativeSourceForecast? complementaryOverride=null)
     {
         if(!All.Contains(mechanism,StringComparer.Ordinal))throw new ArgumentException("ECONOMIC_MECHANISM_UNKNOWN");
         var w=Window(m,NativeBarTimeframe.M5,at);
@@ -630,7 +630,7 @@ public static class NativeEconomicMechanisms
             // Preserve each family's original directional trigger. Learn its
             // attainable price destination from complementary observations.
             int mask=signalSource=="ORTHOGONAL_AMPLITUDE_LOCAL"?0:signalSource=="ORTHOGONAL_AMPLITUDE_PEERS"?4:7;
-            var forecast=NativeComplementarySources.Forecast(m,frame,at,mask);
+            var forecast=complementaryOverride??NativeComplementarySources.Forecast(m,frame,at,mask);
             if(forecast is null||h is null||side*forecast.Mean<=0m)
                 return Array.Empty<NativeIntegratedCandidate>();
             if(signalSource!="ORTHOGONAL_FILTER")destination=h.Bars[^1].Close+forecast.Mean*forecast.PriceRange;

@@ -14,6 +14,10 @@ public sealed record NativePathDistributionForecast(int Samples,int Days,decimal
 {
     public decimal MinimumOutcome { get; init; }
     public decimal MaximumOutcome { get; init; }
+    // Legacy extrema describe the entire eligible raw envelope, including zero-weight rows.
+    public int RawEligibleSamples { get; init; }
+    public decimal WeightedMinimumOutcome { get; init; }
+    public decimal WeightedMaximumOutcome { get; init; }
 }
 
 // An empirical conditional distribution over mature paths, with day-balanced
@@ -80,6 +84,7 @@ public static class NativeCausalPathDistribution
         return new(weighted.Length,days.Length,effective,mean,lower,quantiles,Mean(x=>x.Outcome>0m?1m:0m),
             Mean(x=>x.UpperFirstLower),Mean(x=>x.UpperFirstUpper),Mean(x=>x.Favorable),Mean(x=>x.Adverse),
             tailMass>0m?tail/tailMass:0m,Mean(x=>x.DurationMinutes),(decimal)entropy,weighted.Max(x=>x.Sample.AvailableAt))
-            {MinimumOutcome=rows.Min(x=>x.Outcome),MaximumOutcome=rows.Max(x=>x.Outcome)};
+            {MinimumOutcome=rows.Min(x=>x.Outcome),MaximumOutcome=rows.Max(x=>x.Outcome),RawEligibleSamples=rows.Length,
+             WeightedMinimumOutcome=weighted.Min(x=>x.Sample.Outcome),WeightedMaximumOutcome=weighted.Max(x=>x.Sample.Outcome)};
     }
 }

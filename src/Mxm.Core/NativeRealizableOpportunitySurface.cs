@@ -137,8 +137,19 @@ public static class NativeRealizableOpportunitySurface
                 rows.Min(Delta),rows.Max(Delta),rows.Count,execution.PriceDragQuote,
                 execution.SeparateFeesEur,fundingCeiling)};
     }
+    static NativeClosedMarketBar[]? OperationalHistory(Ucp1MarketFrame m,NativeBarTimeframe tf,long at,NativeTimeframeSourceSeries[]? information)
+    {
+        var anchor=NativeEconomicMechanisms.Window(m,tf,at);
+        if(information is null||anchor is null)return null;
+        var lanes=information.Where(s=>s.Symbol==m.Symbol&&s.Timeframe==tf).ToArray();
+        if(lanes.Length!=1||!NativeComplementaryTimeframes.Valid(lanes[0],at)||lanes[0].Bars.Length==0)return null;
+        var bars=lanes[0].Bars.Select(x=>x.Bar).ToArray();
+        // Preserve the executable decision anchor, but do not require all
+        // earlier session gaps to disappear. FromBars rejects gap-crossing labels.
+        return bars[^1]==anchor.Bars[^1]?bars:null;
+    }
     internal static NativeEurPayoff? Estimate(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty,decimal? longCarry=null,decimal? nearCarry=null,NativeExecutableFxProjection? execution=null)
+        decimal stop,decimal target,decimal roundTrip,decimal carry,string mode,decimal penalty,decimal? longCarry=null,decimal? nearCarry=null,NativeExecutableFxProjection? execution=null,NativeTimeframeSourceSeries[]? information=null)
     {
         if(mode=="LEGACY_PATH")return NativeEconomicMechanisms.AsymmetricPathPayoff(m,at,side,units,roundTrip+carry,stop,target);
         if(mode=="MULTI_RELATIVE_MATCHED_EXECUTABLE"&&execution is null)return null;
@@ -151,16 +162,17 @@ public static class NativeRealizableOpportunitySurface
         {
             var w=m.EconomicTransitionWindows?.Where(x=>x.Timeframe==tf&&x.Ready&&x.Bars.All(b=>b.CloseAt<at))
                 .OrderByDescending(x=>x.Bars.Length).FirstOrDefault()??NativeEconomicMechanisms.Window(m,tf,at);
-            if(w is null)continue;
+            var bars=OperationalHistory(m,tf,at,information)??w?.Bars;
+            if(bars is null)continue;
             long width=NativeClosedMarketContext.Duration(tf);
-            var p=FromBars(w.Bars,at,width,(int)(3_600_000L/width),now,side,units,stop,target,
+            var p=FromBars(bars,at,width,(int)(3_600_000L/width),now,side,units,stop,target,
                 m.Quote.EurCredit,m.Quote.EurDebit,roundTrip,carry,mode,penalty);
             if(p is not null)return p; // fixed resolution priority, never choose the better result
         }
         return null;
     }
     internal static NativeHeldHorizonValue[] Remaining(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal entry,decimal exitSlippage,decimal stop,decimal target,decimal penalty,string? scenario,string? positionId=null,long? opened=null)
+        decimal entry,decimal exitSlippage,decimal stop,decimal target,decimal penalty,string? scenario,string? positionId=null,long? opened=null,NativeTimeframeSourceSeries[]? information=null)
     {
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at||entry<=0m||exitSlippage<0m||side is not (1 or -1)||units<=0m)
             return Array.Empty<NativeHeldHorizonValue>();
@@ -175,9 +187,10 @@ public static class NativeRealizableOpportunitySurface
             {
                 var w=m.EconomicTransitionWindows?.Where(x=>x.Timeframe==tf&&x.Ready&&x.Bars.All(b=>b.CloseAt<at))
                     .OrderByDescending(x=>x.Bars.Length).FirstOrDefault()??NativeEconomicMechanisms.Window(m,tf,at);
-                if(w is null)continue;
+                var bars=OperationalHistory(m,tf,at,information)??w?.Bars;
+                if(bars is null)continue;
                 long width=NativeClosedMarketContext.Duration(tf);
-                var p=FromBars(w.Bars,at,width,(int)(span/width),now,side,units,stop,target,q.EurCredit,q.EurDebit,
+                var p=FromBars(bars,at,width,(int)(span/width),now,side,units,stop,target,q.EurCredit,q.EurDebit,
                     0m,0m,"CONTEXT",penalty,true,heldLiquidationQuotePnl:pnl);
                 if(p is not {LatestEligibleObservationAt:long through,OpportunitySurface:{ } receipt}||through>=at)continue;
                 decimal? cap=positionId is not null&&opened is long original?

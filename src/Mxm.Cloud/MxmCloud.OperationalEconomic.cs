@@ -16,6 +16,7 @@ public sealed partial class MxmCloud
     long _modelHour=-1,_modelAt=-1;
     string _modelRoster="";
     NativeSourceSeries[]? _predictiveSources;
+    NativeTimeframeSourceSeries[]? _informationalTimeframes;
     readonly Dictionary<string,Action<SymbolTickEventArgs>> _tickSubscribed=new(StringComparer.Ordinal);
     readonly Dictionary<string,Action> _barUnsubscribe=new(StringComparer.Ordinal);
     readonly Dictionary<string,(int Count,string Reason,long At)> _marketDiagnostics=new(StringComparer.Ordinal);
@@ -261,6 +262,20 @@ public sealed partial class MxmCloud
         }
         catch(Exception e){MarketDiagnostic(name,"INFORMATIONAL_H1_"+e.GetType().Name+":"+e.Message,at);return new(name,assetClass,Array.Empty<NativeClosedMarketBar>());}
     }
+    NativeTimeframeSourceSeries InformationalSeries(string name,NativeBarTimeframe tf,long at)
+    {
+        try
+        {
+            if(!_markets.TryGetValue(name+"|"+tf,out var b))return new(name,tf,Array.Empty<NativeWitnessedBar>());
+            long width=NativeClosedMarketContext.Duration(tf);
+            var rows=NativeClosedInformationalHistory.ReadWitnessed(at,b.Count,i=>Stamp(b.OpenTimes[i]),i=>
+                new(Stamp(b.OpenTimes[i]),Stamp(b.OpenTimes[i])+width,(decimal)b.OpenPrices[i],
+                    (decimal)b.HighPrices[i],(decimal)b.LowPrices[i],(decimal)b.ClosePrices[i],(long)b.TickVolumes[i]),
+                NativeComplementaryTimeframes.HistoryBars(tf));
+            return new(name,tf,rows);
+        }
+        catch(Exception e){MarketDiagnostic(name+"|"+tf,"INFORMATIONAL_SERIES_"+e.GetType().Name+":"+e.Message,at);return new(name,tf,Array.Empty<NativeWitnessedBar>());}
+    }
     void ObserveEconomic(NativeRecoverySnapshot account,bool changed,NativeRestartExposureReport exposure)
     {
         long at=Stamp(Server.TimeInUtc);
@@ -278,8 +293,8 @@ public sealed partial class MxmCloud
         foreach(string name in acquire)
             foreach(var requirement in NativeClosedMarketContext.CoverageWindows)
             {
-                var wanted=requirement.Timeframe==NativeBarTimeframe.H1?
-                    new NativeBarRequirement(NativeBarTimeframe.H1,NativeReconstructibleInnovation.MaximumNativeHistoryBars):requirement;
+                var wanted=new NativeBarRequirement(requirement.Timeframe,
+                    NativeComplementaryTimeframes.HistoryBars(requirement.Timeframe));
                 try{Window(name,wanted,at,null,true);}
                 catch(Exception e){MarketDiagnostic(name+"|"+wanted.Timeframe,"INFORMATION_ACQUIRE_"+e.GetType().Name,at);}
             }
@@ -299,11 +314,12 @@ public sealed partial class MxmCloud
         {
             // Information-only sources do not require a feasible executable contract or current EUR margin quote.
             _predictiveSources=names.Select(n=>InformationalH1(n,at)).ToArray();
+            _informationalTimeframes=names.SelectMany(n=>NativeClosedMarketContext.CoverageWindows.Select(w=>InformationalSeries(n,w.Timeframe,at))).ToArray();
             _modelHistoryDirty=false;_modelHour=at/3600000L;_modelRoster=roster;
         }
         var watch=System.Diagnostics.Stopwatch.StartNew();
         var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources,
-            ConditionalHoldingValuations=heldMarks.Count==0?null:heldMarks.ToArray()},exposure:exposure);
+            ConditionalHoldingValuations=heldMarks.Count==0?null:heldMarks.ToArray(),InformationalTimeframes=_informationalTimeframes},exposure:exposure);
         watch.Stop();
         if(changed&&report.RestartGate is { } gate)Print("Restart decision {0}; blockers {1}; protection review {2}; order authority {3}.",
             gate.Decision,string.Join("|",gate.Reasons),gate.ProtectionReviewRequired,gate.OrdersEnabled);

@@ -86,6 +86,8 @@ internal static class NativeDistributionLifecycle
         }
         diagnostic?.Invoke(gross is null||net is null?"PATH_DISTRIBUTION_SUPPORT_MISSING":"PATH_DISTRIBUTION_"+mode);
         if(gross is null||net is null)return null;
+        // NetWorst/Best retain the raw eligible descriptive envelope; the
+        // weighted support and its extrema remain separate on PathDistribution.
         return new(gross.Samples,gross.Days,gross.Mean,gross.LowerMean,net.Mean,net.LowerMean,
             net.PositiveProbability,net.MinimumOutcome,net.MaximumOutcome)
             {Cohort="PATH_DISTRIBUTION_"+mode,EffectiveObservationDays=gross.EffectiveDays,
