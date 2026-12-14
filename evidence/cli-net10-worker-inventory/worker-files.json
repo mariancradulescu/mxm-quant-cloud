@@ -1,0 +1,20 @@
+[
+  {
+    "Path": "app/algohost.netcore/linux-x64/algohost.netcore",
+    "Bytes": 142840,
+    "Sha256": "81fec2423c705b0868b945b09516ecb7858994c3afe71d0ea48d20b3350be9a4",
+    "Mode": 493
+  },
+  {
+    "Path": "app/algohost.netcore/linux-x64/algohost.netcore.dll",
+    "Bytes": 4608,
+    "Sha256": "39e0762fe6ab8113de04dbf9ffa0490cc731bdd78e436384f6e3f47be154c553",
+    "Mode": 493
+  },
+  {
+    "Path": "app/algohost.netcore/linux-x64/algohost.netcore.runtimeconfig.json",
+    "Bytes": 255,
+    "Sha256": "006c0f028e024b5d58b9692460a95852fd27970b681c5b7165150996204c4d1c",
+    "Mode": 493
+  }
+]
