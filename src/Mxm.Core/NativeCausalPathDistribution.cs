@@ -49,7 +49,11 @@ public static class NativeCausalPathDistribution
             decimal w=(decimal)(kernel*age*scope)/dayCounts[x.AvailableAt/86400000L];
             return (Sample:x,Weight:w);
         }).Where(x=>x.Weight>0m).ToArray();
-        decimal total=weighted.Sum(x=>x.Weight);if(total<=0m)return null;
+        if(weighted.Length<minimumSamples)return null;
+        // Scale representable positive weights before squaring; never restore zero support.
+        decimal maximum=weighted.Max(x=>x.Weight);
+        weighted=weighted.Select(x=>(x.Sample,Weight:x.Weight/maximum)).ToArray();
+        decimal total=weighted.Sum(x=>x.Weight);
         decimal Mean(Func<NativePathSample,decimal> get)=>weighted.Sum(x=>get(x.Sample)*x.Weight)/total;
         var days=weighted.GroupBy(x=>x.Sample.AvailableAt/86400000L).Select(g=>
         {
@@ -72,10 +76,10 @@ public static class NativeCausalPathDistribution
         {decimal w=Math.Min(x.Weight,total*.1m-tailMass);if(w<=0m)break;tail+=w*x.Sample.Outcome;tailMass+=w;}
         double entropy=0;
         foreach(var g in weighted.GroupBy(x=>x.Sample.Features.Length>2?Math.Sign(x.Sample.Features[2]??0):0))
-        {double p=(double)(g.Sum(x=>x.Weight)/total);entropy-=p*Math.Log(p);}
-        return new(rows.Length,days.Length,effective,mean,lower,quantiles,Mean(x=>x.Outcome>0m?1m:0m),
+        {double p=(double)(g.Sum(x=>x.Weight)/total);if(p>0)entropy-=p*Math.Log(p);}
+        return new(weighted.Length,days.Length,effective,mean,lower,quantiles,Mean(x=>x.Outcome>0m?1m:0m),
             Mean(x=>x.UpperFirstLower),Mean(x=>x.UpperFirstUpper),Mean(x=>x.Favorable),Mean(x=>x.Adverse),
-            tailMass>0m?tail/tailMass:0m,Mean(x=>x.DurationMinutes),(decimal)entropy,rows.Max(x=>x.AvailableAt))
+            tailMass>0m?tail/tailMass:0m,Mean(x=>x.DurationMinutes),(decimal)entropy,weighted.Max(x=>x.Sample.AvailableAt))
             {MinimumOutcome=rows.Min(x=>x.Outcome),MaximumOutcome=rows.Max(x=>x.Outcome)};
     }
 }

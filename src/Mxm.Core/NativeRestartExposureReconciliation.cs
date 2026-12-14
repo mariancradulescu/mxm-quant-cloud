@@ -25,6 +25,7 @@ public sealed record NativeRestartExposureReport(string Status,NativeRestartHeld
     public string? AccountBinding {get;init;}
     public long SnapshotAt {get;init;}
     public string? SnapshotIdentitySha256 {get;init;}
+    public NativeObservedMoneyReport? ObservedMoney {get;init;}
 }
 public enum NativeDealExecutionKind { Executed, NonExecuted, ContradictoryOrUnknown }
 
@@ -74,6 +75,7 @@ public sealed record NativeRestartDecisionGate(string Decision,string[] Reasons,
     bool CanConsiderNewExposure=false,bool OrdersEnabled=false,bool MayRepeatRequest=false)
 {
     public string? SnapshotIdentitySha256 {get;init;}
+    public decimal? ObservedUnadjustedDrawdownLowerBound {get;init;}
 };
 
 public static class NativeRestartExposureReconciliation
@@ -150,7 +152,7 @@ public static class NativeRestartExposureReconciliation
         return new(status0,held.ToArray(),pending.ToArray(),ambiguous,margin,money,heldMatched,pendingObserved)
             {NonExecutedDealFacts=s.Deals.Count(x=>NativeRecoveryDealExecution.Classify(x)==NativeDealExecutionKind.NonExecuted),
              ContradictoryOrUnknownDealFacts=contradictions,AllPendingHistoricalLinksSupported=pending.All(x=>x.HistoricalOrderLinkSupported),
-             ObservedCashArithmeticMatched=acquired.ObservedCashArithmeticMatched,AccountBinding=s.AccountBinding,SnapshotAt=s.At,SnapshotIdentitySha256=NativeAutonomousRecovery.SnapshotIdentitySha256(s)};
+             ObservedCashArithmeticMatched=acquired.ObservedCashArithmeticMatched,AccountBinding=s.AccountBinding,SnapshotAt=s.At,SnapshotIdentitySha256=NativeAutonomousRecovery.SnapshotIdentitySha256(s),ObservedMoney=NativeObservedMoneyChronology.Assess(acquired)};
     }
     public static NativeRestartDecisionGate DecisionGate(NativeRecoverySnapshot account,NativeRestartExposureReport? exposure)
     {
@@ -177,8 +179,12 @@ public static class NativeRestartExposureReconciliation
         reasons.Add("LIFETIME_CAPITAL_PEAK_AND_GLOBAL_DRAWDOWN_UNPROVEN");
         reasons.Add("ORIGINAL_ADAPTIVE_STATE_AND_UNCONFIRMED_INTENTS_UNPROVEN");
         var interruption=NativeInterruptionRisk.Assess(account);
+        decimal? observedLower=bound&&money?exposure!.ObservedMoney?.CurrentUnadjustedDrawdownLowerBound:null;
+        bool observedLimit=observedLower is decimal lower&&lower>=OwnerRiskAuthority.MaximumSystemDrawdown;
+        if(observedLimit)reasons.Add("OBSERVED_UNADJUSTED_DRAWDOWN_LIMIT_REVIEW");
+        if(interruption.UnboundProtectionReadbacks.Length>0)reasons.Add("SERVER_PROTECTION_READBACK_IDENTITY_OR_CLOCK_UNPROVEN");
         bool review=account.Positions.Length>0&&(!current||!money||interruption.Unprotected.Length>0)||
-            account.Pending.Length>0||account.EquityEur<=0m||account.FreeMarginEur<=0m;
-        return new("WAIT",reasons.ToArray(),review,current,money,pending){SnapshotIdentitySha256=snapshot};
+            account.Pending.Length>0||account.EquityEur<=0m||account.FreeMarginEur<=0m||observedLimit||interruption.UnboundProtectionReadbacks.Length>0;
+        return new("WAIT",reasons.ToArray(),review,current,money,pending){SnapshotIdentitySha256=snapshot,ObservedUnadjustedDrawdownLowerBound=observedLower};
     }
 }

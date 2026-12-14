@@ -70,16 +70,32 @@ public sealed record NativeInterruptionExposure(string Kind,string Id,string Sym
     decimal? StopLoss,decimal? EstimatedMarginEur);
 public sealed record NativeInterruptionInventory(int Held,int Pending,decimal CurrentEquityEur,
     decimal? JointHeldPendingMarginEstimateEur,string[] Unprotected,string[] PendingWithoutExpiry,
-    string[] Requirements,string Decision,bool DrawdownGuaranteed=false,bool OrdersEnabled=false);
+    string[] Requirements,string Decision,bool DrawdownGuaranteed=false,bool OrdersEnabled=false)
+{
+    public string[] UnboundProtectionReadbacks {get;init;}=Array.Empty<string>();
+}
 public static class NativeInterruptionRisk
 {
     public static NativeInterruptionInventory Assess(NativeRecoverySnapshot s)
     {
         var p=s.ServerProtections;
-        var unprotected=s.Positions.Where(x=>x.StopLoss is null).Select(x=>"POSITION/"+x.Id)
-            .Concat(s.Pending.Where(x=>x.StopLoss is null).Select(x=>"PENDING/"+x.Id)).ToArray();
-        var noExpiry=s.Pending.Where(x=>!p.Any(a=>a.Kind=="PENDING"&&a.Id==x.Id&&a.Complete&&a.Expiration.HasValue))
+        var review=new List<string>();var active=new HashSet<(string Kind,string Id)>();
+        NativeServerProtection? Bound(string kind,string id,string symbol,int side,decimal units,long born,decimal? stop)
+        {
+            active.Add((kind,id));
+            var matches=p.Where(a=>a.Kind==kind&&a.Id==id).ToArray();
+            if(matches.Length==1&&matches[0] is { } a&&a.Complete&&a.At>=born&&a.At>0&&a.At<=s.At&&
+                a.Symbol==symbol&&a.Side==side&&a.Units==units&&a.StopLoss==stop&&
+                a.StopLoss is not <=0m&&(!a.Trailing||a.StopLoss.HasValue)&&
+                (kind!="PENDING"||a.Expiration is null||a.Expiration>s.At))return a;
+            review.Add(kind+"/"+id);return null;
+        }
+        var unprotected=s.Positions.Where(x=>x.StopLoss is null or <=0m).Select(x=>"POSITION/"+x.Id)
+            .Concat(s.Pending.Where(x=>x.StopLoss is null or <=0m).Select(x=>"PENDING/"+x.Id)).ToArray();
+        foreach(var x in s.Positions)Bound("POSITION",x.Id,x.Symbol,x.Side,x.Units,x.EntryAt,x.StopLoss);
+        var noExpiry=s.Pending.Where(x=>Bound("PENDING",x.Id,x.Symbol,x.Side,x.Units,x.SubmittedAt,x.StopLoss)?.Expiration is null)
             .Select(x=>x.Id).ToArray();
+        review.AddRange(p.Where(a=>!active.Contains((a.Kind,a.Id))).Select(a=>"ORPHAN/"+a.Kind+"/"+a.Id));
         decimal? margin=s.Pending.All(x=>x.EstimatedMarginEur is >=0)
             ?s.MarginEur+s.Pending.Sum(x=>x.EstimatedMarginEur!.Value):null;
         return new(s.Positions.Length,s.Pending.Length,s.EquityEur,margin,unprotected,noExpiry,new[]{
@@ -90,6 +106,8 @@ public static class NativeInterruptionRisk
             "NO_ONSTOP_COMPLETION_OR_AUTOMATIC_POSITION_CLOSE_ASSUMED"},
             s.Pending.Length>0?"PENDING_OFFLINE_FILL_EXPOSURE_REQUIRES_REVALIDATION_DESIGN":
             unprotected.Length>0?"UNPROTECTED_HELD_EXPOSURE_REQUIRES_ECONOMIC_REVIEW":
-            "OBSERVE_NATIVE_PROTECTIONS_RECONCILE_ON_RESTART");
+            review.Count>0?"SERVER_PROTECTION_READBACK_REVIEW_REQUIRED":
+            "OBSERVE_NATIVE_PROTECTIONS_RECONCILE_ON_RESTART")
+            {UnboundProtectionReadbacks=review.Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal).ToArray()};
     }
 }

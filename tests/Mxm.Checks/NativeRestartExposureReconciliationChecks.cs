@@ -141,6 +141,26 @@ internal static class NativeRestartExposureReconciliationChecks
         var inverted=moneySnapshot with{Cashflows=new[]{moneySnapshot.Cashflows[0] with{ReportedMinimumEquityEur=501m}}};
         check(NativeObservedMoneyChronology.Assess(Observed(inverted)).ObservedPeakLowerBoundEur is null,
             "contradictory extrema rejected");
+        var heldWithMoney=protectedSnapshot with{Pending=Array.Empty<NativeRecoveryPending>(),HistoricalSnapshotAt=s.At,Cashflows=moneySnapshot.Cashflows};
+        var heldReport=NativeRestartExposureReconciliation.Assess(Observed(heldWithMoney));
+        var heldDecision=NativeAutonomousEconomicContext.Rebuild(heldWithMoney,frame,exposure:heldReport);
+        check(heldDecision.RestartGate is {ProtectionReviewRequired:true,ObservedUnadjustedDrawdownLowerBound:.396m,OrdersEnabled:false}&&
+            heldDecision.RestartGate.Reasons.Contains("OBSERVED_UNADJUSTED_DRAWDOWN_LIMIT_REVIEW")&&heldReport.ObservedMoney is {ContinuousDrawdownCertified:false}&&!heldReport.GlobalDrawdownCertified,
+            "observed monetary risk is consumed by shared restart decision without certifying global drawdown");
+        var benign=heldWithMoney with{Cashflows=heldWithMoney.Cashflows.Select(x=>x.Id=="cash0"?x with{ReportedMaximumEquityEur=302m}:x).ToArray()};
+        var benignGate=NativeRestartExposureReconciliation.DecisionGate(benign,NativeRestartExposureReconciliation.Assess(Observed(benign)));
+        check(!benignGate.ProtectionReviewRequired&&benignGate.ObservedUnadjustedDrawdownLowerBound==0m&&!benignGate.OrdersEnabled,
+            "matched current protection and zero observed lower bound do not trigger review or authorize orders");
+        foreach(var bad in new[]{protection with{Units=61m},protection with{At=s.At+1},protection with{StopLoss=.8m},protection with{Complete=false}})
+        {
+            var changed=benign with{ServerProtections=new[]{bad}};
+            var review=NativeRestartExposureReconciliation.DecisionGate(changed,NativeRestartExposureReconciliation.Assess(Observed(changed)));
+            check(review.ProtectionReviewRequired&&review.Reasons.Contains("SERVER_PROTECTION_READBACK_IDENTITY_OR_CLOCK_UNPROVEN")&&!review.OrdersEnabled,
+                "contradictory protection readback triggers actual shared review");
+        }
+        var noStop=benign with{Positions=new[]{p with{StopLoss=0m}},ServerProtections=new[]{protection with{StopLoss=0m}}};
+        check(NativeInterruptionRisk.Assess(noStop).Unprotected.SequenceEqual(new[]{"POSITION/P"}),"zero stop is not protection");
+        check(NativeInterruptionRisk.Assess(benign with{ServerProtections=Array.Empty<NativeServerProtection>()}).UnboundProtectionReadbacks.SequenceEqual(new[]{"POSITION/P"}),"absent protection readback remains unknown");
         var rebuilt=NativeAutonomousEconomicContext.Rebuild(clone,frame,exposure:second);
         var alternate=NativeAutonomousEconomicContext.Rebuild(s,frame,
             new NativeAutonomousGeometryConfiguration(3m,"SYNTHETIC_CAUSAL_CONTEXT_ALTERNATIVE"),first);
