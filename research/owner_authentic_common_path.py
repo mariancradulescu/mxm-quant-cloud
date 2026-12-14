@@ -35,7 +35,7 @@ def download(location,name,size,digest,target):
     with target.open("xb") as out:remote.gh(["api","-H","Accept: application/octet-stream",
         "repos/"+remote.REPO+"/releases/assets/"+str(a["id"])],out)
     need(target.stat().st_size==size and sha(target)==digest,"AUTHENTIC_PATH_TRANSFER_SHA")
-def prepare(work):
+def prepare(work,price_only=False):
     p=check();host.authority()
     j=worker.journal_blob(json.loads(OLD.read_text()))
     need(j["InputSha256"]==p["SourceSha256"] and j["SourcePins"]==host.original.PINS and
@@ -48,7 +48,7 @@ def prepare(work):
             download(row["Custody"],row["Name"],row["Bytes"],row["Sha256"],cachefolder/row["Name"])
         host.restore_source_checkpoint(cache,work,cachefolder,key,j["InputSha256"])
         receipts=[]
-        for cost,digest in p["SeedSha256"].items():
+        for cost,digest in (() if price_only else p["SeedSha256"].items()):
             matches=[r for r in j["Files"] if r["RawSha256"]==digest and r["Stage"]=="seeds" and r["CostScenario"]==cost]
             need(len(matches)==1,"AUTHENTIC_PATH_SEED_ROSTER")
             row=matches[0];cipher=folder/"seed.sealed"
@@ -123,7 +123,7 @@ def isolated_source(work):
     return p
 def price_state(work):
     isolated_source(work)
-    source=json.loads((work/"source.json").read_text())
+    source=json.loads((work/"source.json").read_text(),parse_float=D)
     # No raw bars published; this front cannot block the native branch front.
     price.evaluate(source["Markets"],PUBLIC/"relative-price-capital.json")
 def evaluate(work):
@@ -220,7 +220,10 @@ def preserve():
         row["Custody"]=dict(ReleaseId=release["id"],Tag=tag,AssetId=asset["AssetId"])
     host.write(PUBLIC/"durable-custody.json",p)
     a=remote.upload(PUBLIC/"durable-custody.json",release["id"],tag=tag);remote.remote_readback(a,hashlib.sha256())
+def prepare_price(work):
+    prepare(work,price_only=True)
+
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","price_state","evaluate","preserve"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","prepare_price","price_state","evaluate","preserve"]);a.add_argument("--work",type=Path);v=a.parse_args()
     if v.stage in ("check","preserve"):globals()[v.stage]()
     else:globals()[v.stage](v.work)
