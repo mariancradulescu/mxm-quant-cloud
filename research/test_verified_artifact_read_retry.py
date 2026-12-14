@@ -172,6 +172,14 @@ class VerifiedArtifactRetry(unittest.TestCase):
             with self.assertRaises(CaptureContractError):
                 custody.gh(["api","-f","name=value","repos/SYNTHETIC/ONLY/releases"])
             run.assert_not_called()
+    def test_ciphertext_only_consumers_import_without_broker_packages(self):
+        import subprocess,sys
+        # -S disables site packages, matching the existing stdlib-only
+        # canonical custody technical workflow. No broker or network calls.
+        p=subprocess.run([sys.executable,"-S","-c",
+            "import research.github_read_transport; import research.owner_canonical_durable_custody; import research.owner_canonical_later_custody; import sys; assert 'google.protobuf' not in sys.modules"],
+            capture_output=True,text=True,check=False,timeout=30)
+        self.assertEqual(p.returncode,0,p.stderr)
     def test_status_classification_absolute(self):
         self.assertEqual(transport.classify(b"gh: Internal Server Error (HTTP 500)"),("HTTP_500",True))
         self.assertEqual(transport.classify(b"connection reset by peer (HTTP 403)"),("HTTP_403",False))
