@@ -2,7 +2,8 @@
 import argparse,hashlib,json,os,re,shutil
 from pathlib import Path
 from . import owner_terminal_ciphertext_custody as custody
-from .owner_canonical_durable_custody import owner_scope,archive_name,validate_archive
+from .owner_canonical_durable_custody import owner_scope,archive_name,validate_archive,verified_release_archive
+from .github_read_transport import operation_budget
 REG=Path("ops/canonical-later-custody-20261211.json")
 OUT=Path("evidence/canonical-later-custody")
 TAG="research-custody-canonical-later-20261211"
@@ -74,21 +75,7 @@ def readback(work,release_id,manifest_id,manifest_sha):
             a["Name"]==name and a["Bytes"]==row[3] and a["Sha256"]==row[4] and
             sum(x["id"]==a["AssetId"] and x["name"]==name and x["size"]==row[3] and
                 x["digest"]=="sha256:"+row[4] for x in inventory)==1,"CANONICAL_DURABLE_REMOTE_ASSET_BINDING")
-        # Previously qualified official release-download route, distinct runner.
-        # Failed transport gets a fresh file; a full-size wrong hash is fatal.
-        file=None
-        for attempt in range(1,4):
-            dest=work/(row[0]+"-"+str(attempt));dest.mkdir()
-            try:custody.gh(["release","download",TAG,"--repo",custody.REPO,"--pattern",name,"--dir",str(dest)])
-            except RuntimeError:
-                shutil.rmtree(dest);continue
-            candidate=dest/name
-            if candidate.exists() and candidate.stat().st_size==row[3]:
-                custody.need(custody.sha(candidate)==row[4],"CANONICAL_DURABLE_REMOTE_FULL_SIZE_HASH_MISMATCH")
-                file=candidate;break
-            shutil.rmtree(dest)
-        custody.need(file is not None,"CANONICAL_DURABLE_REMOTE_COMPLETE_DOWNLOAD")
-        receipt=validate_archive(file,row);file.unlink()
+        receipt=verified_release_archive(TAG,row,work/row[0])
         receipts.append(dict(Stage=row[0],OriginalArtifact=row[1],OriginalRun=row[2],Asset=a,
             Partitions=receipt["Partitions"],ArchiveSHA256Verified=True,AllMemberCRCVerified=True,SealedRosterVerified=True))
     validate_release(custody.api(f"releases/{release_id}"))
@@ -106,5 +93,7 @@ def main():
     a.add_argument("--release-id",type=int);a.add_argument("--manifest-id",type=int);a.add_argument("--manifest-sha");v=a.parse_args()
     if v.stage=="check":check()
     elif v.stage=="publish":publish(v.work)
-    else:readback(v.work,v.release_id,v.manifest_id,v.manifest_sha)
+    else:
+        # Existing job: 90 minutes. Shared budget across all D–G assets.
+        with operation_budget(75*60,10*60):readback(v.work,v.release_id,v.manifest_id,v.manifest_sha)
 if __name__=="__main__":main()

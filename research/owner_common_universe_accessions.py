@@ -195,8 +195,7 @@ def remote(work,release_id,manifest_id,manifest_sha):
     need(asset["Name"]==durable.archive_name(row) and asset["Bytes"]==row[3] and asset["Sha256"]==row[4] and
         sum(a["id"]==asset["AssetId"] and a["name"]==durable.archive_name(row) and a["size"]==row[3] and
         a["digest"]=="sha256:"+row[4] for a in inventory)==1,"COMMON_UNIVERSE_REMOTE_ASSET_IDENTITY")
-    c.gh(["release","download",p["DraftTag"],"--repo",c.REPO,"--pattern",asset["Name"],"--dir",str(work)])
-    receipt=durable.validate_archive(work/asset["Name"],row)
+    receipt=durable.verified_release_archive(p["DraftTag"],row,work/"archive")
     custody_destination(c.api(f"releases/{release_id}"),p)
     (output/"custody-manifest.json").write_bytes(data)
     write(output/"readback.json",dict(Study=p["Study"],Run=os.environ["GITHUB_RUN_ID"],Revision=os.environ["GITHUB_SHA"],
@@ -217,5 +216,8 @@ if __name__=="__main__":
     elif v.stage=="integrate":integrate(v.work,v.out)
     elif v.stage=="custody-check":custody_check()
     elif v.stage=="preserve":preserve(v.work)
-    elif v.stage=="remote":remote(v.work,v.release_id,v.manifest_id,v.manifest_sha)
+    elif v.stage=="remote":
+        from .github_read_transport import operation_budget
+        # Existing job: 20 minutes. Preserve tail for CRC and conservation.
+        with operation_budget(14*60,2*60):remote(v.work,v.release_id,v.manifest_id,v.manifest_sha)
     else:readback(v.work,v.artifact,v.digest,v.public_artifact,v.public_digest)

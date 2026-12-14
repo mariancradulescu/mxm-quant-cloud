@@ -494,7 +494,8 @@
         "research.test_streaming_frontier_recovery",
         "research.test_held_readback_download",
         "research.test_owner_original_readback_authority",
-        "research.test_durable_research_archive"
+        "research.test_durable_research_archive",
+        "research.test_owner_canonical_durable_custody"
       ]
     ]
   },
