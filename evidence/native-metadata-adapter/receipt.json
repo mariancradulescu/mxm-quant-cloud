@@ -1,0 +1,36 @@
+{
+  "Study": "ACTUAL_NATIVE_METADATA_REQUEST_ADAPTER_1",
+  "SourceRun": 47364867017,
+  "AlgoSha256": "925edf8b163bbf43d9fc28a32c3436d79fd8092bc86e0cf5d17d893c43eb4448",
+  "SdkMetadataSha256": "dd8233b61a1df15a99207502d95a57861860ec3355cea41ecdb7dc7581ed4ea9",
+  "CliMetadataSha256": "46d6bc0d21cbc40214f52063f29fcf0e68666b3bc51ddee16985529929f61428",
+  "Parameters": [
+    "Lookback",
+    "RiskFraction",
+    "Enabled",
+    "Mode",
+    "MarketName",
+    "ContextFrame"
+  ],
+  "NativeEnumNames": [
+    "ObserveOnly",
+    "ClosedPrice",
+    "CrossMarket"
+  ],
+  "TimeframeDefaultWitness": {
+    "SdkToken": "m5",
+    "CliObject": {
+      "Type": 0,
+      "Size": 5
+    }
+  },
+  "PlannedGridCombinations": 18,
+  "ActualGridPasses": 0,
+  "ActualGeneticPasses": 0,
+  "ActualBacktests": 0,
+  "RawOptresParsed": false,
+  "AlgorithmCredentialIsolationCertified": false,
+  "RealCredentialsUsed": false,
+  "Orders": 0,
+  "CloudActivated": false
+}
