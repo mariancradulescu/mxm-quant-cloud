@@ -59,6 +59,7 @@ public static class NativeAutonomousEconomicContext
             throw new ArgumentException("AUTONOMOUS_HELD_VALUATION_IDENTITY");
         // Market acquisition order has no economic semantics. Canonicalize it
         // before binding the exact frame, preserving existing restart parity.
+        var complementary=frame.InformationalTimeframes is null?null:NativeComplementaryTimeframes.Predict(frame.InformationalTimeframes,frame.At);
         frame=frame with {Markets=frame.Markets.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray(),
             ContextualH1Sources=frame.ContextualH1Sources?.OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray(),
             ConditionalHoldingValuations=frame.ConditionalHoldingValuations?.OrderBy(q=>q.Symbol,StringComparer.Ordinal).ToArray(),
@@ -73,18 +74,18 @@ public static class NativeAutonomousEconomicContext
                 new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock,NativeReconstructibleInnovation.RankTransition}).Select(source=>
                 NativeReconstructibleInnovation.Forecast(frame.ContextualH1Sources!,m.Symbol,frame.At,source)))
             .OfType<NativeInnovationForecast>().Where(f=>NativeReconstructibleInnovation.IsFresh(f,frame.At)).ToArray();
-        var complementary=frame.InformationalTimeframes is null?null:NativeComplementaryTimeframes.Predict(frame.InformationalTimeframes,frame.At);
         var bySymbol=complementary?.ToDictionary(x=>x.Symbol,StringComparer.Ordinal);
         var learned=NativeBrokerMonetaryLearning.Rebuild(account);
         var candidates=new List<NativeAutonomousCandidate>();
         foreach(var m in frame.Markets.OrderBy(x=>x.Symbol,StringComparer.Ordinal))
         {
             if(m.ClosedBars?.DecisionAt!=frame.At||m.Contract.MinimumUnits<=0m)continue;
+            var information=frame.InformationalTimeframes?.Where(s=>s.Symbol==m.Symbol).ToArray();
             foreach(string family in NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored))
             {
             var h=NativeEconomicMechanisms.Window(m,NativeBarTimeframe.H1,frame.At);
             var selected=bySymbol?.GetValueOrDefault(m.Symbol);
-            bool useComplementary=selected is {SelectedMask:>0}&&family is (NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)&&
+            bool useComplementary=selected is {SelectedMask:>0,SelectedTimeframes.Length:>0}&&family is (NativeEconomicMechanisms.Range or NativeEconomicMechanisms.Activity)&&
                 h is not null&&h.Bars[^1].CloseAt==selected.OriginAt&&h.Bars[^1].Close==selected.AnchorPrice;
             foreach(var g in NativeEconomicMechanisms.Describe(family,m,frame.At,geometry.TargetRanges,frame,
                 signalSource:useComplementary?"ORTHOGONAL_AMPLITUDE":null,complementaryOverride:useComplementary?selected!.Fit:null))
@@ -98,8 +99,8 @@ public static class NativeAutonomousEconomicContext
                 var carry=NativePortfolioFunding.OfferDebit(m,g.Side,u,frame.At,minimumCoveredThrough:frame.At+3_600_000L);
                 // Gross-only projection may use zero debit internally only as a pure price proxy;
                 // no NET is emitted from it. Funded projection requires an actual offer.
-                var price=NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,0m,0m,"CONTEXT",1m);
-                var funded=carry is decimal debit&&immediate<=0m?NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,-immediate,debit,"CONTEXT",1m):null;
+                var price=NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,0m,0m,"CONTEXT",1m,information:information);
+                var funded=carry is decimal debit&&immediate<=0m?NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,-immediate,debit,"CONTEXT",1m,information:information):null;
                 candidates.Add(new(Hash(new {Version="NATIVE_COMMON_GEOMETRY_1",account.AccountBinding,
                     m.Symbol,g.Family,g.Side,g.DecisionBar,g.Stop,g.Target,Units=u}),m.Symbol,g.Family,g.Side,
                     g.DecisionBar,g.Stop,g.Target,u,m.Quote.MarginPerUnit*u,bracket.RiskEur,bracket.RewardEur,immediate,
@@ -123,7 +124,7 @@ public static class NativeAutonomousEconomicContext
             var forecast=models.SingleOrDefault(f=>f.Symbol==p.Symbol&&f.Source==NativeReconstructibleInnovation.Peer);
             var market=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol);
             var held=market is not null&&p.StopLoss is decimal stop&&p.TakeProfit is decimal target?
-                NativeRealizableOpportunitySurface.Remaining(market,frame.At,p.Side,p.Units,p.EntryPrice,market.SlippagePerSideQuote,stop,target,1m,null,p.Id,p.EntryAt):null;
+                NativeRealizableOpportunitySurface.Remaining(market,frame.At,p.Side,p.Units,p.EntryPrice,market.SlippagePerSideQuote,stop,target,1m,null,p.Id,p.EntryAt,frame.InformationalTimeframes?.Where(s=>s.Symbol==p.Symbol).ToArray()):null;
             return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),
                 forecast is null?"NATIVE_CURRENT_NET_EXPECTED_REMAINING_VALUE_UNKNOWN":
                     "CONDITIONAL_BID_PATH_CONSTANT_SPREAD_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")

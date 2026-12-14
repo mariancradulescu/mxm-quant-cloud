@@ -17,7 +17,7 @@ public static class NativeComplementaryTimeframes
         NativeClosedMarketContext.CoverageWindows.Single(w=>w.Timeframe==tf).Count,
         tf==NativeBarTimeframe.H1?NativeReconstructibleInnovation.MaximumNativeHistoryBars:
             (int)(72L*Hour/NativeClosedMarketContext.Duration(tf))+3);
-    static bool Valid(NativeTimeframeSourceSeries s,long at)
+    internal static bool Valid(NativeTimeframeSourceSeries s,long at)
     {
         long width=NativeClosedMarketContext.Duration(s.Timeframe);
         return s.Bars.All(x=>x.Bar.OpenAt>=0&&x.Bar.CloseAt-x.Bar.OpenAt==width&&x.Bar.CloseAt<=x.SuccessorAt&&x.SuccessorAt<at&&
@@ -44,7 +44,20 @@ public static class NativeComplementaryTimeframes
         return a.Count(r=>r.Through<split)>=16&&a.Count(r=>r.Origin>=split&&r.Through>=split)>=8&&
             a.Where(r=>r.Origin>=split&&r.Through>=split).Select(r=>r.Through/Day).Distinct().Count()>=2;
     }
+    sealed record Cached(long Latest,NativeComplementaryTimeframePrediction[] Values);
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NativeTimeframeSourceSeries[],Cached> cache=new();
     public static NativeComplementaryTimeframePrediction[] Predict(NativeTimeframeSourceSeries[] series,long at)
+    {
+        // Immutable acquisition snapshots, like the existing H1 predictor.
+        // Never reuse a forecast across an earlier clock or stale anchor.
+        if(cache.TryGetValue(series,out var saved)&&saved.Latest<at)
+            return saved.Values.Where(x=>x.OriginAt<at&&at<x.OriginAt+Hour).ToArray();
+        long latest=series.SelectMany(s=>s.Bars).Select(x=>x.SuccessorAt).DefaultIfEmpty(0L).Max();
+        var values=Compute(series,at);
+        if(latest<at)cache.GetValue(series,_=>new(latest,values));
+        return values;
+    }
+    static NativeComplementaryTimeframePrediction[] Compute(NativeTimeframeSourceSeries[] series,long at)
     {
         var output=new List<NativeComplementaryTimeframePrediction>();
         foreach(var group in series.GroupBy(s=>s.Symbol,StringComparer.Ordinal).OrderBy(g=>g.Key,StringComparer.Ordinal))

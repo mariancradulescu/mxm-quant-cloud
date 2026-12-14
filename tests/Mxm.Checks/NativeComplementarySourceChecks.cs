@@ -71,6 +71,69 @@ internal static class NativeComplementarySourceChecks
             "unobserved future bars cannot alter peer features or training paths");
         check(NativeComplementarySources.Observations(series.Select(s=>s with {AssetClass=null}).ToArray(),"S0",clock,1) is null,
             "missing official class never becomes an invented peer relationship");
+        // Real closed-hour labels and aligned half-hour source. The second
+        // half-hour imbalance is a synthetic known relation to the next H1 move.
+        const long hour=3600000L;long start=20*day;
+        var hourly=new List<NativeWitnessedBar>();var half=new List<NativeWitnessedBar>();
+        var random=new Random(1729);decimal open=1000m;int previous=1;
+        for(int i=0;i<96;i++)
+        {
+            int signal=random.Next(2)==0?-1:1;
+            long t=start+i*hour;decimal close=open+previous;
+            decimal middle=close-signal;
+            // Each H1 bar is consistent with the two M30 bars.
+            var a=new NativeClosedMarketBar(t,t+hour/2,open,open+5m,open-5m,middle,10+i);
+            var b=new NativeClosedMarketBar(t+hour/2,t+hour,middle,middle+2m,middle-2m,close,10+i);
+            half.Add(new(a,a.CloseAt));half.Add(new(b,b.CloseAt));
+            var h=new NativeClosedMarketBar(t,t+hour,open,Math.Max(a.High,b.High),Math.Min(a.Low,b.Low),close,20+2*i);
+            hourly.Add(new(h,h.CloseAt));open=close;previous=signal;
+        }
+        long decision=hourly[^1].Bar.CloseAt+15000L;
+        var nativeSeries=new[]{new NativeTimeframeSourceSeries("EURUSD",NativeBarTimeframe.H1,hourly.ToArray()),
+            new NativeTimeframeSourceSeries("EURUSD",NativeBarTimeframe.M30,half.ToArray())};
+        var chosen=NativeComplementaryTimeframes.Predict(nativeSeries,decision).Single();
+        check(chosen.SelectedTimeframes.SequenceEqual(new[]{NativeBarTimeframe.M30})&&chosen.SelectedLoss<chosen.BaselineLoss&&
+            chosen.Through<decision,"independent M30 source improves paired H1 labels using the shared orthogonal model");
+        var noAux=NativeComplementaryTimeframes.Predict(nativeSeries[..1],decision).Single();
+        check(noAux.SelectedMask==0&&noAux.SelectedTimeframes.Length==0,"missing auxiliary source keeps the H1 control, never invents features");
+        var invalid=nativeSeries[1] with {Bars=half.Append(new NativeWitnessedBar(half[^1].Bar with {OpenAt=decision,CloseAt=decision+hour/2},decision+hour/2)).ToArray()};
+        check(NativeComplementaryTimeframes.Predict(new[]{nativeSeries[0],invalid},decision).Single().SelectedMask==0,
+            "future-containing lane cannot influence the paired predictor");
+        var reversed=NativeComplementaryTimeframes.Predict(nativeSeries.Reverse().ToArray(),decision).Single();
+        check(reversed.SelectedLoss==chosen.SelectedLoss&&reversed.MeanPriceChange==chosen.MeanPriceChange&&
+            reversed.SelectedTimeframes.SequenceEqual(chosen.SelectedTimeframes),"reconstructed source order does not alter paired prediction");
+        var snapshot=new NativeRecoverySnapshot("SYNTHETIC","EUR",decision,300m,300m,0m,300m,0m,
+            Array.Empty<NativeRecoveryPosition>(),Array.Empty<NativeRecoveryPending>(),Array.Empty<NativeRecoveryOrder>(),
+            Array.Empty<NativeRecoveryDeal>(),Array.Empty<NativeRecoverySettlement>(),Array.Empty<NativeRecoveryCashflow>());
+        var informationOnly=NativeAutonomousEconomicContext.Rebuild(snapshot,new(decision,Array.Empty<Ucp1MarketFrame>()){InformationalTimeframes=nativeSeries});
+        check(informationOnly.ComplementaryTimeframePredictions?.Single().SelectedMask==chosen.SelectedMask&&informationOnly.Candidates.Length==0&&!informationOnly.OrdersEnabled,
+            "operational Core consumes complementary prices without any executable quote");
+        var anchor=hourly[^1].Bar;decimal quote=anchor.Close;
+        var market0=Cpe1IntegratedEconomicChecks.Frame(decision-300000L,decision,quote,false).Markets[0];
+        NativeBarWindow Context(NativeBarRequirement req)
+        {
+            long width=NativeClosedMarketContext.Duration(req.Timeframe),end=(decision-1)/width*width;
+            var bars=Enumerable.Range(0,req.Count).Select(i=>new NativeClosedMarketBar(end-(req.Count-i)*width,
+                end-(req.Count-i-1)*width,quote-req.Count+i,quote-req.Count+i+2m,quote-req.Count+i-1m,
+                quote-req.Count+i+1m,10+i)).ToArray();
+            if(req.Timeframe==NativeBarTimeframe.H1)
+            {
+                // Preserve positive activity vote while binding exact last native H1 bar.
+                bars=hourly.TakeLast(req.Count).Select(x=>x.Bar).ToArray();
+            }
+            return new(req.Timeframe,req.Count,end,decision,"SYNTHETIC",NativeBarStatus.Ready,bars);
+        }
+        var context=new NativeBarContext(decision,NativeClosedMarketContext.CoverageWindows.Select(Context).ToArray());
+        var market1=market0 with {ClosedBars=context,M5=context.For(NativeBarTimeframe.M5).Bars,
+            M15=context.For(NativeBarTimeframe.M15).Bars,EurTickSize=.01m};
+        var plain=NativeAutonomousEconomicContext.Rebuild(snapshot,new(decision,new[]{market1}));
+        var consumed=NativeAutonomousEconomicContext.Rebuild(snapshot,new(decision,new[]{market1}){InformationalTimeframes=nativeSeries});
+        var oldActivity=plain.Candidates.Where(c=>c.Family==NativeEconomicMechanisms.Activity).ToArray();
+        var newActivity=consumed.Candidates.Where(c=>c.Family==NativeEconomicMechanisms.Activity).ToArray();
+        check(oldActivity.Length>0&&(newActivity.Length==0||newActivity.All(c=>c.ConditionalPriceSource=="PAIRED_MULTIFRAME_AMPLITUDE"))&&
+            (newActivity.Length==0||newActivity[0].Target!=oldActivity[0].Target)&&
+            !consumed.OrdersEnabled&&consumed.Candidates.All(c=>c.ConditionalNetLowerAfterFundingCeilingEur is null),
+            "selected complementary model reaches actual common Activity geometry while unknown funding stays unknown");
         var closed=NativeComplementarySources.ClosedSeries(series,clock);
         var market=Cpe1IntegratedEconomicChecks.Frame(clock-300_000L,clock,100m,false).Markets[0]
             with {Symbol="S0",ClosedBars=new(clock,Array.Empty<NativeBarWindow>())};
