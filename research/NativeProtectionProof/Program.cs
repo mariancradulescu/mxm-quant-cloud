@@ -124,7 +124,38 @@ Need(NativeBrokerMonetaryLearning.Rebuild(executed with{Deals=executed.Deals[..^
 Need(NativeBrokerMonetaryLearning.Rebuild(executed with{Settlements=executed.Settlements.Select(x=>x with{NetEur=999}).ToArray()}).MatchedEpisodes.Length==0,"CONTRADICTORY_NATIVE_CASH");
 Need(NativeBrokerMonetaryLearning.Rebuild(executed with{Deals=executed.Deals.Select(x=>x with{Comment=""}).ToArray()}).MatchedEpisodes.Length==0,"NO_INVENTED_FAMILY_ATTRIBUTION");
 
-Console.WriteLine(JsonSerializer.Serialize(new{NativeExecutedStatistics=learnedMoney,AdditionalPendingAndInterruptionTests=true,Study="NATIVE_PROTECTION_AND_SHARED_ECONOMIC_COMPONENT_1",
+// The same complete position may reduce, add and reduce again. Do not lose
+// legitimate net feedback solely because the latest opening follows a close.
+var interleaved=executed with{
+    Orders=new[]{executed.Orders[0] with {Requested=4m,Filled=4m},
+        executed.Orders[1] with {Requested=2m,Filled=2m},
+        new NativeRecoveryOrder("O2","X","DONE",1,6,6,425,"Filled","MXM/test","MXM1;family=M5_FOLLOW"),
+        executed.Orders[2] with {Requested=8m,Filled=8m}},
+    Deals=new[]{executed.Deals[0],executed.Deals[2] with {Units=2m},
+        executed.Deals[1] with {OrderId="O2",At=425},executed.Deals[3] with {Units=8m}}};
+var interleavedMoney=NativeBrokerMonetaryLearning.Rebuild(interleaved);
+Need(interleavedMoney.MatchedEpisodes.Length==1&&interleavedMoney.Cells[0].NetEur==9.5m&&
+    interleavedMoney.MatchedEpisodes[0].OpeningUnits==10m,"INTERLEAVED_VALID_POSITION_FEEDBACK");
+var consumed=NativeAutonomousEconomicContext.Rebuild(interleaved,new Ucp1Frame(interleaved.At,Array.Empty<Ucp1MarketFrame>()));
+Need(consumed.NativeExecutedLearning?.Cells.Single().NetEur==9.5m&&!consumed.OrdersEnabled,"OPERATIONAL_CORE_CONSUMES_INTERLEAVED_FEEDBACK");
+Need(JsonSerializer.Serialize(interleavedMoney)==JsonSerializer.Serialize(NativeBrokerMonetaryLearning.Rebuild(interleaved with{
+    Deals=interleaved.Deals.Reverse().ToArray(),Orders=interleaved.Orders.Reverse().ToArray()})),"INTERLEAVED_COLD_ORDER_INVARIANCE");
+var flattened=interleaved with{
+    Orders=interleaved.Orders.Select(o=>o.Id=="C1"?o with{Requested=4m,Filled=4m}:o.Id=="C2"?o with{Requested=6m,Filled=6m}:o).ToArray(),
+    Deals=interleaved.Deals.Select(d=>d.Id=="D3"?d with{Units=4m}:d.Id=="D4"?d with{Units=6m}:d).ToArray()};
+Need(NativeBrokerMonetaryLearning.Rebuild(flattened).MatchedEpisodes.Length==0,"FLAT_THEN_REOPEN_NOT_ONE_WITNESSED_EPISODE");
+Need(NativeBrokerMonetaryLearning.Rebuild(flattened with{
+    Orders=flattened.Orders.Select(o=>o.Id=="O2"?o with{SubmittedAt=400}:o).ToArray(),
+    Deals=flattened.Deals.Select(d=>d.Id=="D2"?d with{At=400}:d).ToArray()}).MatchedEpisodes.Length==0,
+    "EQUAL_CLOCK_FLATTENING_AMBIGUITY_NOT_INVENTED");
+Need(NativeBrokerMonetaryLearning.Rebuild(interleaved with{
+    Orders=interleaved.Orders.Select(o=>o.Id=="O2"?o with{Side=-1}:o).ToArray()}).MatchedEpisodes.Length==0,
+    "ORDER_DEAL_SIDE_CONTRADICTION");
+Need(NativeBrokerMonetaryLearning.Rebuild(interleaved with{
+    Orders=interleaved.Orders.Select(o=>o.Id=="O2"?o with{SubmittedAt=426}:o).ToArray()}).MatchedEpisodes.Length==0,
+    "FUTURE_ORDER_SUBMISSION_CONTRADICTION");
+
+Console.WriteLine(JsonSerializer.Serialize(new{NativeExecutedStatistics=learnedMoney,InterleavedNativeExecutedStatistics=interleavedMoney,AdditionalPendingAndInterruptionTests=true,Study="NATIVE_PROTECTION_AND_SHARED_ECONOMIC_COMPONENT_1",
     Runtime=RuntimeInformation.FrameworkDescription,ProtectionCases=checks,JointInventory=inventory,
     ExistingFamilies=baseline.Families,Markets=baseline.Markets,ReadyWindows=baseline.ReadyWindows,
     Candidates=baseline.Candidates.Length,Rebuilds=20,RebuildElapsedMs=watch.Elapsed.TotalMilliseconds,

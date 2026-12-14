@@ -5,6 +5,18 @@ namespace Mxm.Core;
 // entire symbol. The last mutable/unconfirmed bar is always excluded.
 public static class NativeClosedInformationalHistory
 {
+    // A rotating acquisition budget is independent of quote/cost eligibility
+    // and of whether a previously fitted price model is still cached.
+    public static string[] NextAcquisitionBatch(string[] symbols,int budget,ref int cursor)
+    {
+        if(budget<=0)throw new ArgumentOutOfRangeException(nameof(budget));
+        if(symbols.Length==0){cursor=0;return Array.Empty<string>();}
+        int start=cursor<0?0:cursor%symbols.Length;
+        int count=Math.Min(budget,symbols.Length);
+        var batch=Enumerable.Range(0,count).Select(i=>symbols[(int)(((long)start+i)%symbols.Length)]).ToArray();
+        cursor=(int)(((long)start+count)%symbols.Length);
+        return batch;
+    }
     public static NativeClosedMarketBar[] Read(long at,int count,Func<int,long> openAt,
         Func<int,NativeClosedMarketBar> read,int maximumBars)
     {

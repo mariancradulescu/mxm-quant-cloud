@@ -59,6 +59,22 @@ internal static class NativeClosedMarketContextChecks
                     "H4 and D1 use the broker's observed opening anchor");
             }
         }
+        var roster=Enumerable.Range(0,13).Select(i=>"S"+i).ToArray();
+        int cursor=0;
+        var batch1=NativeClosedInformationalHistory.NextAcquisitionBatch(roster,8,ref cursor);
+        var batch2=NativeClosedInformationalHistory.NextAcquisitionBatch(roster,8,ref cursor);
+        check(batch1.Length==8&&batch2.Length==8&&batch1.Concat(batch2).Distinct().Count()==13&&cursor==3,
+            "bounded informational acquisition rotates across every lane even without executable market quotes");
+        check(NativeClosedInformationalHistory.NextAcquisitionBatch(Array.Empty<string>(),8,ref cursor).Length==0&&cursor==0,
+            "empty informational roster resets cursor without stalling future acquisition");
+        var history=Enumerable.Range(0,5).Select(i=>new NativeClosedMarketBar(3600000L*(i+1),3600000L*(i+2),
+            100m,101m,99m,100m,1)).ToArray();
+        long observation=history[^1].OpenAt+1000L;
+        var information=NativeClosedInformationalHistory.Read(observation,history.Length,i=>history[i].OpenAt,i=>history[i],10);
+        var execution=NativeClosedMarketContext.Platform(new(NativeBarTimeframe.H1,3),observation,null,
+            history.Length,i=>history[i].OpenAt,i=>history[i]);
+        check(information.Length==4&&information[^1].CloseAt<observation&&!execution.Ready,
+            "successor-witnessed closed informational OHLCV remains available with no executable quote witness");
         check(NativeClosedMarketContext.QuoteWitness(50_000, 45_000, 50_001, 30_000) is null &&
             NativeClosedMarketContext.QuoteWitness(50_000, 19_999, 49_000, 30_000) is null &&
             NativeClosedMarketContext.QuoteWitness(50_000, 48_000, 49_000, 30_000) == 49_000,

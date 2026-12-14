@@ -13,7 +13,7 @@ public sealed partial class MxmCloud
     string? OfficialClass(string name,long at)=>NativeOfficialAssetClasses.ResolveLiveDiagnostic(name,Account.BrokerName,Account.IsLive,Account.Asset.Name,at);
     int _sweep;
     bool _modelHistoryDirty=true;
-    long _modelHour=-1;
+    long _modelHour=-1,_modelAt=-1;
     string _modelRoster="";
     NativeSourceSeries[]? _predictiveSources;
     readonly Dictionary<string,Action<SymbolTickEventArgs>> _tickSubscribed=new(StringComparer.Ordinal);
@@ -105,7 +105,7 @@ public sealed partial class MxmCloud
             _barUnsubscribe[key]=()=>{bars.Reloaded-=reload;bars.BarClosed-=closed;};
         }
         if(_loadingSince.TryGetValue(key,out long requested)&&at-requested>=120000L)_loadingSince.Remove(key);
-        if(bars.Count<Math.Max(req.Count+1,req.Timeframe==NativeBarTimeframe.M5?98:0)&&
+        if(mayAcquire&&bars.Count<Math.Max(req.Count+1,req.Timeframe==NativeBarTimeframe.M5?98:0)&&
             !_loadingSince.ContainsKey(key)&&at>=_nextLoad.GetValueOrDefault(key))
         {
             _loadingSince[key]=at;_nextLoad[key]=at+60000L;
@@ -247,12 +247,11 @@ public sealed partial class MxmCloud
             "NATIVE_CURRENT_BID_ASK_TERMS_PLANNING_ZERO_ASSUMED_SLIPPAGE_NOT_FILLS")
             {ClosedBars=context,EurTickSize=(decimal)s.TickSize,OfficialAssetClass=OfficialClass(name,at)};
     }
-    NativeSourceSeries InformationalH1(string name,long at,bool acquire)
+    NativeSourceSeries InformationalH1(string name,long at)
     {
         string? assetClass=OfficialClass(name,at);
         try
         {
-            Window(name,new(NativeBarTimeframe.H1,NativeReconstructibleInnovation.MaximumNativeHistoryBars),at,at,acquire);
             if(!_markets.TryGetValue(name+"|H1",out var b))return new(name,assetClass,Array.Empty<NativeClosedMarketBar>());
             var rows=NativeClosedInformationalHistory.Read(at,b.Count,i=>Stamp(b.OpenTimes[i]),i=>
                 new(Stamp(b.OpenTimes[i]),Stamp(b.OpenTimes[i])+3600000L,(decimal)b.OpenPrices[i],
@@ -268,7 +267,22 @@ public sealed partial class MxmCloud
         var forced=account.Positions.Select(x=>x.Symbol).Concat(account.Pending.Select(x=>x.Symbol)).Append(SymbolName)
             .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
         var names=EconomicUniverse.Concat(Discover(at)).Concat(forced).Distinct(StringComparer.Ordinal).Where(Symbols.Exists).ToArray();
-        var acquire=names.Skip((_sweep++*8)%Math.Max(1,names.Length)).Take(8).Concat(forced).ToHashSet(StringComparer.Ordinal);
+        if(at<_modelAt){_modelHistoryDirty=true;_predictiveSources=null;_loadingSince.Clear();_nextLoad.Clear();}
+        _modelAt=at;
+        var acquire=NativeClosedInformationalHistory.NextAcquisitionBatch(names,8,ref _sweep)
+            .Concat(forced.Where(Symbols.Exists)).ToHashSet(StringComparer.Ordinal);
+        // Acquisition is not an executable decision. Request existing coverage
+        // windows even when BID/ASK, FX, margin or commission are unavailable.
+        // Null witness does not authorize an executable bar window. H1 price
+        // learning later reads only native successor-witnessed closed bars.
+        foreach(string name in acquire)
+            foreach(var requirement in NativeClosedMarketContext.CoverageWindows)
+            {
+                var wanted=requirement.Timeframe==NativeBarTimeframe.H1?
+                    new NativeBarRequirement(NativeBarTimeframe.H1,NativeReconstructibleInnovation.MaximumNativeHistoryBars):requirement;
+                try{Window(name,wanted,at,null,true);}
+                catch(Exception e){MarketDiagnostic(name+"|"+wanted.Timeframe,"INFORMATION_ACQUIRE_"+e.GetType().Name,at);}
+            }
         var markets=new List<Ucp1MarketFrame>();
         var heldMarks=new List<LedgerQuote>();
         var heldSymbols=account.Positions.Select(p=>p.Symbol).ToHashSet(StringComparer.Ordinal);
@@ -284,7 +298,7 @@ public sealed partial class MxmCloud
         if(_predictiveSources is null||_modelHistoryDirty||_modelHour!=at/3600000L||_modelRoster!=roster)
         {
             // Information-only sources do not require a feasible executable contract or current EUR margin quote.
-            _predictiveSources=names.Select(n=>InformationalH1(n,at,acquire.Contains(n))).ToArray();
+            _predictiveSources=names.Select(n=>InformationalH1(n,at)).ToArray();
             _modelHistoryDirty=false;_modelHour=at/3600000L;_modelRoster=roster;
         }
         var watch=System.Diagnostics.Stopwatch.StartNew();
