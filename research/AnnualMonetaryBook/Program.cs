@@ -631,6 +631,8 @@ internal static partial class Program
         if(args is ["--successor",var successorWork,var successorOutput])return EvaluateSuccessor(successorWork,successorOutput);
         if(args is ["--native-complementary-economic",var nativeWork,var nativeOutput])return EvaluateNativeComplementaryEconomic(nativeWork,nativeOutput);
         if(args is ["--native-complementary-economic-check"]){VerifyNativeComplementaryEconomic();return 0;}
+        if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
+        if(args is ["--annual-prepared-money-check"]){VerifyPreparedAnnualMoney();return 0;}
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
         if(args is ["--check"])
         {
