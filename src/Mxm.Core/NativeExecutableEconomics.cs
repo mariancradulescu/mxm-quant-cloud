@@ -48,14 +48,18 @@ public static class NativeExecutableEconomics
 
     public static decimal EstimateNet(LedgerQuote entryQuote, LedgerQuote exitQuote,
         int side, decimal units, decimal entry, decimal exitSide, decimal exitSlippage)
+        => EstimateNetOrUnknown(entryQuote,exitQuote,side,units,entry,exitSide,exitSlippage)
+            ??throw new ArgumentException("ESTIMATE_NET_EXECUTABLE_PRICE");
+
+    public static decimal? EstimateNetOrUnknown(LedgerQuote entryQuote, LedgerQuote exitQuote,
+        int side, decimal units, decimal entry, decimal exitSide, decimal exitSlippage)
     {
         // Entry may be a prior modeled/observed price and exitSide may be a
         // prospective stop or target. Neither needs to equal today's quote.
         if(!ValidTradeMoney(entryQuote,exitQuote,side,units)||entry<=0m||
             !ValidPriceOperands(side,exitSide,exitSlippage))
             throw new ArgumentException("ESTIMATE_NET_MONETARY_OPERANDS");
-        decimal exit = ExecutableExitPriceOrUnknown(exitSide,side,exitSlippage)
-            ??throw new ArgumentException("ESTIMATE_NET_EXECUTABLE_PRICE");
+        if(ExecutableExitPriceOrUnknown(exitSide,side,exitSlippage) is not decimal exit)return null;
         decimal movement = side * units * (exit - entry);
         return NativeFundedLedger.ConvertQuote(exitQuote, movement) -
             NativeFundedLedger.Fee(entryQuote,units,side)-NativeFundedLedger.Fee(exitQuote,units,-side);
@@ -79,10 +83,22 @@ public static class NativeExecutableEconomics
 
     public static NativeExecutableBracket Bracket(LedgerQuote quote, int side, decimal units,
         decimal stop, decimal target, decimal entrySlippage, decimal exitSlippage)
+        => BracketOrUnknown(quote,side,units,stop,target,entrySlippage,exitSlippage)
+            ??throw new ArgumentException("BRACKET_EXECUTABLE_PRICE");
+
+    public static NativeExecutableBracket? BracketOrUnknown(LedgerQuote quote, int side, decimal units,
+        decimal stop, decimal target, decimal entrySlippage, decimal exitSlippage)
     {
-        decimal entry = EntryPrice(quote, side, entrySlippage);
-        return new(entry, -EstimateNet(quote, quote, side, units, entry, stop, exitSlippage),
-            EstimateNet(quote, quote, side, units, entry, target, exitSlippage));
+        // Validate every independent operand even when one supported price
+        // calculation has no executable output. Identity errors remain strict.
+        decimal entry=EntryPrice(quote,side,entrySlippage);
+        if(!ValidTradeMoney(quote,quote,side,units)||
+            !ValidPriceOperands(side,stop,exitSlippage)||!ValidPriceOperands(side,target,exitSlippage))
+            throw new ArgumentException("BRACKET_MONETARY_OPERANDS");
+        if(entry<=0m)return null;
+        decimal? stopNet=EstimateNetOrUnknown(quote,quote,side,units,entry,stop,exitSlippage);
+        decimal? targetNet=EstimateNetOrUnknown(quote,quote,side,units,entry,target,exitSlippage);
+        return stopNet is decimal loss&&targetNet is decimal reward?new(entry,-loss,reward):null;
     }
 
     internal static (decimal Gross,decimal Spread,decimal Slippage,decimal Conversion,decimal Converted) ClosedPriceMoney(

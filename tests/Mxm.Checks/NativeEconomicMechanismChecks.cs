@@ -459,6 +459,64 @@ internal static class NativeEconomicMechanismChecks
         oldClock.Advance(Clock(at+1000));sameClock.Advance(Clock(at+1000));
         check(oldClock.ModelSummary.OpenPositions==0&&sameClock.ModelSummary.OpenPositions==1,
             "Matched H1 fill revalidates H1 monetary evidence while legacy M15 rejects the same intent");
+        // Current reference failure is local to economic comparison. Exercise
+        // actual Advance, then an existing persistent close through the same
+        // engine, a restart and a later eligible settlement witness.
+        var captureProfile=transitionProfile with {MatchEconomicTransitionHorizonAtFill=true,
+            EconomicManagement="CAPTURE_VALUE",EconomicManagementTimeframe="H1"};
+        var captureBook=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
+            eurDevelopmentProfile:captureProfile);
+        captureBook.Advance(Clock(at));captureBook.Advance(Clock(at+1000));
+        check(captureBook.ModelSummary.OpenPositions==1,"capture fixture reaches a genuine native modeled held state");
+        var captureState=captureBook.CaptureCoreState(true);
+        var capturePlan=captureState.Plans.Values.Single();
+        Ucp1Frame CaptureClock(long time,bool unsupported)
+        {
+            long shift=time-(at+1000L);
+            NativeClosedMarketBar[] Shift(NativeClosedMarketBar[] bars)=>bars.Select(b=>b with
+                {OpenAt=b.OpenAt+shift,CloseAt=b.CloseAt+shift}).ToArray();
+            var original=Clock(time);
+            return original with {Markets=original.Markets.Select(m=>m with
+                {Quote=m.Quote with {LiquidationSlippagePerSide=unsupported?m.Quote.Bid+1m:0m},
+                 M5=Shift(m.M5),M15=Shift(m.M15),
+                 ClosedBars=new(time,m.ClosedBars!.Windows.Select(w=>w with
+                    {ExpectedCloseAt=w.ExpectedCloseAt+shift,WitnessAt=w.WitnessAt+shift,
+                     Bars=Shift(w.Bars)}).ToArray())}).ToArray()};
+        }
+        var unknownCurrent=CaptureClock(at+901000L,true);
+        decimal captureCash=captureBook.ModelSummary.CashEur;
+        captureBook.Advance(unknownCurrent);
+        check(captureBook.ResearchDecisionCounts.ContainsKey("EUR_MANAGEMENT_EXECUTABLE_REFERENCE_UNKNOWN")&&
+            captureBook.ModelSummary is {OpenPositions:1,PendingIntents:0,LiquidationEquityEur:null}&&
+            captureBook.ModelSummary.CashEur==captureCash,
+            "actual CAPTURE_VALUE comparison stays unknown without aborting Advance or inventing a close");
+
+        var session=NativeFundedSession.Restore(captureState.Session,
+            "UCP1_MODEL_EUR300_"+NativeUnifiedPortfolioEngine.EurGeneralProbe);
+        string protectReason=NativeActionTargets.ModelCloseRequestReason("UNSUPPORTED_RETENTION_OR_COMMON_LOSS_BUDGET",true);
+        var protectiveRequest=new LedgerEvent("SYNTHETIC_PROTECTIVE_PENDING",at+1001L,"REQUEST_CLOSE",capturePlan.Id,
+            capturePlan.Symbol,capturePlan.Side,capturePlan.Units,0m,0m,0m,0m,at,at,100L,
+            protectReason,new string('a',64),Array.Empty<LedgerQuote>());
+        session.ApplyResearchFacts(new[]{protectiveRequest});
+        var protectedBook=NativeUnifiedPortfolioEngine.Restore(System.Text.Json.JsonSerializer.Serialize(captureState with
+            {Session=session.Checkpoint(),Events=captureState.Events.Append(protectiveRequest).ToArray()}));
+        var pendingUnknown=protectedBook.Advance(unknownCurrent);
+        var pendingState=protectedBook.CaptureCoreState(true);
+        var pendingSession=NativeFundedSession.Restore(pendingState.Session,
+            "UCP1_MODEL_EUR300_"+NativeUnifiedPortfolioEngine.EurGeneralProbe);
+        check(pendingUnknown is {Held:1,Pending:1,CloseFills:0}&&protectedBook.ModelSummary.CashEur==captureCash&&
+            pendingSession.Ledger.PendingSnapshot().Single().Reason==protectReason&&
+            pendingSession.Ledger.PositionSnapshot().Single().Units==capturePlan.Units&&
+            protectedBook.ModelSummary.UsedMarginEur>0m,
+            "unsupported current mark cannot cancel protective Pending release exposure margin or cash");
+        var protectedRestart=NativeUnifiedPortfolioEngine.Restore(protectedBook.Checkpoint());
+        var eligibleCurrent=CaptureClock(at+1201000L,false);
+        var protectedResult=protectedBook.Advance(eligibleCurrent);
+        check(protectedResult==protectedRestart.Advance(eligibleCurrent)&&
+            protectedBook.Checkpoint()==protectedRestart.Checkpoint()&&
+            protectedBook.ModelSummary is {OpenPositions:0,PendingIntents:0,CompleteRoundTrips:1}&&
+            protectedBook.OriginalModelEvents.Last(x=>x.Kind=="CLOSE_FILL").Reason==protectReason,
+            "persistent protective settlement survives economic unknown and restart and consumes only later eligible quote");
         var marginal=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
             eurDevelopmentProfile:transitionProfile with {MatchEconomicTransitionHorizonAtFill=true,
                 MinimumContractVolumeOnly=false,OptimizeTransitionNetVolume=true});

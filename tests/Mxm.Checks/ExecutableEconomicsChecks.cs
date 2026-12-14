@@ -26,6 +26,7 @@ internal static class ExecutableEconomicsChecks
 
         IndependentCashFixtures(check);
         IndependentTransactionOperands(check);
+        UnknownProjectionFixtures(check);
         var boundary=new LedgerQuote("A",2000,1m,1m,1m,1m,0m,0m,0m){LiquidationSlippagePerSide=1m};
         check(NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,1m) is null&&
             NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,2m) is null&&
@@ -38,6 +39,35 @@ internal static class ExecutableEconomicsChecks
         catch(ArgumentException e){invalidOperand=e.Message=="LIQUIDATION_INCREMENTAL_IDENTITY";}
         check(invalidOperand,"nullable output never hides invalid monetary input");
         ExecutableFxProjectionFixtures(check);
+    }
+
+
+    static void UnknownProjectionFixtures(Action<bool,string> check)
+    {
+        var q=new LedgerQuote("A",2000,10m,10m,1m,1m,0m,0m,0m);
+        check(NativeExecutableEconomics.LiquidationIncrementalOrUnknown(
+            q with {LiquidationSlippagePerSide=2m},1,1m,10m)==-2m&&
+            NativeExecutableEconomics.BracketOrUnknown(q,1,1m,1m,20m,0m,2m) is null,
+            "positive current liquidation8 cannot authorize impossible prospective stop-minus-slippage -1");
+        check(NativeExecutableEconomics.EstimateNetOrUnknown(q,q,1,1m,10m,1m,2m) is null&&
+            NativeExecutableEconomics.EstimateNetOrUnknown(q,q,1,1m,10m,20m,20m) is null&&
+            NativeExecutableEconomics.BracketOrUnknown(q,-1,1m,20m,1m,10m,0m) is null,
+            "unsupported stop target and short entry preserve unknown rather than inventing money");
+        foreach(int side in new[]{1,-1})
+        {
+            var valid=NativeExecutableEconomics.BracketOrUnknown(q,side,1m,10m-side*3m,10m+side*5m,0m,0m);
+            check(valid==new NativeExecutableBracket(10m,3m,5m)&&
+                NativeExecutableEconomics.EstimateNetOrUnknown(q,q,side,1m,10m,10m,1m)==-1m,
+                "nullable projections preserve exact valid geometry negative NET zero fees and absent margin");
+        }
+        foreach(Action invalid in new Action[]{
+            ()=>NativeExecutableEconomics.EstimateNetOrUnknown(q,q with {Symbol="B"},1,1m,10m,1m,2m),
+            ()=>NativeExecutableEconomics.BracketOrUnknown(q,1,0m,1m,20m,0m,2m),
+            ()=>NativeExecutableEconomics.BracketOrUnknown(q,1,1m,1m,-20m,0m,2m)})
+        {
+            bool refused=false;try{invalid();}catch(ArgumentException){refused=true;}
+            check(refused,"unsupported output never masks invalid quote identity volume or other leg");
+        }
     }
 
     static void IndependentTransactionOperands(Action<bool,string> check)

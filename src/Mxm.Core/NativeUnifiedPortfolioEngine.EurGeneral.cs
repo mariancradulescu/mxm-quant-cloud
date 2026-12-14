@@ -69,8 +69,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(BoundaryForecast(market,at,side,now,g.Stop,g.Target,edge,"ENTRY") is not { } value)return false;
                 if(NativePortfolioFunding.OfferDebit(market,side,units,at,FundingScenarioId,at+value.HorizonMs) is not decimal carry)
                 {Count("BOUNDARY_ENTRY_UNFUNDED_FORECAST_HORIZON");return false;}
-                decimal immediate=NativeExecutableEconomics.EstimateNet(q,q,side,units,entry,now,
-                    q.LiquidationSlippagePerSide??market.SlippagePerSideQuote);
+                if(NativeExecutableEconomics.EstimateNetOrUnknown(q,q,side,units,entry,now,
+                    q.LiquidationSlippagePerSide??market.SlippagePerSideQuote) is not decimal immediate)
+                {Count("BOUNDARY_ENTRY_EXECUTABLE_PRICE_UNKNOWN");return false;}
                 // The configured causal path horizon must cover current round-trip
                 // economics. Lifecycle labels and final portfolio still decide.
                 return (value.Mean-value.Sem)*units+immediate-carry>0m;
@@ -465,6 +466,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(familyProfile?.EconomicMechanism is not null)
         {
             if(residual<=0m)return new("INTEGRATED_MECHANISM_TARGET",position.Units);
+            // A remaining-value comparison requires an executable current
+            // reference. Global/structural protection has priority in the
+            // caller; an existing protective intent is serviced by SIR1.
+            if(NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,side,position.Units,
+                position.EntryPrice??plan.Entry,position.SlippagePerSide) is null)
+            {Count("EUR_MANAGEMENT_EXECUTABLE_REFERENCE_UNKNOWN");return null;}
             string? management=geometry.SelectedEconomicManagement??familyProfile.EconomicManagement;
             (decimal Mean,decimal Sem,int Count)? consensus=null;
             if(familyProfile.UseMultiscaleBoundaryManagement)
@@ -720,7 +727,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             {
                 // Immediate executable liquidation is the alternative to HOLD.
                 // No future MFE is referenced and already paid entry costs are sunk.
-                decimal now=NativeExecutableEconomics.EstimateNet(entry,q,side,position.Units,
+                decimal? now=NativeExecutableEconomics.EstimateNetOrUnknown(entry,q,side,position.Units,
                     entryPrice,price,q.LiquidationSlippagePerSide??position.SlippagePerSide)+position.FinancingRemaining;
                 if(now>0m&&value<=0m&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id))
                 {
