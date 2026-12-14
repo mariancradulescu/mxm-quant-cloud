@@ -20,6 +20,11 @@ public static class NativeObservedMoneyChronology
         if(s.Cashflows.Any(x=>x.At<=0||x.At>s.HistoricalSnapshotAt)||
             s.Settlements.Any(x=>x.At<=0||x.At>s.HistoricalSnapshotAt))
             return new("HISTORY_CLOCK_CONTRADICTION",false,null,0,0,null,null);
+        if(s.Cashflows.GroupBy(x=>x.Id,StringComparer.Ordinal).Any(g=>g.Count()!=1)||
+            s.Settlements.GroupBy(x=>x.DealId,StringComparer.Ordinal).Any(g=>g.Count()!=1)||
+            s.Cashflows.Any(x=>string.IsNullOrWhiteSpace(x.Id)||
+                x.ReportedMinimumEquityEur is decimal lo&&x.ReportedMaximumEquityEur is decimal hi&&lo>hi))
+            return new("HISTORY_IDENTITY_OR_EXTREMA_CONTRADICTION",false,null,0,0,null,null);
         // Keep credit/debit histories distinct from any assertion of initial EUR300.
         // Closing net is a conditional delta hypothesis: opening commission or
         // separately posted transactions can invalidate it. Never fill gaps.
@@ -41,7 +46,9 @@ public static class NativeObservedMoneyChronology
         // No assumption about which interval the reported extrema span.
         // No synthetic maximum from balances. No capital-flow adjustment.
         decimal peak=values.Append(s.EquityEur).Max();
-        decimal? dd=peak>0m?(peak-s.EquityEur)/peak:null;
+        // For negative current equity the ratio decreases as the unknown true
+        // positive peak increases. Only 100% is a universally valid lower bound.
+        decimal? dd=peak>0m?(s.EquityEur<0m?1m:(peak-s.EquityEur)/peak):null;
         return new(chain?"OBSERVED_CONDITIONAL_BALANCE_CHAIN_MATCHED":"OBSERVED_BALANCE_CHAIN_UNPROVEN",
             chain,chain?end:null,edges.Length,n,peak,dd);
     }

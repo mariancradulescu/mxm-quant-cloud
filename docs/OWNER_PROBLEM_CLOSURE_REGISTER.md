@@ -1601,3 +1601,8 @@ Audit 26380667ae50f12ca7208d8f74f4ad2a4f0c4445 / 9a5f16a2d694d97d06fddb8cad95aae
 - #1155, #1157 and #1156 merged protected; exact #1156 original archive members conserved at `465c4d87765625f13fbe844bc191719f19938e3f` (run 49226037321), without repeating allocation evaluation.
 - #1157 interval exposure roster retains pre/during/post native exposure; source path diagnostic only, not interval authority. #1158 integrated at `dc81a927959d1d5b78979737d11fad47da9d517f`: bounded authentic path experiment and distinct closed-bar peer-pressure forecast; no qualified result claimed until actual evidence exists.
 - AUTO/EQ new acquisition of documented nullable Transaction.Equity/MinEquity/MaxEquity and conditional observed cash chronology. No lifetime completeness, continuous peak or original adaptive state certified. No orders, LIVE/DEMO, Cloud or deployment. All 26 fundamental responsibilities remain active. Independent register unchanged.
+
+
+### 2026-12-14 — independent audit transfer / conditional drawdown domain
+
+Audit f3485953ddb9b62c561c337d946025bc910e6444 (815 lines, blob 93fe7b52066775113056019af1434d040cdc50ad) retrieved read-only. #1159 follow-up restricts the unadjusted current drawdown lower bound to 100% when current equity is negative and observed peak positive; rejects duplicate event identities and inverted extrema. Conditional cash chronology remains a hypothesis, not proof of complete history, credit semantics, continuous equity, or broker runtime. Synthetic regression cases added; qualification pending. Run 49227455131 remains FAILURE due to OHLC serialization; no native rerun authorized solely for price repair. All 26 remain active; zero orders and Cloud.

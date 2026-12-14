@@ -132,6 +132,15 @@ internal static class NativeRestartExposureReconciliationChecks
             "unbound history is not an equity witness");
         check(NativeObservedMoneyChronology.Assess(Observed(moneySnapshot) with{CanonicalIdentitySha256=null}).ObservedPeakLowerBoundEur is null,
             "unbound acquisition does not supply a monetary witness");
+        var insolvent=NativeObservedMoneyChronology.Assess(Observed(moneySnapshot with{EquityEur=-10m}));
+        check(insolvent.CurrentUnadjustedDrawdownLowerBound==1m&&insolvent.ObservedPeakLowerBoundEur==500m,
+            "negative equity cannot use observed positive peak ratio as a global lower bound");
+        var duplicate=moneySnapshot with{Cashflows=moneySnapshot.Cashflows.Append(moneySnapshot.Cashflows[0]).ToArray()};
+        check(NativeObservedMoneyChronology.Assess(Observed(duplicate)).ObservedPeakLowerBoundEur is null,
+            "duplicate cashflow identity cannot certify monetary observation");
+        var inverted=moneySnapshot with{Cashflows=new[]{moneySnapshot.Cashflows[0] with{ReportedMinimumEquityEur=501m}}};
+        check(NativeObservedMoneyChronology.Assess(Observed(inverted)).ObservedPeakLowerBoundEur is null,
+            "contradictory extrema rejected");
         var rebuilt=NativeAutonomousEconomicContext.Rebuild(clone,frame,exposure:second);
         var alternate=NativeAutonomousEconomicContext.Rebuild(s,frame,
             new NativeAutonomousGeometryConfiguration(3m,"SYNTHETIC_CAUSAL_CONTEXT_ALTERNATIVE"),first);
