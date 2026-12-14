@@ -13,6 +13,8 @@ public sealed record NativeAutonomousCandidate(string Identity,string Symbol,str
     public decimal? ConditionalNetLowerAfterFundingCeilingEur {get;init;}
     public decimal? FundingDebitCeilingEur {get;init;}
     public string? ConditionalFundingScenarioId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOperationalFundingAuthority? OperationalFundingAuthority {get;init;}
 }
 public sealed record NativeAutonomousGeometryConfiguration(decimal TargetRanges,string Provenance)
 {
@@ -98,7 +100,8 @@ public static class NativeAutonomousEconomicContext
                     NativeExecutableEconomics.EstimateNetOrUnknown(m.Quote,m.Quote,g.Side,u,
                         bracket.Entry,g.Side>0?m.Quote.Bid:m.Quote.Ask,m.SlippagePerSideQuote) is not decimal immediate)
                     continue;
-                var (carry,fundingScenario)=NativePortfolioFunding.OperationalOfferDebit(m,g.Side,u,frame.At,frame.At+3_600_000L);
+                var fundingAuthority=NativePortfolioFunding.OperationalOfferDebit(m,g.Side,u,frame.At,frame.At+3_600_000L);
+                var carry=fundingAuthority.Debit;var fundingScenario=fundingAuthority.ScenarioId;
                 // Gross-only projection may use zero debit internally only as a pure price proxy;
                 // no NET is emitted from it. Funded projection requires an actual offer.
                 var price=NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,0m,0m,"CONTEXT",1m,information:information);
@@ -109,7 +112,7 @@ public static class NativeAutonomousEconomicContext
                     "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN")
                     {RestartDecision=gate.Decision,CanConsiderNewExposure=gate.CanConsiderNewExposure,
                      ConditionalPriceSource=useComplementary?"PAIRED_MULTIFRAME_AMPLITUDE":null,ConditionalGrossLowerEur=price?.GrossLowerEur,
-                     ConditionalNetLowerAfterFundingCeilingEur=funded?.NetLowerEur,FundingDebitCeilingEur=carry,ConditionalFundingScenarioId=fundingScenario});
+                     ConditionalNetLowerAfterFundingCeilingEur=funded?.NetLowerEur,FundingDebitCeilingEur=carry,ConditionalFundingScenarioId=fundingScenario,OperationalFundingAuthority=fundingAuthority});
             }
             }
         }
