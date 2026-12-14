@@ -115,7 +115,12 @@ var executed=account with{At=1000,Positions=Array.Empty<NativeRecoveryPosition>(
     Settlements=new[]{
         new NativeRecoverySettlement("D3","DONE",400,5,-1,-.2m,3.8m,303.8m),
         new NativeRecoverySettlement("D4","DONE",450,7,-1,-.3m,5.7m,309.5m)}};
+executed=executed with{HistoricalSnapshotAt=800};
 var learnedMoney=NativeBrokerMonetaryLearning.Rebuild(executed);
+Need(learnedMoney.MatchedEpisodes.Single().ObservedAvailableBy==800,"HISTORICAL_AVAILABILITY_WITNESS_NOT_CLOSING_CLOCK");
+Need(NativeBrokerMonetaryLearning.Rebuild(executed with{HistoricalSnapshotAt=0}).MatchedEpisodes.Single().ObservedAvailableBy is null,"MISSING_HISTORY_CLOCK_NOT_INVENTED");
+Need(NativeBrokerMonetaryLearning.Rebuild(executed with{HistoricalSnapshotAt=425}).MatchedEpisodes.Length==0,"SETTLEMENT_AFTER_HISTORY_WITNESS_REJECTED");
+Need(NativeBrokerMonetaryLearning.Rebuild(executed with{HistoricalSnapshotAt=1001}).MatchedEpisodes.Length==0,"FUTURE_HISTORY_SNAPSHOT_REJECTED");
 Need(learnedMoney.MatchedEpisodes.Length==1&&learnedMoney.Cells[0].NetEur==9.5m&&
     learnedMoney.Cells[0].MeanNetEurPerOpeningUnit==.95m,"BROKER_MONETARY_SUFFICIENT_STATISTICS");
 Need(JsonSerializer.Serialize(learnedMoney)==JsonSerializer.Serialize(NativeBrokerMonetaryLearning.Rebuild(executed with{

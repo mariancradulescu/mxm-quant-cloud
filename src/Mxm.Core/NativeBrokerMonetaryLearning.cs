@@ -1,7 +1,11 @@
 namespace Mxm.Core;
 public sealed record NativeBrokerMonetaryEpisode(string PositionId,string Symbol,string Family,int Side,
     long OpenedAt,long ClosedAt,decimal OpeningUnits,decimal GrossEur,decimal CommissionsEur,
-    decimal SwapEur,decimal NetEur);
+    decimal SwapEur,decimal NetEur)
+{
+    // Upper witness of availability, not first publication time.
+    public long? ObservedAvailableBy {get;init;}
+}
 public sealed record NativeBrokerMonetaryCell(string Symbol,string Family,int Side,int Episodes,
     decimal GrossEur,decimal NetEur,decimal MeanNetEurPerOpeningUnit,decimal? Recent28DayMeanNetEurPerOpeningUnit);
 public sealed record NativeBrokerMonetaryStatistics(NativeBrokerMonetaryEpisode[] MatchedEpisodes,
@@ -25,6 +29,11 @@ public static class NativeBrokerMonetaryLearning
     public static NativeBrokerMonetaryStatistics Rebuild(NativeRecoverySnapshot s)
     {
         var episodes=new List<NativeBrokerMonetaryEpisode>();var unknown=new List<string>();
+        if(s.HistoricalSnapshotAt<0||s.HistoricalSnapshotAt>s.At)
+            return new(Array.Empty<NativeBrokerMonetaryEpisode>(),Array.Empty<NativeBrokerMonetaryCell>(),
+                s.Settlements.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray(),
+                "HISTORICAL_SNAPSHOT_CLOCK_CONTRADICTION");
+        long? observedBy=s.HistoricalSnapshotAt>0?s.HistoricalSnapshotAt:null;
         var byPosition=s.Deals.GroupBy(x=>x.PositionId,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
         var byOrder=s.Orders.GroupBy(x=>x.Id,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
         var factsByOrder=s.Deals.GroupBy(x=>x.OrderId,StringComparer.Ordinal).ToDictionary(g=>g.Key,g=>g.ToArray(),StringComparer.Ordinal);
@@ -40,7 +49,8 @@ public static class NativeBrokerMonetaryLearning
             bool linked=!linkedFacts.Any(NativeRecoveryDealExecution.Contradictory)&&settlements.Select(x=>x.DealId).Distinct().Count()==settlements.Length&&
                 facts.Select(x=>x.Id).Distinct().Count()==facts.Length&&
                 !held.Contains(group.Key)&&opened.Length>0&&closed.Length>0&&facts.Length==opened.Length+closed.Length&&
-                facts.All(x=>x.Units>0&&x.Price is >0&&x.At>0&&x.At<s.At&&(x.Side is -1 or 1))&&
+                facts.All(x=>x.Units>0&&x.Price is >0&&x.At>0&&x.At<s.At&&
+                    (!observedBy.HasValue||x.At<=observedBy.Value)&&(x.Side is -1 or 1))&&
                 facts.Select(x=>x.Symbol).Distinct().Count()==1&&opened.Select(x=>x.Side).Distinct().Count()==1&&
                 closed.All(x=>x.Side==-opened[0].Side)&&opened.Sum(x=>x.Units)==closed.Sum(x=>x.Units)&&
                 NativeRecoveryDealExecution.VolumePath(facts,requireContinuous:true)==0m&&families.Length==1&&families[0] is not null&&
@@ -57,7 +67,8 @@ public static class NativeBrokerMonetaryLearning
             if(!linked){unknown.Add(group.Key);continue;}
             episodes.Add(new(group.Key,opened[0].Symbol,families[0]!,opened[0].Side,opened.Min(x=>x.At),
                 closed.Max(x=>x.At),opened.Sum(x=>x.Units),settlements.Sum(x=>x.GrossEur),
-                settlements.Sum(x=>x.CommissionsEur),settlements.Sum(x=>x.SwapEur),settlements.Sum(x=>x.NetEur)));
+                settlements.Sum(x=>x.CommissionsEur),settlements.Sum(x=>x.SwapEur),settlements.Sum(x=>x.NetEur))
+                {ObservedAvailableBy=observedBy});
         }
         var cells=episodes.GroupBy(x=>(x.Symbol,x.Family,x.Side)).OrderBy(x=>x.Key.Symbol,StringComparer.Ordinal)
             .ThenBy(x=>x.Key.Family,StringComparer.Ordinal).ThenBy(x=>x.Key.Side).Select(g=>
