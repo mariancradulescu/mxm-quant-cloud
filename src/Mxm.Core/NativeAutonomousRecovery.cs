@@ -18,7 +18,15 @@ public sealed record NativeRecoveryDeal(string Id,string OrderId,string Position
     decimal Units,decimal? Price,long At,string? Impact,string Status,string Label,string Comment);
 public sealed record NativeRecoverySettlement(string DealId,string PositionId,long At,decimal GrossEur,
     decimal CommissionsEur,decimal SwapEur,decimal NetEur,decimal BalanceAfterEur);
-public sealed record NativeRecoveryCashflow(string Id,long At,string Kind,decimal AmountEur,decimal BalanceAfterEur);
+public sealed record NativeRecoveryCashflow(string Id,long At,string Kind,decimal AmountEur,decimal BalanceAfterEur)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? EquityAfterEur {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ReportedMinimumEquityEur {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ReportedMaximumEquityEur {get;init;}
+}
 public sealed record NativeRecoverySnapshot(string AccountBinding,string Currency,long At,decimal BalanceEur,
     decimal EquityEur,decimal MarginEur,decimal FreeMarginEur,decimal CreditEur,NativeRecoveryPosition[] Positions,
     NativeRecoveryPending[] Pending,NativeRecoveryOrder[] Orders,NativeRecoveryDeal[] Deals,
