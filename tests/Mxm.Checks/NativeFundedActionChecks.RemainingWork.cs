@@ -60,6 +60,31 @@ internal static partial class NativeFundedActionChecks
         check(!NativeFundedActionResearch.RemainingIntervalSourcePathsKnown(new[]{offer.Symbol},closedInsideMissingPath)&&
             !NativeFundedActionResearch.RemainingIntervalSourcePathsKnown(Array.Empty<string>(),closedInsideMissingPath),
             "closed intraframe exposure with missing source and empty terminal roster never become complete by vacuous All");
+        check(NativeFundedActionResearch.MissingRemainingIntervalPaths(new[]{offer.Symbol},Array.Empty<string>(),
+            closedInsideMissingPath).SequenceEqual(new[]{offer.Symbol})&&
+            NativeFundedActionResearch.MissingRemainingIntervalPaths(Array.Empty<string>(),Array.Empty<string>(),
+            closedInsideMissingPath).Length==0&&
+            NativeFundedActionResearch.MissingRemainingIntervalPaths(Array.Empty<string>(),new[]{offer.Symbol},
+            closedInsideMissingPath).SequenceEqual(new[]{offer.Symbol}),
+            "effective gap distinguishes closed intraframe exposure and terminal plans from a truly flat interval");
+        // Exercise the same native fork with a later missing path and both
+        // capture modes. No future branch or genuine market outcome asserted.
+        var missingFrames=frames.ToArray();
+        missingFrames[1]=new Ucp1Frame(frames[1].At,Array.Empty<Ucp1MarketFrame>());
+        NativeFundedActionResearch.RemainingWork RunMissing(bool capture)
+        {
+            var work=NativeFundedActionResearch.BeginRemainingWork(checkpoint,offer,missingFrames,0,frames[^1].At+1,2,8,capture);
+            for(int i=0;!work.Complete&&i<100;i++)
+                work=NativeFundedActionResearch.AdvanceRemainingWork(work,missingFrames,contracts,1);
+            return work;
+        }
+        var missingTrace=RunMissing(true);var missingPlain=RunMissing(false);
+        check(missingTrace.Complete&&missingPlain.Complete&&missingTrace.Status==missingPlain.Status&&
+            missingTrace.AdvancedFrames==missingPlain.AdvancedFrames&&
+            JsonSerializer.Serialize(missingTrace.Branches)==JsonSerializer.Serialize(missingPlain.Branches)&&
+            JsonSerializer.Serialize(missingTrace.Chunks.Select(x=>x.FirstGapWitness))==
+                JsonSerializer.Serialize(missingPlain.Chunks.Select(x=>x.FirstGapWitness)),
+            "capture flag cannot affect native feasibility or first gap witness");
         // An already observed irreversible witness must not restore or advance
         // the domain again. Inject the sticky flags in a serialized synthetic
         // prefix with genuine native checkpoints; this is not broker evidence.
