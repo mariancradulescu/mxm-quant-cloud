@@ -45,9 +45,21 @@ internal static partial class NativeFundedActionChecks
                 samples.All(x=>x.Book.OpenPositions==x.Held.Length&&x.Book.PendingIntents==x.Pending.Length&&
                     !x.ContinuousIntervalCertified&&!x.CurrentDecisionAuthorityTransferQualified),
                 "common-book samples retain exact held and pending roster without continuous or transfer certification");
+            check(samples.Skip(1).All(x=>x.IntraframeEventRosterObserved&&x.IntervalExposureSymbols is not null),
+                "native interval roster observes ledger facts even in research-fork mode");
+            foreach(var pair in samples.Zip(samples.Skip(1)))
+                check(pair.First.Held.Select(x=>x.Symbol).Concat(pair.First.Pending.Select(x=>x.Symbol))
+                    .Concat(pair.Second.Held.Select(x=>x.Symbol)).Concat(pair.Second.Pending.Select(x=>x.Symbol))
+                    .Concat(pair.Second.NewSettlements.Select(x=>x.Symbol))
+                    .All(symbol=>pair.Second.IntervalExposureSymbols!.Contains(symbol,StringComparer.Ordinal)),
+                    "interval roster retains symbols settled before the final snapshot");
             check(samples[^1].Book.EventChainHash==traced.Branches.Single(x=>x.ResidualUnits==volume).EventChainHash,
                 "sampled path terminates in the exact settled branch event chain");
         }
+        var closedInsideMissingPath=new Ucp1Frame(frames[0].At,Array.Empty<Ucp1MarketFrame>());
+        check(!NativeFundedActionResearch.RemainingIntervalSourcePathsKnown(new[]{offer.Symbol},closedInsideMissingPath)&&
+            !NativeFundedActionResearch.RemainingIntervalSourcePathsKnown(Array.Empty<string>(),closedInsideMissingPath),
+            "closed intraframe exposure with missing source and empty terminal roster never become complete by vacuous All");
         // An already observed irreversible witness must not restore or advance
         // the domain again. Inject the sticky flags in a serialized synthetic
         // prefix with genuine native checkpoints; this is not broker evidence.

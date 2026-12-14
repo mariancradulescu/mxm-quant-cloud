@@ -411,6 +411,23 @@ public sealed partial class NativeUnifiedPortfolioEngine
     internal LedgerPosition? ModelHeldPosition(string id)=>model.Ledger.PositionSnapshot().SingleOrDefault(p=>p.Id==id);
     internal LedgerClosedFragment[] ModelClosedFragments()=>model.Ledger.ClosedFragments();
     internal LedgerClosedFundingSettlement[] ModelClosedFundingSettlements()=>model.Ledger.ClosedFundingSettlements();
+    // Ephemeral observer only, never decision authority or persistent product state.
+    HashSet<string>? remainingIntervalSymbols;
+    internal HashSet<string> BeginRemainingIntervalObservation()
+    {
+        if(remainingIntervalSymbols is not null)throw new InvalidOperationException("REMAINING_INTERVAL_ALREADY_OBSERVED");
+        var ledger=model.Ledger;
+        return remainingIntervalSymbols=new HashSet<string>(ledger.PositionSnapshot().Select(x=>x.Symbol)
+            .Concat(ledger.PendingSnapshot().Select(x=>x.Symbol)),StringComparer.Ordinal);
+    }
+    internal string[] EndRemainingIntervalObservation(HashSet<string> token)
+    {
+        if(!ReferenceEquals(token,remainingIntervalSymbols))throw new InvalidOperationException("REMAINING_INTERVAL_OBSERVER_IDENTITY");
+        token.UnionWith(model.Ledger.PositionSnapshot().Select(x=>x.Symbol));
+        token.UnionWith(model.Ledger.PendingSnapshot().Select(x=>x.Symbol));
+        remainingIntervalSymbols=null;
+        return token.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+    }
     internal NativeFundedActionResearch.RemainingObservedSample CaptureRemainingObservedSample(decimal residual,
         int beforeFragments,int beforeFunding,NativeFundingCapital? funding,bool pathComplete)
     {
@@ -490,6 +507,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
         else if(e.Kind=="MARK" && NativeIntegratedEconomicPolicy.IsPolicy(policy))
             model.RecordResearchMark(e);
         else model.ApplyResearchFacts(new[]{e});
+        if(remainingIntervalSymbols is not null&&!string.IsNullOrWhiteSpace(e.PositionId)&&!string.IsNullOrWhiteSpace(e.Symbol))
+            remainingIntervalSymbols.Add(e.Symbol);
         if(!researchFork) facts.Add(e);
     }
     static decimal Fee(LedgerQuote q,decimal units,int executionSide=1)

@@ -70,6 +70,9 @@ public static partial class NativeFundedActionResearch
         LedgerClosedFundingSettlement[] NewClosedFunding,NativeFundingCapital? FundingCapital,
         bool RecordedFundingChargeAuthorityKnown,bool HeldSourcePathComplete)
     {
+        // This is a source-path diagnostic, not full monetary interval coverage.
+        public string[]? IntervalExposureSymbols {get;init;}
+        public bool IntraframeEventRosterObserved {get;init;}
         public bool ContinuousIntervalCertified=>false;
         public bool CurrentDecisionAuthorityTransferQualified=>false;
     }
@@ -120,6 +123,10 @@ public static partial class NativeFundedActionResearch
     // Each call advances at most frameBudget chunk-frames. Inherited engines,
     // causal memory, funding and risk survive serialization at every boundary.
     // No branch or contract volume is removed to meet the operational budget.
+    internal static bool RemainingIntervalSourcePathsKnown(string[] exposureSymbols,Ucp1Frame frame)
+        =>exposureSymbols.Length>0&&exposureSymbols.All(symbol=>
+            frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true));
+
     internal static RemainingWork AdvanceRemainingWork(RemainingWork state,Ucp1Frame[] frames,
         IReadOnlyDictionary<string,NativeObservedContractTerms> contracts,int frameBudget)
     {
@@ -177,10 +184,17 @@ public static partial class NativeFundedActionResearch
                     int beforeFunding=observed is null?0:engine.ModelClosedFundingSettlements().Length;
                     if(observed is not null&&initial&&i==state.FirstFrameIndex)
                         observed.Add(engine.CaptureRemainingObservedSample(chunk.Volumes[j],beforeFragments,beforeFunding,null,false));
+                    // Track every native ledger fact during this frame, including a
+                    // pending request that disappears before the final snapshot.
+                    var intervalSymbols=observed is null?null:engine.BeginRemainingIntervalObservation();
                     var result=initial&&i==state.FirstFrameIndex?Observe(engine,frame,probe):engine.Advance(frame);
                     if(observed is not null)
+                    {
+                        var symbols=engine.EndRemainingIntervalObservation(intervalSymbols!);
                         observed.Add(engine.CaptureRemainingObservedSample(chunk.Volumes[j],beforeFragments,beforeFunding,
-                            result.FundingCapital,engine.ActiveSymbols.All(symbol=>frame.Markets.Any(m=>m.Symbol==symbol&&m.Integrated?.Path?.Complete==true))));
+                            result.FundingCapital,RemainingIntervalSourcePathsKnown(symbols,frame)) with{
+                            IntervalExposureSymbols=symbols,IntraframeEventRosterObserved=true});
+                    }
                     if(initial&&i==state.FirstFrameIndex&&(!probe.RemainingInterventionObserved||
                         !probe.Available.Any(x=>x.Kind==state.Offer.Kind&&x.Key==state.Offer.Key)))
                         problem="REMAINING_FORK_INTERVENTION_NOT_ADMISSIBLE";
