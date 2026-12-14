@@ -310,6 +310,21 @@ internal sealed class NativePortfolioFunding
         long minimumCoveredThrough,string? positionId,long opened)
         =>DiagnoseEconomicOffer(market,side,units,at,scenarioId,minimumCoveredThrough,positionId,opened).DebitEur;
 
+    // Operational source authority: genuine evidence first; a current-tariff
+    // scenario is a separate fallback, never an authentic debit or settlement.
+    internal static (decimal? Debit,string? ScenarioId) OperationalOfferDebit(Ucp1MarketFrame market,
+        int side,decimal units,long at,long through,string? positionId=null,long? opened=null)
+    {
+        decimal? Debit(string? scenario)=>positionId is not null&&opened is long original?
+            EconomicOfferDebit(market,side,units,at,scenario,through,positionId,original):
+            positionId is null&&!opened.HasValue?OfferDebit(market,side,units,at,scenario,through):null;
+        var authentic=Debit(null);
+        if(authentic.HasValue)return (authentic,null);
+        if(market.NativeCurrentFundingScenarioId is not { } scenario)return (null,null);
+        var conditional=Debit(scenario);
+        return (conditional,conditional.HasValue?scenario:null);
+    }
+
     internal static NativeFundingOfferDiagnosis DiagnoseOffer(Ucp1MarketFrame market,int side,decimal units,long at,
         string? scenarioId=null,long minimumCoveredThrough=0)
     {
