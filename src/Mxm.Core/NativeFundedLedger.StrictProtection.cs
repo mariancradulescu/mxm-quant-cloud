@@ -17,7 +17,7 @@ public sealed partial class NativeFundedLedger
     public NativeStrictProtectionReceipt? TryPersistStrictProtection(NativePortfolioLossBudget budget,
         NativeExposureLoss held,NativeExecutabilityEvidence? execution,long commitmentUntil,
         decimal minimumUnits,decimal unitStep,NativeRemainingActionProposal[] proposals,
-        bool currentRiskBasis,string eventId,bool requireDependenceSupport=true)
+        bool currentRiskBasis,string eventId,bool requireDependenceSupport=true,bool independentGlobalProtection=false)
     {
         if(state.MonetaryDomain!="MODEL_REPLAY"||budget.At!=state.Clock||
             !state.Positions.TryGetValue(held.Identity,out var position)||position.Symbol!=held.Symbol||
@@ -30,12 +30,17 @@ public sealed partial class NativeFundedLedger
             !NativeProtectiveIntentPriority.CanSupersede(pending.Reason,"MODEL_GLOBAL_PROTECTION_SUPERSEDE")))return null;
         var review=NativeRemainingActionAuthority.Decide(this,budget,held,execution,commitmentUntil,
             minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
-        if(!review.Decision.ProtectiveActionRequired)return null;
+        // The separate portfolio safety path cannot be displaced by an economic HOLD.
+        bool globalVeto=independentGlobalProtection&&(Summary().MaximumSampledDrawdown>=.30m||
+            !currentRiskBasis||budget.Headroom is not decimal room||room<=0m||
+            budget.HeldAndPending.Any(x=>x.Total is null)||budget.HeldAndPending.Sum(x=>x.Total??0m)>=room);
+        if(!review.Decision.ProtectiveActionRequired&&!globalVeto)return null;
         var receipt=new NativeStrictProtectionReceipt(position.Id,position.Symbol,position.Side,position.Units,budget.At,
             state.EventChainHash,pending?.CommonTrajectoryDecisionHash,
             NativeActionTargets.Hash(new{Book=state.EventChainHash,Pending=pending,Budget=budget,Held=held,
-                Execution=execution,Commitment=commitmentUntil,Review=review,Proposals=proposals}),
-            review.Decision.Reason,review.MonetaryStatus,review.Decision.ProtectiveCloseExecutionFeasible);
+                Execution=execution,Commitment=commitmentUntil,Review=review,Proposals=proposals,GlobalVeto=globalVeto}),
+            globalVeto?"INDEPENDENT_GLOBAL_PORTFOLIO_PROTECTION":review.Decision.Reason,
+            review.MonetaryStatus,review.Decision.ProtectiveCloseExecutionFeasible);
         var e=new LedgerEvent(eventId,budget.At,pending is null?"REQUEST_CLOSE":"MODEL_GLOBAL_PROTECTION_SUPERSEDE",
             position.Id,position.Symbol,position.Side,position.Units,0m,0m,0m,0m,budget.At,budget.At,1,
             NativeSimulatedCloseLifecycle.PersistentPortfolioCloseReason,NativeActionTargets.Hash(receipt),

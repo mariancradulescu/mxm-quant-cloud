@@ -426,7 +426,8 @@ internal static partial class IntegratedEconomicReplay
                         var c=markets[h.Row.Symbol].Market.DatedDevelopment!.Contract;
                         var b=Budget();
                         persisted=ledger.TryPersistStrictProtection(b,Loss(h),Execution(h),Commitment(h),
-                            c.MinimumUnits,c.VolumeStepUnits,Proposals(h,b),CurrentBasis(),mode+"/S"+cost+"/"+(++sequence));
+                            c.MinimumUnits,c.VolumeStepUnits,Proposals(h,b),CurrentBasis(),mode+"/S"+cost+"/"+(++sequence),
+                            independentGlobalProtection:reason is "UNKNOWN_HELD_PROTECTION" or "LIQUIDATION_BUDGET_PROTECTION");
                         if(persisted is null){Count("STRICT_PROTECTIVE_REVIEW_UNSUPPORTED");return;}
                     }
                     var supersedes=NPromoteProtection(h,at,sup=>{
