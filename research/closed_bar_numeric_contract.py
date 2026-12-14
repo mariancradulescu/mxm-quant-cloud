@@ -48,6 +48,10 @@ def price(v):
     need(result==v,"BAR_DECIMAL_NO_ROUNDING")
     return result
 
+def ohlc_order(row):
+    """Geometry on already normalized prices; no extra consumer field required."""
+    return row["Low"]<=min(row["Open"],row["Close"])<=max(row["Open"],row["Close"])<=row["High"]
+
 def bar(raw,width,census):
     need(type(raw) is dict and set(FIELDS)<=set(raw),"BAR_REQUIRED_FIELDS")
     for field in FIELDS:census[field][representation(raw[field])]+=1
@@ -55,8 +59,7 @@ def bar(raw,width,census):
     row.update({k:price(raw[k]) for k in PRICE})
     need(type(width) is int and width>0 and row["CloseAt"]-row["OpenAt"]==width and row["CloseAt"]>0,
         "BAR_CLOSED_CLOCK_WIDTH")
-    need(row["Low"]<=min(row["Open"],row["Close"])<=max(row["Open"],row["Close"])<=row["High"],
-        "BAR_OHLC_ORDER")
+    need(ohlc_order(row),"BAR_OHLC_ORDER")
     return row
 
 def series(markets,timeframe,width):
@@ -90,7 +93,7 @@ def literal():
     with TemporaryDirectory() as tmp:
         path=Path(tmp)/"projection.json";write(path,result)
         need(read(path)==result and type(read(path)[0]["Bars"][0]["Close"]) is Decimal,"BAR_SERIALIZER_EXACT")
-    for v in (None,True,0,1.2,"NaN","Infinity"," 1","1,5","1e-29","79228162514264337593543950336","1.00000000000000000000000000001"):
+    for v in (None,True,0,1.2,"NaN","Infinity"," 1","1,5","1_000","1e-29","7922816251426433759354395033.6","79228162514264337593543950336","1.00000000000000000000000000001"):
         accepted=False
         try:price(v);accepted=True
         except (CaptureContractError,ValueError,ArithmeticError):pass

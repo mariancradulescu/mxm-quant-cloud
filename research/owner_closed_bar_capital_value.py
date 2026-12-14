@@ -3,8 +3,8 @@ Only the frozen earlier opportunity labels and independently pinned historical
 bar source are used. Results are conditional intention diagnostics, not a book.
 """
 import bisect,collections,itertools,json,statistics
-from decimal import InvalidOperation
 from .guard import CaptureContractError
+from . import closed_bar_numeric_contract as numeric
 from decimal import Decimal as D,getcontext
 from pathlib import Path
 from . import owner_risk_allocation_readback as frozen
@@ -17,24 +17,17 @@ SOURCE="EARLIER_13W_EXPOSED"
 def mean(x):
     v=list(x);return sum(v,ZERO)/len(v)
 def sign(x):return (x>0)-(x<0)
+# Projection V1 consumes only OHLC and clocks, not TickVolume. The
+# numeric authority is the existing full-bar contract; invalid price rows
+# remain unsupported instead of being imputed or entering a forecast.
 def bar_decimal(value):
-    # Source JSON serializes prices as decimal strings; accept numeric JSON
-    # too, but never boolean, binary float arithmetic, nonfinite or blank.
-    if isinstance(value,bool) or not isinstance(value,(str,int,float,D)):
-        return None
-    try:
-        v=D(str(value))
-    except (InvalidOperation,ValueError):
-        return None
-    # The canonical source is emitted from native decimal prices. Reject
-    # magnitudes outside that representable domain before doing arithmetic.
-    return v if v.is_finite() and D("1e-28")<=v<=D("79228162514264337593543950335") else None
+    try:return numeric.price(value)
+    except CaptureContractError:return None
 
 def bar_time(value):
-    need(not isinstance(value,bool) and (isinstance(value,int) or
-        isinstance(value,str) and value.isascii() and value.isdecimal()),"RELATIVE_PRICE_BAR_TIMESTAMP")
-    t=int(value)
-    need(0<=t<=253402300799999,"RELATIVE_PRICE_BAR_TIMESTAMP")
+    t=numeric.i64(value)
+    # This consumer uses UTC millisecond clocks within DateTime's domain.
+    need(t<=253402300799999,"RELATIVE_PRICE_BAR_TIMESTAMP")
     return t
 
 def bar_state(rows,origin,period,n):
@@ -45,8 +38,8 @@ def bar_state(rows,origin,period,n):
     if i<n or ends[i-1]!=origin:return None
     s=[by[t] for t in ends[i-n:i]]
     if any(b["CloseAt"]-b["OpenAt"]!=period or
-        b["OpenAt"]%period!=0 or any(b[k] is None for k in ("Open","High","Low","Close")) or not (
-        ZERO<b["Low"]<=min(b["Open"],b["Close"])<=max(b["Open"],b["Close"])<=b["High"]) for b in s):return None
+        b["OpenAt"]%period!=0 or any(b[k] is None for k in numeric.PRICE) or
+        not numeric.ohlc_order(b) for b in s):return None
     if any(a["CloseAt"]!=b["OpenAt"] for a,b in zip(s,s[1:])):return None
     scale=statistics.mean((b["High"]-b["Low"])/b["Open"] for b in s)
     if not scale.is_finite() or scale<=ZERO:return None
@@ -55,18 +48,21 @@ def bar_state(rows,origin,period,n):
 def index_bars(rows):
     by={}
     for b in rows:
-        normalized={k:bar_decimal(b.get(k)) for k in ("Open","High","Low","Close")}
+        normalized={k:bar_decimal(b.get(k)) for k in numeric.PRICE}
         normalized.update(OpenAt=bar_time(b.get("OpenAt")),CloseAt=bar_time(b.get("CloseAt")))
         t=normalized["CloseAt"]
         need(normalized["OpenAt"]<t,"RELATIVE_PRICE_BAR_TIMESTAMP_ORDER")
-        # Reject conflicting duplicate observations, including an invalid
-        # row against a valid one; numerical spelling alone is not conflict.
-        need(t not in by or by[t]==normalized,"RELATIVE_PRICE_BAR_CONTRADICTION")
+        # A series has one observation per close clock, even when two
+        # serialized rows happen to have equal projected prices. Match the
+        # canonical series identity rule; never collapse invalid rows.
+        need(t not in by,"BAR_DUPLICATE_CLOSE_CLOCK")
         by[t]=normalized
     return sorted(by),by
 def states(markets,origins,symbols):
     roster=[m for m in markets if m["Name"] in symbols]
-    need(len({m["Name"] for m in roster})==len(roster),"RELATIVE_PRICE_MARKET_DUPLICATE")
+    need(all(type(m["Name"]) is str and bool(m["Name"]) and m["Name"].strip()==m["Name"] and
+        type(m["H1"]) is list and type(m["M15"]) is list for m in roster) and
+        len({m["Name"] for m in roster})==len(roster),"RELATIVE_PRICE_MARKET_IDENTITY")
     books={m["Name"]:(index_bars(m["H1"]),index_bars(m["M15"])) for m in roster}
     result={}
     for o in sorted(origins):
@@ -172,7 +168,7 @@ def evaluate(markets,out):
                 FeatureSupported=sum(state(x) is not None for x,_ in q),
                 Qualified=sum(f is not None for _,f in q),
                 MatureQualified=sum(f is not None and labels[x["Identity"]] is not None for x,f in q)))
-    result=dict(Study="RELATIVE_CLOSED_BAR_CAPITAL_INFORMATION_1",SchemaRepair="DECIMAL_OHLC_AND_EXACT_INTEGER_TIMESTAMPS_V1",
+    result=dict(Study="RELATIVE_CLOSED_BAR_CAPITAL_INFORMATION_1",SchemaRepair="SHARED_CLOSED_BAR_DECIMAL_I64_PROJECTION_V1",NumericContract=numeric.VERSION,
         OriginalFailedRun=49227455131,Coverage=coverage,Source=SOURCE,OriginalLabelCommit=frozen.POOL,
         BarSourceSha256="6850a4dc2f41db29430a9e404422a5277100f78b330e6161dab3c057bd6e0616",
         Scopes=scopes,Pairwise=dict(Origins=len(pairs),GrossPairs=sum(v[1] for v in pairs),NetPairs=sum(v[2] for v in pairs),
@@ -192,7 +188,8 @@ def check():
     need(bar_state(index_bars(bars[:2]+bars[3:]),4*3600000,3600000,4) is None,"RELATIVE_PRICE_GAP_NOT_IMPUTED")
     serialized=[{k:str(x) if k in ("Open","High","Low","Close","OpenAt","CloseAt") else x for k,x in b.items()} for b in bars[:4]]
     need(bar_state(index_bars(serialized),4*3600000,3600000,4)==v,"RELATIVE_PRICE_AUTHENTIC_DECIMAL_STRING_SCHEMA")
-    for value in ("NaN","Infinity","-1","bad","1e9999","1e-9999",None,True):
+    for value in ("NaN","Infinity","-1","bad","1e9999","1e-9999",None,True,1.2," 1","1_000",
+        "1.00000000000000000000000000001","7922816251426433759354395033.6"):
         bad=[dict(b) for b in serialized];bad[0]["Low"]=value
         need(bar_state(index_bars(bad),4*3600000,3600000,4) is None,"RELATIVE_PRICE_INVALID_VALUE_REJECTED")
     bad=[dict(b) for b in serialized];bad[0]["High"]="98"
