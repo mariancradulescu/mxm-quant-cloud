@@ -9,6 +9,8 @@ public sealed record NativeHeldHorizonValue(string Resolution,long Through,int S
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? OperationalFundingScenarioId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeOperationalFundingAuthority? OperationalFundingAuthority {get;init;}
     public decimal? LowerAfterCeilingEur=>FundingDebitCeilingEur is decimal cap?ConditionalPriceLowerEur-cap:null;
 }
 
