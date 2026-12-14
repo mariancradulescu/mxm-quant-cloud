@@ -2,7 +2,7 @@
 Reuse the existing Evidence and public reader; no runtime, auth or order command.
 A compiler JSON success is never a process exit or product qualification.
 """
-import argparse,json,os,re,shutil,time,uuid,stat
+import argparse,json,os,re,shutil,time,uuid,stat,subprocess
 from pathlib import Path
 from .ctrader_net10_validation import Evidence,ROOT,product_copy,materialize_cli_targets,sources,sha,write
 from .cli_security_contracts import remove_and_verify
@@ -83,10 +83,11 @@ def supervise(e,label,work,args,*,entrypoint=None,mounts=(),timeout=180,report_g
     # Reserve cleanup/diagnostic time separately; each ordinary Docker call
     # consumes the same monotonic budget including create/start and polling.
     deadline=start+timeout
-    cleanup_deadline=deadline+60
+    diagnostic_deadline=deadline+60
+    cleanup_deadline=diagnostic_deadline+60
     finalizing=False
     def call(s,argv,required=True,limit=15):
-        remaining=(cleanup_deadline if finalizing else deadline)-clock()
+        remaining=(diagnostic_deadline if finalizing else deadline)-clock()
         if remaining<=0:raise ValueError("NET10_LIFECYCLE_DEADLINE")
         return e.call(label+"-"+s,argv,env=DOCKER_ENV,timeout=min(limit,remaining),required=required)
     def state(s):
@@ -158,8 +159,19 @@ def supervise(e,label,work,args,*,entrypoint=None,mounts=(),timeout=180,report_g
         return row
     finally:
         try:
-            row["ContainerRemoved"]=cleanup(name)
+            if cleanup is remove_and_verify:
+                # The shared cleanup contract has two Docker calls. Bound
+                # their combined time, including any elapsed diagnostics.
+                end=min(cleanup_deadline,clock()+60)
+                def bounded_runner(command,**kwargs):
+                    remaining=end-clock()
+                    if remaining<=0:raise subprocess.TimeoutExpired(command,0)
+                    kwargs["timeout"]=min(kwargs.get("timeout",30),remaining)
+                    return subprocess.run(command,**kwargs)
+                row["ContainerRemoved"]=cleanup(name,runner=bounded_runner)
+            else:row["ContainerRemoved"]=cleanup(name)
         finally:
+            row["TotalSupervisorSecondsIncludingCleanup"]=clock()-start
             write(e.out/(label+".lifecycle.json"),row)
 
 def candidate(work):
@@ -237,7 +249,13 @@ def diagnose(work,out):
             receipt["NativeSourceExactAfter"] and receipt["BundleIdentityVerified"] and receipt["MetadataVerified"])
         stages=[v for k,v in receipt.items() if k.endswith("Lifecycle")]
         receipt["DiagnosticComplete"]=all(v.get("EvidenceComplete") is True and v.get("ContainerRemoved") is True for v in stages)
+        report_path=out/"embedded-product-final-compiler.json"
+        report=json.loads(report_path.read_text()) if report_path.is_file() else {}
+        receipt["OwnNullableWarnings"]=[w for w in report.get("warnings",[]) if isinstance(w,dict) and
+            w.get("code")=="CS8602" and str(w.get("file","")).startswith("/work/product/src/")]
         if not receipt["DiagnosticComplete"]:raise ValueError("NET10_DIAGNOSTIC_INCOMPLETE")
+        if not receipt["EmbeddedBuildQualified"]:raise ValueError("NET10_EMBEDDED_BUILD_NOT_QUALIFIED")
+        if receipt["OwnNullableWarnings"]:raise ValueError("NET10_OWN_NULLABLE_WARNING_UNRESOLVED")
     finally:
         receipt["Stages"]=e.rows;write(out/"receipt.json",receipt)
 

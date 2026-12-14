@@ -48,6 +48,18 @@ public static class NativeRemainingActionLearning
         s.Origin>0&&s.DecisionAt>s.Origin&&s.OriginalUnits>0m&&
         s.AlternativeResidualUnits>0m&&s.AlternativeResidualUnits<=s.OriginalUnits&&
         s.GeometryContext is {Length:3};
+    // One exact geometry distance used by both paired and pooled methods.
+    // Nullable array operands are checked in this method, not inside a
+    // closure whose captured flow state the embedded compiler may lose.
+    internal static decimal GeometryDistance(decimal[]? past,decimal[]? current)
+    {
+        if(past is not {Length:3}||current is not {Length:3})
+            throw new ArgumentException("REMAINING_GEOMETRY_OPERANDS");
+        decimal distance=0m;
+        for(int i=0;i<3;i++)
+            distance+=(decimal)Math.Abs(Math.Atan((double)past[i])-Math.Atan((double)current[i]));
+        return distance/3m;
+    }
     public static NativeRemainingPairEstimate? Estimate(IEnumerable<NativeRemainingPairFeedback> prefix,
         NativeRemainingPairState current,NativeEconomicActionInformation information,
         int minimumOrigins=24,int minimumDays=5,int? maximumRows=null)
@@ -81,11 +93,8 @@ public static class NativeRemainingActionLearning
         if(origins<minimumOrigins||days.Length<minimumDays)return null;
         decimal Affinity(NativeRemainingPairFeedback r)
         {
-            decimal geometry=0m;
-            for(int i=0;i<current.GeometryContext.Length;i++)
-                geometry+=(decimal)Math.Abs(Math.Atan((double)r.State.GeometryContext[i])-Math.Atan((double)current.GeometryContext[i]));
             return NativeEconomicActionInformationWeights.Affinity(r.State.MarketContext,current.MarketContext,information)!.Value/
-                (1m+geometry/current.GeometryContext.Length);
+                (1m+GeometryDistance(r.State.GeometryContext,current.GeometryContext));
         }
         NativeRemainingPairMoment Moment(bool contextual)
         {

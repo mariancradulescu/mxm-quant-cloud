@@ -6,6 +6,8 @@ on:
       - "research/cli_net10_product_lifecycle.py"
       - "research/test_cli_net10_product_lifecycle.py"
       - "src/Mxm.Core/Mxm.Core.csproj"
+      - "src/Mxm.Core/NativePooledRemainingLearning.cs"
+      - "src/Mxm.Core/NativeRemainingActionLearning.cs"
       - "src/Mxm.Cloud/Mxm.Cloud.csproj"
       - "Directory.Build.props"
       - "Directory.Build.targets"
@@ -42,7 +44,7 @@ jobs:
           retention-days: 90
 
   recover-exact-failure-evidence:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor_id == '322088485' && github.run_attempt == 1
+    if: github.event.pull_request.number == 1168 && github.event.pull_request.head.repo.full_name == github.repository && github.actor_id == '322088485' && github.run_attempt == 1
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:

@@ -70,6 +70,24 @@ class ProductLifecycleChecks(unittest.TestCase):
             self.assertEqual(stat.S_IMODE(root.stat().st_mode),0o755)
             for path,_ in paths:
                 self.assertEqual(stat.S_IMODE((path/"Sources/Robots").stat().st_mode),0o777)
+    def test_all_ordinary_calls_share_elapsed_budget(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);clock=[0.0];limits=[]
+            class Fake:
+                out=root
+                def call(self,label,args,**kw):
+                    limits.append((label,kw["timeout"]))
+                    clock[0]+=2
+                    if args[1]=="inspect":raw=json.dumps(dict(Running=False,Status="exited",ExitCode=0))
+                    elif args[1]=="logs":raw=json.dumps(dict(success=True,errorCode=None,errors=[],warnings=[]))
+                    else:raw=""
+                    (root/(label+".stdout.txt")).write_text(raw);(root/(label+".stderr.txt")).write_text("")
+                    return raw,0
+            row=c.supervise(Fake(),"budget",root,["build","/work/product.csproj"],timeout=10,report_grace=4,
+                watch_compiler=True,clock=lambda:clock[0],sleep=lambda n:None,cleanup=lambda name:True)
+            self.assertEqual([x[1] for x in limits[:4]],[10,8,6,4])
+            self.assertTrue(c.qualified_stage(row))
+            self.assertGreaterEqual(row["TotalSupervisorSecondsIncludingCleanup"],row["ElapsedSeconds"])
     def test_bundle_requires_both_exact_native_assemblies(self):
         b=dict(Bundles=[dict(AlgoSha256="a",Framework="net10.0",Assemblies=[
             dict(Name="Mxm.Core",TargetFramework=c.EXPECTED_FRAMEWORK),dict(Name="Mxm.Cloud",TargetFramework=c.EXPECTED_FRAMEWORK)])])
