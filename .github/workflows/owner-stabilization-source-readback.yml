@@ -103,7 +103,7 @@ jobs:
           path: evidence/stabilization-source-readback/numeric
       - run: |
           set -euo pipefail
-          (cd evidence/stabilization-source-readback && find gap numeric -type f 2>/dev/null | sort | xargs -r sha256sum > SHA256SUMS) || test -s evidence/stabilization-source-readback/SHA256SUMS
+          (cd evidence/stabilization-source-readback && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 -r sha256sum > SHA256SUMS)
           test -s evidence/stabilization-source-readback/SHA256SUMS
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
