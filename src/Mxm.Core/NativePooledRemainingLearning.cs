@@ -39,7 +39,7 @@ public static class NativePooledRemainingLearning
         !string.IsNullOrWhiteSpace(s.State.Identity)&&!string.IsNullOrWhiteSpace(s.State.ComparisonKey)&&
         s.State.Origin>0&&s.State.DecisionAt>s.State.Origin&&s.State.OriginalUnits>0m&&
         s.State.AlternativeResidualUnits>0m&&s.State.AlternativeResidualUnits<=s.State.OriginalUnits&&
-        s.State.GeometryContext.Length==3;
+        s.State.GeometryContext is {Length:3};
     static NativePooledRemainingFeedback[] Eligible(IEnumerable<NativePooledRemainingFeedback> prefix,NativePooledRemainingState current)
     {
         var c=current.State;
@@ -143,7 +143,8 @@ public static class NativePooledRemainingLearning
         if(minimumOrigins<2||minimumDays<2||maximumOrigins is int limit&&limit<minimumOrigins)
             throw new ArgumentException("POOLED_REMAINING_SUPPORT_MINIMA");
         var c=current.State;
-        if(!Valid(current)||!NativeEconomicActionInformationWeights.Supports(c.MarketContext,info))return null;
+        if(!Valid(current)||c.GeometryContext is not {Length:3} currentGeometry||
+            !NativeEconomicActionInformationWeights.Supports(c.MarketContext,info))return null;
         var eligible=Eligible(prefix,current);
         // Incompatible origins cannot consume the compatible-history budget.
         // Equal origin/day mass remains the unit of information, not row count.
@@ -156,7 +157,7 @@ public static class NativePooledRemainingLearning
         decimal Geometry(NativePooledRemainingFeedback x)
         {
             decimal d=0m;for(int i=0;i<3;i++)
-                d+=(decimal)Math.Abs(Math.Atan((double)x.State.State.GeometryContext[i])-Math.Atan((double)c.GeometryContext[i]));
+                d+=(decimal)Math.Abs(Math.Atan((double)x.State.State.GeometryContext[i])-Math.Atan((double)currentGeometry[i]));
             return 1m/(1m+d/3m);
         }
         var support=BaseWeights(rows);

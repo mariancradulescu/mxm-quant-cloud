@@ -246,7 +246,9 @@ jobs:
           path: verified-cli-package
           run-id: 45406845961
           github-token: ${{ github.token }}
-      - name: Test the official simulator entry point and installed version
+      # Fixed original run 45406845961 is historical evidence, not the
+      # current net10 product receipt. Do not silently substitute either.
+      - name: Historical fixed-artifact simulator prerequisite readback
         shell: bash
         run: |
           mkdir -p official-simulator
