@@ -125,15 +125,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          branch=evidence/native-acquisition-49285891007
-          target=evidence/native-acquisition-49285891007
+          branch=evidence/native-acquisition-49284185016
+          target=evidence/native-acquisition-49284185016
           test "$(git rev-parse HEAD)" = '43c3533cf32622ff6c216446ffc168b70ac60425'
           test -z "$(git status --porcelain)"
           if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
             git fetch --no-tags origin "refs/heads/$branch"
             git checkout FETCH_HEAD -- "$target"
             (cd "$target" && sha256sum -c SHA256SUMS)
-            test "$(sha256sum "$target/16750724943.zip" | cut -d' ' -f1)" = d7758bf6e4583467b753082ab0e519884143bd2b8a69a36a3475595b5712ab8c
+            test "$(sha256sum "$target/16749547490.zip" | cut -d' ' -f1)" = b43d35cdfff7063608df9078b74fdd498198f903ae34f9a50543ee056466c2ac
             exit 0
           else
             test "$?" = 2
@@ -142,15 +142,15 @@ jobs:
           import hashlib,json,os,shutil,zipfile
           from pathlib import Path
           from research.owner_earlier_lifecycle_digest_recovery import verified_download
-          target=Path("evidence/native-acquisition-49285891007")
+          target=Path("evidence/native-acquisition-49284185016")
           target.mkdir(parents=True,exist_ok=False)
-          archive=target/"16750724943.zip"
+          archive=target/"16749547490.zip"
           folder=Path(os.environ["RUNNER_TEMP"])/"exact-acquisition"
-          digest="d7758bf6e4583467b753082ab0e519884143bd2b8a69a36a3475595b5712ab8c"
-          revision="4b583f8fb822199f8107a8e70ab085a89e401c6b"
-          algo="7648ab032e7598019ab3028fcdefe6211d7e7b88f2ea9f99c6f4e94e3f9132ed"
-          verified_download(16750724943,49285891007,digest,folder,archive_copy=archive)
-          assert archive.stat().st_size==1873526 and hashlib.sha256(archive.read_bytes()).hexdigest()==digest
+          digest="b43d35cdfff7063608df9078b74fdd498198f903ae34f9a50543ee056466c2ac"
+          revision="f76324ac3e53544b45cf09d924fddd0fc0d744fa"
+          algo="0337014470a004800b110d841883117385fb0592b8fa3515ecbbebe246362669"
+          verified_download(16749547490,49284185016,digest,folder,archive_copy=archive)
+          assert archive.stat().st_size==1873508 and hashlib.sha256(archive.read_bytes()).hexdigest()==digest
           assert (folder/"revision.txt").read_text().strip()==revision
           manifest=(folder/"SHA256SUMS").read_text().splitlines()
           rows=[line.split("  ",1) for line in manifest]
@@ -164,11 +164,11 @@ jobs:
           assert receipt["ActualCloudRuntimeExecuted"] is False and receipt["FinalEconomicEngineMigrated"] is False
           for name in ("SHA256SUMS","revision.txt","package-receipt.json"):
               shutil.copyfile(folder/name,target/("original-"+name))
-          result=dict(Run=49285891007,VerifyJob=151640324153,FailedCustodyJob=151649700270,Artifact=16750724943,OriginalPullRequestHead="0f8e3fa8db9028c1885b364b58328a85a300e5e1",CompiledRevision=revision,CustodyBase="43c3533cf32622ff6c216446ffc168b70ac60425",ArchiveSha256=digest,ArchiveBytes=1873526,ArchiveCRCVerified=True,ManifestMembersVerified=15,AlgoSha256=algo,OriginalCompilationsRepeated=0,Orders=0,CloudActivated=False,OperationalQualification=False)
+          result=dict(Run=49284185016,VerifyJob=151634427955,FailedCustodyJob=151635613301,Artifact=16749547490,OriginalPullRequestHead="b8959f30e302d9eeb4d95e56a23dfc5c95c82f9f",CompiledRevision=revision,CustodyBase="43c3533cf32622ff6c216446ffc168b70ac60425",ArchiveSha256=digest,ArchiveBytes=1873508,ArchiveCRCVerified=True,ManifestMembersVerified=15,AlgoSha256=algo,OriginalCompilationsRepeated=0,Orders=0,CloudActivated=False,OperationalQualification=False)
           (target/"reconciled.json").write_text(json.dumps(result,indent=2)+"\n")
           print("EXACT_ACQUISITION_READBACK",json.dumps(result),flush=True)
           PY
-          (cd "$target" && sha256sum 16750724943.zip original-* reconciled.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+          (cd "$target" && sha256sum 16749547490.zip original-* reconciled.json > SHA256SUMS && sha256sum -c SHA256SUMS)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
