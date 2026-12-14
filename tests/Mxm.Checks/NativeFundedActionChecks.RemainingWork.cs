@@ -85,6 +85,18 @@ internal static partial class NativeFundedActionChecks
             JsonSerializer.Serialize(missingTrace.Chunks.Select(x=>x.FirstGapWitness))==
                 JsonSerializer.Serialize(missingPlain.Chunks.Select(x=>x.FirstGapWitness)),
             "capture flag cannot affect native feasibility or first gap witness");
+        // Absolute oracle, not simply two mutually agreeing executions.
+        foreach(var missingPathResult in new[]{missingTrace,missingPlain})
+        {
+            var witness=missingPathResult.Chunks[0].FirstGapWitness;
+            check(missingPathResult.Complete&&missingPathResult.Status=="REMAINING_FORK_EARLY_PATH_UNSUPPORTED"&&
+                missingPathResult.AvailableAt is null&&missingPathResult.Branches.Length==0&&missingPathResult.AdvancedFrames==2&&
+                missingPathResult.Chunks[0].Gap&&!missingPathResult.Chunks[0].Risk&&witness is not null&&
+                witness.At==frames[1].At&&witness.ResidualUnits==0m&&
+                witness.IntervalExposureSymbols.Contains(offer.Symbol,StringComparer.Ordinal)&&
+                witness.MissingIntegratedPaths.SequenceEqual(new[]{offer.Symbol}),
+                "missing second frame refuses absolute fork label at first missing clock and exact residual");
+        }
         // An already observed irreversible witness must not restore or advance
         // the domain again. Inject the sticky flags in a serialized synthetic
         // prefix with genuine native checkpoints; this is not broker evidence.
