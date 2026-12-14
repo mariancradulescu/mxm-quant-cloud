@@ -35,8 +35,14 @@ class SealedAssembly(unittest.TestCase):
   rows=[dict(id=a['Id'],name=a['Name'],workflow_run=dict(id=a['RunId']),expired=False,digest='sha256:'+a['Sha256'])
    for items in self.pins.values() for a in items.values()]
   return json.dumps([dict(artifacts=rows)]).encode()
- def download(self,args,stdout,check):
+ def download(self,args,stdout,stderr,check,timeout):
+  self.assertEqual(args[:6],['gh','api','--hostname','github.com','--method','GET'])
+  self.assertEqual(stderr,downloader.subprocess.PIPE);self.assertFalse(check);self.assertGreater(timeout,0)
+  if '/runs/' in args[-1]:
+   self.assertEqual(stdout,downloader.subprocess.PIPE)
+   return downloader.subprocess.CompletedProcess(args,0,self.inventory(),b'')
   aid=int(args[-1].split('/')[-2]);stdout.write(self.archives[aid].read_bytes())
+  return downloader.subprocess.CompletedProcess(args,0,None,b'')
  def fixture(self,part,idx,with_protection=None,declared_role=None):
   folder=self.root/('input-'+part);folder.mkdir();root=folder/'estate';root.mkdir();tape=folder/'verified-protection';tape.mkdir()
   name='SYNTHETIC_'+part if part!='legacy' else 'SYNTHETIC_base'
@@ -58,7 +64,7 @@ class SealedAssembly(unittest.TestCase):
   self.pins[part]={k:self.archive(d,100+idx*2+i,f'estate-fragment-{part}-{k}-attempt1') for i,(k,d) in enumerate((('sealed',sealed),('public',pub)))}
   return manifest
  def restore(self,part):
-  with patch.object(downloader.subprocess,'check_output',side_effect=self.inventory),patch.object(downloader.subprocess,'run',side_effect=self.download):
+  with patch.object(downloader.subprocess,'run',side_effect=self.download):
    folder=self.root/('restored-'+part);manifest=staged.restore_artifact(self.pins[part]['sealed'],folder)
    return folder,manifest
  def test_legacy_empty_directory_not_in_archive(self):
@@ -95,7 +101,7 @@ class SealedAssembly(unittest.TestCase):
   p=dict(Start=0,SelectionFrom=300000,EvaluationFrom=600000,End=900000,HistoricalUniverse106=names,Universe=names,
    RegistryBundle=str(self.registry),RegistryRows=0)
   def seal(files,destination,*args,**kwargs):return seal_files(files,output,*args,**kwargs)
-  with patch.object(staged,'REPORT',report),patch.object(staged,'resume_fragments',return_value=dict(OriginRun=self.origin_run,Fragments=self.pins)),patch.object(original,'check',return_value=p),patch.object(staged,'seal_files',side_effect=seal),patch.object(downloader.subprocess,'check_output',side_effect=self.inventory),patch.object(downloader.subprocess,'run',side_effect=self.download):
+  with patch.object(staged,'REPORT',report),patch.object(staged,'resume_fragments',return_value=dict(OriginRun=self.origin_run,Fragments=self.pins)),patch.object(original,'check',return_value=p),patch.object(staged,'seal_files',side_effect=seal),patch.object(downloader.subprocess,'run',side_effect=self.download):
    staged.assemble(work,True)
   receipt=read(report/'source-receipt.json');bindings=receipt['Evidence']['Fragments']
   self.assertEqual([b['Role'] for b in bindings],staged.FRAGMENTS)
@@ -113,12 +119,12 @@ class SealedAssembly(unittest.TestCase):
   sealed=self.archive(output,300,'full-estate-monetary-reusable-source-attempt1',999999)
   public=self.archive(report,301,'full-estate-prepared-public-attempt1',999999)
   self.pins={'prepared':{'sealed':sealed,'public':public}}
-  with patch.object(downloader.subprocess,'check_output',side_effect=self.inventory),patch.object(downloader.subprocess,'run',side_effect=self.download):
+  with patch.object(downloader.subprocess,'run',side_effect=self.download):
    restored,binding=staged.restore_source(self.root/'dependent')
   self.assertEqual(binding,receipt);self.assertEqual(sha(restored/'source.json'),receipt['SourceSha256'])
  def test_wrong_role_rejected_after_authenticated_restore(self):
   self.fixture('base',0,declared_role='T4')
   work=self.root/'bad-assembly';work.mkdir()
-  with patch.object(staged,'pinned_fragments',return_value=self.pins),patch.object(downloader.subprocess,'check_output',side_effect=self.inventory),patch.object(downloader.subprocess,'run',side_effect=self.download):
+  with patch.object(staged,'pinned_fragments',return_value=self.pins),patch.object(downloader.subprocess,'run',side_effect=self.download):
    with self.assertRaisesRegex(Exception,'STAGED_FRAGMENT_BINDING'):staged.collect_fragments(work,True)
 if __name__=='__main__':unittest.main()

@@ -13,7 +13,7 @@ class VerifiedArtifactRetry(unittest.TestCase):
         self.command=["gh","api","repos/SYNTHETIC/ONLY/actions/artifacts/11/zip"]
     def test_partial_download_is_truncated_before_a_successful_retry(self):
         stream=io.BytesIO();calls=0
-        def run(command,stdout,stderr,check):
+        def run(command,stdout,stderr,check,timeout):
             nonlocal calls
             calls+=1;stdout.write(b"partial-long-response" if calls==1 else b"complete")
             return SimpleNamespace(returncode=1 if calls==1 else 0,stdout=None,stderr=b"gh: Bad Gateway (HTTP 502)" if calls==1 else b"")
@@ -23,10 +23,12 @@ class VerifiedArtifactRetry(unittest.TestCase):
     def test_denial_and_unknown_failure_are_not_retried_and_leave_no_bytes(self):
         for error,reason in ((b"gh: Resource not accessible by integration (HTTP 403)","HTTP_403"),
                              (b"gh: Not Found (HTTP 404)","HTTP_404"),
-                             (b"unclassified fatal","UNCLASSIFIED")):
+                             (b"unclassified fatal","UNCLASSIFIED"),
+                             (b"gh: rate limit (HTTP 429)","HTTP_429"),
+                             (b"HTTP 502 followed by HTTP 403","HTTP_403_502")):
             with self.subTest(error=error):
                 stream=io.BytesIO()
-                def run(command,stdout,stderr,check):
+                def run(command,stdout,stderr,check,timeout):
                     stdout.write(b"partial")
                     return SimpleNamespace(returncode=1,stdout=None,stderr=error)
                 with patch("subprocess.run",side_effect=run) as call,patch("time.sleep") as wait:
@@ -42,7 +44,7 @@ class VerifiedArtifactRetry(unittest.TestCase):
     def test_integrity_failure_is_never_retried_or_extracted(self):
         digest=hashlib.sha256(b"EXPECTED").hexdigest()
         pages=[dict(artifacts=[dict(id=11,workflow_run=dict(id=7),expired=False,digest="sha256:"+digest)])]
-        def run(command,stdout,stderr,check):
+        def run(command,stdout,stderr,check,timeout):
             if "--paginate" in command:return SimpleNamespace(returncode=0,stdout=json.dumps(pages).encode(),stderr=b"")
             stdout.write(b"CONTRADICTORY")
             return SimpleNamespace(returncode=0,stdout=None,stderr=b"")
@@ -50,6 +52,33 @@ class VerifiedArtifactRetry(unittest.TestCase):
             dest=Path(d)/"result"
             with self.assertRaises(CaptureContractError):verified_download(11,7,digest,dest)
             self.assertFalse(dest.exists());self.assertEqual(call.call_count,2);wait.assert_not_called()
+    def test_timeout_cleans_partial_data_and_has_explicit_bound(self):
+        import subprocess
+        stream=io.BytesIO();calls=0
+        def run(command,stdout,stderr,check,timeout):
+            nonlocal calls
+            calls+=1
+            self.assertEqual(command[:6],["gh","api","--hostname","github.com","--method","GET"])
+            self.assertEqual(timeout,transport.BINARY_TIMEOUT_SECONDS)
+            self.assertEqual(stderr,subprocess.PIPE);self.assertFalse(check)
+            stdout.write(b"partial-long" if calls==1 else b"ok")
+            if calls==1:raise subprocess.TimeoutExpired(command,timeout)
+            return subprocess.CompletedProcess(command,0,None,b"")
+        with patch("subprocess.run",side_effect=run),patch("time.sleep") as wait:
+            _gh_read(self.command,stream)
+        self.assertEqual(stream.getvalue(),b"ok");self.assertEqual(calls,2);wait.assert_called_once_with(1)
+    def test_exhausted_metadata_timeouts_and_mixed_permanent_failure(self):
+        import subprocess
+        def run(command,stdout,stderr,check,timeout):
+            self.assertEqual(timeout,transport.METADATA_TIMEOUT_SECONDS)
+            raise subprocess.TimeoutExpired(command,timeout)
+        with patch("subprocess.run",side_effect=run) as call,patch("time.sleep") as wait:
+            with self.assertRaisesRegex(CaptureContractError,"ATTEMPT_TIMEOUT"):_gh_read(self.command)
+            self.assertEqual(call.call_count,transport.MAX_ATTEMPTS)
+            self.assertEqual([x.args[0] for x in wait.call_args_list],[1,2,4])
+        with patch("subprocess.run",side_effect=subprocess.TimeoutExpired(self.command,1,stderr=b"HTTP 403")) as call,patch("time.sleep") as wait:
+            with self.assertRaisesRegex(CaptureContractError,"HTTP_403"):_gh_read(self.command)
+            call.assert_called_once();wait.assert_not_called()
     def test_status_classification_absolute(self):
         self.assertEqual(transport.classify(b"gh: Internal Server Error (HTTP 500)"),("HTTP_500",True))
         self.assertEqual(transport.classify(b"connection reset by peer (HTTP 403)"),("HTTP_403",False))

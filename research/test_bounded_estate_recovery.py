@@ -40,18 +40,25 @@ class BoundedEstate(unittest.TestCase):
   stream=io.BytesIO()
   with zipfile.ZipFile(stream,'w') as z:z.writestr('receipt.json','{}')
   payload=stream.getvalue();digest=hashlib.sha256(payload).hexdigest()
-  def download(args,stdout,check):stdout.write(payload)
+  def download(args,stdout,stderr,check,timeout):
+   self.assertEqual(args[:6],['gh','api','--hostname','github.com','--method','GET'])
+   self.assertEqual(stderr,downloader.subprocess.PIPE);self.assertFalse(check);self.assertGreater(timeout,0)
+   if '/runs/' in args[-1]:
+    self.assertEqual(stdout,downloader.subprocess.PIPE)
+    return downloader.subprocess.CompletedProcess(args,0,inventory,b'')
+   stdout.write(payload)
+   return downloader.subprocess.CompletedProcess(args,0,None,b'')
   for expected,actual,good in [(12,12,True),('12',12,True),(12,'12',True),('12',13,False)]:
    with self.subTest(expected=expected,actual=actual),tempfile.TemporaryDirectory() as d:
     destination=Path(d)/'output'
     record=dict(id=34,workflow_run=dict(id=actual),expired=False,digest='sha256:'+digest)
     inventory=json.dumps([dict(artifacts=[record])]).encode()
-    with patch.dict(os.environ,{'GITHUB_REPOSITORY':'owner/repo'}),patch.object(downloader.subprocess,'check_output',return_value=inventory),patch.object(downloader.subprocess,'run',side_effect=download) as request:
+    with patch.dict(os.environ,{'GITHUB_REPOSITORY':'owner/repo'}),patch.object(downloader.subprocess,'run',side_effect=download) as request:
      if good:
       verified_download(34,expected,digest,destination);self.assertEqual((destination/'receipt.json').read_text(),'{}')
      else:
       with self.assertRaisesRegex(Exception,'EARLIER_RECOVERY_RUN_ID'):verified_download(34,expected,digest,destination)
-      request.assert_not_called();self.assertFalse(destination.exists())
+      request.assert_called_once();self.assertIn('/runs/',request.call_args.args[0][-1]);self.assertFalse(destination.exists())
  def test_resume_pins_origin_not_current_run(self):
   p=resume_fragments();spec=p['Fragments']['base']['sealed']
   with tempfile.TemporaryDirectory() as d,patch.dict(os.environ,{'GITHUB_RUN_ID':'999','R3_CUSTODY_PRIVATE_KEY_PEM':'fixture'}):

@@ -46,7 +46,8 @@ def validate_release(release):
 
 def initialize():
     check();OUT.mkdir()
-    pages=json.loads(gh(['api','--paginate','--slurp',f'repos/{REPO}/releases?per_page=100']))
+    from .github_read_transport import read
+    pages=json.loads(read(['gh','api','--paginate','--slurp',f'repos/{REPO}/releases?per_page=100']))
     matches=[r for page in pages for r in page if r['tag_name']==TAG]
     need(len(matches)<=1,'CUSTODY_UNIQUE_DRAFT')
     if matches:release=matches[0]
@@ -60,7 +61,8 @@ def initialize():
     print('UNPUBLISHED_RESEARCH_CUSTODY_DESTINATION',release['id'],flush=True)
 
 def assets(release_id):
-    pages=json.loads(gh(['api','--paginate','--slurp',f'repos/{REPO}/releases/{release_id}/assets?per_page=100']))
+    from .github_read_transport import read
+    pages=json.loads(read(['gh','api','--paginate','--slurp',f'repos/{REPO}/releases/{release_id}/assets?per_page=100']))
     return [r for page in pages for r in page]
 
 def upload(path,release_id,tag=TAG):
@@ -93,7 +95,7 @@ def preserve(cost,release_id,work):
     need(meta['workflow_run']['id']==47061131614 and meta['size_in_bytes']==size and
         meta['digest']=='sha256:'+expected and not meta['expired'],'CUSTODY_AUTHENTIC_SOURCE_METADATA')
     original=work/f'S{cost}-original-terminal.zip'
-    with original.open('wb') as stream:gh(['api',f'repos/{REPO}/actions/artifacts/{aid}/zip'],stream)
+    with original.open('wb') as stream:read_api(f'actions/artifacts/{aid}/zip',stream)
     need(original.stat().st_size==size and sha(original)==expected,'CUSTODY_ORIGINAL_WHOLE_ZIP_SHA')
     print('CUSTODY_ORIGINAL_WHOLE_ZIP_VERIFIED',cost,aid,size,expected,flush=True)
     parts=[]
