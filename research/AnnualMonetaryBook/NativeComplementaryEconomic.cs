@@ -1,0 +1,178 @@
+using System.IO.Compression;
+using System.Text.Json;
+using Mxm.Core;
+internal static partial class Program
+{
+    const string NativeEconomicStudy="OWNER_NATIVE_COMPLEMENTARY_ECONOMIC_CONSUMPTION_1";
+    static readonly string[] NativeEconomicArms={"COMMON_H1","FIXED_M15","ADAPTIVE_NATIVE","ADAPTIVE_CALIBRATED","PAST_DRIFT","LAST_BAR_DIRECTION"};
+    record NativeEconomicSource(string Study,string SourceSha256,long From,long Until,NativeSourceSeries[] Series);
+    record NativeCalibrationRow(long At,long AvailableAt,decimal Prediction,decimal Outcome);
+    record NativeCalibration(decimal Alpha,decimal Drift,decimal AbsOutcome,decimal PositiveFraction,int Rows,int Days,long Latest);
+    static NativeCalibration? NativeMagnitudeCalibration(IEnumerable<NativeCalibrationRow> history,long cutoff)
+    {
+        var known=history.Where(r=>r.At<r.AvailableAt&&r.AvailableAt<cutoff&&r.At<cutoff).ToArray();
+        var days=known.GroupBy(r=>r.At/Day).ToArray();
+        if(known.Length<24||days.Length<3)return null;
+        decimal Average(Func<NativeCalibrationRow,decimal> f)=>days.Average(d=>d.Average(f));
+        decimal second=Average(r=>r.Prediction*r.Prediction);
+        decimal cross=Average(r=>r.Prediction*r.Outcome);
+        // Positive-slope projection, not a universal shrinkage factor. A
+        // nonpositive covariance with zero intercept gives abstention, not reversal.
+        return new(second>0m?Math.Max(0m,cross/second):0m,Average(r=>r.Outcome),
+            Average(r=>Math.Abs(r.Outcome)),Average(r=>r.Outcome>0m?1m:0m),known.Length,days.Length,known.Max(r=>r.AvailableAt));
+    }
+    static void VerifyNativeComplementaryEconomic()
+    {
+        var history=Enumerable.Range(1,3).SelectMany(d=>Enumerable.Range(0,8).Select(i=>
+            new NativeCalibrationRow(d*Day+i*Hour,d*Day+(i+1)*Hour,i%2==0?2m:-2m,i%2==0?1m:-1m))).ToArray();
+        var a=NativeMagnitudeCalibration(history,4*Day);
+        Check(a is {Alpha:.5m,Rows:24,Days:3,Drift:0m},"NATIVE_ECONOMIC_PRIOR_SCALE");
+        Check(NativeMagnitudeCalibration(history.Append(new(4*Day-1,4*Day,100m,-999m)),4*Day)==a,
+            "NATIVE_ECONOMIC_EQUAL_CLOCK_EXCLUDED");
+        Check(NativeMagnitudeCalibration(history.Select(r=>r with{Outcome=-r.Outcome}),4*Day) is {Alpha:0m},
+            "NATIVE_ECONOMIC_ADVERSE_MAGNITUDE_ABSTAINS");
+        Check(NativeMagnitudeCalibration(history.Take(23),4*Day) is null,"NATIVE_ECONOMIC_MISSING_SUPPORT");
+        Console.WriteLine("NATIVE_COMPLEMENTARY_ECONOMIC_CALIBRATION_LITERAL_PASS");
+    }
+    static int EvaluateNativeComplementaryEconomic(string root,string output)
+    {
+        VerifyNativeComplementaryEconomic();
+        string work=Path.Combine(root,"model-input");Directory.CreateDirectory(output);
+        var manifest=Read<Manifest>(Path.Combine(work,"manifest.json"));
+        Check(manifest.From==1727740800000L&&manifest.Until==1733011200000L&&manifest.Resume is null&&
+            manifest.Policy=="DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1","NATIVE_ECONOMIC_MONETARY_SCOPE");
+        var annual=Read<NativeEconomicSource>(Path.Combine(root,"native-info/h1/source.json"));
+        var m15=Read<NativeEconomicSource>(Path.Combine(root,"native-info/m15.json"));
+        var moneyH1=Read<Input>(Path.Combine(work,manifest.H1)).Series;
+        Check(annual.Study=="OWNER_ANNUAL_H1_ADAPTIVE_PREDICTION_1"&&m15.Study=="OWNER_ANNUAL_M15_INCREMENTAL_PREDICTION_1"&&
+            annual.SourceSha256=="e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9"&&
+            m15.SourceSha256=="4b326edf6997ac70e91846d4db2fd643cad2e477a0fd2faf238da02129998659"&&
+            annual.From==manifest.From&&annual.Until==1759276800000L&&annual.From==m15.From&&annual.Until==m15.Until&&
+            annual.Series.Length==13&&m15.Series.Length==13&&annual.Series.Sum(s=>s.Bars.Length)==78605&&
+            m15.Series.Sum(s=>s.Bars.Length)==313593&&annual.Series.Select(s=>s.Symbol).Order().SequenceEqual(m15.Series.Select(s=>s.Symbol).Order()),
+            "NATIVE_ECONOMIC_ANNUAL_SOURCE_BINDING");
+        var panel=new NativePartialPricePanel(moneyH1);
+        var arms=NativeEconomicArms.ToDictionary(x=>x,x=>new List<Frozen>());
+        var maturity=new Dictionary<(string Symbol,long At),long>();
+        var census=new Dictionary<string,int>();
+        void Count(string reason)=>census[reason]=census.GetValueOrDefault(reason)+1;
+        string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
+        var receipts=new List<object>();
+        foreach(var h in annual.Series.OrderBy(s=>s.Symbol,StringComparer.Ordinal))
+        {
+            var q=m15.Series.Single(s=>s.Symbol==h.Symbol);
+            var original=moneyH1.SingleOrDefault(s=>s.Symbol==h.Symbol);
+            if(original is null||!manifest.Symbols.Contains(h.Symbol)){Count("NoMonetaryInstrument");continue;}
+            var raw=h.Bars.ToDictionary(x=>x.CloseAt);
+            Check(original.Bars.Where(x=>x.CloseAt>manifest.From&&x.CloseAt<=manifest.Until)
+                .All(x=>raw.TryGetValue(x.CloseAt,out var b)&&b==x),"NATIVE_ECONOMIC_H1_OVERLAP_IDENTITY");
+            var prior=new List<NativeCalibrationRow>();long priorDay=-1;NativeCalibration? calibration=null;
+            NativeTimeframeSourceSeries Prefix(NativeSourceSeries source,NativeBarTimeframe tf,long at)=>new(source.Symbol,tf,
+                NativeClosedInformationalHistory.ReadWitnessed(at,source.Bars.Length,i=>source.Bars[i].OpenAt,i=>source.Bars[i],NativeComplementaryTimeframes.HistoryBars(tf)));
+            for(int i=0;i<h.Bars.Length;i++)
+            {
+                var anchor=h.Bars[i];long at=anchor.CloseAt+15000L;
+                if(at<manifest.From)continue;if(at>=manifest.Until)break;
+                Count("Origins");
+                if(anchor.High<=anchor.Low||panel.State(h.Symbol,anchor.CloseAt,at) is not {} state||state.Anchor!=anchor.Close)
+                {Count("NoCommonMonetaryState");continue;}
+                var model=NativeComplementaryTimeframes.Predict(new[]{Prefix(h,NativeBarTimeframe.H1,at),Prefix(q,NativeBarTimeframe.M15,at)},at).SingleOrDefault();
+                if(model is null||model.OriginAt!=anchor.CloseAt||model.AnchorPrice!=anchor.Close||model.M15OnlyFit is not {} fixedM15)
+                {Count("NoCommonModel");continue;}
+                Check(model.Through<at&&model.BaselineFit.LatestAvailableAt<at&&fixedM15.LatestAvailableAt<at&&
+                    model.BaselineFit.Samples==fixedM15.Samples&&fixedM15.Samples==model.Samples,"NATIVE_ECONOMIC_COMMON_CAUSAL_SUPPORT");
+                long day=at/Day*Day;
+                if(day!=priorDay){calibration=NativeMagnitudeCalibration(prior,day);priorDay=day;}
+                decimal rawAdaptive=model.Fit.Mean,rawH1=model.BaselineFit.Mean,rawM15=fixedM15.Mean;
+                decimal range=anchor.High-anchor.Low;
+                var forecasts=new Dictionary<string,decimal>();
+                // Freeze all alternatives BEFORE inspecting the label below.
+                if(calibration is {} c)
+                {
+                    Check(c.Latest<day&&day<=at,"NATIVE_ECONOMIC_MATURITY");
+                    forecasts["COMMON_H1"]=rawH1;forecasts["FIXED_M15"]=rawM15;
+                    forecasts["ADAPTIVE_NATIVE"]=rawAdaptive;forecasts["ADAPTIVE_CALIBRATED"]=rawAdaptive*c.Alpha;
+                    forecasts["PAST_DRIFT"]=c.Drift;
+                    forecasts["LAST_BAR_DIRECTION"]=Math.Sign(anchor.Close-anchor.Open)*c.AbsOutcome;
+                    foreach(var name in NativeEconomicArms)
+                    {
+                        // Explicit normalization transfer: the monetary book
+                        // uses true range, while this native estimator uses H1 span.
+                        decimal mean=forecasts[name]*range/state.Scale;
+                        decimal probability=name=="COMMON_H1"?model.BaselineFit.PositiveFraction:
+                            name=="FIXED_M15"?fixedM15.PositiveFraction:name is "ADAPTIVE_NATIVE" or "ADAPTIVE_CALIBRATED"?
+                            model.Fit.PositiveFraction:c.PositiveFraction;
+                        long latest=Math.Max(model.Through,c.Latest);
+                        arms[name].Add(new(h.Symbol,1,"Endpoint",at,new(at,latest,mean,probability),latest));
+                    }
+                    Count("CommonDecisionSupport");
+                }
+                else Count("NoPriorCalibration");
+                // Future outcome is stored only as a matured witness for a
+                // subsequent origin; decision support above never reads it.
+                decimal? y=null;long? available=null;
+                if(i+2<h.Bars.Length&&h.Bars[i+1].OpenAt==anchor.CloseAt&&h.Bars[i+1].CloseAt<=h.Bars[i+2].OpenAt&&
+                    h.Bars[i+2].OpenAt>at&&h.Bars[i+2].OpenAt<manifest.Until)
+                {
+                    available=h.Bars[i+2].OpenAt;y=(h.Bars[i+1].Close-anchor.Close)/range;
+                    prior.Add(new(at,available.Value,rawAdaptive,y.Value));
+                    if(calibration is not null)maturity.Add((h.Symbol,at),available.Value);
+                }
+                if(calibration is not null&&y is null)Count("CommonOutcomeUnknown");
+                receipts.Add(new{h.Symbol,At=at,Anchor=anchor.Close,Range=range,MonetaryScale=state.Scale,
+                    model.SelectedMask,ModelThrough=model.Through,RawH1=rawH1,RawM15=rawM15,RawAdaptive=rawAdaptive,
+                    Calibration=calibration,Forecasts=forecasts,Outcome=y,AvailableAt=available});
+            }
+        }
+        Check(arms.Values.Select(x=>x.Count).Distinct().Count()==1&&arms.Values.First().Count>0,"NATIVE_ECONOMIC_NONEMPTY_COMMON_ROSTER");
+        Write(Path.Combine(privateRoot,"native-complementary-origin-receipts.json"),receipts);
+        // Store new issued predictions, not the protected frozen original input.
+        foreach(var pair in arms)Write(Path.Combine(privateRoot,pair.Key+"-native-forecasts.json"),pair.Value);
+        var envs=NativeEconomicArms.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
+        Check(envs.All(e=>e.RobustPolicy&&e.NativeComplementaryEconomicStudy&&e.M.AllowAlternativeFx),"NATIVE_ECONOMIC_COMMON_ENGINE");
+        var books=NativeEconomicArms.Select((n,i)=>new Book(n,envs[i],work,output)).ToArray();
+        var clocks=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
+            .Concat(arms.Values.First().Select(x=>x.At)).Distinct().OrderBy(x=>x).ToArray();
+        long groups=0;int clock=0;bool complete=false;
+        void Clock(long at)
+        {
+            foreach(var book in books)book.Clock(at);
+            var date=DateTimeOffset.FromUnixTimeMilliseconds(at);
+            if(at>manifest.From&&date.Day==1&&at%Day==0)
+            {foreach(var env in envs)env.VerifyFundingFixingRestore();foreach(var book in books)book.MonthlyRestore(at);}
+        }
+        using var rawTicks=File.OpenRead(Path.Combine(work,manifest.Ticks));
+        using Stream tickStream=manifest.Ticks.EndsWith(".gz",StringComparison.Ordinal)?new GZipStream(rawTicks,CompressionMode.Decompress,true):rawTicks;
+        using var reader=new BinaryReader(tickStream);Tick? next=Next(reader);
+        try
+        {
+            while(next is not null)
+            {
+                long at=next.At;
+                Check(at>=manifest.From&&at<manifest.Until,"NATIVE_ECONOMIC_TICK_SCOPE");
+                while(clock<clocks.Length&&clocks[clock]<at){Clock(clocks[clock]);clock++;}
+                do{foreach(var env in envs)env.Update(next);next=Next(reader);}while(next is not null&&next.At==at);
+                if(clock<clocks.Length&&clocks[clock]==at){Clock(at);clock++;}
+                foreach(var book in books)book.Tick(at);
+                groups++;
+            }
+            while(clock<clocks.Length){Clock(clocks[clock]);clock++;}
+            foreach(var book in books)book.FinalizeNative(manifest.Until-1);
+            var results=books.Select(book=>book.Finish(manifest.Until-1)).ToArray();
+            var money=books.Select(book=>book.NativeComplementaryMoneySummary()).ToArray();
+            Write(Path.Combine(output,"summary.json"),new{Study=NativeEconomicStudy,manifest.From,manifest.Until,
+                OriginalSourceAnnualBars=new{H1=78605,M15=313593,Symbols=13},Coverage=census,CommonForecasts=arms.Values.First().Count,
+                Books=results,Money=money,RawTimestampGroups=groups,ZeroWaitReferenceEur=300m,ZeroWaitExecutedAsBook=false,
+                InitialCapitalEurPerAlternative=300,CapitalResets=0,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,
+                SourceBrokerRequests=0,Orders=0,CloudActivated=false,IndependentConfirmation=false,AnnualQualification=false,
+                HistoricalBrokerAuthorityCertified=false,ContinuousDrawdownCertified=false,ExposedDevelopment=true,
+                SuccessorClockHistoricalProxy=true,HistoricalSlippageCalibrated=false,FinalProductEngineMigrated=false});
+            complete=true;return 0;
+        }
+        finally
+        {
+            foreach(var book in books)book.PreservePartial(complete);
+            for(int i=0;i<envs.Length;i++)envs[i].SaveFundingFixings(privateRoot,NativeEconomicArms[i]);
+        }
+    }
+}
