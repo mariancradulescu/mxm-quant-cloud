@@ -1,0 +1,18 @@
+{
+  "Study": "MATURE_RECENCY_ALLOCATION_1",
+  "OriginalScoringCommit": "019e2a196c301d0cd3b2fc95f7aed9230b0dbd26",
+  "OriginalPooledCommit": "f567b5089f5520a544b436ae8ad0ddead0ab304b",
+  "SourcePopulation": "ALL_CONSERVED_IDENTITIES_INCLUDING_ORIGINALLY_REJECTED",
+  "MinimumOrigins": 24,
+  "MinimumDays": 5,
+  "MaximumOrigins": 168,
+  "RecentObservedDays": 5,
+  "RecentMinimumFilledOrigins": 12,
+  "PriorWeight": "0.5",
+  "RecentWeight": "0.5",
+  "Comparison": "SAME_TARGET_MATURE_ORIGINS_DAY_WEIGHTED",
+  "Ranking": "ONE_PER_ORIGIN_POSITIVE_EXPECTED_NET_PER_EXPECTED_OCCUPIED_MARGIN_HOUR_OR_WAIT",
+  "NoPortfolioQualification": true,
+  "Orders": 0,
+  "CloudActivated": false
+}
