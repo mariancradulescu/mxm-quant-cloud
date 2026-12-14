@@ -75,6 +75,22 @@ internal static class NativeClosedMarketContextChecks
             history.Length,i=>history[i].OpenAt,i=>history[i]);
         check(information.Length==4&&information[^1].CloseAt<observation&&!execution.Ready,
             "successor-witnessed closed informational OHLCV remains available with no executable quote witness");
+        const long quarter=900000L;
+        var intrahour=Enumerable.Range(0,9).Select(i=>new NativeClosedMarketBar((i+1)*quarter,(i+2)*quarter,
+            100m,101m,99m,100m,1)).ToArray();
+        var laneCache=new NativeInformationalLaneCache();int reads=0;
+        NativeWitnessedBar[] ReadLane(long t,int count)=>laneCache.Read(t,count,i=>intrahour[i].OpenAt,
+            i=>{reads++;return intrahour[i];},20);
+        long quarterBoundary=intrahour[7].OpenAt;
+        var before=ReadLane(quarterBoundary,8);int firstReads=reads;
+        check(ReferenceEquals(before,ReadLane(quarterBoundary,8))&&reads==firstReads,"unchanged prefix does not reread OHLCV");
+        var after=ReadLane(quarterBoundary+1,8);
+        check(after.Length==before.Length+1&&after[^1].SuccessorAt==quarterBoundary,"intrahour M15 successor becomes eligible strictly after quarterBoundary");
+        var cold=new NativeInformationalLaneCache().Read(quarterBoundary+1,8,i=>intrahour[i].OpenAt,i=>intrahour[i],20);
+        check(after.SequenceEqual(cold),"warm M15 refresh matches cold reconstruction");
+        check(ReadLane(quarterBoundary,8).SequenceEqual(before),"backward clock cannot retain future M15 successor");
+        laneCache.Invalidate();intrahour[5]=intrahour[5] with{TickVolume=2};
+        check(ReadLane(quarterBoundary+1,8).Any(x=>x.Bar.TickVolume==2),"history revision invalidates lane despite identical count and clock");
         check(NativeClosedMarketContext.QuoteWitness(50_000, 45_000, 50_001, 30_000) is null &&
             NativeClosedMarketContext.QuoteWitness(50_000, 19_999, 49_000, 30_000) is null &&
             NativeClosedMarketContext.QuoteWitness(50_000, 48_000, 49_000, 30_000) == 49_000,

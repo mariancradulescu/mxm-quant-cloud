@@ -39,3 +39,28 @@ public static class NativeClosedInformationalHistory
 // The successor clock witnesses closure. It is not a quote or fill.
 public sealed record NativeWitnessedBar(NativeClosedMarketBar Bar,long SuccessorAt);
 public sealed record NativeTimeframeSourceSeries(string Symbol,NativeBarTimeframe Timeframe,NativeWitnessedBar[] Bars);
+
+// One volatile cache per lane, keyed by actually eligible successor prefix.
+public sealed class NativeInformationalLaneCache
+{
+    long lastAt=-1,lastOpen=-1;
+    int count=-1,eligible=-1,depth=-1;
+    NativeWitnessedBar[]? snapshot;
+    public void Invalidate()=>snapshot=null;
+    public NativeWitnessedBar[] Read(long at,int n,Func<int,long> openAt,Func<int,NativeClosedMarketBar> read,int maximumBars)
+    {
+        if(at<=0||n<0||maximumBars<=0)throw new ArgumentException("INFORMATIONAL_CACHE_ARGUMENT");
+        long newest=n==0?-1:openAt(n-1);
+        int prefix=n;
+        if(n>0&&newest>=at)
+        {
+            int lo=0,hi=n;
+            while(lo<hi){int m=lo+(hi-lo)/2;if(openAt(m)<at)lo=m+1;else hi=m;}
+            prefix=lo;
+        }
+        if(snapshot is null||at<lastAt||n!=count||newest!=lastOpen||prefix!=eligible||depth!=maximumBars)
+            snapshot=NativeClosedInformationalHistory.ReadWitnessed(at,n,openAt,read,maximumBars);
+        lastAt=at;count=n;lastOpen=newest;eligible=prefix;depth=maximumBars;
+        return snapshot;
+    }
+}
