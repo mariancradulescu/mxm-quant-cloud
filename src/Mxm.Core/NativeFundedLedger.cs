@@ -34,6 +34,8 @@ public sealed record LedgerEvent(string EventId,long At,string Kind,string Posit
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? CommonTrajectoryDecisionHash { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public NativeStrictProtectionReceipt? StrictProtection { get; init; }
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public long? FundingChargeAt { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public string? FundingTermsSha256 { get; init; }
@@ -228,23 +230,23 @@ public sealed partial class NativeFundedLedger
         ApplyChecked(bound,true);
     }
 
-    void ApplyChecked(LedgerEvent e,bool trajectoryAuthorized)
+    void ApplyChecked(LedgerEvent e,bool trajectoryAuthorized,bool protectionAuthorized=false)
     {
         if(e.Kind is "CLOSED_FUNDING_SETTLEMENT" or FundingChargeDueKind or FundingChargeSettlementKind)
         {
             var previous=state;
-            try {Apply(e,validateSummary:false,trajectoryAuthorized:trajectoryAuthorized);}
+            try {Apply(e,validateSummary:false,trajectoryAuthorized:trajectoryAuthorized,protectionAuthorized:protectionAuthorized);}
             catch {state=previous;throw;}
         }
         else if(e.Kind=="CLOSE_FILL" && state.ClosedFunding?.Any(f=>f.PositionId==e.PositionId)==true)
-            ApplyOwnedResearchFact(e,trajectoryAuthorized);
-        else Apply(e,validateSummary:false,trajectoryAuthorized:trajectoryAuthorized);
+            ApplyOwnedResearchFact(e,trajectoryAuthorized,protectionAuthorized);
+        else Apply(e,validateSummary:false,trajectoryAuthorized:trajectoryAuthorized,protectionAuthorized:protectionAuthorized);
     }
 
     // The engine owns this model book. Stage only mutable live exposure;
     // the event identities and settlements are appended after validation.
     internal void ApplyOwnedResearchFact(LedgerEvent fact)=>ApplyOwnedResearchFact(fact,false);
-    void ApplyOwnedResearchFact(LedgerEvent fact,bool trajectoryAuthorized)
+    void ApplyOwnedResearchFact(LedgerEvent fact,bool trajectoryAuthorized,bool protectionAuthorized=false)
     {
         var previous=state;
         if(fact.Kind!="MARK")
@@ -252,7 +254,7 @@ public sealed partial class NativeFundedLedger
                 Positions=new(state.Positions,StringComparer.Ordinal),
                 Pending=new(state.Pending,StringComparer.Ordinal)
             };
-        try {Apply(fact,validateSummary:true,trajectoryAuthorized:trajectoryAuthorized);}
+        try {Apply(fact,validateSummary:true,trajectoryAuthorized:trajectoryAuthorized,protectionAuthorized:protectionAuthorized);}
         catch
         {
             state=previous;
@@ -260,7 +262,7 @@ public sealed partial class NativeFundedLedger
         }
     }
 
-    void Apply(LedgerEvent e,bool validateSummary,bool trajectoryAuthorized=false)
+    void Apply(LedgerEvent e,bool validateSummary,bool trajectoryAuthorized=false,bool protectionAuthorized=false)
     {
         if(state.MonetaryDomain!="MODEL_REPLAY")throw new InvalidOperationException("EXECUTION_DOMAIN_MISMATCH_NO_MODEL_FILL_ON_RECOVERED_BOOK");
         string hash=Hash(JsonSerializer.Serialize(e));
@@ -273,6 +275,9 @@ public sealed partial class NativeFundedLedger
         if(e.RequiresCommonTrajectoryAuthority!=trajectoryAuthorized||
             (e.CommonTrajectoryDecisionHash is not null)!=trajectoryAuthorized)
             throw new ArgumentException("NATIVE_LEDGER_TRAJECTORY_AUTHORITY_REQUIRED");
+        if((e.StrictProtection is not null)!=protectionAuthorized||
+            e.StrictProtection is not null&&e.Kind is not ("REQUEST_CLOSE" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "CLOSE_FILL"))
+            throw new ArgumentException("NATIVE_LEDGER_STRICT_PROTECTION_AUTHORITY_REQUIRED");
         if(string.IsNullOrWhiteSpace(e.EventId) || e.At<0 || e.At<state.Clock || e.EvidenceHash.Length!=64 ||
             !e.EvidenceHash.All(Uri.IsHexDigit) || e.Quotes.Select(q=>q.Symbol).Distinct().Count()!=e.Quotes.Length)
             throw new ArgumentException("NATIVE_LEDGER_EVENT_CONTRACT");
@@ -393,6 +398,8 @@ public sealed partial class NativeFundedLedger
                 if(!state.Positions.TryGetValue(e.PositionId,out var closedPosition) || !state.Pending.TryGetValue(e.PositionId,out var close) ||
                     close.Kind!="REQUEST_CLOSE" || close.RequiresCommonTrajectoryAuthority!=e.RequiresCommonTrajectoryAuthority || close.Symbol!=e.Symbol || closedPosition.Symbol!=e.Symbol ||
                     closedPosition.Side!=e.Side || e.At<close.At+close.LatencyMs || e.Units<=0 || e.Units>closedPosition.Units || e.FeeEur<0 ||
+                    close.StrictProtection!=e.StrictProtection||
+                    close.StrictProtection is not null&&(!protectionAuthorized||e.Units!=closedPosition.Units)||
                     // A modeled reduction is one exact, attributable close instruction.
                     // Ordinary close fragments and native-stop supersession retain their contracts.
                     NativeSimulatedCloseLifecycle.IsReductionReason(close.Reason) &&
@@ -475,7 +482,8 @@ public sealed partial class NativeFundedLedger
                     throw new ArgumentException("MODEL_CLOSE_INTENT_EXPIRY_NOT_PROVEN");
                 state.Pending.Remove(e.PositionId);break;
             case "CONFIRMED_CANCEL":
-                if(!state.Pending.ContainsKey(e.PositionId) || string.IsNullOrWhiteSpace(e.Reason))
+                if(!state.Pending.TryGetValue(e.PositionId,out var cancelPending)||cancelPending.StrictProtection is not null||
+                    string.IsNullOrWhiteSpace(e.Reason))
                     throw new ArgumentException("NATIVE_LEDGER_CANCELLATION_EVIDENCE");
                 state.Pending.Remove(e.PositionId);break;
             case FundingChargeDueKind:
@@ -783,6 +791,7 @@ public sealed partial class NativeFundedLedger
         foreach(var key in restored.Positions.Keys.ToArray())restored.Positions[key]=restored.Positions[key] with {MonetaryDomain=restored.Positions[key].MonetaryDomain??"MODEL_REPLAY"};
         var ledger=new NativeFundedLedger(root.GetProperty("MaximumStalenessMs").GetInt64()){state=restored};
         ledger.ValidateFundingChargeState();
+        ledger.ValidateStrictProtectionState();
         ledger.RebuildSettlementTotals();
         ledger.Reconcile();
         return ledger;
