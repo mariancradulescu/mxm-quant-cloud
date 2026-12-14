@@ -52,7 +52,9 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
                 Stamp(t.ClosingTime),(decimal)t.GrossProfit,(decimal)t.Commissions,(decimal)t.Swap,
                 (decimal)t.NetProfit,(decimal)t.Balance)).ToArray();
             _oldCash=cash.Select(c=>new NativeRecoveryCashflow(c.Id.ToString(),Stamp(c.Time),c.Type.ToString(),
-                (decimal)c.Amount,(decimal)c.Balance)).ToArray();
+                (decimal)c.Amount,(decimal)c.Balance)
+                {EquityAfterEur=Price(c.Equity),ReportedMinimumEquityEur=Price(c.MinEquity),
+                 ReportedMaximumEquityEur=Price(c.MaxEquity)}).ToArray();
             _oldDeals=ReadDeals(trades.Select(t=>t.ClosingDeal));_historyAt=now;_historyDirty=false;_historyReads++;
         }
         var deals=ReadDeals(positions.SelectMany(p=>p.Deals)).Concat(_oldDeals).ToArray();
@@ -115,6 +117,9 @@ public sealed partial class MxmCloud : Robot,INativeRecoverySource
                 var exposure=NativeRestartExposureReconciliation.Assess(report);
                 if(changed)Print("Restart exposure {0}; held {1}; pending {2}; ambiguous identities {3}; no orders enabled.",
                     exposure.Status,exposure.Held.Length,exposure.Pending.Length,exposure.AmbiguousRequestIdentities.Length);
+                var history=NativeObservedMoneyChronology.Assess(report);
+                if(changed)Print("Observed money chronology {0}; transaction equity observations {1}; peak upper bound unknown; orders disabled.",
+                    history.Status,history.TransactionEquityObservations);
                 ObserveEconomic(snapshot,changed,exposure);
             }
 

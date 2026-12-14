@@ -110,6 +110,37 @@ internal static class NativeRestartExposureReconciliationChecks
         check(NativeAutonomousRecovery.SnapshotIdentitySha256(reordered)==first.SnapshotIdentitySha256&&
             !NativeRestartExposureReconciliation.DecisionGate(reordered,first).Reasons.Contains("RECONCILIATION_SNAPSHOT_IDENTITY_MISMATCH"),
             "equivalent canonical snapshot ordering preserves exact identity");
+        var moneySnapshot=s with {HistoricalSnapshotAt=s.At,Cashflows=new[]{
+            new NativeRecoveryCashflow("cash0",1,"Deposit",300m,300m){EquityAfterEur=300m,ReportedMaximumEquityEur=500m},
+            new NativeRecoveryCashflow("cash2",2,"Other",-20m,300m),
+            new NativeRecoveryCashflow("cash1",2,"Other",20m,320m)}};
+        NativeAcquiredRecovery Observed(NativeRecoverySnapshot x)=>A(x) with{
+            CanonicalIdentitySha256=NativeAutonomousRecovery.SnapshotIdentitySha256(x)};
+        var money=NativeObservedMoneyChronology.Assess(Observed(moneySnapshot));
+        check(money.ConditionalBalanceChainMatched&&money.ConditionalOpeningBalanceEur==0m&&
+            money.ObservedPeakLowerBoundEur==500m&&money.CurrentUnadjustedDrawdownLowerBound==.396m&&
+            !money.CompleteHistoryCertified&&!money.ContinuousDrawdownCertified&&!money.OrdersEnabled,
+            "official nullable transaction extrema give only observed peak lower bound; same-clock balance trail");
+        var shuffled=moneySnapshot with{Cashflows=moneySnapshot.Cashflows.Reverse().ToArray()};
+        check(NativeObservedMoneyChronology.Assess(Observed(shuffled))==money,"independent recovery is invariant to equal-clock row order");
+        var disconnected=moneySnapshot with{Cashflows=new[]{moneySnapshot.Cashflows[0],
+            moneySnapshot.Cashflows[1] with{BalanceAfterEur=900m},
+            moneySnapshot.Cashflows[2] with{BalanceAfterEur=920m}}};
+        check(!NativeObservedMoneyChronology.Assess(Observed(disconnected)).ConditionalBalanceChainMatched,
+            "offsetting totals do not conceal a disconnected cash chronology");
+        check(NativeObservedMoneyChronology.Assess(Observed(moneySnapshot with{HistoricalSnapshotAt=0})).ObservedPeakLowerBoundEur is null,
+            "unbound history is not an equity witness");
+        check(NativeObservedMoneyChronology.Assess(Observed(moneySnapshot) with{CanonicalIdentitySha256=null}).ObservedPeakLowerBoundEur is null,
+            "unbound acquisition does not supply a monetary witness");
+        var insolvent=NativeObservedMoneyChronology.Assess(Observed(moneySnapshot with{EquityEur=-10m}));
+        check(insolvent.CurrentUnadjustedDrawdownLowerBound==1m&&insolvent.ObservedPeakLowerBoundEur==500m,
+            "negative equity cannot use observed positive peak ratio as a global lower bound");
+        var duplicate=moneySnapshot with{Cashflows=moneySnapshot.Cashflows.Append(moneySnapshot.Cashflows[0]).ToArray()};
+        check(NativeObservedMoneyChronology.Assess(Observed(duplicate)).ObservedPeakLowerBoundEur is null,
+            "duplicate cashflow identity cannot certify monetary observation");
+        var inverted=moneySnapshot with{Cashflows=new[]{moneySnapshot.Cashflows[0] with{ReportedMinimumEquityEur=501m}}};
+        check(NativeObservedMoneyChronology.Assess(Observed(inverted)).ObservedPeakLowerBoundEur is null,
+            "contradictory extrema rejected");
         var rebuilt=NativeAutonomousEconomicContext.Rebuild(clone,frame,exposure:second);
         var alternate=NativeAutonomousEconomicContext.Rebuild(s,frame,
             new NativeAutonomousGeometryConfiguration(3m,"SYNTHETIC_CAUSAL_CONTEXT_ALTERNATIVE"),first);
