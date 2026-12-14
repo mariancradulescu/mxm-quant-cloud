@@ -10,6 +10,11 @@ public static class OwnerRiskAuthority
 
     // Strict system bound, not a certificate of continuous historical coverage.
     public static bool StrictlyAboveDrawdownFloor(decimal? liquidationEquityEur,decimal peakEur)
-        =>peakEur>0m&&liquidationEquityEur is decimal equity&&
-            equity>peakEur*(1m-MaximumSystemDrawdown);
+        =>peakEur>0m&&StrictlyAbovePositiveFloor(liquidationEquityEur,
+            peakEur*(1m-MaximumSystemDrawdown));
+
+    // Some management comparators already receive a monetary floor rather
+    // than a peak. Keep the same strict relation, without a rounded inverse.
+    internal static bool StrictlyAbovePositiveFloor(decimal? equityEur,decimal floorEur)
+        =>floorEur>0m&&equityEur is decimal equity&&equity>floorEur;
 }

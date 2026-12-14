@@ -207,6 +207,13 @@ internal static class NativeEconomicMechanismChecks
             =>NativeEconomicMechanisms.ConstrainedReductionValue(2m,1m,1m,10m,1m,.5m,
                 uncertainty,funding,.2m,fee,.1m,equity,50m,otherMargin,otherRisk,20m,2m,1m);
         check(Constrained()==.35m,"Positive residual is financeable when full exposure violates actual common-book limits");
+        decimal? Boundary(decimal equity,decimal floor=210m)=>
+            NativeEconomicMechanisms.ConstrainedReductionValue(2m,1m,1m,2m,1m,2m,
+                0m,0m,0m,0m,0m,equity,floor,0m,0m,1m,2m,1m);
+        check(Boundary(211m) is null&&Boundary(210.999999m) is null&&Boundary(211.000001m)==2m,
+            "actual management comparator rejects exact and below DD floor and accepts strictly safe residual");
+        check(Boundary(211m,0m) is null&&Boundary(211m,-1m) is null,
+            "management cannot qualify residual without a positive witnessed floor");
         check(Constrained(otherMargin:20m,equity:200m) is null,"No partial close when HOLD fits all constraints");
         check(Constrained(otherMargin:65m) is null,"Cannot release an insufficient amount of margin");
         check(Constrained(otherRisk:4.5m) is null,"Cannot leave the aggregate stop reservation above its cap");

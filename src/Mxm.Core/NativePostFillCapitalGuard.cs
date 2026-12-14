@@ -65,9 +65,9 @@ public static class NativePostFillCapitalGuard
             Math.Max(0m,currentQuote.MarginPerUnit-proposal[0].MarginPerUnit);
         decimal totalMargin=heldMargin+pendingMargin;
         decimal risk=combined.Sum(x=>x.ReservedStopRiskEur);
-        decimal cap=Math.Max(0m,projected*.70m);
-        decimal riskCap=Math.Max(0m,projected*.05m);
-        decimal tradeCap=Math.Max(0m,projected*.015m);
+        decimal cap=Math.Max(0m,projected*NativePendingCapitalGate.MaximumMarginFraction);
+        decimal riskCap=Math.Max(0m,projected*NativePendingCapitalGate.MaximumAggregateStopFraction);
+        decimal tradeCap=Math.Max(0m,projected*NativePendingCapitalGate.MaximumTradeStopFraction);
         string result=currentMarkedEquityEur is null?
             "MARKED_EQUITY_UNKNOWN":
             projected<=0m?"PROJECTED_EQUITY_NONPOSITIVE":
