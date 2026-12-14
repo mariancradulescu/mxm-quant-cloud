@@ -172,7 +172,7 @@ public static class NativeRealizableOpportunitySurface
         return null;
     }
     internal static NativeHeldHorizonValue[] Remaining(Ucp1MarketFrame m,long at,int side,decimal units,
-        decimal entry,decimal exitSlippage,decimal stop,decimal target,decimal penalty,string? scenario,string? positionId=null,long? opened=null,NativeTimeframeSourceSeries[]? information=null)
+        decimal entry,decimal exitSlippage,decimal stop,decimal target,decimal penalty,string? scenario,string? positionId=null,long? opened=null,NativeTimeframeSourceSeries[]? information=null,bool operationalFunding=false)
     {
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at||entry<=0m||exitSlippage<0m||side is not (1 or -1)||units<=0m)
             return Array.Empty<NativeHeldHorizonValue>();
@@ -193,11 +193,16 @@ public static class NativeRealizableOpportunitySurface
                 var p=FromBars(bars,at,width,(int)(span/width),now,side,units,stop,target,q.EurCredit,q.EurDebit,
                     0m,0m,"CONTEXT",penalty,true,heldLiquidationQuotePnl:pnl);
                 if(p is not {LatestEligibleObservationAt:long through,OpportunitySurface:{ } receipt}||through>=at)continue;
-                decimal? cap=positionId is not null&&opened is long original?
-                    NativePortfolioFunding.EconomicOfferDebit(m,side,units,at,scenario,at+span,positionId,original):
-                    NativePortfolioFunding.OfferDebit(m,side,units,at,scenario,at+span);
-                values.Add(new(receipt.Resolution,through,receipt.Samples,receipt.Days,p.GrossLowerEur,
-                    receipt.OptimisticGrossUpperEur,cap));
+                // The historical explicitly selected funding domain is unchanged.
+                // Only the operational consumer selects actual authority first.
+                if(operationalFunding&&scenario is not null)throw new ArgumentException("OPERATIONAL_FUNDING_EXPLICIT_SCENARIO");
+                var selectedFunding=operationalFunding?
+                    NativePortfolioFunding.OperationalOfferDebit(m,side,units,at,at+span,positionId,opened):
+                    (Debit:positionId is not null&&opened is long original?
+                        NativePortfolioFunding.EconomicOfferDebit(m,side,units,at,scenario,at+span,positionId,original):
+                        NativePortfolioFunding.OfferDebit(m,side,units,at,scenario,at+span),ScenarioId:(string?)null);
+                values.Add(new NativeHeldHorizonValue(receipt.Resolution,through,receipt.Samples,receipt.Days,p.GrossLowerEur,
+                    receipt.OptimisticGrossUpperEur,selectedFunding.Debit){OperationalFundingScenarioId=selectedFunding.ScenarioId});
                 break; // fixed resolution priority, never select by estimated payoff
             }
         return values.ToArray();
