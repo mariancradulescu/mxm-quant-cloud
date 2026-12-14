@@ -51,100 +51,62 @@ jobs:
           git commit -m 'Conserve actual default native .NET10 assemblies, bundle metadata and official SDK/container receipts'
           git push origin "HEAD:refs/heads/evidence/native-net10-foundation-$GITHUB_RUN_ID"
 
-  conserve-cli-corrected:
+  conserve-cli-nullable-proof:
     if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && github.ref == 'refs/heads/director/cli-net10-result-custody-20261214'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - run: python -m pip install -r research/requirements.txt
-      - name: Conserve exact corrected CLI and SDK results without recompilation
+      - name: Conserve exact already completed nullable-warning receipt without compilation
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          branch=evidence/cli-net10-nullable-16742989974
+          target=evidence/cli-net10-nullable-16742989974
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch --no-tags origin "refs/heads/$branch"
+            git checkout FETCH_HEAD -- "$target"
+            (cd "$target" && sha256sum -c SHA256SUMS)
+            exit 0
+          fi
           python - <<'PY'
           import hashlib,json,os,zipfile
           from pathlib import Path
           from research.owner_earlier_lifecycle_digest_recovery import verified_download
-          target=Path("evidence/cli-net10-corrected-results");target.mkdir(parents=True)
-          tmp=Path(os.environ["RUNNER_TEMP"])/"exact-corrected";tmp.mkdir()
-          inputs=[(16742851975,49270671351,"54c367e857943e3b54e1bc4cb45864f717eef6180b94be3c11ce7fc1b05cc7fd",1900879),
-              (16740859413,49270671351,"d620d3c6749e972ea89973149c2bcfdcf0f003fae53509fc64db32066b34386f",5336),
-              (16741828704,49270671464,"cabf1b282aeaa8eafed1859d950d35b4997103e835bc38a089d59fbb569265b0",1921226)]
-          paths={}
-          for ident,run,sha,size in inputs:
-              folder=tmp/str(ident);archive=target/f"{ident}.zip"
-              verified_download(ident,run,sha,folder,archive_copy=archive)
-              assert archive.stat().st_size==size
-              with zipfile.ZipFile(archive) as z:assert z.testzip() is None
-              paths[ident]=folder
-          def one(root,name):
-              results=list(root.rglob(name));assert len(results)==1,(name,len(results))
-              return results[0]
-          def load(root,name):return json.loads(one(root,name).read_text())
-          def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
-          embedded=paths[16742851975];sdk=paths[16741828704];old=paths[16740859413]
-          er=load(embedded,"receipt.json");sr=load(sdk,"receipt.json");orow=load(old,"sdk-product-metadata.lifecycle.json")
-          assert er["Revision"]==sr["Revision"]=="45c6237694b31e6babb7711e4a5df3c9a1fea6e4"
-          def identity(root,receipt,name):
-              files=list(root.rglob("*.algo"))
-              wanted=receipt["AlgoSha256"]
-              matches=[p for p in files if digest(p)==wanted]
-              assert len(matches)>=1
-              bundle=load(root,name)["Bundles"];assert len(bundle)==1
-              b=bundle[0];assert b["AlgoSha256"]==wanted and b["Framework"]=="net10.0"
-              own={a["Name"]:a for a in b["Assemblies"]}
-              assert all(own[n]["TargetFramework"]==".NETCoreApp,Version=v10.0" for n in ("Mxm.Core","Mxm.Cloud"))
-              return dict(Sha256=wanted,Bytes=matches[0].stat().st_size,OwnAssemblies={n:own[n] for n in ("Mxm.Core","Mxm.Cloud")})
-          eid=identity(embedded,er,"bundle.json");sid=identity(sdk,sr,"bundle-frameworks.json")
-          actual={a["Name"]:a for a in sr["ActualAssemblies"]}
-          assert all(sid["OwnAssemblies"][n]["Sha256"]==actual[n]["Sha256"] for n in ("Mxm.Core","Mxm.Cloud"))
-          assert orow["MetadataVerified"] and orow["InputSha256"]=="d67c509471c50f8f129070a3dd658b6fcfae55fa3862e6d51d5c6099115b9f4c"
-          assert sr["ActualSdkProductCliMetadataVerified"]
-          receipt=dict(EmbeddedReceipt=er,EmbeddedIdentity=eid,SDKIdentity=sid,SDKMetadata=sr["CliMetadataLifecycle"],OriginalSDKMetadata=orow,
-              OriginalArchivesReadback=True,OriginalCompilationsRepeated=0,Orders=0,CloudActivated=False,OperationalQualification=False)
-          (target/"reconciled.json").write_text(json.dumps(receipt,indent=2)+"\n")
-          print("CORRECTED_CLI_READBACK",json.dumps(dict(Revision=er["Revision"],EmbeddedQualified=er["EmbeddedBuildQualified"],
-              EmbeddedLifecycle=er["EmbeddedLifecycle"],BundleVerified=er["BundleIdentityVerified"],MetadataVerified=er["MetadataVerified"],
-              EmbeddedIdentity=eid,SDKIdentity=sid,SDKMetadata=sr["CliMetadataLifecycle"],OriginalSDKMetadata=orow)),flush=True)
+          target=Path("evidence/cli-net10-nullable-16742989974");target.mkdir(parents=True)
+          archive=target/"16742989974.zip"
+          folder=Path(os.environ["RUNNER_TEMP"])/"exact-nullable"
+          expected="ea3b07795161dc1a3fa4b3e4c482b6b11a3a0bdaa5ec0e457f3a950917eb1b3e"
+          algo="c5dbff8260f1bff5b1419ab6b5425af4d477ce723eccab4263cd8c05bbe133ce"
+          verified_download(16742989974,49272914580,expected,folder,archive_copy=archive)
+          assert archive.stat().st_size==1900768 and hashlib.sha256(archive.read_bytes()).hexdigest()==expected
+          def one(name):
+              paths=list(folder.rglob(name));assert len(paths)==1,(name,len(paths))
+              return json.loads(paths[0].read_text())
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              matches=[n for n in z.namelist() if n.endswith(".algo") and z.getinfo(n).file_size==1855441 and hashlib.sha256(z.read(n)).hexdigest()==algo]
+              assert len(matches)==1
+              crc=z.getinfo(matches[0]).CRC
+          receipt=one("receipt.json");compiler=one("embedded-product-final-compiler.json")
+          assert receipt["EmbeddedBuildQualified"] and receipt["BundleIdentityVerified"] and receipt["MetadataVerified"]
+          assert receipt["AlgoSha256"]==algo and receipt["OwnNullableWarnings"]==[]
+          assert compiler["success"] is True and compiler["errorCode"] is None and compiler["errors"]==[]
+          codes=[x.get("code") for x in compiler["warnings"] if isinstance(x,dict)]
+          assert codes.count("CS8602")==0 and codes.count("CS1701")==1307
+          bundles=one("bundle.json")["Bundles"];assert len(bundles)==1
+          assert bundles[0]["AlgoSha256"]==algo and bundles[0]["Framework"]=="net10.0"
+          assert receipt["RealCredentialsUsed"] is False and receipt["Orders"]==0 and receipt["CloudActivated"] is False
+          result=dict(Run=49272914580,Job=151595524312,Artifact=16742989974,OriginalPullRequestHead="d920ef19712a190a6eb59611723e3a63442b5fe3",CompiledRevision=receipt["Revision"],ArchiveSha256=expected,ArchiveBytes=1900768,ArchiveCRCVerified=True,AlgoSha256=algo,AlgoBytes=1855441,AlgoZipCRC=crc,Framework="net10.0",CompilerSuccess=True,OwnNullableWarnings=[],CS8602=0,CS1701=1307,EmbeddedBuildQualified=True,BundleIdentityVerified=True,MetadataVerified=True,OriginalCompilationsRepeated=0,Orders=0,CloudActivated=False,OperationalQualification=False)
+          (target/"reconciled.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("EXACT_NULLABLE_READBACK",json.dumps(result),flush=True)
           PY
-      - name: Permanently conserve actual readback
-        run: |
-          set -euo pipefail
-          target=evidence/cli-net10-corrected-results
           (cd "$target" && sha256sum *.zip reconciled.json > SHA256SUMS && sha256sum -c SHA256SUMS)
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git switch -c "evidence/cli-net10-corrected-$GITHUB_RUN_ID"
+          git switch -c "$branch"
           git add -f "$target"
-          git commit -m 'Conserve exact embedded and SDK CLI recovery results and artifact identities'
-          git push origin "HEAD:refs/heads/evidence/cli-net10-corrected-$GITHUB_RUN_ID"
-      - name: Observe stock image discretionary access on synthetic directories only
-        run: |
-          set -euo pipefail
-          image=ghcr.io/spotware/ctrader-console@sha256:285484fad431e0ffa4ca96662e82ea66cead93c97cf0e3c46006e80cab4734ba
-          docker pull "$image"
-          root="$RUNNER_TEMP/net10-access-control"
-          mkdir -m 700 "$root"
-          printf 'SYNTHETIC\n' > "$root/input.algo"
-          chmod 644 "$root/input.algo"
-          mkdir -m 755 "$root/local-publish"
-          probe() {
-            local name="mxm-cli-dac-$GITHUB_RUN_ID-$1"
-            set +e
-            timeout 30s docker run --name "$name" --network none --cap-drop ALL --security-opt no-new-privileges \
-              --mount "type=bind,source=$root,target=/work" --entrypoint /bin/sh "$image" -c \
-              'printf "uid="; id -u; printf "gid="; id -g; if test -r /work/input.algo; then echo input_read=true; else echo input_read=false; fi; if test -w /work/local-publish; then echo publish_write=true; else echo publish_write=false; fi'
-            local rc=$?
-            set -e
-            python -c "from research.cli_security_contracts import remove_and_verify; assert remove_and_verify('$name')"
-            test "$rc" = 0
-          }
-          echo 'ORIGINAL_MODES 0700/0755'
-          probe original
-          chmod 755 "$root"
-          chmod 777 "$root/local-publish"
-          echo 'CORRECTED_MODES 0755/0777'
-          probe corrected
-          rm -rf "$root"
+          git commit -m 'Conserve exact CS8602-free embedded build archive and identity'
+          git push origin "HEAD:refs/heads/$branch"
