@@ -251,7 +251,8 @@ public static class NativeRemainingCloseExecution
             minimumUnits,unitStep,proposals,currentRiskBasis,requireDependenceSupport);
         if(!Authorized(review))return null;
         var q=state.CurrentMark;
-        decimal px=NativeExecutableEconomics.ExitPrice(intent.Side>0?q.Bid:q.Ask,intent.Side,slip);
+        if(NativeExecutableEconomics.ExecutableExitPriceOrUnknown(intent.Side>0?q.Bid:q.Ask,intent.Side,slip) is not decimal px)
+            return null;
         var fact=new LedgerEvent(eventId,at,"CLOSE_FILL",held.Identity,held.Symbol,intent.Side,intent.Units,
             px,NativeFundedLedger.Fee(q,intent.Units,-intent.Side),0m,0m,at,
             review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,intent.EvidenceHash,new[]{q})
@@ -343,7 +344,8 @@ public static class NativeRemainingReductionExecution
         if(residual is null||residual.Identity!=held.Identity||residual.Symbol!=held.Symbol||residual.Pending||
             residual.Units!=intent.ResidualUnits||residual.KnownAt!=at||residual.Total is null)return null;
         var q=state.CurrentMark;
-        decimal px=NativeExecutableEconomics.ExitPrice(intent.Side>0?q.Bid:q.Ask,intent.Side,slip);
+        if(NativeExecutableEconomics.ExecutableExitPriceOrUnknown(intent.Side>0?q.Bid:q.Ask,intent.Side,slip) is not decimal px)
+            return null;
         var fact=new LedgerEvent(eventId,at,"CLOSE_FILL",held.Identity,held.Symbol,intent.Side,
             intent.ClosedUnits,px,NativeFundedLedger.Fee(q,intent.ClosedUnits,-intent.Side),0m,0m,
             at,review.Distributions.Max(x=>x.LatestAvailableAt),1,Reason,intent.EvidenceHash,new[]{q})

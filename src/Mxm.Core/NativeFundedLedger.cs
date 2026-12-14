@@ -155,11 +155,9 @@ public sealed partial class NativeFundedLedger
         // A witnessed quote and an unsupported modeled execution price are
         // distinct. The existing unknown-mark path preserves the held book,
         // known margin and protective obligations without fabricating equity.
-        decimal exit=NativeExecutableEconomics.ExitPrice(p.Side>0?q.Bid:q.Ask,p.Side,
-            q.LiquidationSlippagePerSide??p.SlippagePerSide);
-        if(exit<=0m)throw new InvalidOperationException("NATIVE_LEDGER_HELD_EXECUTABLE_PRICE_UNKNOWN");
-        return NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,
-            p.EntryPrice??throw new InvalidOperationException("ENTRY_BASIS_UNKNOWN"),p.SlippagePerSide);
+        return NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,p.Side,p.Units,
+            p.EntryPrice??throw new InvalidOperationException("ENTRY_BASIS_UNKNOWN"),p.SlippagePerSide)
+            ??throw new InvalidOperationException("NATIVE_LEDGER_HELD_EXECUTABLE_PRICE_UNKNOWN");
     }
     decimal Equity(Dictionary<string,LedgerQuote> quotes,long at)=>state.CashEur+
         state.Positions.Values.Sum(p=>Floating(p,Quote(quotes,p.Symbol,at)));

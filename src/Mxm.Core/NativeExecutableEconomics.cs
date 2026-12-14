@@ -27,6 +27,15 @@ public static class NativeExecutableEconomics
         return executableSide-side*slippage;
     }
 
+    // Invalid inputs retain the strict primitive's exception. Only a
+    // valid algebraic calculation with a nonpositive output is unknown.
+    // No invented zero price, money, or margin authority.
+    public static decimal? ExecutableExitPriceOrUnknown(decimal executableSide,int side,decimal slippage)
+    {
+        decimal price=ExitPrice(executableSide,side,slippage);
+        return price>0m?price:null;
+    }
+
     static bool ValidTradeMoney(LedgerQuote entry,LedgerQuote exit,int side,decimal units)
         => side is (1 or -1)&&units>0m&&entry.HasExecutableMonetaryOperands()&&
             exit.HasExecutableMonetaryOperands()&&
@@ -45,8 +54,8 @@ public static class NativeExecutableEconomics
         if(!ValidTradeMoney(entryQuote,exitQuote,side,units)||entry<=0m||
             !ValidPriceOperands(side,exitSide,exitSlippage))
             throw new ArgumentException("ESTIMATE_NET_MONETARY_OPERANDS");
-        decimal exit = ExitPrice(exitSide, side, exitSlippage);
-        if(exit<=0m)throw new ArgumentException("ESTIMATE_NET_EXECUTABLE_PRICE");
+        decimal exit = ExecutableExitPriceOrUnknown(exitSide,side,exitSlippage)
+            ??throw new ArgumentException("ESTIMATE_NET_EXECUTABLE_PRICE");
         decimal movement = side * units * (exit - entry);
         return NativeFundedLedger.ConvertQuote(exitQuote, movement) -
             NativeFundedLedger.Fee(entryQuote,units,side)-NativeFundedLedger.Fee(exitQuote,units,-side);
@@ -54,13 +63,18 @@ public static class NativeExecutableEconomics
 
     // Incremental to cash: entry fees and posted financing are already booked.
     public static decimal LiquidationIncremental(LedgerQuote mark,int side,decimal units,decimal entryPrice,decimal fallbackSlippage=0m)
+        =>LiquidationIncrementalOrUnknown(mark,side,units,entryPrice,fallbackSlippage)
+            ??throw new ArgumentException("LIQUIDATION_INCREMENTAL_EXECUTABLE_PRICE");
+
+    public static decimal? LiquidationIncrementalOrUnknown(LedgerQuote mark,int side,decimal units,decimal entryPrice,decimal fallbackSlippage=0m)
     {
         if(side is not (1 or -1)||units<=0m||entryPrice<=0m||!mark.HasExecutableMonetaryOperands()||
             mark.LiquidationSlippagePerSide is <0m||fallbackSlippage<0m)
             throw new ArgumentException("LIQUIDATION_INCREMENTAL_IDENTITY");
-        decimal exit=ExitPrice(side>0?mark.Bid:mark.Ask,side,mark.LiquidationSlippagePerSide??fallbackSlippage);
-        if(exit<=0m)throw new ArgumentException("LIQUIDATION_INCREMENTAL_EXECUTABLE_PRICE");
-        return NativeFundedLedger.ConvertQuote(mark,side*units*(exit-entryPrice))-NativeFundedLedger.Fee(mark,units,-side);
+        decimal? exit=ExecutableExitPriceOrUnknown(side>0?mark.Bid:mark.Ask,side,
+            mark.LiquidationSlippagePerSide??fallbackSlippage);
+        return exit is decimal px?NativeFundedLedger.ConvertQuote(mark,side*units*(px-entryPrice))
+            -NativeFundedLedger.Fee(mark,units,-side):null;
     }
 
     public static NativeExecutableBracket Bracket(LedgerQuote quote, int side, decimal units,

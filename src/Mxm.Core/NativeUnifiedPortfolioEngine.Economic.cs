@@ -561,13 +561,16 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(plan.EconomicEntry is not null && closed>=plan.EconomicEntry.FillAt &&
            plan.EconomicMarks.LastOrDefault()?.ObservedAt!=frame.At)
         {
-            decimal change=side*(NativeExecutableEconomics.ExitPrice(sidePrice,side,
-                    q.LiquidationSlippagePerSide??position.SlippagePerSide)
-                -(position.EntryPrice??plan.Entry))*position.Units;
-            decimal gross=change*(change>=0m?q.EurCredit:q.EurDebit);
+            decimal? exit=NativeExecutableEconomics.ExecutableExitPriceOrUnknown(sidePrice,side,
+                q.LiquidationSlippagePerSide??position.SlippagePerSide);
+            decimal? gross=null;
+            if(exit is decimal px&&q.HasExecutableMonetaryOperands())
+            {
+                decimal change=side*(px-(position.EntryPrice??plan.Entry))*position.Units;
+                gross=NativeFundedLedger.ConvertQuote(q,change);
+            }
             plan=plan with {EconomicMarks=plan.EconomicMarks.Append(
-                new NativeJointOpportunityMark(frame.At,closed,gross,
-                    q.EurCredit>0m&&q.EurDebit>=q.EurCredit)).ToArray()};
+                new NativeJointOpportunityMark(frame.At,closed,gross,gross.HasValue)).ToArray()};
         }
         var book=model.Ledger.Summary(frame.At);
         var capital=Cpe1FundingCapital(book,frame);

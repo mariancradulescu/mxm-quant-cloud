@@ -86,8 +86,12 @@ public static class NativeOriginalManagementLearning
         if(p.MonetaryDomain!="MODEL_REPLAY")return Unresolved("BROKER_EXIT_COST_AND_CONVERSION_NOT_SUPPLIED");
         if(!b.AccruedFundingKnown)return Unresolved("DECISION_ACCRUED_FUNDING_NOT_RECONCILED");
         if(!b.PriorPathComplete||!futureCashAndFundingComplete)return Unresolved("INCOMPLETE_FINANCED_PATH_OR_FUTURE_FUNDING");
-        if(q.Symbol!=d.Symbol||q.At!=d.At||p.EntryPrice is null||
+        if(q.Symbol!=d.Symbol||q.At!=d.At||p.EntryPrice is not >0m||
+            d.Side is not (1 or -1)||d.Units<=0m||p.SlippagePerSide<0m||
             !q.HasExecutableMonetaryOperands()||q.LiquidationSlippagePerSide is <0m)
+            return Unresolved("EXECUTABLE_DECISION_MARK_NOT_WITNESSED");
+        if(NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,d.Side,d.Units,
+            p.EntryPrice.Value,p.SlippagePerSide) is not decimal now)
             return Unresolved("EXECUTABLE_DECISION_MARK_NOT_WITNESSED");
         // AvailableAt, identity and the exact native event prefix are retained.
         var positionFacts=indexed.Where(x=>x.Fact.PositionId==d.EpisodeId).ToArray();
@@ -98,7 +102,7 @@ public static class NativeOriginalManagementLearning
             throw new ArgumentException("ORIGINAL_MANAGEMENT_FUTURE_FACT_SCOPE");
         var exits=future.Where(f=>f.Kind=="CLOSE_FILL").ToArray();
         if(exits.Length==0||exits.Sum(f=>f.Units)!=d.Units||exits.Max(f=>f.At)!=closedAt||
-            exits.Any(f=>f.At<=d.At||f.At>closedAt||f.Units<=0m||f.ExecutionPrice<=0m||f.FeeEur<0m))
+            exits.Any(f=>f.At<=d.At||f.At>closedAt||f.Side!=d.Side||f.Units<=0m||f.ExecutionPrice<=0m||f.FeeEur<0m))
             return Unresolved("REMAINING_VOLUME_OR_CLOSE_PATH_NOT_RECONCILED");
         decimal price=0m,exitFees=0m;
         foreach(var f in exits)
@@ -116,16 +120,12 @@ public static class NativeOriginalManagementLearning
             if(exit is null||exit.Symbol!=d.Symbol||exit.At!=f.At||!exit.HasExecutableMonetaryOperands())
                 return Unresolved("FUTURE_EXIT_CONVERSION_NOT_WITNESSED");
             decimal exitSlip=f.ObservedExitSlippagePerSide??p.SlippagePerSide;
-            if(exitSlip<0m||NativeExecutableEconomics.ExitPrice(d.Side>0?exit.Bid:exit.Ask,d.Side,exitSlip)!=f.ExecutionPrice||
+            if(exitSlip<0m||NativeExecutableEconomics.ExecutableExitPriceOrUnknown(d.Side>0?exit.Bid:exit.Ask,d.Side,exitSlip)!=f.ExecutionPrice||
                 NativeFundedLedger.Fee(exit,f.Units,-d.Side)!=f.FeeEur)
                 return Unresolved("FUTURE_EXIT_EXECUTION_BASIS_NOT_EXACT");
             price+=NativeFundedLedger.ConvertQuote(exit,d.Side*f.Units*(f.ExecutionPrice-p.EntryPrice.Value));
             exitFees+=f.FeeEur;
         }
-        decimal liquidate=NativeExecutableEconomics.ExitPrice(d.Side>0?q.Bid:q.Ask,d.Side,
-            q.LiquidationSlippagePerSide??p.SlippagePerSide);
-        decimal now=NativeFundedLedger.ConvertQuote(q,d.Side*d.Units*(liquidate-p.EntryPrice.Value))-
-            NativeFundedLedger.Fee(q,d.Units,-d.Side);
         decimal funding=future.Where(f=>f.Kind is "FINANCING" or "CLOSED_FUNDING_SETTLEMENT").Sum(f=>f.SignedFinancingEur);
         decimal cancelled=0m;
         if(incrementalFundingScope)

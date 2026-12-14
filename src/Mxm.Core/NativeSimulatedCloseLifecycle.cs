@@ -163,9 +163,8 @@ public static class NativeSimulatedCloseLifecycle
             if(pending.Kind=="REQUEST_CLOSE" &&
                at>=pending.At+pending.LatencyMs && at>pending.At)
             {
-                decimal exitPrice=NativeExecutableEconomics.ExitPrice(held.Side>0?quote.Bid:quote.Ask,
-                    held.Side,quote.LiquidationSlippagePerSide??held.SlippagePerSide);
-                if(exitPrice<=0m)
+                if(NativeExecutableEconomics.ExecutableExitPriceOrUnknown(held.Side>0?quote.Bid:quote.Ask,
+                    held.Side,quote.LiquidationSlippagePerSide??held.SlippagePerSide) is not decimal exitPrice)
                     return new(protection with {LastObservedQuoteAt=at},
                         "MODEL_CLOSE_EXECUTABLE_PRICE_UNKNOWN_INTENT_PRESERVED",
                         facts.ToArray(),session.Ledger.Summary(at),false);

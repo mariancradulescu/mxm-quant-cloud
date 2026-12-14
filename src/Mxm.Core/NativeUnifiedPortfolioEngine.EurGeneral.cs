@@ -749,9 +749,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
             // Value of continuing is measured against liquidation now. Entry
             // fees are sunk. Use executable liquidation costs at each boundary.
             decimal slip=q.LiquidationSlippagePerSide??position.SlippagePerSide;
-            decimal stop=NativeExecutableEconomics.ExitPrice(geometry.Stop,side,slip);
-            decimal current=NativeExecutableEconomics.ExitPrice(price,side,slip);
-            decimal downside=side*(current-stop)*position.Units*q.EurDebit+carry!.Value;
+            decimal? stop=NativeExecutableEconomics.ExecutableExitPriceOrUnknown(geometry.Stop,side,slip);
+            decimal? current=NativeExecutableEconomics.ExecutableExitPriceOrUnknown(price,side,slip);
+            decimal? downside=side*(current-stop)*position.Units*q.EurDebit+carry!.Value;
+            // Do not return here: independent thesis/margin protection below
+            // remains eligible even when economic comparison is unsupported.
             if(downside>0m&&upside<downside)
             {
                 decimal lot=market.Contract.MinimumUnits,volumeStep=market.Contract.VolumeStepUnits;
