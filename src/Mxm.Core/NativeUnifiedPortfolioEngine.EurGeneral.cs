@@ -259,9 +259,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(eurDevelopmentProfile?.ReserveMarginForStopRisk==true&&
                 !NativePendingCapitalGate.StopAdjustedMarginFits(check.ProjectedPostFillLiquidationEquityEur,
                     check.TotalReservedMarginEur,gate.ReservedRiskAfterEur))return "WAIT_STOP_ADJUSTED_POST_FILL_MARGIN";
-            decimal floor = book.ObservedPeakEur * (1m - OwnerRiskAuthority.MaximumSystemDrawdown);
-            return Math.Min(check.ProjectedPostFillLiquidationEquityEur,
-                check.PreFillLiquidationEquityEur - gate.ReservedRiskAfterEur) < floor
+            return !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(
+                Math.Min(check.ProjectedPostFillLiquidationEquityEur,
+                    check.PreFillLiquidationEquityEur-gate.ReservedRiskAfterEur),book.ObservedPeakEur)
                 ? "WAIT_DRAWDOWN_RISK_BUDGET" : null;
         }
 
@@ -362,11 +362,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var guard=NativePostFillCapitalGuard.Assess(capital.ResearchAdmissionEquityEur,held,projected,
                     next,candidate.Signal.Side,q,candidate.Market.SlippagePerSideQuote,
                     candidate.Receipt.NextManagementFundingCeilingEur!.Value,q.LiquidationSlippagePerSide);
-                decimal floor=book.ObservedPeakEur*(1m-OwnerRiskAuthority.MaximumSystemDrawdown);
                 return guard.Allowed&&(eurDevelopmentProfile?.ReserveMarginForStopRisk!=true||
                     NativePendingCapitalGate.StopAdjustedMarginFits(guard.ProjectedPostFillLiquidationEquityEur,
-                        guard.TotalReservedMarginEur,gate.ReservedRiskAfterEur))&&Math.Min(guard.ProjectedPostFillLiquidationEquityEur,
-                    guard.PreFillLiquidationEquityEur-gate.ReservedRiskAfterEur)>=floor;
+                        guard.TotalReservedMarginEur,gate.ReservedRiskAfterEur))&&
+                    OwnerRiskAuthority.StrictlyAboveDrawdownFloor(Math.Min(guard.ProjectedPostFillLiquidationEquityEur,
+                        guard.PreFillLiquidationEquityEur-gate.ReservedRiskAfterEur),book.ObservedPeakEur);
             }
             for(int i=choices.Count-1;i>=0;i--)
                 if(Rejection(choices[i]) is { } reason)

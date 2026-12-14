@@ -12,7 +12,7 @@ internal static class NativeDistributionTailCapacity
         decimal loss=Math.Max(proposedRisk,Math.Max(0m,-expectedShortfall.Value));
         return loss<=equity.Value*NativePendingCapitalGate.MaximumTradeStopFraction&&
             otherRisk+loss<=equity.Value*NativePendingCapitalGate.MaximumAggregateStopFraction&&
-            equity.Value-otherRisk-loss>=peak*(1m-OwnerRiskAuthority.MaximumSystemDrawdown)&&
+            OwnerRiskAuthority.StrictlyAboveDrawdownFloor(equity.Value-otherRisk-loss,peak)&&
             NativePendingCapitalGate.StopAdjustedMarginFits(equity.Value,marginAfter,otherRisk+loss);
     }
 }
