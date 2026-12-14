@@ -3,11 +3,12 @@ The failed attempt never reached a policy evaluation; preserve its run and
 registered plan. Cross-check the exact pinned artifact via run inventory and
 archive SHA, independent of the individual artifact endpoint's metadata.
 """
-import hashlib,json,os,subprocess,tempfile,zipfile,time
+import hashlib,json,os,shutil,subprocess,tempfile,zipfile,time
 from pathlib import Path
 from . import owner_earlier_lifecycle_estimation as earlier
 from . import owner_eur_recent_archive as archive
 from .decode import need
+from .github_read_transport import read as _gh_read
 
 FAILED_RUN=45898672019
 FAILED_REVISION='699e590c6a6e055940f74807c8dd0f4b6977acc2'
@@ -22,21 +23,7 @@ def normalized_run_id(value):
     need(number>0,'EARLIER_RECOVERY_RUN_ID')
     return number
 
-def _gh_read(command,stream=None):
-    # Retry only failed read transport. Integrity and identity failures below
-    # remain fatal. A partial response is discarded before every retry.
-    for attempt in range(4):
-        try:
-            if stream is None:return subprocess.check_output(command)
-            stream.seek(0);stream.truncate()
-            subprocess.run(command,stdout=stream,check=True)
-            return None
-        except subprocess.CalledProcessError:
-            if attempt==3:raise
-            print('EARLIER_RECOVERY_READ_RETRY',attempt+1,flush=True)
-            time.sleep(2**attempt)
-
-def verified_download(artifact_id,run_id,expected_hash,destination):
+def verified_download(artifact_id,run_id,expected_hash,destination,*,archive_copy=None):
     run_id=normalized_run_id(run_id)
     repo=os.environ['GITHUB_REPOSITORY']
     endpoint=f'repos/{repo}/actions/runs/{run_id}/artifacts?per_page=100'
@@ -57,6 +44,19 @@ def verified_download(artifact_id,run_id,expected_hash,destination):
             need(len(names)==len(set(names)) and all(not Path(n).is_absolute() and '..' not in Path(n).parts for n in names),
                  'EARLIER_RECOVERY_SAFE_ARCHIVE')
             z.extractall(destination)
+        if archive_copy is not None:
+            # Explicit opt-in for authorized original archive conservation.
+            # The exact verified ZIP is copied; no reconstruction from members.
+            target=Path(archive_copy);created=False
+            try:
+                stream.seek(0)
+                with target.open("xb") as out:
+                    created=True;shutil.copyfileobj(stream,out,1024*1024)
+                with target.open("rb") as copy:
+                    need(hashlib.file_digest(copy,"sha256").hexdigest()==expected_hash,"EARLIER_RECOVERY_ARCHIVE_COPY_SHA")
+            except BaseException:
+                if created:target.unlink(missing_ok=True)
+                raise
     print('EARLIER_RECOVERY_VERIFIED_ARTIFACT',artifact_id,run_id,flush=True)
 
 def main():

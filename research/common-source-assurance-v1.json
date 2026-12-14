@@ -477,5 +477,24 @@
       "unittest",
       "research.test_owner_capital_productivity"
     ]
-  ]
+  ],
+  "ContractChecks": {
+    "github_read_transport": [
+      [
+        "python",
+        "-m",
+        "unittest",
+        "research.test_verified_artifact_read_retry",
+        "research.test_estate_sealed_assembly",
+        "research.test_bounded_estate_recovery",
+        "research.test_estate_monetary_competition",
+        "research.test_estate_recovery",
+        "research.test_causal_ridge_common_book",
+        "research.test_original_public_readback",
+        "research.test_streaming_frontier_recovery",
+        "research.test_held_readback_download",
+        "research.test_owner_original_readback_authority"
+      ]
+    ]
+  }
 }

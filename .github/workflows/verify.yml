@@ -593,6 +593,11 @@ jobs:
       - run: python -m pip install -r research/requirements.txt
       - name: Shared closed-bar authority and old-fault absolute regression
         run: python -m unittest research.test_closed_bar_consumer_contract -v
+      - name: Build PathResearch prerequisite for shared restoration consumer checks
+        run: dotnet build src/Mxm.PathResearch -c Release
+      - name: Shared verified read transport and dependent restoration contract regression
+        run: python -m research.common_source_assurance --contract github_read_transport
+      - run: python -m research.owner_stabilization_source_readback check
       - run: python -m unittest research.test_intermarket_transmission -v
       - run: python -m unittest research.test_integrated_predictive_funded -v
       - run: python -m unittest research.test_rcp1 -v

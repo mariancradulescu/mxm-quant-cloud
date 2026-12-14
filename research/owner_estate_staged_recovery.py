@@ -17,6 +17,7 @@ from . import owner_eur_recent_funded as funded
 from . import source_history_universe as src
 from .owner_official_breadth_spans import normalize_with_quarantine
 from .owner_earlier_lifecycle_digest_recovery import verified_download,normalized_run_id
+from .github_read_transport import read as github_read
 from .owner_pav1_market_time import restore_checkpoint
 from .owner_monetary_reduce_common_book import REPLAY,STRESSES
 from .merge_eur_scenarios import read,exact_json
@@ -39,7 +40,7 @@ def check():
 
 def artifacts(run=None):
     repo=os.environ['GITHUB_REPOSITORY'];run=normalized_run_id(run if run is not None else os.environ['GITHUB_RUN_ID'])
-    pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',f'repos/{repo}/actions/runs/{run}/artifacts?per_page=100']))
+    pages=json.loads(github_read(['gh','api','--paginate','--slurp',f'repos/{repo}/actions/runs/{run}/artifacts?per_page=100']))
     return [dict(Id=a['id'],Name=a['name'],RunId=normalized_run_id(a['workflow_run']['id']),Sha256=a['digest'].removeprefix('sha256:'))
         for page in pages for a in page['artifacts'] if not a['expired'] and normalized_run_id(a['workflow_run']['id'])==run]
 

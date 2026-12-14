@@ -1,4 +1,5 @@
 """Run the preserved protocol checks once after a common C# source change."""
+import argparse
 import json
 from pathlib import Path
 import subprocess
@@ -8,8 +9,14 @@ import sys
 def main():
     root = Path(__file__).resolve().parents[1]
     plan = json.loads((root / "research/common-source-assurance-v1.json").read_text())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--contract", choices=sorted(plan.get("ContractChecks", {})))
+    args = parser.parse_args()
+    checks = plan["ProtocolChecks"] if args.contract is None else plan["ContractChecks"][args.contract]
+    if not checks:
+        raise ValueError("COMMON_SOURCE_CONTRACT_CHECKS_EMPTY")
     count = 0
-    for argv in plan["ProtocolChecks"]:
+    for argv in checks:
         if (argv[:2] != ["python", "-m"] or
             not (argv[2] == "unittest" and all(x.startswith("research.test_") for x in argv[3:]) or
                  argv[2].startswith("research.owner_") and argv[3:] == ["check"])):
