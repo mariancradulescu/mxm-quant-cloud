@@ -1,0 +1,22 @@
+{
+  "Study": "AUTHENTIC_COMMON_PATH_AND_RELATIVE_PRICE_INFORMATION_1",
+  "JournalBlob": "e074feaf0fa780b5809eb8f13af0c940b397c0ac",
+  "SourceSha256": "6850a4dc2f41db29430a9e404422a5277100f78b330e6161dab3c057bd6e0616",
+  "SeedSha256": {
+    "CENTRAL": "be37c7b9b18b4c340437e92c1df4913babb3532a4018d1102266294fbf72707c",
+    "ADVERSE": "5654d5ddb95bdbed3ae14de4402fc0039e8505fb8441e6e2d5c4f5349f9e0f12"
+  },
+  "Selection": "FIRST_LEGAL_DOMAIN_AND_FIRST_COMPUTABLE_INTERIOR_DOMAIN_PER_PINNED_SEED_WITHOUT_OUTCOME_USE",
+  "MaximumChunkFramesPerDomain": 256,
+  "SliceChunkFrames": 64,
+  "ConcurrentLimit": 8,
+  "CompleteLegalDomainLimit": 512,
+  "InitialCapitalEur": 300,
+  "OriginalPilotReplays": 0,
+  "Orders": 0,
+  "BrokerRequests": 0,
+  "CloudActivated": false,
+  "PriceStudy": "FIXED_CLOSED_BAR_H1_M15_RELATIVE_PEER_PRESSURE_MATCHED_MATURE_TARGET_PRIOR",
+  "ContinuousDrawdownCertified": false,
+  "CurrentDecisionAuthorityTransferQualified": false
+}
