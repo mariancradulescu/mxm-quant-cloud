@@ -55,9 +55,8 @@ public static class NativeStopQuoteScenarioRisk
         if(s.EvidenceIdentity!=fit.SourceIdentity||p.Symbol!=fit.Symbol||mark.Symbol!=p.Symbol||
             p.Side!=fit.Side||p.Side is not (1 or -1)||fit.TargetCost is not (0 or 2)||s.DecisionAt!=fit.At||
             s.KnownAt<=0||s.KnownAt>s.DecisionAt||mark.At!=s.DecisionAt||p.EntryAt<=0||p.EntryAt>s.DecisionAt||
-            p.MonetaryDomain!="MODEL_REPLAY"||p.EntryPrice is not >0m||p.Units<=0m||mark.Bid<=0m||mark.Ask<mark.Bid||
-            mark.EurCredit<=0m||mark.EurDebit<mark.EurCredit||mark.ExitFeePerUnit<0m||mark.ExitFeeFloor<0m||
-            mark.SellFeePerUnit<0m||stop<=0m||p.Side*((p.Side>0?mark.Bid:mark.Ask)-stop)<=0m||
+            p.MonetaryDomain!="MODEL_REPLAY"||p.EntryPrice is not >0m||p.Units<=0m||
+            !mark.HasExecutableMonetaryOperands()||stop<=0m||p.Side*((p.Side>0?mark.Bid:mark.Ask)-stop)<=0m||
             futureFundingDebitCeiling<0m||otherUnembeddedDebitCeiling<0m||
             mark.LiquidationSlippagePerSide is not decimal slip||slip<0m||
             Math.Abs(slip-(mark.Ask-mark.Bid)*fit.TargetCost/2m)>.000000000001m||

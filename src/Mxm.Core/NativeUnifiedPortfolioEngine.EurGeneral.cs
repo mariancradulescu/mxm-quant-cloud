@@ -69,8 +69,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 if(BoundaryForecast(market,at,side,now,g.Stop,g.Target,edge,"ENTRY") is not { } value)return false;
                 if(NativePortfolioFunding.OfferDebit(market,side,units,at,FundingScenarioId,at+value.HorizonMs) is not decimal carry)
                 {Count("BOUNDARY_ENTRY_UNFUNDED_FORECAST_HORIZON");return false;}
-                decimal immediate=NativeExecutableEconomics.EstimateNet(q,q,side,units,entry,now,
-                    q.LiquidationSlippagePerSide??market.SlippagePerSideQuote);
+                if(NativeExecutableEconomics.EstimateNetOrUnknown(q,q,side,units,entry,now,
+                    q.LiquidationSlippagePerSide??market.SlippagePerSideQuote) is not decimal immediate)
+                {Count("BOUNDARY_ENTRY_EXECUTABLE_PRICE_UNKNOWN");return false;}
                 // The configured causal path horizon must cover current round-trip
                 // economics. Lifecycle labels and final portfolio still decide.
                 return (value.Mean-value.Sem)*units+immediate-carry>0m;
@@ -255,12 +256,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
             var check = NativePostFillCapitalGuard.Assess(capital.ResearchAdmissionEquityEur, held, projected,
                 next, candidate.Signal.Side, quote, candidate.Market.SlippagePerSideQuote,
                 candidate.Receipt.NextManagementFundingCeilingEur!.Value, quote.LiquidationSlippagePerSide);
-            if (!check.Allowed) return "WAIT_" + check.Reason;
+            if (!check.Allowed||check.ProjectedPostFillLiquidationEquityEur is not decimal projectedEquity) return "WAIT_" + check.Reason;
             if(eurDevelopmentProfile?.ReserveMarginForStopRisk==true&&
-                !NativePendingCapitalGate.StopAdjustedMarginFits(check.ProjectedPostFillLiquidationEquityEur,
+                !NativePendingCapitalGate.StopAdjustedMarginFits(projectedEquity,
                     check.TotalReservedMarginEur,gate.ReservedRiskAfterEur))return "WAIT_STOP_ADJUSTED_POST_FILL_MARGIN";
             return !OwnerRiskAuthority.StrictlyAboveDrawdownFloor(
-                Math.Min(check.ProjectedPostFillLiquidationEquityEur,
+                Math.Min(projectedEquity,
                     check.PreFillLiquidationEquityEur-gate.ReservedRiskAfterEur),book.ObservedPeakEur)
                 ? "WAIT_DRAWDOWN_RISK_BUDGET" : null;
         }
@@ -362,10 +363,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 var guard=NativePostFillCapitalGuard.Assess(capital.ResearchAdmissionEquityEur,held,projected,
                     next,candidate.Signal.Side,q,candidate.Market.SlippagePerSideQuote,
                     candidate.Receipt.NextManagementFundingCeilingEur!.Value,q.LiquidationSlippagePerSide);
-                return guard.Allowed&&(eurDevelopmentProfile?.ReserveMarginForStopRisk!=true||
-                    NativePendingCapitalGate.StopAdjustedMarginFits(guard.ProjectedPostFillLiquidationEquityEur,
+                return guard.Allowed&&guard.ProjectedPostFillLiquidationEquityEur is decimal projectedEquity&&
+                    (eurDevelopmentProfile?.ReserveMarginForStopRisk!=true||
+                    NativePendingCapitalGate.StopAdjustedMarginFits(projectedEquity,
                         guard.TotalReservedMarginEur,gate.ReservedRiskAfterEur))&&
-                    OwnerRiskAuthority.StrictlyAboveDrawdownFloor(Math.Min(guard.ProjectedPostFillLiquidationEquityEur,
+                    OwnerRiskAuthority.StrictlyAboveDrawdownFloor(Math.Min(projectedEquity,
                         guard.PreFillLiquidationEquityEur-gate.ReservedRiskAfterEur),book.ObservedPeakEur);
             }
             for(int i=choices.Count-1;i>=0;i--)
@@ -464,6 +466,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(familyProfile?.EconomicMechanism is not null)
         {
             if(residual<=0m)return new("INTEGRATED_MECHANISM_TARGET",position.Units);
+            // A remaining-value comparison requires an executable current
+            // reference. Global/structural protection has priority in the
+            // caller; an existing protective intent is serviced by SIR1.
+            if(NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,side,position.Units,
+                position.EntryPrice??plan.Entry,position.SlippagePerSide) is null)
+            {Count("EUR_MANAGEMENT_EXECUTABLE_REFERENCE_UNKNOWN");return null;}
             string? management=geometry.SelectedEconomicManagement??familyProfile.EconomicManagement;
             (decimal Mean,decimal Sem,int Count)? consensus=null;
             if(familyProfile.UseMultiscaleBoundaryManagement)
@@ -719,7 +727,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             {
                 // Immediate executable liquidation is the alternative to HOLD.
                 // No future MFE is referenced and already paid entry costs are sunk.
-                decimal now=NativeExecutableEconomics.EstimateNet(entry,q,side,position.Units,
+                decimal? now=NativeExecutableEconomics.EstimateNetOrUnknown(entry,q,side,position.Units,
                     entryPrice,price,q.LiquidationSlippagePerSide??position.SlippagePerSide)+position.FinancingRemaining;
                 if(now>0m&&value<=0m&&fundingReserves is not null&&!fundingReserves.IsOutstanding(position.Id))
                 {
@@ -748,9 +756,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
             // Value of continuing is measured against liquidation now. Entry
             // fees are sunk. Use executable liquidation costs at each boundary.
             decimal slip=q.LiquidationSlippagePerSide??position.SlippagePerSide;
-            decimal stop=NativeExecutableEconomics.ExitPrice(geometry.Stop,side,slip);
-            decimal current=NativeExecutableEconomics.ExitPrice(price,side,slip);
-            decimal downside=side*(current-stop)*position.Units*q.EurDebit+carry!.Value;
+            decimal? stop=NativeExecutableEconomics.ExecutableExitPriceOrUnknown(geometry.Stop,side,slip);
+            decimal? current=NativeExecutableEconomics.ExecutableExitPriceOrUnknown(price,side,slip);
+            decimal? downside=side*(current-stop)*position.Units*q.EurDebit+carry!.Value;
+            // Do not return here: independent thesis/margin protection below
+            // remains eligible even when economic comparison is unsupported.
             if(downside>0m&&upside<downside)
             {
                 decimal lot=market.Contract.MinimumUnits,volumeStep=market.Contract.VolumeStepUnits;

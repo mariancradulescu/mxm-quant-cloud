@@ -595,7 +595,16 @@ jobs:
         run: python -m unittest research.test_closed_bar_consumer_contract -v
       - name: Build PathResearch prerequisite for shared restoration consumer checks
         run: dotnet build src/Mxm.PathResearch -c Release
-      - name: Shared verified read transport and dependent restoration contract regression
+      - name: Build native dependencies for indirect funding, risk and restoration checks
+        run: |
+          dotnet build research/NativeFundingSettlement -c Release
+          dotnet build research/JointNetCapital -c Release
+          dotnet build research/RiskDecimalOracle -c Release
+          dotnet build research/NativeRemainingIdentity -c Release
+          dotnet build research/NativePav1FundingRecovery -c Release
+      - name: Verify static transitive test discovery without executing source modules
+        run: python -m unittest research.test_common_source_assurance -v
+      - name: Shared verified read transport and all static dependent contract regression
         run: python -m research.common_source_assurance --contract github_read_transport
       - run: python -m research.owner_stabilization_source_readback check
       - run: python -m unittest research.test_intermarket_transmission -v

@@ -27,6 +27,36 @@ public static class NativePostFillCapitalGuardChecks
             catch(ArgumentException e){refused=e.Message=="POST_FILL_DUPLICATE_OR_UNVERIFIED_RESERVE";}
             check(refused,"post-cost projection refuses same invalid reservation identity/role as initial admission");
         }
+        foreach(var bad in new[]{q with {ExitFeePerUnit=-1m},q with {SellFeePerUnit=-1m},
+            q with {ExitFeeFloor=-1m},q with {MarginPerUnit=0m},q with {LiquidationSlippagePerSide=-1m}})
+        {
+            bool refused=false;
+            try{NativePostFillCapitalGuard.Assess(300m,none,new[]{p},p.PositionId,1,bad,.0002m);}
+            catch(ArgumentException e){refused=e.Message=="POST_FILL_PRICE_OR_SIDE_INVALID";}
+            check(refused,"post-fill cannot qualify costs or margin refused by the actual ledger");
+        }
+        check(NativeExecutableEconomics.LiquidationIncremental(q with {MarginPerUnit=0m},1,1m,1m)==
+            NativeExecutableEconomics.LiquidationIncremental(q,1,1m,1m),
+            "monetary-only liquidation does not require margin authority");
+        foreach(var bad in new[]{q with {ExitFeePerUnit=-1m},q with {SellFeePerUnit=-1m},q with {ExitFeeFloor=-1m}})
+        {
+            bool liquidation=false,net=false;
+            try{NativeExecutableEconomics.LiquidationIncremental(bad,1,1m,1m);}
+            catch(ArgumentException e){liquidation=e.Message=="LIQUIDATION_INCREMENTAL_IDENTITY";}
+            try{NativeExecutableEconomics.EstimateNet(q,bad,1,1m,1m,1m,0m);}
+            catch(ArgumentException e){net=e.Message=="ESTIMATE_NET_MONETARY_OPERANDS";}
+            check(liquidation&&net,"monetary projections never turn invalid costs into apparent return");
+        }
+        var tiny=p with {Units=.01m,ReservedStopRiskEur=.001m};
+        foreach(int side in new[]{1,-1})
+        {
+            var unsupported=NativePostFillCapitalGuard.Assess(300m,none,new[]{tiny},
+                tiny.PositionId,side,q,1.1m);
+            check(!unsupported.Allowed&&unsupported.Reason=="POST_FILL_EXECUTABLE_PRICE_UNKNOWN"&&
+                unsupported.ProjectedPostFillLiquidationEquityEur is null&&
+                unsupported.ProjectedSpreadAndSlippageLossEur is null&&unsupported.MarginLimitEur is null,
+                "small volume cannot authorize nonpositive modeled execution and unknown money is not zero");
+        }
         var safe=NativePostFillCapitalGuard.Assess(300m,none,new[]{p},
             p.PositionId,1,q,.0002m);
         check(safe.Allowed &&

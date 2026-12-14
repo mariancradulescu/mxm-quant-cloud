@@ -853,14 +853,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
             foreach(var units in unitsOffered)
             {
                 var q=market.Quote;
-                var bracket=NativeExecutableEconomics.Bracket(q,s.Side,units,levels.Stop,levels.Target,
-                    market.SlippagePerSideQuote,q.LiquidationSlippagePerSide??market.SlippagePerSideQuote);
+                if(NativeExecutableEconomics.BracketOrUnknown(q,s.Side,units,levels.Stop,levels.Target,
+                    market.SlippagePerSideQuote,q.LiquidationSlippagePerSide??market.SlippagePerSideQuote) is not { } bracket||
+                    NativeExecutableEconomics.EstimateNetOrUnknown(q,q,s.Side,units,bracket.Entry,
+                        s.Side>0?q.Bid:q.Ask,q.LiquidationSlippagePerSide??market.SlippagePerSideQuote) is not decimal immediateNet)
+                {Count("EUR_ADMISSION_EXECUTABLE_PRICE_UNKNOWN");continue;}
                 decimal mid=(q.Bid+q.Ask)/2m,conversion=(q.EurCredit+q.EurDebit)/2m;
                 decimal grossTarget=s.Side*(levels.Target-mid)*units*conversion;
                 decimal grossRisk=s.Side*(mid-levels.Stop)*units*conversion;
-                decimal roundTripCost=Math.Max(0m,-NativeExecutableEconomics.EstimateNet(q,q,s.Side,
-                    units,bracket.Entry,s.Side>0?q.Bid:q.Ask,
-                    q.LiquidationSlippagePerSide??market.SlippagePerSideQuote));
+                decimal roundTripCost=Math.Max(0m,-immediateNet);
                 var margin=EurMargin(market,s.Side,units,at);
                 var debit=NativePortfolioFunding.OfferDebit(market,s.Side,units,at,FundingScenarioId);
                 decimal gap=0m;
@@ -1125,7 +1126,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if(geometry.Reduced)return displacement<=0m?new("INTEGRATED_EUR_TARGET_CONTINUATION_ENDED",position.Units):null;
         var q=market.Quote;
         var entry=position.EntryQuote;
-        decimal increment=entry is null?0m:NativeExecutableEconomics.EstimateNet(entry,q,position.Side,
+        decimal? increment=entry is null?null:NativeExecutableEconomics.EstimateNetOrUnknown(entry,q,position.Side,
             position.Units,position.EntryPrice!.Value,price,q.LiquidationSlippagePerSide??position.SlippagePerSide);
         if(legal&&displacement>0m&&increment+position.FinancingRemaining>0m&&
             !fundingReserves!.IsOutstanding(position.Id))

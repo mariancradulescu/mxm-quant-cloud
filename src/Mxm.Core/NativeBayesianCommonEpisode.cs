@@ -62,12 +62,8 @@ public sealed class NativeBayesianCommonEpisode
     {
         if(o is null || o.Quote is null || !o.CompletedObservation ||
            o.At<=lastAt || o.At<=0 || o.Quote.At!=o.At ||
-           string.IsNullOrWhiteSpace(o.Quote.Symbol) ||
            (symbol is not null && symbol!=o.Quote.Symbol) ||
-           o.Quote.Bid<=0 || o.Quote.Ask<o.Quote.Bid ||
-           o.Quote.EurCredit<=0 || o.Quote.EurDebit<o.Quote.EurCredit ||
-           o.Quote.MarginPerUnit<=0 || o.Quote.ExitFeePerUnit<0 ||
-           o.Quote.ExitFeeFloor<0 || o.SignedFinancingEur>0 ||
+           !o.Quote.HasCapitalOperands() || o.SignedFinancingEur>0 ||
            index!=lastIndex+1)
             throw new ArgumentException("NEW_NATIVE_BAYES_CAUSAL_SOURCE_OR_CLOCK");
         symbol??=o.Quote.Symbol;lastAt=o.At;lastIndex=index;

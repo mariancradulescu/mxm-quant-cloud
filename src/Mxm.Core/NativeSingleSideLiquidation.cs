@@ -31,7 +31,9 @@ public static partial class NativeBrokerContractCosts
         // Commission is evaluated on the observed executable side, not on
         // a midpoint or the slippage-adjusted price, as in the original model.
         decimal fee=Math.Max(CommissionPerUnit(c,exitSide,fx.DebitToEur,usdToEur)*units,floor);
-        decimal movement=heldSide*units*(NativeExecutableEconomics.ExitPrice(exitSide,heldSide,slippage)-entry);
+        decimal exit=NativeExecutableEconomics.ExitPrice(exitSide,heldSide,slippage);
+        if(exit<=0m)throw new ArgumentException("SINGLE_SIDE_LIQUIDATION_EXECUTABLE_PRICE");
+        decimal movement=heldSide*units*(exit-entry);
         decimal converted=movement*(movement>=0m?credit:debit);
         return new(converted,fee,converted-fee);
     }

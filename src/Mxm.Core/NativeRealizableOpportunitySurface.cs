@@ -165,7 +165,10 @@ public static class NativeRealizableOpportunitySurface
         if(m.ClosedBars?.DecisionAt!=at||m.Quote.At!=at||entry<=0m||exitSlippage<0m||side is not (1 or -1)||units<=0m)
             return Array.Empty<NativeHeldHorizonValue>();
         var q=m.Quote;decimal now=side>0?q.Bid:q.Ask;
-        decimal pnl=side*units*(NativeExecutableEconomics.ExitPrice(now,side,exitSlippage)-entry);
+        if(!q.HasExecutableMonetaryOperands()||
+            NativeExecutableEconomics.ExecutableExitPriceOrUnknown(now,side,exitSlippage) is not decimal exit)
+            return Array.Empty<NativeHeldHorizonValue>();
+        decimal pnl=side*units*(exit-entry);
         var values=new List<NativeHeldHorizonValue>();
         foreach(long span in new[]{3_600_000L,14_400_000L})
             foreach(var tf in new[]{NativeBarTimeframe.M15,NativeBarTimeframe.H1})

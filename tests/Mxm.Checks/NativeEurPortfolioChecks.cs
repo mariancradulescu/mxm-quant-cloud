@@ -386,6 +386,34 @@ internal static class NativeEurPortfolioChecks
             memoryCopy.Checkpoint()==recorded.Checkpoint()&&recorded.OriginalDecisions.Any(r=>
                 NativeOriginalDecisionMemory.Read(r).Stage=="MANAGEMENT"),
             "actual HOLD REDUCE CLOSE intent memory survives restart without inventing remaining-reward labels");
+        // Start from the genuinely admitted synthetic common-book state:
+        // B's stop output is unknown while its current liquidation is positive.
+        var localUnknown=NativeUnifiedPortfolioEngine.Restore(restored.Checkpoint());
+        var localCopy=NativeUnifiedPortfolioEngine.Restore(restored.Checkpoint());
+        var localAdapter=new NativeUnifiedCloudParityAdapter(NativeUnifiedPortfolioEngine.EurGeneralSelect);
+        localAdapter.Restore(restored.Checkpoint());
+        var bPlan=localUnknown.CaptureCoreState(true).Plans.Values.Single(x=>x.Symbol=="B");
+        var badMarket=later.Markets.Single(x=>x.Symbol=="B");
+        decimal unsupportedSlip=(bPlan.Integrated!.Stop+badMarket.Quote.Bid)/2m;
+        check(bPlan.Side==1&&unsupportedSlip>bPlan.Integrated.Stop&&unsupportedSlip<badMarket.Quote.Bid,
+            "fill fixture independently establishes unsupported prospective stop and positive current liquidation");
+        var unsupportedFill=later with {Markets=later.Markets.Select(m=>m.Symbol!="B"?m:
+            m with {Quote=m.Quote with {LiquidationSlippagePerSide=unsupportedSlip}}).ToArray()};
+        var localResult=localUnknown.Advance(unsupportedFill);
+        check(localResult==localCopy.Advance(unsupportedFill)&&localResult==localAdapter.Observe(unsupportedFill)&&
+            localUnknown.Checkpoint()==localCopy.Checkpoint()&&localUnknown.Checkpoint()==localAdapter.Checkpoint(),
+            "actual Advance continues identically after local unsupported fill through Core restore and adapter");
+        check(!localUnknown.OriginalModelEvents.Any(x=>x.Kind=="OPEN_FILL"&&x.Symbol=="B")&&
+            localUnknown.OriginalModelEvents.Count(x=>x.Kind=="OPEN_FILL"&&x.Symbol=="C")==1&&
+            localUnknown.OriginalModelEvents.Any(x=>x.Kind=="MODEL_OPEN_INTENT_EXPIRED"&&x.Symbol=="B")&&
+            localUnknown.ModelSummary.OpenPositions==1&&localUnknown.CompleteModelTrips.Length==0&&
+            localUnknown.ResearchDecisionCounts.ContainsKey("EUR_FILL_EXECUTABLE_PRICE_UNKNOWN"),
+            "unsupported B refuses before fill and cash mutation while independent C fills on the same Advance");
+        var cFill=localUnknown.OriginalModelEvents.Single(x=>x.Kind=="OPEN_FILL");
+        check(localUnknown.ModelSummary.CashEur==300m-cFill.FeeEur&&
+            localUnknown.ModelSummary.ClosedNetEur==0m,
+            "refused local opportunity cannot debit fees or manufacture a closed economic result");
+
         check(contextual.Advance(later)==restored.Advance(later)&&adapter.Observe(later).Held==2,
             "General EUR revalidates fills and resumes the same reserved portfolio from a checkpoint");
         var checkedFuture=new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralSelect);

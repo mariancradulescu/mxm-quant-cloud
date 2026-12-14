@@ -10,9 +10,8 @@ public sealed record NativeExecutableFxProjection(decimal Credit,decimal Debit,
     public static NativeExecutableFxProjection FromQuote(LedgerQuote q,int side,decimal units,
         decimal entrySlip,decimal exitSlip)
     {
-        if(side is not (1 or -1)||units<=0m||q.Bid<=0m||q.Ask<q.Bid||
-            q.EurCredit<=0m||q.EurDebit<q.EurCredit||entrySlip<0m||exitSlip<0m||
-            q.ExitFeePerUnit<0m||q.SellFeePerUnit is <0m||q.ExitFeeFloor<0m)
+        if(side is not (1 or -1)||units<=0m||!q.HasExecutableMonetaryOperands()||
+            entrySlip<0m||exitSlip<0m)
             throw new ArgumentException("EXECUTABLE_FX_PROJECTION_INPUT");
         return new(q.EurCredit,q.EurDebit,units*((q.Ask-q.Bid)+entrySlip+exitSlip),
             NativeFundedLedger.Fee(q,units,side)+NativeFundedLedger.Fee(q,units,-side));

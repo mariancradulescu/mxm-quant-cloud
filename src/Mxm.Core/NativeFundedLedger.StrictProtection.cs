@@ -64,7 +64,9 @@ public sealed partial class NativeFundedLedger
             string.IsNullOrWhiteSpace(execution.SourceIdentity)||
             !state.Positions.TryGetValue(positionId,out var held)||held.Units!=receipt.Units||held.Side!=receipt.Side||
             !state.Quotes.TryGetValue(receipt.Symbol,out var current)||current!=mark)return null;
-        var px=NativeExecutableEconomics.ExitPrice(held.Side>0?mark.Bid:mark.Ask,held.Side,slip);
+        if(!mark.HasExecutableMonetaryOperands()||
+            NativeExecutableEconomics.ExecutableExitPriceOrUnknown(held.Side>0?mark.Bid:mark.Ask,held.Side,slip) is not decimal px)
+            return null; // pending strict protection remains intact
         var e=new LedgerEvent(eventId,at,"CLOSE_FILL",held.Id,held.Symbol,held.Side,held.Units,px,
             Fee(mark,held.Units,-held.Side),0m,0m,at,at,1,"LATER_AUTHENTIC_QUOTE_CONDITIONAL_CLOSE",
             NativeActionTargets.Hash(new{Receipt=receipt,Book=state.EventChainHash,Execution=execution,Mark=mark}),

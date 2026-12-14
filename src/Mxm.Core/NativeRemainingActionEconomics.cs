@@ -43,9 +43,9 @@ public sealed record NativeResidualDownside(decimal CurrentLifetimeNetEur,decima
 
 public static class NativeRemainingActionEconomics
 {
-    static bool QuoteValid(LedgerQuote q,string symbol)=>q.Symbol==symbol&&q.At>0&&q.Bid>0m&&q.Ask>=q.Bid&&
-        q.EurCredit>0m&&q.EurDebit>=q.EurCredit&&q.ExitFeeFloor>=0m&&q.ExitFeePerUnit>=0m&&
-        (q.SellFeePerUnit is null||q.SellFeePerUnit>=0m)&&q.LiquidationSlippagePerSide is >=0m;
+    static bool QuoteValid(LedgerQuote q,string symbol,int side)=>side is (1 or -1)&&q.Symbol==symbol&&q.At>0&&
+        q.HasExecutableMonetaryOperands()&&q.LiquidationSlippagePerSide is decimal slip&&slip>=0m&&
+        NativeExecutableEconomics.ExecutableExitPriceOrUnknown(side>0?q.Bid:q.Ask,side,slip).HasValue;
     static bool OnGrid(decimal units,decimal min,decimal step)=>units>=min&&units/step==decimal.Truncate(units/step);
     static bool StateValid(NativeRemainingMoneyState s)
     {
@@ -54,7 +54,7 @@ public static class NativeRemainingActionEconomics
             !string.IsNullOrWhiteSpace(s.EvidenceIdentity)&&!string.IsNullOrWhiteSpace(p.Id)&&
             p.EntryAt>0&&p.EntryAt<=s.DecisionAt&&p.Side is 1 or -1&&p.EntryPrice is >0m&&
             p.MonetaryDomain=="MODEL_REPLAY"&&p.EntryFeeRemaining>=0m&&p.EntryConversionRemaining>=0m&&s.MinimumUnits>0m&&s.UnitStep>0m&&
-            OnGrid(p.Units,s.MinimumUnits,s.UnitStep)&&QuoteValid(s.CurrentMark,p.Symbol);
+            OnGrid(p.Units,s.MinimumUnits,s.UnitStep)&&QuoteValid(s.CurrentMark,p.Symbol,p.Side);
     }
     static decimal Liquidation(LedgerPosition p,LedgerQuote q,decimal units)=>
         NativeExecutableEconomics.LiquidationIncremental(q,p.Side,units,p.EntryPrice!.Value);
@@ -93,7 +93,7 @@ public static class NativeRemainingActionEconomics
     public static decimal CurrentLifetimeNet(LedgerPosition p,LedgerQuote q)
     {
         if(p.MonetaryDomain!="MODEL_REPLAY"||p.EntryPrice is not >0m||p.Units<=0m||
-            p.EntryFeeRemaining<0m||p.EntryConversionRemaining<0m||!QuoteValid(q,p.Symbol)||q.At<p.EntryAt)
+            p.EntryFeeRemaining<0m||p.EntryConversionRemaining<0m||!QuoteValid(q,p.Symbol,p.Side)||q.At<p.EntryAt)
             throw new ArgumentException("REMAINING_LIFETIME_MONETARY_BASIS");
         return Liquidation(p,q,p.Units)-p.EntryFeeRemaining-p.EntryConversionRemaining+p.FinancingRemaining;
     }
@@ -133,7 +133,7 @@ public static class NativeRemainingActionEconomics
                 x.FutureSignedFunding is not decimal funding||x.AdditionalUnembeddedDebit is not decimal extra||extra<0m||
                 x.CompetingCapitalValue is not decimal competing||competing<0m)return null;
             bool ValidLeg(LedgerQuote? q,decimal units)=>units==0m?q is null:
-                q is not null&&QuoteValid(q,p.Symbol)&&q.At>=s.DecisionAt;
+                q is not null&&QuoteValid(q,p.Symbol,p.Side)&&q.At>=s.DecisionAt;
             if(!ValidLeg(x.CloseProjection,close)||!ValidLeg(x.ResidualExitProjection,residual)||
                 (close>0m&&residual>0m&&x.ResidualExitProjection!.At<=x.CloseProjection!.At))return null;
             decimal Settlement(LedgerQuote? q,decimal units)=>units==0m?0m:Liquidation(p,q!,units);
