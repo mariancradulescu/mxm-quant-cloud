@@ -44,17 +44,17 @@ public static class NativeComplementaryTimeframes
         return a.Count(r=>r.Through<split)>=16&&a.Count(r=>r.Origin>=split&&r.Through>=split)>=8&&
             a.Where(r=>r.Origin>=split&&r.Through>=split).Select(r=>r.Through/Day).Distinct().Count()>=2;
     }
-    sealed record Cached(long Latest,NativeComplementaryTimeframePrediction[] Values);
+    sealed record Cached(long Latest,long ComputedAt,NativeComplementaryTimeframePrediction[] Values);
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<NativeTimeframeSourceSeries[],Cached> cache=new();
     public static NativeComplementaryTimeframePrediction[] Predict(NativeTimeframeSourceSeries[] series,long at)
     {
         // Immutable acquisition snapshots, like the existing H1 predictor.
         // Never reuse a forecast across an earlier clock or stale anchor.
-        if(cache.TryGetValue(series,out var saved)&&saved.Latest<at)
+        if(cache.TryGetValue(series,out var saved)&&saved.Latest<at&&saved.ComputedAt<=at)
             return saved.Values.Where(x=>x.OriginAt<at&&at<x.OriginAt+Hour).ToArray();
         long latest=series.SelectMany(s=>s.Bars).Select(x=>x.SuccessorAt).DefaultIfEmpty(0L).Max();
         var values=Compute(series,at);
-        if(latest<at)cache.GetValue(series,_=>new(latest,values));
+        if(latest<at)cache.GetValue(series,_=>new(latest,at,values));
         return values;
     }
     static NativeComplementaryTimeframePrediction[] Compute(NativeTimeframeSourceSeries[] series,long at)
