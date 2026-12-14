@@ -256,6 +256,8 @@ if(args is ["--common-book-remaining-population",var remainingInput,var remainin
     return IntegratedEconomicReplay.RunFundedActionValue(remainingInput,remainingOutput,historical:true,conditionalCosts:true,remainingPopulation:true);
 if(args is ["--common-book-remaining-work-server",var workInput,var workRoot])
     return IntegratedEconomicReplay.RunRemainingWorkServer(workInput,workRoot);
+if(args is ["--common-book-remaining-gap-readback",var gapInput,var gapState,var gapOutput])
+    return IntegratedEconomicReplay.RunRemainingGapReadback(gapInput,gapState,gapOutput);
 if(args.Length==3 && args[0]=="--funded-action-value-historical")
     return IntegratedEconomicReplay.RunFundedActionValue(args[1],args[2],historical:true);
 if(args.Length==3 && args[0]=="--funded-action-value-historical-conditional")
