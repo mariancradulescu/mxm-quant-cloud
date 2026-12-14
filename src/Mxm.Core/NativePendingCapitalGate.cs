@@ -137,9 +137,11 @@ public static class NativePendingCapitalGate
         if(!marksVerified||currentEquityEur is not >0m||
             string.IsNullOrWhiteSpace(pendingPositionId)||!ValidReservations(held,pendingOpen))return false;
         var all=held.Concat(pendingOpen).ToArray();
-        if(pendingOpen.Count(x=>x.PositionId==pendingPositionId)!=1)return false;
+        var target=pendingOpen.SingleOrDefault(x=>x.PositionId==pendingPositionId);
+        if(target is null)return false;
         decimal margin=all.Sum(x=>x.MarginEur),risk=all.Sum(x=>x.ReservedStopRiskEur);
         return margin<=currentEquityEur.Value*MaximumMarginFraction&&
-            risk<=currentEquityEur.Value*MaximumAggregateStopFraction;
+            risk<=currentEquityEur.Value*MaximumAggregateStopFraction&&
+            target.ReservedStopRiskEur<=currentEquityEur.Value*MaximumTradeStopFraction;
     }
 }

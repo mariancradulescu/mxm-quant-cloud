@@ -233,7 +233,8 @@ def prepare_price(work):
         p["SourceSha256"]==check()["SourceSha256"] and
         p["NativeReruns"]==p["OriginalPilotReplays"]==p["BrokerRequests"]==p["Orders"]==0 and
         not p["CloudActivated"] and not p["FundedPortfolioQualified"],"PRICE_SCHEMA_RECOVERY_REGISTRATION")
-    prepare(work,price_only=True)
+    from .github_read_transport import configured_budget
+    with configured_budget():prepare(work,price_only=True)
 
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","prepare_price","price_state","evaluate","preserve"]);a.add_argument("--work",type=Path);v=a.parse_args()

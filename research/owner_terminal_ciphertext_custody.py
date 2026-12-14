@@ -78,14 +78,16 @@ def upload(path,release_id,tag=TAG):
 
 def remote_readback(part,whole):
     # gh handles official authenticated redirect rules; no token is placed in a URL.
-    with tempfile.TemporaryFile() as errors:
-        p=subprocess.Popen(['gh','api','-H','Accept: application/octet-stream',
-            f'repos/{REPO}/releases/assets/{part["AssetId"]}'],stdout=subprocess.PIPE,stderr=errors)
-        digest=hashlib.sha256();count=0
-        for chunk in iter(lambda:p.stdout.read(1024*1024),b''):
-            digest.update(chunk);whole.update(chunk);count+=len(chunk)
-        need(p.wait()==0 and count==part['Bytes'] and digest.hexdigest()==part['Sha256'],'CUSTODY_COMPLETE_REMOTE_PART_READBACK')
-    print('CUSTODY_REMOTE_PART_SHA_VERIFIED',part['Name'],count,digest.hexdigest(),flush=True)
+    # Spool to a temporary file so a failed/retried part cannot poison
+    # the caller's ordered whole hash. Bounded memory; disk costs explicit.
+    with tempfile.TemporaryFile() as stream:
+        read_api(f'releases/assets/{part["AssetId"]}',stream,binary=True)
+        count=stream.tell();stream.seek(0)
+        digest=hashlib.file_digest(stream,'sha256').hexdigest()
+        need(count==part['Bytes'] and digest==part['Sha256'],'CUSTODY_COMPLETE_REMOTE_PART_READBACK')
+        stream.seek(0)
+        for chunk in iter(lambda:stream.read(1024*1024),b''):whole.update(chunk)
+    print('CUSTODY_REMOTE_PART_SHA_VERIFIED',part['Name'],count,digest,flush=True)
     return count
 
 def preserve(cost,release_id,work):
@@ -145,25 +147,24 @@ def readback_existing(cost,release_id,work):
         parts.append(dict(Name=name,AssetId=a['id'],Bytes=a['size'],Sha256=a['digest'][7:],Part=number))
     whole=hashlib.sha256();count=0;diagnostics=[]
     for part in parts:
-        verified=None
-        for attempt in range(1,4): # Operational retry choice, never an OWNER/product limit.
-            dest=work/f'part-{part["Part"]}-attempt-{attempt}';dest.mkdir()
-            p=subprocess.run(['gh','release','download',TAG,'--repo',REPO,'--pattern',part['Name'],'--dir',str(dest)],
-                stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=False)
-            file=dest/part['Name'];actual_bytes=file.stat().st_size if file.exists() else 0
-            actual_sha=sha(file) if file.exists() else None
-            record=dict(Part=part['Part'],Attempt=attempt,ExitCode=p.returncode,ExpectedBytes=part['Bytes'],
-                ActualBytes=actual_bytes,ExpectedSha256=part['Sha256'],ActualSha256=actual_sha,
-                Error=re.sub(r'https?://\S+','[download URL]',p.stderr.decode(errors='replace')[-2000:]))
+        from .github_read_transport import release_download
+        from .guard import CaptureContractError
+        dest=work/f'part-{part["Part"]}';dest.mkdir()
+        try:
+            verified=release_download(TAG,part['Name'],dest)
+        except CaptureContractError as err:
+            record=dict(Part=part['Part'],ExpectedBytes=part['Bytes'],ExpectedSha256=part['Sha256'],
+                Status="TRANSPORT_REFUSED",Error=str(err))
             diagnostics.append(record);write(OUT/f'S{cost}-download-diagnostics.json',diagnostics)
-            print('CUSTODY_RELEASE_DOWNLOAD_OBSERVATION',json.dumps(record),flush=True)
-            if p.returncode==0 and actual_bytes==part['Bytes'] and actual_sha==part['Sha256']:
-                verified=file;break
-            if p.returncode==0 and actual_bytes==part['Bytes']:
-                raise RuntimeError('CUSTODY_FULL_SIZE_CONTENT_HASH_MISMATCH')
-            if file.exists():file.unlink()
-            time.sleep(attempt)
-        need(verified is not None,'CUSTODY_REMOTE_DOWNLOAD_NOT_VERIFIED')
+            raise
+        actual_bytes=verified.stat().st_size;actual_sha=sha(verified)
+        record=dict(Part=part['Part'],ExpectedBytes=part['Bytes'],ActualBytes=actual_bytes,
+            ExpectedSha256=part['Sha256'],ActualSha256=actual_sha)
+        diagnostics.append(record);write(OUT/f'S{cost}-download-diagnostics.json',diagnostics)
+        print('CUSTODY_RELEASE_DOWNLOAD_OBSERVATION',json.dumps(record),flush=True)
+        if actual_bytes!=part['Bytes'] or actual_sha!=part['Sha256']:
+            verified.unlink()
+            raise RuntimeError('CUSTODY_COMPLETE_REMOTE_PART_READBACK')
         with verified.open('rb') as stream:
             for chunk in iter(lambda:stream.read(1024*1024),b''):whole.update(chunk);count+=len(chunk)
         verified.unlink()
@@ -206,5 +207,7 @@ if __name__=='__main__':
     if a.stage=='check':check();print('EXACT_THREE_ENCRYPTED_TERMINAL_ZIPS_ONLY')
     elif a.stage=='initialize':initialize()
     elif a.stage=='preserve':preserve(a.cost,a.release_id,a.work)
-    elif a.stage=='readback':readback_existing(a.cost,a.release_id,a.work)
+    elif a.stage=='readback':
+        from .github_read_transport import operation_budget
+        with operation_budget(150*60,10*60):readback_existing(a.cost,a.release_id,a.work)
     else:complete(a.work)

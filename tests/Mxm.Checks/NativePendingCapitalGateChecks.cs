@@ -50,6 +50,11 @@ public static class NativePendingCapitalGateChecks
             new[]{valid},"a"),"fill refuses held reservation with pending role");
         check(!NativePendingCapitalGate.RevalidatePendingFill(300m,true,none,new[]{valid},""),
             "fill refuses blank pending identity");
+        check(!NativePendingCapitalGate.RevalidatePendingFill(300m,true,none,
+            new[]{valid with {ReservedStopRiskEur=5m}},"a")&&
+            NativePendingCapitalGate.RevalidatePendingFill(300m,true,none,
+            new[]{valid with {ReservedStopRiskEur=4.5m}},"a"),
+            "fill revalidates existing per-trade stop cap even when aggregate risk fits");
         var heldA=new[]{Reserve("a","A",false)};
         var pendingB=new[]{Reserve("b","B",true)};
         var afterFill=NativePendingCapitalGate.Assess(300m,true,heldA,
