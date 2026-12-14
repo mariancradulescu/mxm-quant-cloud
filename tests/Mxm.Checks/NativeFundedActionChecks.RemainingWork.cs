@@ -86,12 +86,12 @@ internal static partial class NativeFundedActionChecks
                 JsonSerializer.Serialize(missingPlain.Chunks.Select(x=>x.FirstGapWitness)),
             "capture flag cannot affect native feasibility or first gap witness");
         // Absolute oracle, not simply two mutually agreeing executions.
-        foreach(var refused in new[]{missingTrace,missingPlain})
+        foreach(var missingPathResult in new[]{missingTrace,missingPlain})
         {
-            var witness=refused.Chunks[0].FirstGapWitness;
-            check(refused.Complete&&refused.Status=="REMAINING_FORK_EARLY_PATH_UNSUPPORTED"&&
-                refused.AvailableAt is null&&refused.Branches.Length==0&&refused.AdvancedFrames==2&&
-                refused.Chunks[0].Gap&&!refused.Chunks[0].Risk&&witness is not null&&
+            var witness=missingPathResult.Chunks[0].FirstGapWitness;
+            check(missingPathResult.Complete&&missingPathResult.Status=="REMAINING_FORK_EARLY_PATH_UNSUPPORTED"&&
+                missingPathResult.AvailableAt is null&&missingPathResult.Branches.Length==0&&missingPathResult.AdvancedFrames==2&&
+                missingPathResult.Chunks[0].Gap&&!missingPathResult.Chunks[0].Risk&&witness is not null&&
                 witness.At==frames[1].At&&witness.ResidualUnits==0m&&
                 witness.IntervalExposureSymbols.Contains(offer.Symbol,StringComparer.Ordinal)&&
                 witness.MissingIntegratedPaths.SequenceEqual(new[]{offer.Symbol}),
