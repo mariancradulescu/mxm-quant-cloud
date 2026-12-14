@@ -48,8 +48,8 @@ try
         if(!b.AccruedFundingKnown||!b.PriorPathComplete||p.MonetaryDomain!="MODEL_REPLAY"||p.EntryPrice is null||
             q.Symbol!=d.Symbol||q.At!=d.At||q.Bid<=0m||q.Ask<q.Bid||q.EurCredit<=0m||q.EurDebit<q.EurCredit||
             q.ExitFeePerUnit<0m||q.SellFeePerUnit is <0m||q.ExitFeeFloor<0m||q.LiquidationSlippagePerSide is <0m||d.RiskEur<=0m)continue;
-        decimal exit=NativeExecutableEconomics.ExitPrice(d.Side>0?q.Bid:q.Ask,d.Side,q.LiquidationSlippagePerSide??p.SlippagePerSide);
-        decimal now=NativeFundedLedger.ConvertQuote(q,d.Side*d.Units*(exit-p.EntryPrice.Value))-NativeFundedLedger.Fee(q,d.Units,-d.Side);
+        if(p.EntryPrice is not >0m||p.SlippagePerSide<0m||
+            NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,d.Side,d.Units,p.EntryPrice.Value,p.SlippagePerSide) is not decimal now)continue;
         if(label.RemainingNetVsLiquidateEur.HasValue)Need(label.LiquidateNowCashEur==now&&label.FundingScope==NativeOriginalManagementEstimator.QualifiedFundingScope,"VALUE_LABEL_MARK");
         var state=new NativeManagementMonetaryState(d.BookDomain,d.EpisodeId!,d.Family,d.At,p.EntryAt,d.RiskEur,now);
         states.Add(new(state,receipt.Sequence,d.Decision.Split('/')[0],label,prediction?.Method,prediction?.Target,prediction?.NetEur));

@@ -26,6 +26,17 @@ internal static class ExecutableEconomicsChecks
 
         IndependentCashFixtures(check);
         IndependentTransactionOperands(check);
+        var boundary=new LedgerQuote("A",2000,1m,1m,1m,1m,0m,0m,0m){LiquidationSlippagePerSide=1m};
+        check(NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,1m) is null&&
+            NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,2m) is null&&
+            NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,.999m)==.001m&&
+            NativeExecutableEconomics.LiquidationIncrementalOrUnknown(boundary,1,1m,100m) is null&&
+            NativeExecutableEconomics.LiquidationIncrementalOrUnknown(boundary,-1,1m,100m)==98m,
+            "shared output authority distinguishes zero negative adjacent positive and side-specific outcomes");
+        bool invalidOperand=false;
+        try{NativeExecutableEconomics.LiquidationIncrementalOrUnknown(boundary,1,-1m,100m);}
+        catch(ArgumentException e){invalidOperand=e.Message=="LIQUIDATION_INCREMENTAL_IDENTITY";}
+        check(invalidOperand,"nullable output never hides invalid monetary input");
         ExecutableFxProjectionFixtures(check);
     }
 
