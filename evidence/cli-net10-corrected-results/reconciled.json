@@ -1,0 +1,619 @@
+{
+  "EmbeddedReceipt": {
+    "Study": "CLI_NET10_PRODUCT_LIFECYCLE_1",
+    "Revision": "45c6237694b31e6babb7711e4a5df3c9a1fea6e4",
+    "Run": "49270671351",
+    "RequestedFramework": "net10.0",
+    "OfficialImage": "ghcr.io/spotware/ctrader-console@sha256:285484fad431e0ffa4ca96662e82ea66cead93c97cf0e3c46006e80cab4734ba",
+    "DiagnosticComplete": true,
+    "EmbeddedBuildQualified": true,
+    "SDKBuildAuthority": "MANDATORY_VERIFY_ACTIVE_NET10",
+    "RealCredentialsUsed": false,
+    "Orders": 0,
+    "CloudActivated": false,
+    "BacktestExecuted": false,
+    "OptimizationExecuted": false,
+    "OnStartExecuted": false,
+    "OperationalQualification": false,
+    "OwnProjectFrameworkMaterialization": [
+      {
+        "Project": "src/Mxm.Core/Mxm.Core.csproj",
+        "BeforeSha256": "024b699c569bb8978ce85bf2e343600fcbc2ac8503f09b3fd9ff5ebdd5522f76",
+        "AfterSha256": "a381b29fcfdb710424eb5f0fcfc4f1a85bbf9a17dc2ff413d53f6380e89b7e91"
+      },
+      {
+        "Project": "src/Mxm.Cloud/Mxm.Cloud.csproj",
+        "BeforeSha256": "964d555c1fef77b358f4ede5e0d9ddcb1af093e0ab4a504a58be2df729fcb851",
+        "AfterSha256": "b6c7c25065f0dc202303f3b16eb771aa175b7aa3f7ea8f0f9dccc4f893864d25"
+      },
+      {
+        "Project": "src/Mxm.Replay/Mxm.Replay.csproj",
+        "BeforeSha256": "11809b91f742668b96f0a75e1d8828e26cd335c87c81ca18725e4d08b50ddb32",
+        "AfterSha256": "4ddf0934c1dd41e044f174784290e2ab538e18b48ade866a4ff0b29c6b5f194b"
+      }
+    ],
+    "ProjectConfigSha256": {
+      "src/Mxm.Core/Mxm.Core.csproj": "a381b29fcfdb710424eb5f0fcfc4f1a85bbf9a17dc2ff413d53f6380e89b7e91",
+      "src/Mxm.Replay/Mxm.Replay.csproj": "4ddf0934c1dd41e044f174784290e2ab538e18b48ade866a4ff0b29c6b5f194b",
+      "src/Mxm.Cloud/Mxm.Cloud.csproj": "b6c7c25065f0dc202303f3b16eb771aa175b7aa3f7ea8f0f9dccc4f893864d25"
+    },
+    "NativeSourceExact": true,
+    "LocalPublicationDirectories": [
+      {
+        "Path": "vendor-calgo",
+        "Mode": "0o777"
+      },
+      {
+        "Path": "vendor-calgo/Sources/Robots",
+        "Mode": "0o777"
+      },
+      {
+        "Path": "vendor-documents",
+        "Mode": "0o777"
+      },
+      {
+        "Path": "vendor-documents/Sources/Robots",
+        "Mode": "0o777"
+      }
+    ],
+    "EmbeddedLifecycle": {
+      "Stage": "embedded-product",
+      "NaturalExit": true,
+      "ExitCode": 0,
+      "TimeoutKind": null,
+      "CompilerSuccess": true,
+      "CompilerReportObserved": true,
+      "ContainerRemoved": true,
+      "Network": "none",
+      "ProductCodeExecuted": false,
+      "CompilerReportElapsedSeconds": 22.826613138,
+      "CompilerWarningCodes": {
+        "CS1701": 1307,
+        "CS8602": 1
+      },
+      "FinalState": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-14T10:59:53.403776798Z",
+        "FinishedAt": "2026-12-14T11:00:10.99261876Z"
+      },
+      "FinalCompilerReportUnique": true,
+      "ElapsedSeconds": 22.89209390900001,
+      "EvidenceComplete": true
+    },
+    "NativeSourceExactAfter": true,
+    "AlgoCandidates": [
+      {
+        "Path": "vendor-calgo/Sources/Robots/Mxm.Cloud.algo",
+        "Bytes": 1855409,
+        "Sha256": "3368a2103d71be455f217d5bd4863f9c75364d40ef1cf205c9aa6b8e49c7e828"
+      }
+    ],
+    "ActualProductAlgoFound": true,
+    "BundleIdentityVerified": true,
+    "MetadataVerified": true,
+    "AlgoSha256": "3368a2103d71be455f217d5bd4863f9c75364d40ef1cf205c9aa6b8e49c7e828",
+    "BundleLifecycle": {
+      "Stage": "embedded-bundle",
+      "NaturalExit": true,
+      "ExitCode": 0,
+      "TimeoutKind": null,
+      "CompilerSuccess": null,
+      "CompilerReportObserved": false,
+      "ContainerRemoved": true,
+      "Network": "none",
+      "ProductCodeExecuted": false,
+      "FinalState": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-14T11:00:21.656039666Z",
+        "FinishedAt": "2026-12-14T11:00:22.008408226Z"
+      },
+      "ElapsedSeconds": 2.1765072489999966,
+      "EvidenceComplete": true
+    },
+    "MetadataLifecycle": {
+      "Stage": "sdk-product-metadata",
+      "NaturalExit": true,
+      "ExitCode": 0,
+      "TimeoutKind": null,
+      "CompilerSuccess": null,
+      "CompilerReportObserved": false,
+      "ContainerRemoved": true,
+      "Network": "none",
+      "ProductCodeExecuted": false,
+      "FinalState": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-14T11:00:23.852935224Z",
+        "FinishedAt": "2026-12-14T11:00:25.316241083Z"
+      },
+      "ElapsedSeconds": 2.155454824000003,
+      "EvidenceComplete": true,
+      "InputSha256": "3368a2103d71be455f217d5bd4863f9c75364d40ef1cf205c9aa6b8e49c7e828",
+      "InputUnchanged": true,
+      "MetadataVerified": true
+    },
+    "Stages": [
+      {
+        "Stage": "official-image-pull",
+        "ExitCode": 0,
+        "ElapsedSeconds": 11.010538561999994
+      },
+      {
+        "Stage": "embedded-product-create",
+        "ExitCode": 0,
+        "ElapsedSeconds": 3.761278333000007
+      },
+      {
+        "Stage": "embedded-product-start",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.5668113369999901
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.01840543599999478
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.017544199999974808
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.012775197999985721
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.012196982999995498
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.029770181000003504
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.027856917000008252
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.030885898000008183
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.03523604099999034
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.03173207200001116
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.03135686800001736
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.034639378999997916
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.03285399500001063
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.016923678000011932
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.012745404999975563
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.012321963000005098
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.011792488999986972
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.013992319999999836
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.013344086000017796
+      },
+      {
+        "Stage": "embedded-product-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.01225472299998387
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.030121060000027455
+      },
+      {
+        "Stage": "embedded-product-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.036770196000020405
+      },
+      {
+        "Stage": "inspector-build",
+        "ExitCode": 0,
+        "ElapsedSeconds": 9.000449697000022
+      },
+      {
+        "Stage": "embedded-bundle-create",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.025690977000010662
+      },
+      {
+        "Stage": "embedded-bundle-start",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.07541556900000046
+      },
+      {
+        "Stage": "embedded-bundle-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.020472893999993858
+      },
+      {
+        "Stage": "embedded-bundle-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.01884745200001703
+      },
+      {
+        "Stage": "embedded-bundle-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.012602699000012763
+      },
+      {
+        "Stage": "embedded-bundle-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.011342059000014615
+      },
+      {
+        "Stage": "embedded-bundle-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.01133405699999912
+      },
+      {
+        "Stage": "sdk-product-metadata-create",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.01855299900000773
+      },
+      {
+        "Stage": "sdk-product-metadata-start",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.06955167099999926
+      },
+      {
+        "Stage": "sdk-product-metadata-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.016195546000005834
+      },
+      {
+        "Stage": "sdk-product-metadata-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.014707484000012983
+      },
+      {
+        "Stage": "sdk-product-metadata-poll-state",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.011760772000002362
+      },
+      {
+        "Stage": "sdk-product-metadata-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.011837818999993033
+      },
+      {
+        "Stage": "sdk-product-metadata-logs",
+        "ExitCode": 0,
+        "ElapsedSeconds": 0.011895926000022428
+      }
+    ]
+  },
+  "EmbeddedIdentity": {
+    "Sha256": "3368a2103d71be455f217d5bd4863f9c75364d40ef1cf205c9aa6b8e49c7e828",
+    "Bytes": 1855409,
+    "OwnAssemblies": {
+      "Mxm.Core": {
+        "File": "Mxm.Core.dll",
+        "Sha256": "1d08698f85586161c0a3ca529f4402038a1014cfd32e59228f1cf8fcc0f9b7da",
+        "Name": "Mxm.Core",
+        "Version": "0.0.0.0",
+        "TargetFramework": ".NETCoreApp,Version=v10.0",
+        "References": [
+          {
+            "Name": "System.Runtime",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Text.Json",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Collections",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Linq",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.IO.Compression",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Collections.Concurrent",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Security.Cryptography",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Console",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Threading",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Linq.Parallel",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Memory",
+            "Version": "10.0.0.0"
+          }
+        ]
+      },
+      "Mxm.Cloud": {
+        "File": "Mxm.Cloud.dll",
+        "Sha256": "1afcfab12a24caec0db94cce8345430129fb73582c625ce652f3c968c64f7342",
+        "Name": "Mxm.Cloud",
+        "Version": "0.0.0.0",
+        "TargetFramework": ".NETCoreApp,Version=v10.0",
+        "References": [
+          {
+            "Name": "System.Runtime",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "Mxm.Core",
+            "Version": "0.0.0.0"
+          },
+          {
+            "Name": "System.Collections",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "cAlgo.API",
+            "Version": "1.0.0.0"
+          },
+          {
+            "Name": "System.IO.Compression",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Linq",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Text.Json",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Security.Cryptography",
+            "Version": "10.0.0.0"
+          }
+        ]
+      }
+    }
+  },
+  "SDKIdentity": {
+    "Sha256": "f1536e511595ae6a59bd31a37d09625521ee15f77398a27d3f80ca38c8fce4a9",
+    "Bytes": 1887092,
+    "OwnAssemblies": {
+      "Mxm.Core": {
+        "File": "Mxm.Core.dll",
+        "Sha256": "ae5e532f280ec63e6e3a28198cc37985377c61ef8a642f05459429aba95f2c00",
+        "Name": "Mxm.Core",
+        "Version": "1.0.0.0",
+        "TargetFramework": ".NETCoreApp,Version=v10.0",
+        "References": [
+          {
+            "Name": "System.Runtime",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Collections",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Linq",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Text.Json",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Collections.Concurrent",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.IO.Compression",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Security.Cryptography",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Memory",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Console",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Threading",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Linq.Parallel",
+            "Version": "10.0.0.0"
+          }
+        ]
+      },
+      "Mxm.Cloud": {
+        "File": "Mxm.Cloud.dll",
+        "Sha256": "ca54bd744a67f8c9bf016d38d8f299943934029a518b62a966adf9edd3100bfd",
+        "Name": "Mxm.Cloud",
+        "Version": "1.0.0.0",
+        "TargetFramework": ".NETCoreApp,Version=v10.0",
+        "References": [
+          {
+            "Name": "System.Runtime",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "Mxm.Core",
+            "Version": "1.0.0.0"
+          },
+          {
+            "Name": "System.Collections",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "cAlgo.API",
+            "Version": "1.0.0.0"
+          },
+          {
+            "Name": "System.IO.Compression",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Linq",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Text.Json",
+            "Version": "10.0.0.0"
+          },
+          {
+            "Name": "System.Security.Cryptography",
+            "Version": "10.0.0.0"
+          }
+        ]
+      }
+    }
+  },
+  "SDKMetadata": {
+    "Stage": "sdk-product-metadata",
+    "NaturalExit": true,
+    "ExitCode": 0,
+    "TimeoutKind": null,
+    "CompilerSuccess": null,
+    "CompilerReportObserved": false,
+    "ContainerRemoved": true,
+    "Network": "none",
+    "ProductCodeExecuted": false,
+    "FinalState": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-12-14T11:01:56.848432641Z",
+      "FinishedAt": "2026-12-14T11:01:58.269572986Z"
+    },
+    "ElapsedSeconds": 2.156337994000012,
+    "EvidenceComplete": true,
+    "InputSha256": "f1536e511595ae6a59bd31a37d09625521ee15f77398a27d3f80ca38c8fce4a9",
+    "InputUnchanged": true,
+    "MetadataVerified": true
+  },
+  "OriginalSDKMetadata": {
+    "Stage": "sdk-product-metadata",
+    "NaturalExit": true,
+    "ExitCode": 0,
+    "TimeoutKind": null,
+    "CompilerSuccess": null,
+    "CompilerReportObserved": false,
+    "ContainerRemoved": true,
+    "Network": "none",
+    "ProductCodeExecuted": false,
+    "FinalState": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 0,
+      "Error": "",
+      "StartedAt": "2026-12-14T10:59:58.061996401Z",
+      "FinishedAt": "2026-12-14T10:59:59.824072347Z"
+    },
+    "ElapsedSeconds": 2.267610437000002,
+    "EvidenceComplete": true,
+    "InputSha256": "d67c509471c50f8f129070a3dd658b6fcfae55fa3862e6d51d5c6099115b9f4c",
+    "InputUnchanged": true,
+    "MetadataVerified": true
+  },
+  "OriginalArchivesReadback": true,
+  "OriginalCompilationsRepeated": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OperationalQualification": false
+}
