@@ -12,6 +12,7 @@ public sealed record NativeAutonomousCandidate(string Identity,string Symbol,str
     public decimal? ConditionalGrossLowerEur {get;init;}
     public decimal? ConditionalNetLowerAfterFundingCeilingEur {get;init;}
     public decimal? FundingDebitCeilingEur {get;init;}
+    public string? ConditionalFundingScenarioId {get;init;}
 }
 public sealed record NativeAutonomousGeometryConfiguration(decimal TargetRanges,string Provenance)
 {
@@ -25,6 +26,7 @@ public sealed record NativeAutonomousPositionValue(string Id,string Symbol,decim
     public long? ForecastThrough {get;init;}
     public NativeHeldHorizonValue[]? ConditionalHeldHorizons {get;init;}
     public string? ConditionalHeldDecision {get;init;}
+    public string? ConditionalHeldFundingScenarioId {get;init;}
 }
 public sealed record NativeAutonomousEconomicReport(long At,int Markets,int ReadyWindows,string[] Families,
     NativeAutonomousCandidate[] Candidates,NativeAutonomousPositionValue[] Positions,
@@ -97,6 +99,12 @@ public static class NativeAutonomousEconomicContext
                         bracket.Entry,g.Side>0?m.Quote.Bid:m.Quote.Ask,m.SlippagePerSideQuote) is not decimal immediate)
                     continue;
                 var carry=NativePortfolioFunding.OfferDebit(m,g.Side,u,frame.At,minimumCoveredThrough:frame.At+3_600_000L);
+                string? fundingScenario=null;
+                if(carry is null&&m.NativeCurrentFundingScenarioId is { } scenario)
+                {
+                    carry=NativePortfolioFunding.OfferDebit(m,g.Side,u,frame.At,scenario,frame.At+3_600_000L);
+                    if(carry.HasValue)fundingScenario=scenario;
+                }
                 // Gross-only projection may use zero debit internally only as a pure price proxy;
                 // no NET is emitted from it. Funded projection requires an actual offer.
                 var price=NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,0m,0m,"CONTEXT",1m,information:information);
@@ -107,7 +115,7 @@ public static class NativeAutonomousEconomicContext
                     "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN")
                     {RestartDecision=gate.Decision,CanConsiderNewExposure=gate.CanConsiderNewExposure,
                      ConditionalPriceSource=useComplementary?"PAIRED_MULTIFRAME_AMPLITUDE":null,ConditionalGrossLowerEur=price?.GrossLowerEur,
-                     ConditionalNetLowerAfterFundingCeilingEur=funded?.NetLowerEur,FundingDebitCeilingEur=carry});
+                     ConditionalNetLowerAfterFundingCeilingEur=funded?.NetLowerEur,FundingDebitCeilingEur=carry,ConditionalFundingScenarioId=fundingScenario});
             }
             }
         }
@@ -124,7 +132,7 @@ public static class NativeAutonomousEconomicContext
             var forecast=models.SingleOrDefault(f=>f.Symbol==p.Symbol&&f.Source==NativeReconstructibleInnovation.Peer);
             var market=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol);
             var held=market is not null&&p.StopLoss is decimal stop&&p.TakeProfit is decimal target?
-                NativeRealizableOpportunitySurface.Remaining(market,frame.At,p.Side,p.Units,p.EntryPrice,market.SlippagePerSideQuote,stop,target,1m,null,p.Id,p.EntryAt,frame.InformationalTimeframes?.Where(s=>s.Symbol==p.Symbol).ToArray()):null;
+                NativeRealizableOpportunitySurface.Remaining(market,frame.At,p.Side,p.Units,p.EntryPrice,market.SlippagePerSideQuote,stop,target,1m,market.NativeCurrentFundingScenarioId,p.Id,p.EntryAt,frame.InformationalTimeframes?.Where(s=>s.Symbol==p.Symbol).ToArray()):null;
             return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),
                 forecast is null?"NATIVE_CURRENT_NET_EXPECTED_REMAINING_VALUE_UNKNOWN":
                     "CONDITIONAL_BID_PATH_CONSTANT_SPREAD_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")
@@ -132,7 +140,8 @@ public static class NativeAutonomousEconomicContext
                 NativeInnovationRemainingValue.CompareLiquidation(forecast,frame.At,q.Bid,q.Ask,p.Side,p.Units,q.EurCredit,q.EurDebit,null,null)?.GrossIncrementEur,
              MeanUncertaintyEur=forecast is null||q is null?null:p.Units*forecast.MeanUncertainty*q.EurDebit,
              ForecastThrough=forecast?.Through,ConditionalHeldHorizons=held,
-             ConditionalHeldDecision=held is null?null:NativeHeldIncrementalValue.Decision(held,frame.At)};
+             ConditionalHeldDecision=held is null?null:NativeHeldIncrementalValue.Decision(held,frame.At),
+             ConditionalHeldFundingScenarioId=held?.Any(h=>h.FundingDebitCeilingEur.HasValue)==true?market?.NativeCurrentFundingScenarioId:null};
         }).ToArray();
         var result=new NativeAutonomousEconomicReport(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
             NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored).ToArray(),

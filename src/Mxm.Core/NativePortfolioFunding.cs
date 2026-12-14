@@ -36,6 +36,9 @@ public sealed record NativeFundingOfferEvidence(string Symbol,int Side,decimal U
     public long? CoveredFromExclusive {get;init;}
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? ConditionalSignedEur {get;init;}
+    // Explicit hypothetical future-only zero tariff, never a historical terms witness.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool CurrentZeroTariffScenario {get;init;}
 }
 
 public sealed record NativeFundingExposure(string PositionId,string Symbol,int Side,
@@ -364,8 +367,11 @@ internal sealed class NativePortfolioFunding
                 (typed?(f.PositionId!=positionId||f.EconomicOpenedAt!=opened||f.CoveredFromExclusive!=at):
                        (f.PositionId is not null||f.CoveredFromExclusive.HasValue||f.EconomicOpenedAt.HasValue)))continue;
             identity++;
+            bool currentZero=f.CurrentZeroTariffScenario&&typed&&scenarioId is not null&&
+                f.AvailableAt==at&&f.EffectiveFrom==at&&f.MaximumDebitEur==0m&&f.ConditionalSignedEur==0m;
+            if(f.CurrentZeroTariffScenario&&!currentZero)continue;
             if(f.AvailableAt<=0||f.AvailableAt>at||f.EffectiveFrom<=0||
-                f.EffectiveFrom>(typed?opened:at))continue;
+                f.EffectiveFrom>(currentZero?at:typed?opened:at))continue;
             causal++;
             if(f.MaximumDebitEur<0m||!ValidHash(f.SourceSha256))continue;
             proof++;

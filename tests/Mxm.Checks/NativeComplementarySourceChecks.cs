@@ -134,6 +134,14 @@ internal static class NativeComplementarySourceChecks
             (newActivity.Length==0||newActivity[0].Target!=oldActivity[0].Target)&&
             !consumed.OrdersEnabled&&consumed.Candidates.All(c=>c.ConditionalNetLowerAfterFundingCeilingEur is null),
             "selected complementary model reaches actual common Activity geometry while unknown funding stays unknown");
+        var zeroMarket=market1 with{Contract=market1.Contract with{ObservedAtUtcMs=decision,
+            OriginalBrokerAuthenticated=false,SwapCalculationType=0,LongSwap=0m,ShortSwap=0m}};
+        var zeroFunding=NativeCurrentZeroTariffFunding.Attach(zeroMarket,snapshot,decision,0m);
+        var money=NativeAutonomousEconomicContext.Rebuild(snapshot,new(decision,new[]{zeroFunding}){InformationalTimeframes=nativeSeries});
+        check(money.Candidates.Any(c=>c.ConditionalGrossLowerEur.HasValue&&c.ConditionalNetLowerAfterFundingCeilingEur.HasValue&&
+            c.FundingDebitCeilingEur==0m&&c.ConditionalFundingScenarioId==zeroFunding.NativeCurrentFundingScenarioId)&&
+            !money.OrdersEnabled&&!money.RestartGate!.CanConsiderNewExposure,
+            "actual native conditional monetary candidate consumer distinguishes current zero tariff scenario from actual authority");
         var closed=NativeComplementarySources.ClosedSeries(series,clock);
         var market=Cpe1IntegratedEconomicChecks.Frame(clock-300_000L,clock,100m,false).Markets[0]
             with {Symbol="S0",ClosedBars=new(clock,Array.Empty<NativeBarWindow>())};
