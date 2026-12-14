@@ -1,0 +1,18 @@
+{
+  "Run": 49284185016,
+  "VerifyJob": 151634427955,
+  "FailedCustodyJob": 151635613301,
+  "Artifact": 16749547490,
+  "OriginalPullRequestHead": "b8959f30e302d9eeb4d95e56a23dfc5c95c82f9f",
+  "CompiledRevision": "f76324ac3e53544b45cf09d924fddd0fc0d744fa",
+  "CustodyBase": "43c3533cf32622ff6c216446ffc168b70ac60425",
+  "ArchiveSha256": "b43d35cdfff7063608df9078b74fdd498198f903ae34f9a50543ee056466c2ac",
+  "ArchiveBytes": 1873508,
+  "ArchiveCRCVerified": true,
+  "ManifestMembersVerified": 15,
+  "AlgoSha256": "0337014470a004800b110d841883117385fb0592b8fa3515ecbbebe246362669",
+  "OriginalCompilationsRepeated": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "OperationalQualification": false
+}
