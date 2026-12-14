@@ -52,7 +52,7 @@ jobs:
           git push origin "HEAD:refs/heads/evidence/native-net10-foundation-$GITHUB_RUN_ID"
 
   conserve-cli-nullable-proof:
-    if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && github.ref == 'refs/heads/director/cli-net10-result-custody-20261214'
+    if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && github.ref == 'refs/heads/director/cli-net10-result-custody-20261214' && github.sha == 'c991c37320423d4caa7d24866bbba366e33e5131'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
@@ -110,3 +110,71 @@ jobs:
           git add -f "$target"
           git commit -m 'Conserve exact CS8602-free embedded build archive and identity'
           git push origin "HEAD:refs/heads/$branch"
+
+  conserve-acquisition-original:
+    if: github.repository == 'mariancradulescu/mxm-quant-cloud' && github.actor_id == '322088485' && github.run_attempt == 1 && github.ref == 'refs/heads/director/cli-net10-result-custody-20261214' && github.sha != 'c991c37320423d4caa7d24866bbba366e33e5131'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: '43c3533cf32622ff6c216446ffc168b70ac60425'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Conserve original verified native acquisition archive on protected-main ancestry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          branch=evidence/native-acquisition-49285891007
+          target=evidence/native-acquisition-49285891007
+          test "$(git rev-parse HEAD)" = '43c3533cf32622ff6c216446ffc168b70ac60425'
+          test -z "$(git status --porcelain)"
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch --no-tags origin "refs/heads/$branch"
+            git checkout FETCH_HEAD -- "$target"
+            (cd "$target" && sha256sum -c SHA256SUMS)
+            test "$(sha256sum "$target/16750724943.zip" | cut -d' ' -f1)" = d7758bf6e4583467b753082ab0e519884143bd2b8a69a36a3475595b5712ab8c
+            exit 0
+          else
+            test "$?" = 2
+          fi
+          python - <<'PY'
+          import hashlib,json,os,shutil,zipfile
+          from pathlib import Path
+          from research.owner_earlier_lifecycle_digest_recovery import verified_download
+          target=Path("evidence/native-acquisition-49285891007")
+          target.mkdir(parents=True,exist_ok=False)
+          archive=target/"16750724943.zip"
+          folder=Path(os.environ["RUNNER_TEMP"])/"exact-acquisition"
+          digest="d7758bf6e4583467b753082ab0e519884143bd2b8a69a36a3475595b5712ab8c"
+          revision="4b583f8fb822199f8107a8e70ab085a89e401c6b"
+          algo="7648ab032e7598019ab3028fcdefe6211d7e7b88f2ea9f99c6f4e94e3f9132ed"
+          verified_download(16750724943,49285891007,digest,folder,archive_copy=archive)
+          assert archive.stat().st_size==1873526 and hashlib.sha256(archive.read_bytes()).hexdigest()==digest
+          assert (folder/"revision.txt").read_text().strip()==revision
+          manifest=(folder/"SHA256SUMS").read_text().splitlines()
+          rows=[line.split("  ",1) for line in manifest]
+          with zipfile.ZipFile(archive) as z:
+              assert z.testzip() is None
+              assert len(rows)==15 and len(z.namelist())==16 and set(n for _,n in rows)==set(z.namelist())-{"SHA256SUMS"}
+              assert all(hashlib.sha256(z.read(n)).hexdigest()==h for h,n in rows)
+          receipt=json.loads((folder/"package-receipt.json").read_text())
+          assert receipt["AlgoSha256"]==algo
+          assert receipt["Orders"]==0 and receipt["CloudActivated"] is False
+          assert receipt["ActualCloudRuntimeExecuted"] is False and receipt["FinalEconomicEngineMigrated"] is False
+          for name in ("SHA256SUMS","revision.txt","package-receipt.json"):
+              shutil.copyfile(folder/name,target/("original-"+name))
+          result=dict(Run=49285891007,VerifyJob=151640324153,FailedCustodyJob=151649700270,Artifact=16750724943,OriginalPullRequestHead="0f8e3fa8db9028c1885b364b58328a85a300e5e1",CompiledRevision=revision,CustodyBase="43c3533cf32622ff6c216446ffc168b70ac60425",ArchiveSha256=digest,ArchiveBytes=1873526,ArchiveCRCVerified=True,ManifestMembersVerified=15,AlgoSha256=algo,OriginalCompilationsRepeated=0,Orders=0,CloudActivated=False,OperationalQualification=False)
+          (target/"reconciled.json").write_text(json.dumps(result,indent=2)+"\n")
+          print("EXACT_ACQUISITION_READBACK",json.dumps(result),flush=True)
+          PY
+          (cd "$target" && sha256sum 16750724943.zip original-* reconciled.json > SHA256SUMS && sha256sum -c SHA256SUMS)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add -f "$target"
+          test -n "$(git diff --cached --name-only)"
+          if git diff --cached --name-only | grep -v "^$target/"; then exit 1; fi
+          git commit -m 'Conserve exact original native acquisition archive and manifest'
+          git push origin "HEAD:refs/heads/$branch"
+          echo "EVIDENCE_COMMIT=$(git rev-parse HEAD)"
