@@ -18,6 +18,29 @@ internal static class NativeOriginalManagementLearningChecks
             Fact("close","CLOSE_FILL",30,1m,112m,1m),Fact("future-carry","CLOSED_FUNDING_SETTLEMENT",31,funding:-3m)};
         NativeOriginalManagementLabel Score(NativeOriginalDecision row,LedgerEvent[]? fs=null,bool complete=true)
             =>NativeOriginalManagementLearning.Reconcile(Receipt(row),d.BookDomain,30,40,complete,fs??facts);
+        // The exact independent counterexample: price 1, long entry 100,
+        // slip 2, no fees or carry, later eligible exit 1. Former +2
+        // relative label had an impossible negative liquidation reference.
+        var tiny=q with {Bid=1m,Ask=1m,ExitFeePerUnit=0m,ExitFeeFloor=0m,
+            LiquidationSlippagePerSide=2m,MarginPerUnit=0m};
+        var tinyDecision=d with {Units=1m,Prediction=d.Prediction! with {Target=NativeOriginalManagementLearning.Target},
+            ManagementBasis=new(position with {Units=1m},tiny,0,0m,true,true)};
+        var tinyExit=Fact("tiny-exit","CLOSE_FILL",30,1m,1m,0m) with
+            {Quotes=new[]{tiny with {At=30,LiquidationSlippagePerSide=0m}},ObservedExitSlippagePerSide=0m};
+        foreach(bool incremental in new[]{false,true})
+        {
+            var receipt=Receipt(tinyDecision);
+            var rejectedLabel=incremental?
+                NativeOriginalManagementLearning.ReconcileIncremental(receipt,d.BookDomain,30,40,true,new[]{tinyExit}):
+                NativeOriginalManagementLearning.Reconcile(receipt,d.BookDomain,30,40,true,new[]{tinyExit});
+            check(rejectedLabel is {Status:"EXECUTABLE_DECISION_MARK_NOT_WITNESSED",
+                LiquidateNowCashEur:null,RemainingNetVsLiquidateEur:null,PredictionTargetMatched:false,PredictionErrorEur:null},
+                "impossible baseline is not a matured management label or predictive error");
+        }
+        var eligibleTiny=tinyDecision with {ManagementBasis=tinyDecision.ManagementBasis! with
+            {Quote=tiny with {LiquidationSlippagePerSide=0m}}};
+        check(Score(eligibleTiny,new[]{tinyExit}) is {LiquidateNowCashEur:-99m,RemainingNetVsLiquidateEur:0m},
+            "legitimate loss and zero relative value remain known without margin");
         var label=Score(d);
         check(label is {Status:"RECONCILED_POLICY_REMAINING_CASH",LiquidateNowCashEur:19m,FuturePriceCashEur:27m,
             FutureExitFeesEur:2m,FutureSignedFundingEur:-3m,RemainingNetVsLiquidateEur:3m,FutureExitFills:2,

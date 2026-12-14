@@ -128,7 +128,11 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     continue;
                 }
                 if (ExecutableBracketTerms)
+                {
                     minTerms = ExecutableTerms(minTerms, signal.Side, signal.Stop, signal.Target, market);
+                    if(minTerms is null)
+                    {CountOffer("EXECUTABLE_BRACKET_UNKNOWN");rejections++;continue;}
+                }
                 NativeEntryThesis? thesis = null;
                 decimal reserved = minTerms.RiskEur;
                 if (coherent)
@@ -370,8 +374,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
             return (plan, null);
         var q = market.Quote;
         decimal sidePrice = position.Side > 0 ? q.Bid : q.Ask;
-        decimal liquidation = NativeExecutableEconomics.EstimateNet(position.EntryQuote!, q, position.Side,
-            position.Units, plan.Entry, sidePrice, q.LiquidationSlippagePerSide ?? position.SlippagePerSide);
+        if(NativeExecutableEconomics.EstimateNetOrUnknown(position.EntryQuote!,q,position.Side,
+            position.Units,plan.Entry,sidePrice,q.LiquidationSlippagePerSide??position.SlippagePerSide) is not decimal liquidation)
+            return (plan,null);
         var features = NativeFundedActionValue.Features(market, frame, position.Side, book,
             PlanValues.Sum(p => p.RiskEur), plan.RiskEur, position.Units * q.MarginPerUnit,
             new[] { liquidation / plan.RiskEur, plan.MfeEur / plan.RiskEur,
@@ -441,12 +446,12 @@ public sealed partial class NativeUnifiedPortfolioEngine
     decimal DirectionalRisk(int side, string? except = null)
         => PlanValues.Where(p => p.Id != except && p.Side == side).Sum(p => p.RiskEur);
 
-    static NativeIntegratedTerms ExecutableTerms(NativeIntegratedTerms terms, int side, decimal stop,
+    static NativeIntegratedTerms? ExecutableTerms(NativeIntegratedTerms terms, int side, decimal stop,
         decimal target, Ucp1MarketFrame market)
     {
         var q = market.Quote;
-        var exact = NativeExecutableEconomics.Bracket(q, side, terms.Units, stop, target, terms.ExecutionSlippage,
-            q.LiquidationSlippagePerSide ?? terms.ExecutionSlippage);
+        if(NativeExecutableEconomics.BracketOrUnknown(q,side,terms.Units,stop,target,terms.ExecutionSlippage,
+            q.LiquidationSlippagePerSide??terms.ExecutionSlippage) is not { } exact)return null;
         return terms with { RiskEur = exact.RiskEur, RewardEur = exact.RewardEur, MarginEur = terms.Units * q.MarginPerUnit };
     }
 
@@ -467,8 +472,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
         if (thesis is null) return null;
         var terms = new NativeIntegratedTerms(plan.Units, geometry.InitialRiskEur, geometry.InitialRewardEur,
             plan.Units * q.MarginPerUnit, geometry.EntrySlippage!.Value);
-        terms = ExecutableBracketTerms ? ExecutableTerms(terms, plan.Side, geometry.Stop, geometry.Target, input) :
-            NativeIntegratedLifecycle.Revalue(terms, plan.Side, geometry.Stop, geometry.Target, input);
+        var repricedTerms=ExecutableBracketTerms?ExecutableTerms(terms,plan.Side,geometry.Stop,geometry.Target,input):
+            NativeIntegratedLifecycle.Revalue(terms,plan.Side,geometry.Stop,geometry.Target,input);
+        if(repricedTerms is null)return null;
+        terms=repricedTerms;
         decimal stressed = NativeIntegratedLifecycle.StressedRisk(terms, plan.Atr, q);
         decimal usedRisk = PlanValues.Sum(p => p.RiskEur) - plan.RiskEur;
         decimal fee = 2m * Fee(q, plan.Units);
@@ -534,13 +541,15 @@ public sealed partial class NativeUnifiedPortfolioEngine
             geometry = geometry with { FirstBarrier = stopped && rewarded ? "AMBIGUOUS_BOTH" :
                 stopped ? "INVALIDATION_FIRST" : "TARGET_FIRST" };
         decimal exitSlip = q.LiquidationSlippagePerSide ?? position.SlippagePerSide;
-        decimal Move(decimal price)
+        decimal? Move(decimal price)
         {
+            if(NativeExecutableEconomics.ExecutableExitPriceOrUnknown(price,side,exitSlip) is null)return null;
             decimal change = side * (price - plan.Entry) - exitSlip;
             return change * position.Units * (change >= 0m ? q.EurCredit : q.EurDebit);
         }
-        plan = plan with { MfeEur = Math.Max(plan.MfeEur, Move(favorable)),
-            MaeEur = Math.Min(plan.MaeEur, Move(adverse)), Integrated = geometry };
+        if(Move(favorable) is decimal best)plan=plan with {MfeEur=Math.Max(plan.MfeEur,best)};
+        if(Move(adverse) is decimal worst)plan=plan with {MaeEur=Math.Min(plan.MaeEur,worst)};
+        plan=plan with {Integrated=geometry};
         bool adaptiveStop = false;
         if (geometry.Thesis is { } thesis)
         {
@@ -574,10 +583,10 @@ public sealed partial class NativeUnifiedPortfolioEngine
 
             long lastM15 = market.M15.Where(x => x.CloseAt < q.At).Select(x => x.CloseAt).LastOrDefault();
             if (entry.Hold is null && lastM15 > plan.OpenAt &&
-                market.Integrated is { Residence: { } residence, Path.Complete: true })
+                market.Integrated is { Residence: { } residence, Path.Complete: true }&&
+                NativeExecutableEconomics.EstimateNetOrUnknown(position.EntryQuote!,q,side,
+                    position.Units,plan.Entry,now,exitSlip) is decimal liquidation)
             {
-                decimal liquidation = NativeExecutableEconomics.EstimateNet(position.EntryQuote!, q, side,
-                    position.Units, plan.Entry, now, exitSlip);
                 var features = NativeCompletePolicy.HoldFeatures(residence, side, liquidation, plan.MfeEur,
                     geometry.InitialRiskEur, q.At);
                 var expectation = completeModels is { } model && model.AvailableAt <= q.At

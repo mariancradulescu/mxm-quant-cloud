@@ -69,6 +69,36 @@ public static class NativeRemainingActionMoneyChecks
             NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {ResidualExitProjection=Q(at,104m,105m)}}) is null&&
             NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {ResidualExitProjection=Q(at+100,104m,105m) with {LiquidationSlippagePerSide=null}}}) is null,
             "unreconciled volumes, incomplete path chronology and missing execution cost are rejected");
+        // Explicit side-specific boundary across current reference and both
+        // exit legs. A missing executable output is not zero or a thrown
+        // identity error in nullable economic/learning interfaces.
+        var badMark=Q(at,1m,1m) with {LiquidationSlippagePerSide=2m};
+        var badState=state with {CurrentMark=badMark};
+        check(NativeRemainingActionEconomics.Evaluate(badState,new[]{reduce}) is null&&
+            NativeRemainingActionEconomics.ConservativeCurrentReserve(badState,20m,true) is null&&
+            NativeRemainingActionEconomics.RebaseAdverseLifetimeNet(badState,adverse) is null,
+            "unsupported current mark cannot generate remaining value or reserve release");
+        var badFirst=badMark with {At=at+10};
+        var badResidual=badMark with {At=at+100};
+        check(NativeRemainingActionEconomics.Evaluate(state,new[]{closeNow with {CloseProjection=badFirst}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{holdUp with {ResidualExitProjection=badResidual}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {CloseProjection=badFirst}}) is null&&
+            NativeRemainingActionEconomics.Evaluate(state,new[]{reduce with {ResidualExitProjection=badResidual}}) is null,
+            "CLOSE HOLD REDUCE require executable output on every nonempty leg");
+        var observed=new NativeObservedHeldState("held","X",1,4m,100m,100L,900L,at,state.CurrentMark,1m,1m,"SOURCE");
+        NativeObservedRemainingLabel? Observed(NativeObservedHeldState s,decimal closed,decimal residual,LedgerQuote? one,LedgerQuote? two)
+            =>NativeRemainingObservedSettlement.Settle(s,"ID","KEY",closed,residual,one,two,0m,0m,
+                closed>0m?"CLOSE":"",residual>0m?"RESIDUAL":"",true);
+        var goodFirst=Q(at+10,98m,99m);var goodResidual=Q(at+100,104m,105m);
+        check(Observed(observed with {CurrentMark=badMark},2m,2m,goodFirst,goodResidual) is null&&
+            Observed(observed,4m,0m,badFirst,null) is null&&
+            Observed(observed,0m,4m,null,badResidual) is null&&
+            Observed(observed,2m,2m,badFirst,goodResidual) is null&&
+            Observed(observed,2m,2m,goodFirst,badResidual) is null,
+            "observed label producer returns unresolved for unsupported baseline or any exit leg");
+        check(Observed(observed,2m,2m,goodFirst,goodResidual) is {IncrementalNet:11m}&&
+            Observed(observed with {Side=-1,CurrentMark=badMark},4m,0m,badFirst,null) is {IncrementalNet:0m},
+            "valid partial and short-side modeled output remains eligible");
         var reversed=NativeRemainingActionEconomics.Evaluate(state,new[]{holdDown,holdUp});
         check(reversed is not null&&hold is not null&&reversed.ExpectedIncrementalNet==hold.ExpectedIncrementalNet&&
             reversed.Distribution.SequenceEqual(hold.Distribution),"remaining-action money is stateless and input-order invariant");
@@ -336,7 +366,18 @@ public static class NativeRemainingActionMoneyChecks
             strictProtective.Summary().OpenPositions==1,"actual strict request supersession keeps full held and pending exposure");
         var cold=NativeFundedLedger.Restore(strictProtective.Checkpoint());
         check(cold.PendingStrictProtection("held")==obligation,"model obligation reconstructed from ledger without prior caller intent");
-        long nextClock=strictLater+1;
+        long unsupportedClock=strictLater+1;
+        var unsupportedQuote=Q(unsupportedClock,1m,1m) with {LiquidationSlippagePerSide=2m};
+        cold.Apply(new LedgerEvent("strict-unsupported-mark",unsupportedClock,"MARK","","",0,0m,0m,0m,0m,0m,
+            unsupportedClock,unsupportedClock,0,"SYNTHETIC",new string('c',64),new[]{unsupportedQuote}));
+        var unsupportedExecution=strictExecution with{At=unsupportedClock,KnownAt=unsupportedClock,OpenNow=true};
+        var beforeUnsupported=cold.Checkpoint();
+        check(cold.TrySettleStrictProtection("held",unsupportedClock,unsupportedQuote,unsupportedExecution,true,"unsupported-fill")==null&&
+            cold.Checkpoint()==beforeUnsupported&&cold.PendingStrictProtection("held")==obligation&&
+            cold.Summary() is {LiquidationEquityEur:null,OpenPositions:1,PendingIntents:1,UsedMarginEur:8m},
+            "strict persistent protection does not release held margin on an unsupported modeled execution");
+        cold=NativeFundedLedger.Restore(cold.Checkpoint());
+        long nextClock=strictLater+2;
         var nextQuote=Q(nextClock,98m,99m);
         cold.Apply(new LedgerEvent("strict-protective-next",nextClock,"MARK","","",0,0m,0m,0m,0m,0m,nextClock,nextClock,0,
             "SYNTHETIC",new string('c',64),new[]{nextQuote}));

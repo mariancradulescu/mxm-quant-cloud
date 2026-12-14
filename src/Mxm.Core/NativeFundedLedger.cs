@@ -11,6 +11,15 @@ public sealed record LedgerQuote(string Symbol,long At,decimal Bid,decimal Ask,d
     public decimal? LiquidationSlippagePerSide { get; init; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public decimal? SellFeePerUnit { get; init; }
+
+    // The existing ledger's monetary operands are one shared authority.
+    // Timestamp, coverage, provenance and symbol binding remain the caller's
+    // separate responsibility. A monetary-only projection needs no margin.
+    internal bool HasExecutableMonetaryOperands()=>!string.IsNullOrWhiteSpace(Symbol)&&
+        Bid>0m&&Ask>=Bid&&EurCredit>0m&&EurDebit>=EurCredit&&
+        ExitFeePerUnit>=0m&&ExitFeeFloor>=0m&&SellFeePerUnit is not <0m;
+    internal bool HasCapitalOperands()=>HasExecutableMonetaryOperands()&&
+        MarginPerUnit>0m&&LiquidationSlippagePerSide is not <0m;
 }
 public sealed record LedgerEvent(string EventId,long At,string Kind,string PositionId,string Symbol,int Side,
     decimal Units,decimal ExecutionPrice,decimal FeeEur,decimal MarginPerUnit,decimal SlippagePerSide,
@@ -135,15 +144,20 @@ public sealed partial class NativeFundedLedger
     internal static decimal ConvertQuote(LedgerQuote q,decimal amount)=>amount*(amount>=0?q.EurCredit:q.EurDebit);
     LedgerQuote Quote(Dictionary<string,LedgerQuote> quotes,string symbol,long at)
     {
-        if(!quotes.TryGetValue(symbol,out var q) || q.At>at || at-q.At>maximumStalenessMs)
+        if(!quotes.TryGetValue(symbol,out var q) || q.Symbol!=symbol || !q.HasCapitalOperands() ||
+            q.At>at || at-q.At>maximumStalenessMs)
             throw new InvalidOperationException("NATIVE_LEDGER_HELD_MARK_UNKNOWN");
         return q;
     }
     decimal Floating(LedgerPosition p,LedgerQuote q)
     {
         if(p.MonetaryDomain!="MODEL_REPLAY")throw new InvalidOperationException("BROKER_FLOATING_AND_EXIT_COST_EVIDENCE_NOT_SUPPLIED");
-        return NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,
-            p.EntryPrice??throw new InvalidOperationException("ENTRY_BASIS_UNKNOWN"),p.SlippagePerSide);
+        // A witnessed quote and an unsupported modeled execution price are
+        // distinct. The existing unknown-mark path preserves the held book,
+        // known margin and protective obligations without fabricating equity.
+        return NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,p.Side,p.Units,
+            p.EntryPrice??throw new InvalidOperationException("ENTRY_BASIS_UNKNOWN"),p.SlippagePerSide)
+            ??throw new InvalidOperationException("NATIVE_LEDGER_HELD_EXECUTABLE_PRICE_UNKNOWN");
     }
     decimal Equity(Dictionary<string,LedgerQuote> quotes,long at)=>state.CashEur+
         state.Positions.Values.Sum(p=>Floating(p,Quote(quotes,p.Symbol,at)));
@@ -297,9 +311,7 @@ public sealed partial class NativeFundedLedger
         foreach(string symbol in unavailable)quotes.Remove(symbol);
         foreach(var q in e.Quotes)
         {
-            if(string.IsNullOrWhiteSpace(q.Symbol) || q.At>e.At || e.At-q.At>maximumStalenessMs || q.Bid<=0 || q.Ask<q.Bid ||
-                q.EurCredit<=0 || q.EurDebit<q.EurCredit || q.ExitFeePerUnit<0 || q.SellFeePerUnit is <0m ||
-                q.ExitFeeFloor<0 || q.MarginPerUnit<=0 || q.LiquidationSlippagePerSide is <0m ||
+            if(!q.HasCapitalOperands() || q.At>e.At || e.At-q.At>maximumStalenessMs ||
                 (quotes.TryGetValue(q.Symbol,out var old) && (q.At<old.At || q.At==old.At && q!=old)))
                 throw new ArgumentException("NATIVE_LEDGER_QUOTE_CONTRACT");
             quotes[q.Symbol]=q;
@@ -783,6 +795,9 @@ public sealed partial class NativeFundedLedger
         restored=restored with {Version=Version,MonetaryDomain=restored.MonetaryDomain??"MODEL_REPLAY"};
         if(restored.MonetaryDomain is not ("MODEL_REPLAY" or "BROKER_EXECUTION_FACT" or "FROZEN_MODELED_SETTLEMENT"))
             throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_MONETARY_DOMAIN");
+        if(restored.Quotes.Any(x=>x.Value is null||x.Key!=x.Value.Symbol||
+            !x.Value.HasCapitalOperands()||x.Value.At>restored.Clock))
+            throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_QUOTE_AUTHORITY");
         if(restored.FinalizeClockSampling&&(restored.LastFinalizedClock>restored.Clock||
             restored.LastFinalizedClock is null&&restored.Clock>=0&&restored.AppliedEventHashes.Count==0))
             throw new ArgumentException("MODEL_CLOCK_CHECKPOINT_IDENTITY");

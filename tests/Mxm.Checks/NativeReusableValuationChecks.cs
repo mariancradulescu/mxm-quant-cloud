@@ -76,6 +76,31 @@ internal static class NativeReusableValuationChecks
             "new authentic-shaped held marks recover liquidation equity and margin without a new fill");
         check(book.Checkpoint()==heldCheckpoint&&book.Summary().CashEur==300m,
             "held restatement leaves the original event chain position and cash byte-identical");
+        foreach(var bad in new[]{Q(5000,102m) with {ExitFeePerUnit=-1m},
+            Q(5000,102m) with {SellFeePerUnit=-1m},Q(5000,102m) with {ExitFeeFloor=-1m},
+            Q(5000,102m) with {MarginPerUnit=0m},Q(5000,102m) with {LiquidationSlippagePerSide=-1m}})
+        {
+            bool totalRejected=false,positionRejected=false;
+            try{book.InspectConditionalValuation(5000,new[]{bad});}
+            catch(ArgumentException ex){totalRejected=ex.Message=="VALUATION_MARK_CONTRACT";}
+            try{book.InspectConditionalPositions(5000,new[]{bad});}
+            catch(ArgumentException ex){positionRejected=ex.Message=="VALUATION_MARK_CONTRACT";}
+            check(totalRejected&&positionRejected&&book.Checkpoint()==heldCheckpoint,
+                "conditional portfolio and position values share ledger quote authority without mutating saved state");
+        }
+        // Valid outer checkpoint hash does not create monetary authority for a
+        // corrupt inner mark. Test the actual restore consumer.
+        var wire=System.Text.Json.Nodes.JsonNode.Parse(heldCheckpoint)!;
+        var payload=System.Text.Json.Nodes.JsonNode.Parse(wire["Payload"]!.GetValue<string>())!;
+        payload["Quotes"]!["A"]!["ExitFeeFloor"]=-1m;
+        string badPayload=payload.ToJsonString();
+        wire["Payload"]=badPayload;
+        wire["Sha256"]=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(badPayload))).ToLowerInvariant();
+        bool restoreRejected=false;
+        try{NativeFundedLedger.Restore(wire.ToJsonString());}
+        catch(ArgumentException ex){restoreRejected=ex.Message=="NATIVE_LEDGER_CHECKPOINT_QUOTE_AUTHORITY";}
+        check(restoreRejected,"checkpoint checksum cannot authorize invalid monetary quote");
         var position=book.InspectConditionalPositions(5000,new[]{Q(5000,102m)}).Single();
         check(position.PositionId=="P"&&position.FloatingAfterExitCostsEur==1m&&position.MarginEur==1m&&
             book.Checkpoint()==heldCheckpoint,"individual conditional value uses native exit economics without changing the book");

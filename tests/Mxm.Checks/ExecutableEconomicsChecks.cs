@@ -25,7 +25,96 @@ internal static class ExecutableEconomicsChecks
         }
 
         IndependentCashFixtures(check);
+        IndependentTransactionOperands(check);
+        UnknownProjectionFixtures(check);
+        var boundary=new LedgerQuote("A",2000,1m,1m,1m,1m,0m,0m,0m){LiquidationSlippagePerSide=1m};
+        check(NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,1m) is null&&
+            NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,2m) is null&&
+            NativeExecutableEconomics.ExecutableExitPriceOrUnknown(1m,1,.999m)==.001m&&
+            NativeExecutableEconomics.LiquidationIncrementalOrUnknown(boundary,1,1m,100m) is null&&
+            NativeExecutableEconomics.LiquidationIncrementalOrUnknown(boundary,-1,1m,100m)==98m,
+            "shared output authority distinguishes zero negative adjacent positive and side-specific outcomes");
+        bool invalidOperand=false;
+        try{NativeExecutableEconomics.LiquidationIncrementalOrUnknown(boundary,1,-1m,100m);}
+        catch(ArgumentException e){invalidOperand=e.Message=="LIQUIDATION_INCREMENTAL_IDENTITY";}
+        check(invalidOperand,"nullable output never hides invalid monetary input");
         ExecutableFxProjectionFixtures(check);
+    }
+
+
+    static void UnknownProjectionFixtures(Action<bool,string> check)
+    {
+        var q=new LedgerQuote("A",2000,10m,10m,1m,1m,0m,0m,0m);
+        check(NativeExecutableEconomics.LiquidationIncrementalOrUnknown(
+            q with {LiquidationSlippagePerSide=2m},1,1m,10m)==-2m&&
+            NativeExecutableEconomics.BracketOrUnknown(q,1,1m,1m,20m,0m,2m) is null,
+            "positive current liquidation8 cannot authorize impossible prospective stop-minus-slippage -1");
+        check(NativeExecutableEconomics.EstimateNetOrUnknown(q,q,1,1m,10m,1m,2m) is null&&
+            NativeExecutableEconomics.EstimateNetOrUnknown(q,q,1,1m,10m,20m,20m) is null&&
+            NativeExecutableEconomics.BracketOrUnknown(q,-1,1m,20m,1m,10m,0m) is null,
+            "unsupported stop target and short entry preserve unknown rather than inventing money");
+        foreach(int side in new[]{1,-1})
+        {
+            var valid=NativeExecutableEconomics.BracketOrUnknown(q,side,1m,10m-side*3m,10m+side*5m,0m,0m);
+            check(valid==new NativeExecutableBracket(10m,3m,5m)&&
+                NativeExecutableEconomics.EstimateNetOrUnknown(q,q,side,1m,10m,10m,1m)==-1m,
+                "nullable projections preserve exact valid geometry negative NET zero fees and absent margin");
+        }
+        foreach(Action invalid in new Action[]{
+            ()=>NativeExecutableEconomics.EstimateNetOrUnknown(q,q with {Symbol="B"},1,1m,10m,1m,2m),
+            ()=>NativeExecutableEconomics.BracketOrUnknown(q,1,0m,1m,20m,0m,2m),
+            ()=>NativeExecutableEconomics.BracketOrUnknown(q,1,1m,1m,-20m,0m,2m)})
+        {
+            bool refused=false;try{invalid();}catch(ArgumentException){refused=true;}
+            check(refused,"unsupported output never masks invalid quote identity volume or other leg");
+        }
+    }
+
+    static void IndependentTransactionOperands(Action<bool,string> check)
+    {
+        // Independent auditor counterexample and symmetric controls. Margin is
+        // intentionally unknown; this calculation has no admission authority.
+        var q=new LedgerQuote("A",2000,100m,100m,1m,1m,0m,0m,0m);
+        bool Reject(Action operation)
+        {
+            try{operation();return false;}catch(ArgumentException){return true;}
+        }
+        foreach(int side in new[]{1,-1})
+        {
+            check(Reject(()=>NativeExecutableEconomics.EstimateNet(q,q,side,1m,100m,100m,-1m)),
+                "negative independent exit slippage cannot manufacture stationary NET");
+            check(NativeExecutableEconomics.EstimateNet(q,q,side,1m,100m,100m,0m)==0m&&
+                NativeExecutableEconomics.EstimateNet(q,q,side,1m,100m,100m,1m)==-1m,
+                "zero costs and legitimate negative NET are retained without margin authority");
+            check(NativeExecutableEconomics.EstimateNet(q,q,side,1m,100m,100m+side*5m,0m)==5m&&
+                NativeExecutableEconomics.Bracket(q,side,1m,100m-side*3m,100m+side*5m,0m,0m)
+                    ==new NativeExecutableBracket(100m,3m,5m),
+                "prospective levels remain independent of current quote price");
+            check(Reject(()=>NativeExecutableEconomics.EntryPrice(q,side,-1m))&&
+                Reject(()=>NativeExecutableEconomics.ExitPrice(100m,side,-1m))&&
+                Reject(()=>NativeExecutableEconomics.Bracket(q,side,1m,97m,105m,-1m,0m)),
+                "independent negative slippage refused by price and bracket consumers");
+            check(Reject(()=>NativeExecutableEconomics.EstimateNet(q,q with {Symbol="B"},side,1m,100m,100m,0m))&&
+                Reject(()=>NativeExecutableEconomics.EstimateNet(q,q,side,0m,100m,100m,0m))&&
+                Reject(()=>NativeExecutableEconomics.EstimateNet(q,q,side,-1m,100m,100m,0m))&&
+                Reject(()=>NativeExecutableEconomics.EstimateNet(q,q,side,1m,0m,100m,0m))&&
+                Reject(()=>NativeExecutableEconomics.EstimateNet(q,q,side,1m,100m,0m,0m)),
+                "money requires symbol identity, positive volume and independent positive prices");
+            check(Reject(()=>NativeExecutableEconomics.ClosedPriceMoney(q,q,side,1m,100m,100m+side,0m,0m))&&
+                Reject(()=>NativeExecutableEconomics.ClosedPriceMoney(q,q,side,1m,100m,100m+side,0m,-1m)),
+                "quote-bound settlement refuses unbound price and negative slippage");
+            var settled=NativeExecutableEconomics.ClosedPriceMoney(q,q,side,1m,100m,100m-side,0m,1m);
+            check(settled.Gross==0m&&settled.Spread==0m&&settled.Slippage==1m&&settled.Converted==-1m,
+                "settlement decomposition retains adverse execution in both orientations");
+        }
+        foreach(int bad in new[]{0,2,-2})
+            check(Reject(()=>NativeExecutableEconomics.EntryPrice(q,bad,0m))&&
+                Reject(()=>NativeExecutableEconomics.ExitPrice(100m,bad,0m))&&
+                Reject(()=>NativeExecutableEconomics.EstimateNet(q,q,bad,1m,100m,100m,0m)),
+                "invalid trade orientation is not a monetary multiplier");
+        check(Reject(()=>NativeExecutableEconomics.EstimateNet(q,q,1,1m,100m,1m,1m))&&
+            Reject(()=>NativeExecutableEconomics.LiquidationIncremental(q with {LiquidationSlippagePerSide=100m},1,1m,100m)),
+            "nonpositive computed exit is not an executable monetary price");
     }
 
     static void ExecutableFxProjectionFixtures(Action<bool,string> check)

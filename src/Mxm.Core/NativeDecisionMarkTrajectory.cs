@@ -110,7 +110,7 @@ internal static class NativeDecisionMarkTrajectory
         int side=f.Side;decimal now=side>0?q.Bid:q.Ask;
         if(side is not (-1 or 1)||side*(target-now)<=0m||side*(now-stop)<=0m||stop<=0m||target<=0m)return null;
         decimal entry=NativeExecutableEconomics.EntryPrice(q,side,entrySlip);
-        if(side*(target-entry)<=0m)return null;
+        if(entry<=0m||side*(target-entry)<=0m)return null;
         var values=new List<(decimal Net,decimal Weight,int Witness)>();
         for(int i=0;i<f.Distribution.Paths.Length;i++)
         {

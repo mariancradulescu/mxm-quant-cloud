@@ -733,9 +733,9 @@ public sealed partial class NativeUnifiedPortfolioEngine
                 q.Bid-request.SlippagePerSide;
             var plan=plans[request.PositionId];
             decimal fillUnits=request.Units;
-            var plannedFill=Cpe1?Cpe1RecheckFill(plan,request,model.Ledger.Summary(t),input,px,frame,out fillUnits):
+            var plannedFill=px<=0m?null:Cpe1?Cpe1RecheckFill(plan,request,model.Ledger.Summary(t),input,px,frame,out fillUnits):
                 CoherentIntegrated?CoherentFill(plan,input,model.Ledger.Summary(t),px):null;
-            if(plan.Integrated is not null && (Cpe1 ? plannedFill is null :
+            if(px<=0m || plan.Integrated is not null && (Cpe1 ? plannedFill is null :
                 !CoherentIntegrated
                 ?!IntegratedFillStillAdmissible(plan,input,start,px):plannedFill is null))
             {
@@ -821,7 +821,13 @@ public sealed partial class NativeUnifiedPortfolioEngine
                     direction=m15[1].Close-m15[0].Close;
             }
             NativeModelCloseInstruction? instruction=null;
-            if(!between && p.Integrated is not null && input is not null)
+            // A persistent protective request already owns settlement. Its
+            // progress must not depend on fresh strategy comparisons/forecasts.
+            bool protectivePending=model.Ledger.PendingSnapshot().Any(x=>x.PositionId==held.Id&&
+                x.Kind=="REQUEST_CLOSE"&&NativeSimulatedCloseLifecycle.IsPersistentProtection(x.Reason));
+            if(!between && protectivePending && Cpe1 && input is not null)
+                p=Cpe1ObserveMark(p,held,input,frame);
+            if(!between && !protectivePending && p.Integrated is not null && input is not null)
             {
                 (p,instruction)=Cpe1?Cpe1Manage(p,held,input,frame):
                     ManageIntegrated(p,held,input,deRisk);
@@ -861,12 +867,16 @@ public sealed partial class NativeUnifiedPortfolioEngine
             {
                 decimal liquidation=NativeExecutableEconomics.ExitPrice(held.Side>0?q.Bid:q.Ask,
                     held.Side,q.LiquidationSlippagePerSide??held.SlippagePerSide);
-                decimal movement=held.Side*(liquidation-
-                    (held.EntryPrice??throw new InvalidOperationException("UCP1_NO_ENTRY")));
-                decimal eur=movement*held.Units*
-                    (movement>=0?q.EurCredit:q.EurDebit);
-                p=p with {MfeEur=Math.Max(p.MfeEur,eur),
-                    MaeEur=Math.Min(p.MaeEur,eur)};
+                if(liquidation>0m)
+                {
+                    decimal movement=held.Side*(liquidation-
+                        (held.EntryPrice??throw new InvalidOperationException("UCP1_NO_ENTRY")));
+                    decimal eur=movement*held.Units*
+                        (movement>=0?q.EurCredit:q.EurDebit);
+                    p=p with {MfeEur=Math.Max(p.MfeEur,eur),
+                        MaeEur=Math.Min(p.MaeEur,eur)};
+                }
+                else Count("HELD_EXECUTABLE_PRICE_UNKNOWN_NO_MFE_MAE_UPDATE");
             }
             p=p with {Extreme=verdict.Protection.FavorableExtreme,
                 LastObservedAt=q is null?p.LastObservedAt:t};

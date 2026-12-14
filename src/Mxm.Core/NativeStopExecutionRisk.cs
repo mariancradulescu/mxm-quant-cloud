@@ -69,8 +69,7 @@ public static class NativeStopExecutionRisk
             support.MatchedEvents.Select(x=>x.TriggerAt).Distinct().Count()!=support.DistinctTriggers||
             p.MonetaryDomain!="MODEL_REPLAY"||p.EntryPrice is not >0m||p.Units<=0m||p.Side is not (1 or -1)||
             state.KnownAt<=0||state.KnownAt>state.DecisionAt||mark.At!=state.DecisionAt||mark.Symbol!=p.Symbol||
-            mark.Bid<=0m||mark.Ask<mark.Bid||mark.EurCredit<=0m||mark.EurDebit<mark.EurCredit||
-            mark.ExitFeePerUnit<0m||mark.ExitFeeFloor<0m||mark.SellFeePerUnit<0m||
+            !mark.HasExecutableMonetaryOperands()||
             mark.LiquidationSlippagePerSide is not decimal slip||slip<0m||stop<=0m||
             p.Side*((p.Side>0?mark.Bid:mark.Ask)-stop)<=0m||futureFundingDebitCeiling<0m||otherUnembeddedDebitCeiling<0m)return null;
         decimal Liquidation(decimal price,decimal exitSlip)

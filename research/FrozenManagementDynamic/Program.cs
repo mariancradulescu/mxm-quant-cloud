@@ -186,8 +186,9 @@ try
             q.Symbol!=d.Symbol||q.At!=d.At||q.Bid<=0m||q.Ask<q.Bid||q.EurCredit<=0m||q.EurDebit<q.EurCredit||
             q.ExitFeePerUnit<0m||q.SellFeePerUnit is <0m||q.ExitFeeFloor<0m||q.LiquidationSlippagePerSide is <0m||d.RiskEur<=0m||q.MarginPerUnit<0m)
         {invalid++;prefix.Break(d.BookDomain,d.EpisodeId,d.At);continue;}
-        decimal exit=NativeExecutableEconomics.ExitPrice(d.Side>0?q.Bid:q.Ask,d.Side,q.LiquidationSlippagePerSide??p.SlippagePerSide);
-        decimal now=NativeFundedLedger.ConvertQuote(q,d.Side*d.Units*(exit-p.EntryPrice.Value))-NativeFundedLedger.Fee(q,d.Units,-d.Side);
+        if(p.EntryPrice is not >0m||p.SlippagePerSide<0m||
+            NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,d.Side,d.Units,p.EntryPrice.Value,p.SlippagePerSide) is not decimal now)
+        {invalid++;prefix.Break(d.BookDomain,d.EpisodeId,d.At);continue;}
         if(label?.RemainingNetVsLiquidateEur is not null)Need(label.LiquidateNowCashEur==now&&label.FundingScope==NativeOriginalManagementEstimator.QualifiedFundingScope,"DYNAMIC_LABEL_MARK");
         var mark=new NativeManagementDynamicMark(d.BookDomain,d.EpisodeId,receipt.Sequence,d.At,p.EntryAt,d.Units,d.RiskEur,now,
             now-p.EntryFeeRemaining-p.EntryConversionRemaining+p.FinancingRemaining,q.MarginPerUnit*d.Units,

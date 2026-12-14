@@ -86,7 +86,8 @@ public static class NativeMatureHeldManagement
         if(p.EntryPrice is not decimal entry||horizonHours<=0||cost<0)return null;
         string comparisonKey=NativeActionTargets.Hash(new {Recipe="OWNER_NATIVE_REMAINING_ACTION_SOURCE_LABELS_1",p.Symbol,p.Side,
             Units=p.Units,Minimum=(decimal?)minimum,Step=(decimal?)step,HorizonHours=horizonHours,Cost=cost});
-        decimal current=NativeExecutableEconomics.LiquidationIncremental(state.CurrentMark,p.Side,p.Units,entry);
+        if(NativeExecutableEconomics.LiquidationIncrementalOrUnknown(state.CurrentMark,p.Side,p.Units,entry) is not decimal current)
+            return null;
         return Estimate(sourceIdentity,comparisonKey,origin,budget.At,p.Units,minimum,step,current,history);
     }
 }
