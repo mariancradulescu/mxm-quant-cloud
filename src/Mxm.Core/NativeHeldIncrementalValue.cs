@@ -7,6 +7,8 @@ namespace Mxm.Core;
 public sealed record NativeHeldHorizonValue(string Resolution,long Through,int Samples,int Days,
     decimal ConditionalPriceLowerEur,decimal ConditionalOptimisticPriceUpperEur,decimal? FundingDebitCeilingEur)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? OperationalFundingScenarioId {get;init;}
     public decimal? LowerAfterCeilingEur=>FundingDebitCeilingEur is decimal cap?ConditionalPriceLowerEur-cap:null;
 }
 
