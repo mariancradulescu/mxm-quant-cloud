@@ -1,0 +1,26 @@
+name: OWNER risk allocation and mature opportunity information
+on:
+  pull_request:
+    paths: ['research/owner_risk_allocation_readback.py','.github/workflows/owner-risk-allocation-readback.yml','ops/risk-allocation-readback-20261214.json']
+permissions:
+  contents: read
+jobs:
+  readback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          python3 research/owner_risk_allocation_readback.py --out evidence/risk-allocation-readback
+          cd evidence/risk-allocation-readback
+          git rev-parse HEAD > revision.txt
+          sha256sum *.json revision.txt > SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: risk-allocation-readback
+          path: evidence/risk-allocation-readback/
+          retention-days: 90
