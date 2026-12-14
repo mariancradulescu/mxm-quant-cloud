@@ -142,6 +142,28 @@ internal static class NativeComplementarySourceChecks
             c.FundingDebitCeilingEur==0m&&c.ConditionalFundingScenarioId==zeroFunding.NativeCurrentFundingScenarioId)&&
             !money.OrdersEnabled&&!money.RestartGate!.CanConsiderNewExposure,
             "actual native conditional monetary candidate consumer distinguishes current zero tariff scenario from actual authority");
+        // Same operational consumer: a real one-hour held offer must not be
+        // displaced by a hypothetical four-hour zero tariff.
+        var position=new NativeRecoveryPosition("P",zeroMarket.Symbol,1,zeroMarket.Contract.MinimumUnits,decision-hour,
+            quote,0m,1m,quote-10m,quote+10m,"","");
+        var heldAccount=snapshot with {Positions=new[]{position}};
+        var realOffer=new NativeFundingOfferEvidence(zeroMarket.Symbol,1,position.Units,decision,position.EntryAt,
+            decision+300000L,decision+hour,.25m,new string('a',64))
+            {PositionId=position.Id,EconomicOpenedAt=position.EntryAt,CoveredFromExclusive=decision};
+        var combined=NativeCurrentZeroTariffFunding.Attach(zeroMarket with{FundingOffers=new[]{realOffer}},heldAccount,decision,0m);
+        check(combined.FundingOffers!.Contains(realOffer)&&combined.NativeCurrentFundingScenarioId is not null,
+            "current tariff scenario coexists with distinct authentic offer without replacement");
+        var near=NativePortfolioFunding.OperationalOfferDebit(combined,1,position.Units,decision,decision+hour,position.Id,position.EntryAt);
+        var far=NativePortfolioFunding.OperationalOfferDebit(combined,1,position.Units,decision,decision+4*hour,position.Id,position.EntryAt);
+        check(near.Debit==.25m&&near.ScenarioId is null&&far.Debit==0m&&far.ScenarioId==combined.NativeCurrentFundingScenarioId,
+            "operational held funding prioritizes authentic authority for each horizon and labels only conditional fallback");
+        var heldMoney=NativeAutonomousEconomicContext.Rebuild(heldAccount,new(decision,new[]{combined}){InformationalTimeframes=nativeSeries});
+        var hv=heldMoney.Positions.Single();
+        check(hv.ConditionalHeldHorizons is {Length:2} horizons&&
+            horizons[0].FundingDebitCeilingEur==.25m&&horizons[0].OperationalFundingScenarioId is null&&
+            horizons[1].FundingDebitCeilingEur==0m&&horizons[1].OperationalFundingScenarioId==combined.NativeCurrentFundingScenarioId&&
+            hv.ConditionalHeldFundingScenarioId==combined.NativeCurrentFundingScenarioId&&!heldMoney.OrdersEnabled,
+            "actual held report preserves horizon-specific funding authority while retaining observation-only protection");
         var closed=NativeComplementarySources.ClosedSeries(series,clock);
         var market=Cpe1IntegratedEconomicChecks.Frame(clock-300_000L,clock,100m,false).Markets[0]
             with {Symbol="S0",ClosedBars=new(clock,Array.Empty<NativeBarWindow>())};
