@@ -17,6 +17,22 @@ public static class NativeClosedInformationalHistory
         cursor=(int)(((long)start+count)%symbols.Length);
         return batch;
     }
+    // A clock-derived working set, not a permanent universe cap or a
+    // spread-ranked portfolio. For a stable inventory, consecutive epochs
+    // cover every additional symbol. No local cursor survives a restart.
+    public static string[] InventoryWorkingSet(IEnumerable<string> inventory,IEnumerable<string> retained,
+        long at,long residenceMs,int acquisitionBudget)
+    {
+        if(at<0||residenceMs<=0||acquisitionBudget<=0)throw new ArgumentException("INFORMATION_INVENTORY_ARGUMENT");
+        var keep=retained.ToHashSet(StringComparer.Ordinal);
+        var names=inventory.Where(n=>!string.IsNullOrWhiteSpace(n)&&!keep.Contains(n))
+            .Distinct(StringComparer.Ordinal).OrderBy(n=>n,StringComparer.Ordinal).ToArray();
+        if(names.Length==0)return Array.Empty<string>();
+        int count=Math.Min(acquisitionBudget,names.Length);
+        long epoch=at/residenceMs;
+        int start=(int)((epoch%names.Length*count)%names.Length);
+        return Enumerable.Range(0,count).Select(i=>names[(int)(((long)start+i)%names.Length)]).ToArray();
+    }
     public static NativeClosedMarketBar[] Read(long at,int count,Func<int,long> openAt,
         Func<int,NativeClosedMarketBar> read,int maximumBars)=>ReadWitnessed(at,count,openAt,read,maximumBars).Select(x=>x.Bar).ToArray();
     internal static int EligiblePrefix(long at,int count,Func<int,long> openAt)
