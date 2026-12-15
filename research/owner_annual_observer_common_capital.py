@@ -3,6 +3,7 @@ No old portfolio evaluation or forecast refit. Each alternative retains one EUR3
 import argparse,json,os,subprocess
 from pathlib import Path
 from collections import Counter
+from decimal import Decimal,localcontext
 from . import owner_annual_independent_observation as observer
 from . import owner_annual_observer_horizon_and_eq_witness as horizon
 from . import owner_annual_capital_and_observation_successor as prior
@@ -180,6 +181,109 @@ def reconciliation_self_check():
         except CaptureContractError:rejected=True
         need(rejected,"COMMON_SELF_CHECK_REJECT_INVALID_ROSTER_OR_WEIGHTS")
 
+def reconcile_money(events,closed,book,terminal):
+    """Independent scoped bridge from original fills, fragments and booked funding.
+    Funding signs: fragment FinancingEur is a cost; ledger events are signed cash.
+    Late settlements are allocated to closed and still-held units, never charged twice.
+    No missing funding or mark is imputed.
+    """
+    with localcontext() as ctx:
+        ctx.prec=80
+        zero=Decimal(0)
+        eps=Decimal("0.000000001") # existing native cash identity tolerance
+        def equal(a,b,reason):
+            need(abs(a-b)<=eps,reason)
+        def total(rows,key):
+            return sum((Decimal(x[key]) for x in rows),zero)
+        opened=unique_by([e for e in events if e["Kind"]=="OPEN_FILL"],"PositionId","COMMON_MONEY_OPEN_UNIQUE")
+        exits={}
+        for e in events:
+            if e["Kind"]=="CLOSE_FILL":
+                k=(e["PositionId"],e["At"])
+                need(k not in exits,"COMMON_MONEY_CLOSE_EVENT_UNIQUE")
+                exits[k]=e
+        seen=set();groups={}
+        for x in closed:
+            k=(x["PositionId"],x["ClosedAt"])
+            need(k in exits and k not in seen and x["PositionId"] in opened,"COMMON_MONEY_FRAGMENT_EVENT")
+            e=exits[k];o=opened[x["PositionId"]];seen.add(k)
+            need(x["Units"]==e["Units"] and x["Symbol"]==e["Symbol"]==o["Symbol"] and x["OpenedAt"]==o["At"],"COMMON_MONEY_FRAGMENT_IDENTITY")
+            need(all(x[k] is not None for k in ("SpreadEur","SlippageEur","ConversionEur")),"COMMON_MONEY_FRAGMENT_COSTS_KNOWN")
+            equal(x["NetEur"],x["GrossEur"]-x["SpreadEur"]-x["SlippageEur"]-x["ConversionEur"]-x["CommissionsEur"]-x["FinancingEur"],"COMMON_MONEY_FRAGMENT_NET")
+            need(x["CommissionsEur"]>=e["FeeEur"]-eps,"COMMON_MONEY_ENTRY_COMMISSION_ALLOCATION")
+            groups.setdefault(x["PositionId"],[]).append(x)
+        need(seen==set(exits),"COMMON_MONEY_EXACT_CLOSE_EVENT_ROSTER")
+        remaining={i:Decimal(o["Units"])-total(groups.get(i,[]),"Units") for i,o in opened.items()}
+        need(all(v>=0 for v in remaining.values()) and sum(v>0 for v in remaining.values())==book["OpenPositions"],"COMMON_MONEY_HELD_ROSTER")
+        entry=total(opened.values(),"FeeEur");exit_fee=total(exits.values(),"FeeEur")
+        closed_commission=total(closed,"CommissionsEur")
+        entry_closed=closed_commission-exit_fee
+        entry_held=entry-entry_closed
+        for i,o in opened.items():
+            fragments=groups.get(i,[])
+            allocated=total(fragments,"CommissionsEur")-sum((Decimal(exits[(i,x["ClosedAt"])]["FeeEur"]) for x in fragments),zero)
+            need(-eps<=allocated<=o["FeeEur"]+eps,"COMMON_MONEY_ENTRY_FEE_BOUND")
+            if not remaining[i]:equal(allocated,o["FeeEur"],"COMMON_MONEY_COMPLETE_ENTRY_FEE")
+        ordinary=[e for e in events if e["Kind"]=="FINANCING"]
+        late=[e for e in events if e["Kind"] in ("CLOSED_FUNDING_SETTLEMENT","MODEL_FUNDING_CHARGE_SETTLEMENT")]
+        need(all(e["PositionId"] in opened for e in ordinary+late),"COMMON_MONEY_FUNDING_POSITION")
+        regular_signed=total(ordinary,"SignedFinancingEur")
+        regular_closed=-total(closed,"FinancingEur")
+        regular_held=regular_signed-regular_closed
+        for i in opened:
+            if not remaining[i]:
+                equal(total((e for e in ordinary if e["PositionId"]==i),"SignedFinancingEur"),-total(groups.get(i,[]),"FinancingEur"),"COMMON_MONEY_COMPLETE_ORDINARY_FUNDING")
+        late_closed=zero
+        for e in late:
+            i=e["PositionId"];through=e["CalibratedThrough"]
+            units=total((x for x in groups.get(i,[]) if x["ClosedAt"]>=through),"Units")
+            need(e["Units"]>0 and units+remaining[i]==e["Units"],"COMMON_MONEY_LATE_FUNDING_EXPOSURE")
+            late_closed+=Decimal(e["SignedFinancingEur"])*units/Decimal(e["Units"])
+        late_signed=total(late,"SignedFinancingEur");late_held=late_signed-late_closed
+        fragment_net=total(closed,"NetEur");native_net=fragment_net+late_closed
+        equal(native_net,book["ModelClosedNetEur"],"COMMON_MONEY_NATIVE_CLOSED_NET")
+        expected_cash=Decimal(300)+native_net-entry_held+regular_held+late_held
+        equal(expected_cash,book["ModelCashEur"],"COMMON_MONEY_NATIVE_CASH")
+        equal(terminal["CashAfter"],book["ModelCashEur"],"COMMON_MONEY_TERMINAL_CASH")
+        held=unique_by(terminal["HeldOperands"],"Id","COMMON_MONEY_TERMINAL_HELD_UNIQUE")
+        need(set(held)=={i for i,v in remaining.items() if v>0} and all(x["Units"]==remaining[i] for i,x in held.items()),"COMMON_MONEY_TERMINAL_HELD_IDENTITY")
+        floating=None if any(x["FloatingLiquidationEur"] is None for x in held.values()) else total(held.values(),"FloatingLiquidationEur")
+        equity=book["ModelLiquidationEquityEur"]
+        if equity is not None:
+            need(floating is not None and terminal["Equity"] is not None,"COMMON_MONEY_EQUITY_OPERANDS")
+            equal(book["ModelCashEur"]+floating,equity,"COMMON_MONEY_NATIVE_EQUITY")
+            equal(terminal["Equity"],equity,"COMMON_MONEY_TERMINAL_EQUITY")
+        return dict(GrossEur=total(closed,"GrossEur"),SpreadEur=total(closed,"SpreadEur"),
+            SlippageEur=total(closed,"SlippageEur"),ConversionEur=total(closed,"ConversionEur"),
+            EntryCommissionsBookedEur=entry,EntryCommissionsClosedEur=entry_closed,EntryCommissionsHeldEur=entry_held,
+            ExitCommissionsBookedEur=exit_fee,OrdinaryFundingSignedClosedEur=regular_closed,OrdinaryFundingSignedHeldEur=regular_held,
+            LateFundingSignedClosedEur=late_closed,LateFundingSignedHeldEur=late_held,FragmentNetEur=fragment_net,
+            ReconstructedClosedNetEur=native_net,ReconstructedCashEur=expected_cash,
+            ClosedNetResidualEur=native_net-book["ModelClosedNetEur"],CashResidualEur=expected_cash-book["ModelCashEur"],
+            ConditionalFloatingAfterExitCostsEur=floating,ModelLiquidationEquityEur=equity,
+            EquityReconciled=equity is not None,MonetaryToleranceEur=eps,HistoricalFundingCertified=False)
+
+def money_self_check():
+    # Partial closure with sunk entry costs, ordinary financing, and a late
+    # charge divided between closed and still-held units.
+    o=dict(Kind="OPEN_FILL",PositionId="p",At=1,Symbol="X",Units=10,FeeEur=2)
+    e=dict(Kind="CLOSE_FILL",PositionId="p",At=3,Symbol="X",Units=4,FeeEur=1)
+    ordinary=dict(Kind="FINANCING",PositionId="p",SignedFinancingEur=-5)
+    late=dict(Kind="MODEL_FUNDING_CHARGE_SETTLEMENT",PositionId="p",CalibratedThrough=2,Units=10,SignedFinancingEur=-10)
+    x=dict(PositionId="p",Symbol="X",OpenedAt=1,ClosedAt=3,Units=4,GrossEur=10,SpreadEur=1,SlippageEur=0,ConversionEur=0,
+        CommissionsEur=Decimal("1.8"),FinancingEur=2,NetEur=Decimal("5.2"))
+    b=dict(OpenPositions=1,ModelClosedNetEur=Decimal("1.2"),ModelCashEur=291,ModelLiquidationEquityEur=294)
+    t=dict(CashAfter=291,Equity=294,HeldOperands=[dict(Id="p",Units=6,FloatingLiquidationEur=3)])
+    # 300+1.2-1.2-3-6 = 291; no double debit of late funding.
+    args=([o,e,ordinary,late],[x],b,t)
+    need(reconcile_money(*args)["EquityReconciled"],"COMMON_MONEY_SELF_CHECK")
+    need(not reconcile_money(args[0],args[1],dict(b,ModelLiquidationEquityEur=None),t)["EquityReconciled"],"COMMON_MONEY_SELF_CHECK_UNKNOWN")
+    for bad in (dict(b,ModelClosedNetEur=Decimal("5.2")),dict(b,ModelCashEur=290),dict(b,ModelLiquidationEquityEur=293)):
+        rejected=False
+        try:reconcile_money(args[0],args[1],bad,t)
+        except CaptureContractError:rejected=True
+        need(rejected,"COMMON_MONEY_SELF_CHECK_REJECT")
+
 def evaluate(work):
     p,_,_=check();root=work/"model-input";m=read(root/"manifest.json");b=read(OUT/"allocation-binding.json")
     need(m["RegistrationSha256"]==sha(REG) and sha(root/"manifest.json")==b["ManifestSha256"] and
@@ -207,9 +311,15 @@ def evaluate(work):
         book=next(x for x in s["Books"] if x["Name"]==arm)
         need(all(result[k]==capital[k] for k in ("Requests","Fills","Expired","CompleteEpisodes")) and
             result["PendingWithoutTerminal"]==capital["CensoredPendingRequests"] and result["OpenFilledEpisodes"]==book["OpenPositions"],"COMMON_NATIVE_LEDGER_SUMMARY_RECONCILIATION")
+        money_index=read(OUT/(arm+"-money-index.json"))
+        need(bool(money_index),"COMMON_MONEY_TERMINAL_INDEX")
+        last=money_index[-1];file=OUT/last["File"]
+        need(sha(file)==last["Sha256"],"COMMON_MONEY_TERMINAL_HASH")
+        money=read(file);need(len(money)==last["Rows"] and bool(money),"COMMON_MONEY_TERMINAL_COUNT")
+        bridge=reconcile_money(events,closed,book,money[-1])
         keys.append(Counter((x["At"],x["Symbol"],x["H"],x["Side"],x["Units"],x["OriginalForecastAt"]) for x in req.values()))
         matched_receipts.append(req)
-        rows.append(dict(Name=arm,**result,RequestsH2=sum(x["H"]==2 for x in req.values()),
+        rows.append(dict(Name=arm,**result,MonetaryBridge=bridge,RequestsH2=sum(x["H"]==2 for x in req.values()),
             ModelCashEur=book["ModelCashEur"],ModelClosedNetEur=book["ModelClosedNetEur"],
             ObservedReservedMarginEurHours=capital["ObservedReservedMarginEurHours"],UnknownEquityClocks=book["UnknownEquityClocks"],
             UnknownFundingClocks=book["UnknownFundingClocks"],MaximumSampledDrawdown=book["MaximumSampledDrawdown"]))
@@ -231,7 +341,7 @@ def seal(work):
     write(OUT/"private-preservation.json",dict(Protected=True,ReceiptSha256=sha(OUT/"protected-cipher/checkpoint-receipt.json"),Orders=0))
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);v=a.parse_args()
-    if v.stage=="check":check();reconciliation_self_check()
+    if v.stage=="check":check();reconciliation_self_check();money_self_check()
     elif v.stage=="prepare":prepare(v.work)
     elif v.stage=="evaluate":evaluate(v.work)
     else:seal(v.work)
