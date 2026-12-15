@@ -14,5 +14,11 @@
   "CapitalResets": 0,
   "OriginalForecastsRefitted": 0,
   "CloudActivated": false,
-  "AnnualQualification": false
+  "AnnualQualification": false,
+  "SharedInformationalPeerSource": "INFORMATIONAL_INTERMARKET_DISPLACEMENT",
+  "CapturedClassSourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "HistoricalClassCertified": false,
+  "PeerSourceUsesSameH1Estate": true,
+  "AdditionalNativeInventoryHistoricallyCovered": false,
+  "OriginalCumulativeAuthorityRestored": false
 }
