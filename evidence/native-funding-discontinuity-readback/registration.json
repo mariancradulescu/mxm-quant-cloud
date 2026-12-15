@@ -1,0 +1,50 @@
+{
+  "Study": "OWNER_NATIVE_FUNDING_DISCONTINUITY_READBACK_1",
+  "TermsCommit": "618cd28acab933218db1be0d71b5a2ce77911e9f",
+  "TermsRun": 48980810911,
+  "TermsSha256": "737eaea2f5c4b2d4a8a3e0ca0368d9ae796001f1c1d0ef6c9b8684592d490661",
+  "PriorSourceCommit": "e3d5f9567979dec160cb973b6805aad57bb1a906",
+  "Cases": [
+    {
+      "Protocol": "1184",
+      "Commit": "2a2b949ccd6531394d9fdba9175d9072e027b7fb",
+      "Run": 49465422617,
+      "Folder": "native-executable-management-comparison",
+      "Study": "OWNER_NATIVE_EXECUTABLE_MANAGEMENT_COMPARISON_1",
+      "PositionId": "ADAPTIVE_NATIVE-P49311",
+      "Symbol": "US500",
+      "Units": "0.2",
+      "ChargeAt": 1730412000000,
+      "Witnesses": 1
+    },
+    {
+      "Protocol": "1186",
+      "Commit": "33cf66d076ee40e5d6bdfbde543f0fed98f6a043",
+      "Run": 49468751587,
+      "Folder": "native-directional-held-authority",
+      "Study": "OWNER_NATIVE_DIRECTIONAL_HELD_AUTHORITY_1",
+      "PositionId": "ADAPTIVE_NATIVE-P49047",
+      "Symbol": "US500",
+      "Units": "0.1",
+      "ChargeAt": 1730412000000,
+      "Witnesses": 1
+    },
+    {
+      "Protocol": "1187",
+      "Commit": "5af5a90075cbb3ab6973167357639398211fd20d",
+      "Run": 49470612662,
+      "Folder": "native-complete-cycle-consumption",
+      "Study": "OWNER_NATIVE_COMPLETE_CYCLE_CONSUMPTION_1",
+      "PositionId": "ADAPTIVE_NATIVE-P58051",
+      "Symbol": "ETHUSD",
+      "Units": "0.17",
+      "ChargeAt": 1731016800000,
+      "Witnesses": 3
+    }
+  ],
+  "RawTickScans": 0,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "HistoricalBrokerAuthorityCertified": false
+}
