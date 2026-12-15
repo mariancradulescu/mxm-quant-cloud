@@ -1,0 +1,16 @@
+{
+  "Study": "OWNER_ANNUAL_PENDING_REVALIDATION_READBACK_1",
+  "OriginalRun": 49504657907,
+  "SourceCommit": "3b53adab22372684bb753391f12f857bd0ec3996",
+  "Artifact": 16863227628,
+  "ArchiveSha256": "43bcb92d6751f4f1d39e66e4075c0eaa1c61c8fd6fe82c68458e68e52b63080c",
+  "Requests": 259,
+  "Fills": 205,
+  "Expired": 54,
+  "AdmissionRows": 17726,
+  "MoneyRows": 535644,
+  "Orders": 0,
+  "OriginalPoliciesReplayed": 0,
+  "ReplayTicksConsumed": 0,
+  "CloudActivated": false
+}
