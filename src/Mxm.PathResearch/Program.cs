@@ -19,6 +19,7 @@ if(args is ["--breadth57-ridge",var ridgeSource,var ridgeOutput]){Environment.Ex
 if(args is ["--bcf1-curve-self-test"]){Environment.Exit(BondCurveRecovery.SelfTest());return;}
 if(args is ["--bcf1-curve-price",var bondSource,var bondOutput]){Environment.Exit(BondCurveRecovery.Run(bondSource,bondOutput));return;}
 if(args is ["--estate-context-blend-self-test"]){Environment.Exit(RecoveredTransitionEstate.PersistenceBlendSelfTest());return;}
+if(args is ["--estate-recent-context",var recentSource,var recentOutput,var recentFrom,var recentUntil]){Environment.Exit(RecoveredTransitionEstate.RunPersistence(recentSource,recentOutput,true,long.Parse(recentFrom,System.Globalization.CultureInfo.InvariantCulture),long.Parse(recentUntil,System.Globalization.CultureInfo.InvariantCulture)));return;}
 if(args is ["--estate-context-blend",var blendSource,var blendOutput]){Environment.Exit(RecoveredTransitionEstate.RunPersistence(blendSource,blendOutput,true));return;}
 if(args is ["--estate-persistence",var persistenceSource,var persistenceOutput]){Environment.Exit(RecoveredTransitionEstate.RunPersistence(persistenceSource,persistenceOutput));return;}
 if(args is ["--estate-recovery",var estateSource,var estateOutput]){Environment.Exit(RecoveredTransitionEstate.Run(estateSource,estateOutput));return;}

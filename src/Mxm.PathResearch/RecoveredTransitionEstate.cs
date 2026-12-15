@@ -125,12 +125,15 @@ internal static class RecoveredTransitionEstate
         if(adverse.Weight(4*Day)!=0m)throw new InvalidDataException("PERSISTENCE_BLEND_ADVERSE");
         return 0;
     }
-    public static int RunPersistence(string folder,string output,bool incremental=false)
+    public static int RunPersistence(string folder,string output,bool incremental=false,long? recentFrom=null,long? recentUntil=null)
     {
         var options=new JsonSerializerOptions{NumberHandling=JsonNumberHandling.AllowReadingFromString};
         string manifestPath=Path.Combine(folder,"manifest.json");
         var manifest=JsonSerializer.Deserialize<Item[]>(File.ReadAllBytes(manifestPath),options)!;
-        if((incremental?manifest.Length is <701 or >707:manifest.Length!=701)||manifest.Select(x=>x.Symbol).Distinct().Count()!=111||
+        bool recent=recentFrom.HasValue&&recentUntil.HasValue;
+        if(recentFrom.HasValue!=recentUntil.HasValue||recent&&(!incremental||recentFrom!.Value>=recentUntil!.Value))
+            throw new InvalidDataException("PERSISTENCE_RECENT_WINDOW");
+        if((recent?manifest.Length<701:incremental?manifest.Length is <701 or >707:manifest.Length!=701)||manifest.Select(x=>x.Symbol).Distinct().Count()!=111||
             manifest.Select(x=>(x.Symbol,x.Timeframe)).Distinct().Count()!=manifest.Length)
             throw new InvalidDataException("PERSISTENCE_ESTATE_MANIFEST");
         var results=new List<object>();long labels=0;int series=0;
@@ -170,10 +173,22 @@ internal static class RecoveredTransitionEstate
                 directions[i]=Math.Sign(bars[i].Close-bars[i-1].Close);
                 ranges[i]=PersistenceRange(bars[i],bars[i-1].Close);
             }
-            for(int i=2;i<bars.Length;i++)
+            // Blend state is bounded to 30 mature days; warm only the
+            // preceding 31 days, retaining the complete 72-bar prefix for
+            // estimates. Never repeat historical score aggregation.
+            int firstIndex=2;
+            if(recent)
+            {
+                int warm=Array.FindIndex(bars,b=>b.CloseAt>=recentFrom!.Value-31*Day);
+                firstIndex=warm<0?bars.Length:Math.Max(2,warm);
+            }
+            for(int i=firstIndex;i<bars.Length;i++)
             {
                 if(!contiguous[i]||!contiguous[i-1]||ranges[i]<=0m)continue;
-                long at=bars[i].CloseAt+1;string phase=Phase(at);
+                long at=bars[i].CloseAt+1;
+                if(recent&&at>=recentUntil!.Value)break;
+                bool scoring=!recent||at>=recentFrom!.Value;
+                string originalPhase=Phase(at),phase=recent?"RECENT_EXPOSED":originalPhase;
                 foreach(int window in new[]{24,72})
                 {
                     var single=new List<(decimal Move,long Day)>();var paired=new List<(decimal Move,long Day)>();
@@ -194,37 +209,41 @@ internal static class RecoveredTransitionEstate
                     var learned=incremental?Blend(first,second,learnedWeight):null;
                     // The score's availability cannot change the above forecasts or their eligibility.
                     decimal? actual=null;decimal up=0m,down=0m;
-                    if(i+1<bars.Length&&contiguous[i+1]&&Phase(bars[i+1].CloseAt+1)==phase)
+                    if(i+1<bars.Length&&contiguous[i+1]&&Phase(bars[i+1].CloseAt+1)==originalPhase&&
+                        (!recent||bars[i+1].CloseAt+1<recentUntil!.Value))
                     {
                         actual=(bars[i+1].Close-bars[i].Close)/ranges[i];
                         up=Math.Max(0m,(bars[i+1].High-bars[i].Close)/ranges[i]);
                         down=Math.Max(0m,(bars[i].Close-bars[i+1].Low)/ranges[i]);
                     }
-                    Score(phase,window,"SINGLE").Add(first,actual,up,down);
-                    Score(phase,window,"PERSISTENCE").Add(second,actual,up,down);
-                    if(first.HasValue&&second.HasValue)
+                    if(scoring)
                     {
-                        Score(phase,window,"MATCHED_SINGLE").Add(first,actual,up,down);
-                        Score(phase,window,"MATCHED_PERSISTENCE").Add(second,actual,up,down);
-                    }
-                    if(incremental)
-                    {
-                        Score(phase,window,"SHRINK_FIXED").Add(shrunk,actual,up,down);
-                        Score(phase,window,"SHRINK_PREQUENTIAL").Add(learned,actual,up,down);
-                        if(first.HasValue)
-                        {
-                            WeightReceipt(phase,window,"SHRINK_FIXED",fixedWeight);
-                            WeightReceipt(phase,window,"SHRINK_PREQUENTIAL",learnedWeight);
-                        }
+                        Score(phase,window,"SINGLE").Add(first,actual,up,down);
+                        Score(phase,window,"PERSISTENCE").Add(second,actual,up,down);
                         if(first.HasValue&&second.HasValue)
                         {
-                            Score(phase,window,"MATCHED_SHRINK_FIXED").Add(shrunk,actual,up,down);
-                            Score(phase,window,"MATCHED_SHRINK_PREQUENTIAL").Add(learned,actual,up,down);
-                            if(actual is decimal matured)
-                                memory.Observe(bars[i+1].CloseAt,first.Value.Mean,second.Value.Mean,matured);
+                            Score(phase,window,"MATCHED_SINGLE").Add(first,actual,up,down);
+                            Score(phase,window,"MATCHED_PERSISTENCE").Add(second,actual,up,down);
                         }
+                        if(incremental)
+                        {
+                            Score(phase,window,"SHRINK_FIXED").Add(shrunk,actual,up,down);
+                            Score(phase,window,"SHRINK_PREQUENTIAL").Add(learned,actual,up,down);
+                            if(first.HasValue)
+                            {
+                                WeightReceipt(phase,window,"SHRINK_FIXED",fixedWeight);
+                                WeightReceipt(phase,window,"SHRINK_PREQUENTIAL",learnedWeight);
+                            }
+                            if(first.HasValue&&second.HasValue)
+                            {
+                                Score(phase,window,"MATCHED_SHRINK_FIXED").Add(shrunk,actual,up,down);
+                                Score(phase,window,"MATCHED_SHRINK_PREQUENTIAL").Add(learned,actual,up,down);
+                            }
+                        }
+                        if(window==24&&actual.HasValue)labels++;
                     }
-                    if(window==24&&actual.HasValue)labels++;
+                    if(incremental&&first.HasValue&&second.HasValue&&actual is decimal matured)
+                        memory.Observe(bars[i+1].CloseAt,first.Value.Mean,second.Value.Mean,matured);
                 }
             }
             series++;
@@ -237,7 +256,7 @@ internal static class RecoveredTransitionEstate
             Console.WriteLine($"ESTATE_PERSISTENCE_SERIES {item.Symbol} {item.Timeframe} {item.Rows}");
         }
         using var manifestStream=File.OpenRead(manifestPath);
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new {Study=incremental?"OWNER_ESTATE_INCREMENTAL_CONTEXT_1":"OWNER_ESTATE_PERSISTENCE_BREADTH_1",
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new {Study=recent?"OWNER_RECENT_ESTATE_CONTEXT_CONSUMPTION_1":incremental?"OWNER_ESTATE_INCREMENTAL_CONTEXT_1":"OWNER_ESTATE_PERSISTENCE_BREADTH_1",
             ManifestSha256=Convert.ToHexString(SHA256.HashData(manifestStream)).ToLowerInvariant(),
             InventoryMarkets=111,EvaluatedSeries=series,EvaluatedMarkets=manifest.Where(x=>x.Timeframe is "M15" or "H1").Select(x=>x.Symbol).Distinct().Count(),
             MaturedLabelClocksAcrossSeries=labels,Windows=new[]{24,72},MinimumSamples=3,MinimumDays=2,
