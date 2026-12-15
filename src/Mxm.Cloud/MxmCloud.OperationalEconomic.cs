@@ -354,7 +354,7 @@ public sealed partial class MxmCloud
             try
             {
                 var s=Symbols.GetSymbol(name);
-                var tick=ReadTickAsOf(name,at);
+                var tick=ReadNativeAsOfTicks(MarketData.GetTicks(name),at,30000L).Tick;
                 int mode=NativeDirectionalEligibility.FromAlgoTradingMode(s.TradingMode.ToString());
                 bool marketOpen=s.MarketHours.IsOpened();
                 foreach(var p in account.Positions.Where(p=>p.Symbol==name))
