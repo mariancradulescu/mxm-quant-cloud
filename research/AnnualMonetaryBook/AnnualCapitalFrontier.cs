@@ -42,11 +42,23 @@ internal static partial class Program
                 decimal Margin(JointAllocation x)=>x.Units*x.Offer.UnitMargin;
                 bool Fits(JointAllocation item,IReadOnlyList<JointAllocation> prefix)=>
                     JointResourceFits(free,pm,global,prefix.Sum(Margin),prefix.Sum(x=>x.RiskEur),Margin(item),item.RiskEur);
-                var chosen=NativeResourceFrontier.Search(roster,x=>x.Offer.Symbol,x=>x.LowerMeanEur,Margin,x=>x.RiskEur,Fits,AnnualFrontierWidth);
+                var chosen=NativeResourceFrontier.Search(roster,x=>x.Offer.Symbol,x=>x.LowerMeanEur,Margin,x=>x.RiskEur,Fits,AnnualFrontierWidth,
+                    capitalHours:PairedMarginalStudy&&roster.All(x=>x.MarginHours is >0m)?x=>x.MarginHours!.Value:null);
                 // No change when there is no competing combination. Retain
                 // the incumbent's exact lower-log selection in singletons.
                 bool use=chosen.Items.Length>=2&&chosen.ValueEur>greedy[0].LowerMeanEur&&
                     chosen.Items.Sum(x=>x.LowerLog)>=greedy[0].LowerLog;
+                if(PairedMarginalStudy&&chosen.Items.Length>=2)
+                {
+                    var paired=PairedCommonPortfolio(chosen.Items,greedy[0],equity);
+                    bool priorUse=use;
+                    use=paired?.Comparison is {Positive:true,CandidatePositiveAgainstWait:true};
+                    admissions.Add(new{At=at,Decision="PAIRED_COMMON_FRONTIER_OBJECTIVE",PriorAdditiveUse=priorUse,ActualUse=use,
+                        Comparison=paired?.Comparison is {} c?new{c.Origins,c.Days,c.MeanNet,c.LowerNet,c.LowerLogDifference,
+                            c.CandidateDownside,c.ComparatorDownside,c.CandidatePositiveAgainstWait}:null,
+                        ProposedMarginHours=paired?.ProposedMarginHours,ComparatorMarginHours=paired?.ComparatorMarginHours,
+                        CommonOriginHorizonRequired=true,ActualJointTailCertified=false,OpportunityCostCertified=false});
+                }
                 if(roster.Select(x=>x.Offer.Symbol).Distinct(StringComparer.Ordinal).Take(2).Count()==2)
                 {
                     var certificate=NativeResourceFrontier.Certify(roster,x=>x.Offer.Symbol,x=>x.LowerMeanEur,Fits,chosen,128);
@@ -116,19 +128,21 @@ internal static partial class Program
     // Same native economic books, same quotes, frozen origin and maturity
     // inputs. Only the opening-allocation rule differs. No earlier portfolio
     // replay: before the registered start only market/funding state warms.
-    static int EvaluateAnnualCapitalFrontier(string root,string output)
+    static int EvaluateAnnualCapitalFrontier(string root,string output,bool marginalStudy=false)
     {
         string work=Path.Combine(root,"model-input");var m=Read<Manifest>(Path.Combine(work,"manifest.json"));
-        const long from=1728864000000L,until=1729468800000L;
+        long from=marginalStudy?1729468800000L:1728864000000L,until=marginalStudy?1730073600000L:1729468800000L;
         Check(m.From==1727740800000L&&m.Until==until&&m.SegmentFrom==from&&m.NativeAnnualJointOpening&&
             m.NativeCompleteCycleLearning&&m.AnnualContinuitySelection&&m.ReconcileFundingCharges&&m.Resume is null&&
             !m.IndependentCycleObservation&&!m.SeparateQuoteGapGeometry,"ANNUAL_FRONTIER_WINDOW_SCOPE");
         var forecasts=Read<Frozen[]>(Path.Combine(work,"observation-forecasts.json"));
         var origins=Read<NativeRealizationOrigin[]>(Path.Combine(work,"observation-origins.json"));
         var maturity=origins.Where(x=>x.AvailableAt.HasValue).ToDictionary(x=>(x.Symbol,x.At),x=>x.AvailableAt!.Value);
-        var envs=new[]{new EnvironmentData(work,forecasts,maturity),new EnvironmentData(work,forecasts,maturity)};
+        var names=marginalStudy?new[]{"SAMPLED_VOLUME_FRONTIER","EXPANDED_VOLUME_FRONTIER","PAIRED_MARGINAL_FRONTIER"}:
+            new[]{"GREEDY_CORRECTED_MARGIN","JOINT_RESOURCE_FRONTIER"};
+        var envs=names.Select(_=>new EnvironmentData(work,forecasts,maturity)).ToArray();
         Directory.CreateDirectory(output);
-        var books=new[]{new Book("GREEDY_CORRECTED_MARGIN",envs[0],work,output),new Book("JOINT_RESOURCE_FRONTIER",envs[1],work,output,jointResourceFrontier:true)};
+        var books=names.Select((n,i)=>new Book(n,envs[i],work,output,jointResourceFrontier:marginalStudy||i!=0)).ToArray();
         var grid=Enumerable.Range(0,(int)((until-m.From)/60000)).Select(i=>m.From+i*60000L)
             .Concat(Enumerable.Range(0,(int)((until-from)/Hour)).Select(i=>from+i*Hour+15000L)).ToHashSet();
         foreach(var c in envs[0].TermsBy.Values.Select(x=>x.Terms.Contract))
@@ -161,7 +175,7 @@ internal static partial class Program
             var results=books.Select(b=>b.Finish(until-1)).ToArray();
             var capital=books.Select(b=>b.BoundedCapitalResult(until-1)).ToArray();
             var money=books.Select(b=>b.NativeComplementaryMoneySummary()).ToArray();
-            Write(Path.Combine(output,"summary.json"),new{Study="OWNER_ANNUAL_PENDING_RESOURCE_FRONTIER_1",From=from,Until=until,
+            Write(Path.Combine(output,"summary.json"),new{Study=marginalStudy?"OWNER_ANNUAL_MARGINAL_VOLUME_FRONTIER_1":"OWNER_ANNUAL_PENDING_RESOURCE_FRONTIER_1",From=from,Until=until,
                 WarmupFrom=m.From,WarmupQuoteRows=warm,EvaluationQuoteRows=rows,InitialCapitalEurPerAlternative=300,CapitalResets=0,
                 Books=results,Money=money,Capital=capital,AlternativeProfitsSummed=false,ExposedDevelopment=true,
                 OriginalPoliciesReplayed=0,OriginalForecastsRefitted=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,
@@ -171,7 +185,7 @@ internal static partial class Program
         finally
         {
             foreach(var b in books)b.PreservePartial(complete);
-            for(int i=0;i<envs.Length;i++)envs[i].SaveFundingFixings(Path.Combine(work,"protected"),i==0?"GREEDY_CORRECTED_MARGIN":"JOINT_RESOURCE_FRONTIER");
+            for(int i=0;i<envs.Length;i++)envs[i].SaveFundingFixings(Path.Combine(work,"protected"),names[i]);
         }
     }
 }

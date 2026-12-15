@@ -836,6 +836,7 @@ internal static partial class Program
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
         if(args is ["--annual-independent-observation",var observationWork,var observationOutput])return EvaluateIndependentObservation(observationWork,observationOutput);
         if(args is ["--annual-capital-frontier",var frontierWork,var frontierOutput])return EvaluateAnnualCapitalFrontier(frontierWork,frontierOutput);
+        if(args is ["--annual-marginal-volume-frontier",var marginalWork,var marginalOutput])return EvaluateAnnualCapitalFrontier(marginalWork,marginalOutput,true);
         if(args is ["--annual-causal-continuity-check"]){VerifyAnnualCausalSelection();return 0;}
         if(args is ["--annual-terminal-report-readback",var terminalWork,var terminalOutput])return RecoverTerminalReport(terminalWork,terminalOutput);
         if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
@@ -846,6 +847,7 @@ internal static partial class Program
             CheckPrioritySingleSide();
             VerifyPendingMarginHeadroom();
             VerifyAnnualJointFrontier();
+            VerifyMarginalVolumeSearch();
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
                 !NativeExecutableEconomics.TradeStopReached(-1,99,100),"EXECUTABLE_STOP_SIDES");
             

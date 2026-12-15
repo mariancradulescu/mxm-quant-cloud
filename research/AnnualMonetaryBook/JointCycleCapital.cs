@@ -48,10 +48,12 @@ internal static partial class Program
             return(nets,sample.Select(x=>x.Weight).ToArray(),sample.Select(x=>x.Day).ToArray());
         }
     }
-    sealed record JointAllocation(Offer Offer,decimal Units,decimal RiskEur,decimal LowerMeanEur,double LowerLog);
+    sealed record JointAllocation(Offer Offer,decimal Units,decimal RiskEur,decimal LowerMeanEur,double LowerLog,MarginalVolumeScenario? Marginal=null,decimal? MarginHours=null);
     sealed partial class Book
     {
         readonly Dictionary<string,Offer> reallocations=new();
+        bool ExpandedVolumeStudy=>name is "EXPANDED_VOLUME_FRONTIER" or "PAIRED_MARGINAL_FRONTIER";
+        bool PairedMarginalStudy=>name=="PAIRED_MARGINAL_FRONTIER";
         readonly List<NativeCompleteCycleOutcome> ownCycles=new();
         readonly Dictionary<string,object> completeCycleSupport=new();
         bool CycleLearningEnabled=>env.M.NativeCompleteCycleLearning||name is "JOINT_CYCLE" or "JOINT_CYCLE_MANAGEMENT";
@@ -112,6 +114,16 @@ internal static partial class Program
                 decimal trial=max/(1<<j);
                 if(trial>=c.MinimumUnits)candidates.Add(c.MinimumUnits+Math.Floor((trial-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits);
             }
+            int legacyCount=candidates.Count;
+            decimal legalGridCount=1m+(max-c.MinimumUnits)/c.VolumeStepUnits;
+            if(ExpandedVolumeStudy&&!exactUnits.HasValue&&!hypothetical)
+                candidates=RefineLegalVolumes(c.MinimumUnits,c.VolumeStepUnits,max,candidates,64).ToHashSet();
+            if(name is "SAMPLED_VOLUME_FRONTIER" or "EXPANDED_VOLUME_FRONTIER" or "PAIRED_MARGINAL_FRONTIER"&&!exactUnits.HasValue&&!hypothetical)
+                admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision="MARGINAL_LEGAL_GRID_CENSUS",
+                    MinimumUnits=c.MinimumUnits,StepUnits=c.VolumeStepUnits,MaximumContractUnits=c.MaximumUnits,
+                    MaximumBudgetUnits=max,LegalGridCount=legalGridCount,LegacyCandidates=legacyCount,
+                    CandidateCount=candidates.Count,CompleteGrid=candidates.Count==legalGridCount,
+                    EconomicOptimumCertified=false});
             if(exactUnits is decimal requested)
             {
                 if(requested<c.MinimumUnits||requested>max||(requested-c.MinimumUnits)%c.VolumeStepUnits!=0m)return null;
@@ -137,7 +149,26 @@ internal static partial class Program
                     CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false});
                 if(feasible)
                 {
-                    var allocation=new JointAllocation(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog);
+                    MarginalVolumeScenario? scenario=null;decimal? marginHours=null;
+                    if(PairedMarginalStudy&&!hypothetical)
+                    {
+                        var gross=offer.Cycles is {} cycles?cycles.Select(x=>x.Outcome.GrossEur/x.Outcome.InitialRiskEur*risk).ToArray():
+                            offer.Distribution!.Select(x=>offer.Side*units*(x.ProjectedBid-q.Bid)*(q.EurCredit+q.EurDebit)/2m).ToArray();
+                        var hours=offer.Cycles is {} path?path.Select(x=>(x.Outcome.ClosedAt-x.Outcome.OpenedAt)/3600000m).ToArray():
+                            gross.Select(_=>(offer.End-at)/3600000m).ToArray();
+                        scenario=new(OfferOrigins(offer),d.Value.Days,d.Value.Weights,d.Value.Nets,gross,hours,risk,units*q.MarginPerUnit);
+                        if(hours.All(x=>x>0m))marginHours=scenario.Margin*hours.Select((x,i)=>x*d.Value.Weights[i]).Sum()/d.Value.Weights.Sum();
+                        if(!exactUnits.HasValue)
+                        {
+                            var paired=PairedVolume(scenario,chosen?.Marginal,equity);
+                            admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision="PAIRED_MARGINAL_VOLUME",
+                                Units=units,ComparatorUnits=chosen?.Units??0m,Comparison=paired,MarginHours=marginHours,
+                                GrossBasis=offer.Cycles is null?"ENDPOINT_CURRENT_CONVERSION_PROXY":"CYCLE_RISK_SCALED_GROSS",
+                                ConditionalTimeProxy=true,JointOpportunityCostCertified=false,FormalConfidenceCertified=false});
+                            if(paired is not {Positive:true}||marginHours is null)continue;
+                        }
+                    }
+                    var allocation=new JointAllocation(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog,scenario,marginHours);
                     feasibleVolumes?.Add(allocation);
                     if(chosen is null||u.LowerExpectedLog>chosen.LowerLog)chosen=allocation;
                 }
