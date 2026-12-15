@@ -27,7 +27,12 @@ def run(dll,root,output):
     t=time.monotonic();subprocess.run(['/usr/bin/time','-f','%M','-o',str(metrics),'dotnet',str(dll),'--estate-recovery',str(root),str(output)],check=True)
     return dict(Seconds=time.monotonic()-t,PeakRssKiB=int(metrics.read_text().strip()),Sha256=sha(output))
 def main():
-    a=argparse.ArgumentParser();a.add_argument('baseline',type=Path);a.add_argument('candidate',type=Path);a.add_argument('output',type=Path);p=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument('baseline',type=Path);a.add_argument('candidate',type=Path);a.add_argument('output',type=Path);a.add_argument('--baseline-revision',required=True);a.add_argument('--candidate-revision',required=True);p=a.parse_args()
+    for dll in (p.baseline,p.candidate):
+        if not dll.is_file() or json.loads(dll.with_suffix('.runtimeconfig.json').read_text())['runtimeOptions']['tfm']!='net10.0':
+            raise ValueError('ESTATE_NATIVE_BENCHMARK_NET10_BINARY')
+    if any(len(x)!=40 or any(c not in '0123456789abcdef' for c in x) for x in (p.baseline_revision,p.candidate_revision)):
+        raise ValueError('ESTATE_NATIVE_BENCHMARK_REVISION')
     with tempfile.TemporaryDirectory() as d:
         work=Path(d);root=work/'fixture';count=fixture(root);runs={'Baseline':[],'Candidate':[]}
         for i in range(3):
@@ -40,7 +45,8 @@ def main():
         if result['Series']!=28 or result['Labels']<=0:raise ValueError('ESTATE_NATIVE_FIXTURE_SCOPE')
         summary={k:dict(MedianSeconds=statistics.median(x['Seconds'] for x in v),
             MedianPeakRssKiB=statistics.median(x['PeakRssKiB'] for x in v)) for k,v in runs.items()}
-        p.output.write_text(json.dumps(dict(Study='ESTATE_NATIVE_EXACT_ALLOCATION_BENCHMARK_1',Synthetic=True,Bars=count,
+        p.output.write_text(json.dumps(dict(Study='ESTATE_NATIVE_EXACT_ALLOCATION_BENCHMARK_1',Synthetic=True,BaselineRevision=p.baseline_revision,CandidateRevision=p.candidate_revision,
+            BaselineDllSha256=sha(p.baseline),CandidateDllSha256=sha(p.candidate),Framework='net10.0',BaselineBuildProjectRetargeted=['Mxm.Core:net6.0->net10.0','Mxm.PathResearch:net8.0->net10.0'],BaselineSourceCodeUnchanged=True,Bars=count,
             Labels=result['Labels'],Series=result['Series'],OutputSha256=hashes.pop(),ExactOutputParity=True,Runs=runs,
             Summary=summary,Orders=0,CloudActivated=False,EconomicQualification=False),indent=2)+'\n')
 if __name__=='__main__':main()

@@ -22,10 +22,34 @@ jobs:
         with:
           dotnet-version: '10.0.404'
       - run: |
-          git worktree add --detach "$RUNNER_TEMP/estate-original" afd08203e036771193a6fcc97033d7a8fe91baa3
-          dotnet build "$RUNNER_TEMP/estate-original/src/Mxm.PathResearch" -c Release
-          dotnet build src/Mxm.PathResearch -c Release
-          python -m research.benchmark_recovered_transition_estate "$RUNNER_TEMP/estate-original/src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll" "$PWD/src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll" "$RUNNER_TEMP/estate-native-resource-benchmark.json"
+          set -euo pipefail
+          baseline=afd08203e036771193a6fcc97033d7a8fe91baa3
+          git worktree add --detach "$RUNNER_TEMP/estate-original" "$baseline"
+          test "$(git -C "$RUNNER_TEMP/estate-original" rev-parse HEAD)" = "$baseline"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          # The pinned original targets net8.0 (Core net6.0). Retarget
+          # ONLY the two project metadata files in this temporary worktree.
+          # Restore must see the same TFM as build; source files are unchanged.
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          root=Path(os.environ["RUNNER_TEMP"])/"estate-original"
+          for name,old in (("src/Mxm.PathResearch/Mxm.PathResearch.csproj","net8.0"),("src/Mxm.Core/Mxm.Core.csproj","net6.0")):
+              path=root/name
+              raw=path.read_bytes()
+              before=("<TargetFramework>"+old+"</TargetFramework>").encode()
+              assert raw.count(before)==1
+              path.write_bytes(raw.replace(before,b"<TargetFramework>net10.0</TargetFramework>"))
+          PY
+          test "$(git -C "$RUNNER_TEMP/estate-original" diff --name-only | sort)" = "$(printf '%s\n' src/Mxm.Core/Mxm.Core.csproj src/Mxm.PathResearch/Mxm.PathResearch.csproj | sort)"
+          git -C "$RUNNER_TEMP/estate-original" diff -- src/Mxm.Core/Mxm.Core.csproj src/Mxm.PathResearch/Mxm.PathResearch.csproj
+          dotnet build "$RUNNER_TEMP/estate-original/src/Mxm.PathResearch" -c Release -o "$RUNNER_TEMP/estate-baseline-build"
+          dotnet build src/Mxm.PathResearch -c Release -o "$RUNNER_TEMP/estate-candidate-build"
+          old="$RUNNER_TEMP/estate-baseline-build/Mxm.PathResearch.dll"
+          new="$RUNNER_TEMP/estate-candidate-build/Mxm.PathResearch.dll"
+          test -f "$old" && test -f "$new"
+          git -C "$RUNNER_TEMP/estate-original" diff --exit-code -- . ':!src/Mxm.Core/Mxm.Core.csproj' ':!src/Mxm.PathResearch/Mxm.PathResearch.csproj'
+          python -m research.benchmark_recovered_transition_estate "$old" "$new" "$RUNNER_TEMP/estate-native-resource-benchmark.json" --baseline-revision "$baseline" --candidate-revision "$GITHUB_SHA"
           cat "$RUNNER_TEMP/estate-native-resource-benchmark.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
