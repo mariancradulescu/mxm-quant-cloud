@@ -23,6 +23,28 @@ def check():
     p=read(REG);old=prior.check()
     need(p==EXPECTED and p["ReadbackFrom"]==old["ObservationFrom"] and p["ReadbackUntil"]==old["ObservationUntil"]==p["ObservationFrom"] and p["ObservationUntil"]-p["ObservationFrom"]==7*86400000,"HORIZON_EQ_SCOPE")
     return p,old
+def restore_h2(work,root,m,p):
+    # H2 predictions are already issued causal estimates in the conserved H1-source study.
+    # No future labels are used as decision inputs. Require a separate exact H2 maturity.
+    fc=work/"original-h2"
+    verified_download(p["H2ForecastArtifact"],p["H2ForecastRun"],p["H2ForecastSha256"],fc)
+    subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=fc,check=True)
+    hf=read(fc/"summary.json")
+    need(hf["SourceSha256"]=="e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9" and hf["InputBars"]==78605 and hf["InputSymbols"]==13,"H2_CONSERVED_SOURCE")
+    with gzip.open(fc/"forecast-receipts.json.gz","rt") as stream: original=json.load(stream,parse_float=Decimal)
+    bars={x["Symbol"]:{b["OpenAt"]:b for b in x["Bars"]} for x in read(root/m["H1"])["Series"]}
+    forecasts=read(root/"observation-forecasts.json");maturities=[];h2=[]
+    for x in original:
+        if x["H"]!=2 or x["Target"]!="Endpoint" or not m["From"]<=x["At"]<m["Until"]:continue
+        at=x["At"];a=x["Adaptive"];sym=x["Symbol"]
+        need(sym in m["Symbols"] and at%HOUR==15000 and a["At"]==at and a["LatestTrainingAt"]<at and x["LatestFeedbackAt"]<at,"H2_CAUSAL_ISSUE")
+        h2.append(dict(Symbol=sym,H=2,Target="Endpoint",At=at,Adaptive=a,LatestFeedbackAt=x["LatestFeedbackAt"],SelectionSource="FROZEN_ANNUAL_H2"))
+        origin=at-15000;lane=bars[sym];end=origin+2*HOUR
+        if end<m["Until"] and all(z in lane and lane[z]["CloseAt"]==z+HOUR for z in [origin-HOUR,origin,origin+HOUR]) and end in lane:
+            maturities.append(dict(Symbol=sym,H=2,At=at,AvailableAt=end))
+    allkeys=[(x["Symbol"],x["H"],x["At"],x["Target"]) for x in forecasts+h2]
+    need(len(allkeys)==len(set(allkeys)) and len(maturities)>0 and any(x["At"]>=p["ObservationFrom"] for x in h2),"H2_DISTINCT_HORIZON_ROSTER")
+    return forecasts+h2,maturities,sha(fc/"forecast-receipts.json.gz"),len(h2)
 def prepare(work):
     p,old=check();key=observer.installed_key();observer.OUT=OUT
     observer.prepare(work,dict(old,ObservationUntil=p["ObservationUntil"]),REG)
@@ -63,33 +85,14 @@ def prepare(work):
     em=dict(m,Until=p["ReadbackUntil"],ObservationStart=p["ReadbackFrom"],ObservationEqWitnessReadback=True)
     em["Files"]={n:sha(eq/n) for n in [*m["Files"],"observer-eq-targets.json"]}
     write(eq/"manifest.json",em)
-    # H2 predictions are already issued causal estimates in the conserved H1-source study.
-    # No future labels are used as decision inputs. Require a separate exact H2 maturity.
-    fc=work/"original-h2"
-    verified_download(p["H2ForecastArtifact"],p["H2ForecastRun"],p["H2ForecastSha256"],fc)
-    subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=fc,check=True)
-    hf=read(fc/"summary.json")
-    need(hf["SourceSha256"]=="e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9" and hf["InputBars"]==78605 and hf["InputSymbols"]==13,"H2_CONSERVED_SOURCE")
-    with gzip.open(fc/"forecast-receipts.json.gz","rt") as stream: original=json.load(stream,parse_float=Decimal)
-    bars={x["Symbol"]:{b["OpenAt"]:b for b in x["Bars"]} for x in read(root/m["H1"])["Series"]}
-    forecasts=read(root/"observation-forecasts.json");maturities=[];h2=[]
-    for x in original:
-        if x["H"]!=2 or x["Target"]!="Endpoint" or not m["From"]<=x["At"]<m["Until"]:continue
-        at=x["At"];a=x["Adaptive"];sym=x["Symbol"]
-        need(sym in m["Symbols"] and at%HOUR==15000 and a["At"]==at and a["LatestTrainingAt"]<at and x["LatestFeedbackAt"]<at,"H2_CAUSAL_ISSUE")
-        h2.append(dict(Symbol=sym,H=2,Target="Endpoint",At=at,Adaptive=a,LatestFeedbackAt=x["LatestFeedbackAt"],SelectionSource="FROZEN_ANNUAL_H2"))
-        origin=at-15000;lane=bars[sym];end=origin+2*HOUR
-        if end<m["Until"] and all(z in lane and lane[z]["CloseAt"]==z+HOUR for z in [origin-HOUR,origin,origin+HOUR]) and end in lane:
-            maturities.append(dict(Symbol=sym,H=2,At=at,AvailableAt=end))
-    allkeys=[(x["Symbol"],x["H"],x["At"],x["Target"]) for x in forecasts+h2]
-    need(len(allkeys)==len(set(allkeys)) and len(maturities)>0 and any(x["At"]>=p["ObservationFrom"] for x in h2),"H2_DISTINCT_HORIZON_ROSTER")
-    write(root/"observation-forecasts.json",forecasts+h2)
+    forecasts,maturities,h2sha,h2count=restore_h2(work,root,m,p)
+    write(root/"observation-forecasts.json",forecasts)
     write(root/"observation-h2-maturities.json",maturities);write(root/"observer-seed.json",seed)
     m.update(ObservationStart=p["ObservationFrom"],HorizonAwareObservation=True)
     m["Files"]={n:sha(root/n) for n in [*m["Files"],"observation-h2-maturities.json"]}
     write(root/"manifest.json",m)
     write(OUT/"extension-binding.json",dict(PriorInput=initial,PriorEvidenceCommit=p["PriorCommit"],ReadbackManifest=sha(eq/"manifest.json"),ReadbackFiles=em["Files"],
-        NewManifest=sha(root/"manifest.json"),NewFiles=m["Files"],H2ForecastMemberSha256=sha(fc/"forecast-receipts.json.gz"),H2Forecasts=len(h2),H2Maturities=len(maturities),ExactOldRejectedTargets=targets,SeedMatured=19,OriginalForecastsRefitted=0,SourceBrokerRequests=0,Orders=0))
+        NewManifest=sha(root/"manifest.json"),NewFiles=m["Files"],H2ForecastMemberSha256=h2sha,H2Forecasts=h2count,H2Maturities=len(maturities),ExactOldRejectedTargets=targets,SeedMatured=19,OriginalForecastsRefitted=0,SourceBrokerRequests=0,Orders=0))
 def require_eq_parity(eq,targets):
     key=lambda x:(x["At"],x["Symbol"],x["H"],x["Side"],x["Rank"])
     expected={key(x):x for x in targets}

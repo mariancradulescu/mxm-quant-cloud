@@ -3953,5 +3953,26 @@
     "qualification": false,
     "orders": 0,
     "cloudActivated": false
-  }
+  },
+  "observerHorizonEq20261215": {
+  "status": "COMPLETED_RECOVERABLE_PARITY_OBSERVER_REPRICING_NOT_FUNDED_EFFECT",
+  "run": 49594116353,
+  "evidenceCommit": "b45a4bbdcc612b50644ace3612ced9702b990e50",
+  "artifact": 16907880497,
+  "artifactSha256": "99b62bb296b902dc644e0f73152053e2fc3e6007c169eb9eb6ff25230876260c",
+  "parity": 14,
+  "eqWitnesses": 16,
+  "requiredStale": 9,
+  "oppositeOnlyStale": 5,
+  "fx": 2,
+  "seed": 19,
+  "newMatured": 58,
+  "newPositive": 45,
+  "newNegative": 13,
+  "probes": 567,
+  "observedRepriced": 145,
+  "portfolioEvaluated": false,
+  "qualified": false,
+  "orders": 0
+}
 }
