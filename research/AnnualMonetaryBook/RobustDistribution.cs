@@ -70,8 +70,10 @@ internal static partial class Program
             {
                 if(NativeComplementaryEconomicStudy&&heldSide is null&&
                     (M.AnnualContinuitySelection?model.Mean==0m:side!=Math.Sign(model.Mean)))continue;
-                if(M.AnnualContinuitySelection&&heldSide is null&&!ProspectiveChargeSupport(symbol,side,min,at))continue;
+                // A prohibited short is a contract refusal, not a preventive
+                // funding refusal. Avoid evaluating a nonexistent candidate.
                 if(side<0&&!captured.Terms.ShortAllowed)continue;
+                if(M.AnnualContinuitySelection&&heldSide is null&&!ProspectiveChargeSupport(symbol,side,min,at))continue;
                 decimal? funding=ProjectedFinance(symbol,at,at+h*Hour,side,min,at,q);
                 if(funding is null)continue;
                 var nets=distribution.Select(x=>
