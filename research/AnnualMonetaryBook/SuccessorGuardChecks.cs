@@ -36,6 +36,9 @@ internal static partial class Program
         try
         {
             var known=Setup("known",charge-10);known.ObserveFundingAt(charge);
+            Check(known.FundingEvidenceAt("S",charge,charge-1) is null&&
+                known.FundingEvidenceAt("S",charge,charge) is {AvailableAt:var available}&&available==charge,
+                "RAW_FIXING_OBSERVER_CANNOT_LEAK_AFTER_RESTORED_PREFIX");
             decimal? first=known.AccruedFinanceAsOf("S",4*Day+10,charge+100,1,1,4*Day+10);
             Check(first is <0m,"ELIGIBLE_EARLIER_TICK_AT_CHARGE_MUST_ACCRUE_NONZERO");
             known.VerifyFundingFixingRestore();
