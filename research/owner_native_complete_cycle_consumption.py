@@ -18,6 +18,8 @@ def check():
     p=read(REG);old=prior.check()
     need(p["Study"]==STUDY and p["SourceCommit"]==shared.SOURCE and
         p["BaselineRun"]==49468751587 and p["BaselineRevision"]=="009690c12b1b42cab982076fc7d11a44f5e1fe61" and
+        p["BaselineCommit"]=="33cf66d076ee40e5d6bdfbde543f0fed98f6a043" and
+        p["BestExposedComparatorCommit"]=="2a2b949ccd6531394d9fdba9175d9072e027b7fb" and
         p["ReferenceCommit"]=="db2cdaa123a913c2fe0c3eb892513fb44c245ab1" and
         p["ReferenceSha256"]=="8e4e6efd10214f0f421de6bdd03dc3889e59e3e9a639dc3579b57459a693acef" and
         p["From"]==old["From"] and p["Until"]==old["Until"] and p["CommonForecasts"]==9649 and
@@ -28,11 +30,9 @@ def check():
     return p
 def prepare(work):
     p=check()
-    # Resolve the single registered protected baseline run, not the latest branch.
-    # No evaluation starts until that run has a complete conserved result.
-    branch="refs/heads/evidence/native-directional-held-authority-"+str(p["BaselineRun"])
-    subprocess.run(["git","fetch","--no-tags","--depth=1","origin",branch],check=True)
-    commit=subprocess.check_output(["git","rev-parse","FETCH_HEAD"],text=True).strip()
+    # The protected baseline has now completed and been independently pinned.
+    # Never resolve a mutable "latest" reference at execution.
+    commit=p["BaselineCommit"]
     prior.OUT=work/"original-restore-receipt";prior.prepare(work)
     OUT.mkdir(parents=True,exist_ok=False)
     (OUT/"registration.json").write_bytes(REG.read_bytes())
@@ -47,6 +47,15 @@ def prepare(work):
         before["Books"][0]["Name"]=="ADAPTIVE_NATIVE" and read(baseline/"protected-preservation.json")["Complete"] and
         assoc["Episodes"]==893 and assoc["ExactEventIdentity"],"NATIVE_CYCLE_BASELINE_COMPLETE")
     shutil.copyfile(baseline/"summary.json",OUT/"original-baseline.json")
+    best=work/"best-exposed"
+    accepted.restore_git(p["BestExposedComparatorCommit"],"evidence/native-executable-management-comparison/",best,
+        "DURABLE_SHA256SUMS",required_prefixes=["summary.json"])
+    best_summary=read(best/"summary.json")
+    need(best_summary["Study"]=="OWNER_NATIVE_EXECUTABLE_MANAGEMENT_COMPARISON_1" and
+        best_summary["CommonForecasts"]==9649 and best_summary["RawTimestampGroups"]==41022826 and
+        best_summary["InitialCapitalEurPerAlternative"]==300 and best_summary["Orders"]==0 and
+        best_summary["Books"][0]["ModelClosedNetEur"]>before["Books"][0]["ModelClosedNetEur"],"NATIVE_CYCLE_BEST_EXPOSED_COMPARATOR")
+    shutil.copyfile(best/"summary.json",OUT/"best-exposed-comparator.json")
     original=work/"original-native-evidence"
     members=accepted.restore_git(shared.SOURCE,"evidence/native-complementary-economic-consumption/",original,"DURABLE_SHA256SUMS",
         required_prefixes=["protected-cipher/","summary.json","input-binding.json","registration.json","revision.txt"])
@@ -73,6 +82,7 @@ def prepare(work):
     write(OUT/"input-binding.json",dict(BaselineRun=p["BaselineRun"],BaselineCommit=commit,BaselineMembers=bm,
         OriginalEvidenceMembers=members,OriginalFiles=restored,ReferenceBankSha256=sha(bank),
         ConsumerManifestSha256=sha(root/"manifest.json"),RegistrationSha256=sha(REG),OriginalCacheFiles=b["OriginalCacheFiles"],
+        BaselineSummarySha256=sha(OUT/"original-baseline.json"),BestExposedSummarySha256=sha(OUT/"best-exposed-comparator.json"),
         SourceBrokerRequests=0,NoCanonicalTickDecodeRepeated=True))
     shutil.rmtree(original)
 def rows_from_shards(root,prefix):
@@ -110,6 +120,8 @@ def evaluate(work):
     check();need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD")),"NATIVE_CYCLE_OFFLINE")
     root=work/"model-input";binding=read(OUT/"input-binding.json");m=read(root/"manifest.json")
     need(sha(root/"manifest.json")==binding["ConsumerManifestSha256"] and sha(REG)==binding["RegistrationSha256"] and
+        sha(OUT/"original-baseline.json")==binding["BaselineSummarySha256"] and
+        sha(OUT/"best-exposed-comparator.json")==binding["BestExposedSummarySha256"] and
         all(sha(root/n)==h for n,h in m["Files"].items()) and all(sha(work/"restored-native"/n)==h for n,h in shared.FILES.items()),"NATIVE_CYCLE_PREFLIGHT")
     subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll","--native-complementary-economic",str(work),str(OUT)],check=True)
     s=read(OUT/"summary.json");before=read(OUT/"original-baseline.json")
@@ -126,8 +138,10 @@ def evaluate(work):
     receipt["Counts"]["AmbiguousCycleFillKeys"]=sum(1 for k,v in admitted.items() if len(v)!=1 and k in fills)
     receipt.update(ConditionalOnly=True,HistoricalBrokerAuthorityCertified=False,TransferCertified=False)
     write(OUT/"cycle-consumption.json",receipt)
-    old=before["Books"][0];new=s["Books"][0]
+    old=before["Books"][0];new=s["Books"][0];best=read(OUT/"best-exposed-comparator.json")
     result=dict(Before=old,After=new,BeforeMoney=before["Money"][0],AfterMoney=s["Money"][0],
+        BestExposedComparator=best["Books"][0],BestExposedComparatorMoney=best["Money"][0],
+        DeltaVsBestExposedNetEur=new["ModelClosedNetEur"]-best["Books"][0]["ModelClosedNetEur"],
         DeltaClosedNetEur=new["ModelClosedNetEur"]-old["ModelClosedNetEur"],SameFrozenForecasts=True,
         OriginalPoliciesReplayed=0,ConditionalExposedComparison=True,AnnualQualification=False,
         CycleConsumption=receipt,FinalProductEngineMigrated=False)

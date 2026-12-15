@@ -165,6 +165,7 @@ internal static partial class Program
                 Write(Path.Combine(root,"manifest.json"),new Manifest(Study,Day,10*Day,101*Day,new string('a',64),
                     new string('b',64),"h1.json",new string('c',64),symbols,
                     Policy:nativeCycle?"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1":"COMPLETE_CYCLE_JOINT_CAPITAL_V2",
+                    ExecutableManagementCompetition:nativeCycle,DirectionalHeldAuthority:nativeCycle,
                     NativeCompleteCycleLearning:nativeCycle));
                 Write(Path.Combine(root,"terms.json"),symbols.Select(symbol=>
                 {

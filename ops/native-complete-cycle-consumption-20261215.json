@@ -19,5 +19,7 @@
   "SourceBrokerRequests": 0,
   "CloudActivated": false,
   "HistoricalBrokerAuthorityCertified": false,
-  "AnnualQualification": false
+  "AnnualQualification": false,
+  "BaselineCommit": "33cf66d076ee40e5d6bdfbde543f0fed98f6a043",
+  "BestExposedComparatorCommit": "2a2b949ccd6531394d9fdba9175d9072e027b7fb"
 }
