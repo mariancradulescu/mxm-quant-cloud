@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false,bool AnnualContinuitySelection=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -587,7 +587,9 @@ internal static partial class Program
                                 DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS"});
                         }
                         decimal requiredMargin=Math.Max(0,PendingMargin()-ownMargin)+intent.Units*q.MarginPerUnit;
-                        distributionFill=distributionFill&&s.FreeMarginEur is decimal fm&&requiredMargin<fm*.70m&&
+                        distributionFill=distributionFill&&(!env.M.AnnualContinuitySelection||
+                            env.ProspectiveChargeSupport(offer.Symbol,offer.Side,intent.Units,at)&&
+                            offer.Side*(offer.Target-entry)>0m)&&s.FreeMarginEur is decimal fm&&requiredMargin<fm*.70m&&
                             s.LiquidationEquityEur is decimal fundedEquity&&intent.Units*newRisk<=fundedEquity*.10m&&
                             !NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop);
                         admissions.Add(new{At=at,offer.Symbol,Decision="ROBUST_FILL_OVERLAPPING_GATES",Units=intent.Units,
@@ -738,6 +740,7 @@ internal static partial class Program
         if(args is ["--native-complementary-economic-check"]){VerifyNativeComplementaryEconomic();return 0;}
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
+        if(args is ["--annual-causal-continuity-check"]){VerifyAnnualCausalSelection();return 0;}
         if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
         if(args is ["--annual-prepared-money-check"]){VerifyPreparedAnnualMoney();return 0;}
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
