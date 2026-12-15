@@ -104,6 +104,10 @@ internal static partial class Program
         long rows=0,clockOrdinal=0,candidateAttempts=0,availableClocks=0,activeAtClock=0;int cursor=0;
         var decisions=new List<object>();var attemptedByGroup=new Dictionary<(string,int,int),int>();
         var reasons=new Dictionary<string,int>();
+        var discovery=new Dictionary<(string Symbol,int H,int Side,string Reason),long>();
+        var discoveryIdentities=new HashSet<(long At,string Symbol,int H,int Side)>();
+        var discoveryClocks=new HashSet<long>();
+        var discoveryRows=new List<object>();
         void Count(string reason)=>reasons[reason]=reasons.GetValueOrDefault(reason)+1;
         var grid=Enumerable.Range(0,(int)((until-m.From)/60000)).Select(i=>m.From+i*60000L)
             .Concat(Enumerable.Range(0,(int)((until-from)/Hour)).Select(i=>from+i*Hour+15000L)).ToHashSet();
@@ -135,7 +139,20 @@ internal static partial class Program
             if(m.AvailabilityAwareObservation)
             {
                 clockOrdinal++;
-                var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at))).ToArray();
+                Check(discoveryClocks.Add(at),"DISCOVERY_DUPLICATE_CLOCK");
+                var inputs=new Dictionary<(string Symbol,int H,int Side),object>();
+                foreach(string s in m.Symbols)
+                    foreach(int queryHorizon in new[]{1,2})
+                        foreach(int querySide in new[]{1,-1})
+                            inputs.Add((s,queryHorizon,querySide),env.InspectDiscoveryInputs(s,queryHorizon,querySide,at));
+                var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at,(side,reason)=>
+                {
+                    Check(discoveryIdentities.Add((at,s,h,side)),"DISCOVERY_DUPLICATE_IDENTITY");
+                    var key=(s,h,side,reason);discovery[key]=discovery.GetValueOrDefault(key)+1;
+                    Check(inputs.Remove((s,h,side),out var input),"DISCOVERY_INPUT_IDENTITY");
+                    discoveryRows.Add(new{At=at,Symbol=s,H=h,Side=side,FirstGate=reason,Inputs=input});
+                }))).ToArray();
+                Check(inputs.Count==0,"DISCOVERY_INPUT_CENSUS_COMPLETE");
                 if(offers.Length>0)availableClocks++;
                 foreach(var availableOffer in offers)probes.Add(probe.Book.ProbeObservationConsumption(availableOffer,at));
                 if(active is not null){activeAtClock++;decisions.Add(new{At=at,Available=offers.Length,Status="ACTIVE_CYCLE",Attempts=0});return;}
@@ -205,7 +222,21 @@ internal static partial class Program
                     SeedMatured=seed.Length,Decisions=decisions,SupportThresholdOrigins=24,SupportThresholdDays=5,
                     CensoredLifecycle=active?.ObservationLifecycle(),
                     SamplingUsesRealizedPayoff=false,OneActiveIsolatedEpisode=true,PortfolioEvaluated=false,Orders=0});
-            if(m.AvailabilityAwareObservation)env.WriteGapAuthority(work,output);
+            if(m.AvailabilityAwareObservation)
+            {
+                long expected=clockOrdinal*m.Symbols.Length*4;
+                Check(discovery.Values.Sum()==expected&&discoveryIdentities.Count==expected&&discoveryRows.Count==expected&&
+                    discoveryClocks.SetEquals(Enumerable.Range(0,(int)((until-from)/Hour)).Select(i=>from+i*Hour+15000L)),
+                    "DISCOVERY_PRE_OFFER_CENSUS_COMPLETE");
+                Write(Path.Combine(output,"discovery-identities.json"),discoveryRows);
+                Write(Path.Combine(output,"discovery-funnel.json"),new{ExpectedCombinations=expected,
+                    ActualCombinations=discovery.Values.Sum(),Rows=discovery.OrderBy(x=>x.Key.Symbol,StringComparer.Ordinal)
+                        .ThenBy(x=>x.Key.H).ThenBy(x=>x.Key.Side).ThenBy(x=>x.Key.Reason,StringComparer.Ordinal)
+                        .Select(x=>new{x.Key.Symbol,x.Key.H,x.Key.Side,x.Key.Reason,Count=x.Value}),
+                    FirstPreOfferGateOnly=false,ConcurrentInputAuthorityRecorded=true,DependentLaterGatesNotEvaluated=true,
+                    UniqueIdentities=discoveryIdentities.Count,DecisionPolicyChanged=false,ExecutableAuthority=false,Orders=0});
+                env.WriteGapAuthority(work,output);
+            }
             Write(Path.Combine(output,"observation-result.json"),new{From=from,Until=until,QuoteRows=rows,Scheduled=clockOrdinal,
                 Attempted=attempted,Issued=issued,Matured=newRows.Length,Censored=active is not null,
                 Positive=newRows.Count(x=>x.NetEur>0),Negative=newRows.Count(x=>x.NetEur<0),

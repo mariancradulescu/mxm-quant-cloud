@@ -3886,7 +3886,7 @@
   },
   "annualCapitalObservationSuccessor20261215": {
     "study": "OWNER_ANNUAL_CAPITAL_AND_OBSERVATION_SUCCESSOR_1",
-    "status": "COMPILE_SCOPE_CORRECTED_REVALIDATE_EXACT_MAIN",
+    "status": "COMPLETED_OBSERVER_MORE_MATURE_ZERO_CONSUMED_FRONTIER_NEGATIVE",
     "dependencyPR": 1210,
     "priorObserverRun": 49548384601,
     "seedMatured": 2,
@@ -3907,6 +3907,51 @@
       "possibleGroups": 52,
       "eurjpyLongH1Prior": 13,
       "newPriorObserver": 2
-    }
+    },
+    "actualRun": 49562629552,
+    "evidenceCommit": "c37de4dbfbeaf0d72e45a683b07eac2999995ece",
+    "artifact": 16892736951,
+    "artifactSha256": "d1324f3840880ac5ab2379566fbda2b479b51cadb0b422b0d97ab83b0a832010",
+    "observerActual": {"scheduled":168,"availableClocks":88,"probes":211,"issued":31,"matured":17,"positive":12,"negative":5,"ineligibleUnknownEquity":14,"unknownEquityClocks":16,"observedRepriced":0,"censored":0},
+    "allocationActual": {"greedyGrossEur":17.232881675544842,"greedyNetEur":-8.339697464402553,"frontierGrossEur":16.798837234417686,"frontierNetEur":-8.489639747289274,"greedyEpisodes":106,"frontierEpisodes":108,"continuousCapitalTimeCertified":false},
+    "gapWitnessActual": {"directions":26,"staleCovered":19,"freshCovered":7,"originalReservePreserved":true,"historicalSessionsCertified":false},
+    "independentConfirmation": false,
+    "newBrokerRequests": 0,
+    "originalPoliciesReplayed": 0,
+    "discoveryFollowThrough": {"status":"CANDIDATE_PREOFFER_IDENTITY_AND_PEER_ONLY_INFORMATION","priorCandidate":"3d72ad5f391699051d60492e26ee49964465418a","independentAudit":"802e7c2e56504bd805704cd06f3bde72a7218bdd","zeroLocalDiagnostic":{"bank":541,"targets":33,"peerSupported":1,"peerSquaredError":0.00004437052921754269,"zeroSquaredError":0.0002270605726125297,"independent":false,"monetaryAuthority":false},"policyChanged":false,"orders":0}
+  },
+  "actionConditionalMonetarySelection20261215": {
+    "study": "OWNER_ACTION_CONDITIONAL_MONETARY_SELECTION_1",
+    "status": "COMPLETED_CONDITIONAL_NOT_ROBUST_VS_BASELINE",
+    "run": 49579262775,
+    "evidenceCommit": "fdbb7db7c16d76cd6adcecf7e66202b7dac3444a",
+    "artifact": 16898308818,
+    "artifactSha256": "5d48e31d9aeadb8650ed1a3a5f2d32e0cc9dbf5d9780eb685037f9cb16c93b7c",
+    "matched": [
+      9876,
+      9430,
+      8822
+    ],
+    "laterDeltaNetR": [
+      0.00018733012509198588,
+      -0.0007610835670966119,
+      0
+    ],
+    "laterNewOnlyPositive": [
+      4,
+      0,
+      0
+    ],
+    "laterNewOnlyNegative": [
+      9,
+      8,
+      0
+    ],
+    "currentCostRepricingCertified": false,
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "orders": 0,
+    "cloudActivated": false
   }
 }

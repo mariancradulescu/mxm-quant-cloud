@@ -10,8 +10,73 @@ public sealed record NativeCompleteCycleProjection(decimal[] Nets,decimal[] Weig
     int MatureOrigins,int MatureDays,string RewardAuthority="REALIZED_COMPLETE_CYCLE_RISK_SCALED_GROSS_CURRENT_COST_MODEL",
     bool HistoricalBrokerAuthorityCertified=false,bool EconomicQualificationCertified=false);
 
+public sealed record NativeCompleteCyclePeerDonor(string Symbol,int Rows,decimal EffectiveWeight,
+    int RemainingClocks,int RemainingDays,decimal? RemainingPeerGrossPerRisk)
+{
+    public bool RemainingSupport=>RemainingClocks>=24&&RemainingDays>=5;
+}
+public sealed record NativeCompleteCyclePeerInformation(decimal? LocalGrossPerRisk,decimal PeerGrossPerRisk,
+    decimal? CombinedGrossPerRisk,int LocalOrigins,int LocalDays,int PeerRows,int PeerClocks,int PeerDays,
+    int PeerSymbols,decimal MaximumPeerRowShare,int MinimumClocksAfterRemovingPeer,int MinimumDaysAfterRemovingPeer,
+    long LatestAvailableAt,NativeCompleteCyclePeerDonor[] Donors)
+{
+    public bool LocalSupport=>LocalOrigins>=24&&LocalDays>=5;
+    public bool PeerOnly=>LocalOrigins==0;
+    public decimal InformationGrossPerRisk=>CombinedGrossPerRisk??PeerGrossPerRisk;
+    public decimal MaximumEffectiveDonorWeight=>Donors.Max(x=>x.EffectiveWeight);
+    public bool EveryDonorRemovalRetainsSupport=>Donors.All(x=>x.RemainingSupport);
+    public bool HistoricalTaxonomyCertified=>false;
+    public bool ExecutableAuthority=>false;
+}
+
 public sealed partial class NativeCausalMonetaryCalibration
 {
+    // Information only: observed captured taxonomy is not historical contract authority.
+    // Balance peer economic days, then distinct origin clocks, then donors at each clock.
+    // The local strict monetary support gate and executable distribution remain unchanged.
+    public static NativeCompleteCyclePeerInformation? EstimateCompleteCyclePeerInformation(
+        IEnumerable<NativeCompleteCycleOutcome> source,string symbol,int side,int horizon,long origin,string domain)
+    {
+        if(NativeOfficialAssetClasses.ResolveCaptured(symbol) is not string assetClass)return null;
+        var rows=source.ToArray();
+        var local=SelectCompleteCycles(rows,symbol,side,horizon,origin,origin,domain,1,1);
+        var donors=rows.Where(x=>x.Symbol!=symbol&&NativeOfficialAssetClasses.ResolveCaptured(x.Symbol)==assetClass)
+            .Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.Ordinal)
+            .Select(s=>SelectCompleteCycles(rows,s,side,horizon,origin,origin,domain,1,1))
+            .Where(s=>s.Length>0).ToArray();
+        var peers=donors.SelectMany(x=>x).Select(x=>x.Outcome).ToArray();
+        int Clocks(IEnumerable<NativeCompleteCycleOutcome> x)=>x.Select(v=>v.OriginAt).Distinct().Count();
+        int Days(IEnumerable<NativeCompleteCycleOutcome> x)=>x.Select(v=>v.OriginAt/86_400_000L).Distinct().Count();
+        decimal Gross(NativeCompleteCycleOutcome x)=>x.GrossEur/x.InitialRiskEur;
+        decimal Balance(IEnumerable<NativeCompleteCycleOutcome> x)=>x.GroupBy(v=>v.OriginAt/86_400_000L)
+            .Average(d=>d.GroupBy(v=>v.OriginAt).Average(c=>c.Average(Gross)));
+        int clocks=Clocks(peers),days=Days(peers);
+        if(clocks<24||days<5)return null;
+        var localRows=local.Select(x=>x.Outcome).ToArray();
+        int localDays=Days(localRows);
+        decimal? own=localRows.Length==0?null:Balance(localRows);
+        decimal peer=Balance(peers);
+        var masses=new Dictionary<string,decimal>(StringComparer.Ordinal);
+        foreach(var d in peers.GroupBy(v=>v.OriginAt/86_400_000L))
+        {
+            var byClock=d.GroupBy(v=>v.OriginAt).ToArray();
+            foreach(var c in byClock)
+                foreach(var row in c)
+                    masses[row.Symbol]=masses.GetValueOrDefault(row.Symbol)+1m/days/byClock.Length/c.Count();
+        }
+        var donorDetails=donors.Select(d=>{
+            string s=d[0].Outcome.Symbol;
+            var remaining=peers.Where(p=>p.Symbol!=s).ToArray();
+            int rc=Clocks(remaining),rd=Days(remaining);
+            return new NativeCompleteCyclePeerDonor(s,d.Length,masses[s],rc,rd,
+                rc>=24&&rd>=5?Balance(remaining):null);
+        }).ToArray();
+        return new(own,peer,own.HasValue?(localDays*own.Value+3m*peer)/(localDays+3m):null,localRows.Length,localDays,
+            peers.Length,clocks,days,donors.Length,(decimal)donors.Max(d=>d.Length)/peers.Length,
+            donorDetails.Min(x=>x.RemainingClocks),donorDetails.Min(x=>x.RemainingDays),
+            localRows.Concat(peers).Max(x=>x.AvailableAt),donorDetails);
+    }
+
     // One origin contributes once, including when both reference and current
     // policy traversed it. Preference for current policy never depends on payoff.
     public static NativeCompleteCycleSample[] SelectCompleteCycles(IEnumerable<NativeCompleteCycleOutcome> source,
