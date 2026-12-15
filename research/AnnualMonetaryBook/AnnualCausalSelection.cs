@@ -177,10 +177,12 @@ internal static partial class Program
     sealed partial class Book
     {
         readonly Dictionary<(string Source,string Action),int> continuityConsumption=new();
-        void RecordContinuityConsumption(Offer offer,string action)
+        readonly Dictionary<string,string> continuityFilledSources=new(StringComparer.Ordinal);
+        void RecordContinuityConsumption(Offer offer,string action,string id)
         {
             string source=env.Forecasts.GetValueOrDefault((offer.Symbol,offer.H,offer.ForecastOrigin,"Endpoint"))?.SelectionSource??
                 "NO_EXACT_SELECTED_ORIGIN";
+            if(action=="OPEN_FILL")continuityFilledSources.Add(id,source);
             var key=(source,action);
             continuityConsumption[key]=continuityConsumption.GetValueOrDefault(key)+1;
         }
@@ -189,6 +191,19 @@ internal static partial class Program
             Write(Path.Combine(output,"annual-source-consumption.json"),continuityConsumption.OrderBy(x=>x.Key.Source,StringComparer.Ordinal)
                 .ThenBy(x=>x.Key.Action,StringComparer.Ordinal).Select(x=>new{x.Key.Source,x.Key.Action,Count=x.Value}).ToArray());
             Write(Path.Combine(output,"annual-prospective-charge-support.json"),env.ContinuitySupportCensus());
+            var fragments=ledger.ClosedFragments();
+            Check(fragments.All(f=>continuityFilledSources.ContainsKey(f.PositionId)),"ANNUAL_ACTUAL_SOURCE_CLOSED_IDENTITY");
+            var bySource=fragments.GroupBy(f=>continuityFilledSources[f.PositionId]).OrderBy(g=>g.Key,StringComparer.Ordinal)
+                .Select(g=>
+                {
+                    var reconciled=g.Select(f=>f.PositionId).Distinct(StringComparer.Ordinal)
+                        .SelectMany(id=>ledger.ReconciledFragments(id,economicClock)).ToArray();
+                    return new{Source=g.Key,CompleteEpisodes=g.Count(f=>f.CompletesRoundTrip),Fragments=g.Count(),
+                        GrossEur=g.Sum(f=>f.GrossEur),ConditionalReconciledNetEur=reconciled.Sum(f=>f.NetEur)};
+                }).ToArray();
+            Check(bySource.Sum(x=>x.ConditionalReconciledNetEur)==ledger.Summary().ClosedNetEur,
+                "ANNUAL_ACTUAL_SOURCE_NET_RECONCILIATION");
+            Write(Path.Combine(output,"annual-closed-by-selected-source.json"),bySource);
         }
     }
     static void VerifyProspectiveChargeSupport()
