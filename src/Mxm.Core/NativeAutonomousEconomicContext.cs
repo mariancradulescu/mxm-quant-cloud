@@ -13,7 +13,9 @@ public sealed record NativeAutonomousCandidate(string Identity,string Symbol,str
     // Price proxy excludes execution friction. This distinct value is signed
     // conversion after projected spread/slippage and before commissions/carry.
     // Neither field certifies future execution or realized monetary return.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? ConditionalExecutableGrossLowerEur {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeFxProjectionComparison? ConditionalExecutableFxMapping {get;init;}
     public decimal? ConditionalNetLowerAfterFundingCeilingEur {get;init;}
     public decimal? FundingDebitCeilingEur {get;init;}
