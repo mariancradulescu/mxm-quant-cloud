@@ -367,10 +367,33 @@ internal static partial class Program
                 RemainingSource=PublicOffer(successor),CompetingSource=PublicOffer(competitor),CapitalReleasedAtRequest=0m,
                 EntryFeesAlreadyBooked=p.EntryFeeRemaining,BookedFinancing=p.FinancingRemaining});
         }
+        // An untransmitted opening intent cannot outlive its frozen forecast
+        // authority. A missing quote cannot keep its reservation indefinitely.
+        // This is NOT a held-position time exit or a broker cancellation.
+        void ExpireOpeningAuthority(long at)
+        {
+            foreach(var intent in pending.Values.Where(x=>!x.Close&&at>=x.Source.End&&at>x.RequestedAt).ToArray())
+                ExpireOpening(at,intent,"FORECAST_AUTHORITY_ENDED_WITHOUT_FILL",true);
+        }
+        void ExpireOpening(long at,Intent intent,string gate,bool elapsed=false)
+        {
+            Check(!intent.Close&&pending.ContainsKey(intent.Id)&&at>intent.RequestedAt,
+                "ANNUAL_LOCAL_OPEN_EXPIRY_IDENTITY");
+            Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,intent.Source.Symbol,intent.Source.Side,intent.Units,
+                reason:elapsed?"MODEL_UNTRANSMITTED_OPEN_RESPONSE_WINDOW_EXPIRED":"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");
+            pending.Remove(intent.Id);
+            admissions.Add(new{At=at,intent.Id,intent.Source.Symbol,intent.Source.Side,intent.Source.H,intent.Units,
+                Decision="OPEN_INTENT_TERMINAL_REFUSAL",RequestedAt=intent.RequestedAt,
+                ForecastOrigin=intent.Source.ForecastOrigin,AuthorityEnd=intent.Source.End,Gate=gate,
+                ReservationReleasedOnly=true,RealBrokerCancellation=false});
+            Reject(elapsed?"OPEN_FORECAST_AUTHORITY_EXPIRED":gate);
+        }
         public void Clock(long at)
         {
             if(env.RobustPolicy||env.M.ReconcileFundingCharges)env.ObserveFundingAt(at);
-            Event(at,"MARK");var summary=ledger.Summary(at);
+            Event(at,"MARK");
+            ExpireOpeningAuthority(at);
+            var summary=ledger.Summary(at);
             if(summary.LiquidationEquityEur is null){unknownEquity++;Reject("CURRENT_LIQUIDATION_UNKNOWN");}
             if(summary.MaximumSampledDrawdown>=.30m)observedGuardViolations++;
             if(env.M.ReconcileFundingCharges)ProcessContractualFunding(at);
@@ -506,6 +529,7 @@ internal static partial class Program
         }
         public void Tick(long at)
         {
+            ExpireOpeningAuthority(at);
             if(env.M.ReconcileFundingCharges){env.ObserveFundingAt(at);ProcessContractualFunding(at);}
             foreach(var p in ledger.PositionSnapshot())
             {
@@ -555,9 +579,7 @@ internal static partial class Program
                     if(!FundingAllowsOpen)
                     {
                         if(env.RobustPolicy)Event(at,"MARK");
-                        Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,intent.Source.Symbol,intent.Source.Side,intent.Units,
-                            reason:"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");
-                        pending.Remove(intent.Id);Reject("FILL_FINANCING_AUTHORITY_UNKNOWN");continue;
+                        ExpireOpening(at,intent,"FILL_FINANCING_AUTHORITY_UNKNOWN");continue;
                     }
                     Event(at,"MARK");
                     TryReconstructAnnualPeak(at);
@@ -580,7 +602,7 @@ internal static partial class Program
                         {
                             var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,e,calendarDistances:env.JointPolicy);
                             distributionFill=u.LowerMeanEur>0&&u.LowerExpectedLog>0;
-                            admissions.Add(new{At=at,offer.Symbol,Decision="ROBUST_FILL_DISTRIBUTION_REVALIDATION",Units=intent.Units,
+                            admissions.Add(new{At=at,intent.Id,intent.RequestedAt,offer.Symbol,offer.Side,AuthorityEnd=offer.End,Decision="ROBUST_FILL_DISTRIBUTION_REVALIDATION",Units=intent.Units,
                                 ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
                                 offer.H,ScenarioOrigins=OfferOrigins(offer),
                                 EquityEur=e,u.MeanEur,u.LowerMeanEur,LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
@@ -593,7 +615,7 @@ internal static partial class Program
                             offer.Side*(offer.Target-entry)>0m)&&s.FreeMarginEur is decimal fm&&requiredMargin<fm*.70m&&
                             s.LiquidationEquityEur is decimal fundedEquity&&intent.Units*newRisk<=fundedEquity*.10m&&
                             !NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop);
-                        admissions.Add(new{At=at,offer.Symbol,Decision="ROBUST_FILL_OVERLAPPING_GATES",Units=intent.Units,
+                        admissions.Add(new{At=at,intent.Id,intent.RequestedAt,offer.Symbol,offer.Side,offer.H,AuthorityEnd=offer.End,Decision="ROBUST_FILL_OVERLAPPING_GATES",Units=intent.Units,
                             FundingKnown=funding.HasValue,FundingHistoryAllowsOpen=FundingAllowsOpen,FutureNetMeanEur=net,
                             FundingEstimateEur=funding,NewRiskEur=intent.Units*newRisk,EquityEur=s.LiquidationEquityEur,
                             s.ObservedPeakEur,PendingRequiredMarginEur=requiredMargin,FreeMarginEur=s.FreeMarginEur,
@@ -610,8 +632,7 @@ internal static partial class Program
                         fundedRiskPeak is decimal fp&&fp-eq+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit)<.30m*fp&&s.MaximumSampledDrawdown<.30m;
                     if(!allowed)
                     {
-                        Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,offer.Symbol,offer.Side,intent.Units,
-                            reason:"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");pending.Remove(intent.Id);Reject("FILL_REVALIDATION_REFUSED");continue;
+                        ExpireOpening(at,intent,"FILL_REVALIDATION_REFUSED");continue;
                     }
                     Event(at,"OPEN_FILL",intent.Id,offer.Symbol,offer.Side,intent.Units,entry,NativeFundedLedger.Fee(q,intent.Units,offer.Side),
                         q.MarginPerUnit,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
@@ -664,7 +685,7 @@ internal static partial class Program
         }
         public void FinalizeNative(long at)
         {
-            Event(at,"MARK");if(env.RobustPolicy)FinalizeEconomicClock();nativeComplete=true;PreservePartial(false);
+            ExpireOpeningAuthority(at);Event(at,"MARK");if(env.RobustPolicy)FinalizeEconomicClock();nativeComplete=true;PreservePartial(false);
             if(env.M.NativeAnnualJointOpening)PreserveTerminalReportingInputs();
         }
         public object Finish(long at)

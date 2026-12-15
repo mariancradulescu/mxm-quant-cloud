@@ -282,6 +282,33 @@ internal static partial class Program
                         "NATIVE_COMPLETE_CYCLE_ACTUAL_FILL_REVALIDATION");
                     Console.WriteLine("NATIVE_COMPLETE_CYCLE_RECORD_MATURITY_VOLUME_COMPETITION_AND_FILL_PASS");
                 }
+                // The quote is deliberately stale when the forecast expires.
+                // Release only the untransmitted intent, with no synthetic fill
+                // or fabricated broker acknowledgement, and preserve the funded ledger.
+                var expiry=new Book("EXPIRY_FIXTURE",env,root,root);
+                try
+                {
+                    long start=comparisonAt+10,end=start+Hour;
+                    Touch(start);
+                    expiry.Event(start,"MARK");
+                    var proposal=longer with{At=start,End=end,ForecastOrigin=start};
+                    string id="EXPIRY_FIXTURE-P1";
+                    expiry.Event(start,"REQUEST_OPEN",id,proposal.Symbol,proposal.Side,1m,
+                        reason:"NATIVE_CONDITIONAL_SELECTION");
+                    expiry.pending[id]=new(id,proposal,start,1m,false,"NATIVE_CONDITIONAL_SELECTION");
+                    expiry.ExpireOpeningAuthority(end-1);
+                    Check(expiry.pending.Count==1&&expiry.ReservedRisk()>0m,"UNFILLED_AUTHORITY_RETAINED_BEFORE_END");
+                    expiry.Tick(end);
+                    Check(expiry.pending.Count==0&&expiry.ReservedRisk()==0m&&
+                        expiry.ledger.Summary().CashEur==300m&&expiry.ledger.Summary().CompleteRoundTrips==0&&
+                        expiry.ledger.Summary().OpenPositions==0&&expiry.ledger.Summary().PendingIntents==0&&
+                        expiry.rejects.GetValueOrDefault("OPEN_FORECAST_AUTHORITY_EXPIRED")==1,
+                        "EXPIRED_UNFILLED_AUTHORITY_RELEASES_ONLY_LOCAL_RESERVATION_WITHOUT_QUOTE");
+                    expiry.Tick(end+1);
+                    Check(expiry.rejects.GetValueOrDefault("OPEN_FORECAST_AUTHORITY_EXPIRED")==1,
+                        "EXPIRED_OPEN_INTENT_CANNOT_FILL_OR_EXPIRE_TWICE");
+                }
+                finally{expiry.money.Dispose();expiry.management.Dispose();expiry.admissions.Dispose();expiry.facts.Dispose();}
                 Console.WriteLine("JOINT_DIRECTION_LEGAL_VOLUME_CONFIRMED_RELEASE_REVALIDATION_RESTORE_AND_COMPLETE_LOSS_LEARNING_PASS");
             }
             finally
