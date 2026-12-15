@@ -29,6 +29,10 @@ def configure_increment():
 def check():
     p=json.loads(REG.read_text())
     if INCREMENT:
+        recovery=Path("ops/recent-estate-delta-custody-public-proof-recovery-20261215.json")
+        if recovery.exists():
+            q=json.loads(recovery.read_text())
+            need(q==json.loads("{\"Study\":\"OWNER_RECENT_ESTATE_DELTA_DURABLE_CUSTODY_1\",\"RecoveryOf\":49535829035,\"FailedJob\":152512076358,\"Cause\":\"ORIGINAL_PUBLIC_RECEIPT_EXTENSIONLESS_SHA256SUMS_REQUIRES_EXACT_MEMBER_VALIDATION\",\"OriginalReceiptArtifact\":16868423249,\"OriginalReceiptSHA256\":\"9b07d408d6f7d93973bc7ba1d2546948eb5f20bd7499788d958afb322f5e131e\",\"ExistingArchiveCopiesReused\":true,\"Orders\":0,\"NewBrokerRequests\":0,\"Published\":false}"),"ESTATE_DELTA_PUBLIC_PROOF_RECOVERY_SCOPE")
         need(p["Study"]==STUDY and p["DraftTag"]==TAG and
             p["Archives"]==json.loads("[{\"Role\":\"RECENT_SOURCE\",\"Artifact\":16869890893,\"Run\":49521113373,\"Bytes\":1451145,\"Sha256\":\"d6ac7e85c2a34457f335e81c8e19675a12c5bdbe72ff87d4f5b6f5af3c119f0a\",\"Format\":\"RECENT_SOURCE\"},{\"Role\":\"RECENT_CANONICAL\",\"Artifact\":16869276994,\"Run\":49521113373,\"Bytes\":67513826,\"Sha256\":\"92217b9748fdbbdabcff24244ce9c4bfce9ae5e60715833ddf3b10dddc20d214\",\"Format\":\"CANONICAL_PARTITIONS\"},{\"Role\":\"RECENT_DELTA\",\"Artifact\":16867923980,\"Run\":49521113373,\"Bytes\":1251105,\"Sha256\":\"5cfaf5c06db0d854ee27303a3b181c41c81dbc29affcbff58efea45f4daf490c\",\"CheckpointStudy\":\"OWNER_RECENT_ESTATE_INCREMENT_1\"},{\"Role\":\"RECENT_RECEIPT\",\"Artifact\":16868423249,\"Run\":49521113373,\"Bytes\":34971,\"Sha256\":\"9b07d408d6f7d93973bc7ba1d2546948eb5f20bd7499788d958afb322f5e131e\",\"Required\":[\"summary.json\",\"manifest.json\",\"auth-receipt.json\"]},{\"Role\":\"RECENT_PLAN\",\"Artifact\":16867939468,\"Run\":49521113373,\"Bytes\":10436,\"Sha256\":\"c242ccfcd86f343326862a4fab8dba8966b4dfb780963c83970d51cc9ba36fb7\",\"Required\":[\"plan.json\"]}]") and
             p["Orders"]==p["NewBrokerRequests"]==0 and not p["Published"] and
@@ -102,6 +106,20 @@ def validate_archive(path,row):
             for part in parts:
                 need(member_sha(z,part["File"])==part["CipherSha256"],"ESTATE_DURABLE_CIPHER_MEMBER")
             return dict(Members=len(names),EncryptedParts=len(parts),SourceSHA256=rec["SourceSha256"],CheckpointStudy=rec["Study"])
+        if row.get("Role")=="RECENT_RECEIPT":
+            required={"summary.json","manifest.json","auth-receipt.json"}
+            need(set(names)==required|{"SHA256SUMS"} and z.testzip() is None,"ESTATE_DELTA_PUBLIC_RECEIPT_ROSTER")
+            hashes={}
+            for line in z.read("SHA256SUMS").decode("utf-8").splitlines():
+                h,n=line.split("  ",1);n=n.removeprefix("./")
+                need(n not in hashes and re.fullmatch(r"[a-f0-9]{64}",h),"ESTATE_DELTA_PUBLIC_MANIFEST_IDENTITY")
+                hashes[n]=h
+            need(set(hashes)==required and all(member_sha(z,n)==h for n,h in hashes.items()),"ESTATE_DELTA_PUBLIC_MANIFEST_HASH")
+            rec=json.loads(z.read("summary.json"))
+            need(rec["Study"]=="OWNER_RECENT_ESTATE_INCREMENT_1" and str(rec["Run"])==str(row["Run"]) and
+                rec["SourceArtifact"]==16869890893 and rec["SourceSHA256"]=="d6ac7e85c2a34457f335e81c8e19675a12c5bdbe72ff87d4f5b6f5af3c119f0a",
+                "ESTATE_DELTA_PUBLIC_RECEIPT_BINDING")
+            return dict(Members=len(names),PublicProof=True,InternalManifestVerified=True)
         need(set(row["Required"])<=set(names) and all(n.endswith(".json") or n.endswith(".txt") or n.endswith("/") for n in names)
             and z.testzip() is None,"ESTATE_DURABLE_PUBLIC_PROOF")
         return dict(Members=len(names),PublicProof=True)
