@@ -15,7 +15,7 @@ internal static partial class Program
         Check(unknown.Geometry(120m,1,2m)==(78m,78m),"GAP_NO_FRESH_SUPPORT_FALLBACK");
     }
     record ObservationHorizonMaturity(string Symbol,int H,long At,long AvailableAt);
-    record ObservationEqTarget(long At,string Symbol,int H,int Side,int Rank,long TerminalAt,int UnknownEquityClocks);
+    record ObservationEqTarget(long At,string Symbol,int H,int Side,int Rank,long TerminalAt,int UnknownEquityClocks,int MatureOrigins,int MatureDays,System.Text.Json.JsonElement ExpectedLifecycle);
     sealed partial class Book
     {
         readonly List<object> observationEqWitnesses=new();
@@ -28,9 +28,24 @@ internal static partial class Program
                     BidAt=env.Points[p.Symbol][0].At,AskAt=env.Points[p.Symbol][1].At}).ToArray()});
         }
         public object[] ObserverEqWitnesses()=>observationEqWitnesses.ToArray();
-        public bool ObservationTerminalParity(int expectedUnknown)=>unknownEquity==expectedUnknown&&
-            facts.Count(x=>x.Kind=="REQUEST_OPEN")==1&&facts.Count(x=>x.Kind=="OPEN_FILL")==1&&
-            ledger.Summary().CompleteRoundTrips==1&&!ObservationActive&&observationEqWitnesses.Count==expectedUnknown;
+        public object ObservationReconstructedPath()=>new{
+            Requests=facts.Where(x=>x.Kind=="REQUEST_OPEN").ToArray(),
+            Fills=facts.Where(x=>x.Kind=="OPEN_FILL").ToArray(),
+            Closures=ledger.ClosedFragments().ToArray()};
+        public bool ObservationTerminalParity(ObservationEqTarget target)
+        {
+            var requests=facts.Where(x=>x.Kind=="REQUEST_OPEN").ToArray();
+            var fills=facts.Where(x=>x.Kind=="OPEN_FILL").ToArray();
+            if(requests.Length!=1||fills.Length!=1)return false;
+            var req=requests[0];var fill=fills[0];
+            return req.At==target.At&&req.Symbol==target.Symbol&&req.Side==target.Side&&
+                fill.Symbol==req.Symbol&&fill.Side==req.Side&&fill.PositionId==req.PositionId&&fill.Units==req.Units&&
+                req.Units==env.TermsBy[target.Symbol].Terms.Contract.MinimumUnits&&fill.At>=req.At&&fill.At<=target.TerminalAt&&
+                unknownEquity==target.UnknownEquityClocks&&ledger.Summary().CompleteRoundTrips==1&&!ObservationActive&&
+                observationEqWitnesses.Count==target.UnknownEquityClocks&&
+                System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(target.ExpectedLifecycle.GetRawText()),
+                    System.Text.Json.JsonSerializer.SerializeToNode(ObservationLifecycle(),J));
+        }
         public bool ObservationActive=>pending.Count!=0||held.Count!=0;
         public bool BeginIndependentObservation(Offer offer,long at)=>BeginIndependentObservation(offer,at,out _);
         public bool BeginIndependentObservation(Offer offer,long at,out string refusal)
@@ -118,7 +133,7 @@ internal static partial class Program
             targets.All(x=>x.At>=from&&x.TerminalAt<until&&x.At<x.TerminalAt&&x.UnknownEquityClocks>0&&x.Rank>0&&x.H==1&&Math.Abs(x.Side)==1)&&
             targets.Zip(targets.Skip(1),(x,y)=>x.TerminalAt<y.At).All(x=>x),"OBSERVER_EQ_EXACT_TARGET_SCOPE");
         var targetByAt=targets.ToDictionary(x=>x.At);ObservationEqTarget? activeTarget=null;
-        var eqReadbacks=new List<object>();
+        var eqReadbacks=new List<object>();var eqParity=new HashSet<long>();
         var seed=m.AvailabilityAwareObservation?Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"observer-seed.json")):Array.Empty<NativeCompleteCycleOutcome>();
         Check(seed.Length==(m.HorizonAwareObservation||m.ObservationEqWitnessReadback?19:m.AvailabilityAwareObservation?2:0)&&seed.All(x=>x.MonetaryComplete&&!x.CurrentPolicy&&
             x.PolicySource==IndependentObservationPolicy&&x.AvailableAt<(m.ObservationEqWitnessReadback?until:from))&&seed.Select(x=>x.Id).Distinct().Count()==seed.Length&&
@@ -155,9 +170,13 @@ internal static partial class Program
             {
                 Check(activeTarget is not null,"EQ_READBACK_ACTIVE_ID");
                 var target=activeTarget!;
+                bool parity=at==target.TerminalAt&&row is null&&active.ObservationTerminalParity(target);
+                if(parity)Check(eqParity.Add(target.At),"EQ_DUPLICATE_PARITY_IDENTITY");
                 eqReadbacks.Add(new{target.At,target.Symbol,target.H,target.Side,target.Rank,ExpectedTerminal=target.TerminalAt,ActualTerminal=at,
-                    ExpectedUnknown=target.UnknownEquityClocks,TerminalParity=at==target.TerminalAt&&row is null&&active.ObservationTerminalParity(target.UnknownEquityClocks),
+                    ExpectedUnknown=target.UnknownEquityClocks,TerminalParity=parity,OriginalPathFullyComparable=false,
+                    OriginalIndividualFillPriceComparable=false,OriginalIndividualEqClockComparable=false,
                     NewlyQualified=false,Lifecycle=active.ObservationLifecycle(),Witnesses=active.ObserverEqWitnesses()});
+                Write(Path.Combine(work,"eq-path-"+target.At+".json"),active.ObservationReconstructedPath());
                 active.DisposeObservationJournals();active=null;activeTarget=null;return;
             }
             if(row is not null)
@@ -180,6 +199,11 @@ internal static partial class Program
                 Check(active is null,"EQ_READBACK_OVERLAPPING_TARGET");
                 var fixedOffer=env.BuildAll(target.Symbol,target.H,at).SingleOrDefault(x=>x.Side==target.Side);
                 Check(fixedOffer is not null,"EQ_READBACK_ORIGINAL_OFFER_UNAVAILABLE");
+                var originalSupport=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(env.IndependentCycles),
+                    target.Symbol,target.Side,target.H,fixedOffer!.ForecastOrigin>0?fixedOffer.ForecastOrigin:fixedOffer.At,at,
+                    NativeResearchMonetaryScenario.Domain,1,1);
+                Check(originalSupport.Length==target.MatureOrigins&&originalSupport.Select(x=>x.Day).Distinct().Count()==target.MatureDays,
+                    "EQ_READBACK_ORIGINAL_SUPPORT_PARITY");
                 active=new Book("INDEPENDENT_NEXT_"+((at-from)/Hour+1)+"_"+target.Rank,env,work,output,target.Symbol);
                 active.Clock(at);Check(active.BeginIndependentObservation(fixedOffer!,at),"EQ_READBACK_ORIGINAL_ISSUE_UNAVAILABLE");
                 activeTarget=target;issued++;return;
@@ -264,9 +288,11 @@ internal static partial class Program
             if(m.ObservationEqWitnessReadback)
             {
                 Write(Path.Combine(output,"eq-readback.json"),new{From=from,Until=until,ExpectedTargets=14,Issued=issued,
-                    Completed=eqReadbacks.Count,Censored=active is not null,Rows=eqReadbacks,OriginalPolicyReoptimized=false,
+                    Completed=eqReadbacks.Count,TerminalParityCount=eqParity.Count,AllRecoverableTerminalParity=eqParity.SetEquals(targetByAt.Keys),
+                    OriginalPathFullyComparable=false,EqAuthorityRestored=false,Censored=active is not null,Rows=eqReadbacks,OriginalPolicyReoptimized=false,
                     NewlyQualified=0,SourceBrokerRequests=0,Orders=0});
                 Check(issued==14&&eqReadbacks.Count==14&&active is null,"EQ_READBACK_TARGET_COMPLETENESS");
+                Check(eqParity.Count==14&&eqParity.SetEquals(targetByAt.Keys),"EQ_READBACK_ALL_RECOVERABLE_TERMINAL_PARITY");
                 return 0;
             }
             // Censor a still-open episode at the boundary. Never force a close

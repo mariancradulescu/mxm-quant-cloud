@@ -40,7 +40,8 @@ def prepare(work):
     for i,(x,y) in enumerate(zip(issued,terminal)):
         need(x["At"]<y["At"] and (i+1==len(issued) or y["At"]<issued[i+1]["At"]) and y["Lifecycle"]["Requests"]==y["Lifecycle"]["Fills"]==y["Lifecycle"]["CompleteEpisodes"]==1,"HORIZON_EQ_PRIOR_EPISODE_LINK")
         if not y["Matured"]:
-            targets.append(dict(At=x["At"],Symbol=x["Symbol"],H=x["H"],Side=x["Side"],Rank=x["Rank"],TerminalAt=y["At"],UnknownEquityClocks=y["Lifecycle"]["UnknownEquityClocks"]))
+            targets.append(dict(At=x["At"],Symbol=x["Symbol"],H=x["H"],Side=x["Side"],Rank=x["Rank"],TerminalAt=y["At"],UnknownEquityClocks=y["Lifecycle"]["UnknownEquityClocks"],
+                MatureOrigins=x["MatureOrigins"],MatureDays=x["MatureDays"],ExpectedLifecycle=y["Lifecycle"]))
     need(len(targets)==14 and sum(x["UnknownEquityClocks"] for x in targets)==16 and all(x["UnknownEquityClocks"]>0 for x in targets),"HORIZON_EQ_FIXED_14")
     recovered=work/"successor-seed"
     got=bounded.restore(source/"protected-cipher",recovered,key,p["PriorRun"],old["Study"],p["PriorInputSha256"],p["PriorProtocolSha256"],required_paths=["observation-private.json"])
@@ -89,6 +90,18 @@ def prepare(work):
     write(root/"manifest.json",m)
     write(OUT/"extension-binding.json",dict(PriorInput=initial,PriorEvidenceCommit=p["PriorCommit"],ReadbackManifest=sha(eq/"manifest.json"),ReadbackFiles=em["Files"],
         NewManifest=sha(root/"manifest.json"),NewFiles=m["Files"],H2ForecastMemberSha256=sha(fc/"forecast-receipts.json.gz"),H2Forecasts=len(h2),H2Maturities=len(maturities),ExactOldRejectedTargets=targets,SeedMatured=19,OriginalForecastsRefitted=0,SourceBrokerRequests=0,Orders=0))
+def require_eq_parity(eq,targets):
+    key=lambda x:(x["At"],x["Symbol"],x["H"],x["Side"],x["Rank"])
+    expected={key(x):x for x in targets}
+    rows=eq["Rows"]
+    need(len(expected)==len(rows)==eq["Completed"]==eq["Issued"]==eq["TerminalParityCount"]==14 and
+        eq["AllRecoverableTerminalParity"] is True and not eq["Censored"] and eq["NewlyQualified"]==0 and
+        eq["OriginalPathFullyComparable"] is False and eq["EqAuthorityRestored"] is False and
+        len({key(x) for x in rows})==14 and {key(x) for x in rows}==set(expected) and
+        all(x["TerminalParity"] is True and x["ActualTerminal"]==expected[key(x)]["TerminalAt"] and
+            x["Lifecycle"]==expected[key(x)]["ExpectedLifecycle"] and
+            len(x["Witnesses"])==expected[key(x)]["UnknownEquityClocks"] and not x["NewlyQualified"] for x in rows),
+        "HORIZON_EQ_ALL_14_RECOVERABLE_PARITY_REQUIRED")
 def evaluate(work):
     p,_=check();b=read(OUT/"extension-binding.json")
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")),"HORIZON_EQ_OFFLINE")
@@ -98,6 +111,7 @@ def evaluate(work):
         need(sha(root/"manifest.json")==b[key+"Manifest"] and m["RegistrationSha256"]==sha(REG) and m["Files"]==b[key+"Files"] and all(sha(root/n)==v for n,v in m["Files"].items()),"HORIZON_EQ_INPUT_BINDING")
         output=OUT/scope;output.mkdir()
         subprocess.run(["dotnet",dll,"--annual-independent-observation",str(base),str(output)],check=True)
+        if scope=="eq":require_eq_parity(read(output/"eq-readback.json"),b["ExactOldRejectedTargets"])
     eq=read(OUT/"eq/eq-readback.json");o=read(OUT/"observation/observation-result.json");a=read(OUT/"observation/availability-receipt.json")
     need(eq["Completed"]==14 and eq["NewlyQualified"]==0 and o["From"]==p["ObservationFrom"] and o["Until"]==p["ObservationUntil"] and o["Scheduled"]==168 and a["SeedMatured"]==19 and not o["PortfolioEvaluated"] and o["Orders"]==0,"HORIZON_EQ_RESULT")
     write(OUT/"summary.json",dict(EqTerminalParity=sum(x["TerminalParity"] for x in eq["Rows"]),EqTargetCount=14,EqNewlyQualified=0,H2Probes=sum(x["H"]==2 for x in o["Probes"]),H1Probes=sum(x["H"]==1 for x in o["Probes"]),NewMatured=o["Matured"],ObservedRepriced=sum(x["ObservedRepriced"] for x in o["Probes"]),AnnualQualification=False,SourceBrokerRequests=0,Orders=0))
@@ -107,6 +121,7 @@ def seal(work):
         if (root/n).is_file():paths.append((root/n,n))
     for base,prefix,pattern in [(work/"eq-readback","eq","INDEPENDENT_NEXT_*.jsonl"),(work,"observation","INDEPENDENT_HORIZON_*.jsonl")]:
         paths.extend((f,prefix+"/"+f.name) for f in sorted((base/"model-input/spool").glob(pattern)))
+    paths.extend((f,"eq/"+f.name) for f in sorted((work/"eq-readback/model-input").glob("eq-path-*.json")))
     if not paths or not (OUT/"extension-binding.json").is_file():return
     public,_=derive_recipient(observer.installed_key())
     seal_files(paths,OUT/"protected-cipher",public,os.environ["GITHUB_RUN_ID"],STUDY,
