@@ -142,6 +142,34 @@ internal static class NativeComplementarySourceChecks
             c.FundingDebitCeilingEur==0m&&c.ConditionalFundingScenarioId==zeroFunding.NativeCurrentFundingScenarioId)&&
             !money.OrdersEnabled&&!money.RestartGate!.CanConsiderNewExposure,
             "actual native conditional monetary candidate consumer distinguishes current zero tariff scenario from actual authority");
+        // Use the actual report, not a second arithmetic-only consumer.
+        // Price support and executable gross survive unknown carry; NET
+        // does not. Reuse exactly the same geometry and price path samples.
+        var supported=money.Candidates.Where(c=>c.ConditionalExecutableFxMapping is not null).ToArray();
+        check(supported.Length>0,"operational signed FX projection actually reaches supported candidates");
+        foreach(var c in supported)
+        {
+            var mapped=c.ConditionalExecutableFxMapping!;
+            var unfunded=consumed.Candidates.Single(x=>x.Identity==c.Identity);
+            check(c.ConditionalExecutableGrossLowerEur is decimal gross&&
+                c.ConditionalNetLowerAfterFundingCeilingEur is decimal net&&
+                gross==net+mapped.SeparateFeesEur+c.FundingDebitCeilingEur!.Value&&
+                c.ConditionalGrossLowerEur.HasValue&&
+                mapped.ExecutableNetLowerEur==net&&
+                unfunded.ConditionalGrossLowerEur==c.ConditionalGrossLowerEur&&
+                unfunded.ConditionalExecutableGrossLowerEur==c.ConditionalExecutableGrossLowerEur&&
+                unfunded.ConditionalNetLowerAfterFundingCeilingEur is null&&unfunded.ConditionalExecutableFxMapping is null,
+                "same operational paths separate price proxy, executable gross, funding-qualified net");
+        }
+        var actualExitSlip=zeroFunding.Quote.LiquidationSlippagePerSide??zeroFunding.SlippagePerSideQuote;
+        var wider=zeroFunding with{Quote=zeroFunding.Quote with{LiquidationSlippagePerSide=actualExitSlip+.01m}};
+        var widerReport=NativeAutonomousEconomicContext.Rebuild(snapshot,new(decision,new[]{wider}){InformationalTimeframes=nativeSeries});
+        var matched=supported.Select(c=>(Before:c,After:widerReport.Candidates.SingleOrDefault(x=>x.Identity==c.Identity)))
+            .Where(x=>x.After?.ConditionalExecutableFxMapping is not null).ToArray();
+        check(matched.Length>0&&matched.All(x=>x.After!.ImmediateRoundTripEur<x.Before.ImmediateRoundTripEur&&
+            x.After.ConditionalExecutableGrossLowerEur<=x.Before.ConditionalExecutableGrossLowerEur&&
+            x.After.ConditionalGrossLowerEur==x.Before.ConditionalGrossLowerEur)&&!widerReport.OrdersEnabled,
+            "actual liquidation slippage changes executable monetary value, not informational price proxy");
         // Same operational consumer: a real one-hour held offer must not be
         // displaced by a hypothetical four-hour zero tariff.
         var position=new NativeRecoveryPosition("P",zeroMarket.Symbol,1,zeroMarket.Contract.MinimumUnits,decision-hour,
