@@ -3974,5 +3974,43 @@
   "portfolioEvaluated": false,
   "qualified": false,
   "orders": 0
+},
+  "annualMarginalVolume20261215": {
+  "status": "COMPLETED_CONDITIONAL_GRID_IMPROVEMENT_NO_INCREMENTAL_PAIRED_NET",
+  "run": 49595907127,
+  "evidenceCommit": "5d17759c326d8e94135a0f153c344dfd009cb39e",
+  "artifact": 16908415362,
+  "artifactSha256": "32aca5a5d93b6471b5525b175dcdf5f5840feec141ed6b10b3c3aa14ca02e67e",
+  "net": [
+    -3.574915260320296,
+    -3.3834242875031464,
+    -3.3834242875031464
+  ],
+  "gross": [
+    10.126953485878982,
+    10.346281673439384,
+    10.346281673439384
+  ],
+  "episodes": [
+    45,
+    45,
+    45
+  ],
+  "gridPoints": [
+    880,
+    1239,
+    1245
+  ],
+  "legalPoints": [
+    1238,
+    1239,
+    1245
+  ],
+  "pairedComparisons": 215,
+  "pairedPositive": 200,
+  "jointCommonComparisons": 8,
+  "jointCommonDecisionChanges": 2,
+  "qualified": false,
+  "orders": 0
 }
 }

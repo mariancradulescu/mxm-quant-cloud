@@ -1,6 +1,6 @@
 """Matched chronological portfolio ablation of previously matured observer information.
 No old portfolio evaluation or forecast refit. Each alternative retains one EUR300 book."""
-import argparse,os,subprocess
+import argparse,json,os,subprocess
 from pathlib import Path
 from collections import Counter
 from . import owner_annual_independent_observation as observer
@@ -35,14 +35,33 @@ def prepare(work):
     need(len(seed)==19,"COMMON_OBSERVER_19")
     source=work/"prior58-source"
     horizon.accepted.restore_git(p["PriorCommit"],"evidence/annual-observer-horizon-and-eq-witness/",source,"DURABLE_SHA256SUMS",
-        required_prefixes=["protected-cipher/","registration.json","extension-binding.json","summary.json"])
+        required_prefixes=["protected-cipher/","registration.json","extension-binding.json","summary.json","eq/eq-readback.json"])
     for n,k in [("extension-binding.json","PriorBindingSha256"),("registration.json","PriorProtocolSha256"),("protected-cipher/checkpoint-receipt.json","PriorReceiptSha256")]:
         need(sha(source/n)==p[k],"COMMON_OBSERVER_58_IDENTITY")
     write(root/"observer-seed.json",seed)
     need(sha(root/"observer-seed.json")==read(source/"extension-binding.json")["NewFiles"]["observer-seed.json"],"COMMON_OBSERVER_EXACT_19")
     recovered=work/"prior58"
-    got=horizon.bounded.restore(source/"protected-cipher",recovered,key,p["PriorRun"],hp["Study"],p["PriorBindingSha256"],p["PriorProtocolSha256"],required_paths=["observation-private.json"])
-    need(got=={"observation-private.json":p["PriorPlainSha256"]},"COMMON_OBSERVER_58_EXACT")
+    receipt=read(source/"protected-cipher/checkpoint-receipt.json")
+    # Recover exact management journals, never recalculate the episode.
+    entries=[x for x in receipt["Files"] if x["Path"].startswith("eq/INDEPENDENT_NEXT_") and x["Path"].endswith("-management.jsonl")]
+    need(len(entries)==14,"COMMON_OBSERVER_EQ_JOURNAL_ROSTER")
+    expected={x["Path"]:x["Sha256"] for x in entries}
+    expected["observation-private.json"]=p["PriorPlainSha256"]
+    got=horizon.bounded.restore(source/"protected-cipher",recovered,key,p["PriorRun"],hp["Study"],p["PriorBindingSha256"],p["PriorProtocolSha256"],required_paths=list(expected))
+    need(got==expected,"COMMON_OBSERVER_58_AND_EQ_JOURNALS_EXACT")
+    eq=read(source/"eq/eq-readback.json")
+    need(sha(source/"eq/eq-readback.json")=="4efcbfb700b663cb5a14e5c01f22ddc1242b16c7cfbf8d5be9390ad095c5a43c" and eq["TerminalParityCount"]==14,"COMMON_OBSERVER_EQ_READBACK")
+    journals=[]
+    for n in expected:
+        if n.startswith("eq/"):
+            with (recovered/n).open() as stream:
+                journals.extend(json.loads(line) for line in stream if line.strip())
+    exact=[x for x in journals if x.get("Decision")=="HELD_OPERATION_SPECIFIC_SOURCE_AUTHORITY"]
+    write(OUT/"eq-directional-journal-readback.json",dict(ExactJournalFiles=14,SourceAuthorityRows=len(exact),
+        OppositeOnlyRows=sum(x.get("RequiredSideKnown") is True and x.get("OppositeStale") is True and len(x.get("DirectCauses",[]))==1 for x in exact),
+        ConditionalFloatingRows=sum(x.get("ConditionalFloatingEur") is not None for x in exact),
+        ConditionalExitFeeRows=sum(x.get("ConditionalExitFeeEur") is not None for x in exact),
+        FullEquityCertified=False,FillCertified=False,AdmissionAuthority=False,Retroqualified=0,SourceBrokerRequests=0,Orders=0))
     new=read(recovered/"observation-private.json");seed+=new
     need(len(new)==58 and len(seed)==77 and len({x["Id"] for x in seed})==77 and all(x["MonetaryComplete"] and not x["CurrentPolicy"] and x["AvailableAt"]<p["From"] for x in seed),"COMMON_OBSERVER_CAUSAL_77")
     forecasts,maturities,hs,hc=horizon.restore_h2(work,root,m,dict(hp,ObservationFrom=p["From"]))
