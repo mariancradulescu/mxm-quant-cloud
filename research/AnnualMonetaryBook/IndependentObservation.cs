@@ -65,9 +65,17 @@ internal static partial class Program
             var observed=used.Where(x=>x.Outcome.PolicySource==IndependentObservationPolicy).ToArray();
             var q=env.Quote(offer.Symbol,at);
             var projected=q is null?null:env.MonetaryDistribution(selected,q,env.TermsBy[offer.Symbol].Terms.Contract.MinimumUnits,at);
+            var peer=env.M.AvailabilityAwareObservation?
+                NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(env.ReferenceCycles.Concat(env.IndependentCycles),
+                    offer.Symbol,offer.Side,offer.H,offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At,NativeResearchMonetaryScenario.Domain):null;
             return new{At=at,offer.Symbol,offer.H,offer.Side,Selected=used.Length,Observed=observed.Length,
                 Repriced=projected is not null,ObservedRepriced=projected is not null&&observed.Length>0,
-                LatestAvailable=observed.Length>0?(long?)observed.Max(x=>x.Outcome.AvailableAt):null};
+                LatestAvailable=observed.Length>0?(long?)observed.Max(x=>x.Outcome.AvailableAt):null,
+                PeerInformation=peer is null?null:new{peer.LocalOrigins,peer.LocalDays,peer.LocalSupport,peer.PeerRows,
+                    peer.PeerClocks,peer.PeerDays,peer.PeerSymbols,peer.MaximumPeerRowShare,peer.MinimumClocksAfterRemovingPeer,
+                    peer.MinimumDaysAfterRemovingPeer,peer.LatestAvailableAt,
+                    GrossSignChanged=Math.Sign(peer.LocalGrossPerRisk)!=Math.Sign(peer.CombinedGrossPerRisk),
+                    peer.HistoricalTaxonomyCertified,peer.ExecutableAuthority}};
         }
         public object ObservationLifecycle()
         {
@@ -104,6 +112,7 @@ internal static partial class Program
         long rows=0,clockOrdinal=0,candidateAttempts=0,availableClocks=0,activeAtClock=0;int cursor=0;
         var decisions=new List<object>();var attemptedByGroup=new Dictionary<(string,int,int),int>();
         var reasons=new Dictionary<string,int>();
+        var discovery=new Dictionary<(string Symbol,int H,int Side,string Reason),long>();
         void Count(string reason)=>reasons[reason]=reasons.GetValueOrDefault(reason)+1;
         var grid=Enumerable.Range(0,(int)((until-m.From)/60000)).Select(i=>m.From+i*60000L)
             .Concat(Enumerable.Range(0,(int)((until-from)/Hour)).Select(i=>from+i*Hour+15000L)).ToHashSet();
@@ -135,7 +144,10 @@ internal static partial class Program
             if(m.AvailabilityAwareObservation)
             {
                 clockOrdinal++;
-                var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at))).ToArray();
+                var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at,(side,reason)=>
+                {
+                    var key=(s,h,side,reason);discovery[key]=discovery.GetValueOrDefault(key)+1;
+                }))).ToArray();
                 if(offers.Length>0)availableClocks++;
                 foreach(var availableOffer in offers)probes.Add(probe.Book.ProbeObservationConsumption(availableOffer,at));
                 if(active is not null){activeAtClock++;decisions.Add(new{At=at,Available=offers.Length,Status="ACTIVE_CYCLE",Attempts=0});return;}
@@ -205,7 +217,17 @@ internal static partial class Program
                     SeedMatured=seed.Length,Decisions=decisions,SupportThresholdOrigins=24,SupportThresholdDays=5,
                     CensoredLifecycle=active?.ObservationLifecycle(),
                     SamplingUsesRealizedPayoff=false,OneActiveIsolatedEpisode=true,PortfolioEvaluated=false,Orders=0});
-            if(m.AvailabilityAwareObservation)env.WriteGapAuthority(work,output);
+            if(m.AvailabilityAwareObservation)
+            {
+                long expected=clockOrdinal*m.Symbols.Length*4;
+                Check(discovery.Values.Sum()==expected,"DISCOVERY_PRE_OFFER_CENSUS_COMPLETE");
+                Write(Path.Combine(output,"discovery-funnel.json"),new{ExpectedCombinations=expected,
+                    ActualCombinations=discovery.Values.Sum(),Rows=discovery.OrderBy(x=>x.Key.Symbol,StringComparer.Ordinal)
+                        .ThenBy(x=>x.Key.H).ThenBy(x=>x.Key.Side).ThenBy(x=>x.Key.Reason,StringComparer.Ordinal)
+                        .Select(x=>new{x.Key.Symbol,x.Key.H,x.Key.Side,x.Key.Reason,Count=x.Value}),
+                    FirstPreOfferGateOnly=true,DecisionPolicyChanged=false,ExecutableAuthority=false,Orders=0});
+                env.WriteGapAuthority(work,output);
+            }
             Write(Path.Combine(output,"observation-result.json"),new{From=from,Until=until,QuoteRows=rows,Scheduled=clockOrdinal,
                 Attempted=attempted,Issued=issued,Matured=newRows.Length,Censored=active is not null,
                 Positive=newRows.Count(x=>x.NetEur>0),Negative=newRows.Count(x=>x.NetEur<0),

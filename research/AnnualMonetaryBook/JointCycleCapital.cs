@@ -13,8 +13,9 @@ internal static partial class Program
         public object? LastCycleOperands;
         public EnvironmentData(string work,bool alternativeFx,string context):this(work,alternativeFx)
         {M=M with{ContextMode=context};ReferenceCycles=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"cycle-bank.json"));}
-        public Offer[] BuildAll(string symbol,int h,long at)=>new[]{BuildDistribution(symbol,h,at,null,1),
-            BuildDistribution(symbol,h,at,null,-1)}.OfType<Offer>().ToArray();
+        public Offer[] BuildAll(string symbol,int h,long at,Action<int,string>? discovery=null)=>new[]{
+            BuildDistribution(symbol,h,at,null,1,discovery is null?null:reason=>discovery(1,reason)),
+            BuildDistribution(symbol,h,at,null,-1,discovery is null?null:reason=>discovery(-1,reason))}.OfType<Offer>().ToArray();
         public decimal? CompleteEntryRisk(Offer offer,LedgerQuote q,decimal units,long at)
         {
             var finance=ProjectedFinance(offer.Symbol,at,offer.End,offer.Side,units,at,q);

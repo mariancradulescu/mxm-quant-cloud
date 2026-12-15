@@ -29,6 +29,26 @@ internal static class NativeCompleteCycleCalibrationChecks
             NativeCausalMonetaryCalibration.SelectCompleteCycles(delayed,"S",1,1,now,now,"MODEL_REPLAY",5,5,true).Length==0&&
             NativeCausalMonetaryCalibration.SelectCompleteCycles(delayed,"S",1,1,15*day,15*day,"MODEL_REPLAY",5,5).Length==0,
             "COMPLETE_CYCLE_ECONOMIC_ORIGIN_DAY_IS_NOT_LATE_RELEASE_DAY");
+        // Peer information balances distinct clocks, not correlated row counts.
+        const long peerCutoff=40*day;
+        var peerRows=Enumerable.Range(1,25).Select(i=>Row(i,6m) with{Id="gbp-"+i,Symbol="GBPUSD"})
+            .Concat(Enumerable.Range(1,25).Select(i=>Row(i,10m) with{Id="jpy-"+i,Symbol="USDJPY"}))
+            .Append(Row(1,2m) with{Id="local-eur",Symbol="EURUSD"})
+            .Append(Row(26,999m) with{Id="future",Symbol="GBPUSD",AvailableAt=peerCutoff})
+            .Append(Row(27,999m) with{Id="unrelated",Symbol="XAUUSD"}).ToArray();
+        var peer=NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows,"EURUSD",1,1,peerCutoff,"MODEL_REPLAY");
+        Check(peer is {LocalGrossPerRisk:1m,PeerGrossPerRisk:4m,CombinedGrossPerRisk:3.25m,
+            LocalOrigins:1,LocalDays:1,PeerRows:50,PeerClocks:25,PeerDays:25,PeerSymbols:2,
+            MaximumPeerRowShare:.5m,MinimumClocksAfterRemovingPeer:25,MinimumDaysAfterRemovingPeer:25,
+            LocalSupport:false,HistoricalTaxonomyCertified:false,ExecutableAuthority:false}&&peer.LatestAvailableAt<peerCutoff,
+            "COMPLETE_CYCLE_PEER_INFORMATION_CLOCK_BALANCE_AND_STRICT_MATURITY");
+        Check(NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows.Reverse(),"EURUSD",1,1,peerCutoff,"MODEL_REPLAY")==peer,
+            "COMPLETE_CYCLE_PEER_INFORMATION_ORDER_INVARIANT");
+        Check(NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows.Where(x=>x.OriginAt<13*day),
+            "EURUSD",1,1,peerCutoff,"MODEL_REPLAY") is null,
+            "COMPLETE_CYCLE_PEER_CORRELATED_ROWS_DO_NOT_CREATE_CLOCK_SUPPORT");
+        Check(NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows,"UNKNOWN",1,1,peerCutoff,"MODEL_REPLAY") is null,
+            "COMPLETE_CYCLE_PEER_UNKNOWN_TAXONOMY");
         var projected=NativeCausalMonetaryCalibration.ProjectCompleteCycles(sample,300m,10m,-4m,_=>0m)!;
         Check(projected.Nets.Select((x,i)=>x==sample[i].Outcome.GrossEur/2m*10m-4m).All(x=>x),
             "COMPLETE_CYCLE_GROSS_REPRICED_COSTS_NOT_SCALED_HISTORICAL_NET");
