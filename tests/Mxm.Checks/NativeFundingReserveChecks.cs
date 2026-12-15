@@ -428,6 +428,12 @@ internal static class NativeFundingReserveChecks
             independent.Apply(fact);
         }
         var parts=independent.ClosedFragments();
+        var exactReport=independent.ClosedReport(f=>f.ClosedAt.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        check(exactReport.LedgerNetEur==independent.Summary().ClosedNetEur&&
+            exactReport.CanonicalLedgerOrderNetEur==exactReport.LedgerNetEur&&
+            exactReport.Groups.Sum(g=>g.Fragments)==parts.Length&&exactReport.CompleteEpisodes==1&&
+            exactReport.AllocationArithmeticDifferenceEur=="0.0000000000000000000000000000",
+            "Shared monetary reporting preserves late funding and exact fragment partition across groups");
         var reconciled=independent.ReconciledFragments(open.PositionId,Clock(8));
         check(reconciled.Select(f=>f.SignedLateFundingEur).SequenceEqual(new[]{-.2m,-.1m}) &&
             independent.ReconciledFragments(open.PositionId,Clock(4)).Single().SignedLateFundingEur==0m,
