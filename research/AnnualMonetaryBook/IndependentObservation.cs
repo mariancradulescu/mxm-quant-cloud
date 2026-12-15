@@ -30,7 +30,7 @@ internal static partial class Program
             var c=env.TermsBy[offer.Symbol].Terms.Contract;decimal units=c.MinimumUnits;
             if(units<=0||units>c.MaximumUnits||q.MarginPerUnit<=0||
                 env.CompleteEntryRisk(offer,q,units,at) is not decimal risk||risk<=0||
-                risk>equity*.10m||peak-equity+risk>=.299m*peak||units*q.MarginPerUnit>=.70m*free||
+                risk>equity*.10m||peak-equity+risk>=.299m*peak||!PendingMarginFits(free,units*q.MarginPerUnit)||
                 !env.ProspectiveChargeSupport(offer.Symbol,offer.Side,units,at)||
                 NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop)||
                 offer.Side*(offer.Target-NativeExecutableEconomics.EntryPrice(q,offer.Side,0))<=0||

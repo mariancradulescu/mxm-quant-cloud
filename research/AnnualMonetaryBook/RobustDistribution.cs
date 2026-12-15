@@ -137,13 +137,14 @@ internal static partial class Program
             var c=env.TermsBy[offer.Symbol].Terms.Contract;
             decimal reserved=ReservedRisk(),pendingMargin=PendingMargin();
             decimal global=.299m*peak-(peak-equity)-reserved;
-            decimal budget=Math.Min(equity*.10m,global),margin=.70m*(free-pendingMargin);
+            decimal budget=Math.Min(equity*.10m,global),margin=PendingMarginHeadroom(free,pendingMargin);
             decimal raw=Math.Min(c.MaximumUnits,Math.Min(budget/offer.RiskPerUnit,margin/offer.UnitMargin));
             var candidates=new HashSet<decimal>();
             if(raw>=c.MinimumUnits)
             {
                 decimal max=c.MinimumUnits+Math.Floor((raw-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits;
-                candidates.Add(c.MinimumUnits);candidates.Add(max);
+                if(max*offer.UnitMargin>=margin)max-=c.VolumeStepUnits;
+                 if(max>=c.MinimumUnits){candidates.Add(c.MinimumUnits);candidates.Add(max);}
                 for(int j=1;j<=6;j++)
                 {
                     decimal trial=max/(1<<j);
@@ -153,7 +154,8 @@ internal static partial class Program
             decimal chosen=0;double best=0;
             foreach(decimal units in candidates.OrderBy(x=>x))
             {
-                var pairedEndpoint=env.M.NativeCompleteCycleLearning&&offer.Cycles is not null?
+                if(units*offer.UnitMargin>=margin)continue;
+                 var pairedEndpoint=env.M.NativeCompleteCycleLearning&&offer.Cycles is not null?
                     env.MonetaryDistribution(offer with{Cycles=null},q,units,offer.At):null;
                 var endpointUtility=pairedEndpoint is {} pe?
                     NativeRobustEconomicUtility.Evaluate(pe.Nets,pe.Weights,pe.Days,equity,calendarDistances:env.JointPolicy):null;
@@ -179,7 +181,7 @@ internal static partial class Program
                 CashEur=summary.CashEur,EquityEur=equity,summary.ObservedPeakEur,AvailableRiskEur=budget,AvailableMarginEur=margin,
                 MinimumUnits=c.MinimumUnits,StepUnits=c.VolumeStepUnits,MinimumRiskEur=c.MinimumUnits*offer.RiskPerUnit,
                 MinimumMarginEur=c.MinimumUnits*offer.UnitMargin,GlobalRiskInsufficient=c.MinimumUnits*offer.RiskPerUnit>global,
-                IndividualRiskInsufficient=c.MinimumUnits*offer.RiskPerUnit>.10m*equity,MarginInsufficient=c.MinimumUnits*offer.UnitMargin>margin});
+                IndividualRiskInsufficient=c.MinimumUnits*offer.RiskPerUnit>.10m*equity,MarginInsufficient=c.MinimumUnits*offer.UnitMargin>=margin});
             return chosen;
         }
         decimal? RobustRemaining(Offer offer,LedgerQuote q,LedgerPosition position,long at)
