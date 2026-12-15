@@ -262,6 +262,40 @@ internal static class NativeEconomicMechanismChecks
             "Distinct economic mechanisms reject forming/future bars");
         check(NativeEconomicMechanisms.Describe(NativeEconomicMechanisms.Intermarket,market,at,1.5m,new(at,new[]{market})).Length==0,
             "Intermarket mechanism abstains without an authenticated class and aligned peers");
+        {
+            var local=market with{OfficialAssetClass="AUTHENTICATED_FIXTURE_CLASS"};
+            var relative=NativeEconomicMechanisms.Window(local,NativeBarTimeframe.H1,at)!;
+            NativeTimeframeSourceSeries Peer(string name)=>new(name,NativeBarTimeframe.H1,
+                relative.Bars.Select(b=>new NativeWitnessedBar(b with{Open=100m,High=100.1m,Low=99.9m,Close=100m},b.CloseAt)).ToArray());
+            var p1=Peer("INFORMATION_ONLY_1");var p2=Peer("INFORMATION_ONLY_2");
+            NativeSourceSeries Class(NativeTimeframeSourceSeries lane,string? c)=>new(lane.Symbol,c,lane.Bars.Select(b=>b.Bar).ToArray());
+            var classification=new[]{Class(p1,local.OfficialAssetClass),Class(p2,local.OfficialAssetClass)};
+            var frame=new Ucp1Frame(at,new[]{local}){ContextualH1Sources=classification,InformationalTimeframes=new[]{p1,p2}};
+            check(NativeEconomicMechanisms.IntermarketPeerBars(local,frame,relative,at).Length==2&&
+                NativeEconomicMechanisms.Describe(NativeEconomicMechanisms.Intermarket,local,at,1.5m,frame).Single().Side==-1,
+                "same-class price-only peers reach the actual intermarket decision without executable frames");
+            var snapshot=new NativeRecoverySnapshot("SYNTHETIC","EUR",at,300m,300m,0m,300m,0m,
+                Array.Empty<NativeRecoveryPosition>(),Array.Empty<NativeRecoveryPending>(),Array.Empty<NativeRecoveryOrder>(),
+                Array.Empty<NativeRecoveryDeal>(),Array.Empty<NativeRecoverySettlement>(),Array.Empty<NativeRecoveryCashflow>());
+            var report=NativeAutonomousEconomicContext.Rebuild(snapshot,frame);
+            check(report.Candidates.Any(c=>c.Family==NativeEconomicMechanisms.Intermarket&&c.Side==-1)&&
+                report.Candidates.All(c=>c.Symbol==local.Symbol)&&!report.OrdersEnabled,
+                "informational peer affects the common economic consumer without an opening candidate for the peer");
+            var missing=frame with{ContextualH1Sources=new[]{classification[0],Class(p2,null)}};
+            check(NativeEconomicMechanisms.Describe(NativeEconomicMechanisms.Intermarket,local,at,1.5m,missing).Length==0,
+                "unclassified context cannot create a same-class relationship");
+            var duplicated=frame with{InformationalTimeframes=new[]{p1,p1,p2}};
+            check(NativeEconomicMechanisms.Describe(NativeEconomicMechanisms.Intermarket,local,at,1.5m,duplicated).Length==0,
+                "duplicate information does not manufacture peer support");
+            var futurePeer=p2 with{Bars=p2.Bars.Select((w,i)=>i==p2.Bars.Length-1?w with{SuccessorAt=at}:w).ToArray()};
+            check(NativeEconomicMechanisms.Describe(NativeEconomicMechanisms.Intermarket,local,at,1.5m,
+                frame with{InformationalTimeframes=new[]{p1,futurePeer}}).Length==0,
+                "future or equal-clock successor cannot authorize the intermarket trigger");
+            var unmatched=p2 with{Bars=p2.Bars.Skip(1).ToArray()};
+            check(NativeEconomicMechanisms.Describe(NativeEconomicMechanisms.Intermarket,local,at,1.5m,
+                frame with{InformationalTimeframes=new[]{p1,unmatched}}).Length==0,
+                "incomplete aligned information cannot replace the missing peer window");
+        }
         check(NativeEconomicMechanisms.Describe(NativeEconomicMechanisms.Activity,market,at,1.5m).Single().Side==1,
             "Recovered V3.3 impulse and activity drive a distinct multiscale mechanism");
         check(NativeEconomicMechanisms.Continuation(market,at) is {Mean:>0m},
