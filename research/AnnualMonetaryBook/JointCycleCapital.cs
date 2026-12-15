@@ -75,6 +75,8 @@ internal static partial class Program
                 RiskPeak(summary) is not decimal peak||env.Quote(original.Symbol,at) is not {} q||at>=original.End)return null;
             var offer=WithCompleteCycles(original,at);
             if(NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop))return null;
+            if(env.M.AnnualContinuitySelection&&(offer.Side*(offer.Target-NativeExecutableEconomics.EntryPrice(q,offer.Side,0))<=0||
+                !env.ProspectiveChargeSupport(offer.Symbol,offer.Side,env.TermsBy[offer.Symbol].Terms.Contract.MinimumUnits,at)))return null;
             decimal equity=projectedEquity??actualEquity,free=projectedFreeMargin??actualFree;
             if(equity<=0||free<=0)return null;
             var c=env.TermsBy[offer.Symbol].Terms.Contract;
