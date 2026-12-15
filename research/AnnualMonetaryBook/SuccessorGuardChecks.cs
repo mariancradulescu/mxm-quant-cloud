@@ -186,23 +186,31 @@ internal static partial class Program
                 gap.Points["S"][required].At=charge-30001;
                 Check(!gap.HeldTradeSideAt("S",charge,side).HasValue,"STALE_REQUIRED_SIDE_REFUSED");
             }
-            // Actual consumer: a fresh trade-side stop with stale opposite
-            // preempts an untransmitted economic reduction, but cannot fill.
-            var stopEnv=Setup("directional-stop",charge-100,directional:true);
-            string stopPath=Path.Combine(root,"directional-stop");
+            // Actual consumer: both LONG and SHORT fresh trade-side stops
+            // preempt an untransmitted economic reduction without a fill.
+            foreach(int stopSide in new[]{1,-1})
+            {
+            string stopLane="directional-stop-"+stopSide;
+            var stopEnv=Setup(stopLane,charge-100,directional:true);
+            string stopPath=Path.Combine(root,stopLane);
             var stopBook=new Book("ROBUST_GRAPH_MANAGEMENT",stopEnv,stopPath,stopPath);opened.Add(stopBook);
-            var stopOffer=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);
-            stopBook.Event(charge-100,"REQUEST_OPEN","stop","S",1,2,reason:"NATIVE_CONDITIONAL_SELECTION");
+            var stopOffer=new Offer("S",1,charge-100,charge+Hour,stopSide,100,1,5,
+                stopSide==1?99:101,stopSide==1?105:95,4,1,1,24,5,from);
+            stopBook.Event(charge-100,"REQUEST_OPEN","stop","S",stopSide,2,reason:"NATIVE_CONDITIONAL_SELECTION");
             var stopQuote=stopEnv.Quote("S",charge-99)!;
-            stopBook.Event(charge-99,"OPEN_FILL","stop","S",1,2,stopQuote.Ask,NativeFundedLedger.Fee(stopQuote,2,1),stopQuote.MarginPerUnit);
+            stopBook.Event(charge-99,"OPEN_FILL","stop","S",stopSide,2,stopSide==1?stopQuote.Ask:stopQuote.Bid,
+                NativeFundedLedger.Fee(stopQuote,2,stopSide),stopQuote.MarginPerUnit);
             stopBook.held["stop"]=new(stopOffer,charge-99);
             stopBook.Close(charge-98,stopBook.ledger.PositionSnapshot().Single(),1,"ALTERNATIVE_CAPITAL_PRODUCTIVITY");
-            stopEnv.Points["S"][0].At=charge;stopEnv.Points["S"][0].Value=98m;
-            stopEnv.Points["S"][1].At=charge-30001;stopEnv.InvalidateQuoteCaches();
+            int stopRequired=stopSide==1?0:1;
+            stopEnv.Points["S"][stopRequired].At=charge;stopEnv.Points["S"][stopRequired].Value=stopSide==1?98m:102m;
+            stopEnv.Points["S"][1-stopRequired].At=charge-30001;stopEnv.InvalidateQuoteCaches();
             stopBook.Tick(charge);
             Check(stopBook.pending["stop"].Units==2&&stopBook.pending["stop"].Reason==NativeUnifiedPortfolioEngine.NativeStopModelReason&&
                 stopBook.ledger.PositionSnapshot().Single().Units==2&&stopBook.ledger.Summary().LiquidationEquityEur is null,
-                "SINGLE_TRADE_SIDE_STOP_PREEMPTS_PARTIAL_WITHOUT_FILL_OR_EQUITY");
+                "SINGLE_TRADE_SIDE_STOP_PREEMPTS_PARTIAL_WITHOUT_FILL_OR_EQUITY_"+stopSide);
+            }
+            Console.WriteLine("DIRECTIONAL_LONG_SHORT_ACTUAL_STOP_PREEMPTION_PASS");
             var env=Setup("preempt",charge-100);
             string folder=Path.Combine(root,"preempt");var b=new Book("ROBUST_GRAPH_MANAGEMENT",env,folder,folder);opened.Add(b);
             var offer=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);

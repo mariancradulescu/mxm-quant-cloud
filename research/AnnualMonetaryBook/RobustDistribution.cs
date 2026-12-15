@@ -147,6 +147,10 @@ internal static partial class Program
             decimal chosen=0;double best=0;
             foreach(decimal units in candidates.OrderBy(x=>x))
             {
+                var pairedEndpoint=env.M.NativeCompleteCycleLearning&&offer.Cycles is not null?
+                    env.MonetaryDistribution(offer with{Cycles=null},q,units,offer.At):null;
+                var endpointUtility=pairedEndpoint is {} pe?
+                    NativeRobustEconomicUtility.Evaluate(pe.Nets,pe.Weights,pe.Days,equity,calendarDistances:env.JointPolicy):null;
                 var distribution=env.MonetaryDistribution(offer,q,units,offer.At);
                 if(distribution is null)continue;
                 var d=distribution.Value;var u=NativeRobustEconomicUtility.Evaluate(d.Nets,d.Weights,d.Days,equity,calendarDistances:env.JointPolicy);
@@ -158,7 +162,11 @@ internal static partial class Program
                     ScenarioOrigins=OfferOrigins(offer),
                     u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,
                     ExpectedLog=double.IsFinite(u.ExpectedLog)?(double?)u.ExpectedLog:null,
-                    LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,u.Days,u.Origins,SelectedAtThisStep=selected});
+                    LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,u.Days,u.Origins,SelectedAtThisStep=selected,
+                    DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
+                    CompleteCycleOperands=env.LastCycleOperands,PairedEndpointLowerMeanEur=endpointUtility?.LowerMeanEur,
+                    PairedEndpointFeasible=endpointUtility is null?(bool?)null:
+                        endpointUtility.LowerMeanEur>0&&double.IsFinite(endpointUtility.LowerExpectedLog)&&endpointUtility.LowerExpectedLog>0});
                 if(selected){best=u.LowerExpectedLog;chosen=units;}
             }
             if(candidates.Count==0)admissions.Add(new{At=offer.At,offer.Symbol,offer.H,Decision="ROBUST_NO_LEGAL_CONTRACT_VOLUME",
