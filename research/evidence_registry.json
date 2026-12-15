@@ -3886,7 +3886,7 @@
   },
   "annualCapitalObservationSuccessor20261215": {
     "study": "OWNER_ANNUAL_CAPITAL_AND_OBSERVATION_SUCCESSOR_1",
-    "status": "COMPILE_SCOPE_CORRECTED_REVALIDATE_EXACT_MAIN",
+    "status": "COMPLETED_OBSERVER_MORE_MATURE_ZERO_CONSUMED_FRONTIER_NEGATIVE",
     "dependencyPR": 1210,
     "priorObserverRun": 49548384601,
     "seedMatured": 2,
@@ -3907,6 +3907,16 @@
       "possibleGroups": 52,
       "eurjpyLongH1Prior": 13,
       "newPriorObserver": 2
-    }
+    },
+    "actualRun": 49562629552,
+    "evidenceCommit": "c37de4dbfbeaf0d72e45a683b07eac2999995ece",
+    "artifact": 16892736951,
+    "artifactSha256": "d1324f3840880ac5ab2379566fbda2b479b51cadb0b422b0d97ab83b0a832010",
+    "observerActual": {"scheduled":168,"availableClocks":88,"probes":211,"issued":31,"matured":17,"positive":12,"negative":5,"ineligibleUnknownEquity":14,"unknownEquityClocks":16,"observedRepriced":0,"censored":0},
+    "allocationActual": {"greedyGrossEur":17.232881675544842,"greedyNetEur":-8.339697464402553,"frontierGrossEur":16.798837234417686,"frontierNetEur":-8.489639747289274,"greedyEpisodes":106,"frontierEpisodes":108,"continuousCapitalTimeCertified":false},
+    "gapWitnessActual": {"directions":26,"staleCovered":19,"freshCovered":7,"originalReservePreserved":true,"historicalSessionsCertified":false},
+    "independentConfirmation": false,
+    "newBrokerRequests": 0,
+    "originalPoliciesReplayed": 0
   }
 }
