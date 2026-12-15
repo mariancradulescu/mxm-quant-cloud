@@ -15,7 +15,7 @@ public sealed partial class NativeCausalMonetaryCalibration
     // One origin contributes once, including when both reference and current
     // policy traversed it. Preference for current policy never depends on payoff.
     public static NativeCompleteCycleSample[] SelectCompleteCycles(IEnumerable<NativeCompleteCycleOutcome> source,
-        string symbol,int side,int horizon,long origin,long decisionAt,string domain,int minimumOrigins,int minimumDays)
+        string symbol,int side,int horizon,long origin,long decisionAt,string domain,int minimumOrigins,int minimumDays,bool useReleaseDayForLegacyComparison=false)
     {
         if(side is not (1 or -1)||horizon<=0||origin<=0||decisionAt<origin||minimumOrigins<1||minimumDays<1)
             throw new ArgumentException("COMPLETE_CYCLE_QUERY");
@@ -31,7 +31,9 @@ public sealed partial class NativeCausalMonetaryCalibration
         var rows=mature.Distinct().GroupBy(x=>x.OriginAt).Select(g=>g.OrderByDescending(x=>x.CurrentPolicy)
             .ThenBy(x=>x.PolicySource,StringComparer.Ordinal).ThenBy(x=>x.Id,StringComparer.Ordinal).First())
             .OrderBy(x=>x.AvailableAt).ThenBy(x=>x.Id,StringComparer.Ordinal).ToArray();
-        var days=rows.GroupBy(x=>x.AvailableAt/86_400_000L).ToArray();
+        // Delayed settlement is an information gate, not a new economic day.
+        // Retain every mature outcome, including losses, but balance actual origins.
+        var days=rows.GroupBy(x=>(useReleaseDayForLegacyComparison?x.AvailableAt:x.OriginAt)/86_400_000L).ToArray();
         if(rows.Length<minimumOrigins||days.Length<minimumDays)return Array.Empty<NativeCompleteCycleSample>();
         return days.SelectMany(g=>g.Select(x=>new NativeCompleteCycleSample(x,1m/days.Length/g.Count(),g.Key))).ToArray();
     }

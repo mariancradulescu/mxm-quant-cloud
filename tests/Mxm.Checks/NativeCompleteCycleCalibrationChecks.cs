@@ -22,6 +22,13 @@ internal static class NativeCompleteCycleCalibrationChecks
         Check(sample.Sum(x=>x.Weight)>0.999999999999999999999999m,"COMPLETE_CYCLE_DAY_MASS");
         Check(NativeCausalMonetaryCalibration.SelectCompleteCycles(source,"S",-1,1,now,now,"MODEL_REPLAY",5,5).Length==0,
             "COMPLETE_CYCLE_OTHER_DIRECTION_IS_NOT_IMPUTED");
+        var delayed=Enumerable.Range(1,6).Select(i=>Row(i,i==2?-3m:5m) with{AvailableAt=15*day}).ToArray();
+        var delayedSample=NativeCausalMonetaryCalibration.SelectCompleteCycles(delayed,"S",1,1,now,now,"MODEL_REPLAY",5,5);
+        Check(delayedSample.Length==6&&delayedSample.Select(x=>x.Day).Distinct().Count()==6&&
+            delayedSample.Any(x=>x.Outcome.NetEur<0)&&
+            NativeCausalMonetaryCalibration.SelectCompleteCycles(delayed,"S",1,1,now,now,"MODEL_REPLAY",5,5,true).Length==0&&
+            NativeCausalMonetaryCalibration.SelectCompleteCycles(delayed,"S",1,1,15*day,15*day,"MODEL_REPLAY",5,5).Length==0,
+            "COMPLETE_CYCLE_ECONOMIC_ORIGIN_DAY_IS_NOT_LATE_RELEASE_DAY");
         var projected=NativeCausalMonetaryCalibration.ProjectCompleteCycles(sample,300m,10m,-4m,_=>0m)!;
         Check(projected.Nets.Select((x,i)=>x==sample[i].Outcome.GrossEur/2m*10m-4m).All(x=>x),
             "COMPLETE_CYCLE_GROSS_REPRICED_COSTS_NOT_SCALED_HISTORICAL_NET");

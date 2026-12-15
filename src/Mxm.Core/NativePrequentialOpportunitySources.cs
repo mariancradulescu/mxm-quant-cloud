@@ -5,7 +5,9 @@ public sealed record NativeOpportunitySourceOutcome(string Domain,string Id,stri
 public sealed record NativeOpportunitySourceQuery(string Id,string Symbol,string Family,int Side,long At);
 public sealed record NativeOpportunitySourceOptions(int MinimumEpisodes=8,int MinimumDays=3,
     decimal PriorDays=3m,decimal SelectionPenalty=1m,decimal PayoffPenalty=1m,
-    string Objective="MAGNITUDE_REGRET");
+    string Objective="MAGNITUDE_REGRET",
+    [property:System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    bool UseReleaseDayForLegacyComparison=false);
 public sealed record NativeOpportunitySourceEstimate(string Source,NativeEurPayoff Payoff,
     int PairedLabels,int PairedDays,decimal? DailyLossDifference,long? LatestFeedbackAt)
 {
@@ -26,12 +28,12 @@ public sealed class NativePrequentialOpportunitySources
     {
         public int Count,Positive;
         public decimal Gross,Net,Worst=decimal.MaxValue,Best=decimal.MinValue;
-        public long Latest;
+        public long Latest,LatestEconomicOrigin;
         public void Add(NativeOpportunitySourceOutcome row)
         {
             decimal g=row.GrossEur/row.RiskEur,n=row.NetEur/row.RiskEur;
             Count++;Gross+=g;Net+=n;if(n>0m)Positive++;
-            Worst=Math.Min(Worst,n);Best=Math.Max(Best,n);Latest=Math.Max(Latest,row.AvailableAt);
+            Worst=Math.Min(Worst,n);Best=Math.Max(Best,n);Latest=Math.Max(Latest,row.AvailableAt);LatestEconomicOrigin=Math.Max(LatestEconomicOrigin,row.DecisionAt);
         }
     }
     sealed class FeedbackCell
@@ -131,7 +133,9 @@ public sealed class NativePrequentialOpportunitySources
         observed.Add(row.Id);
         if(!history.TryGetValue((row.Family,row.Side),out var cells))
             history.Add((row.Family,row.Side),cells=new());
-        var key=(row.AvailableAt/Day,row.Symbol);
+        // Economic residence/recency is determined by the decision, not by
+        // the date a delayed outcome became known. Availability still gates Observe/Predict.
+        var key=((options.UseReleaseDayForLegacyComparison?row.AvailableAt:row.DecisionAt)/Day,row.Symbol);
         if(!cells.TryGetValue(key,out var totals))cells.Add(key,totals=new());
         totals.Add(row);latest=row.AvailableAt;
     }
@@ -155,7 +159,7 @@ public sealed class NativePrequentialOpportunitySources
         return new(labels,daily.Length,daily.Average(x=>x.Gross),Lower(daily.Select(x=>x.Gross).ToArray()),
             daily.Average(x=>x.Net),Lower(daily.Select(x=>x.Net).ToArray()),daily.Average(x=>x.Positive),
             rows.Min(x=>x.Value.Worst),rows.Max(x=>x.Value.Best))
-            {Cohort="PREQUENTIAL_MONETARY/"+Sources[source],LatestEligibleObservationAt=rows.Max(x=>x.Value.Latest)};
+            {Cohort="PREQUENTIAL_MONETARY/"+Sources[source],LatestEligibleObservationAt=rows.Max(x=>x.Value.Latest),LatestEconomicOriginAt=rows.Max(x=>x.Value.LatestEconomicOrigin)};
     }
     public NativeOpportunitySourcePrediction? Predict(NativeOpportunitySourceQuery q,bool issue=false)
     {
