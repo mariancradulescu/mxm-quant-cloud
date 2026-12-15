@@ -18,7 +18,7 @@ from .merge_eur_scenarios import read
 from .bounded_exact_json import write
 from .verified_research_cache import sha
 from .decode import need
-REG=Path("ops/native-fund-exact-source-supplement-20261215.json")
+REG=Path("ops/native-fund-exact-source-20261215.json")
 PLAN=Path("native-fund-exact-plan");CAP=Path("native-fund-exact-protected");PUBLIC=Path("native-fund-exact-public")
 DAY=86400000
 EXPECTED={"Study":"OWNER_NATIVE_FUND_EXACT_SOURCE_1","PriorChargeCommit":"7c186e307904a2c9f23d2a364b5f6fed8986abd6","PriorChargeBlob":"d3dbd3b1143015eda871c154f167be447857dab5","PriorEthCommit":"e3d5f9567979dec160cb973b6805aad57bb1a906","OriginalCoverageCommit":"618cd28acab933218db1be0d71b5a2ce77911e9f","OriginalCoverageSha256":"bdda54daa46f97911b0f157ac5fa718fe03055f4681675662e2c876733e02a2a","FreshnessMs":30000,"Targets":[{"Symbol":"US500","Side":"BID","At":1730412000000},{"Symbol":"ETHUSD","Side":"BID","At":1731016800000},{"Symbol":"EURUSD","Side":"BID","At":1731016800000},{"Symbol":"EURUSD","Side":"ASK","At":1731016800000}],"Scope":"accounts","PageBudgetPerSymbolSideDay":8,"MaximumRequestsPerDay":32,"DayDeadlineSeconds":90,"RefreshAuthorized":False,"OneTargetedAttempt":True,"NoCredentialChange":True,"Orders":0,"CloudActivated":False,"HistoricalTermsCertified":False}
