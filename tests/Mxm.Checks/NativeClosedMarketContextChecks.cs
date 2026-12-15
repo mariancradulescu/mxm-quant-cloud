@@ -67,6 +67,20 @@ internal static class NativeClosedMarketContextChecks
             "bounded informational acquisition rotates across every lane even without executable market quotes");
         check(NativeClosedInformationalHistory.NextAcquisitionBatch(Array.Empty<string>(),8,ref cursor).Length==0&&cursor==0,
             "empty informational roster resets cursor without stalling future acquisition");
+        var inventory=Enumerable.Range(0,73).Select(i=>"I"+i.ToString("D2")).ToArray();
+        var retained=inventory.Take(5).ToArray();
+        long epoch=900000L,clock=127L*epoch;
+        var rotation=Enumerable.Range(0,5).SelectMany(i=>NativeClosedInformationalHistory.InventoryWorkingSet(
+            inventory,retained,clock+i*epoch,epoch,16)).Distinct(StringComparer.Ordinal).ToArray();
+        check(rotation.OrderBy(x=>x,StringComparer.Ordinal).SequenceEqual(inventory.Skip(5)),
+            "native additional inventory rotation covers every name without spread or opening eligibility");
+        var first=NativeClosedInformationalHistory.InventoryWorkingSet(inventory,retained,clock,epoch,16);
+        check(first.Length==16&&first.SequenceEqual(NativeClosedInformationalHistory.InventoryWorkingSet(
+            inventory.Reverse().Concat(inventory.Take(2)),retained,clock+epoch-1,epoch,16)),
+            "inventory working set reconstructs from clock and exact roster independent of cursor or order");
+        check(NativeClosedInformationalHistory.InventoryWorkingSet(retained,retained,clock,epoch,16).Length==0&&
+            NativeClosedInformationalHistory.InventoryWorkingSet(inventory,retained,clock,epoch,100).Length==68,
+            "residency budget is not a permanent instrument ceiling");
         var history=Enumerable.Range(0,5).Select(i=>new NativeClosedMarketBar(3600000L*(i+1),3600000L*(i+2),
             100m,101m,99m,100m,1)).ToArray();
         long observation=history[^1].OpenAt+1000L;

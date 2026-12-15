@@ -22,45 +22,45 @@ public sealed partial class MxmCloud
     readonly Dictionary<string,Action<SymbolTickEventArgs>> _tickSubscribed=new(StringComparer.Ordinal);
     readonly Dictionary<string,Action> _barUnsubscribe=new(StringComparer.Ordinal);
     readonly Dictionary<string,(int Count,string Reason,long At)> _marketDiagnostics=new(StringComparer.Ordinal);
-    readonly Dictionary<string,decimal> _discovery=new(StringComparer.Ordinal);
-    int _discoveryCursor;long _discoveryAt;
+    string[] _discovery=Array.Empty<string>();
+    long _discoveryEpoch=-1;
     void MarketDiagnostic(string key,string reason,long at)
     {
         var old=_marketDiagnostics.GetValueOrDefault(key);
         _marketDiagnostics[key]=(old.Count+1,reason,at);
         if(old.Reason!=reason||at-old.At>300000L)Print("Economic lane {0}: {1}; occurrences {2}; other lanes continue.",key,reason,old.Count+1);
     }
-    IEnumerable<string> Discover(long at)
+    // Resource bounds control residency and acquisition cadence, not economic
+    // eligibility or a permanent spread-ranked subset. All enabled symbols
+    // rotate through the native information reader independently of quotes.
+    const long DiscoveryResidenceMs=15*60_000L;
+    const int DiscoveryAcquisitionBudget=16;
+    IEnumerable<string> Discover(long at,HashSet<string> forced)
     {
-        if(at-_discoveryAt<60000L)return _discovery.Keys.ToArray();
-        _discoveryAt=at;
-        // Bounded discovery is a CPU/history-acquisition budget, not a financial universe ceiling.
-        var enabled=Symbols.Enabled.OrderBy(n=>n,StringComparer.Ordinal).ToArray();
-        for(int i=0;i<Math.Min(16,enabled.Length);i++)
+        long epoch=at/DiscoveryResidenceMs;
+        if(epoch!=_discoveryEpoch)
         {
-            string name=enabled[(_discoveryCursor++)%enabled.Length];
-            if(EconomicUniverse.Contains(name))continue;
-            try
-            {
-                var s=Symbols.GetSymbol(name);
-                if(!s.IsTradingEnabled||!s.MarketHours.IsOpened()||s.Bid<=0||s.Ask<s.Bid)continue;
-                decimal spread=(decimal)((s.Ask-s.Bid)/s.Bid);
-                _discovery[name]=spread;
-            }
-            catch(Exception e){MarketDiagnostic(name,"DISCOVERY_"+e.GetType().Name+":"+e.Message,at);}
+            var active=NativeClosedInformationalHistory.InventoryWorkingSet(Symbols.Enabled,
+                EconomicUniverse,at,DiscoveryResidenceMs,DiscoveryAcquisitionBudget);
+            _discovery=active;
+            _discoveryEpoch=epoch;
         }
-        foreach(string name in _discovery.OrderBy(x=>x.Value).ThenBy(x=>x.Key,StringComparer.Ordinal).Skip(8).Select(x=>x.Key).ToArray())
-            {
-            _discovery.Remove(name);
-            if(Positions.Any(p=>p.SymbolName==name)||PendingOrders.Any(p=>p.SymbolName==name))continue;
-            if(_tickSubscribed.Remove(name,out var handler))Symbols.GetSymbol(name).Tick-=handler;
-            foreach(string key in _markets.Keys.Where(k=>k.StartsWith(name+"|",StringComparison.Ordinal)).ToArray())
-            {
-                if(_barUnsubscribe.Remove(key,out var unsubscribe))unsubscribe();
-                _markets.Remove(key);_loadingSince.Remove(key);_nextLoad.Remove(key);_informationLanes.Remove(key);
-            }
+        // Keep the entire permanent roster and every current Held/Pending
+        // symbol, including a formerly discovered symbol after rotation.
+        var keep=EconomicUniverse.Concat(_discovery).Concat(forced).ToHashSet(StringComparer.Ordinal);
+        foreach(string name in _tickSubscribed.Keys.Where(n=>!keep.Contains(n)).ToArray())
+        {
+            if(_tickSubscribed.Remove(name,out var handler))
+                try{Symbols.GetSymbol(name).Tick-=handler;}
+                catch(Exception e){MarketDiagnostic(name,"TICK_RELEASE_"+e.GetType().Name+":"+e.Message,at);}
         }
-        return _discovery.Keys.ToArray();
+        foreach(string key in _markets.Keys.Where(k=>!keep.Contains(k[..k.LastIndexOf('|')])).ToArray())
+        {
+            if(_barUnsubscribe.Remove(key,out var unsubscribe))unsubscribe();
+            _markets.Remove(key);_loadingSince.Remove(key);_nextLoad.Remove(key);_informationLanes.Remove(key);
+            _modelHistoryDirty=true;
+        }
+        return _discovery;
     }
         static NativeProtectionTake[] ReadTakes(AbsoluteTakeProfitProtections? a,RelativeTakeProfitProtections? r=null)
     {
@@ -102,8 +102,8 @@ public sealed partial class MxmCloud
         {
             if(!mayAcquire)return NativeClosedMarketContext.History(req,at,tick,"CTRADER_ALGO_BARS_NOT_YET_ACQUIRED",null);
             bars=MarketData.GetBars(PlatformFrame(req.Timeframe),symbol);_markets.Add(key,bars);_modelHistoryDirty=true;
-            Action<BarsHistoryLoadedEventArgs> reload=_=>{_loadingSince.Remove(key);_dirty=true;_historyDirty=true;_modelHistoryDirty=true;if(_informationLanes.TryGetValue(key,out var lane))lane.Invalidate();};
-            Action<BarClosedEventArgs> closed=_=>{_dirty=true;if(req.Timeframe==NativeBarTimeframe.H1)_modelHistoryDirty=true;if(_informationLanes.TryGetValue(key,out var lane))lane.Invalidate();};
+            Action<BarsHistoryLoadedEventArgs> reload=_=>{if(!_markets.TryGetValue(key,out var current)||!ReferenceEquals(current,bars))return;_loadingSince.Remove(key);_dirty=true;_historyDirty=true;_modelHistoryDirty=true;if(_informationLanes.TryGetValue(key,out var lane))lane.Invalidate();};
+            Action<BarClosedEventArgs> closed=_=>{if(!_markets.TryGetValue(key,out var current)||!ReferenceEquals(current,bars))return;_dirty=true;if(req.Timeframe==NativeBarTimeframe.H1)_modelHistoryDirty=true;if(_informationLanes.TryGetValue(key,out var lane))lane.Invalidate();};
             bars.Reloaded+=reload;bars.BarClosed+=closed;
             _barUnsubscribe[key]=()=>{bars.Reloaded-=reload;bars.BarClosed-=closed;};
         }
@@ -113,6 +113,7 @@ public sealed partial class MxmCloud
         {
             _loadingSince[key]=at;_nextLoad[key]=at+60000L;
             try{bars.LoadMoreHistoryAsync(result=>{
+                if(!_markets.TryGetValue(key,out var current)||!ReferenceEquals(current,bars))return;
                 if(_loadingSince.GetValueOrDefault(key)==at)_loadingSince.Remove(key);
                 // Zero history is retried later, rather than permanently disabling a lane.
                 _dirty=true;_modelHistoryDirty=true;if(_informationLanes.TryGetValue(key,out var lane))lane.Invalidate();
@@ -229,11 +230,14 @@ public sealed partial class MxmCloud
     }
     Ucp1MarketFrame? EconomicMarket(string name,long at,bool acquire,bool valuationOnly=false,NativeRecoverySnapshot? account=null)
     {
-        var s=Symbols.GetSymbol(name);var ticks=MarketData.GetTicks(name);
+        var s=Symbols.GetSymbol(name);
         int mode=NativeDirectionalEligibility.FromAlgoTradingMode(s.TradingMode.ToString());
+        if(!valuationOnly&&(mode!=0||!s.IsTradingEnabled||!s.MarketHours.IsOpened()))
+        {MarketDiagnostic(name,"OPENING_MODE_UNAVAILABLE_INFORMATION_RETAINED",at);return null;}
+        var ticks=MarketData.GetTicks(name);
         if(!_tickSubscribed.ContainsKey(name))
         {Action<SymbolTickEventArgs> handler=_=>_dirty=true;_tickSubscribed.Add(name,handler);s.Tick+=handler;}
-        if(ticks.Count==0||!valuationOnly&&(mode!=0||!s.IsTradingEnabled||!s.MarketHours.IsOpened()))
+        if(ticks.Count==0)
         {MarketDiagnostic(name,"NO_TICKS_OR_OPENING_MODE_UNAVAILABLE",at);return null;}
         var selected=ReadNativeAsOfTicks(ticks,at,60000L);
         if(selected.Tick is not {} last){MarketDiagnostic(name,"QUOTE_"+selected.Status,at);return null;}
@@ -286,7 +290,7 @@ public sealed partial class MxmCloud
         long at=Stamp(Server.TimeInUtc);
         var forced=account.Positions.Select(x=>x.Symbol).Concat(account.Pending.Select(x=>x.Symbol)).Append(SymbolName)
             .Distinct(StringComparer.Ordinal).ToHashSet(StringComparer.Ordinal);
-        var names=EconomicUniverse.Concat(Discover(at)).Concat(forced).Distinct(StringComparer.Ordinal).Where(Symbols.Exists).ToArray();
+        var names=EconomicUniverse.Concat(Discover(at,forced)).Concat(forced).Distinct(StringComparer.Ordinal).Where(Symbols.Exists).ToArray();
         if(at<_modelAt){_modelHistoryDirty=true;_predictiveSources=null;_h1Witnesses=null;_informationalTimeframes=null;_informationLanes.Clear();_loadingSince.Clear();_nextLoad.Clear();}
         _modelAt=at;
         var acquire=NativeClosedInformationalHistory.NextAcquisitionBatch(names,8,ref _sweep)
