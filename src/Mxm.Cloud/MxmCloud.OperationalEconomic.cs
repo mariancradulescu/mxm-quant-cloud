@@ -358,8 +358,8 @@ public sealed partial class MxmCloud
                 int mode=NativeDirectionalEligibility.FromAlgoTradingMode(s.TradingMode.ToString());
                 bool marketOpen=s.MarketHours.IsOpened();
                 foreach(var p in account.Positions.Where(p=>p.Symbol==name))
-                    protection.Add(new(p.Id,p.Symbol,p.Side,at,tick?.Bid,tick?.At??-1L,tick.HasValue,
-                        tick?.Ask,tick?.At??-1L,tick.HasValue,
+                    protection.Add(new(p.Id,p.Symbol,p.Side,at,tick?.Bid,tick?.At??-1L,tick is not null,
+                        tick?.Ask,tick?.At??-1L,tick is not null,
                         marketOpen&&NativeDirectionalEligibility.AllowsHeldClose(mode,s.IsTradingEnabled,p.Side)));
             }
             catch(Exception e)
