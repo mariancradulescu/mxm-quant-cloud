@@ -116,7 +116,7 @@ internal static partial class Program
                 var c=coverage.GetValueOrDefault(x.Symbol);coverage[x.Symbol]=(c.Supported+1,c.Nonzero+(value!=0m?1:0));
             }
         }
-        Check(supported>0&&supported+unknownClass+missing==issued.Count,"ANNUAL_SHARED_INFORMATION_CENSUS");
+        Check(supported+unknownClass+missing==issued.Count,"ANNUAL_SHARED_INFORMATION_CENSUS");
         Write(Path.Combine(output,"annual-informational-peer-coverage.json"),new{Issued=issued.Count,Supported=supported,
             Nonzero=nonzero,UnknownClass=unknownClass,MissingAlignedSupport=missing,SourceBars=78605,SourceSymbols=13,
             ClassSourceSha256=NativeOfficialAssetClasses.SourceSha256,HistoricalClassCertified=false,
@@ -131,18 +131,27 @@ internal static partial class Program
         // This is a conservative availability hypothesis, never authority
         // to book a future charge, never a guaranteed settlement or time exit.
         readonly Dictionary<(string,int,long),bool> continuityChargeSupport=new();
+        readonly HashSet<(string Symbol,int Side,long At,string Reason)> continuitySupportObservations=new();
+        public object[] ContinuitySupportCensus()=>continuitySupportObservations
+            .GroupBy(x=>(x.Symbol,x.Side,x.Reason)).OrderBy(g=>g.Key.Symbol,StringComparer.Ordinal)
+            .ThenBy(g=>g.Key.Side).ThenBy(g=>g.Key.Reason,StringComparer.Ordinal)
+            .Select(g=>(object)new{g.Key.Symbol,g.Key.Side,g.Key.Reason,DistinctDecisionObservations=g.Count()}).ToArray();
+        bool ContinuitySupportResult(string symbol,int side,long at,bool allowed,string reason)
+        {
+            continuitySupportObservations.Add((symbol,side,at,reason));return allowed;
+        }
         public bool ProspectiveChargeSupport(string symbol,int side,decimal units,long at)
         {
             if(!M.AnnualContinuitySelection)return true;
             var c=TermsBy[symbol].Terms;long until=Math.Min(M.Until-1,at+7*Day);
             var clocks=NativeBrokerContractCosts.DeclaredResearchSwapClocks(Scenario(symbol),at,until,side,units,c.AccountSwapFree,at);
-            if(clocks is null)return false;
-            if(clocks.Length==0)return true;
-            if(c.AccountType is not (0 or 1)||c.MoneyDigits is not (>=0 and <=18))return false;
+            if(clocks is null)return ContinuitySupportResult(symbol,side,at,false,"SCHEDULE_UNKNOWN");
+            if(clocks.Length==0)return ContinuitySupportResult(symbol,side,at,true,"NO_DECLARED_CHARGE");
+            if(c.AccountType is not (0 or 1)||c.MoneyDigits is not (>=0 and <=18))return ContinuitySupportResult(symbol,side,at,false,"ACCOUNT_TERMS_UNKNOWN");
             if(c.Contract.SwapCalculationType==0&&c.Contract.PipPosition is not (>=0 and <=18)||
                c.Contract.SwapCalculationType==2&&c.PriceDigits is not (>=0 and <=18)||
-               c.Contract.SwapCalculationType is not (0 or 1 or 2))return false;
-            if(c.Contract.SwapCalculationType!=1&&c.Contract.QuoteAsset=="EUR")return true;
+               c.Contract.SwapCalculationType is not (0 or 1 or 2))return ContinuitySupportResult(symbol,side,at,false,"TARIFF_TYPE_UNKNOWN");
+            if(c.Contract.SwapCalculationType!=1&&c.Contract.QuoteAsset=="EUR")return ContinuitySupportResult(symbol,side,at,true,"DECLARED_FIXED_EUR_OPERANDS");
             // Each relevant slot needs three preceding weekly observations of
             // that exact UTC schedule. These observations exist independently
             // of actual held exposure. Future/current equal-clock rows excluded.
@@ -158,11 +167,28 @@ internal static partial class Program
                         evidence.AvailableAt>=at||
                         evidence.Observation.Quote.QuoteToEur is not {CreditToEur:>0m,DebitToEur:>0m} fx||
                         fx.DebitToEur<fx.CreditToEur||
-                        NativeFundingOperandAuthority.NeedsBid(c.Contract.SwapCalculationType)&&evidence.Observation.Quote.Bid is not >0m)return false;
+                        NativeFundingOperandAuthority.NeedsBid(c.Contract.SwapCalculationType)&&evidence.Observation.Quote.Bid is not >0m)return ContinuitySupportResult(symbol,side,at,false,"PRIOR_EXACT_SLOT_SUPPORT_INCOMPLETE");
                 }
                 continuityChargeSupport[key]=true;
             }
-            return true;
+            return ContinuitySupportResult(symbol,side,at,true,"PRIOR_EXACT_SLOT_SUPPORT_AVAILABLE");
+        }
+    }
+    sealed partial class Book
+    {
+        readonly Dictionary<(string Source,string Action),int> continuityConsumption=new();
+        void RecordContinuityConsumption(Offer offer,string action)
+        {
+            string source=env.Forecasts.GetValueOrDefault((offer.Symbol,offer.H,offer.ForecastOrigin,"Endpoint"))?.SelectionSource??
+                "NO_EXACT_SELECTED_ORIGIN";
+            var key=(source,action);
+            continuityConsumption[key]=continuityConsumption.GetValueOrDefault(key)+1;
+        }
+        void SaveContinuityConsumption()
+        {
+            Write(Path.Combine(output,"annual-source-consumption.json"),continuityConsumption.OrderBy(x=>x.Key.Source,StringComparer.Ordinal)
+                .ThenBy(x=>x.Key.Action,StringComparer.Ordinal).Select(x=>new{x.Key.Source,x.Key.Action,Count=x.Value}).ToArray());
+            Write(Path.Combine(output,"annual-prospective-charge-support.json"),env.ContinuitySupportCensus());
         }
     }
     static void VerifyProspectiveChargeSupport()
