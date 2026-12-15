@@ -453,6 +453,14 @@ internal static class NativeEurPortfolioChecks
             observerNext with{Outcomes=observerNext.Outcomes.Append(backdated).ToArray()});}
         catch(ArgumentException){observerRejected=true;}
         check(observerRejected,"new observer label cannot retroactively advance old learning history");
+        var timely=backdated with{PositionId="newly-matured-observer-label",AvailableAt=later.At};
+        NativeUnifiedPortfolioEngine.VerifyCumulativeOpportunityRefresh(observerPrevious,
+            observerNext with{Outcomes=observerNext.Outcomes.Append(timely).ToArray()});
+        observerRejected=false;
+        try{NativeUnifiedPortfolioEngine.VerifyCumulativeOpportunityRefresh(observerPrevious,
+            observerNext with{Outcomes=observerNext.Outcomes.Select((x,i)=>i==0?x with{NetEur=x.NetEur+1m}:x).ToArray()});}
+        catch(ArgumentException){observerRejected=true;}
+        check(observerRejected,"observer refresh cannot replace a settled historical monetary outcome");
         var matured=recoveredModel with {ObservationThrough=later.At};
         revisable.UpdateEurResearchCalibration(matured);
         check(revisable.ModelSummary==beforeRecalibration&&
