@@ -54,7 +54,10 @@ public sealed partial class NativeFundedLedger
             .Select(f=>AllocatedFunding(f,ClosedUnitsSince(f)))).ToArray();
         decimal canonicalNet=canonical.Aggregate(0m,(a,x)=>a+x);
         if(canonicalNet!=closedNetEur)throw new InvalidOperationException("CLOSED_REPORT_LEDGER_ORDER_READBACK");
-        var rows=ordered.GroupBy(x=>key(x.Original),StringComparer.Ordinal).Select(g=>
+        // The original annual source report summed source groups in ordinal key order.
+        // Preserve that outer order as well as the original position order within each group.
+        var rows=ordered.GroupBy(x=>key(x.Original),StringComparer.Ordinal)
+            .OrderBy(g=>g.Key,StringComparer.Ordinal).Select(g=>
         {
             var parts=g.Select(x=>x.Original).ToArray();
             // Reproduce former per-position summation inside each source.
