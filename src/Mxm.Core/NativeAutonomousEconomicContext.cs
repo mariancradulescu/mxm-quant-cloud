@@ -51,7 +51,7 @@ public sealed record NativeAutonomousEconomicReport(long At,int Markets,int Read
 public static class NativeAutonomousEconomicContext
 {
     static string Hash(object x)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(x))).ToLowerInvariant();
-    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame,NativeAutonomousGeometryConfiguration? geometry=null,NativeRestartExposureReport? exposure=null)
+    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame,NativeAutonomousGeometryConfiguration? geometry=null,NativeRestartExposureReport? exposure=null,Ucp1MarketFrame[]? heldManagementMarkets=null)
     {
         if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
            frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
@@ -61,6 +61,16 @@ public static class NativeAutonomousEconomicContext
             frame.Markets.Any(m=>m.Symbol==q.Symbol)||!account.Positions.Any(p=>p.Symbol==q.Symbol))||
             heldMarks.Select(q=>q.Symbol).Distinct(StringComparer.Ordinal).Count()!=heldMarks.Length)
             throw new ArgumentException("AUTONOMOUS_HELD_VALUATION_IDENTITY");
+        // Separate Held-only monetary context from new-entry capital authority.
+        // This is observation only, never an executable order or a competitor.
+        var heldMarkets=(heldManagementMarkets??Array.Empty<Ucp1MarketFrame>())
+            .OrderBy(m=>m.Symbol,StringComparer.Ordinal).ToArray();
+        if(heldMarkets.Any(m=>m.Quote.At!=frame.At||m.Quote.Symbol!=m.Symbol||m.Contract.Symbol!=m.Symbol||
+            m.Contract.ObservedAtUtcMs!=frame.At||!m.Quote.HasExecutableMonetaryOperands()||m.Quote.MarginPerUnit!=0m||
+            frame.Markets.Any(x=>x.Symbol==m.Symbol)||heldMarks.Any(q=>q.Symbol==m.Symbol)||
+            !account.Positions.Any(p=>p.Symbol==m.Symbol))||
+            heldMarkets.Select(m=>m.Symbol).Distinct(StringComparer.Ordinal).Count()!=heldMarkets.Length)
+            throw new ArgumentException("AUTONOMOUS_HELD_MANAGEMENT_IDENTITY");
         // Market acquisition order has no economic semantics. Canonicalize it
         // before binding the exact frame, preserving existing restart parity.
         var complementary=frame.InformationalTimeframes is null?null:NativeComplementaryTimeframes.Predict(frame.InformationalTimeframes,frame.At);
@@ -72,7 +82,10 @@ public static class NativeAutonomousEconomicContext
         geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
         if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
         string snapshot=NativeAutonomousRecovery.SnapshotIdentitySha256(account);
-        string context=Hash(new{Version="NATIVE_ECONOMIC_CONTEXT_1",Snapshot=snapshot,Frame=frame,Geometry=geometry,Reconciliation=exposure});
+        string context=heldMarkets.Length==0?
+            Hash(new{Version="NATIVE_ECONOMIC_CONTEXT_1",Snapshot=snapshot,Frame=frame,Geometry=geometry,Reconciliation=exposure}):
+            Hash(new{Version="NATIVE_ECONOMIC_CONTEXT_2_HELD_ONLY",Snapshot=snapshot,Frame=frame,Geometry=geometry,
+                Reconciliation=exposure,HeldManagementMarkets=heldMarkets});
         var models=(frame.ContextualH1Sources??Array.Empty<NativeSourceSeries>()).SelectMany(m=>
             (string.IsNullOrWhiteSpace(m.AssetClass)?new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock}:
                 new[]{NativeReconstructibleInnovation.Peer,NativeReconstructibleInnovation.Shock,NativeReconstructibleInnovation.RankTransition}).Select(source=>
@@ -118,8 +131,9 @@ public static class NativeAutonomousEconomicContext
         }
         var values=account.Positions.Select(p=>
         {
-            var q=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol)?.Quote??
-                frame.ConditionalHoldingValuations?.SingleOrDefault(x=>x.Symbol==p.Symbol);
+            var market=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol)??
+                heldMarkets.SingleOrDefault(x=>x.Symbol==p.Symbol);
+            var q=market?.Quote??frame.ConditionalHoldingValuations?.SingleOrDefault(x=>x.Symbol==p.Symbol);
             decimal? Delta(decimal? destination)
             {
                 if(q is null||destination is not decimal px)return null;
@@ -127,7 +141,6 @@ public static class NativeAutonomousEconomicContext
                 return NativeFundedLedger.ConvertQuote(q,p.Side*p.Units*(px-now));
             }
             var forecast=models.SingleOrDefault(f=>f.Symbol==p.Symbol&&f.Source==NativeReconstructibleInnovation.Peer);
-            var market=frame.Markets.SingleOrDefault(x=>x.Symbol==p.Symbol);
             var held=market is not null&&p.StopLoss is decimal stop&&p.TakeProfit is decimal target?
                 NativeRealizableOpportunitySurface.Remaining(market,frame.At,p.Side,p.Units,p.EntryPrice,market.SlippagePerSideQuote,stop,target,1m,null,p.Id,p.EntryAt,frame.InformationalTimeframes?.Where(s=>s.Symbol==p.Symbol).ToArray(),operationalFunding:true):null;
             return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),

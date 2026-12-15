@@ -179,6 +179,17 @@ public static partial class NativeBrokerContractCosts
         return Price(c,q,null,null,true,false,bothDirections:true);
     }
 
+    // Held observation has no new-entry capital authority. Zero margin here is
+    // an explicit unavailable-capital sentinel, not a free margin estimate.
+    // The identical directional costs and FX operands are still required.
+    public static LedgerQuote QuoteCurrentAlgoHeldBothDirections(
+        NativeObservedContractTerms c,NativeMarketCostContext q)
+    {
+        if(c.OriginalBrokerAuthenticated || q.MarginRequirementEur!=0m)
+            throw new ArgumentException("ALGO_HELD_MONETARY_ONLY_DOMAIN");
+        return Price(c,q,null,null,true,false,bothDirections:true,allowZeroMargin:true).Quote;
+    }
+
     // cTrader Algo Symbol fields have NOT been cryptographically authenticated
     // against the original Pepperstone Open API account contract. Never set the
     // original-account flag to true just to obtain a conditional research price.
@@ -198,12 +209,12 @@ public static partial class NativeBrokerContractCosts
 
     private static NativeCostAttribution Price(NativeObservedContractTerms c,
         NativeMarketCostContext q,long? holdingOpenedAt,int? side,
-        bool executionIsBuy,bool requireOriginalBroker,bool bothDirections=false)
+        bool executionIsBuy,bool requireOriginalBroker,bool bothDirections=false,bool allowZeroMargin=false)
     {
         Validate(c,q.Units,requireOriginalBroker);
         if(q.AtUtcMs<=0 || q.Bid<=0 || q.Ask<q.Bid ||
             q.QuoteCreditToEur<=0 || q.QuoteDebitToEur<q.QuoteCreditToEur ||
-            q.UsdToEur<0 || q.MarginRequirementEur<=0 ||
+            q.UsdToEur<0 || q.MarginRequirementEur<0 || (!allowZeroMargin && q.MarginRequirementEur==0) ||
             q.SlippagePerSideQuote<0 ||
             (q.MinimumFeeAssetToEur is decimal x && x<=0))
             throw new ArgumentException("NATIVE_COST_QUOTE_OR_ROUTE_INVALID");

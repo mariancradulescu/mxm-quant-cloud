@@ -15,6 +15,19 @@ static class NativeContractCostChecks
         var context=new NativeMarketCostContext(2000,161m,161.02m,
             .006m,.006m,.9m,null,33.33m,1000m,.0005m);
         var priced=NativeBrokerContractCosts.Quote(terms,context);
+        var currentTerms=terms with{OriginalBrokerAuthenticated=false};
+        var openingCurrent=NativeBrokerContractCosts.QuoteCurrentAlgoBothDirections(currentTerms,context).Quote;
+        var monetaryOnly=NativeBrokerContractCosts.QuoteCurrentAlgoHeldBothDirections(currentTerms,context with{MarginRequirementEur=0m});
+        check(monetaryOnly==(openingCurrent with{MarginPerUnit=0m}),
+            "held-only quote preserves exact money operands without new-entry margin");
+        bool openingMarginRejected=false;
+        try{NativeBrokerContractCosts.QuoteCurrentAlgoBothDirections(currentTerms,context with{MarginRequirementEur=0m});}
+        catch(ArgumentException){openingMarginRejected=true;}
+        check(openingMarginRejected,"missing opening margin still refuses ordinary opening quote");
+        bool heldRouteRejected=false;
+        try{NativeBrokerContractCosts.QuoteCurrentAlgoHeldBothDirections(currentTerms,context with{MarginRequirementEur=0m,UsdToEur=0m});}
+        catch(ArgumentException){heldRouteRejected=true;}
+        check(heldRouteRejected,"held-only route cannot invent missing commission FX");
         check(priced.OneSideCommissionEur==.027m &&
             priced.Quote.ExitFeePerUnit==.000027m &&
             priced.Quote.ExitFeeFloor==0m,
