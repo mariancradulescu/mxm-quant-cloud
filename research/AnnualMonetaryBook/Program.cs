@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -99,6 +99,17 @@ internal static partial class Program
             return(p[0].Value!.Value,p[1].Value!.Value);
         }
         public bool Later(string symbol,long requested)=>Points[symbol].All(p=>p.At>requested);
+        public decimal? HeldTradeSideAt(string symbol,long at,int side)
+        {
+            if(side is not (1 or -1)||!Points.TryGetValue(symbol,out var p))return null;
+            int k=side==1?0:1;var required=p[k];var other=p[1-k];
+            return NativeFundingOperandAuthority.FreshTradeSide(at,Age,side,required.Value,required.At,
+                required.At>=0&&required.At<=at&&Covered(symbol,k,required.At,at),other.Value,other.At);
+        }
+        // Only the closing execution side must be newly observed after a close
+        // request. The ordinary full as-of Quote is STILL required by settlement.
+        public bool LaterForClose(string symbol,long requested,long at,int side)
+            =>HeldTradeSideAt(symbol,at,side).HasValue&&Points[symbol][side==1?0:1].At>requested;
         public NativeOriginalFxRate? Fx(string asset,long at)
         {
             if(asset=="EUR")return new(1,1,Array.Empty<string>());
@@ -437,23 +448,66 @@ internal static partial class Program
                 pending[id]=new(id,offer,at,units,false,"NATIVE_CONDITIONAL_SELECTION");
             }
         }
+        void RecordHeldSourceAuthority(long at,LedgerPosition p,decimal? tradeSide,bool stopReached)
+        {
+            var a=env.DiagnoseQuote(p.Symbol,at);
+            string oppositeStale=p.Side==1?"DIRECT_ASK_STALE":"DIRECT_BID_STALE";
+            NativeSingleSideLiquidation? value=null;
+            long? sideAt=tradeSide.HasValue?env.Points[p.Symbol][p.Side==1?0:1].At:null;
+            if(tradeSide is decimal price&&sideAt is long observed&&p.EntryPrice is decimal entry&&
+                a.Direct.Causes.SequenceEqual(new[]{oppositeStale})&&
+                env.TermsBy.TryGetValue(p.Symbol,out var captured)&&
+                captured.SourceAcquiredAt==captured.Terms.Contract.ObservedAtUtcMs&&
+                env.Fx(captured.Terms.Contract.QuoteAsset,at) is {} fx)
+            {
+                var c=captured.Terms.Contract;var usd=env.Fx("USD",at);
+                var minimum=c.MinimumCommissionAsset is string asset?env.Fx(asset,at):null;
+                try{value=NativeBrokerContractCosts.DeclaredResearchSingleSideLiquidation(env.Scenario(p.Symbol),
+                    at,observed,p.Side,p.Units,entry,price,p.SlippagePerSide,fx,usd?.DebitToEur??0m,minimum?.DebitToEur);}
+                catch(ArgumentException){}
+            }
+            management.Add(new{At=at,p.Id,p.Symbol,p.Side,p.Units,Decision="HELD_OPERATION_SPECIFIC_SOURCE_AUTHORITY",
+                RequiredSide=p.Side==1?"BID":"ASK",RequiredSideKnown=tradeSide.HasValue,ObservedSideAt=sideAt,
+                OppositeStale=a.Direct.Causes.Contains(oppositeStale),DirectCauses=a.Direct.Causes,CompositeCauses=a.Causes,
+                StopObserved=stopReached,ConditionalFloatingEur=value?.FloatingAfterExitCostsEur,
+                ConditionalExitFeeEur=value?.ExitFeeEur,CapitalReleasedAtRequest=0m,
+                FullEquityCertified=false,FillCertified=false,AdmissionAuthority=false});
+        }
         public void Tick(long at)
         {
             if(env.M.ReconcileFundingCharges){env.ObserveFundingAt(at);ProcessContractualFunding(at);}
             foreach(var p in ledger.PositionSnapshot())
             {
-                if(env.RobustPolicy&&env.Direct(p.Symbol,at) is {} executableQuote&&
-                    NativeExecutableEconomics.TradeStopReached(p.Side,p.Side>0?executableQuote.Bid:executableQuote.Ask,held[p.Id].Source.Stop))
-                    TryProtectiveSupersession(at,p,"OBSERVED_TRADE_SIDE_STOP_TRIGGER");
+                var direct=env.RobustPolicy?env.Direct(p.Symbol,at):null;
+                decimal? tradeSide=direct is {} pair?(p.Side>0?pair.Bid:pair.Ask):
+                    env.M.DirectionalHeldAuthority?env.HeldTradeSideAt(p.Symbol,at,p.Side):null;
+                bool stopReached=env.RobustPolicy&&tradeSide is decimal observed&&
+                    NativeExecutableEconomics.TradeStopReached(p.Side,observed,held[p.Id].Source.Stop);
+                if(stopReached)TryProtectiveSupersession(at,p,"OBSERVED_TRADE_SIDE_STOP_TRIGGER");
                 bool known=env.Quote(p.Symbol,at) is not null;
                 if(!known&&currentlyUnknown.Add(p.Symbol))
-                {Event(at,"MARK");unknownEquity++;Close(at,p,p.Units,"CURRENT_MONETARY_SOURCE_UNKNOWN");}
+                {
+                    Event(at,"MARK");unknownEquity++;
+                    if(env.M.DirectionalHeldAuthority)
+                    {
+                        RecordHeldSourceAuthority(at,p,tradeSide,stopReached);
+                        // A witnessed stop must not be hidden by a missing opposite
+                        // side or monetary route. All other unknown composite
+                        // authorities retain the existing protective response.
+                        Close(at,p,p.Units,stopReached?"OBSERVED_TRADE_SIDE_STOP_TRIGGER":"CURRENT_MONETARY_SOURCE_UNKNOWN");
+                    }
+                    else Close(at,p,p.Units,"CURRENT_MONETARY_SOURCE_UNKNOWN");
+                }
                 else if(known&&currentlyUnknown.Remove(p.Symbol))Event(at,"MARK");
             }
             foreach(var intent in pending.Values.ToArray())
             {
-                if(at<=intent.RequestedAt||!env.Later(intent.Source.Symbol,intent.RequestedAt)||
-                    env.Quote(intent.Source.Symbol,at) is not {} q)continue;
+                var closingPosition=env.M.DirectionalHeldAuthority&&intent.Close?
+                    ledger.PositionSnapshot().Single(p=>p.Id==intent.Id):null;
+                bool later=closingPosition is {} position?
+                    env.LaterForClose(position.Symbol,intent.RequestedAt,at,position.Side):
+                    env.Later(intent.Source.Symbol,intent.RequestedAt);
+                if(at<=intent.RequestedAt||!later||env.Quote(intent.Source.Symbol,at) is not {} q)continue;
                 if(intent.Close)
                 {
                     var p=ledger.PositionSnapshot().First(x=>x.Id==intent.Id);

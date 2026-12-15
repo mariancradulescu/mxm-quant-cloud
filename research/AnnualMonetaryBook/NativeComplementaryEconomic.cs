@@ -133,6 +133,7 @@ internal static partial class Program
     }
     record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt);
     const string ExecutableManagementStudy="OWNER_NATIVE_EXECUTABLE_MANAGEMENT_COMPARISON_1";
+    const string DirectionalAuthorityStudy="OWNER_NATIVE_DIRECTIONAL_HELD_AUTHORITY_1";
     static int EvaluateNativeExecutableManagement(string root,string output,Manifest manifest)
     {
         string work=Path.Combine(root,"model-input"),source=Path.Combine(root,"restored-native");
@@ -154,10 +155,12 @@ internal static partial class Program
             if(x.AvailableAt is long at){Check(at>x.At&&at<manifest.Until,"EXECUTABLE_MANAGEMENT_MATURITY_CLOCK");maturity.Add((f.Symbol,f.At),at);}
         }
         Check(maturity.Count==9636,"EXECUTABLE_MANAGEMENT_ORIGINAL_MATURITY_ROSTER");
-        // Source-only prefix readback, not a second run of any original policy.
-        DiagnoseExposedAuthority(work,Path.Combine(output,"authority"),true);
+        // The new successor uses the already conserved 980-clock diagnosis.
+        // Do not scan the same historical targets again.
+        if(!manifest.DirectionalHeldAuthority)DiagnoseExposedAuthority(work,Path.Combine(output,"authority"),true);
         return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",frozen.ToList()}},maturity,
-            new Dictionary<string,int>{{"CommonDecisionSupport",frozen.Length},{"CommonOutcomeUnknown",frozen.Length-maturity.Count}},ExecutableManagementStudy);
+            new Dictionary<string,int>{{"CommonDecisionSupport",frozen.Length},{"CommonOutcomeUnknown",frozen.Length-maturity.Count}},
+            manifest.DirectionalHeldAuthority?DirectionalAuthorityStudy:ExecutableManagementStudy);
     }
     static int ConsumeNativeEconomic(string work,string output,Manifest manifest,Dictionary<string,List<Frozen>> arms,
         Dictionary<(string Symbol,long At),long> maturity,Dictionary<string,int> census,string study)

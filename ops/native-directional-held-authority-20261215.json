@@ -1,0 +1,18 @@
+{
+  "Study": "OWNER_NATIVE_DIRECTIONAL_HELD_AUTHORITY_1",
+  "SourceCommit": "606a7f44197fffa0b89169460a6d0bb334a568af",
+  "BaselineCommit": "2a2b949ccd6531394d9fdba9175d9072e027b7fb",
+  "From": 1727740800000,
+  "Until": 1733011200000,
+  "CommonForecasts": 9649,
+  "InitialCapitalEur": 300,
+  "Policy": "DIRECTIONAL_HELD_AUTHORITY",
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "CapitalResets": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "HistoricalBrokerAuthorityCertified": false,
+  "AnnualQualification": false
+}

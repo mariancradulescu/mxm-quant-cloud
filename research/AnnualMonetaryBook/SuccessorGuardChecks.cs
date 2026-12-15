@@ -8,12 +8,12 @@ internal static partial class Program
         string root=Path.Combine(Path.GetTempPath(),"mxm-successor-guards-"+Guid.NewGuid().ToString("N"));
         const long from=86400000L,charge=5*86400000L,until=10*86400000L;
         var opened=new List<Book>();
-        EnvironmentData Setup(string lane,long pointAt,bool robust=true,int swapType=0)
+        EnvironmentData Setup(string lane,long pointAt,bool robust=true,int swapType=0,bool directional=false)
         {
             string folder=Path.Combine(root,lane);Directory.CreateDirectory(folder);
             string[] symbols={"S","EURUSD"};
             Write(Path.Combine(folder,"manifest.json"),new Manifest(Study,from,until,101*Day,new string('a',64),new string('b',64),
-                "h1.json",new string('c',64),symbols,Policy:robust?"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1":null));
+                "h1.json",new string('c',64),symbols,Policy:robust?"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1":null,DirectionalHeldAuthority:directional));
             Write(Path.Combine(folder,"terms.json"),symbols.Select(symbol=>
             {
                 var c=new NativeObservedContractTerms(symbol,"USD",100*Day,1,1,100,1,4,0,1,0,"USD",0,
@@ -148,6 +148,61 @@ internal static partial class Program
                     Check(!guarded.FundingAllowsOpen&&guarded.fundingGaps.Count>0,
                         "FULL_CLOSE_CANNOT_ERASE_UNSETTLED_FINANCING");
             }
+            foreach(int side in new[]{1,-1})
+            {
+                // Both directions use the actual closing side. The opposite
+                // quote remains independently fresh for the accounting kernel.
+                string lane="directional-close-"+side;
+                long start=charge-100;
+                var source=Setup(lane,start,directional:true);
+                string path=Path.Combine(root,lane);
+                var book=new Book("ROBUST_GRAPH_MANAGEMENT",source,path,path);opened.Add(book);
+                var proposal=new Offer("S",1,start,charge+Hour,side,100,1,5,side==1?99:101,side==1?105:95,4,1,1,24,5,from);
+                book.Event(start,"REQUEST_OPEN","side","S",side,2,reason:"NATIVE_CONDITIONAL_SELECTION");
+                var quote=source.Quote("S",start+1)!;
+                book.Event(start+1,"OPEN_FILL","side","S",side,2,side==1?quote.Ask:quote.Bid,
+                    NativeFundedLedger.Fee(quote,2,side),quote.MarginPerUnit);
+                book.held["side"]=new(proposal,start+1);
+                var position=book.ledger.PositionSnapshot().Single();
+                book.Close(start+2,position,position.Units,"ECONOMIC_CONTINUATION");
+                int required=side==1?0:1;
+                var otherOnly=Setup("directional-opposite-"+side,start,directional:true);
+                otherOnly.Points["S"][1-required].At=start+3;otherOnly.InvalidateQuoteCaches();
+                Check(otherOnly.Quote("S",start+3) is not null&&!otherOnly.LaterForClose("S",start+2,start+3,side),
+                    "NEW_OPPOSITE_SIDE_ALONE_CANNOT_SETTLE_CLOSE");
+                // Independent causal fixture: the opposite side has not
+                // changed since entry, but the actual closing side has.
+                source.Points["S"][required].At=start+4;source.InvalidateQuoteCaches();
+                Check(!source.Later("S",start+2)&&source.LaterForClose("S",start+2,start+4,side)&&source.Quote("S",start+4) is not null,
+                    "REQUIRED_SIDE_LATER_WITH_FRESH_OPPOSITE_ACCOUNTING_REFERENCE");
+                book.Tick(start+4);
+                Check(book.ledger.PositionSnapshot().Length==0&&book.pending.Count==0&&book.ledger.ClosedFragments().Single().CompletesRoundTrip,
+                    "ACTUAL_CLOSE_CONSUMER_ACCEPTS_NEW_TRADE_SIDE_WITH_FULL_ASOF_QUOTE");
+                var gap=Setup("directional-gap-"+side,charge-10,directional:true);
+                gap.Points["S"][1-required].At=charge-30001;gap.InvalidateQuoteCaches();
+                Check(gap.HeldTradeSideAt("S",charge,side).HasValue&&gap.Quote("S",charge) is null&&
+                    !gap.HeldTradeSideAt("S",charge,-side).HasValue,
+                    "HELD_TRADE_SIDE_NOT_A_FULL_MARK_OR_OPPOSITE_AUTHORITY");
+                gap.Points["S"][required].At=charge-30001;
+                Check(!gap.HeldTradeSideAt("S",charge,side).HasValue,"STALE_REQUIRED_SIDE_REFUSED");
+            }
+            // Actual consumer: a fresh trade-side stop with stale opposite
+            // preempts an untransmitted economic reduction, but cannot fill.
+            var stopEnv=Setup("directional-stop",charge-100,directional:true);
+            string stopPath=Path.Combine(root,"directional-stop");
+            var stopBook=new Book("ROBUST_GRAPH_MANAGEMENT",stopEnv,stopPath,stopPath);opened.Add(stopBook);
+            var stopOffer=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);
+            stopBook.Event(charge-100,"REQUEST_OPEN","stop","S",1,2,reason:"NATIVE_CONDITIONAL_SELECTION");
+            var stopQuote=stopEnv.Quote("S",charge-99)!;
+            stopBook.Event(charge-99,"OPEN_FILL","stop","S",1,2,stopQuote.Ask,NativeFundedLedger.Fee(stopQuote,2,1),stopQuote.MarginPerUnit);
+            stopBook.held["stop"]=new(stopOffer,charge-99);
+            stopBook.Close(charge-98,stopBook.ledger.PositionSnapshot().Single(),1,"ALTERNATIVE_CAPITAL_PRODUCTIVITY");
+            stopEnv.Points["S"][0].At=charge;stopEnv.Points["S"][0].Value=98m;
+            stopEnv.Points["S"][1].At=charge-30001;stopEnv.InvalidateQuoteCaches();
+            stopBook.Tick(charge);
+            Check(stopBook.pending["stop"].Units==2&&stopBook.pending["stop"].Reason==NativeUnifiedPortfolioEngine.NativeStopModelReason&&
+                stopBook.ledger.PositionSnapshot().Single().Units==2&&stopBook.ledger.Summary().LiquidationEquityEur is null,
+                "SINGLE_TRADE_SIDE_STOP_PREEMPTS_PARTIAL_WITHOUT_FILL_OR_EQUITY");
             var env=Setup("preempt",charge-100);
             string folder=Path.Combine(root,"preempt");var b=new Book("ROBUST_GRAPH_MANAGEMENT",env,folder,folder);opened.Add(b);
             var offer=new Offer("S",1,charge-100,charge+Hour,1,100,1,5,99,105,4,1,1,24,5,from);
