@@ -47,8 +47,11 @@ def installed_key():
     except Exception:
         raise ValueError("INDEPENDENT_CUSTODY_KEY_PREFLIGHT_FAILED") from None
     return key
-def prepare(work):
+def prepare(work,successor=None,successor_reg=None):
     p,a,t=check();key=installed_key()
+    until=p['Until'] if successor is None else successor['ObservationUntil']
+    protocol=REG if successor is None else successor_reg
+    need(protocol is not None,'INDEPENDENT_PREPARED_PROTOCOL')
     annual.prior.OUT=work/"prefix-receipt";annual.prior.prepare(work)
     root=work/"model-input";m=read(root/"manifest.json")
     need(sha(root/"ticks.bin.gz")==a["ExistingTickSha256"] and sha(root/"coverage.json")==a["ExistingCoverageSha256"] and
@@ -70,14 +73,14 @@ def prepare(work):
     src=work/"december-evidence"
     accepted.restore_git(p["DecemberCommit"],"evidence/annual-prepared-monetary-cache/2024-12/",src,"DURABLE_SHA256SUMS")
     mb=read(src/"month-binding.json")
-    need(mb["Month"]=="2024-12" and mb["From"]==p["ObservationFrom"] and mb["Until"]>=p["Until"] and
+    need(mb["Month"]=="2024-12" and mb["From"]==p["ObservationFrom"] and mb["Until"]>=until and
         sha(src/"month-binding.json")==summary["Months"][0]["BindingSha256"] and
         mb["SharedBindingSha256"]==summary["SharedBindingSha256"],"INDEPENDENT_MONTH_BINDING")
     part=work/"december-restored"
     need(bounded.restore(src/"cipher",part,key,index["Run"],annual.STUDY,sha(src/"month-binding.json"),sha(annual.REG))==mb["Files"],"INDEPENDENT_DECEMBER_BYTES")
     coverage=read(root/"coverage.json")+read(part/"coverage.json")
     annual.coverage_check(coverage,m["Symbols"],m["From"],mb["Until"])
-    write(root/"coverage.json",[x for x in coverage if x["Day"]<p["Until"]])
+    write(root/"coverage.json",[x for x in coverage if x["Day"]<until])
     # Concatenate verified gzip members. Native reader stops exactly at day 8.
     with (root/"bounded-observation-ticks.bin.gz").open("xb") as target:
         for f in (root/"ticks.bin.gz",part/"ticks.bin.gz"):
@@ -103,19 +106,36 @@ def prepare(work):
     origins=read(work/"prefix-forecast-restore/native-complementary-origin-receipts.json")+read(work/"annual-forecast-restore/native-complementary-origin-receipts.json")
     need(len(forecasts)==63106 and len({(x["Symbol"],x["H"],x["At"],x["Target"]) for x in forecasts})==len(forecasts) and
         len({(x["Symbol"],x["At"]) for x in origins})==len(origins),"INDEPENDENT_ORIGINAL_ROSTER")
-    write(root/"observation-forecasts.json",[x for x in forecasts if x["At"]<p["Until"]])
-    write(root/"observation-origins.json",[x for x in origins if x["At"]<p["Until"]])
+    write(root/"observation-forecasts.json",[x for x in forecasts if x["At"]<until])
+    write(root/"observation-origins.json",[x for x in origins if x["At"]<until])
     ref=work/"reference-cycles";accepted.restore_git(p["ReferenceCommit"],"evidence/complete-cycle-joint-capital/",ref,"DURABLE_SHA256SUMS",required_prefixes=["reference-complete-cycles.json"])
     bank=ref/"reference-complete-cycles.json";need(sha(bank)==p["ReferenceSha256"] and len(read(bank))==541,"INDEPENDENT_REFERENCE_BANK")
     shutil.copyfile(bank,root/"cycle-bank.json")
-    m.update(Until=p["Until"],SegmentFrom=m["From"],RegistrationSha256=sha(REG),Ticks="bounded-observation-ticks.bin.gz",
+    m.update(Until=until,SegmentFrom=m["From"],RegistrationSha256=sha(protocol),Ticks="bounded-observation-ticks.bin.gz",
         SeparateQuoteGapGeometry=True,IndependentCycleObservation=True,NativeCompleteCycleLearning=True,NativeAnnualJointOpening=False,
         AnnualContinuitySelection=True,DirectionalHeldAuthority=True,ExecutableManagementCompetition=True,ReconcileFundingCharges=True,
         AllowAlternativeFx=True,ContextMode="UNCONDITIONAL",Policy="DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1")
     m["Files"]={n:sha(root/n) for n in (*annual.SHARED,"coverage.json",m["Ticks"],"cycle-bank.json","observation-forecasts.json","observation-origins.json")}
+    if successor is not None:
+        source=work/"prior-observer"
+        accepted.restore_git(successor["PriorObserverCommit"],"evidence/annual-independent-observation/",source,"DURABLE_SHA256SUMS",
+            required_prefixes=["protected-cipher/","registration.json","input-binding.json","observation-result.json"])
+        report=read(source/"observation-result.json")
+        need(sha(source/"input-binding.json")==successor["PriorInputSha256"] and
+            sha(source/"registration.json")==successor["PriorProtocolSha256"] and
+            sha(source/"protected-cipher/checkpoint-receipt.json")==successor["PriorReceiptSha256"] and
+            report["Matured"]==report["Positive"]==2 and report["Until"]==successor["ObservationFrom"] and report["Orders"]==0 and
+            not report["PortfolioEvaluated"],"INDEPENDENT_MATURE_SOURCE_BINDING")
+        seed=work/"prior-observer-seed"
+        restored_seed=bounded.restore(source/"protected-cipher",seed,key,successor["PriorObserverRun"],STUDY,
+            successor["PriorInputSha256"],successor["PriorProtocolSha256"])
+        need(restored_seed=={"observation-private.json":successor["PriorPlainSha256"]},"INDEPENDENT_PRIOR_EXACT_MATURE_ROWS")
+        shutil.copyfile(seed/"observation-private.json",root/"observer-seed.json")
+        m["Files"]["observer-seed.json"]=sha(root/"observer-seed.json")
+        m.update(AvailabilityAwareObservation=True,ObservationStart=successor["ObservationFrom"])
     write(root/"manifest.json",m)
-    OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
-    if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
+    OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(protocol.read_bytes())
+    if successor is None and RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     write(OUT/"input-binding.json",dict(ManifestSha256=sha(root/"manifest.json"),Files=m["Files"],SourceForecasts=restored,
         SourceCommit=p["SourceCommit"],DecemberCommit=p["DecemberCommit"],OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0))
 def evaluate(work):
