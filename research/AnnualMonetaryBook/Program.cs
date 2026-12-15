@@ -615,7 +615,7 @@ internal static partial class Program
                     }
                     Event(at,"OPEN_FILL",intent.Id,offer.Symbol,offer.Side,intent.Units,entry,NativeFundedLedger.Fee(q,intent.Units,offer.Side),
                         q.MarginPerUnit,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
-                    if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"OPEN_FILL");
+                    if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"OPEN_FILL",intent.Id);
                     held[intent.Id]=new(offer with{RiskPerUnit=newRisk},at,intent.Units*newRisk,intent.Units,
                         offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At,at);pending.Remove(intent.Id);
                 }
