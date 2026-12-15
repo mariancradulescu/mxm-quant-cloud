@@ -144,5 +144,78 @@ def verify():
         HistoricalSourceAvailableAtIsNot2024DecisionTime=True,ActualModeledPositionsNotBrokerDeals=True,
         OriginalPoliciesReplayed=0,NoFreshnessRelaxation=True,Orders=0,CloudActivated=False,RefreshAttempted=False))
     print("NATIVE_FUND_EXACT_SOURCE_RESULT",read(PUBLIC/"summary.json")["EligibleFreshSideCandidates"],verified,flush=True)
+
+# Separate historical-clock hypothesis. Reuse the original A-G custody and
+# exact side projection; never repeat the four-window official capture.
+ALT_REG=Path("ops/native-fund-alternate-clock-readback-20261215.json")
+ALT_EXPECTED={"Study":"OWNER_NATIVE_FUND_ALTERNATE_CLOCK_READBACK_1","PriorChargeCommit":"7c186e307904a2c9f23d2a364b5f6fed8986abd6","PriorChargeBlob":"d3dbd3b1143015eda871c154f167be447857dab5","AnnualSourceManifest":"7964e11e3caca4a391901669ff2b8e429b2a3e09348a6eace4b971ec7e97d534","OriginalChargeAt":1730412000000,"AlternateChargeAt":1730408400000,"FreshnessMs":30000,"Targets":[["US500","BID"],["EURUSD","BID"],["EURUSD","ASK"]],"SourceBrokerRequests":0,"OriginalPoliciesReplayed":0,"OriginalLedgerMutated":0,"Orders":0,"CloudActivated":False,"HistoricalTermsCertified":False,"HistoricalFixingConventionCertified":False}
+ALT_OUT=Path("evidence/native-fund-alternate-clock-readback")
+def alternate_check():
+    a=read(ALT_REG)
+    need(a==ALT_EXPECTED and a["OriginalChargeAt"]-a["AlternateChargeAt"]==3600000 and q.AGE==a["FreshnessMs"],
+        "ALTERNATE_CLOCK_REGISTRATION")
+    t=a["AlternateChargeAt"];intervals=[[t-30000,t]]
+    need(q.project([(t-30000,100),(t+1,200)],[t],intervals)=={t:(t-30000,100)} and
+        q.project([(t-1,100),(t-1,200)],[t],intervals)=={} and
+        q.project([(t-30001,100)],[t],[[t-30001,t]])=={},"ALTERNATE_CLOCK_CAUSAL_AGE_AND_CONFLICT")
+    return a
+def alternate_prepare(work):
+    from . import owner_annual_ag_quote_decomposition as ag
+    q.cp.owner_scope()
+    a=alternate_check();work.mkdir(mode=0o700,parents=True,exist_ok=False)
+    ALT_OUT.mkdir(parents=True,exist_ok=False)
+    (ALT_OUT/"registration.json").write_bytes(ALT_REG.read_bytes())
+    prior=work/"prior"
+    accepted.restore_git(a["PriorChargeCommit"],"evidence/native-funding-discontinuity-readback/",prior,
+        "DURABLE_SHA256SUMS",required_prefixes=["charge-authority.json"])
+    actual=subprocess.check_output(["git","rev-parse",a["PriorChargeCommit"]+":evidence/native-funding-discontinuity-readback/charge-authority.json"]).decode().strip()
+    need(actual==a["PriorChargeBlob"],"ALTERNATE_CLOCK_PRIOR_CHARGE_IDENTITY")
+    t=a["AlternateChargeAt"];rows=[x for x in read(prior/"charge-authority.json") if x["Symbol"]=="US500"]
+    need(len(rows)==2 and {x["Protocol"] for x in rows}=={"1184","1186"} and
+        all(x["OpenedAt"]<t<x["ClosedAt"] and x["ChargeAt"]==a["OriginalChargeAt"] and
+            x["UniqueContractCharge"] and x["ConditionalStrictSignedChargeEur"] is None for x in rows),
+        "ALTERNATE_CLOCK_ACTUAL_EXPOSURE")
+    key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode();p=ag.check()
+    need(p["Manifest"]==a["AnnualSourceManifest"],"ALTERNATE_CLOCK_CANONICAL_PIN")
+    parents,_=ag.load(work,key,p);roster=q.roster(work,key)
+    metrics=collections.Counter();observations=[]
+    for symbol,side in a["Targets"]:
+        found,coverage=q.read_side(parents,key,work,roster[symbol],side,t//DAY*DAY,[t],metrics)
+        point=found.get(t)
+        observations.append(dict(Symbol=symbol,Side=side,At=t,Point=point,
+            OriginalWindowCovered=q.covered(coverage,t-a["FreshnessMs"],t),
+            Coverage=coverage))
+    write(work/"alternate-input.json",dict(Study=a["Study"],RegistrationSha256=sha(ALT_REG),
+        SourceManifest=a["AnnualSourceManifest"],OriginalCases=[dict(Protocol=x["Protocol"],PositionId=x["PositionId"],
+        Side=x["Side"],Units=x["Units"],OpenedAt=x["OpenedAt"],ClosedAt=x["ClosedAt"]) for x in rows],
+        Observations=observations,Metrics=dict(metrics)))
+    write(ALT_OUT/"input-binding.json",dict(InputSha256=sha(work/"alternate-input.json"),RegistrationSha256=sha(ALT_REG),
+        SourceManifest=a["AnnualSourceManifest"],SourceBrokerRequests=0,OriginalPoliciesReplayed=0))
+def alternate_evaluate(work):
+    a=alternate_check();t=a["AlternateChargeAt"];b=read(ALT_OUT/"input-binding.json")
+    need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")) and
+        b["InputSha256"]==sha(work/"alternate-input.json") and b["RegistrationSha256"]==sha(ALT_REG),
+        "ALTERNATE_CLOCK_OFFLINE_BINDING")
+    x=read(work/"alternate-input.json")
+    need(x["Study"]==a["Study"] and x["SourceManifest"]==a["AnnualSourceManifest"] and x["RegistrationSha256"]==sha(ALT_REG) and
+        [[y["Symbol"],y["Side"]] for y in x["Observations"]]==a["Targets"],"ALTERNATE_CLOCK_EXACT_SCOPE")
+    out=[]
+    for z in x["Observations"]:
+        point=z["Point"]
+        need(z["At"]==t and (point is None or (0<=t-point[0]<=a["FreshnessMs"] and point[1]>0 and
+            q.covered(z["Coverage"],point[0],t))),"ALTERNATE_CLOCK_OBSERVATION_AUTHORITY")
+        out.append(dict(Symbol=z["Symbol"],Side=z["Side"],At=t,OriginalWindowCovered=z["OriginalWindowCovered"],
+            FreshSourceCandidate=point is not None,AgeMs=t-point[0] if point else None,
+            PointDigest=core.digest(core.canon([z["Symbol"],z["Side"],t,*point])) if point else None))
+    write(ALT_OUT/"summary.json",dict(Study=a["Study"],OriginalChargeAt=a["OriginalChargeAt"],AlternateChargeAt=t,
+        SourceManifest=a["AnnualSourceManifest"],OriginalCases=x["OriginalCases"],Observations=out,Metrics=x["Metrics"],
+        HistoricalTermsCertified=False,HistoricalFixingConventionCertified=False,HistoricalSourceAvailableAtIsNot2024DecisionTime=True,
+        RecoveredMonetaryAppearances=0,OriginalLedgerMutated=0,OriginalPoliciesReplayed=0,SourceBrokerRequests=0,
+        Orders=0,CloudActivated=False,GlobalDrawdownCertified=False))
+    print("ALTERNATE_CLOCK_CONSERVED_SOURCE_READBACK",sum(y["FreshSourceCandidate"] for y in out),flush=True)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","plan","capture","verify"]);v=a.parse_args();globals()[v.stage]()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","plan","capture","verify","alternate_check","alternate_prepare","alternate_evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    if v.stage in ("alternate_prepare","alternate_evaluate"):
+        need(v.work is not None,"ALTERNATE_CLOCK_WORK_REQUIRED");globals()[v.stage](v.work)
+    else:globals()[v.stage]()
+
