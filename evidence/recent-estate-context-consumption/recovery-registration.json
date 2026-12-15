@@ -1,0 +1,10 @@
+{
+  "RecoveryOf": 49531757800,
+  "FailedRevision": "9f2a4baabae17af54ccd5ae324ca9f719354f0c6",
+  "FailedJob": 152498053214,
+  "Cause": "EXACT_PRICE_DECIMAL_STRING_NUMERIC_COMPARISON",
+  "OriginalRegistrationGitBlob": "4020043751c967c75d438470c0ffb0dd92d368ad",
+  "Orders": 0,
+  "NewBrokerRequests": 0,
+  "BenchmarkRepeated": false
+}
