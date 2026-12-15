@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_ANNUAL_MARGINAL_VOLUME_FRONTIER_1",
+  "From": 1729468800000,
+  "Until": 1730073600000,
+  "PriorAllocationEvidence": "c37de4dbfbeaf0d72e45a683b07eac2999995ece",
+  "PriorAllocationRun": 49562629552,
+  "InitialCapitalEurPerAlternative": 300,
+  "VolumeEvaluationBudget": 64,
+  "MinimumCommonOrigins": 24,
+  "MinimumCommonDays": 5,
+  "Alternatives": [
+    "SAMPLED_VOLUME_FRONTIER",
+    "EXPANDED_VOLUME_FRONTIER",
+    "PAIRED_MARGINAL_FRONTIER"
+  ],
+  "CapitalResets": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "AnnualQualification": false
+}
