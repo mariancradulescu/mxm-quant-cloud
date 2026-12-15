@@ -1,0 +1,141 @@
+{
+  "ActionsRetentionIndependent": true,
+  "Archives": [
+    {
+      "AllMemberCRCVerified": true,
+      "Asset": {
+        "AssetId": 884926808,
+        "Bytes": 1451145,
+        "Name": "estate-recent-source-16869890893.zip",
+        "Sha256": "d6ac7e85c2a34457f335e81c8e19675a12c5bdbe72ff87d4f5b6f5af3c119f0a"
+      },
+      "ExactZIP": true,
+      "Pin": {
+        "Artifact": 16869890893,
+        "Bytes": 1451145,
+        "Format": "RECENT_SOURCE",
+        "Role": "RECENT_SOURCE",
+        "Run": 49521113373,
+        "Sha256": "d6ac7e85c2a34457f335e81c8e19675a12c5bdbe72ff87d4f5b6f5af3c119f0a"
+      },
+      "Proof": {
+        "EncryptedParts": 1,
+        "Members": 2,
+        "SourceReceiptVerified": true
+      }
+    },
+    {
+      "AllMemberCRCVerified": true,
+      "Asset": {
+        "AssetId": 884927182,
+        "Bytes": 67513826,
+        "Name": "estate-recent-canonical-16869276994.zip",
+        "Sha256": "92217b9748fdbbdabcff24244ce9c4bfce9ae5e60715833ddf3b10dddc20d214"
+      },
+      "ExactZIP": true,
+      "Pin": {
+        "Artifact": 16869276994,
+        "Bytes": 67513826,
+        "Format": "CANONICAL_PARTITIONS",
+        "Role": "RECENT_CANONICAL",
+        "Run": 49521113373,
+        "Sha256": "92217b9748fdbbdabcff24244ce9c4bfce9ae5e60715833ddf3b10dddc20d214"
+      },
+      "Proof": {
+        "EncryptedManifestHashVerified": true,
+        "EncryptedParts": 1332,
+        "Members": 1334,
+        "Partitions": 1332,
+        "SemanticRestoreRepeated": false
+      }
+    },
+    {
+      "AllMemberCRCVerified": true,
+      "Asset": {
+        "AssetId": 884927792,
+        "Bytes": 1251105,
+        "Name": "estate-recent-delta-16867923980.zip",
+        "Sha256": "5cfaf5c06db0d854ee27303a3b181c41c81dbc29affcbff58efea45f4daf490c"
+      },
+      "ExactZIP": true,
+      "Pin": {
+        "Artifact": 16867923980,
+        "Bytes": 1251105,
+        "CheckpointStudy": "OWNER_RECENT_ESTATE_INCREMENT_1",
+        "Role": "RECENT_DELTA",
+        "Run": 49521113373,
+        "Sha256": "5cfaf5c06db0d854ee27303a3b181c41c81dbc29affcbff58efea45f4daf490c"
+      },
+      "Proof": {
+        "CheckpointStudy": "OWNER_RECENT_ESTATE_INCREMENT_1",
+        "EncryptedParts": 223,
+        "Members": 225,
+        "SourceSHA256": "1993cc973c530543868acbf35c0e19e862eb20f11a6703dd2569b488b7681b85"
+      }
+    },
+    {
+      "AllMemberCRCVerified": true,
+      "Asset": {
+        "AssetId": 885093624,
+        "Bytes": 34971,
+        "Name": "estate-recent-receipt-16868423249.zip",
+        "Sha256": "9b07d408d6f7d93973bc7ba1d2546948eb5f20bd7499788d958afb322f5e131e"
+      },
+      "ExactZIP": true,
+      "Pin": {
+        "Artifact": 16868423249,
+        "Bytes": 34971,
+        "Required": [
+          "summary.json",
+          "manifest.json",
+          "auth-receipt.json"
+        ],
+        "Role": "RECENT_RECEIPT",
+        "Run": 49521113373,
+        "Sha256": "9b07d408d6f7d93973bc7ba1d2546948eb5f20bd7499788d958afb322f5e131e"
+      },
+      "Proof": {
+        "InternalManifestVerified": true,
+        "Members": 4,
+        "PublicProof": true
+      }
+    },
+    {
+      "AllMemberCRCVerified": true,
+      "Asset": {
+        "AssetId": 885093835,
+        "Bytes": 10436,
+        "Name": "estate-recent-plan-16867939468.zip",
+        "Sha256": "c242ccfcd86f343326862a4fab8dba8966b4dfb780963c83970d51cc9ba36fb7"
+      },
+      "ExactZIP": true,
+      "Pin": {
+        "Artifact": 16867939468,
+        "Bytes": 10436,
+        "Required": [
+          "plan.json"
+        ],
+        "Role": "RECENT_PLAN",
+        "Run": 49521113373,
+        "Sha256": "c242ccfcd86f343326862a4fab8dba8966b4dfb780963c83970d51cc9ba36fb7"
+      },
+      "Proof": {
+        "Members": 1,
+        "PublicProof": true
+      }
+    }
+  ],
+  "CloudActivated": false,
+  "DistinctRunnerReadback": true,
+  "ExactZIPBytes": 70261483,
+  "NativeRuntimeInput": false,
+  "NewBrokerRequests": 0,
+  "Orders": 0,
+  "Published": false,
+  "ReleaseId": 483095749,
+  "Revision": "08c4ccbefb1eb37a24f8c47ff25cfdef3f7f20ce",
+  "Run": "49543277076",
+  "SemanticRestoreRepeated": false,
+  "SourceDecrypted": false,
+  "Study": "OWNER_RECENT_ESTATE_DELTA_DURABLE_CUSTODY_1"
+}
