@@ -154,6 +154,9 @@ internal static partial class Program
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
                 ActualFundingAndCapitalRechecked=true,GlobalOptimalityCertified=false});
+            if(jointResourceFrontier||name=="GREEDY_CORRECTED_MARGIN")
+                admissions.Add(new{At=at,Id=id,Decision="BOUNDED_RESOURCE_RESERVATION",
+                    ReservedMarginEurAtRequest=choice.Units*offer.UnitMargin,AggregatePendingMarginEur=PendingMargin()});
         }
         void AllocateJoint(long at,Offer[] offers)
         {

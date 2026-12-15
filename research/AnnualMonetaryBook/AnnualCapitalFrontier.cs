@@ -86,12 +86,21 @@ internal static partial class Program
             var s=ledger.Summary(at);var fragments=ledger.ClosedFragments();
             var requests=facts.Where(x=>x.Kind=="REQUEST_OPEN").ToArray();
             var ends=facts.Where(x=>x.Kind is "OPEN_FILL" or "MODEL_OPEN_INTENT_EXPIRED").ToDictionary(x=>x.PositionId);
-            decimal? pendingMs=requests.All(x=>ends.ContainsKey(x.PositionId))?requests.Sum(x=>(decimal)(ends[x.PositionId].At-x.At)):null;
+            var reservations=admissions.Select(x=>JsonSerializer.SerializeToElement(x,J))
+                .Where(x=>x.TryGetProperty("Decision",out var d)&&d.GetString()=="BOUNDED_RESOURCE_RESERVATION")
+                .ToDictionary(x=>x.GetProperty("Id").GetString()!,x=>x.GetProperty("ReservedMarginEurAtRequest").GetDecimal());
+            Check(reservations.Count==requests.Length&&requests.All(x=>reservations.ContainsKey(x.PositionId)),"ANNUAL_FRONTIER_EXACT_RESERVATION_ROSTER");
+            long End(LedgerEvent x)=>ends.TryGetValue(x.PositionId,out var e)?e.At:at;
+            Check(requests.All(x=>End(x)>=x.At&&reservations[x.PositionId]>0m),"ANNUAL_FRONTIER_RESERVATION_INTERVAL");
+            decimal pendingMs=requests.Sum(x=>(decimal)(End(x)-x.At));
+            decimal reservationHours=requests.Sum(x=>reservations[x.PositionId]*(End(x)-x.At))/3600000m;
             return new{Name=name,ModelCashEur=s.CashEur,ModelLiquidationEquityEur=s.LiquidationEquityEur,
                 ClosedNetEur=s.ClosedNetEur,CompleteEpisodes=s.CompleteRoundTrips,s.OpenPositions,s.PendingIntents,s.MaximumSampledDrawdown,
                 UnknownEquityClocks=unknownEquity,UnknownFundingClocks=unknownFunding,ObservedDrawdownGuardViolations=observedGuardViolations,
                 Requests=requests.Length,Fills=ends.Values.Count(x=>x.Kind=="OPEN_FILL"),Expired=ends.Values.Count(x=>x.Kind=="MODEL_OPEN_INTENT_EXPIRED"),
-                PendingIntentDurationMs=pendingMs,PendingMarginTimeCertified=false,
+                ObservedPendingIntentDurationMs=pendingMs,ObservedReservedMarginEurHours=reservationHours,
+                CensoredPendingRequests=requests.Count(x=>!ends.ContainsKey(x.PositionId)),
+                ReservationAmountIsActualModelRequestOperand=true,BrokerMarginTimeCertified=false,
                 FrontierPreviews=admissions.Count(x=>JsonSerializer.SerializeToElement(x,J).TryGetProperty("Decision",out var d)&&d.GetString()=="JOINT_RESOURCE_FRONTIER_PREVIEW"),
                 QualifiedPortfolioNetEur=(decimal?)null,Rejects=rejects};
         }
