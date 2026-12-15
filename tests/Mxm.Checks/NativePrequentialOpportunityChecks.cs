@@ -77,6 +77,27 @@ internal static class NativePrequentialOpportunityChecks
         check(NativePrequentialOpportunitySources.Rebuild("S0",rows,31*day,pure).Predict(q)==
             NativePrequentialOpportunitySources.Rebuild("S0",rows.Reverse(),31*day,pure).Predict(q),
             "economic-regret feedback rebuild is deterministic across source enumeration order");
+        var action=options with {Objective="ACTION_CONDITIONAL_REGRET"};
+        var sameAction=NativePrequentialOpportunitySources.Rebuild("S0",constant,20*day,action).Predict(q)!;
+        check(sameAction.Adaptive.Source=="FAMILY_ALL",
+            "same lower-gate actions cannot manufacture evidence of an incremental decision advantage");
+        foreach(bool opening in new[]{false,true})
+        {
+            var reversal=Enumerable.Range(0,30).Select(i=>Row(i,
+                opening?(i<20?-4m:1m):(i<20?4m:-1m))).ToArray();
+            var modelAction=NativePrequentialOpportunitySources.Rebuild("S0",reversal,31*day,action);
+            var candidate=modelAction.Predict(q)!;
+            check(candidate.Adaptive.Source=="FAMILY_RECENT7"&&
+                candidate.Adaptive.FeedbackScope.EndsWith(opening?"/WAIT_TO_OPEN":"/OPEN_TO_WAIT",StringComparison.Ordinal)&&
+                candidate.Adaptive.PairedLabels>=2&&candidate.Adaptive.PairedLabels<candidate.Baseline.PairedLabels&&
+                candidate.Adaptive.LatestFeedbackAt<q.At,
+                "directional matured lower-gate disagreements can support either economic opening or abstention, not agreements");
+            check(candidate==NativePrequentialOpportunitySources.Rebuild("S0",reversal.Reverse(),31*day,action).Predict(q),
+                "directional feedback reconstructs exactly without local state");
+            var future=reversal.Append(Row(32,999m));
+            check(candidate==NativePrequentialOpportunitySources.Rebuild("S0",future,31*day,action).Predict(q),
+                "future outcomes cannot influence action-conditioned selection");
+        }
         var rescaled=rows.Select(r=>r with {RiskEur=2m*r.RiskEur,GrossEur=2m*r.GrossEur,NetEur=2m*r.NetEur});
         check(NativePrequentialOpportunitySources.Rebuild("S0",rescaled,31*day,options).Predict(q)==p,
             "normalization respects each authentic label risk and does not change predictions under proportional monetary rescaling");
