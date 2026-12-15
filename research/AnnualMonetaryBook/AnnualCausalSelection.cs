@@ -42,7 +42,7 @@ internal static partial class Program
                 choice=ChooseContinuitySource(bySymbol[f.Symbol],cutoff);choices.Add(key,choice);
             }
             var x=issued[(f.Symbol,f.At)];
-            if(choice.Source=="ADAPTIVE_NATIVE"){changed.Add(f);continue;}
+            if(choice.Source=="ADAPTIVE_NATIVE"||choice.Source!=WaitSource&&!x.Forecasts.ContainsKey(choice.Source)){changed.Add(f);continue;}
             Check(choice.Through>=0&&choice.Through<cutoff&&cutoff<=f.At&&f.Adaptive is not null,
                 "ANNUAL_CONTINUITY_CHOICE_CAUSAL");
             decimal selected=choice.Source==WaitSource?0m:x.Forecasts[choice.Source];
@@ -96,6 +96,41 @@ internal static partial class Program
             return true;
         }
     }
+    static void VerifyProspectiveChargeSupport()
+    {
+        string root=Path.Combine(Path.GetTempPath(),"mxm-causal-charge-support-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            long from=Day,until=70*Day,at=40*Day+Hour;
+            string[] symbols={"PCT","ZERO","EUR_FIXED"};
+            Write(Path.Combine(root,"manifest.json"),new Manifest(Study,from,until,101*Day,new string('a',64),new string('b',64),
+                "h1.json",new string('c',64),symbols,Policy:"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1",
+                ReconcileFundingCharges:true,NativeAnnualJointOpening:true,AnnualContinuitySelection:true));
+            Write(Path.Combine(root,"terms.json"),symbols.Select(symbol=>
+            {
+                bool eur=symbol=="EUR_FIXED";var c=new NativeObservedContractTerms(symbol,eur?"EUR":"USD",100*Day,1,1,100,1,4,0,1,0,
+                    eur?"EUR":"USD",0,eur?0:1,symbol=="ZERO"?0m:-365m,symbol=="ZERO"?0m:365m,2,24,0,3,false,0);
+                return new Captured(symbol,from,100*Day,new Terms(c,new[]{new Margin(1,1,1)},true,0,false,0,2,2,new string('d',64),"FIXTURE"));
+            }).ToArray());
+            Write(Path.Combine(root,"frozen.json"),Array.Empty<Frozen>());
+            Write(Path.Combine(root,"h1.json"),new Input(Array.Empty<NativeSourceSeries>()));
+            Write(Path.Combine(root,"coverage.json"),symbols.SelectMany(s=>new[]{"BID","ASK"}.Select(side=>
+                new Coverage(s,side,from,new[]{new[]{from,until-1}}))).ToArray());
+            var env=new EnvironmentData(root);
+            Check(env.ProspectiveChargeSupport("ZERO",1,1,at)&&env.ProspectiveChargeSupport("EUR_FIXED",1,1,at)&&
+                !env.ProspectiveChargeSupport("PCT",1,1,at),"CONTINUITY_CONTRACT_SPECIFIC_AUTHORITY_NO_BLANKET_QUOTE_GATE");
+            var clocks=NativeBrokerContractCosts.DeclaredResearchSwapClocks(env.Scenario("PCT"),at,at+7*Day,1,1,false,at)!;
+            Check(clocks.Length>0,"CONTINUITY_FIXTURE_NONZERO_CHARGES");
+            var past=clocks.SelectMany(t=>Enumerable.Range(1,3).Select(w=>t-w*7*Day)).Distinct().Order().ToArray();
+            foreach(long clock in past)
+                env.RestoreFundingEvidence(new[]{new FundingEvidence("PCT",clock,clock,new string('e',64),
+                    new NativeResearchRolloverObservation(clock,new NativeObservedRolloverQuote(100m,
+                        new NativeOriginalFxRate(1m,1m,new[]{"FIXTURE"}))))},at);
+            Check(env.ProspectiveChargeSupport("PCT",1,1,at),"CONTINUITY_PRIOR_EXACT_SLOT_SUPPORT");
+        }
+        finally{Directory.Delete(root,true);}
+    }
     static void VerifyAnnualCausalSelection()
     {
         const long cutoff=40*Day;
@@ -111,6 +146,7 @@ internal static partial class Program
         var adverse=rows.Select(x=>x with{Forecasts=ContinuitySources.ToDictionary(k=>k,k=>-1m)}).ToArray();
         Check(ChooseContinuitySource(adverse,cutoff).Source==WaitSource,"ANNUAL_CONTINUITY_NO_FORCED_SIGN");
         Check(ChooseContinuitySource(rows.Take(3),cutoff).Source=="ADAPTIVE_NATIVE","ANNUAL_CONTINUITY_INSUFFICIENT_SUPPORT_PRESERVES_BASE");
+        VerifyProspectiveChargeSupport();
         Console.WriteLine("ANNUAL_CAUSAL_CONTINUITY_SELECTION_LITERAL_PASS");
     }
 }
