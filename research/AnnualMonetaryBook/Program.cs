@@ -215,7 +215,8 @@ internal static partial class Program
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
             if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true,
-                separateObservedPeakBoundFromMissingSamples:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges);
+                separateObservedPeakBoundFromMissingSamples:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges,
+                trackPeakRecovery:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges);
             string spool=Path.Combine(work,"spool");Directory.CreateDirectory(spool);
             money=new(Path.Combine(spool,name+"-money.jsonl"),J);management=new(Path.Combine(spool,name+"-management.jsonl"),J);
             admissions=new(Path.Combine(spool,name+"-admissions.jsonl"),J);facts=new(Path.Combine(spool,name+"-facts.jsonl"),J);

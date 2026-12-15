@@ -76,7 +76,8 @@ internal static partial class Program
         void FinalizeEconomicClock()
         {
             if(economicClock<0||economicClockFinalized)return;
-            ledger.FinalizeModelClock(economicClock,CurrentFundingKnown);
+            ledger.FinalizeModelClock(economicClock,CurrentFundingKnown,
+                contractualScheduleComplete:env.M.NativeAnnualJointOpening?fundingGaps.Count==0:null);
             var s=ledger.Summary(economicClock);
             if(env.NativeComplementaryEconomicStudy)
             {

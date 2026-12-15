@@ -23,5 +23,7 @@
   "AnnualQualification": false,
   "ReconcileFundingCharges": true,
   "RequireContinuousRiskUpper": true,
-  "PreserveBlockedCalendarWeeks": true
+  "PreserveBlockedCalendarWeeks": true,
+  "CumulativePeakRecoveryRequired": true,
+  "ExactContractChargeClockScheduler": true
 }

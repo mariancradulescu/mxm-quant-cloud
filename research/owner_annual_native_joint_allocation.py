@@ -24,6 +24,7 @@ def check():
         p["Days"]==365 and p["RawTickRecords"]==a["AnnualTickRecords"] and p["ReusedFrozenForecasts"]==9649 and
         p["InitialCapitalEur"]==300 and p["Policy"]=="NATIVE_ACTUAL_LEGAL_VOLUME_JOINT_OPENING_ALLOCATION" and
         p["ReconcileFundingCharges"] and p["RequireContinuousRiskUpper"] and p["PreserveBlockedCalendarWeeks"] and
+        p["CumulativePeakRecoveryRequired"] and p["ExactContractChargeClockScheduler"] and
         p["OriginalPoliciesReplayed"]==p["OriginalForecastsRefitted"]==p["CapitalResets"]==p["Orders"]==p["SourceBrokerRequests"]==0 and
         not p["CloudActivated"] and not p["HistoricalBrokerAuthorityCertified"] and not p["AnnualQualification"],"ANNUAL_NATIVE_REGISTRATION")
     return p

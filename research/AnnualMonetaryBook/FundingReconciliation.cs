@@ -105,6 +105,7 @@ internal static partial class Program
         }
         void ProcessContractualFunding(long at)
         {
+            bool priorFundingKnown=CurrentFundingKnown;
             env.ConsumeFundingRecoveries(at);
             ResolveFundingSchedules(at);
             foreach(var p in ledger.PositionSnapshot())
@@ -144,6 +145,15 @@ internal static partial class Program
                 if(ledger.PositionFundingChargeAuthorityKnown(deferred.Key)&&!fundingGaps.Values.Any(x=>x.PositionId==deferred.Key)&&
                     RememberCompleteCycle(deferred.Value.Position,deferred.Value.ClosedAt,deferred.Value.Holding,at))
                     deferredFundingCycles.Remove(deferred.Key);
+            if(env.M.NativeAnnualJointOpening&&!priorFundingKnown&&CurrentFundingKnown)
+            {
+                var receipt=ledger.ReconstructCumulativePeak(at,true);
+                management.Add(new{At=at,Action="CUMULATIVE_FUND_RISK_RECONSTRUCTION",
+                    ExactFundingRestored=true,HistoricalRiskUpperRestored=receipt is not null,
+                    RemainingGaps=ledger.UnresolvedPeakRecoveryGaps().Length,
+                    RecoveryIdentity=receipt?.Identity,ReconstructedUpperEur=receipt?.ReconstructedUpperEur,
+                    HistoricalSampledDrawdownCertified=false,CapitalReset=false,PeakReset=false});
+            }
         }
     }
 }

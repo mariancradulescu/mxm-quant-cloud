@@ -216,8 +216,16 @@ internal static partial class Program
         var books=names.Select((n,i)=>new Book(n,envs[i],work,output)).ToArray();
         var decisionGrid=manifest.NativeAnnualJointOpening?Enumerable.Range(0,(int)((manifest.Until-manifest.From)/Hour))
             .Select(i=>manifest.From+i*Hour+15000L):Enumerable.Empty<long>();
-        var clocks=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
-            .Concat(arms.Values.First().Select(x=>x.At)).Concat(decisionGrid).Distinct().OrderBy(x=>x).ToArray();
+        var clockSet=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
+            .Concat(arms.Values.First().Select(x=>x.At)).Concat(decisionGrid).ToHashSet();
+        if(manifest.NativeAnnualJointOpening)
+            foreach(var c in envs[0].TermsBy.Values.Select(x=>x.Terms.Contract))
+            {
+                long cursor=manifest.From-1;
+                while(NativeBrokerContractCosts.NextScheduledSwapCharge(c,cursor) is long next&&next<manifest.Until)
+                {Check(next>cursor,"ANNUAL_FUNDING_EXACT_SCHEDULER_PROGRESS");clockSet.Add(next);cursor=next;}
+            }
+        var clocks=clockSet.OrderBy(x=>x).ToArray();
         long groups=0,rawRecords=0;int clock=0;bool complete=false;
         void Clock(long at)
         {

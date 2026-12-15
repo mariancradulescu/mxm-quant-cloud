@@ -83,7 +83,7 @@ internal static partial class Program
         {
             var positions=ledger.PositionSnapshot();
             if(positions.Length==0)return;
-            if(!CurrentFundingKnown){PeakRefusal("UNSETTLED_FUNDING");return;}
+            bool funded=CurrentFundingKnown,scheduleComplete=fundingGaps.Count==0;
             var witnesses=new List<NativePeakPositionInterval>();
             foreach(var p in positions)
             {
@@ -100,12 +100,21 @@ internal static partial class Program
                 foreach(long charge in charges)
                 {
                     if(KnownCharge(p.Symbol,charge,p.Side,p.Units,p.EntryAt,through) is not decimal amount)
-                    {PeakRefusal("FUNDING_CHARGE_OPERAND/"+p.Symbol);return;}
+                    {PeakRefusal("FUNDING_CHARGE_OPERAND/"+p.Symbol);funded=false;continue;}
                     positive+=Math.Max(0m,amount);
                 }
                 witnesses.Add(new(p.Id,p.Symbol,p.Side,p.Units,entry,p.Side>0?price.Value.Maximum:price.Value.Minimum,
                     fx.Value,positive,SourceDigest(new{env.M.SourceSha256,p.Id,From=from,Through=through,Price=price.Value,
                         FxUpper=fx.Value,PositiveFunding=positive,c.Digest})));
+            }
+            // Retain covered price evidence during unresolved financing;
+            // this is not settlement or an asserted zero funding amount.
+            if(!funded)
+            {
+                if(!ledger.StagePeakRecoverySource(from,through,witnesses.ToArray(),scheduleComplete,env.M.SourceSha256))
+                    PeakRefusal("UNSETTLED_FUNDING_SOURCE_OR_SCHEDULE_INCOMPLETE");
+                else PeakRefusal("UNSETTLED_FUNDING_PRICE_ENVELOPE_RETAINED");
+                return;
             }
             var bound=ledger.StageModelPeakInterval(from,through,witnesses.ToArray(),true,env.M.SourceSha256);
             if(bound is null){PeakRefusal("LEDGER_PRIOR_INTERVAL_OR_RISK_AUTHORITY");return;}
@@ -135,6 +144,9 @@ internal static partial class Program
             Check(reconciled.Sum(x=>x.NetEur)==last.ClosedNetEur,"ANNUAL_RECONCILED_CLOSED_NET");
             Write(Path.Combine(output,name+"-annual-reconciled-closed.json"),reconciled);
             Write(Path.Combine(output,name+"-annual-decision-authority.json"),annualAuthority);
+            string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
+            Write(Path.Combine(privateRoot,name+"-peak-recovery-gaps.json"),ledger.UnresolvedPeakRecoveryGaps());
+            Write(Path.Combine(privateRoot,name+"-peak-recovery-receipts.json"),ledger.PeakRecoveryHistory());
             var weeks=annualAuthority.GroupBy(x=>WeekStart(x.At)).OrderBy(x=>x.Key).Select(g=>
             {
                 long lo=g.Key,hi=lo+7*Day;var part=closed.Where(x=>x.ClosedAt>=lo&&x.ClosedAt<hi).ToArray();
@@ -160,7 +172,9 @@ internal static partial class Program
                 LastClosedAt=closed.Length==0?(long?)null:closed.Max(x=>x.ClosedAt),
                 PeakBoundedIntervals=annualPeakBoundedIntervals,PeakIntervalRefusals=annualPeakRefusals,
                 MaximumConditionalObservedUpperEur=annualMaximumObservedConditionalUpper,
-                PeakAuthorityAtEnd=RiskPeak(last),Weeks=weeks,ProspectiveEligibilityCertified=false,Hard21Qualified=false,
+                PeakAuthorityAtEnd=RiskPeak(last),UnresolvedPeakRecoveryGaps=ledger.UnresolvedPeakRecoveryGaps().Length,
+                ReconstructedPeakReceipts=ledger.PeakRecoveryHistory().Length,
+                Weeks=weeks,ProspectiveEligibilityCertified=false,Hard21Qualified=false,
                 ContinuousBrokerDrawdownCertified=false,HistoricalBrokerAuthorityCertified=false,CapitalResets=0,Orders=0});
         }
     }
