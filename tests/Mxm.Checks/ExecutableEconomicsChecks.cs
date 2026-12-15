@@ -24,6 +24,13 @@ internal static class ExecutableEconomicsChecks
                 "The ledger settles beyond the stop using a strictly later observed price");
         }
 
+        decimal atom=.0000000000000000000000000001m;
+        decimal[] ledgerOrder={10m,atom,-10m};
+        decimal[] groupedOrder={10m,-10m,atom};
+        check(ledgerOrder.Sum()!=groupedOrder.Sum()&&
+            NativeExactMonetarySum.Sum(ledgerOrder)==NativeExactMonetarySum.Sum(groupedOrder)&&
+            NativeExactMonetarySum.Sum(ledgerOrder)=="0.0000000000000000000000000001",
+            "Exact monetary atoms remain invariant when decimal addition changes under regrouping");
         IndependentCashFixtures(check);
         IndependentTransactionOperands(check);
         UnknownProjectionFixtures(check);
