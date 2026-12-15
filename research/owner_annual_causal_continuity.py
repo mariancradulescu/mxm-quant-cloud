@@ -21,6 +21,10 @@ def check():
         p["BaselineAuthoritySha256"]=="7c7048f2ca3965a07d359c4129de36246ec29d160fff61b5cb5227c8357b74e2" and
         p["SourceLookbackDays"]==28 and p["MinimumSourceDays"]==10 and p["ValidationDays"]==5 and
         p["ProspectiveChargeDays"]==7 and p["PriorSameSlotWeeks"]==3 and
+        p["SharedInformationalPeerSource"]=="INFORMATIONAL_INTERMARKET_DISPLACEMENT" and
+        p["CapturedClassSourceSha256"]=="8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4" and
+        p["PeerSourceUsesSameH1Estate"] and not p["HistoricalClassCertified"] and
+        not p["AdditionalNativeInventoryHistoricallyCovered"] and not p["OriginalCumulativeAuthorityRestored"] and
         p["CapitalEur"]==300 and p["Orders"]==p["CapitalResets"]==p["OriginalForecastsRefitted"]==0 and
         not p["CloudActivated"] and not p["AnnualQualification"],"CAUSAL_CONTINUITY_REGISTRATION")
     return p
@@ -77,13 +81,39 @@ def evaluate(work):
         return dict(GrossEur=money["ModelClosedGrossEur"],NetEur=book["ModelClosedNetEur"],
             CostEur=money["ModelClosedGrossEur"]-book["ModelClosedNetEur"],CompleteEpisodes=book["CompleteEpisodes"],
             SampledDrawdown=book["MaximumSampledDrawdown"],AdmissionAuthorityClocks=sum(w["AdmissionAuthorityClocks"] for w in y["Weeks"]),
-            UnsettledCharges=y["UnsettledCharges"],UnresolvedPeakRecoveryGaps=y["UnresolvedPeakRecoveryGaps"],
+            UniqueCharges=y["UniqueCharges"],UnsettledCharges=y["UnsettledCharges"],
+            ReconstructedPeakReceipts=y["ReconstructedPeakReceipts"],PeakAuthorityAtEnd=y["PeakAuthorityAtEnd"],
+            UnresolvedPeakRecoveryGaps=y["UnresolvedPeakRecoveryGaps"],
             SampledMarginHours=money["SampledHeldPendingMarginHours"],UnknownMarginDurationMs=money["UnknownMarginDurationMs"],
             LastAdmissionAuthorityAt=y["LastAdmissionAuthorityAt"],QualifiedNetEur=book["QualifiedPortfolioNetEur"])
     before,after=metrics(old,oa),metrics(s,a)
+    peer=read(OUT/"annual-informational-peer-coverage.json")
+    selected=read(OUT/"annual-selected-source-census.json")
+    consumed=read(OUT/"annual-source-consumption.json")
+    closed=read(OUT/"annual-closed-by-selected-source.json")
+    funding_support=read(OUT/"annual-prospective-charge-support.json")
+    need(peer["Issued"]==63106==sum(x["Issued"] for x in selected) and
+        peer["Supported"]+peer["UnknownClass"]+peer["MissingAlignedSupport"]==peer["Issued"] and
+        peer["ClassSourceSha256"]==p["CapturedClassSourceSha256"] and not peer["ExecutionAuthorityFromPeers"] and
+        sum(x["CompleteEpisodes"] for x in closed)==s["Books"][0]["CompleteEpisodes"] and
+        all(x["Source"]!="NO_EXACT_SELECTED_ORIGIN" for x in consumed),"ACTUAL_SHARED_CONSUMER_IDENTITIES")
+    name=p["SharedInformationalPeerSource"]
+    peer_consumption=dict(SupportedOrigins=peer["Supported"],NonzeroOrigins=peer["Nonzero"],
+        SelectedOrigins=sum(x["Issued"] for x in selected if x["Source"]==name),
+        Requests=sum(x["Count"] for x in consumed if x["Source"]==name and x["Action"]=="REQUEST_OPEN"),
+        Fills=sum(x["Count"] for x in consumed if x["Source"]==name and x["Action"]=="OPEN_FILL"),
+        ClosedEconomics=[x for x in closed if x["Source"]==name],MarginalContributionCertified=False)
+    write(OUT/"monetary-continuity-distinction.json",dict(OriginalBookReadOnly=True,
+        OriginalUnsettledCharges=oa["UnsettledCharges"],OriginalUnresolvedPeakRecoveryGaps=oa["UnresolvedPeakRecoveryGaps"],
+        OriginalCumulativeAuthorityRestored=False,ProspectiveSupportCensus=funding_support,
+        AlternativeUniqueCharges=a["UniqueCharges"],AlternativeUnsettledCharges=a["UnsettledCharges"],
+        AlternativeActualReconstructedPeakReceipts=a["ReconstructedPeakReceipts"],
+        AlternativePeakAuthorityAtEnd=a["PeakAuthorityAtEnd"],
+        NoUnknownChargeIsNotRecovery=True,CapitalReset=False,Orders=0))
     write(OUT/"common-book-comparison.json",dict(Baseline=before,Successor=after,
         DeltaClosedGrossEur=after["GrossEur"]-before["GrossEur"],DeltaClosedNetEur=after["NetEur"]-before["NetEur"],
         DeltaAdmissionAuthorityClocks=after["AdmissionAuthorityClocks"]-before["AdmissionAuthorityClocks"],
+        SharedInformationalPeerConsumption=peer_consumption,OriginalCumulativeAuthorityRestored=False,
         SameAnnualSource=True,DistinctContinuousBooks=True,CapitalSummed=False,ExposedDevelopment=True,
         ComponentEffectsSeparatelyIdentified=False,HistoricalTariffCertified=False,AnnualQualification=False,Orders=0))
     print("CAUSAL_CONTINUITY_COMMON_BOOK",after,flush=True)
