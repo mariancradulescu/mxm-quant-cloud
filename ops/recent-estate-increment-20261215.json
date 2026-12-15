@@ -1,0 +1,21 @@
+{
+  "Study": "OWNER_RECENT_ESTATE_INCREMENT_1",
+  "From": "2026-12-09",
+  "UntilExclusive": "2026-12-15",
+  "Timeframes": [
+    "H1",
+    "M15"
+  ],
+  "InventoryMarkets": 111,
+  "ParentSeries": 701,
+  "ParentBars": 15641331,
+  "BaseArtifact": 15271737592,
+  "OverlayArtifact": 15276973849,
+  "LatestKnownDatedTickRun": 48741942948,
+  "MaxRequests": 224,
+  "DeadlineSeconds": 1200,
+  "Scope": "VIEW",
+  "Exposure": "DEVELOPMENT_ONLY_NO_INDEPENDENT_CLAIM",
+  "Orders": 0,
+  "CloudActivated": false
+}
