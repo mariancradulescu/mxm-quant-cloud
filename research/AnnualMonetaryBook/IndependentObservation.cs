@@ -142,9 +142,9 @@ internal static partial class Program
                 Check(discoveryClocks.Add(at),"DISCOVERY_DUPLICATE_CLOCK");
                 var inputs=new Dictionary<(string Symbol,int H,int Side),object>();
                 foreach(string s in m.Symbols)
-                    foreach(int h in new[]{1,2})
-                        foreach(int side in new[]{1,-1})
-                            inputs.Add((s,h,side),env.InspectDiscoveryInputs(s,h,side,at));
+                    foreach(int queryHorizon in new[]{1,2})
+                        foreach(int querySide in new[]{1,-1})
+                            inputs.Add((s,queryHorizon,querySide),env.InspectDiscoveryInputs(s,queryHorizon,querySide,at));
                 var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at,(side,reason)=>
                 {
                     Check(discoveryIdentities.Add((at,s,h,side)),"DISCOVERY_DUPLICATE_IDENTITY");
