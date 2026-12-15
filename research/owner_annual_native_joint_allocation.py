@@ -23,6 +23,7 @@ def check():
         p["From"]==a["From"] and p["ExposedUntil"]==a["ExistingUntil"] and p["Until"]==a["Until"] and
         p["Days"]==365 and p["RawTickRecords"]==a["AnnualTickRecords"] and p["ReusedFrozenForecasts"]==9649 and
         p["InitialCapitalEur"]==300 and p["Policy"]=="NATIVE_ACTUAL_LEGAL_VOLUME_JOINT_OPENING_ALLOCATION" and
+        p["ReconcileFundingCharges"] and p["RequireContinuousRiskUpper"] and p["PreserveBlockedCalendarWeeks"] and
         p["OriginalPoliciesReplayed"]==p["OriginalForecastsRefitted"]==p["CapitalResets"]==p["Orders"]==p["SourceBrokerRequests"]==0 and
         not p["CloudActivated"] and not p["HistoricalBrokerAuthorityCertified"] and not p["AnnualQualification"],"ANNUAL_NATIVE_REGISTRATION")
     return p
@@ -54,7 +55,7 @@ def prepare(work):
     shutil.copyfile(bank,root/"cycle-bank.json");manifest["Files"]["cycle-bank.json"]=sha(bank)
     manifest.update(RegistrationSha256=sha(REG),ContextMode="UNCONDITIONAL",AllowAlternativeFx=True,
         ExecutableManagementCompetition=True,DirectionalHeldAuthority=True,NativeCompleteCycleLearning=True,
-        NativeAnnualJointOpening=True,ExecutionStudy=STUDY,SegmentFrom=p["From"])
+        NativeAnnualJointOpening=True,ReconcileFundingCharges=True,ExecutionStudy=STUDY,SegmentFrom=p["From"])
     write(root/"manifest.json",manifest)
     write(OUT/"input-binding.json",dict(AnnualCacheCommit=p["AnnualCacheCommit"],AnnualCacheRun=p["AnnualCacheRun"],
         AssembledFiles=manifest["Files"],ConsumerManifestSha256=sha(root/"manifest.json"),RegistrationSha256=sha(REG),
@@ -64,7 +65,7 @@ def prepare(work):
 def evaluate(work):
     p=check();root=work/"model-input";b=read(OUT/"input-binding.json");m=read(root/"manifest.json")
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD")),"ANNUAL_NATIVE_OFFLINE")
-    need(sha(root/"manifest.json")==b["ConsumerManifestSha256"] and sha(REG)==b["RegistrationSha256"] and
+    need(m["ReconcileFundingCharges"] is True and sha(root/"manifest.json")==b["ConsumerManifestSha256"] and sha(REG)==b["RegistrationSha256"] and
         m["Files"]==b["AssembledFiles"] and all(sha(root/n)==h for n,h in m["Files"].items()) and
         all(sha(work/"restored-native"/n)==h for n,h in shared.FILES.items()),"ANNUAL_NATIVE_PREFLIGHT")
     subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll","--native-complementary-economic",str(work),str(OUT)],check=True)
@@ -76,7 +77,14 @@ def evaluate(work):
         len(s["Books"])==1 and s["Books"][0]["Name"]=="ADAPTIVE_NATIVE" and s["InitialCapitalEurPerAlternative"]==300 and
         s["CapitalResets"]==s["Orders"]==s["OriginalPoliciesReplayed"]==s["OriginalForecastsRefitted"]==0 and
         not s["AnnualQualification"] and not s["ContinuousDrawdownCertified"] and not s["HistoricalBrokerAuthorityCertified"],"ANNUAL_NATIVE_ACTUAL_RESULT_SCOPE")
-    print("ANNUAL_NATIVE_JOINT_BOOK",s["Books"][0],"RAW_TICKS",s["RawTickRecords"],"NEW_FORECASTS",s["Coverage"]["NewAnnualForecasts"],flush=True)
+    authority=read(OUT/"ADAPTIVE_NATIVE-annual-authority-summary.json")
+    need(authority["FundingReconciliationEnabled"] and authority["ObservedDecisionClocks"]==365*24 and
+        authority["ReconciledClosedNetEur"]==s["Books"][0]["ModelClosedNetEur"] and authority["CapitalResets"]==0 and
+        sum(w["DecisionClocks"] for w in authority["Weeks"])==365*24 and
+        sum(w["CompleteRoundTrips"] for w in authority["Weeks"])==s["Books"][0]["CompleteEpisodes"] and
+        not authority["ProspectiveEligibilityCertified"] and not authority["Hard21Qualified"],"ANNUAL_NATIVE_ACTUAL_AUTHORITY_RECEIPT")
+    print("ANNUAL_NATIVE_JOINT_BOOK",s["Books"][0],"RAW_TICKS",s["RawTickRecords"],"NEW_FORECASTS",s["Coverage"]["NewAnnualForecasts"],
+        "LAST_ADMISSION_AUTHORITY",authority["LastAdmissionAuthorityAt"],"FUND_UNSETTLED",authority["UnsettledCharges"],flush=True)
 def seal(work):
     shared.REG=REG;shared.OUT=OUT;shared.STUDY=STUDY;shared.seal(work)
 if __name__=="__main__":

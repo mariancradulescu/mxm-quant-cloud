@@ -89,6 +89,7 @@ internal static partial class Program
         {
             InvalidateQuoteCaches();
             string s=M.Symbols[t.Symbol];var p=Points[s][t.Side];decimal? next=t.Value>0?t.Value/100000m:null;
+            if(M.NativeAnnualJointOpening)AccumulateAnnualPeakSide(s,t.Side,p,next,t.At);
             if(p.Value is decimal previous&&next is decimal current)
                 Gap[s]=Math.Max(Gap.GetValueOrDefault(s),Math.Abs(current-previous));
             p.At=t.At;p.Value=next;
@@ -213,7 +214,8 @@ internal static partial class Program
         public Book(string name,EnvironmentData env,string work,string output)
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
-            if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true);
+            if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true,
+                separateObservedPeakBoundFromMissingSamples:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges);
             string spool=Path.Combine(work,"spool");Directory.CreateDirectory(spool);
             money=new(Path.Combine(spool,name+"-money.jsonl"),J);management=new(Path.Combine(spool,name+"-management.jsonl"),J);
             admissions=new(Path.Combine(spool,name+"-admissions.jsonl"),J);facts=new(Path.Combine(spool,name+"-facts.jsonl"),J);
@@ -384,8 +386,10 @@ internal static partial class Program
                 }
             }
             summary=ledger.Summary(at);
-            if(summary.LiquidationEquityEur is decimal guarded&&RiskPeak(summary) is decimal guardedPeak&&
-                (summary.MaximumSampledDrawdown>=.30m||guardedPeak-guarded+ReservedRisk()>=.30m*guardedPeak))
+            decimal? guardedPeak=RiskPeak(summary);
+            if((summary.LiquidationEquityEur is decimal guarded&&guardedPeak is decimal peak&&
+                (summary.MaximumSampledDrawdown>=.30m||peak-guarded+ReservedRisk()>=.30m*peak))||
+                env.M.NativeAnnualJointOpening&&guardedPeak is null)
                 foreach(var p in ledger.PositionSnapshot())Close(at,p,p.Units,"PROJECTED_GLOBAL_HELD_PENDING_PROTECTION");
             if(at%Hour!=15000)return;
             var offers=env.M.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.JointPolicy&&name!="MIN_PROXY_PRIOR"?env.BuildAll(s,h,at):
@@ -439,6 +443,7 @@ internal static partial class Program
                     RiskPerUnit=Math.Max(h.Source.RiskPerUnit,next.RiskPerUnit)}};
                 else if(at>=h.Source.End&&!pending.ContainsKey(p.Id))Close(at,p,p.Units,"FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR");
             }
+            if(env.M.NativeAnnualJointOpening)RecordAnnualDecisionAuthority(at,offers.Length);
             if(!FundingAllowsOpen||summary.LiquidationEquityEur is null||summary.MaximumSampledDrawdown>=.30m)return;
             // The new annual study uses the existing actual-volume joint
             // allocator on the same native directional roster. No change to
@@ -651,6 +656,7 @@ internal static partial class Program
             Write(Path.Combine(output,name+"-closed.json"),ledger.ClosedFragments());
             Write(Path.Combine(output,name+"-summary.json"),s);
             if(env.M.NativeCompleteCycleLearning)SaveCompleteCycleFeedback();
+            if(env.M.NativeAnnualJointOpening)SaveAnnualAuthority();
             Write(Path.Combine(output,name+"-funding-authority.json"),new{FundingAuthorityKnown=CurrentFundingKnown,
                 FundingAdjustedEquityEur=CurrentFundingKnown?s.LiquidationEquityEur:null,Witnesses=fundingGaps.Values,
                 Charges=ledger.FundingChargeSnapshot(),HistoricalUnknownWitnessCount=unknownFunding,
@@ -765,6 +771,7 @@ internal static partial class Program
             Book.VerifyAsOfFundingAndProtectivePreemption();
             Book.VerifyJointChoiceAndConfirmedRelease();
             VerifyFundedRiskPeakFloor();
+            VerifyAnnualPeakIntervalSource();
             VerifyRobustEconomicUtility();
             VerifyOriginalFxRoutes();
             Book.VerifyPendingFundingGuard();

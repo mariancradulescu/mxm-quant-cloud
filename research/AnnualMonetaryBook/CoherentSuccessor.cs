@@ -65,7 +65,12 @@ internal static partial class Program
         void BeforeEconomicEvent(long at)
         {
             if(!env.RobustPolicy)return;
-            if(economicClock>=0&&at>economicClock)FinalizeEconomicClock();
+            if(economicClock>=0&&at>economicClock)
+            {
+                FinalizeEconomicClock();
+                if(env.M.NativeAnnualJointOpening)StageAnnualPeakInterval(economicClock,at);
+            }
+            if(env.M.NativeAnnualJointOpening&&at!=economicClock)env.BeginAnnualPeakInterval(at);
             economicClock=at;economicClockFinalized=false;
         }
         void FinalizeEconomicClock()

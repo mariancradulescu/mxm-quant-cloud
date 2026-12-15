@@ -44,8 +44,8 @@ internal static partial class Program
         Check(manifest.From==1727740800000L&&manifest.Until==(annualJoint?1759276800000L:exposedUntil)&&manifest.Resume is null&&
             manifest.Policy=="DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1","NATIVE_ECONOMIC_MONETARY_SCOPE");
         if(annualJoint)Check(manifest.NativeCompleteCycleLearning&&manifest.DirectionalHeldAuthority&&
-            manifest.ExecutableManagementCompetition&&manifest.AllowAlternativeFx&&manifest.SegmentFrom==manifest.From,
-            "ANNUAL_NATIVE_JOINT_COMMON_POLICY");
+            manifest.ExecutableManagementCompetition&&manifest.AllowAlternativeFx&&manifest.ReconcileFundingCharges&&
+            manifest.SegmentFrom==manifest.From,"ANNUAL_NATIVE_JOINT_COMMON_POLICY_WITH_CONTRACTUAL_FUNDING");
         if(manifest.ExecutableManagementCompetition&&!annualJoint)return EvaluateNativeExecutableManagement(root,output,manifest);
         string info=annualJoint?work:Path.Combine(root,"native-info");
         var annual=Read<NativeEconomicSource>(Path.Combine(info,"h1/source.json"));
@@ -214,8 +214,10 @@ internal static partial class Program
         var envs=names.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
         Check(envs.All(e=>e.RobustPolicy&&e.NativeComplementaryEconomicStudy&&e.M.AllowAlternativeFx),"NATIVE_ECONOMIC_COMMON_ENGINE");
         var books=names.Select((n,i)=>new Book(n,envs[i],work,output)).ToArray();
+        var decisionGrid=manifest.NativeAnnualJointOpening?Enumerable.Range(0,(int)((manifest.Until-manifest.From)/Hour))
+            .Select(i=>manifest.From+i*Hour+15000L):Enumerable.Empty<long>();
         var clocks=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
-            .Concat(arms.Values.First().Select(x=>x.At)).Distinct().OrderBy(x=>x).ToArray();
+            .Concat(arms.Values.First().Select(x=>x.At)).Concat(decisionGrid).Distinct().OrderBy(x=>x).ToArray();
         long groups=0,rawRecords=0;int clock=0;bool complete=false;
         void Clock(long at)
         {

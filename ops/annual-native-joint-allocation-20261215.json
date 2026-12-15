@@ -20,5 +20,8 @@
   "SourceBrokerRequests": 0,
   "CloudActivated": false,
   "HistoricalBrokerAuthorityCertified": false,
-  "AnnualQualification": false
+  "AnnualQualification": false,
+  "ReconcileFundingCharges": true,
+  "RequireContinuousRiskUpper": true,
+  "PreserveBlockedCalendarWeeks": true
 }
