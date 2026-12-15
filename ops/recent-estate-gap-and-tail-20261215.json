@@ -1,0 +1,22 @@
+{
+  "Study": "OWNER_RECENT_ESTATE_GAP_TAIL_2",
+  "PriorCombinedCommit": "1b5a14e805300c77c3b0033b7e4542dfd1cc0315",
+  "PriorCombinedReceiptSHA256": "0d0cf5120f88311d2606f91dfc1b26ee802a8bb17b59a4196db56d66a2cf034e",
+  "PriorCaptureRun": 49521113373,
+  "GapUntil": "2026-12-09",
+  "From": "2026-12-15",
+  "UntilExclusive": "2026-12-15T12:00:00",
+  "Timeframes": [
+    "H1",
+    "M15"
+  ],
+  "InventoryMarkets": 111,
+  "KnownGapSeries": 218,
+  "MaxWindowDays": 21,
+  "MaxRequests": 520,
+  "DeadlineSeconds": 2400,
+  "Scope": "VIEW",
+  "Exposure": "DEVELOPMENT_ONLY_NO_INDEPENDENT_CLAIM",
+  "Orders": 0,
+  "CloudActivated": false
+}
