@@ -28,6 +28,28 @@ internal static partial class Program
         }
         public Offer? Build(string symbol,int h,long at,int? heldSide=null)
             =>RobustPolicy?BuildDistribution(symbol,h,at,heldSide):LegacyBuild(symbol,h,at,heldSide);
+        public object InspectDiscoveryInputs(string symbol,int h,int side,long at)
+        {
+            bool terms=TermsBy.TryGetValue(symbol,out var c);
+            bool quote=Quote(symbol,at) is not null;
+            bool forecast=Forecasts.TryGetValue((symbol,h,at,"Endpoint"),out var f)&&f.Adaptive is not null;
+            bool? causal=forecast?f!.Adaptive!.LatestTrainingAt<at&&f.LatestFeedbackAt<at:null;
+            bool state=Panel.State(symbol,at-15000,at) is not null;
+            bool? direction=forecast?!(NativeComplementaryEconomicStudy&&
+                (M.AnnualContinuitySelection?f!.Adaptive!.Mean==0m:side!=Math.Sign(f!.Adaptive!.Mean))):null;
+            bool? contract=terms?side>0||c!.Terms.ShortAllowed:null;
+            var peer=NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(
+                ReferenceCycles.Concat(IndependentCycles),symbol,side,h,at,NativeResearchMonetaryScenario.Domain);
+            return new{TermsKnown=terms,ExecutableQuoteKnown=quote,ForecastKnown=forecast,ForecastCausal=causal,
+                StateKnown=state,DirectionPermitted=direction,ContractSidePermitted=contract,InsideWindow=at+h*Hour<M.Until,
+                Peer=peer is null?null:new{peer.LocalOrigins,peer.LocalDays,peer.LocalSupport,peer.PeerOnly,peer.PeerRows,
+                    peer.PeerClocks,peer.PeerDays,peer.PeerSymbols,peer.MaximumPeerRowShare,peer.MaximumEffectiveDonorWeight,
+                    peer.EveryDonorRemovalRetainsSupport,peer.LatestAvailableAt,InformationGrossSign=Math.Sign(peer.InformationGrossPerRisk),
+                    GrossSignChanged=peer.LocalGrossPerRisk is decimal local&&peer.CombinedGrossPerRisk is decimal combined?
+                        (bool?)(Math.Sign(local)!=Math.Sign(combined)):null,
+                    Donors=peer.Donors.Select(d=>new{d.Symbol,d.Rows,d.EffectiveWeight,d.RemainingClocks,d.RemainingDays,d.RemainingSupport}),
+                    peer.HistoricalTaxonomyCertified,peer.ExecutableAuthority}};
+        }
         Offer? BuildDistribution(string symbol,int h,long at,int? heldSide,int? openingSide=null,Action<string>? discovery=null)
         {
             Offer? NoOffer(string reason){discovery?.Invoke(reason);return null;}

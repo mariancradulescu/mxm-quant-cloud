@@ -84,6 +84,11 @@ public sealed class NativePrequentialOpportunitySources
     readonly NativeOpportunitySourceOptions options;
     readonly Dictionary<(string Family,int Side),Dictionary<(long Day,string Symbol),Totals>> history=new();
     readonly Dictionary<(string Family,int Side),FeedbackPool> feedback=new();
+    // Direction-specific feedback is used only by the explicit research option.
+    // It does not pool WAIT->OPEN evidence with OPEN->WAIT, or count agreement as support.
+    readonly Dictionary<(string Family,int Side,int Direction),FeedbackPool> actionFeedback=new();
+    bool ActionConditional=>options.Objective=="ACTION_CONDITIONAL_REGRET";
+    static bool LowerGate(NativeEurPayoff p)=>p.GrossLowerEur>0m&&p.NetLowerEur>0m;
     readonly Dictionary<string,Issued> pending=new(StringComparer.Ordinal);
     readonly HashSet<string> observed=new(StringComparer.Ordinal);
     long latest=-1;
@@ -94,7 +99,7 @@ public sealed class NativePrequentialOpportunitySources
         Domain=domain;this.options=options??new();
         if(this.options.MinimumEpisodes<1||this.options.MinimumDays<2||this.options.PriorDays<0m||
             this.options.SelectionPenalty<0m||this.options.PayoffPenalty<0m||
-            this.options.Objective is not ("MAGNITUDE_REGRET" or "ECONOMIC_REGRET"))
+            this.options.Objective is not ("MAGNITUDE_REGRET" or "ECONOMIC_REGRET" or "ACTION_CONDITIONAL_REGRET"))
             throw new ArgumentException("OPPORTUNITY_SOURCE_OPTIONS");
     }
     static void Check(NativeOpportunitySourceQuery q)
@@ -115,9 +120,9 @@ public sealed class NativePrequentialOpportunitySources
             decimal g=row.GrossEur/row.RiskEur,n=row.NetEur/row.RiskEur;
             decimal LossOf(NativeEurPayoff p)
             {
-                bool active=p.GrossMeanEur>0m&&p.NetMeanEur>0m;
+                bool active=ActionConditional?LowerGate(p):p.GrossMeanEur>0m&&p.NetMeanEur>0m;
                 decimal regret=active?Math.Max(0m,-n):Math.Max(0m,n);
-                return options.Objective=="ECONOMIC_REGRET"?regret:
+                return options.Objective is "ECONOMIC_REGRET" or "ACTION_CONDITIONAL_REGRET"?regret:
                     (Math.Abs(p.GrossMeanEur-g)+Math.Abs(p.NetMeanEur-n))/2m+regret;
             }
             var losses=issued.Forecasts.Select(p=>p is null?(decimal?)null:LossOf(p)).ToArray();
@@ -128,6 +133,22 @@ public sealed class NativePrequentialOpportunitySources
                 for(int source=0;source<4;source++)
                     pairs[reference*4+source]=losses[source]-losses[reference];
             pool.Add(row.DecisionAt/Day,row.Symbol,row.AvailableAt,pairs);
+            if(ActionConditional)
+            {
+                foreach(int direction in new[]{-1,1})
+                {
+                    var directional=new decimal?[16];
+                    for(int reference=0;reference<4;reference++)
+                        for(int source=0;source<4;source++)
+                            if(issued.Forecasts[reference] is {} control&&issued.Forecasts[source] is {} candidate&&
+                                (LowerGate(candidate)?1:0)-(LowerGate(control)?1:0)==direction)
+                                directional[reference*4+source]=pairs[reference*4+source];
+                    if(!directional.Any(x=>x.HasValue))continue;
+                    if(!actionFeedback.TryGetValue((row.Family,row.Side,direction),out var actionPool))
+                        actionFeedback.Add((row.Family,row.Side,direction),actionPool=new());
+                    actionPool.Add(row.DecisionAt/Day,row.Symbol,row.AvailableAt,directional);
+                }
+            }
             pending.Remove(row.Id);
         }
         observed.Add(row.Id);
@@ -174,8 +195,18 @@ public sealed class NativePrequentialOpportunitySources
         // All observed maturities are strictly earlier (checked above). Exact
         // day/symbol sums replace rescanning individual errors. No truncation.
         int winner=0;decimal? difference=null;
-        FeedbackPool.Support Support(int source,int reference)=>pool?.Paired(source,reference,
-            source==3||reference==3?q.Symbol:null)??new(0,null,Array.Empty<decimal>());
+        int Direction(int source,int reference)=>(LowerGate(estimates[source]!)?1:0)-(LowerGate(estimates[reference]!)?1:0);
+        FeedbackPool.Support Support(int source,int reference)
+        {
+            string? symbol=source==3||reference==3?q.Symbol:null;
+            if(!ActionConditional||source==reference)
+                return pool?.Paired(source,reference,symbol)??new(0,null,Array.Empty<decimal>());
+            if(estimates[source] is null||estimates[reference] is null)
+                return new(0,null,Array.Empty<decimal>());
+            int direction=Direction(source,reference);
+            return direction!=0&&actionFeedback.TryGetValue((q.Family,q.Side,direction),out var actionPool)
+                ?actionPool.Paired(source,reference,symbol):new(0,null,Array.Empty<decimal>());
+        }
         (decimal Mean,decimal Upper)? Improvement(FeedbackPool.Support support)
         {
             var days=support.Days;
@@ -202,11 +233,15 @@ public sealed class NativePrequentialOpportunitySources
         var baseEstimate=new NativeOpportunitySourceEstimate(Sources[0],baseline,baselineSupport.Count,baselineSupport.Days.Length,0m,baselineSupport.Latest);
         return new(q,baseEstimate,new(Sources[winner],estimates[winner]!,selected.Count,
             selected.Days.Length,difference,selected.Latest)
-            {FeedbackScope=winner==3?"QUERY_SYMBOL_ONLY":"FAMILY_SIDE_DAY_SYMBOL_BALANCED"});
+            {FeedbackScope=ActionConditional&&winner!=0?
+                (winner==3?"QUERY_SYMBOL_ONLY":"FAMILY_SIDE_DAY_SYMBOL_BALANCED")+
+                (Direction(winner,0)>0?"/WAIT_TO_OPEN":"/OPEN_TO_WAIT"):
+                winner==3?"QUERY_SYMBOL_ONLY":"FAMILY_SIDE_DAY_SYMBOL_BALANCED"});
     }
     public object Footprint()=>new {ObservedOutcomes=observed.Count,PendingPredictions=pending.Count,
         FeedbackLabels=feedback.Values.Sum(x=>x.Count),
-        FeedbackCohortCells=feedback.Values.Sum(x=>x.Days.Values.Sum(y=>y.Count)),
+        FeedbackCohortCells=feedback.Values.Sum(x=>x.Days.Values.Sum(y=>y.Count))+
+            actionFeedback.Values.Sum(x=>x.Days.Values.Sum(y=>y.Count)),
         MonetaryHistoryCells=history.Values.Sum(x=>x.Count),IndividualErrorRowsRetained=0,
         IndividualErrorRowsScannedPerPrediction=0,HistoryTruncated=false};
     public static NativePrequentialOpportunitySources Rebuild(string domain,

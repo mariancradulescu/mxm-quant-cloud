@@ -42,8 +42,22 @@ internal static class NativeCompleteCycleCalibrationChecks
             MaximumPeerRowShare:.5m,MinimumClocksAfterRemovingPeer:25,MinimumDaysAfterRemovingPeer:25,
             LocalSupport:false,HistoricalTaxonomyCertified:false,ExecutableAuthority:false}&&peer.LatestAvailableAt<peerCutoff,
             "COMPLETE_CYCLE_PEER_INFORMATION_CLOCK_BALANCE_AND_STRICT_MATURITY");
-        Check(NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows.Reverse(),"EURUSD",1,1,peerCutoff,"MODEL_REPLAY")==peer,
+        Check(JsonSerializer.Serialize(NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows.Reverse(),"EURUSD",1,1,peerCutoff,"MODEL_REPLAY"))==JsonSerializer.Serialize(peer),
             "COMPLETE_CYCLE_PEER_INFORMATION_ORDER_INVARIANT");
+        var cold=NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows.Where(x=>x.Symbol!="EURUSD"),
+            "EURUSD",1,1,peerCutoff,"MODEL_REPLAY");
+        Check(cold is {PeerOnly:true,LocalGrossPerRisk:null,CombinedGrossPerRisk:null,InformationGrossPerRisk:4m,
+            LocalSupport:false,ExecutableAuthority:false,EveryDonorRemovalRetainsSupport:true}&&
+            Math.Abs(cold.Donors.Sum(d=>d.EffectiveWeight)-1m)<.000000000000000000000001m,
+            "COMPLETE_CYCLE_PEER_ONLY_INFORMATION_WITHOUT_LOCAL_MONETARY_AUTHORITY");
+        var uneven=NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows.Where(x=>x.Symbol!="USDJPY"||x.OriginAt<3*day),
+            "EURUSD",1,1,peerCutoff,"MODEL_REPLAY");
+        Check(uneven is {PeerClocks:25,PeerSymbols:2,EveryDonorRemovalRetainsSupport:false}&&
+            uneven.Donors.Single(d=>d.Symbol=="GBPUSD") is {RemainingClocks:2,RemainingDays:2,RemainingSupport:false,RemainingPeerGrossPerRisk:null}&&
+            uneven.Donors.Single(d=>d.Symbol=="USDJPY") is {RemainingClocks:25,RemainingDays:25,RemainingSupport:true,RemainingPeerGrossPerRisk:3m}&&
+            Math.Abs(uneven.Donors.Single(d=>d.Symbol=="USDJPY").EffectiveWeight-.04m)<.000000000000000000000001m&&
+            uneven.MaximumEffectiveDonorWeight>uneven.MaximumPeerRowShare,
+            "COMPLETE_CYCLE_PEER_EFFECTIVE_MASS_AND_PAIRED_DONOR_REMOVAL");
         Check(NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows.Where(x=>x.OriginAt<13*day),
             "EURUSD",1,1,peerCutoff,"MODEL_REPLAY") is null,
             "COMPLETE_CYCLE_PEER_CORRELATED_ROWS_DO_NOT_CREATE_CLOCK_SUPPORT");

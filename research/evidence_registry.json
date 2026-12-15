@@ -3917,6 +3917,7 @@
     "gapWitnessActual": {"directions":26,"staleCovered":19,"freshCovered":7,"originalReservePreserved":true,"historicalSessionsCertified":false},
     "independentConfirmation": false,
     "newBrokerRequests": 0,
-    "originalPoliciesReplayed": 0
+    "originalPoliciesReplayed": 0,
+    "discoveryFollowThrough": {"status":"CANDIDATE_PREOFFER_IDENTITY_AND_PEER_ONLY_INFORMATION","priorCandidate":"3d72ad5f391699051d60492e26ee49964465418a","independentAudit":"802e7c2e56504bd805704cd06f3bde72a7218bdd","zeroLocalDiagnostic":{"bank":541,"targets":33,"peerSupported":1,"peerSquaredError":0.00004437052921754269,"zeroSquaredError":0.0002270605726125297,"independent":false,"monetaryAuthority":false},"policyChanged":false,"orders":0}
   }
 }
