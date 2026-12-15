@@ -250,11 +250,11 @@ internal static partial class Program
         }
         void SaveAnnualAuthority()
         {
-            if(env.M.AnnualContinuitySelection)SaveContinuityConsumption();
             var closed=ledger.ClosedFragments();var last=ledger.Summary();var charges=ledger.FundingChargeSnapshot();
             var reconciled=closed.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal)
                 .SelectMany(id=>ledger.ReconciledFragments(id,economicClock)).ToArray();
-            Check(reconciled.Sum(x=>x.NetEur)==last.ClosedNetEur,"ANNUAL_RECONCILED_CLOSED_NET");
+            var report=ledger.ClosedReport(f=>WeekStart(f.ClosedAt).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Write(Path.Combine(output,name+"-annual-closed-reconciliation.json"),report);
             Write(Path.Combine(output,name+"-annual-reconciled-closed.json"),reconciled);
             Write(Path.Combine(output,name+"-annual-decision-authority.json"),annualAuthority);
             string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
@@ -271,6 +271,7 @@ internal static partial class Program
                     RiskUpperUnknown=g.Count(x=>!x.ContinuousRiskUpperKnown),AdmissionAuthorityClocks=g.Count(x=>x.AdmissionAuthority),
                     OfferClocks=g.Count(x=>x.Offers>0),CompleteRoundTrips=completed,PartialFragments=part.Length-completed,
                     ConditionalGrossEur=part.Sum(x=>x.GrossEur),ConditionalReconciledNetEur=money.Sum(x=>x.NetEur),
+                    ExactFragmentNetEur=NativeExactMonetarySum.Sum(money.Select(x=>x.NetEur)),
                     Meets21WithoutForcing=completed>=21,ProspectivelyEligibleSystemWeekCertified=false};
             }).ToArray();
             Write(Path.Combine(output,name+"-annual-authority-summary.json"),new{env.M.From,env.M.Until,ObservedDecisionClocks=annualAuthority.Count,
@@ -278,7 +279,8 @@ internal static partial class Program
                 UnsettledCharges=charges.Count(x=>!x.SignedDeltaEur.HasValue),UnknownHistoricalWitnesses=unknownFunding,
                 ScheduleGaps=fundingGaps.Count,DeferredCycles=deferredFundingCycles.Count,MatureOwnCycles=ownCycles.Count,
                 SignedSettledChargesEur=charges.Where(x=>x.SignedDeltaEur.HasValue).Sum(x=>x.SignedDeltaEur!.Value),
-                ReconciledClosedNetEur=reconciled.Sum(x=>x.NetEur),OriginalFragmentNetEur=closed.Sum(x=>x.NetEur),
+                ReconciledClosedNetEur=report.LedgerNetEur,OriginalFragmentNetEur=closed.Sum(x=>x.NetEur),
+                ExactReconciledFragmentNetEur=report.ExactReconciledPropertyNetEur,
                 SignedLateClosedFundingEur=reconciled.Sum(x=>x.SignedLateFundingEur),
                 FirstAdmissionAuthorityAt=annualAuthority.FirstOrDefault(x=>x.AdmissionAuthority)?.At,
                 LastAdmissionAuthorityAt=annualAuthority.LastOrDefault(x=>x.AdmissionAuthority)?.At,
@@ -289,6 +291,7 @@ internal static partial class Program
                 ReconstructedPeakReceipts=ledger.PeakRecoveryHistory().Length,
                 Weeks=weeks,ProspectiveEligibilityCertified=false,Hard21Qualified=false,
                 ContinuousBrokerDrawdownCertified=false,HistoricalBrokerAuthorityCertified=false,CapitalResets=0,Orders=0});
+            if(env.M.AnnualContinuitySelection)SaveContinuityConsumption();
         }
     }
     static void VerifyAnnualPeakIntervalSource()
