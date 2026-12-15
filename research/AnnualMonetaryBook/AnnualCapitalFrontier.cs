@@ -52,11 +52,11 @@ internal static partial class Program
                 {
                     var paired=PairedCommonPortfolio(chosen.Items,greedy[0],equity);
                     bool priorUse=use;
-                    use=paired is {Positive:true};
+                    use=paired?.Comparison is {Positive:true,CandidatePositiveAgainstWait:true};
                     admissions.Add(new{At=at,Decision="PAIRED_COMMON_FRONTIER_OBJECTIVE",PriorAdditiveUse=priorUse,ActualUse=use,
-                        Comparison=paired is null?null:new{paired.Origins,paired.Days,paired.MeanNet,paired.LowerNet,paired.LowerLogDifference,
-                            paired.CandidateDownside,paired.ComparatorDownside},
-                        ProposedMarginHours=chosen.Items.Sum(x=>x.MarginHours??0m),ComparatorMarginHours=greedy[0].MarginHours,
+                        Comparison=paired?.Comparison is {} c?new{c.Origins,c.Days,c.MeanNet,c.LowerNet,c.LowerLogDifference,
+                            c.CandidateDownside,c.ComparatorDownside,c.CandidatePositiveAgainstWait}:null,
+                        ProposedMarginHours=paired?.ProposedMarginHours,ComparatorMarginHours=paired?.ComparatorMarginHours,
                         CommonOriginHorizonRequired=true,ActualJointTailCertified=false,OpportunityCostCertified=false});
                 }
                 if(roster.Select(x=>x.Offer.Symbol).Distinct(StringComparer.Ordinal).Take(2).Count()==2)

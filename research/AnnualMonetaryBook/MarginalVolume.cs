@@ -24,7 +24,7 @@ internal static partial class Program
         decimal[] Gross,decimal[] Hours,decimal Risk,decimal Margin);
     sealed record MarginalComparison(int Origins,int Days,decimal MeanNet,decimal LowerNet,decimal MeanGross,
         decimal MeanCosts,decimal LowerLogDifference,decimal IncrementalRisk,decimal IncrementalMargin,
-        decimal IncrementalMarginHours,decimal CandidateDownside,decimal ComparatorDownside,bool Positive);
+        decimal IncrementalMarginHours,decimal CandidateDownside,decimal ComparatorDownside,bool Positive,bool CandidatePositiveAgainstWait);
     static MarginalComparison? PairedVolume(MarginalVolumeScenario high,MarginalVolumeScenario? low,decimal equity)
     {
         int n=high.Net.Length;
@@ -32,7 +32,7 @@ internal static partial class Program
             high.Origins.Length!=n||high.Days.Length!=n||high.Weights.Length!=n||high.Gross.Length!=n||high.Hours.Length!=n||
             high.Weights.Any(x=>x<=0)||high.Hours.Any(x=>x<=0))return null;
         if(low is not null&&(!high.Origins.SequenceEqual(low.Origins)||!high.Days.SequenceEqual(low.Days)||
-            !high.Weights.SequenceEqual(low.Weights)||!high.Hours.SequenceEqual(low.Hours)))return null;
+            !high.Weights.SequenceEqual(low.Weights)||!high.Hours.SequenceEqual(low.Hours)||low.Net.Length!=n||low.Gross.Length!=n))return null;
         decimal[] baseline=low?.Net??new decimal[n],gross0=low?.Gross??new decimal[n];
         if(high.Net.Any(x=>x<=-equity)||baseline.Any(x=>x<=-equity))return null;
         var diff=high.Net.Select((v,i)=>v-baseline[i]).ToArray();
@@ -49,11 +49,12 @@ internal static partial class Program
         return new(n,high.Days.Distinct().Count(),delta.MeanEur,delta.LowerMeanEur,gross,gross-delta.MeanEur,
             log.LowerMeanEur,high.Risk-(low?.Risk??0m),high.Margin-(low?.Margin??0m),
             (high.Margin-(low?.Margin??0m))*WMean(high.Hours),candidate.DownsideEur,comparator.DownsideEur,
-            delta.LowerMeanEur>0&&log.LowerMeanEur>0);
+            delta.LowerMeanEur>0&&log.LowerMeanEur>0,candidate.LowerMeanEur>0&&double.IsFinite(candidate.LowerExpectedLog)&&candidate.LowerExpectedLog>0);
     }
     // Same exact issue-time origin, economic day and horizon only. Do not
     // manufacture dependence by independently sorting or pairing quantiles.
-    static MarginalComparison? PairedCommonPortfolio(JointAllocation[] proposed,JointAllocation baseline,decimal equity)
+    sealed record CommonPortfolioMarginal(MarginalComparison Comparison,decimal ProposedMarginHours,decimal ComparatorMarginHours);
+    static CommonPortfolioMarginal? PairedCommonPortfolio(JointAllocation[] proposed,JointAllocation baseline,decimal equity)
     {
         var all=proposed.Append(baseline).ToArray();
         if(all.Any(x=>x.Marginal is null||x.Offer.H!=baseline.Offer.H||
@@ -76,9 +77,12 @@ internal static partial class Program
         // Common log comparison only; occupancy summed separately from
         // individual scenario durations, not a falsely shared time path.
         var hours=common.Select(_=>1m).ToArray();
-        return PairedVolume(new(common,days,weights,Sum(false),Sum(true),hours,
+        var paired=PairedVolume(new(common,days,weights,Sum(false),Sum(true),hours,
             proposed.Sum(x=>x.RiskEur),proposed.Sum(x=>x.Marginal!.Margin)),
             new(common,days,weights,Base(false),Base(true),hours,baseline.RiskEur,states[^1].Margin),equity);
+        if(paired is null)return null;
+        decimal Hours(int j)=>common.Select((o,i)=>weights[i]*states[j].Hours[lookup[j][o]]*states[j].Margin).Sum()/weights.Sum();
+        return new(paired,Enumerable.Range(0,proposed.Length).Sum(Hours),Hours(states.Length-1));
     }
     static void VerifyMarginalVolumeSearch()
     {
@@ -96,6 +100,8 @@ internal static partial class Program
         Check(PairedVolume(Make(1m,2m),Make(3m,5m),300m) is {Positive:false},"MARGINAL_NEGATIVE_INCREMENT_REFUSED");
         Check(PairedVolume(Make(3m,5m),Make(1m,2m) with{Origins=origins.Reverse().ToArray()},300m) is null,
             "MARGINAL_NO_FALSE_SCENARIO_ALIGNMENT");
-        Check(PairedVolume(Make(3m,5m),null,300m) is {Positive:true},"MARGINAL_WAIT_COMPARATOR");
+        Check(PairedVolume(Make(3m,5m),null,300m) is {Positive:true,CandidatePositiveAgainstWait:true},"MARGINAL_WAIT_COMPARATOR");
+        Check(PairedVolume(Make(-1m,2m),Make(-3m,1m),300m) is {Positive:true,CandidatePositiveAgainstWait:false},
+            "MARGINAL_RELATIVE_IMPROVEMENT_NOT_ABSOLUTE_ADVANTAGE");
     }
 }
