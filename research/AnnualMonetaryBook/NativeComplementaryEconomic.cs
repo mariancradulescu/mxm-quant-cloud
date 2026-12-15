@@ -39,11 +39,17 @@ internal static partial class Program
         VerifyNativeComplementaryEconomic();
         string work=Path.Combine(root,"model-input");Directory.CreateDirectory(output);
         var manifest=Read<Manifest>(Path.Combine(work,"manifest.json"));
-        Check(manifest.From==1727740800000L&&manifest.Until==1733011200000L&&manifest.Resume is null&&
+        bool annualJoint=manifest.NativeAnnualJointOpening;
+        const long exposedUntil=1733011200000L;
+        Check(manifest.From==1727740800000L&&manifest.Until==(annualJoint?1759276800000L:exposedUntil)&&manifest.Resume is null&&
             manifest.Policy=="DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1","NATIVE_ECONOMIC_MONETARY_SCOPE");
-        if(manifest.ExecutableManagementCompetition)return EvaluateNativeExecutableManagement(root,output,manifest);
-        var annual=Read<NativeEconomicSource>(Path.Combine(root,"native-info/h1/source.json"));
-        var m15=Read<NativeEconomicSource>(Path.Combine(root,"native-info/m15.json"));
+        if(annualJoint)Check(manifest.NativeCompleteCycleLearning&&manifest.DirectionalHeldAuthority&&
+            manifest.ExecutableManagementCompetition&&manifest.AllowAlternativeFx&&manifest.ReconcileFundingCharges&&
+            manifest.SegmentFrom==manifest.From,"ANNUAL_NATIVE_JOINT_COMMON_POLICY_WITH_CONTRACTUAL_FUNDING");
+        if(manifest.ExecutableManagementCompetition&&!annualJoint)return EvaluateNativeExecutableManagement(root,output,manifest);
+        string info=annualJoint?work:Path.Combine(root,"native-info");
+        var annual=Read<NativeEconomicSource>(Path.Combine(info,"h1/source.json"));
+        var m15=Read<NativeEconomicSource>(Path.Combine(info,"m15.json"));
         var moneyH1=Read<Input>(Path.Combine(work,manifest.H1)).Series;
         Check(annual.Study=="OWNER_ANNUAL_H1_ADAPTIVE_PREDICTION_1"&&m15.Study=="OWNER_ANNUAL_M15_INCREMENTAL_PREDICTION_1"&&
             annual.SourceSha256=="e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9"&&
@@ -53,9 +59,35 @@ internal static partial class Program
             m15.Series.Sum(s=>s.Bars.Length)==313593&&annual.Series.Select(s=>s.Symbol).Order().SequenceEqual(m15.Series.Select(s=>s.Symbol).Order()),
             "NATIVE_ECONOMIC_ANNUAL_SOURCE_BINDING");
         var panel=new NativePartialPricePanel(moneyH1);
-        var arms=NativeEconomicArms.ToDictionary(x=>x,x=>new List<Frozen>());
+        var arms=(annualJoint?new[]{"ADAPTIVE_NATIVE"}:NativeEconomicArms).ToDictionary(x=>x,x=>new List<Frozen>());
         var maturity=new Dictionary<(string Symbol,long At),long>();
         var census=new Dictionary<string,int>();
+        NativeRealizationOrigin[] prefixReceipts=Array.Empty<NativeRealizationOrigin>();
+        if(annualJoint)
+        {
+            string source=Path.Combine(root,"restored-native");
+            var frozen=Read<Frozen[]>(Path.Combine(source,"ADAPTIVE_NATIVE-native-forecasts.json"));
+            prefixReceipts=Read<NativeRealizationOrigin[]>(Path.Combine(source,"native-complementary-origin-receipts.json"));
+            var issued=prefixReceipts.Where(x=>x.Forecasts.ContainsKey("ADAPTIVE_NATIVE")).ToDictionary(x=>(x.Symbol,x.At));
+            Check(frozen.Length==9649&&issued.Count==9649&&frozen.Select(x=>(x.Symbol,x.At)).Distinct().Count()==9649,
+                "ANNUAL_NATIVE_FROZEN_PREFIX_ROSTER");
+            foreach(var f in frozen)
+            {
+                var x=issued[(f.Symbol,f.At)];
+                Check(f.H==1&&f.Target=="Endpoint"&&f.At>=manifest.From&&f.At<exposedUntil&&f.Adaptive is not null&&
+                    f.Adaptive.At==f.At&&f.Adaptive.LatestTrainingAt<f.At&&f.LatestFeedbackAt<f.At&&x.Range>0m&&
+                    x.MonetaryScale>0m&&f.Adaptive.Mean==x.Forecasts["ADAPTIVE_NATIVE"]*x.Range/x.MonetaryScale&&
+                    x.Outcome.HasValue==x.AvailableAt.HasValue,"ANNUAL_NATIVE_FROZEN_PREFIX_IDENTITY");
+                if(x.AvailableAt is long available)
+                {Check(available>x.At&&available<exposedUntil,"ANNUAL_NATIVE_PREFIX_MATURITY");maturity.Add((f.Symbol,f.At),available);}
+                arms["ADAPTIVE_NATIVE"].Add(f);
+            }
+            Check(maturity.Count==9636&&prefixReceipts.All(x=>x.At>=manifest.From&&x.At<exposedUntil&&
+                x.Outcome.HasValue==x.AvailableAt.HasValue&&(!x.AvailableAt.HasValue||
+                (x.AvailableAt.Value>x.At&&x.AvailableAt.Value<exposedUntil))),"ANNUAL_NATIVE_PREFIX_RECEIPTS");
+            census["ReusedFrozenPrefixForecasts"]=9649;census["CommonDecisionSupport"]=9649;
+            census["CommonOutcomeUnknown"]=13;
+        }
         void Count(string reason)=>census[reason]=census.GetValueOrDefault(reason)+1;
         string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
         var receipts=new List<object>();
@@ -67,13 +99,16 @@ internal static partial class Program
             var raw=h.Bars.ToDictionary(x=>x.CloseAt);
             Check(original.Bars.Where(x=>x.CloseAt>manifest.From&&x.CloseAt<=manifest.Until)
                 .All(x=>raw.TryGetValue(x.CloseAt,out var b)&&b==x),"NATIVE_ECONOMIC_H1_OVERLAP_IDENTITY");
-            var prior=new List<NativeCalibrationRow>();long priorDay=-1;NativeCalibration? calibration=null;
+            var prior=annualJoint?prefixReceipts.Where(x=>x.Symbol==h.Symbol&&x.Outcome.HasValue&&x.AvailableAt.HasValue)
+                .Select(x=>new NativeCalibrationRow(x.At,x.AvailableAt!.Value,x.RawAdaptive,x.Outcome!.Value))
+                .OrderBy(x=>x.At).ToList():new List<NativeCalibrationRow>();
+            long priorDay=-1;NativeCalibration? calibration=null;
             NativeTimeframeSourceSeries Prefix(NativeSourceSeries source,NativeBarTimeframe tf,long at)=>new(source.Symbol,tf,
                 NativeClosedInformationalHistory.ReadWitnessed(at,source.Bars.Length,i=>source.Bars[i].OpenAt,i=>source.Bars[i],NativeComplementaryTimeframes.HistoryBars(tf)));
             for(int i=0;i<h.Bars.Length;i++)
             {
                 var anchor=h.Bars[i];long at=anchor.CloseAt+15000L;
-                if(at<manifest.From)continue;if(at>=manifest.Until)break;
+                if(at<(annualJoint?exposedUntil:manifest.From))continue;if(at>=manifest.Until)break;
                 Count("Origins");
                 if(anchor.High<=anchor.Low||panel.State(h.Symbol,anchor.CloseAt,at) is not {} state||state.Anchor!=anchor.Close)
                 {Count("NoCommonMonetaryState");continue;}
@@ -95,7 +130,7 @@ internal static partial class Program
                     forecasts["ADAPTIVE_NATIVE"]=rawAdaptive;forecasts["ADAPTIVE_CALIBRATED"]=rawAdaptive*c.Alpha;
                     forecasts["PAST_DRIFT"]=c.Drift;
                     forecasts["LAST_BAR_DIRECTION"]=Math.Sign(anchor.Close-anchor.Open)*c.AbsOutcome;
-                    foreach(var name in NativeEconomicArms)
+                    foreach(var name in arms.Keys)
                     {
                         // Explicit normalization transfer: the monetary book
                         // uses true range, while this native estimator uses H1 span.
@@ -129,9 +164,16 @@ internal static partial class Program
         Write(Path.Combine(privateRoot,"native-complementary-origin-receipts.json"),receipts);
         // Store new issued predictions, not the protected frozen original input.
         foreach(var pair in arms)Write(Path.Combine(privateRoot,pair.Key+"-native-forecasts.json"),pair.Value);
-        return ConsumeNativeEconomic(work,output,manifest,arms,maturity,census,NativeEconomicStudy);
+        if(annualJoint)
+        {
+            census["NewAnnualForecasts"]=arms["ADAPTIVE_NATIVE"].Count-9649;
+            Check(census["NewAnnualForecasts"]>0&&arms["ADAPTIVE_NATIVE"].Select(x=>(x.Symbol,x.At)).Distinct().Count()==arms["ADAPTIVE_NATIVE"].Count,
+                "ANNUAL_NATIVE_NEW_FORECASTS");
+        }
+        return ConsumeNativeEconomic(work,output,manifest,arms,maturity,census,
+            annualJoint?"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1":NativeEconomicStudy);
     }
-    record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt);
+    record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt,decimal RawAdaptive=0m);
     const string ExecutableManagementStudy="OWNER_NATIVE_EXECUTABLE_MANAGEMENT_COMPARISON_1";
     const string DirectionalAuthorityStudy="OWNER_NATIVE_DIRECTIONAL_HELD_AUTHORITY_1";
     const string NativeCycleStudy="OWNER_NATIVE_COMPLETE_CYCLE_CONSUMPTION_1";
@@ -172,9 +214,19 @@ internal static partial class Program
         var envs=names.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
         Check(envs.All(e=>e.RobustPolicy&&e.NativeComplementaryEconomicStudy&&e.M.AllowAlternativeFx),"NATIVE_ECONOMIC_COMMON_ENGINE");
         var books=names.Select((n,i)=>new Book(n,envs[i],work,output)).ToArray();
-        var clocks=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
-            .Concat(arms.Values.First().Select(x=>x.At)).Distinct().OrderBy(x=>x).ToArray();
-        long groups=0;int clock=0;bool complete=false;
+        var decisionGrid=manifest.NativeAnnualJointOpening?Enumerable.Range(0,(int)((manifest.Until-manifest.From)/Hour))
+            .Select(i=>manifest.From+i*Hour+15000L):Enumerable.Empty<long>();
+        var clockSet=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
+            .Concat(arms.Values.First().Select(x=>x.At)).Concat(decisionGrid).ToHashSet();
+        if(manifest.NativeAnnualJointOpening)
+            foreach(var c in envs[0].TermsBy.Values.Select(x=>x.Terms.Contract))
+            {
+                long cursor=manifest.From-1;
+                while(NativeBrokerContractCosts.NextScheduledSwapCharge(c,cursor) is long chargeClock&&chargeClock<manifest.Until)
+                {Check(chargeClock>cursor,"ANNUAL_FUNDING_EXACT_SCHEDULER_PROGRESS");clockSet.Add(chargeClock);cursor=chargeClock;}
+            }
+        var clocks=clockSet.OrderBy(x=>x).ToArray();
+        long groups=0,rawRecords=0;int clock=0;bool complete=false;
         void Clock(long at)
         {
             foreach(var book in books)book.Clock(at);
@@ -192,18 +244,20 @@ internal static partial class Program
                 long at=next.At;
                 Check(at>=manifest.From&&at<manifest.Until,"NATIVE_ECONOMIC_TICK_SCOPE");
                 while(clock<clocks.Length&&clocks[clock]<at){Clock(clocks[clock]);clock++;}
-                do{foreach(var env in envs)env.Update(next);next=Next(reader);}while(next is not null&&next.At==at);
+                do{foreach(var env in envs)env.Update(next);rawRecords++;next=Next(reader);}while(next is not null&&next.At==at);
                 if(clock<clocks.Length&&clocks[clock]==at){Clock(at);clock++;}
                 foreach(var book in books)book.Tick(at);
                 groups++;
             }
             while(clock<clocks.Length){Clock(clocks[clock]);clock++;}
+            if(manifest.NativeAnnualJointOpening)Check(rawRecords==524180558L,"ANNUAL_NATIVE_ACTUAL_CONSUMED_TICK_COUNT");
             foreach(var book in books)book.FinalizeNative(manifest.Until-1);
             var results=books.Select(book=>book.Finish(manifest.Until-1)).ToArray();
             var money=books.Select(book=>book.NativeComplementaryMoneySummary()).ToArray();
             Write(Path.Combine(output,"summary.json"),new{Study=study,manifest.From,manifest.Until,
                 OriginalSourceAnnualBars=new{H1=78605,M15=313593,Symbols=13},Coverage=census,CommonForecasts=arms.Values.First().Count,
-                Books=results,Money=money,RawTimestampGroups=groups,ZeroWaitReferenceEur=300m,ZeroWaitExecutedAsBook=false,
+                Books=results,Money=money,RawTimestampGroups=groups,RawTickRecords=rawRecords,
+                NativeAnnualJointOpening=manifest.NativeAnnualJointOpening,ZeroWaitReferenceEur=300m,ZeroWaitExecutedAsBook=false,
                 InitialCapitalEurPerAlternative=300,CapitalResets=0,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,
                 SourceBrokerRequests=0,Orders=0,CloudActivated=false,IndependentConfirmation=false,AnnualQualification=false,
                 HistoricalBrokerAuthorityCertified=false,ContinuousDrawdownCertified=false,ExposedDevelopment=true,
