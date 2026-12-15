@@ -136,6 +136,12 @@ internal static partial class Program
             .GroupBy(x=>(x.Symbol,x.Side,x.Reason)).OrderBy(g=>g.Key.Symbol,StringComparer.Ordinal)
             .ThenBy(g=>g.Key.Side).ThenBy(g=>g.Key.Reason,StringComparer.Ordinal)
             .Select(g=>(object)new{g.Key.Symbol,g.Key.Side,g.Key.Reason,DistinctDecisionObservations=g.Count()}).ToArray();
+        public object[] ContinuitySupportMonthlyCensus()=>continuitySupportObservations
+            .GroupBy(x=>(Month:DateTimeOffset.FromUnixTimeMilliseconds(x.At).ToString("yyyy-MM",System.Globalization.CultureInfo.InvariantCulture),x.Symbol,x.Side,x.Reason))
+            .OrderBy(g=>g.Key.Month,StringComparer.Ordinal).ThenBy(g=>g.Key.Symbol,StringComparer.Ordinal)
+            .ThenBy(g=>g.Key.Side).ThenBy(g=>g.Key.Reason,StringComparer.Ordinal)
+            .Select(g=>(object)new{g.Key.Month,g.Key.Symbol,g.Key.Side,g.Key.Reason,DistinctDecisionObservations=g.Count(),
+                ActualAdmissionRejectionCertified=false}).ToArray();
         bool ContinuitySupportResult(string symbol,int side,long at,bool allowed,string reason)
         {
             continuitySupportObservations.Add((symbol,side,at,reason));return allowed;
@@ -191,6 +197,7 @@ internal static partial class Program
             Write(Path.Combine(output,"annual-source-consumption.json"),continuityConsumption.OrderBy(x=>x.Key.Source,StringComparer.Ordinal)
                 .ThenBy(x=>x.Key.Action,StringComparer.Ordinal).Select(x=>new{x.Key.Source,x.Key.Action,Count=x.Value}).ToArray());
             Write(Path.Combine(output,"annual-prospective-charge-support.json"),env.ContinuitySupportCensus());
+            Write(Path.Combine(output,"annual-prospective-charge-support-monthly.json"),env.ContinuitySupportMonthlyCensus());
             var fragments=ledger.ClosedFragments();
             Check(fragments.All(f=>continuityFilledSources.ContainsKey(f.PositionId)),"ANNUAL_ACTUAL_SOURCE_CLOSED_IDENTITY");
             var report=ledger.ClosedReport(f=>continuityFilledSources[f.PositionId]);
