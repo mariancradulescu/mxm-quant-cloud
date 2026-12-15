@@ -13,14 +13,15 @@ internal static partial class Program
             long cutoff=at/Day*Day;var key=(symbol,h,cutoff);
             if(residualCells.TryGetValue(key,out var rows))return rows;
             rows=endpoints.GetValueOrDefault((symbol,h),Array.Empty<Frozen>()).Where(f=>f.At+h*Hour<cutoff&&
-                (!NativeComplementaryEconomicStudy||NativeMaturities!.TryGetValue((f.Symbol,f.At),out long witness)&&witness<cutoff))
+                (!NativeComplementaryEconomicStudy||TryNativeMaturity(f,out long witness)&&witness<cutoff))
                 .Select(f=>
                 {
                     var s=Panel.State(symbol,f.At-15000,f.At);
                     if(s is null)return null;
                     Check(f.Adaptive!.LatestTrainingAt<f.At&&f.LatestFeedbackAt<f.At,"ROBUST_PAST_FORECAST_CAUSALITY");
                     var label=Panel.Label(s,h,s.Origin+h*Hour);
-                    if(NativeComplementaryEconomicStudy)label=label with{AvailableAt=NativeMaturities![(f.Symbol,f.At)]};
+                    if(NativeComplementaryEconomicStudy)
+                    {Check(TryNativeMaturity(f,out long available),"ROBUST_MATURITY_IDENTITY");label=label with{AvailableAt=available};}
                     return label.Endpoint is decimal actual?new ResidualCell(s,label,actual-f.Adaptive!.Mean):null;
                 }).OfType<ResidualCell>().OrderBy(x=>x.State.Origin).ToArray();
             Check(rows.Select(x=>x.State.Origin).Distinct().Count()==rows.Length,"ROBUST_DISTINCT_ORIGINS");

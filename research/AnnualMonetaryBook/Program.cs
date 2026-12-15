@@ -11,7 +11,9 @@ internal static partial class Program
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
     record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false,bool AnnualContinuitySelection=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool SeparateQuoteGapGeometry=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool IndependentCycleObservation=false,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AvailabilityAwareObservation=false,
-        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? ObservationStart=null);
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? ObservationStart=null,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool HorizonAwareObservation=false,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ObservationEqWitnessReadback=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt,
@@ -58,15 +60,22 @@ internal static partial class Program
         public readonly Dictionary<(string,int,long),(decimal Width,int Origins,int Days,long Latest)?> UncertaintyCache=new();
         readonly Dictionary<(string,int),Frozen[]> endpoints;
         public readonly Dictionary<(string Symbol,long At),long>? NativeMaturities;
+        readonly Dictionary<(string Symbol,int H,long At),long>? ExtraHorizonMaturities;
+        bool TryNativeMaturity(Frozen forecast,out long available)
+        {
+            if(forecast.H>1&&ExtraHorizonMaturities is not null)
+                return ExtraHorizonMaturities.TryGetValue((forecast.Symbol,forecast.H,forecast.At),out available);
+            return NativeMaturities!.TryGetValue((forecast.Symbol,forecast.At),out available);
+        }
         public bool NativeComplementaryEconomicStudy=>NativeMaturities is not null;
-        public EnvironmentData(string work,Frozen[]? newForecasts=null,Dictionary<(string Symbol,long At),long>? nativeMaturities=null)
+        public EnvironmentData(string work,Frozen[]? newForecasts=null,Dictionary<(string Symbol,long At),long>? nativeMaturities=null,Dictionary<(string Symbol,int H,long At),long>? extraHorizonMaturities=null)
         {
             M=Read<Manifest>(Path.Combine(work,"manifest.json"));Check(M.Study==Study,"PREFIX_SCOPE");
             Check(!(M.SeparateQuoteGapGeometry||M.IndependentCycleObservation)||M.Resume is null&&RobustPolicy,"NEW_OBSERVATION_REQUIRES_FULL_WARMUP");
             TermsBy=Read<Captured[]>(Path.Combine(work,"terms.json")).ToDictionary(x=>x.Symbol);
             CurrencyGraph=M.CurrencyGraph is string graph?Read<CurrencyPair[]>(Path.Combine(work,graph)):Array.Empty<CurrencyPair>();
             Check((newForecasts is null)==(nativeMaturities is null),"NATIVE_COMPLEMENTARY_STUDY_SCOPE");
-            NativeMaturities=nativeMaturities;
+            NativeMaturities=nativeMaturities;ExtraHorizonMaturities=extraHorizonMaturities;
             if(NativeComplementaryEconomicStudy)M=M with{AllowAlternativeFx=true,ContextMode="UNCONDITIONAL"};
             if(M.NativeCompleteCycleLearning&&NativeComplementaryEconomicStudy)
             {
@@ -439,7 +448,7 @@ internal static partial class Program
             Event(at,"MARK");
             ExpireOpeningAuthority(at);
             var summary=ledger.Summary(at);
-            if(summary.LiquidationEquityEur is null){unknownEquity++;Reject("CURRENT_LIQUIDATION_UNKNOWN");}
+            if(summary.LiquidationEquityEur is null){unknownEquity++;RecordObserverUnknownEquity(at,"CLOCK");Reject("CURRENT_LIQUIDATION_UNKNOWN");}
             if(summary.MaximumSampledDrawdown>=.30m)observedGuardViolations++;
             if(env.M.ReconcileFundingCharges)ProcessContractualFunding(at);
             else foreach(var position in ledger.PositionSnapshot())
@@ -588,7 +597,7 @@ internal static partial class Program
                 bool known=env.Quote(p.Symbol,at) is not null;
                 if(!known&&currentlyUnknown.Add(p.Symbol))
                 {
-                    Event(at,"MARK");unknownEquity++;
+                    Event(at,"MARK");unknownEquity++;RecordObserverUnknownEquity(at,"TICK");
                     if(env.M.DirectionalHeldAuthority)
                     {
                         RecordHeldSourceAuthority(at,p,tradeSide,stopReached);
