@@ -11,6 +11,7 @@ from .bounded_exact_json import write
 from .verified_research_cache import sha,seal_files
 from .custody_new import derive_recipient
 from .decode import need
+from .guard import CaptureContractError
 REG=Path("ops/annual-observer-common-capital-20261215.json")
 OUT=Path("evidence/annual-observer-common-capital")
 STUDY="OWNER_ANNUAL_OBSERVER_COMMON_CAPITAL_1"
@@ -176,7 +177,7 @@ def reconciliation_self_check():
     for bad in ([j,g],[j,receipt,receipt,g],[j,receipt,dict(g,ScenarioWeights=[2])]):
         rejected=False
         try:reconcile_arm(args[0],bad,*args[2:])
-        except (ValueError,RuntimeError):rejected=True
+        except CaptureContractError:rejected=True
         need(rejected,"COMMON_SELF_CHECK_REJECT_INVALID_ROSTER_OR_WEIGHTS")
 
 def evaluate(work):
