@@ -2,6 +2,7 @@ using Mxm.Core;
 internal static partial class Program
 {
     const string CausalContinuityStudy="OWNER_ANNUAL_CAUSAL_COMPLEMENTARY_CONTINUITY_1";
+    const string PeerSource="INFORMATIONAL_INTERMARKET_DISPLACEMENT";
     const string WaitSource="WAIT_NO_POSITIVE_PAIRED_GROSS_PROXY";
     static readonly string[] ContinuitySources={"ADAPTIVE_NATIVE","COMMON_H1","FIXED_M15","ADAPTIVE_CALIBRATED","PAST_DRIFT","LAST_BAR_DIRECTION"};
     sealed record CausalSelection(string Source,long Through,int Rows,int Days,decimal Probability,
@@ -9,7 +10,7 @@ internal static partial class Program
     // Compare the same already-issued, matured price labels; no fitted new
     // prices or retrospective instrument winner roster. Equal day weights.
     // The gross direction proxy is NOT executable EUR or a confidence bound.
-    static CausalSelection ChooseContinuitySource(IEnumerable<NativeRealizationOrigin> history,long cutoff)
+    static CausalSelection ChooseContinuitySource(IEnumerable<NativeRealizationOrigin> history,long cutoff,bool allowPeer=false)
     {
         var days=history.Where(r=>r.At<cutoff&&r.AvailableAt is long m&&r.At<m&&m<cutoff&&
             r.Outcome.HasValue&&r.At>=cutoff-28*Day&&ContinuitySources.All(k=>r.Forecasts.ContainsKey(k)))
@@ -24,6 +25,24 @@ internal static partial class Program
         decimal baseline=Gross(validation,"ADAPTIVE_NATIVE"),proposed=Gross(validation,selected);
         if(Gross(train,selected)<=0m||proposed<=0m||proposed<=baseline)
             selected=baseline>0m?"ADAPTIVE_NATIVE":WaitSource;
+        // Compare new peer information only on identical matured support;
+        // it must beat the selected incumbent in both older and validation
+        // days. Absence of the extra lane must not veto existing sources.
+        if(allowPeer)
+        {
+            var paired=days.Select(g=>g.Where(r=>r.Forecasts.ContainsKey(PeerSource)).ToArray())
+                .Where(g=>g.Length>0).ToArray();
+            if(paired.Length>=10&&paired.Sum(g=>g.Length)>=24)
+            {
+                var old=paired.Take(paired.Length-5).ToArray();var recent=paired.Skip(paired.Length-5).ToArray();
+                decimal prior=selected==WaitSource?0m:Gross(old,selected);
+                decimal recentPrior=selected==WaitSource?0m:Gross(recent,selected);
+                decimal peerOld=Gross(old,PeerSource),peerRecent=Gross(recent,PeerSource);
+                if(peerOld>Math.Max(0m,prior)&&peerRecent>Math.Max(0m,recentPrior))
+                    return new(PeerSource,paired.SelectMany(g=>g).Max(r=>r.AvailableAt!.Value),paired.Sum(g=>g.Length),
+                        paired.Length,paired.Average(g=>g.Average(r=>r.Outcome!.Value>0m?1m:0m)),recentPrior,peerRecent);
+            }
+        }
         decimal value=selected==WaitSource?0m:Gross(validation,selected);
         return new(selected,days.SelectMany(g=>g).Max(r=>r.AvailableAt!.Value),days.Sum(g=>g.Length),
             days.Length,days.Average(g=>g.Average(r=>r.Outcome!.Value>0m?1m:0m)),baseline,value);
@@ -31,30 +50,80 @@ internal static partial class Program
     static Frozen[] SelectAnnualForecasts(Frozen[] original,Dictionary<(string Symbol,long At),NativeRealizationOrigin> issued,
         string privateRoot,string output)
     {
-        var choices=new Dictionary<(string,long),CausalSelection>();
+        var choices=new Dictionary<(string,long,bool),CausalSelection>();
         var bySymbol=issued.Values.GroupBy(r=>r.Symbol).ToDictionary(g=>g.Key,g=>g.OrderBy(r=>r.At).ToArray());
         var changed=new List<Frozen>(original.Length);
         foreach(var f in original)
         {
-            long cutoff=f.At/Day*Day;var key=(f.Symbol,cutoff);
+            var x=issued[(f.Symbol,f.At)];
+            long cutoff=f.At/Day*Day;bool peer=x.Forecasts.ContainsKey(PeerSource);var key=(f.Symbol,cutoff,peer);
             if(!choices.TryGetValue(key,out var choice))
             {
-                choice=ChooseContinuitySource(bySymbol[f.Symbol],cutoff);choices.Add(key,choice);
+                choice=ChooseContinuitySource(bySymbol[f.Symbol],cutoff,peer);choices.Add(key,choice);
             }
-            var x=issued[(f.Symbol,f.At)];
-            if(choice.Source=="ADAPTIVE_NATIVE"||choice.Source!=WaitSource&&!x.Forecasts.ContainsKey(choice.Source)){changed.Add(f);continue;}
+            if(choice.Source=="ADAPTIVE_NATIVE"||choice.Source!=WaitSource&&!x.Forecasts.ContainsKey(choice.Source)){changed.Add(f with{SelectionSource="ADAPTIVE_NATIVE"});continue;}
             Check(choice.Through>=0&&choice.Through<cutoff&&cutoff<=f.At&&f.Adaptive is not null,
                 "ANNUAL_CONTINUITY_CHOICE_CAUSAL");
             decimal selected=choice.Source==WaitSource?0m:x.Forecasts[choice.Source];
             changed.Add(f with {Adaptive=f.Adaptive! with{Mean=selected*x.Range/x.MonetaryScale,
                 PositiveProbability=choice.Probability,LatestTrainingAt=Math.Max(f.Adaptive.LatestTrainingAt,choice.Through)},
-                LatestFeedbackAt=Math.Max(f.LatestFeedbackAt,choice.Through)});
+                LatestFeedbackAt=Math.Max(f.LatestFeedbackAt,choice.Through),SelectionSource=choice.Source});
         }
         Write(Path.Combine(privateRoot,"annual-causal-selected-forecasts.json"),changed);
         Write(Path.Combine(output,"annual-causal-source-selection.json"),choices.OrderBy(x=>x.Key.Item2).ThenBy(x=>x.Key.Item1,StringComparer.Ordinal)
-            .Select(x=>new{Symbol=x.Key.Item1,DayFrom=x.Key.Item2,Choice=x.Value}).ToArray());
+            .Select(x=>new{Symbol=x.Key.Item1,DayFrom=x.Key.Item2,PeerAvailable=x.Key.Item3,Choice=x.Value}).ToArray());
+        Write(Path.Combine(output,"annual-selected-source-census.json"),changed.GroupBy(x=>x.SelectionSource).OrderBy(g=>g.Key).Select(g=>new{Source=g.Key,Issued=g.Count()}).ToArray());
         return changed.ToArray();
     }
+    // Reconstruct only new information from the same authenticated H1 bars,
+    // with successor witnesses. Original six forecasts remain byte-identical.
+    // The later captured official class map is a declared research taxonomy,
+    // not proof of broker classification at the historical decision clock.
+    static void AddAnnualInformationalPeers(string work,string output,Manifest manifest,
+        Dictionary<(string Symbol,long At),NativeRealizationOrigin> issued)
+    {
+        var annual=Read<NativeEconomicSource>(Path.Combine(work,"h1/source.json"));
+        Check(annual.Study=="OWNER_ANNUAL_H1_ADAPTIVE_PREDICTION_1"&&
+            annual.SourceSha256=="e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9"&&
+            annual.From==manifest.From&&annual.Until==manifest.Until&&annual.Series.Length==13&&
+            annual.Series.Sum(x=>x.Bars.Length)==78605,"ANNUAL_SHARED_INFORMATION_SOURCE_BINDING");
+        var classification=annual.Series.Select(x=>new NativeSourceSeries(x.Symbol,
+            NativeOfficialAssetClasses.ResolveCaptured(x.Symbol),Array.Empty<NativeClosedMarketBar>())).ToArray();
+        int supported=0,nonzero=0,unknownClass=0,missing=0;
+        var coverage=new Dictionary<string,(int Supported,int Nonzero)>(StringComparer.Ordinal);
+        int n=NativeClosedMarketContext.CoverageWindows.Single(x=>x.Timeframe==NativeBarTimeframe.H1).Count;
+        foreach(var group in issued.Values.GroupBy(x=>x.At).OrderBy(g=>g.Key))
+        {
+            long at=group.Key;
+            var lanes=annual.Series.Select(x=>new NativeTimeframeSourceSeries(x.Symbol,NativeBarTimeframe.H1,
+                NativeClosedInformationalHistory.ReadWitnessed(at,x.Bars.Length,i=>x.Bars[i].OpenAt,i=>x.Bars[i],n))).ToArray();
+            foreach(var x in group)
+            {
+                var asset=classification.SingleOrDefault(c=>c.Symbol==x.Symbol)?.AssetClass;
+                if(asset is null){unknownClass++;continue;}
+                var lane=lanes.SingleOrDefault(l=>l.Symbol==x.Symbol);
+                if(lane is null||lane.Bars.Length!=n||!NativeComplementaryTimeframes.Valid(lane,at)||
+                    lane.Bars[^1].Bar.CloseAt!=at-15000L){missing++;continue;}
+                var bars=lane.Bars.Select(v=>v.Bar).ToArray();
+                var relative=new NativeBarWindow(NativeBarTimeframe.H1,n,bars[^1].CloseAt,null,
+                    "HISTORICAL_SUCCESSOR_WITNESSED_INFORMATION",NativeBarStatus.Ready,bars);
+                var peers=NativeEconomicMechanisms.AlignedInformationalPeerBars(x.Symbol,asset,relative,classification,lanes,at);
+                var signal=NativeEconomicMechanisms.IntermarketDisplacement(bars,peers);
+                if(signal is null){missing++;continue;}
+                decimal value=signal.Value.Side==0?0m:(signal.Value.Destination-bars[^1].Close)/x.Range;
+                if(signal.Value.Side!=0&&Math.Sign(value)!=signal.Value.Side){missing++;continue;}
+                x.Forecasts.Add(PeerSource,value);supported++;if(value!=0m)nonzero++;
+                var c=coverage.GetValueOrDefault(x.Symbol);coverage[x.Symbol]=(c.Supported+1,c.Nonzero+(value!=0m?1:0));
+            }
+        }
+        Check(supported>0&&supported+unknownClass+missing==issued.Count,"ANNUAL_SHARED_INFORMATION_CENSUS");
+        Write(Path.Combine(output,"annual-informational-peer-coverage.json"),new{Issued=issued.Count,Supported=supported,
+            Nonzero=nonzero,UnknownClass=unknownClass,MissingAlignedSupport=missing,SourceBars=78605,SourceSymbols=13,
+            ClassSourceSha256=NativeOfficialAssetClasses.SourceSha256,HistoricalClassCertified=false,
+            AdditionalNativeInventoryHistoricallyCovered=false,ExecutionAuthorityFromPeers=false,
+            BySymbol=coverage.OrderBy(x=>x.Key,StringComparer.Ordinal).Select(x=>new{Symbol=x.Key,x.Value.Supported,x.Value.Nonzero}).ToArray()});
+    }
+
     sealed partial class EnvironmentData
     {
         // Candidate eligibility compares prospective contractual exposure and
@@ -146,6 +215,10 @@ internal static partial class Program
         var adverse=rows.Select(x=>x with{Forecasts=ContinuitySources.ToDictionary(k=>k,k=>-1m)}).ToArray();
         Check(ChooseContinuitySource(adverse,cutoff).Source==WaitSource,"ANNUAL_CONTINUITY_NO_FORCED_SIGN");
         Check(ChooseContinuitySource(rows.Take(3),cutoff).Source=="ADAPTIVE_NATIVE","ANNUAL_CONTINUITY_INSUFFICIENT_SUPPORT_PRESERVES_BASE");
+        var peers=adverse.Select(x=>x with{Forecasts=x.Forecasts.Concat(new[]{new KeyValuePair<string,decimal>(PeerSource,1m)}).ToDictionary(y=>y.Key,y=>y.Value)}).ToArray();
+        Check(ChooseContinuitySource(peers,cutoff,true).Source==PeerSource&&
+            ChooseContinuitySource(peers,cutoff,false).Source==WaitSource,
+            "ANNUAL_SHARED_PEER_CONSUMED_ONLY_ON_MATCHED_POSITIVE_SUPPORT");
         VerifyProspectiveChargeSupport();
         Console.WriteLine("ANNUAL_CAUSAL_CONTINUITY_SELECTION_LITERAL_PASS");
     }
