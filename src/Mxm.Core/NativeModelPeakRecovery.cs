@@ -11,7 +11,7 @@ public sealed record NativePeakRecoveryGap(string Identity,long From,long Throug
     string[] OutstandingChargeKeys);
 public sealed record NativePeakRecoveryReceipt(long RecoveredAt,string BookHash,string[] GapIdentities,
     string[] SettledChargeKeys,decimal PreservedUpperEur,decimal ReconstructedUpperEur,
-    decimal PositiveLateChargeUpperEur,string[] SourceIdentities,string Identity)
+    decimal PositiveLateChargeUpperEur,string[] SourceIdentities,string Identity,NativePeakRecoveryGap[] ReconstructedGaps)
 {
     public bool BrokerContinuousDrawdownCertified=>false;
 }
@@ -36,7 +36,7 @@ public sealed partial class NativeFundedLedger
     void AppendPeakRecoveryGap(NativePeakRecoveryGap gap)
     {
         var gaps=state.PeakRecoveryGaps??new();
-        if(gaps.Any(g=>g.Identity==gap.Identity))throw new InvalidOperationException("DUPLICATE_PEAK_RECOVERY_GAP");
+        if(gaps.Count>0&&gaps[^1].Identity==gap.Identity)throw new InvalidOperationException("DUPLICATE_PEAK_RECOVERY_GAP");
         gaps.Add(gap);state=state with{PeakRecoveryGaps=gaps};
     }
     static bool ValidRecoverySource(NativePeakRecoveryGap g,NativePeakRecoverySource s,long now)
@@ -66,12 +66,12 @@ public sealed partial class NativeFundedLedger
         if(!ValidRecoverySource(gap,source,through))return false;
         state=state with{StagedRecoverySource=source};return true;
     }
-    NativePeakRecoverySource? CapturePeakRecoveryPoint(long at,bool fundingComplete)
+    NativePeakRecoverySource? CapturePeakRecoveryPoint(long at,bool fundingComplete,bool? contractualScheduleComplete)
     {
         // If a schedule outside the ledger is unresolved, this point cannot
         // infer its resolution from a new quote. Known unique charge debts
         // are recoverable after their exact settlement.
-        if(!fundingComplete&&FundingChargeAuthorityKnown)return null;
+        if(!fundingComplete&&(FundingChargeAuthorityKnown||contractualScheduleComplete!=true))return null;
         var ws=new List<NativePeakPositionInterval>();
         foreach(var p in PeakRecoveryRoster())
         {
@@ -86,7 +86,7 @@ public sealed partial class NativeFundedLedger
         Positions=g.Positions.ToArray(),OutstandingChargeKeys=g.OutstandingChargeKeys.ToArray(),
         Source=g.Source is null?null:g.Source with{Positions=g.Source.Positions.ToArray()}}).ToArray()??Array.Empty<NativePeakRecoveryGap>();
     public NativePeakRecoveryReceipt[] PeakRecoveryHistory()=>state.PeakRecoveryReceipts?.Select(r=>r with{
-        GapIdentities=r.GapIdentities.ToArray(),SettledChargeKeys=r.SettledChargeKeys.ToArray(),SourceIdentities=r.SourceIdentities.ToArray()}).ToArray()??Array.Empty<NativePeakRecoveryReceipt>();
+        GapIdentities=r.GapIdentities.ToArray(),SettledChargeKeys=r.SettledChargeKeys.ToArray(),SourceIdentities=r.SourceIdentities.ToArray(),ReconstructedGaps=r.ReconstructedGaps.Select(g=>g with{Positions=g.Positions.ToArray(),OutstandingChargeKeys=g.OutstandingChargeKeys.ToArray(),Source=g.Source is null?null:g.Source with{Positions=g.Source.Positions.ToArray()}}).ToArray()}).ToArray()??Array.Empty<NativePeakRecoveryReceipt>();
     // Recovery is a monetary-history reconstruction, never a flag setter.
     // Missing source intervals may be supplied by the existing authenticated
     // source adapter only. Every gap is covered, all unique obligations are
@@ -135,7 +135,8 @@ public sealed partial class NativeFundedLedger
         var ids=gaps.Select(g=>g.Identity).ToArray();var settled=late.Select(c=>c.Key).OrderBy(x=>x,StringComparer.Ordinal).ToArray();
         var sourceIds=sources.Select(s=>s.SourceIdentity).ToArray();
         string identity=NativeActionTargets.Hash(new{At=at,Book=state.EventChainHash,Gaps=ids,Charges=settled,Preserved=preserved,Upper=upper,Positive=positive,Sources=sourceIds});
-        var receipt=new NativePeakRecoveryReceipt(at,state.EventChainHash,ids,settled,preserved,upper,positive,sourceIds,identity);
+        var receipt=new NativePeakRecoveryReceipt(at,state.EventChainHash,ids,settled,preserved,upper,positive,sourceIds,identity,
+            gaps.Select((g,i)=>g with{Source=sources[i]}).ToArray());
         var history=prior.Append(receipt).ToList();
         state=state with{ContinuousPeakUnbounded=false,ModelContinuousPeakUpperEur=upper,
             PeakRecoveryGaps=new(),PeakRecoveryReceipts=history,
@@ -168,6 +169,10 @@ public sealed partial class NativeFundedLedger
         foreach(var r in receipts)
             if(r.RecoveredAt>state.Clock||r.ReconstructedUpperEur<r.PreservedUpperEur||r.GapIdentities.Length==0||
                 r.SourceIdentities.Length!=r.GapIdentities.Length||!PeakHash(r.BookHash)||
+                !r.ReconstructedGaps.Select(g=>g.Identity).SequenceEqual(r.GapIdentities)||
+                !r.ReconstructedGaps.Select(g=>g.Source?.SourceIdentity).SequenceEqual(r.SourceIdentities)||
+                r.ReconstructedGaps.Any(g=>g.Source is null||!ValidRecoverySource(g,g.Source,r.RecoveredAt)||
+                    g.Identity!=GapIdentity(g.From,g.Through,g.BookHash,g.Reason,g.CashEur,g.Positions,g.OutstandingChargeKeys))||
                 r.Identity!=NativeActionTargets.Hash(new{At=r.RecoveredAt,Book=r.BookHash,Gaps=r.GapIdentities,Charges=r.SettledChargeKeys,
                     Preserved=r.PreservedUpperEur,Upper=r.ReconstructedUpperEur,Positive=r.PositiveLateChargeUpperEur,Sources=r.SourceIdentities})||
                 state.UnderwritingPeakFloorEur<r.ReconstructedUpperEur)

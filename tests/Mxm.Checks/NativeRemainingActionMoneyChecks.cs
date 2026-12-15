@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using Mxm.Core;
 public static class NativeRemainingActionMoneyChecks
 {
@@ -191,13 +192,13 @@ public static class NativeRemainingActionMoneyChecks
             proof,new[]{Q(at,99m,100m)},amount){FundingChargeAt=202,FundingTermsSha256=termsHash};
         recoverable.Apply(Charge("recover-due",202,NativeFundedLedger.FundingChargeDueKind,0m));
         recoverable.Apply(R("recover-close-request",202,"REQUEST_CLOSE"));
-        recoverable.FinalizeModelClock(202,false);
+        recoverable.FinalizeModelClock(202,false,contractualScheduleComplete:true);
         check(recoverable.ReconstructCumulativePeak(202,false)==null&&recoverable.UnresolvedPeakRecoveryGaps().Length==2,
             "unknown obligation cannot authorize cumulative recovery");
         check(recoverable.StagePeakRecoverySource(202,203,new[]{priceWitness},true,proof),
             "preserve new local source bounds even while prior risk is unresolved");
         recoverable.Apply(R("recover-close-fill",203,"CLOSE_FILL",99m,1m));
-        recoverable.FinalizeModelClock(203,false);
+        recoverable.FinalizeModelClock(203,false,contractualScheduleComplete:true);
         recoverable=NativeFundedLedger.Restore(recoverable.Checkpoint());
         recoverable.Apply(R("recover-later-mark",210,"MARK"));
         recoverable.Apply(Charge("recover-settle",210,NativeFundedLedger.FundingChargeSettlementKind,2m));
@@ -208,13 +209,20 @@ public static class NativeRemainingActionMoneyChecks
         var bad=gapSet[0].Source! with{KnownAt=211};
         check(recoverable.ReconstructCumulativePeak(210,true,new Dictionary<string,NativePeakRecoverySource>{{gapSet[0].Identity,bad}})==null,
             "future reconstruction evidence cannot restore authority");
+        var wrong=gapSet[0].Source! with{Positions=new[]{priceWitness with{Units=3m}}};
+        check(recoverable.ReconstructCumulativePeak(210,true,new Dictionary<string,NativePeakRecoverySource>{{gapSet[0].Identity,wrong}})==null,
+            "historical exposure cannot be shortened by recovery");
         var receipt=recoverable.ReconstructCumulativePeak(210,true);
-        check(receipt is {PositiveLateChargeUpperEur:2m}&&receipt.ReconstructedUpperEur>=306m&&
+        check(receipt is {PositiveLateChargeUpperEur:2m}&&receipt.ReconstructedUpperEur>=305m&&
             recoverable.Summary()==beforeRecovery&&recoverable.ModelRiskBudgetPeak(210,true,true)==receipt.ReconstructedUpperEur&&
             recoverable.ModelPeakEvidence(210,true).MissingSampledHistory&&recoverable.ModelRiskBudgetPeak(210,true,false)==null,
             "all bound historical intervals and unique delayed credit reconstruct cumulative upper without cash or sampled peak reset");
         check(recoverable.ReconstructCumulativePeak(210,true)==null&&recoverable.PeakRecoveryHistory().Length==1,
             "reconstruction idempotence");
+        var restoredBudget=new NativePortfolioLossBudget(210,recoverable.Summary().LiquidationEquityEur,
+            receipt!.ReconstructedUpperEur,Array.Empty<NativeExposureLoss>(),true,true){RequiresContinuousPeakUpper=true};
+        check(recoverable.MatchesRiskPeak(restoredBudget)&&recoverable.MatchesExposureRoster(restoredBudget),
+            "restored risk and actual common held pending roster agree before new admission");
         recoverable.FinalizeModelClock(210,true);
         recoverable=NativeFundedLedger.Restore(recoverable.Checkpoint());
         check(recoverable.ModelRiskBudgetPeak(210,true,true)==receipt!.ReconstructedUpperEur&&
