@@ -217,6 +217,7 @@ internal static partial class Program
         if(manifest.AnnualContinuitySelection)
         {
             Check(frozen.Length==63106&&maturity.Count==63084,"ANNUAL_CONTINUITY_CONSERVED_COMPLETE_FORECAST_ROSTER");
+            AddAnnualInformationalPeers(work,output,manifest,issued);
             var selected=SelectAnnualForecasts(frozen,issued,target,output);
             return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",selected.ToList()}},
                 maturity,census,CausalContinuityStudy);
