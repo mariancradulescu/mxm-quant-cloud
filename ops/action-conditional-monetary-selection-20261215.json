@@ -1,0 +1,29 @@
+{
+  "Study": "OWNER_ACTION_CONDITIONAL_MONETARY_SELECTION_1",
+  "SourceStudy": "OWNER_ECONOMIC_ORIGIN_MATURITY_1",
+  "SourceRun": 49533198052,
+  "SourceArtifact": 16877286556,
+  "SourceArtifactSHA256": "e5f49a007293ca1fc1862f0bc614f155fcb056260ab952f6cec121ee2d1ca3e3",
+  "SourceEvidenceCommit": "d94af31c709aa81e75b011f4cfa86575bc53211a",
+  "OriginalObserverRun": 46669596943,
+  "OriginalLabels": [
+    10599,
+    10107,
+    9499
+  ],
+  "Matched": [
+    9876,
+    9430,
+    8822
+  ],
+  "PriorNegativeRun": 47116359499,
+  "Objective": "ACTION_CONDITIONAL_REGRET",
+  "Gate": "HISTORICAL_NORMALIZED_GROSS_AND_NET_LOWER_POSITIVE_BEFORE_CURRENT_REPRICE",
+  "Scope": "Paired matured disagreement direction, existing support and penalty; same economic origin clocks; compare conserved baseline and adaptive predictions, no historical policy replay or tuning.",
+  "IndependentConfirmation": false,
+  "PortfolioEvaluated": false,
+  "NewBrokerRequests": 0,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}

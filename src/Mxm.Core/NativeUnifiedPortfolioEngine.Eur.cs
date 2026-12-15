@@ -384,7 +384,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
         hierarchicalOpportunityModel=eurDevelopmentProfile is {LifecycleEstimator:"HIERARCHICAL_CONTEXT" or "HIERARCHICAL_COST_TRANSFER"} hierarchy
             ?NativeHierarchicalOpportunityModel.Fit(calibration,hierarchy.MinimumEpisodes,hierarchy.MinimumDays,hierarchy.DayPenalty,hierarchy.LifecycleEstimator=="HIERARCHICAL_COST_TRANSFER"):null;
         prequentialOpportunitySources=null;
-        if(eurDevelopmentProfile is {LifecycleEstimator:"PREQUENTIAL_MONETARY" or "PREQUENTIAL_REGRET"} online)
+        if(eurDevelopmentProfile is {LifecycleEstimator:"PREQUENTIAL_MONETARY" or "PREQUENTIAL_REGRET" or "PREQUENTIAL_ACTION_REGRET"} online)
         {
             string domain="CALIBRATION/"+calibration.LedgerEventChainSha256+"/"+calibration.FundingScenarioId;
             var rows=calibration.Outcomes.Where(o=>o.DecisionAt is >0&&
@@ -394,7 +394,8 @@ public sealed partial class NativeUnifiedPortfolioEngine
             prequentialOpportunitySources=NativePrequentialOpportunitySources.Rebuild(domain,rows,
                 calibration.ObservationThrough,new(online.MinimumEpisodes,Math.Max(2,online.MinimumDays),
                     SelectionPenalty:online.DayPenalty,PayoffPenalty:online.DayPenalty,
-                    Objective:online.LifecycleEstimator=="PREQUENTIAL_REGRET"?"ECONOMIC_REGRET":"MAGNITUDE_REGRET"));
+                    Objective:online.LifecycleEstimator switch {"PREQUENTIAL_REGRET"=>"ECONOMIC_REGRET",
+                        "PREQUENTIAL_ACTION_REGRET"=>"ACTION_CONDITIONAL_REGRET",_=>"MAGNITUDE_REGRET"}));
         }
         if(eurDevelopmentProfile is {UseAdaptivePayoff:true} adaptive)
         {
@@ -602,7 +603,7 @@ public sealed partial class NativeUnifiedPortfolioEngine
             if(scored.LifecycleEstimator is { } estimator)
             {
                 if(candidateRiskEur<=0m||currentCostFloorEur<0m)return null;
-                if(estimator is "PREQUENTIAL_MONETARY" or "PREQUENTIAL_REGRET")
+                if(estimator is "PREQUENTIAL_MONETARY" or "PREQUENTIAL_REGRET" or "PREQUENTIAL_ACTION_REGRET")
                 {
                     var prediction=prequentialOpportunitySources?.Predict(new("CURRENT",target.Symbol,family,side,scoredAt));
                     diagnostic?.Invoke(prediction is null?"PREQUENTIAL_MONETARY_NO_SUPPORT":
