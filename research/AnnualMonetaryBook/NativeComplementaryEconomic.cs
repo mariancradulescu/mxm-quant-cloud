@@ -214,6 +214,14 @@ internal static partial class Program
         // Failed attempt had no final census; publish exact recoverable counts only.
         var census=new Dictionary<string,int>{{"ReusedFrozenPrefixForecasts",9649},{"NewAnnualForecasts",frozen.Length-9649},
             {"CommonDecisionSupport",frozen.Length},{"CommonOutcomeUnknown",frozen.Length-maturity.Count}};
+        if(manifest.AnnualContinuitySelection)
+        {
+            Check(frozen.Length==63106&&maturity.Count==63084,"ANNUAL_CONTINUITY_CONSERVED_COMPLETE_FORECAST_ROSTER");
+            AddAnnualInformationalPeers(work,output,manifest,issued);
+            var selected=SelectAnnualForecasts(frozen,issued,target,output);
+            return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",selected.ToList()}},
+                maturity,census,CausalContinuityStudy);
+        }
         return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",frozen.ToList()}},
             maturity,census,"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1");
     }

@@ -75,6 +75,8 @@ internal static partial class Program
                 RiskPeak(summary) is not decimal peak||env.Quote(original.Symbol,at) is not {} q||at>=original.End)return null;
             var offer=WithCompleteCycles(original,at);
             if(NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop))return null;
+            if(env.M.AnnualContinuitySelection&&(offer.Side*(offer.Target-NativeExecutableEconomics.EntryPrice(q,offer.Side,0))<=0||
+                !env.ProspectiveChargeSupport(offer.Symbol,offer.Side,env.TermsBy[offer.Symbol].Terms.Contract.MinimumUnits,at)))return null;
             decimal equity=projectedEquity??actualEquity,free=projectedFreeMargin??actualFree;
             if(equity<=0||free<=0)return null;
             var c=env.TermsBy[offer.Symbol].Terms.Contract;
@@ -130,6 +132,7 @@ internal static partial class Program
             string id=name+"-P"+(++sequence);
             Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,choice.Units,reason:"NATIVE_CONDITIONAL_SELECTION");
             pending[id]=new(id,offer,at,choice.Units,false,"NATIVE_CONDITIONAL_SELECTION");
+            if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"REQUEST_OPEN",id);
             admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="JOINT_REQUEST_OPEN",
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
