@@ -176,6 +176,37 @@ internal static class NativeComplementarySourceChecks
         var marksOnly=NativeAutonomousEconomicContext.Rebuild(heldAccount,noOpening with{ConditionalHoldingValuations=new[]{heldFrame.Quote}});
         check(marksOnly.Positions.Single().ConditionalHeldHorizons is null&&!marksOnly.OrdersEnabled,
             "mark without management authority does not become Held action evidence");
+        // Actual native report consumes trade-side protection without a
+        // full mark, FX, margin or a forecast; direction and close permission
+        // remain distinct. No order or released capital is implied.
+        foreach(int side in new[]{1,-1})
+        {
+            var p=position with{Side=side,StopLoss=quote};
+            var a=heldAccount with{Positions=new[]{p}};
+            var touch=new NativeHeldTradeSideObservation(p.Id,p.Symbol,side,decision,
+                side==1?quote-1m:null,side==1?decision-1:-1L,side==1,
+                side==-1?quote+1m:null,side==-1?decision-1:-1L,side==-1,true);
+            var report=NativeAutonomousEconomicContext.Rebuild(a,noOpening,heldTradeSides:new[]{touch});
+            check(report.Candidates.Length==0&&!report.OrdersEnabled&&report.Positions.Single().ConditionalHeldHorizons is null&&
+                report.Positions.Single().ConditionalHeldDecision=="CLOSE"&&
+                report.Positions.Single().TradeSideProtection is {RequiredSideKnown:true,StopReached:true,
+                    ClosePermitted:true,ExecutionCertified:false,CapitalReleased:false,OrdersEnabled:false},
+                "native directional stop reaches actual Held protection without monetary/opening authority "+side);
+            var closedMarketReview=NativeAutonomousEconomicContext.Rebuild(a,noOpening,heldTradeSides:new[]{touch with{ClosePermitted=false}});
+            check(closedMarketReview.Positions.Single().ConditionalHeldDecision=="WAIT"&&
+                closedMarketReview.Positions.Single().TradeSideProtection is {StopReached:true,ClosePermitted:false},
+                "observed native stop does not authorize closed-market liquidation "+side);
+            var stale=side==1?touch with{BidAt=decision-30001}:touch with{AskAt=decision-30001};
+            var refused=NativeAutonomousEconomicContext.Rebuild(a,noOpening,heldTradeSides:new[]{stale});
+            check(refused.Positions.Single().ConditionalHeldDecision is null&&
+                refused.Positions.Single().TradeSideProtection is {RequiredSideKnown:false,StopReached:null},
+                "native stale required side cannot trigger protection "+side);
+        }
+        bool unheldProtectionRejected=false;
+        try{NativeAutonomousEconomicContext.Rebuild(snapshot,noOpening,heldTradeSides:new[]{
+            new NativeHeldTradeSideObservation(position.Id,position.Symbol,1,decision,quote,decision,true,null,-1,false,true)});}
+        catch(ArgumentException){unheldProtectionRejected=true;}
+        check(unheldProtectionRejected,"native protection observation requires the actual Held identity");
         bool unheldRejected=false;
         try{NativeAutonomousEconomicContext.Rebuild(snapshot,noOpening,heldManagementMarkets:new[]{heldFrame});}
         catch(ArgumentException){unheldRejected=true;}
