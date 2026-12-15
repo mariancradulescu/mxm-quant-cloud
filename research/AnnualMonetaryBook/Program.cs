@@ -665,6 +665,7 @@ internal static partial class Program
         public void FinalizeNative(long at)
         {
             Event(at,"MARK");if(env.RobustPolicy)FinalizeEconomicClock();nativeComplete=true;PreservePartial(false);
+            if(env.M.NativeAnnualJointOpening)PreserveTerminalReportingInputs();
         }
         public object Finish(long at)
         {
@@ -743,6 +744,7 @@ internal static partial class Program
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
         if(args is ["--annual-causal-continuity-check"]){VerifyAnnualCausalSelection();return 0;}
+        if(args is ["--annual-terminal-report-readback",var terminalWork,var terminalOutput])return RecoverTerminalReport(terminalWork,terminalOutput);
         if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
         if(args is ["--annual-prepared-money-check"]){VerifyPreparedAnnualMoney();return 0;}
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
