@@ -250,6 +250,7 @@ internal static partial class Program
         }
         void SaveAnnualAuthority()
         {
+            if(env.M.AnnualContinuitySelection)SaveContinuityConsumption();
             var closed=ledger.ClosedFragments();var last=ledger.Summary();var charges=ledger.FundingChargeSnapshot();
             var reconciled=closed.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal)
                 .SelectMany(id=>ledger.ReconciledFragments(id,economicClock)).ToArray();
