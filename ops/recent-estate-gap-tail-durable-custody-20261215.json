@@ -1,0 +1,57 @@
+{
+  "Study": "OWNER_RECENT_ESTATE_GAP_TAIL_DURABLE_CUSTODY_2",
+  "DraftTag": "research-custody-recent-common-estate-20261215",
+  "Archives": [
+    {
+      "Role": "RECENT_SOURCE",
+      "Artifact": 16884013427,
+      "Run": 49550488889,
+      "Bytes": 4029820,
+      "Sha256": "51f0d040119984a0bf6dabed02fc05a5b28235f69ec1e142b2cdbe9cf03e650c",
+      "Format": "RECENT_SOURCE"
+    },
+    {
+      "Role": "RECENT_CANONICAL",
+      "Artifact": 16884798104,
+      "Run": 49550488889,
+      "Bytes": 202959297,
+      "Sha256": "447e049c54d7d34945a7968bc94cd4a7f800a669d0c34c67c7bbae3725fee381",
+      "Format": "CANONICAL_PARTITIONS"
+    },
+    {
+      "Role": "RECENT_DELTA",
+      "Artifact": 16884948126,
+      "Run": 49550488889,
+      "Bytes": 3267949,
+      "Sha256": "e09e142a235fd49eff01a4b91056d9530e7ea21fb508ad505b928b258e892be5",
+      "CheckpointStudy": "OWNER_RECENT_ESTATE_GAP_TAIL_2"
+    },
+    {
+      "Role": "RECENT_RECEIPT",
+      "Artifact": 16884833096,
+      "Run": 49550488889,
+      "Bytes": 42653,
+      "Sha256": "808c3caff684d4aae9ea8446aa3f3bcd40193275cbb8dffd6267a0f7aabdc235",
+      "Required": [
+        "summary.json",
+        "manifest.json",
+        "auth-receipt.json"
+      ]
+    },
+    {
+      "Role": "RECENT_PLAN",
+      "Artifact": 16883947501,
+      "Run": 49550488889,
+      "Bytes": 13587,
+      "Sha256": "7e32cea0a0b40602b1b36802e0a2cf9a360e576e343ac5400539f8952dc5fdd1",
+      "Required": [
+        "plan.json"
+      ]
+    }
+  ],
+  "Orders": 0,
+  "NewBrokerRequests": 0,
+  "Published": false,
+  "CloudActivated": false,
+  "NativeRuntimeInput": false
+}
