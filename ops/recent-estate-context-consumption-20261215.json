@@ -1,0 +1,33 @@
+{
+  "Study": "OWNER_RECENT_ESTATE_CONTEXT_CONSUMPTION_1",
+  "SourceRun": 49521113373,
+  "From": 1796774400000,
+  "Until": 1797292800000,
+  "RawBars": 37640,
+  "CanonicalPartitions": 1332,
+  "NativeSeries": 222,
+  "Markets": 111,
+  "Artifacts": {
+    "Source": {
+      "Id": 16869890893,
+      "Sha256": "d6ac7e85c2a34457f335e81c8e19675a12c5bdbe72ff87d4f5b6f5af3c119f0a"
+    },
+    "Canonical": {
+      "Id": 16869276994,
+      "Sha256": "92217b9748fdbbdabcff24244ce9c4bfce9ae5e60715833ddf3b10dddc20d214"
+    },
+    "Receipt": {
+      "Id": 16868423249,
+      "Sha256": "9b07d408d6f7d93973bc7ba1d2546948eb5f20bd7499788d958afb322f5e131e"
+    },
+    "Delta": {
+      "Id": 16867923980,
+      "Sha256": "5cfaf5c06db0d854ee27303a3b181c41c81dbc29affcbff58efea45f4daf490c"
+    }
+  },
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "OriginalPoliciesReplayed": 0,
+  "CloudActivated": false,
+  "IndependentConfirmation": false
+}
