@@ -9,7 +9,9 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false,bool AnnualContinuitySelection=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool SeparateQuoteGapGeometry=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool IndependentCycleObservation=false);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false,bool AnnualContinuitySelection=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool SeparateQuoteGapGeometry=false,[property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool IndependentCycleObservation=false,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AvailabilityAwareObservation=false,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? ObservationStart=null);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt,
@@ -98,16 +100,18 @@ internal static partial class Program
             InvalidateQuoteCaches();
             string s=M.Symbols[t.Symbol];var p=Points[s][t.Side];decimal? next=t.Value>0?t.Value/100000m:null;
             if(M.NativeAnnualJointOpening)AccumulateAnnualPeakSide(s,t.Side,p,next,t.At);
+            bool freshCovered=false;
             if(p.Value is decimal previous&&next is decimal current)
             {
                 Gap[s]=Math.Max(Gap.GetValueOrDefault(s),Math.Abs(current-previous));
                 if(M.SeparateQuoteGapGeometry)
                 {
-                    var g=ClassifiedGaps.GetValueOrDefault(s).Observe(previous,current,p.At,t.At,Age,
-                        t.At>p.At&&t.At-p.At<=Age&&CoveredPair(s,t.Side,p.At,t.At));
+                    freshCovered=t.At>p.At&&t.At-p.At<=Age&&CoveredPair(s,t.Side,p.At,t.At);
+                    var g=ClassifiedGaps.GetValueOrDefault(s).Observe(previous,current,p.At,t.At,Age,freshCovered);
                     Check(g.AllObservedMaximum==Gap[s],"GAP_HISTORICAL_RESERVE_PARITY");ClassifiedGaps[s]=g;
                 }
             }
+            if(M.AvailabilityAwareObservation)RecordGapAuthority(t,p,next,freshCovered);
             p.At=t.At;p.Value=next;
         }
         bool CoveredPair(string symbol,int side,long from,long until)
@@ -246,11 +250,14 @@ internal static partial class Program
         readonly RecordJournal<LedgerEvent> facts;
         long sequence;long protectedSavedSequence=-1;bool nativeComplete;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
         readonly string? independentObservationSymbol;
+        readonly bool jointResourceFrontier;
         bool IsIndependentObservation=>independentObservationSymbol is not null;
-        public Book(string name,EnvironmentData env,string work,string output,string? independentObservationSymbol=null)
+        public Book(string name,EnvironmentData env,string work,string output,string? independentObservationSymbol=null,bool jointResourceFrontier=false)
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
             this.independentObservationSymbol=independentObservationSymbol;
+            this.jointResourceFrontier=jointResourceFrontier;
+            Check(!jointResourceFrontier||env.RobustPolicy&&env.JointPolicy&&independentObservationSymbol is null,"ANNUAL_FRONTIER_EXPLICIT_RESEARCH_SCOPE");
             Check(!IsIndependentObservation||env.M.IndependentCycleObservation&&env.JointPolicy&&env.M.Resume is null&&env.M.ReconcileFundingCharges,
                 "INDEPENDENT_OBSERVATION_SCOPE");
             if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true,
@@ -819,6 +826,7 @@ internal static partial class Program
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
         if(args is ["--annual-independent-observation",var observationWork,var observationOutput])return EvaluateIndependentObservation(observationWork,observationOutput);
+        if(args is ["--annual-capital-frontier",var frontierWork,var frontierOutput])return EvaluateAnnualCapitalFrontier(frontierWork,frontierOutput);
         if(args is ["--annual-causal-continuity-check"]){VerifyAnnualCausalSelection();return 0;}
         if(args is ["--annual-terminal-report-readback",var terminalWork,var terminalOutput])return RecoverTerminalReport(terminalWork,terminalOutput);
         if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
@@ -828,6 +836,7 @@ internal static partial class Program
         {
             CheckPrioritySingleSide();
             VerifyPendingMarginHeadroom();
+            VerifyAnnualJointFrontier();
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
                 !NativeExecutableEconomics.TradeStopReached(-1,99,100),"EXECUTABLE_STOP_SIDES");
             
