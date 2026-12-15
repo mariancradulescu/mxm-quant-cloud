@@ -140,7 +140,8 @@ def verify():
         VerifiedPackets=verified,UnverifiedPackets=unverified,HistoricalRequests=receipt["HistoricalRequests"],
         AuthRequests=receipt["AuthRequests"],ProviderViewScopeVerified=receipt["ProviderViewScopeVerified"],
         EligibleFreshSideCandidates=sum(bool(x["Result"] and x["Result"]["EligibleFreshSideWitness"]) for x in rows_out),
-        RecoveredMonetaryAppearances=0,HistoricalTermsCertified=False,HistoricalFixingConventionCertified=False,GlobalDrawdownCertified=False,\n        HistoricalSourceAvailableAtIsNot2024DecisionTime=True,ActualModeledPositionsNotBrokerDeals=True,
+        RecoveredMonetaryAppearances=0,HistoricalTermsCertified=False,HistoricalFixingConventionCertified=False,GlobalDrawdownCertified=False,
+        HistoricalSourceAvailableAtIsNot2024DecisionTime=True,ActualModeledPositionsNotBrokerDeals=True,
         OriginalPoliciesReplayed=0,NoFreshnessRelaxation=True,Orders=0,CloudActivated=False,RefreshAttempted=False))
     print("NATIVE_FUND_EXACT_SOURCE_RESULT",read(PUBLIC/"summary.json")["EligibleFreshSideCandidates"],verified,flush=True)
 if __name__=="__main__":
