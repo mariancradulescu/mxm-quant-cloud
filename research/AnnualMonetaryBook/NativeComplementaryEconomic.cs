@@ -222,8 +222,8 @@ internal static partial class Program
             foreach(var c in envs[0].TermsBy.Values.Select(x=>x.Terms.Contract))
             {
                 long cursor=manifest.From-1;
-                while(NativeBrokerContractCosts.NextScheduledSwapCharge(c,cursor) is long next&&next<manifest.Until)
-                {Check(next>cursor,"ANNUAL_FUNDING_EXACT_SCHEDULER_PROGRESS");clockSet.Add(next);cursor=next;}
+                while(NativeBrokerContractCosts.NextScheduledSwapCharge(c,cursor) is long chargeClock&&chargeClock<manifest.Until)
+                {Check(chargeClock>cursor,"ANNUAL_FUNDING_EXACT_SCHEDULER_PROGRESS");clockSet.Add(chargeClock);cursor=chargeClock;}
             }
         var clocks=clockSet.OrderBy(x=>x).ToArray();
         long groups=0,rawRecords=0;int clock=0;bool complete=false;
