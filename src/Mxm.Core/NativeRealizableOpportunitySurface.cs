@@ -166,7 +166,7 @@ public static class NativeRealizableOpportunitySurface
             if(bars is null)continue;
             long width=NativeClosedMarketContext.Duration(tf);
             var p=FromBars(bars,at,width,(int)(3_600_000L/width),now,side,units,stop,target,
-                m.Quote.EurCredit,m.Quote.EurDebit,roundTrip,carry,mode,penalty);
+                m.Quote.EurCredit,m.Quote.EurDebit,roundTrip,carry,mode,penalty,execution:execution);
             if(p is not null)return p; // fixed resolution priority, never choose the better result
         }
         return null;

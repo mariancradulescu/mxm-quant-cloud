@@ -10,6 +10,13 @@ public sealed record NativeAutonomousCandidate(string Identity,string Symbol,str
     public bool CanConsiderNewExposure {get;init;}
     public string? ConditionalPriceSource {get;init;}
     public decimal? ConditionalGrossLowerEur {get;init;}
+    // Price proxy excludes execution friction. This distinct value is signed
+    // conversion after projected spread/slippage and before commissions/carry.
+    // Neither field certifies future execution or realized monetary return.
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? ConditionalExecutableGrossLowerEur {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeFxProjectionComparison? ConditionalExecutableFxMapping {get;init;}
     public decimal? ConditionalNetLowerAfterFundingCeilingEur {get;init;}
     public decimal? FundingDebitCeilingEur {get;init;}
     public string? ConditionalFundingScenarioId {get;init;}
@@ -131,24 +138,32 @@ public static class NativeAutonomousEconomicContext
                 signalSource:useComplementary?"ORTHOGONAL_AMPLITUDE":null,complementaryOverride:useComplementary?selected!.Fit:null))
             {
                 decimal u=m.Contract.MinimumUnits;
+                decimal exitSlip=m.Quote.LiquidationSlippagePerSide??m.SlippagePerSideQuote;
                 if(NativeExecutableEconomics.BracketOrUnknown(m.Quote,g.Side,u,g.Stop,g.Target,
-                    m.SlippagePerSideQuote,m.SlippagePerSideQuote) is not { } bracket||
+                    m.SlippagePerSideQuote,exitSlip) is not { } bracket||
                     NativeExecutableEconomics.EstimateNetOrUnknown(m.Quote,m.Quote,g.Side,u,
-                        bracket.Entry,g.Side>0?m.Quote.Bid:m.Quote.Ask,m.SlippagePerSideQuote) is not decimal immediate)
+                        bracket.Entry,g.Side>0?m.Quote.Bid:m.Quote.Ask,exitSlip) is not decimal immediate)
                     continue;
                 var fundingAuthority=NativePortfolioFunding.OperationalOfferDebit(m,g.Side,u,frame.At,frame.At+3_600_000L);
                 var carry=fundingAuthority.Debit;var fundingScenario=fundingAuthority.ScenarioId;
-                // Gross-only projection may use zero debit internally only as a pure price proxy;
-                // no NET is emitted from it. Funded projection requires an actual offer.
-                var price=NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,0m,0m,"CONTEXT",1m,information:information);
-                var funded=carry is decimal debit&&immediate<=0m?NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,-immediate,debit,"CONTEXT",1m,information:information):null;
+                // One common path population and signed FX projection. Carry
+                // is a separate authority; zero is used internally only to
+                // isolate the pre-carry price/fee mapping. No unknown NET.
+                var mapping=NativeExecutableFxProjection.FromQuote(m.Quote,g.Side,u,m.SlippagePerSideQuote,exitSlip);
+                var price=NativeRealizableOpportunitySurface.Estimate(m,frame.At,g.Side,u,g.Stop,g.Target,
+                    mapping.StationaryDebitEur,carry??0m,"CONTEXT",1m,execution:mapping,information:information);
+                decimal? executableGross=price?.FxProjection is null?null:
+                    price.NetLowerEur+mapping.SeparateFeesEur+(carry??0m);
+                decimal? funded=carry.HasValue&&price?.FxProjection is not null?price.NetLowerEur:null;
                 candidates.Add(new(Hash(new {Version="NATIVE_COMMON_GEOMETRY_1",account.AccountBinding,
                     m.Symbol,g.Family,g.Side,g.DecisionBar,g.Stop,g.Target,Units=u}),m.Symbol,g.Family,g.Side,
                     g.DecisionBar,g.Stop,g.Target,u,m.Quote.MarginPerUnit*u,bracket.RiskEur,bracket.RewardEur,immediate,
                     "SHARED_CORE_GEOMETRY_CURRENT_CONTRACT_PLANNING_EXPECTATION_AND_CARRY_UNPROVEN")
                     {RestartDecision=gate.Decision,CanConsiderNewExposure=gate.CanConsiderNewExposure,
                      ConditionalPriceSource=useComplementary?"PAIRED_MULTIFRAME_AMPLITUDE":null,ConditionalGrossLowerEur=price?.GrossLowerEur,
-                     ConditionalNetLowerAfterFundingCeilingEur=funded?.NetLowerEur,FundingDebitCeilingEur=carry,ConditionalFundingScenarioId=fundingScenario,OperationalFundingAuthority=fundingAuthority});
+                     ConditionalExecutableGrossLowerEur=executableGross,
+                     ConditionalExecutableFxMapping=carry.HasValue?price?.FxProjection:null,
+                     ConditionalNetLowerAfterFundingCeilingEur=funded,FundingDebitCeilingEur=carry,ConditionalFundingScenarioId=fundingScenario,OperationalFundingAuthority=fundingAuthority});
             }
             }
         }

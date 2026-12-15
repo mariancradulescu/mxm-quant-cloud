@@ -387,6 +387,14 @@ public sealed partial class MxmCloud
         if(changed)Print("FX native tick acquisitions {0}; cumulative synchronous acquisition ms {1}.",_fxTickReads,1000d*_fxTickReadElapsed/System.Diagnostics.Stopwatch.Frequency);
         if(changed)Print("Economic model CPU ms {0}, native price models {1}, diagnostic lanes {2}; conditional forecasts; no order authority.",
             watch.Elapsed.TotalMilliseconds,report.ReconstructedPriceModels.Length,_marketDiagnostics.Count);
+        if(changed)Print("Economic authority stages: informational symbols {0}; supported multiframe forecasts {1}; positive paired-loss improvements {2}; conditional price proxies {3}; positive executable gross lower {4}; known conditional net lower {5}; positive conditional net lower {6}. No future fill or realized advantage certified.",
+            observed.Where(s=>s.Bars.Length>0).Select(s=>s.Symbol).Distinct(StringComparer.Ordinal).Count(),
+            report.ComplementaryTimeframePredictions?.Length??0,
+            report.ComplementaryTimeframePredictions?.Count(p=>p.SelectedLoss<p.BaselineLoss)??0,
+            report.Candidates.Count(c=>c.ConditionalGrossLowerEur.HasValue),
+            report.Candidates.Count(c=>c.ConditionalExecutableGrossLowerEur is >0m),
+            report.Candidates.Count(c=>c.ConditionalNetLowerAfterFundingCeilingEur.HasValue),
+            report.Candidates.Count(c=>c.ConditionalNetLowerAfterFundingCeilingEur is >0m));
         if(changed)Print("Shared Core economic observation: universe {0}, markets {1}, ready windows {2}, geometries {3}, held {4}, pending {5}, history reads {6}, history age ms {7}; expected value/peak unproven; orders disabled.",
             names.Length,report.Markets,report.ReadyWindows,report.Candidates.Length,account.Positions.Length,account.Pending.Length,
             _historyReads,at-_historyAt);
