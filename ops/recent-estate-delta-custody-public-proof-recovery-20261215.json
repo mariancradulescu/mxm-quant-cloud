@@ -1,0 +1,12 @@
+{
+  "Study": "OWNER_RECENT_ESTATE_DELTA_DURABLE_CUSTODY_1",
+  "RecoveryOf": 49535829035,
+  "FailedJob": 152512076358,
+  "Cause": "ORIGINAL_PUBLIC_RECEIPT_EXTENSIONLESS_SHA256SUMS_REQUIRES_EXACT_MEMBER_VALIDATION",
+  "OriginalReceiptArtifact": 16868423249,
+  "OriginalReceiptSHA256": "9b07d408d6f7d93973bc7ba1d2546948eb5f20bd7499788d958afb322f5e131e",
+  "ExistingArchiveCopiesReused": true,
+  "Orders": 0,
+  "NewBrokerRequests": 0,
+  "Published": false
+}
