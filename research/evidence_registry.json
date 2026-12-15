@@ -3795,5 +3795,30 @@
     "cloudActivated": false,
     "legacyFeedbackPreserved": "EFFECTIVE_RESIDUAL_V1",
     "newFeedback": "RAW_BASELINE_V2"
+  },
+  "recentEstateContextConsumptionRecovery20261215": {
+    "study": "OWNER_RECENT_ESTATE_CONTEXT_CONSUMPTION_1",
+    "status": "COMPLETED_PRICE_INFORMATION_ONLY",
+    "run": 49538550109,
+    "artifact": 16879716435,
+    "archiveSha256": "9bbfe7152271817fe701164c10a6a5e5853d6f623d05964d89c032a1e54b3b2b",
+    "evidenceCommit": "1b5a14e805300c77c3b0033b7e4542dfd1cc0315",
+    "sourceRun": 49521113373,
+    "canonicalPartitions": 1332,
+    "canonicalDistinctRunnerRestored": true,
+    "normalizedDeltaRows": 37640,
+    "combinedSeries": 709,
+    "nativeTargetSeries": 222,
+    "markets": 111,
+    "maturedLabelClocksAcrossSeries": 34177,
+    "positiveTailToIncrementIntervals": 218,
+    "missingProviderBarInventoryCertified": false,
+    "globalOtherArchiveOverlapCertified": false,
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "newBrokerRequests": 0,
+    "orders": 0,
+    "cloudActivated": false
   }
 }

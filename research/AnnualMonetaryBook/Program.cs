@@ -651,7 +651,7 @@ internal static partial class Program
                         decimal requiredMargin=Math.Max(0,PendingMargin()-ownMargin)+intent.Units*q.MarginPerUnit;
                         distributionFill=distributionFill&&(!env.M.AnnualContinuitySelection||
                             env.ProspectiveChargeSupport(offer.Symbol,offer.Side,intent.Units,at)&&
-                            offer.Side*(offer.Target-entry)>0m)&&s.FreeMarginEur is decimal fm&&requiredMargin<fm*.70m&&
+                            offer.Side*(offer.Target-entry)>0m)&&s.FreeMarginEur is decimal fm&&PendingMarginFits(fm,requiredMargin)&&
                             s.LiquidationEquityEur is decimal fundedEquity&&intent.Units*newRisk<=fundedEquity*.10m&&
                             !NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop);
                         admissions.Add(new{At=at,intent.Id,intent.RequestedAt,offer.Symbol,offer.Side,offer.H,AuthorityEnd=offer.End,Decision="ROBUST_FILL_OVERLAPPING_GATES",Units=intent.Units,
@@ -662,7 +662,9 @@ internal static partial class Program
                             UnderwritingPeakEur=fundedRiskPeak,
                             GlobalProjectedRiskEur=s.LiquidationEquityEur is decimal ce&&fundedRiskPeak is decimal rp?rp-ce+ReservedRisk()+intent.Units*(newRisk-offer.RiskPerUnit):(decimal?)null,
                             IndividualRiskExceeded=s.LiquidationEquityEur is decimal ie&&intent.Units*newRisk>ie*.10m,
-                            MarginExceeded=s.FreeMarginEur is not decimal me||requiredMargin>=me*.70m,
+                            MarginExceeded=s.FreeMarginEur is not decimal me||!PendingMarginFits(me,requiredMargin),
+                            OwnPreviouslyReservedMarginEur=ownMargin,OtherPendingMarginEur=Math.Max(0,PendingMargin()-ownMargin),
+                            CurrentIntentMarginEur=intent.Units*q.MarginPerUnit,
                             StopAlreadyReached=NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop),
                             DistributionAndCurrentContractAllowed=distributionFill});
                     }
@@ -777,6 +779,19 @@ internal static partial class Program
         foreach(var row in rows){batch.Add(row);if(batch.Count==maximumRows)Save();}
         if(batch.Count>0)Save();Write(Path.Combine(root,prefix+"-index.json"),index);
     }
+    // FreeMarginEur already excludes Held margin. Pending is reserved separately.
+    // Use the existing strict fill ceiling for aggregate pending commitments at admission as well.
+    static decimal PendingMarginHeadroom(decimal free,decimal otherPending)=>free*.70m-otherPending;
+    static bool PendingMarginFits(decimal free,decimal aggregatePending)=>aggregatePending<PendingMarginHeadroom(free,0m);
+    static void VerifyPendingMarginHeadroom()
+    {
+        Check(PendingMarginHeadroom(300m,100m)==110m,"PENDING_AGGREGATE_HEADROOM");
+        Check(120m<.70m*(300m-100m)&&!PendingMarginFits(300m,100m+120m),"OLD_REQUEST_CAN_FAIL_UNCHANGED_FILL");
+        Check(PendingMarginFits(300m,100m+109m)&&!PendingMarginFits(300m,100m+110m),"PENDING_STRICT_FILL_BOUNDARY");
+        Check(PendingMarginHeadroom(300m,0m)==210m&&PendingMarginHeadroom(200m,120m)==20m,"HELD_MARGIN_ALREADY_EXCLUDED");
+        Check(PendingMarginHeadroom(300m,220m)<0m,"NO_NEW_CAPACITY_WHEN_RESERVED_ABOVE_CEILING");
+        Check(PendingMarginFits(300m,100m+109m)&&!PendingMarginFits(300m,100m+111m),"CURRENT_FILL_REPRICING_STILL_REQUIRED");
+    }
     static void Check(bool b,string error){if(!b)throw new InvalidDataException(error);}
     static Tick? Next(BinaryReader reader)
     {
@@ -812,6 +827,7 @@ internal static partial class Program
         if(args is ["--check"])
         {
             CheckPrioritySingleSide();
+            VerifyPendingMarginHeadroom();
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
                 !NativeExecutableEconomics.TradeStopReached(-1,99,100),"EXECUTABLE_STOP_SIDES");
             

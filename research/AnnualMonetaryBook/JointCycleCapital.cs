@@ -88,14 +88,14 @@ internal static partial class Program
             var c=env.TermsBy[offer.Symbol].Terms.Contract;
             decimal reserved=Math.Max(0,ReservedRisk()-releasedRisk),pm=PendingMargin();
             decimal global=.299m*peak-(peak-equity)-reserved;
-            decimal budget=Math.Min(equity*.10m,global),margin=.70m*(free-pm);
+            decimal budget=Math.Min(equity*.10m,global),margin=PendingMarginHeadroom(free,pm);
             decimal? Risk(decimal units)=>env.CompleteEntryRisk(offer,q,units,at);
             decimal max=NativeContractVolumeSearch.Maximum(c.MinimumUnits,c.VolumeStepUnits,c.MaximumUnits,
                 q.MarginPerUnit,budget,margin,Risk);
             if(max<=0m)
             {
                 admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision="JOINT_WAIT_NO_LEGAL_VOLUME",
-                    Hypothetical=hypothetical,EquityEur=equity,FreeMarginEur=free,UnderwritingPeakEur=peak,
+                    Hypothetical=hypothetical,EquityEur=equity,FreeMarginEur=free,UnderwritingPeakEur=peak,OtherPendingMarginEur=pm,
                     GlobalRiskBudgetEur=global,AvailableRiskEur=budget,AvailableMarginEur=margin,
                     MinimumUnits=c.MinimumUnits,MinimumRiskEur=Risk(c.MinimumUnits),MinimumMarginEur=c.MinimumUnits*q.MarginPerUnit,
                     IndividualRiskExceeded=Risk(c.MinimumUnits) is decimal ir&&ir>.10m*equity,
@@ -120,6 +120,7 @@ internal static partial class Program
                 admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision=hypothetical?
                     "JOINT_HYPOTHETICAL_RELEASE_VOLUME":"JOINT_ACTUAL_LEGAL_VOLUME",Units=units,EquityEur=equity,
                     UnderwritingPeakEur=peak,AvailableRiskEur=budget,AvailableMarginEur=margin,CompleteRiskEur=risk,
+                     FreeMarginEur=free,OtherPendingMarginEur=pm,CurrentIntentMarginEur=units*q.MarginPerUnit,
                     HypotheticalReleasedRiskEur=releasedRisk,CapitalAlreadyReleased=false,
                     DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS",
                     ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
