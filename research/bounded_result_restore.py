@@ -27,11 +27,14 @@ def inventory(receipt):
         need(offset==f["Bytes"] and (f["Bytes"]==0 or bool(f["Parts"])),"BOUNDED_RESTORE_FILE_LAYOUT")
     return paths,parts
 
-def restore(folder,target,key,run,study,source_sha,protocol_sha,*,required_paths=None):
+def restore(folder,target,key,run,study,source_sha,protocol_sha,*,required_paths=None,expected_complete=True):
+    # Explicit incomplete-evidence readback is not a resumable state.
+    # Require a pinned selection; all cipher/manifest/plain hashes remain checked.
+    need(expected_complete is True or (expected_complete is False and required_paths is not None),"BOUNDED_PARTIAL_EXACT_SELECTION")
     folder=Path(folder);target=Path(target);need(not target.exists(),"BOUNDED_RESTORE_FRESH_TARGET")
     receipt=read(folder/"checkpoint-receipt.json")
     paths,parts=inventory(receipt)
-    need(receipt["RunId"]==str(run) and receipt["Study"]==study and receipt["Complete"] is True and
+    need(receipt["RunId"]==str(run) and receipt["Study"]==study and receipt["Complete"] is expected_complete and
         receipt["SourceSha256"]==source_sha and receipt["ProtocolSha256"]==protocol_sha,
         "BOUNDED_RESTORE_EXACT_AUTHORITY")
     cipher=folder/"manifest.sealed";need(sha(cipher)==receipt["ManifestCipherSha256"],"BOUNDED_RESTORE_MANIFEST_CIPHER")

@@ -14,6 +14,33 @@ from .decode import need
 REG=Path("ops/annual-native-joint-allocation-20261215.json")
 OUT=Path("evidence/annual-native-joint-allocation")
 STUDY="OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1"
+RECOVERY=Path("ops/annual-native-joint-allocation-recovery-20261215.json")
+def recovery_check():
+    v=read(RECOVERY)
+    need(v["Study"]==STUDY and v["FailedRun"]==49484939418 and
+        v["FailedCommit"]=="2b44ba4496a36b3b8e2fc585f4a06b78be9676a4" and
+        v["FailedInputSha256"]=="4f82585d554ee137f1cbd81853470e13fd367bf0da26442254e2c7af6d4a1d89" and
+        v["OriginalRegistrationSha256"]==sha(REG) and not v["FullStateResumable"] and not v["OriginalPreparationRepeated"] and
+        v["AnnualForecastsRefitted"]==v["CapitalResets"]==v["Orders"]==0 and not v["CloudActivated"],"ANNUAL_RECOVERY_REGISTRATION")
+    return v
+def restore_failed_forecasts(work):
+    v=recovery_check()
+    original=work/"failed-annual-evidence"
+    accepted.restore_git(v["FailedCommit"],"evidence/annual-native-joint-allocation/",original,"DURABLE_SHA256SUMS",
+        required_prefixes=["protected-cipher/","input-binding.json","registration.json","revision.txt"])
+    need(sha(original/"input-binding.json")==v["FailedInputSha256"] and sha(original/"registration.json")==sha(REG) and
+        (original/"revision.txt").read_text().strip()=="748d7aa1b3bdb808a916df28be410d38cb95e3da" and
+        sha(OUT/"input-binding.json")==v["FailedInputSha256"],"ANNUAL_RECOVERY_EXACT_INPUT_IDENTITY")
+    expected={"ADAPTIVE_NATIVE-native-forecasts.json":v["ForecastsSha256"],"native-complementary-origin-receipts.json":v["OriginsSha256"]}
+    need(expected=={"ADAPTIVE_NATIVE-native-forecasts.json":"31ba5afbb21454719e74a492d2489579de06a66effc6a56bed70c8f01ad3762d",
+        "native-complementary-origin-receipts.json":"ca026fb8d14ca14e123fb28d83b0075b98033606657d6a671d2600408f7c5c38"},"ANNUAL_RECOVERY_PINNED_FORECAST_HASHES")
+    restored=bounded.restore(original/"protected-cipher",work/"failed-annual-forecasts",os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode(),
+        v["FailedRun"],STUDY,v["FailedInputSha256"],sha(REG),required_paths=list(expected),expected_complete=False)
+    need(restored==expected,"ANNUAL_RECOVERY_AUTHENTIC_FORECASTS")
+    write(OUT/"recovery-binding.json",dict(FailedRun=v["FailedRun"],FailedCommit=v["FailedCommit"],OriginalInputSha256=v["FailedInputSha256"],
+        RecoveryRegistrationSha256=sha(RECOVERY),ReusedForecastFiles=restored,FullStateResumable=False,AnnualForecastsRefitted=0,
+        OriginalPreparationRepeated=False,Orders=0))
+    shutil.rmtree(original)
 def check():
     p=read(REG);a=annual.check()
     need(p["Study"]==STUDY and p["AnnualCacheCommit"]=="422c9c529725a32575818be5ab4d5ba851a030e4" and
@@ -28,7 +55,7 @@ def check():
         p["OriginalPoliciesReplayed"]==p["OriginalForecastsRefitted"]==p["CapitalResets"]==p["Orders"]==p["SourceBrokerRequests"]==0 and
         not p["CloudActivated"] and not p["HistoricalBrokerAuthorityCertified"] and not p["AnnualQualification"],"ANNUAL_NATIVE_REGISTRATION")
     return p
-def prepare(work):
+def prepare(work,recovery=False):
     p=check()
     # Existing verified assembly, not original preparation or new acquisition.
     annual.assemble(work,p["AnnualCacheCommit"])
@@ -63,13 +90,20 @@ def prepare(work):
         OriginalForecastFiles=restored,OriginalEvidenceMembers=members,ReferenceBankSha256=sha(bank),
         OriginalPreparationRepeated=False,OriginalPoliciesReplayed=0,SourceBrokerRequests=0))
     shutil.rmtree(original)
-def evaluate(work):
+    if recovery:restore_failed_forecasts(work)
+def evaluate(work,recovery=False):
     p=check();root=work/"model-input";b=read(OUT/"input-binding.json");m=read(root/"manifest.json")
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD")),"ANNUAL_NATIVE_OFFLINE")
     need(m["ReconcileFundingCharges"] is True and sha(root/"manifest.json")==b["ConsumerManifestSha256"] and sha(REG)==b["RegistrationSha256"] and
         m["Files"]==b["AssembledFiles"] and all(sha(root/n)==h for n,h in m["Files"].items()) and
         all(sha(work/"restored-native"/n)==h for n,h in shared.FILES.items()),"ANNUAL_NATIVE_PREFLIGHT")
-    subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll","--native-complementary-economic",str(work),str(OUT)],check=True)
+    if recovery:
+        v=recovery_check();rb=read(OUT/"recovery-binding.json")
+        need(rb["OriginalInputSha256"]==sha(OUT/"input-binding.json")==v["FailedInputSha256"] and
+            rb["RecoveryRegistrationSha256"]==sha(RECOVERY) and
+            all(sha(work/"failed-annual-forecasts"/n)==h for n,h in rb["ReusedForecastFiles"].items()),"ANNUAL_RECOVERY_OFFLINE_FORECAST_BINDING")
+    subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",
+        "--native-annual-recovered-forecasts" if recovery else "--native-complementary-economic",str(work),str(OUT)],check=True)
     s=read(OUT/"summary.json")
     need(s["Study"]==STUDY and s["From"]==p["From"] and s["Until"]==p["Until"] and
         s["RawTickRecords"]==p["RawTickRecords"] and s["NativeAnnualJointOpening"] and
@@ -89,8 +123,10 @@ def evaluate(work):
 def seal(work):
     shared.REG=REG;shared.OUT=OUT;shared.STUDY=STUDY;shared.seal(work)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);v=a.parse_args()
-    if v.stage=="check":check()
-    elif v.stage=="prepare":prepare(v.work)
-    elif v.stage=="evaluate":evaluate(v.work)
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);a.add_argument("--recovery",action="store_true");v=a.parse_args()
+    if v.stage=="check":
+        check()
+        if v.recovery:recovery_check()
+    elif v.stage=="prepare":prepare(v.work,v.recovery)
+    elif v.stage=="evaluate":evaluate(v.work,v.recovery)
     else:seal(v.work)

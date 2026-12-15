@@ -806,13 +806,27 @@ public sealed partial class NativeFundedLedger
         state.Pending.TryGetValue(positionId,out var p)&&p.Kind=="REQUEST_CLOSE"&&p.RequiresCommonTrajectoryAuthority==required;
     public string Checkpoint()
     {
-        string payload=JsonSerializer.Serialize(state);return JsonSerializer.Serialize(new {Payload=payload,Sha256=Hash(payload),MaximumStalenessMs=maximumStalenessMs});
+        string payload=JsonSerializer.Serialize(state);
+        var envelope=new {Payload=payload,Sha256=Hash(payload),MaximumStalenessMs=maximumStalenessMs};
+        return payload.Length<=NativeHistoricalCheckpointJson.ChunkCharacters?JsonSerializer.Serialize(envelope):
+            JsonSerializer.Serialize(envelope,NativeHistoricalCheckpointJson.Options);
     }
     public static NativeFundedLedger Restore(string checkpoint)
     {
-        using var d=JsonDocument.Parse(checkpoint);var root=d.RootElement;string payload=root.GetProperty("Payload").GetString()!;
+        if(checkpoint.StartsWith(StreamHeaderPrefix,StringComparison.Ordinal))
+        {
+            using var stream=new System.IO.MemoryStream(Encoding.UTF8.GetBytes(checkpoint),false);
+            return RestoreCheckpoint(stream);
+        }
+        using var d=JsonDocument.Parse(checkpoint);var root=d.RootElement;
+        string payload=root.GetProperty("Payload").Deserialize<string>(NativeHistoricalCheckpointJson.Options)
+            ??throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_STATE");
         if(Hash(payload)!=root.GetProperty("Sha256").GetString())throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_HASH");
         var restored=JsonSerializer.Deserialize<LedgerState>(payload,Options) ?? throw new ArgumentException("NATIVE_LEDGER_CHECKPOINT_STATE");
+        return RestoreState(restored,root.GetProperty("MaximumStalenessMs").GetInt64());
+    }
+    static NativeFundedLedger RestoreState(LedgerState restored,long staleness)
+    {
         if(restored.Version is not ("mxm-native-funded-ledger-v1" or "mxm-native-funded-ledger-v2" or Version) || !(restored.InitialCashEur==OwnerRiskAuthority.InitialCapitalEur ||
              (restored.InitialCashEur==200m && restored.MonetaryDomain=="FROZEN_MODELED_SETTLEMENT")) ||
            restored.ObservedPeakEur<restored.InitialCashEur || restored.MaximumSampledDrawdown<0 ||
@@ -830,7 +844,7 @@ public sealed partial class NativeFundedLedger
         if(restored.SeparateObservedPeakBoundFromMissingSamples&&(!restored.FinalizeClockSampling||restored.MonetaryDomain!="MODEL_REPLAY"))
             throw new ArgumentException("MODEL_PEAK_BOUND_CHECKPOINT_DOMAIN");
         foreach(var key in restored.Positions.Keys.ToArray())restored.Positions[key]=restored.Positions[key] with {MonetaryDomain=restored.Positions[key].MonetaryDomain??"MODEL_REPLAY"};
-        var ledger=new NativeFundedLedger(root.GetProperty("MaximumStalenessMs").GetInt64()){state=restored};
+        var ledger=new NativeFundedLedger(staleness){state=restored};
         ledger.ValidateFundingChargeState();
         ledger.ValidatePeakRecoveryState();
         ledger.ValidateStrictProtectionState();

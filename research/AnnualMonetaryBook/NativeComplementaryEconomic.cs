@@ -174,6 +174,49 @@ internal static partial class Program
             annualJoint?"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1":NativeEconomicStudy);
     }
     record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt,decimal RawAdaptive=0m);
+    static int EvaluateRecoveredAnnualForecasts(string root,string output)
+    {
+        string work=Path.Combine(root,"model-input"),source=Path.Combine(root,"failed-annual-forecasts");
+        var manifest=Read<Manifest>(Path.Combine(work,"manifest.json"));
+        const long exposedUntil=1733011200000L;
+        Check(manifest.From==1727740800000L&&manifest.Until==1759276800000L&&manifest.Resume is null&&
+            manifest.NativeAnnualJointOpening&&manifest.NativeCompleteCycleLearning&&manifest.DirectionalHeldAuthority&&
+            manifest.ExecutableManagementCompetition&&manifest.AllowAlternativeFx&&manifest.ReconcileFundingCharges&&
+            manifest.Policy=="DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1"&&manifest.SegmentFrom==manifest.From,
+            "ANNUAL_RECOVERY_ORIGINAL_POLICY_BINDING");
+        var frozen=Read<Frozen[]>(Path.Combine(source,"ADAPTIVE_NATIVE-native-forecasts.json"));
+        var newReceipts=Read<NativeRealizationOrigin[]>(Path.Combine(source,"native-complementary-origin-receipts.json"));
+        string prior=Path.Combine(root,"restored-native");
+        var prefix=Read<Frozen[]>(Path.Combine(prior,"ADAPTIVE_NATIVE-native-forecasts.json"));
+        var prefixReceipts=Read<NativeRealizationOrigin[]>(Path.Combine(prior,"native-complementary-origin-receipts.json"));
+        Check(prefix.Length==9649&&frozen.Length>prefix.Length&&frozen.Take(prefix.Length).SequenceEqual(prefix)&&
+            frozen.Select(x=>(x.Symbol,x.At)).Distinct().Count()==frozen.Length&&
+            newReceipts.All(x=>x.At>=exposedUntil&&x.At<manifest.Until),
+            "ANNUAL_RECOVERY_EXACT_FROZEN_PREFIX_AND_ORIGINS");
+        var issued=prefixReceipts.Concat(newReceipts).Where(x=>x.Forecasts.ContainsKey("ADAPTIVE_NATIVE"))
+            .ToDictionary(x=>(x.Symbol,x.At));
+        Check(issued.Count==frozen.Length,"ANNUAL_RECOVERY_COMPLETE_ISSUED_ROSTER");
+        var maturity=new Dictionary<(string Symbol,long At),long>();
+        foreach(var f in frozen)
+        {
+            Check(issued.TryGetValue((f.Symbol,f.At),out var _),"ANNUAL_RECOVERY_ISSUED_IDENTITY");
+            var x=issued[(f.Symbol,f.At)];
+            Check(f.H==1&&f.Target=="Endpoint"&&f.At>=manifest.From&&f.At<manifest.Until&&
+                f.Adaptive is not null&&f.Adaptive.At==f.At&&f.Adaptive.LatestTrainingAt<f.At&&f.LatestFeedbackAt<f.At&&
+                x.Range>0m&&x.MonetaryScale>0m&&f.Adaptive.Mean==x.Forecasts["ADAPTIVE_NATIVE"]*x.Range/x.MonetaryScale&&
+                x.Outcome.HasValue==x.AvailableAt.HasValue,"ANNUAL_RECOVERY_EXACT_MEAN_CAUSALITY");
+            if(x.AvailableAt is long at){Check(at>x.At&&at<manifest.Until,"ANNUAL_RECOVERY_MATURITY");maturity.Add((f.Symbol,f.At),at);}
+        }
+        Check(maturity.Count(x=>x.Key.At<exposedUntil)==9636,"ANNUAL_RECOVERY_PREFIX_MATURITY");
+        string target=Path.Combine(work,"protected");Directory.CreateDirectory(target);
+        foreach(string name in new[]{"ADAPTIVE_NATIVE-native-forecasts.json","native-complementary-origin-receipts.json"})
+            File.Copy(Path.Combine(source,name),Path.Combine(target,name));
+        // Failed attempt had no final census; publish exact recoverable counts only.
+        var census=new Dictionary<string,int>{{"ReusedFrozenPrefixForecasts",9649},{"NewAnnualForecasts",frozen.Length-9649},
+            {"CommonDecisionSupport",frozen.Length},{"CommonOutcomeUnknown",frozen.Length-maturity.Count}};
+        return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",frozen.ToList()}},
+            maturity,census,"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1");
+    }
     const string ExecutableManagementStudy="OWNER_NATIVE_EXECUTABLE_MANAGEMENT_COMPARISON_1";
     const string DirectionalAuthorityStudy="OWNER_NATIVE_DIRECTIONAL_HELD_AUTHORITY_1";
     const string NativeCycleStudy="OWNER_NATIVE_COMPLETE_CYCLE_CONSUMPTION_1";

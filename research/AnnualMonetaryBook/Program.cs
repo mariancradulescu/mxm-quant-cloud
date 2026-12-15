@@ -224,18 +224,16 @@ internal static partial class Program
             {
                 string root=Path.Combine(work,resume);
                 var prior=Read<BookResume>(Path.Combine(root,name+"-continuation.json"));
-                string checkpoint=File.ReadAllText(Path.Combine(root,name+"-checkpoint.json"));
+                using var checkpoint=File.OpenRead(Path.Combine(root,name+"-checkpoint.json"));
                 Check(prior.Schema=="MXM_ANNUAL_MONETARY_CONTINUATION_V1"&&prior.Complete&&prior.Name==name&&
-                    Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(checkpoint))).ToLowerInvariant()==prior.LedgerSha256,
+                    Convert.ToHexString(SHA256.HashData(checkpoint)).ToLowerInvariant()==prior.LedgerSha256,
                     "ANNUAL_CONTINUATION_LEDGER_BINDING");
-                ledger=NativeFundedLedger.Restore(checkpoint);
+                checkpoint.Position=0;ledger=NativeFundedLedger.RestoreCheckpoint(checkpoint);
                 Check(ledger.PositionSnapshot().Select(x=>x.Id).OrderBy(x=>x).SequenceEqual(prior.Held.Keys.OrderBy(x=>x))&&
                     ledger.Summary().PendingIntents==prior.Pending.Count,"ANNUAL_CONTINUATION_EXPOSURE_ROSTER");
-                using(var doc=JsonDocument.Parse(checkpoint))
-                using(var payload=JsonDocument.Parse(doc.RootElement.GetProperty("Payload").GetString()!))
-                    Check(payload.RootElement.GetProperty("Clock").GetInt64()==env.M.SegmentFrom-1&&
-                        payload.RootElement.GetProperty("Pending").EnumerateObject().Select(x=>x.Name).OrderBy(x=>x)
-                            .SequenceEqual(prior.Pending.Keys.OrderBy(x=>x)),"ANNUAL_CONTINUATION_CLOCK_AND_PENDING_IDENTITIES");
+                Check(ledger.CheckpointClock==env.M.SegmentFrom-1&&
+                    ledger.CheckpointPendingIds().OrderBy(x=>x).SequenceEqual(prior.Pending.Keys.OrderBy(x=>x)),
+                    "ANNUAL_CONTINUATION_CLOCK_AND_PENDING_IDENTITIES");
                 foreach(var p in prior.Held)held.Add(p.Key,p.Value);
                 foreach(var p in prior.Pending)pending.Add(p.Key,p.Value);
                 foreach(var p in prior.Rejects)rejects.Add(p.Key,p.Value);
@@ -260,10 +258,18 @@ internal static partial class Program
                         "RESTORED_FUNDING_HISTORY_MUST_HAVE_RECONSTRUCTED_CHARGES_OR_PRESERVED_GAPS");
             }
         }
+        NativeFundedLedger RestoreStreamedLedger()
+        {
+            string temporary=Path.Combine(work,"spool",name+"-restore-"+Guid.NewGuid().ToString("N")+".tmp");
+            using var checkpoint=new FileStream(temporary,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,
+                65536,FileOptions.DeleteOnClose);
+            ledger.WriteCheckpoint(checkpoint);checkpoint.Position=0;
+            return NativeFundedLedger.RestoreCheckpoint(checkpoint);
+        }
         public void MonthlyRestore(long at)
         {
-            var before=ledger.Summary(at);string checkpoint=ledger.Checkpoint();
-            var restored=NativeFundedLedger.Restore(checkpoint);
+            var before=ledger.Summary(at);
+            var restored=RestoreStreamedLedger();
             Check(before==restored.Summary(at),"ANNUAL_MONETARY_MONTHLY_LEDGER_PARITY");
             string state=JsonSerializer.Serialize(new{Held=held,Pending=pending,Unknown=currentlyUnknown,FundingGaps=fundingGaps,Reallocations=reallocations,OwnCycles=ownCycles,DeferredFundingCycles=deferredFundingCycles,ResolvedFundingWindows=resolvedFundingWindows},J);
             using var doc=JsonDocument.Parse(state);
@@ -629,11 +635,23 @@ internal static partial class Program
             if(protectedSavedSequence!=sequence)
             {
                 Write(Path.Combine(root,name+"-events.json"),facts);
-                File.WriteAllText(Path.Combine(root,name+"-checkpoint.json"),ledger.Checkpoint());protectedSavedSequence=sequence;
+                string target=Path.Combine(root,name+"-checkpoint.json");
+                // Keep legacy bytes in unrelated existing protocols; the annual
+                // native policy consumes the bounded streaming format.
+                if(env.M.NativeAnnualJointOpening)
+                {
+                    string temporary=Path.Combine(work,"spool",name+"-preserve.tmp");
+                    using(var checkpoint=new FileStream(temporary,FileMode.Create,FileAccess.ReadWrite,FileShare.None))
+                    {ledger.WriteCheckpoint(checkpoint);checkpoint.Flush(true);}
+                    File.Move(temporary,target,true);
+                }
+                else File.WriteAllText(target,ledger.Checkpoint());
+                protectedSavedSequence=sequence;
             }
             Write(Path.Combine(root,name+"-status.json"),new{Complete=nativeComplete,StudyComplete=complete,Summary=ledger.Summary(),Orders=0});
+            using var savedLedger=File.OpenRead(Path.Combine(root,name+"-checkpoint.json"));
             Write(Path.Combine(root,name+"-continuation.json"),new{Schema="MXM_ANNUAL_MONETARY_CONTINUATION_V1",Name=name,Complete=nativeComplete,
-                LedgerSha256=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(ledger.Checkpoint()))).ToLowerInvariant(),
+                LedgerSha256=Convert.ToHexString(SHA256.HashData(savedLedger)).ToLowerInvariant(),
                 Held=held,Pending=pending,Sequence=sequence,UnknownFunding=unknownFunding,UnknownEquity=unknownEquity,
                 ObservedGuardViolations=observedGuardViolations,PartialFills=partialFills,CurrentlyUnknown=currentlyUnknown,Rejects=rejects,FundingGaps=fundingGaps,Reallocations=reallocations,OwnCycles=ownCycles,
                  DeferredFundingCycles=deferredFundingCycles,FundingEvidence=env.M.ReconcileFundingCharges?env.FundingEvidenceSnapshot():null,
@@ -667,7 +685,7 @@ internal static partial class Program
                 Charges=ledger.FundingChargeSnapshot(),HistoricalUnknownWitnessCount=unknownFunding,
                 CurrentChargeReconciliationEnabled=env.M.ReconcileFundingCharges,
                 RawLedgerEquityExcludesUnsettledFunding=true,HistoricalBrokerAuthorityCertified=false});
-            var restored=NativeFundedLedger.Restore(ledger.Checkpoint());
+            var restored=RestoreStreamedLedger();
             Check(restored.Summary()==ledger.Summary(),"PREFIX_COMMON_BOOK_RESTORE");
             return new{Name=name,ModelCashEur=s.CashEur,ModelLiquidationEquityEur=s.LiquidationEquityEur,
                 ModelClosedNetEur=s.ClosedNetEur,CompleteEpisodes=s.CompleteRoundTrips,PartialCloseFills=partialFills,
@@ -718,6 +736,8 @@ internal static partial class Program
         if(args is ["--successor",var successorWork,var successorOutput])return EvaluateSuccessor(successorWork,successorOutput);
         if(args is ["--native-complementary-economic",var nativeWork,var nativeOutput])return EvaluateNativeComplementaryEconomic(nativeWork,nativeOutput);
         if(args is ["--native-complementary-economic-check"]){VerifyNativeComplementaryEconomic();return 0;}
+        if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
+        if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
         if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
         if(args is ["--annual-prepared-money-check"]){VerifyPreparedAnnualMoney();return 0;}
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
