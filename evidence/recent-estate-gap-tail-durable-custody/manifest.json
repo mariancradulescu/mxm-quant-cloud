@@ -1,0 +1,100 @@
+{
+  "Archives": [
+    {
+      "Asset": {
+        "AssetId": 885380726,
+        "Bytes": 4029820,
+        "Name": "estate-recent-source-16884013427.zip",
+        "Sha256": "51f0d040119984a0bf6dabed02fc05a5b28235f69ec1e142b2cdbe9cf03e650c"
+      },
+      "Pin": {
+        "Artifact": 16884013427,
+        "Bytes": 4029820,
+        "Format": "RECENT_SOURCE",
+        "Role": "RECENT_SOURCE",
+        "Run": 49550488889,
+        "Sha256": "51f0d040119984a0bf6dabed02fc05a5b28235f69ec1e142b2cdbe9cf03e650c"
+      }
+    },
+    {
+      "Asset": {
+        "AssetId": 885381228,
+        "Bytes": 202959297,
+        "Name": "estate-recent-canonical-16884798104.zip",
+        "Sha256": "447e049c54d7d34945a7968bc94cd4a7f800a669d0c34c67c7bbae3725fee381"
+      },
+      "Pin": {
+        "Artifact": 16884798104,
+        "Bytes": 202959297,
+        "Format": "CANONICAL_PARTITIONS",
+        "Role": "RECENT_CANONICAL",
+        "Run": 49550488889,
+        "Sha256": "447e049c54d7d34945a7968bc94cd4a7f800a669d0c34c67c7bbae3725fee381"
+      }
+    },
+    {
+      "Asset": {
+        "AssetId": 885382375,
+        "Bytes": 3267949,
+        "Name": "estate-recent-delta-16884948126.zip",
+        "Sha256": "e09e142a235fd49eff01a4b91056d9530e7ea21fb508ad505b928b258e892be5"
+      },
+      "Pin": {
+        "Artifact": 16884948126,
+        "Bytes": 3267949,
+        "CheckpointStudy": "OWNER_RECENT_ESTATE_GAP_TAIL_2",
+        "Role": "RECENT_DELTA",
+        "Run": 49550488889,
+        "Sha256": "e09e142a235fd49eff01a4b91056d9530e7ea21fb508ad505b928b258e892be5"
+      }
+    },
+    {
+      "Asset": {
+        "AssetId": 885382615,
+        "Bytes": 42653,
+        "Name": "estate-recent-receipt-16884833096.zip",
+        "Sha256": "808c3caff684d4aae9ea8446aa3f3bcd40193275cbb8dffd6267a0f7aabdc235"
+      },
+      "Pin": {
+        "Artifact": 16884833096,
+        "Bytes": 42653,
+        "Required": [
+          "summary.json",
+          "manifest.json",
+          "auth-receipt.json"
+        ],
+        "Role": "RECENT_RECEIPT",
+        "Run": 49550488889,
+        "Sha256": "808c3caff684d4aae9ea8446aa3f3bcd40193275cbb8dffd6267a0f7aabdc235"
+      }
+    },
+    {
+      "Asset": {
+        "AssetId": 885382821,
+        "Bytes": 13587,
+        "Name": "estate-recent-plan-16883947501.zip",
+        "Sha256": "7e32cea0a0b40602b1b36802e0a2cf9a360e576e343ac5400539f8952dc5fdd1"
+      },
+      "Pin": {
+        "Artifact": 16883947501,
+        "Bytes": 13587,
+        "Required": [
+          "plan.json"
+        ],
+        "Role": "RECENT_PLAN",
+        "Run": 49550488889,
+        "Sha256": "7e32cea0a0b40602b1b36802e0a2cf9a360e576e343ac5400539f8952dc5fdd1"
+      }
+    }
+  ],
+  "CloudActivated": false,
+  "NativeRuntimeInput": false,
+  "NewBrokerRequests": 0,
+  "Orders": 0,
+  "Published": false,
+  "RegistrationSHA256": "e46ff7aee4640241a8bbdfd01284ac058d78acbaa8475866208e531205160a60",
+  "ReleaseId": 483095749,
+  "SourceDecrypted": false,
+  "Study": "OWNER_RECENT_ESTATE_GAP_TAIL_DURABLE_CUSTODY_2",
+  "Tag": "research-custody-recent-common-estate-20261215"
+}
