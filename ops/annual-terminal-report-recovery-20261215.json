@@ -1,0 +1,28 @@
+{
+  "Study": "OWNER_ANNUAL_CAUSAL_TERMINAL_REPORT_RECOVERY_1",
+  "OriginalRun": 49504657907,
+  "SourceCommit": "3b53adab22372684bb753391f12f857bd0ec3996",
+  "OriginalRevision": "e5ddb7a02ceaa4137f48c47115100ffce282f30c",
+  "OriginalStudy": "OWNER_ANNUAL_CAUSAL_COMPLEMENTARY_CONTINUITY_1",
+  "OriginalInputSha256": "4f82585d554ee137f1cbd81853470e13fd367bf0da26442254e2c7af6d4a1d89",
+  "OriginalProtocolSha256": "f8c156b837850571cc6cb7794b9723b3d84be71ba51bd6637aeb9a2420524119",
+  "OriginalReceiptSha256": "66385e3577225d7005c3fa0cab440e1a5102f409d5cec805d8ce7bf243efe1d2",
+  "OriginalSummarySha256": "9d3c55c23b18a06c59fd5fb2ea1e9234c04e762c4a176c06dd8f6d997080029e",
+  "OriginalClosedSha256": "442c467f7922e47b300318f39a31b0fb4b4f021acc02b08ae1f17999cc4e6ec3",
+  "OriginalAdmissionIndexSha256": "c82d1175fbdf3bc13a5adc6aa0628b18f817376ec8fc1d6b5b929dea30da58bd",
+  "OriginalConsumptionSha256": "6ed97d905c2e5fb210f9092de1c89884c0aa3fc839feeeec9103bf620b8e62c1",
+  "OriginalSuccessorBindingSha256": "a959477d45271acde1f1fb1e784b8a89ad8a06877ae428079600800feea91a6e",
+  "PlainFiles": {
+    "ADAPTIVE_NATIVE-checkpoint.json": "dddfc8ecb490f468bf851074ad97ff1207b9ee8c3f5e2610aed4d89787344817",
+    "ADAPTIVE_NATIVE-continuation.json": "71169a319e26e6c61b99ef32cf848e53682bbb2adbd0670649c1d902fbe1be67",
+    "ADAPTIVE_NATIVE-status.json": "7fc32e0dbcb8b4bd5c09ede3d5350839c63ee1f4e76fb274c39f499fb43c7951",
+    "annual-causal-selected-forecasts.json": "205cdd52d71dbe19a6af35d9ea3a4437c9653d64a823df5dde8927651b5ee753"
+  },
+  "ReplayTicksConsumed": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CapitalResets": 0,
+  "AnnualQualification": false
+}
