@@ -1,0 +1,160 @@
+using Mxm.Core;
+using System.IO.Compression;
+using System.Text.Json;
+internal static partial class Program
+{
+    const int AnnualFrontierWidth=32;
+    static bool JointResourceFits(decimal free,decimal pendingMargin,decimal globalRisk,decimal prefixMargin,decimal prefixRisk,decimal margin,decimal risk)
+        =>margin>0m&&risk>0m&&PendingMarginFits(free,pendingMargin+prefixMargin+margin)&&prefixRisk+risk<=globalRisk;
+    sealed record FrontierFixture(string Symbol,decimal Net,decimal Margin,decimal Risk);
+    static void VerifyAnnualJointFrontier()
+    {
+        var items=new[]{new FrontierFixture("A",6m,180m,20m),new FrontierFixture("A",4m,85m,10m),
+            new FrontierFixture("B",5m,100m,12m),new FrontierFixture("C",4m,100m,12m)};
+        bool Fits(FrontierFixture item,IReadOnlyList<FrontierFixture> prefix)=>JointResourceFits(300m,0m,30m,
+            prefix.Sum(x=>x.Margin),prefix.Sum(x=>x.Risk),item.Margin,item.Risk);
+        var choice=NativeResourceFrontier.Search(items,x=>x.Symbol,x=>x.Net,x=>x.Margin,x=>x.Risk,Fits,AnnualFrontierWidth);
+        Check(choice.Items.Length==2&&choice.ValueEur==9m&&choice.MarginEur<210m&&choice.RiskProxyEur<=30m,
+            "ANNUAL_FRONTIER_COMBINATION_CAN_DOMINATE_SINGLE");
+        Check(!JointResourceFits(300m,100m,30m,0m,0m,110m,10m)&&
+            JointResourceFits(300m,100m,30m,0m,0m,109m,10m)&&
+            !JointResourceFits(300m,0m,20m,90m,15m,90m,6m),"ANNUAL_FRONTIER_RETAINS_AGGREGATE_GATES");
+    }
+    sealed partial class Book
+    {
+        void AllocateResourceFrontier(long at,Offer[] offers)
+        {
+            while(true)
+            {
+                var now=ledger.Summary(at);
+                if(now.LiquidationEquityEur is not decimal equity||now.FreeMarginEur is not decimal free||
+                    RiskPeak(now) is not decimal peak||!FundingAllowsOpen)return;
+                decimal pm=PendingMargin(),global=.299m*peak-(peak-equity)-ReservedRisk();
+                var roster=new List<JointAllocation>();
+                var greedy=offers.Where(o=>OpeningSymbolAvailable(o.Symbol))
+                    .Select(o=>JointChoice(o,now,at,feasibleVolumes:roster)).OfType<JointAllocation>()
+                    .OrderByDescending(x=>x.LowerLog).ThenByDescending(x=>x.LowerMeanEur)
+                    .ThenBy(x=>x.Offer.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Offer.H).ThenBy(x=>x.Offer.Side).ToArray();
+                if(greedy.Length==0)return;
+                // Existing native frontier, exact admitted-volume alternatives,
+                // same common-book margin and risk. Lower NET is conditional
+                // additive value, not a simultaneous calibrated probability.
+                decimal Margin(JointAllocation x)=>x.Units*x.Offer.UnitMargin;
+                bool Fits(JointAllocation item,IReadOnlyList<JointAllocation> prefix)=>
+                    JointResourceFits(free,pm,global,prefix.Sum(Margin),prefix.Sum(x=>x.RiskEur),Margin(item),item.RiskEur);
+                var chosen=NativeResourceFrontier.Search(roster,x=>x.Offer.Symbol,x=>x.LowerMeanEur,Margin,x=>x.RiskEur,Fits,AnnualFrontierWidth);
+                // No change when there is no competing combination. Retain
+                // the incumbent's exact lower-log selection in singletons.
+                bool use=chosen.Items.Length>=2&&chosen.ValueEur>greedy[0].LowerMeanEur&&
+                    chosen.Items.Sum(x=>x.LowerLog)>=greedy[0].LowerLog;
+                if(!use)
+                {
+                    RequestAllocation(at,greedy[0],"COMPARE_BOTH_DIRECTIONS_HORIZONS_AND_ACTUAL_LEGAL_VOLUMES");
+                    continue;
+                }
+                admissions.Add(new{At=at,Decision="JOINT_RESOURCE_FRONTIER_PREVIEW",Alternatives=roster.Count,
+                    GreedySymbol=greedy[0].Offer.Symbol,GreedyUnits=greedy[0].Units,GreedyLowerNetEur=greedy[0].LowerMeanEur,
+                    FrontierLowerNetEur=chosen.ValueEur,chosen.MarginEur,chosen.RiskProxyEur,chosen.ExploredStates,
+                    FreeMarginEur=free,OtherPendingMarginEur=pm,GlobalRiskBudgetEur=global,
+                    Selected=chosen.Items.Select(x=>new{x.Offer.Symbol,x.Offer.H,x.Offer.Side,x.Units,x.LowerMeanEur,x.LowerLog,x.RiskEur,MarginEur=Margin(x),
+                        AlternativeWithoutSymbolEur=chosen.AlternativeWithoutSymbolEur[x.Offer.Symbol]}).ToArray(),
+                    ConditionalAdditiveValueOnly=true,JointTailValueCertified=false,CapitalReleasedAtRequest=0m});
+                int issued=0;
+                foreach(var item in chosen.Items)
+                {
+                    if(!FundingAllowsOpen||!OpeningSymbolAvailable(item.Offer.Symbol))break;
+                    // Reprice and recheck the selected legal volume, NOT a
+                    // stale estimate or a different greedy volume. Any loss
+                    // of authority breaks this prefix and triggers recompute.
+                    var exact=JointChoice(item.Offer,ledger.Summary(at),at,exactUnits:item.Units);
+                    if(exact is null||exact.Units!=item.Units)break;
+                    RequestAllocation(at,exact,"NATIVE_RESOURCE_FRONTIER_EXACT_VOLUME_REVALIDATED");
+                    issued++;
+                }
+                if(issued==0)
+                {
+                    // Recheck the incumbent rather than spin or assume
+                    // unrealized capital from the rejected alternatives.
+                    var fallback=JointChoice(greedy[0].Offer,ledger.Summary(at),at,exactUnits:greedy[0].Units);
+                    if(fallback is null)return;
+                    RequestAllocation(at,fallback,"RESOURCE_FRONTIER_REVALIDATION_FALLBACK");
+                }
+            }
+        }
+        public object BoundedCapitalResult(long at)
+        {
+            var s=ledger.Summary(at);var fragments=ledger.ClosedFragments();
+            var requests=facts.Where(x=>x.Kind=="REQUEST_OPEN").ToArray();
+            var ends=facts.Where(x=>x.Kind is "OPEN_FILL" or "MODEL_OPEN_INTENT_EXPIRED").ToDictionary(x=>x.PositionId);
+            decimal? pendingMs=requests.All(x=>ends.ContainsKey(x.PositionId))?requests.Sum(x=>(decimal)(ends[x.PositionId].At-x.At)):null;
+            return new{Name=name,ModelCashEur=s.CashEur,ModelLiquidationEquityEur=s.LiquidationEquityEur,
+                ClosedNetEur=s.ClosedNetEur,CompleteEpisodes=s.CompleteRoundTrips,s.OpenPositions,s.PendingIntents,s.MaximumSampledDrawdown,
+                UnknownEquityClocks=unknownEquity,UnknownFundingClocks=unknownFunding,ObservedDrawdownGuardViolations=observedGuardViolations,
+                Requests=requests.Length,Fills=ends.Values.Count(x=>x.Kind=="OPEN_FILL"),Expired=ends.Values.Count(x=>x.Kind=="MODEL_OPEN_INTENT_EXPIRED"),
+                PendingIntentDurationMs=pendingMs,PendingMarginTimeCertified=false,
+                FrontierPreviews=admissions.Count(x=>JsonSerializer.SerializeToElement(x,J).TryGetProperty("Decision",out var d)&&d.GetString()=="JOINT_RESOURCE_FRONTIER_PREVIEW"),
+                QualifiedPortfolioNetEur=(decimal?)null,Rejects=rejects};
+        }
+    }
+    // Same native economic books, same quotes, frozen origin and maturity
+    // inputs. Only the opening-allocation rule differs. No earlier portfolio
+    // replay: before the registered start only market/funding state warms.
+    static int EvaluateAnnualCapitalFrontier(string root,string output)
+    {
+        string work=Path.Combine(root,"model-input");var m=Read<Manifest>(Path.Combine(work,"manifest.json"));
+        const long from=1728864000000L,until=1729468800000L;
+        Check(m.From==1727740800000L&&m.Until==until&&m.SegmentFrom==from&&m.NativeAnnualJointOpening&&
+            m.NativeCompleteCycleLearning&&m.AnnualContinuitySelection&&m.ReconcileFundingCharges&&m.Resume is null&&
+            !m.IndependentCycleObservation&&!m.SeparateQuoteGapGeometry,"ANNUAL_FRONTIER_WINDOW_SCOPE");
+        var forecasts=Read<Frozen[]>(Path.Combine(work,"frontier-forecasts.json"));
+        var origins=Read<NativeRealizationOrigin[]>(Path.Combine(work,"frontier-origins.json"));
+        var maturity=origins.Where(x=>x.AvailableAt.HasValue).ToDictionary(x=>(x.Symbol,x.At),x=>x.AvailableAt!.Value);
+        var envs=new[]{new EnvironmentData(work,forecasts,maturity),new EnvironmentData(work,forecasts,maturity)};
+        Directory.CreateDirectory(output);
+        var books=new[]{new Book("GREEDY_CORRECTED_MARGIN",envs[0],work,output),new Book("JOINT_RESOURCE_FRONTIER",envs[1],work,output,jointResourceFrontier:true)};
+        var grid=Enumerable.Range(0,(int)((until-m.From)/60000)).Select(i=>m.From+i*60000L)
+            .Concat(Enumerable.Range(0,(int)((until-from)/Hour)).Select(i=>from+i*Hour+15000L)).ToHashSet();
+        foreach(var c in envs[0].TermsBy.Values.Select(x=>x.Terms.Contract))
+        {
+            long cursor=m.From-1;
+            while(NativeBrokerContractCosts.NextScheduledSwapCharge(c,cursor) is long charge&&charge<until)
+            {Check(charge>cursor,"ANNUAL_FRONTIER_FUNDING_CLOCK_PROGRESS");grid.Add(charge);cursor=charge;}
+        }
+        var clocks=grid.OrderBy(x=>x).ToArray();int clock=0;long rows=0,warm=0;bool complete=false;
+        void Clock(long at)
+        {
+            if(at<from){foreach(var e in envs)e.ObserveFundingAt(at);return;}
+            foreach(var b in books)b.Clock(at);
+        }
+        using var raw=File.OpenRead(Path.Combine(work,m.Ticks));using var gzip=new GZipStream(raw,CompressionMode.Decompress);
+        using var reader=new BinaryReader(gzip);Tick? next=Next(reader);
+        try
+        {
+            while(next is not null&&next.At<until)
+            {
+                long at=next.At;
+                while(clock<clocks.Length&&clocks[clock]<at)Clock(clocks[clock++]);
+                do{foreach(var e in envs)e.Update(next);if(at<from)warm++;else rows++;next=Next(reader);}while(next is not null&&next.At==at);
+                if(clock<clocks.Length&&clocks[clock]==at)Clock(clocks[clock++]);
+                if(at>=from)foreach(var b in books)b.Tick(at);
+            }
+            while(clock<clocks.Length)Clock(clocks[clock++]);
+            Check(rows>0&&warm>0,"ANNUAL_FRONTIER_AUTHENTIC_SOURCE");
+            foreach(var b in books)b.FinalizeNative(until-1);
+            var results=books.Select(b=>b.Finish(until-1)).ToArray();
+            var capital=books.Select(b=>b.BoundedCapitalResult(until-1)).ToArray();
+            var money=books.Select(b=>b.NativeComplementaryMoneySummary()).ToArray();
+            Write(Path.Combine(output,"summary.json"),new{Study="OWNER_ANNUAL_PENDING_RESOURCE_FRONTIER_1",From=from,Until=until,
+                WarmupFrom=m.From,WarmupQuoteRows=warm,EvaluationQuoteRows=rows,InitialCapitalEurPerAlternative=300,CapitalResets=0,
+                Books=results,Money=money,Capital=capital,AlternativeProfitsSummed=false,ExposedDevelopment=true,
+                OriginalPoliciesReplayed=0,OriginalForecastsRefitted=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,
+                ContinuousDrawdownCertified=false,AnnualQualification=false,IndependentConfirmation=false});
+            complete=true;return 0;
+        }
+        finally
+        {
+            foreach(var b in books)b.PreservePartial(complete);
+            for(int i=0;i<envs.Length;i++)envs[i].SaveFundingFixings(Path.Combine(work,"protected"),i==0?"GREEDY_CORRECTED_MARGIN":"JOINT_RESOURCE_FRONTIER");
+        }
+    }
+}

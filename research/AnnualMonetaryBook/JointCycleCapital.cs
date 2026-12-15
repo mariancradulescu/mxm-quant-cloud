@@ -75,7 +75,8 @@ internal static partial class Program
                 MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
         }
         JointAllocation? JointChoice(Offer original,LedgerSummary summary,long at,decimal? projectedEquity=null,
-            decimal? projectedFreeMargin=null,decimal releasedRisk=0m,bool hypothetical=false)
+            decimal? projectedFreeMargin=null,decimal releasedRisk=0m,bool hypothetical=false,
+            List<JointAllocation>? feasibleVolumes=null,decimal? exactUnits=null)
         {
             if(summary.LiquidationEquityEur is not decimal actualEquity||summary.FreeMarginEur is not decimal actualFree||
                 RiskPeak(summary) is not decimal peak||env.Quote(original.Symbol,at) is not {} q||at>=original.End)return null;
@@ -110,6 +111,11 @@ internal static partial class Program
                 decimal trial=max/(1<<j);
                 if(trial>=c.MinimumUnits)candidates.Add(c.MinimumUnits+Math.Floor((trial-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits);
             }
+            if(exactUnits is decimal requested)
+            {
+                if(requested<c.MinimumUnits||requested>max||(requested-c.MinimumUnits)%c.VolumeStepUnits!=0m)return null;
+                candidates.Clear();candidates.Add(requested);
+            }
             JointAllocation? chosen=null;
             foreach(decimal units in candidates.OrderBy(x=>x))
             {
@@ -128,8 +134,12 @@ internal static partial class Program
                     LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
                     u.Days,u.Origins,LatestMaturity=offer.LatestMaturity,Feasible=feasible,
                     CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false});
-                if(feasible&&(chosen is null||u.LowerExpectedLog>chosen.LowerLog))
-                    chosen=new(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog);
+                if(feasible)
+                {
+                    var allocation=new JointAllocation(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog);
+                    feasibleVolumes?.Add(allocation);
+                    if(chosen is null||u.LowerExpectedLog>chosen.LowerLog)chosen=allocation;
+                }
             }
             return chosen;
         }
@@ -147,6 +157,7 @@ internal static partial class Program
         }
         void AllocateJoint(long at,Offer[] offers)
         {
+            if(jointResourceFrontier){AllocateResourceFrontier(at,offers);return;}
             while(true)
             {
                 var available=offers.Where(o=>OpeningSymbolAvailable(o.Symbol)).ToArray();

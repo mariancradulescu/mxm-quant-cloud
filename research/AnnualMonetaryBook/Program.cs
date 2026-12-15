@@ -246,11 +246,14 @@ internal static partial class Program
         readonly RecordJournal<LedgerEvent> facts;
         long sequence;long protectedSavedSequence=-1;bool nativeComplete;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
         readonly string? independentObservationSymbol;
+        readonly bool jointResourceFrontier;
         bool IsIndependentObservation=>independentObservationSymbol is not null;
-        public Book(string name,EnvironmentData env,string work,string output,string? independentObservationSymbol=null)
+        public Book(string name,EnvironmentData env,string work,string output,string? independentObservationSymbol=null,bool jointResourceFrontier=false)
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
             this.independentObservationSymbol=independentObservationSymbol;
+            this.jointResourceFrontier=jointResourceFrontier;
+            Check(!jointResourceFrontier||env.RobustPolicy&&env.JointPolicy&&independentObservationSymbol is null,"ANNUAL_FRONTIER_EXPLICIT_RESEARCH_SCOPE");
             Check(!IsIndependentObservation||env.M.IndependentCycleObservation&&env.JointPolicy&&env.M.Resume is null&&env.M.ReconcileFundingCharges,
                 "INDEPENDENT_OBSERVATION_SCOPE");
             if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true,
@@ -819,6 +822,7 @@ internal static partial class Program
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
         if(args is ["--annual-independent-observation",var observationWork,var observationOutput])return EvaluateIndependentObservation(observationWork,observationOutput);
+        if(args is ["--annual-capital-frontier",var frontierWork,var frontierOutput])return EvaluateAnnualCapitalFrontier(frontierWork,frontierOutput);
         if(args is ["--annual-causal-continuity-check"]){VerifyAnnualCausalSelection();return 0;}
         if(args is ["--annual-terminal-report-readback",var terminalWork,var terminalOutput])return RecoverTerminalReport(terminalWork,terminalOutput);
         if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
@@ -828,6 +832,7 @@ internal static partial class Program
         {
             CheckPrioritySingleSide();
             VerifyPendingMarginHeadroom();
+            VerifyAnnualJointFrontier();
             Check(NativeExecutableEconomics.TradeStopReached(1,99,100)&&
                 !NativeExecutableEconomics.TradeStopReached(-1,99,100),"EXECUTABLE_STOP_SIDES");
             
