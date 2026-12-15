@@ -73,6 +73,9 @@ internal static partial class Program
         }
         public FundingEvidence? FundingEvidenceAt(string symbol,long charge,long at)
         {
+            // Restored observers can query an earlier decision prefix. A raw
+            // observed fixing is not available before its actual charge clock.
+            if(charge>at)return null;
             string key=symbol+":"+charge;
             if(recoveredFundingEvidence.TryGetValue(key,out var recovered))return recovered.AvailableAt<=at?recovered:null;
             return fundingFixings.TryGetValue(key,out var observed)?new(symbol,charge,charge,M.SourceSha256,observed):null;

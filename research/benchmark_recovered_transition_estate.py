@@ -46,7 +46,7 @@ def main():
         summary={k:dict(MedianSeconds=statistics.median(x['Seconds'] for x in v),
             MedianPeakRssKiB=statistics.median(x['PeakRssKiB'] for x in v)) for k,v in runs.items()}
         p.output.write_text(json.dumps(dict(Study='ESTATE_NATIVE_EXACT_ALLOCATION_BENCHMARK_1',Synthetic=True,BaselineRevision=p.baseline_revision,CandidateRevision=p.candidate_revision,
-            BaselineDllSha256=sha(p.baseline),CandidateDllSha256=sha(p.candidate),Framework='net10.0',Bars=count,
+            BaselineDllSha256=sha(p.baseline),CandidateDllSha256=sha(p.candidate),Framework='net10.0',BaselineBuildProjectRetargeted=['Mxm.Core:net6.0->net10.0','Mxm.PathResearch:net8.0->net10.0'],BaselineSourceCodeUnchanged=True,Bars=count,
             Labels=result['Labels'],Series=result['Series'],OutputSha256=hashes.pop(),ExactOutputParity=True,Runs=runs,
             Summary=summary,Orders=0,CloudActivated=False,EconomicQualification=False),indent=2)+'\n')
 if __name__=='__main__':main()
