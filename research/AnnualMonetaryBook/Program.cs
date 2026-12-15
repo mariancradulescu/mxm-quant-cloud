@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -89,6 +89,7 @@ internal static partial class Program
         {
             InvalidateQuoteCaches();
             string s=M.Symbols[t.Symbol];var p=Points[s][t.Side];decimal? next=t.Value>0?t.Value/100000m:null;
+            if(M.NativeAnnualJointOpening)AccumulateAnnualPeakSide(s,t.Side,p,next,t.At);
             if(p.Value is decimal previous&&next is decimal current)
                 Gap[s]=Math.Max(Gap.GetValueOrDefault(s),Math.Abs(current-previous));
             p.At=t.At;p.Value=next;
@@ -213,7 +214,9 @@ internal static partial class Program
         public Book(string name,EnvironmentData env,string work,string output)
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
-            if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true);
+            if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true,
+                separateObservedPeakBoundFromMissingSamples:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges,
+                trackPeakRecovery:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges);
             string spool=Path.Combine(work,"spool");Directory.CreateDirectory(spool);
             money=new(Path.Combine(spool,name+"-money.jsonl"),J);management=new(Path.Combine(spool,name+"-management.jsonl"),J);
             admissions=new(Path.Combine(spool,name+"-admissions.jsonl"),J);facts=new(Path.Combine(spool,name+"-facts.jsonl"),J);
@@ -303,6 +306,7 @@ internal static partial class Program
                 at,chargeAt??at,kind.StartsWith("REQUEST")||kind is "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?1:0,reason,sourceEvidence??env.M.RegistrationSha256,kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?Array.Empty<LedgerQuote>():Quotes(at),financing)
                 {FundingChargeAt=chargeAt,FundingTermsSha256=fundingTerms,TracksLateFunding=env.M.ReconcileFundingCharges&&kind=="REQUEST_OPEN",UnavailableQuoteSymbols=kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
             ledger.Apply(e);facts.Add(e);var after=ledger.Summary(at);
+            if(env.M.NativeAnnualJointOpening)CaptureAnnualRecoveryPoint(at,after);
             var nativeValuations=env.RobustPolicy?ledger.InspectConditionalPositions(at,Array.Empty<LedgerQuote>()).ToDictionary(x=>x.PositionId):null;
             var operands=ledger.PositionSnapshot().Select(p=>
             {
@@ -384,8 +388,10 @@ internal static partial class Program
                 }
             }
             summary=ledger.Summary(at);
-            if(summary.LiquidationEquityEur is decimal guarded&&RiskPeak(summary) is decimal guardedPeak&&
-                (summary.MaximumSampledDrawdown>=.30m||guardedPeak-guarded+ReservedRisk()>=.30m*guardedPeak))
+            decimal? guardedPeak=RiskPeak(summary);
+            if((summary.LiquidationEquityEur is decimal guarded&&guardedPeak is decimal peak&&
+                (summary.MaximumSampledDrawdown>=.30m||peak-guarded+ReservedRisk()>=.30m*peak))||
+                env.M.NativeAnnualJointOpening&&guardedPeak is null)
                 foreach(var p in ledger.PositionSnapshot())Close(at,p,p.Units,"PROJECTED_GLOBAL_HELD_PENDING_PROTECTION");
             if(at%Hour!=15000)return;
             var offers=env.M.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.JointPolicy&&name!="MIN_PROXY_PRIOR"?env.BuildAll(s,h,at):
@@ -439,8 +445,12 @@ internal static partial class Program
                     RiskPerUnit=Math.Max(h.Source.RiskPerUnit,next.RiskPerUnit)}};
                 else if(at>=h.Source.End&&!pending.ContainsKey(p.Id))Close(at,p,p.Units,"FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR");
             }
+            if(env.M.NativeAnnualJointOpening)RecordAnnualDecisionAuthority(at,offers.Length);
             if(!FundingAllowsOpen||summary.LiquidationEquityEur is null||summary.MaximumSampledDrawdown>=.30m)return;
-            if(env.JointPolicy&&name!="MIN_PROXY_PRIOR"){AllocateJoint(at,offers);return;}
+            // The new annual study uses the existing actual-volume joint
+            // allocator on the same native directional roster. No change to
+            // fill, funding, risk, or management protection gates.
+            if((env.JointPolicy||env.M.NativeAnnualJointOpening)&&name!="MIN_PROXY_PRIOR"){AllocateJoint(at,offers);return;}
             foreach(var rawOffer in offers)
             {
                 var offer=rawOffer;
@@ -514,6 +524,7 @@ internal static partial class Program
                 }
                 else if(known&&currentlyUnknown.Remove(p.Symbol))Event(at,"MARK");
             }
+            TryReconstructAnnualPeak(at);
             foreach(var intent in pending.Values.ToArray())
             {
                 var closingPosition=env.M.DirectionalHeldAuthority&&intent.Close?
@@ -529,6 +540,7 @@ internal static partial class Program
                         reason:intent.Reason);
                     pending.Remove(p.Id);
                     if(intent.Units==p.Units){RememberCompleteCycle(p,at);held.Remove(p.Id);currentlyUnknown.Remove(p.Symbol);}else partialFills++;
+                    TryReconstructAnnualPeak(at);
                     if(ExecutableManagementCompetition)RevalidateReleasedOpportunity(p.Id,intent.Reason,at);
                 }
                 else
@@ -541,6 +553,7 @@ internal static partial class Program
                         pending.Remove(intent.Id);Reject("FILL_FINANCING_AUTHORITY_UNKNOWN");continue;
                     }
                     Event(at,"MARK");
+                    TryReconstructAnnualPeak(at);
                     var offer=intent.Source;decimal entry=NativeExecutableEconomics.EntryPrice(q,offer.Side,0);
                     decimal mid=offer.Anchor+offer.Scale*offer.Mean,spread=q.Ask-q.Bid;
                     var expected=ProjectBid(q,mid);
@@ -648,6 +661,7 @@ internal static partial class Program
             Write(Path.Combine(output,name+"-closed.json"),ledger.ClosedFragments());
             Write(Path.Combine(output,name+"-summary.json"),s);
             if(env.M.NativeCompleteCycleLearning)SaveCompleteCycleFeedback();
+            if(env.M.NativeAnnualJointOpening)SaveAnnualAuthority();
             Write(Path.Combine(output,name+"-funding-authority.json"),new{FundingAuthorityKnown=CurrentFundingKnown,
                 FundingAdjustedEquityEur=CurrentFundingKnown?s.LiquidationEquityEur:null,Witnesses=fundingGaps.Values,
                 Charges=ledger.FundingChargeSnapshot(),HistoricalUnknownWitnessCount=unknownFunding,
@@ -763,6 +777,8 @@ internal static partial class Program
             Book.VerifyAsOfFundingAndProtectivePreemption();
             Book.VerifyJointChoiceAndConfirmedRelease();
             VerifyFundedRiskPeakFloor();
+            VerifyAnnualPeakIntervalSource();
+            Book.VerifyAnnualRecoveryRetry();
             VerifyRobustEconomicUtility();
             VerifyOriginalFxRoutes();
             Book.VerifyPendingFundingGuard();

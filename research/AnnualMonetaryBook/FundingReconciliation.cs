@@ -103,6 +103,27 @@ internal static partial class Program
                 debt.Units,SignedDeltaEur=signed,SourceProofSha256=proof,SourceEvidenceSha256=evidence?.SourceSha256,
                 HistoricalBrokerAuthorityCertified=false});
         }
+        // Retry on a change of actual readiness, never repeatedly scan
+        // all historical gaps while the same authority is absent.
+        bool? annualLastRecoveryEquity;
+        void TryReconstructAnnualPeak(long at)
+        {
+            if(!env.M.NativeAnnualJointOpening)return;
+            if(!CurrentFundingKnown||!ledger.HasPendingPeakRecovery)
+            {annualLastRecoveryEquity=null;return;}
+            if(!ledger.IsPeakRecoveryClock(at))return;
+            bool equity=ledger.Summary(at).LiquidationEquityEur.HasValue;
+            if(annualLastRecoveryEquity==equity)return;
+            annualLastRecoveryEquity=equity;
+            var receipt=ledger.ReconstructCumulativePeak(at,true);
+            management.Add(new{At=at,Action="CUMULATIVE_FUND_RISK_RECONSTRUCTION",
+                ExactFundingRestored=true,CurrentLiquidationEquityKnown=equity,
+                HistoricalRiskUpperRestored=receipt is not null,
+                RemainingGaps=ledger.PendingPeakRecoveryGapCount,
+                RecoveryIdentity=receipt?.Identity,ReconstructedUpperEur=receipt?.ReconstructedUpperEur,
+                HistoricalSampledDrawdownCertified=false,CapitalReset=false,PeakReset=false});
+            if(receipt is not null)annualLastRecoveryEquity=null;
+        }
         void ProcessContractualFunding(long at)
         {
             env.ConsumeFundingRecoveries(at);
@@ -144,6 +165,7 @@ internal static partial class Program
                 if(ledger.PositionFundingChargeAuthorityKnown(deferred.Key)&&!fundingGaps.Values.Any(x=>x.PositionId==deferred.Key)&&
                     RememberCompleteCycle(deferred.Value.Position,deferred.Value.ClosedAt,deferred.Value.Holding,at))
                     deferredFundingCycles.Remove(deferred.Key);
+            TryReconstructAnnualPeak(at);
         }
     }
 }
