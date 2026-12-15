@@ -345,9 +345,33 @@ public sealed partial class MxmCloud
             _h1Witnesses=h1.Select(s=>s.Bars).ToArray();
             _modelHistoryDirty=false;_modelHour=at/3600000L;_modelRoster=roster;
         }
+        // Stop observation is operation-specific: it must survive absence of
+        // FX, fees, opening margin or the executable forecast frame. Read the
+        // existing paired native as-of lane once per actually Held symbol.
+        var protection=new List<NativeHeldTradeSideObservation>();
+        foreach(string name in heldSymbols.OrderBy(x=>x,StringComparer.Ordinal))
+        {
+            try
+            {
+                var s=Symbols.GetSymbol(name);
+                var tick=ReadTickAsOf(name,at);
+                int mode=NativeDirectionalEligibility.FromAlgoTradingMode(s.TradingMode.ToString());
+                bool marketOpen=s.MarketHours.IsOpened();
+                foreach(var p in account.Positions.Where(p=>p.Symbol==name))
+                    protection.Add(new(p.Id,p.Symbol,p.Side,at,tick?.Bid,tick?.At??-1L,tick.HasValue,
+                        tick?.Ask,tick?.At??-1L,tick.HasValue,
+                        marketOpen&&NativeDirectionalEligibility.AllowsHeldClose(mode,s.IsTradingEnabled,p.Side)));
+            }
+            catch(Exception e)
+            {
+                MarketDiagnostic(name,"HELD_TRADE_SIDE_"+e.GetType().Name,at);
+                foreach(var p in account.Positions.Where(p=>p.Symbol==name))
+                    protection.Add(new(p.Id,p.Symbol,p.Side,at,null,-1L,false,null,-1L,false,false));
+            }
+        }
         var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources,
             ConditionalHoldingValuations=heldMarks.Count==0?null:heldMarks.ToArray(),InformationalTimeframes=_informationalTimeframes},
-            exposure:exposure,heldManagementMarkets:heldManagement.ToArray());
+            exposure:exposure,heldManagementMarkets:heldManagement.ToArray(),heldTradeSides:protection.ToArray());
         watch.Stop();
         if(changed&&report.RestartGate is { } gate)Print("Restart decision {0}; blockers {1}; protection review {2}; order authority {3}.",
             gate.Decision,string.Join("|",gate.Reasons),gate.ProtectionReviewRequired,gate.OrdersEnabled);

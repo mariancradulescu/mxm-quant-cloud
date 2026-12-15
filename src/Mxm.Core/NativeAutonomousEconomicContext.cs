@@ -20,6 +20,17 @@ public sealed record NativeAutonomousGeometryConfiguration(decimal TargetRanges,
 {
     public static NativeAutonomousGeometryConfiguration ResearchIllustration=>new(2.5m,"INHERITED_UNQUALIFIED_RESEARCH_GEOMETRY_NOT_UNIVERSAL_POLICY");
 }
+// Witness of the actual Held trade side, independent of FX, fee, margin or
+// a remaining-value forecast. A witnessed stop is not a broker fill.
+public sealed record NativeHeldTradeSideObservation(string PositionId,string Symbol,int Side,long At,
+    decimal? Bid,long BidAt,bool BidComplete,decimal? Ask,long AskAt,bool AskComplete,bool ClosePermitted);
+public sealed record NativeHeldStopReview(string PositionId,string RequiredSide,long At,long? ObservedAt,
+    bool RequiredSideKnown,bool? StopReached,bool ClosePermitted,string ConditionalAction)
+{
+    public bool ExecutionCertified=>false;
+    public bool CapitalReleased=>false;
+    public bool OrdersEnabled=>false;
+}
 public sealed record NativeAutonomousPositionValue(string Id,string Symbol,decimal NativeNetEur,
     decimal? StopDistanceEur,decimal? TargetDistanceEur,string RemainingValueStatus)
 {
@@ -29,6 +40,8 @@ public sealed record NativeAutonomousPositionValue(string Id,string Symbol,decim
     public NativeHeldHorizonValue[]? ConditionalHeldHorizons {get;init;}
     public string? ConditionalHeldDecision {get;init;}
     public string? ConditionalHeldFundingScenarioId {get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NativeHeldStopReview? TradeSideProtection {get;init;}
 }
 public sealed record NativeAutonomousEconomicReport(long At,int Markets,int ReadyWindows,string[] Families,
     NativeAutonomousCandidate[] Candidates,NativeAutonomousPositionValue[] Positions,
@@ -51,7 +64,8 @@ public sealed record NativeAutonomousEconomicReport(long At,int Markets,int Read
 public static class NativeAutonomousEconomicContext
 {
     static string Hash(object x)=>Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(x))).ToLowerInvariant();
-    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame,NativeAutonomousGeometryConfiguration? geometry=null,NativeRestartExposureReport? exposure=null,Ucp1MarketFrame[]? heldManagementMarkets=null)
+    public static NativeAutonomousEconomicReport Rebuild(NativeRecoverySnapshot account,Ucp1Frame frame,NativeAutonomousGeometryConfiguration? geometry=null,NativeRestartExposureReport? exposure=null,Ucp1MarketFrame[]? heldManagementMarkets=null,
+        NativeHeldTradeSideObservation[]? heldTradeSides=null)
     {
         if(account.Currency!="EUR"||frame.At<account.At||frame.Markets.Any(x=>x.Quote.At!=frame.At)||
            frame.Markets.Select(x=>x.Symbol).Distinct(StringComparer.Ordinal).Count()!=frame.Markets.Length)
@@ -71,6 +85,12 @@ public static class NativeAutonomousEconomicContext
             !account.Positions.Any(p=>p.Symbol==m.Symbol))||
             heldMarkets.Select(m=>m.Symbol).Distinct(StringComparer.Ordinal).Count()!=heldMarkets.Length)
             throw new ArgumentException("AUTONOMOUS_HELD_MANAGEMENT_IDENTITY");
+        var tradeSides=(heldTradeSides??Array.Empty<NativeHeldTradeSideObservation>())
+            .OrderBy(x=>x.PositionId,StringComparer.Ordinal).ToArray();
+        if(tradeSides.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=tradeSides.Length||
+            tradeSides.Any(x=>x.At!=frame.At||x.Side is not (1 or -1)||
+                !account.Positions.Any(p=>p.Id==x.PositionId&&p.Symbol==x.Symbol&&p.Side==x.Side)))
+            throw new ArgumentException("AUTONOMOUS_HELD_TRADE_SIDE_IDENTITY");
         // Market acquisition order has no economic semantics. Canonicalize it
         // before binding the exact frame, preserving existing restart parity.
         var complementary=frame.InformationalTimeframes is null?null:NativeComplementaryTimeframes.Predict(frame.InformationalTimeframes,frame.At);
@@ -82,7 +102,10 @@ public static class NativeAutonomousEconomicContext
         geometry??=NativeAutonomousGeometryConfiguration.ResearchIllustration;
         if(geometry.TargetRanges<=0m||string.IsNullOrWhiteSpace(geometry.Provenance))throw new ArgumentException("GEOMETRY_CONFIGURATION");
         string snapshot=NativeAutonomousRecovery.SnapshotIdentitySha256(account);
-        string context=heldMarkets.Length==0?
+        string context=tradeSides.Length>0?
+            Hash(new{Version="NATIVE_ECONOMIC_CONTEXT_3_HELD_TRADE_SIDE",Snapshot=snapshot,Frame=frame,Geometry=geometry,
+                Reconciliation=exposure,HeldManagementMarkets=heldMarkets,HeldTradeSides=tradeSides}):
+            heldMarkets.Length==0?
             Hash(new{Version="NATIVE_ECONOMIC_CONTEXT_1",Snapshot=snapshot,Frame=frame,Geometry=geometry,Reconciliation=exposure}):
             Hash(new{Version="NATIVE_ECONOMIC_CONTEXT_2_HELD_ONLY",Snapshot=snapshot,Frame=frame,Geometry=geometry,
                 Reconciliation=exposure,HeldManagementMarkets=heldMarkets});
@@ -143,6 +166,20 @@ public static class NativeAutonomousEconomicContext
             var forecast=models.SingleOrDefault(f=>f.Symbol==p.Symbol&&f.Source==NativeReconstructibleInnovation.Peer);
             var held=market is not null&&p.StopLoss is decimal stop&&p.TakeProfit is decimal target?
                 NativeRealizableOpportunitySurface.Remaining(market,frame.At,p.Side,p.Units,p.EntryPrice,market.SlippagePerSideQuote,stop,target,1m,null,p.Id,p.EntryAt,frame.InformationalTimeframes?.Where(s=>s.Symbol==p.Symbol).ToArray(),operationalFunding:true):null;
+            var side=tradeSides.SingleOrDefault(x=>x.PositionId==p.Id);
+            NativeHeldStopReview? protection=null;
+            if(side is not null)
+            {
+                bool buy=p.Side==1;
+                long observed=buy?side.BidAt:side.AskAt;
+                decimal? price=NativeFundingOperandAuthority.FreshTradeSide(frame.At,30000L,p.Side,
+                    buy?side.Bid:side.Ask,observed,buy?side.BidComplete:side.AskComplete,
+                    buy?side.Ask:side.Bid,buy?side.AskAt:side.BidAt);
+                bool? touched=price is decimal px&&p.StopLoss is decimal stopPrice&&stopPrice>0m?
+                    NativeExecutableEconomics.TradeStopReached(p.Side,px,stopPrice):null;
+                protection=new(p.Id,buy?"BID":"ASK",frame.At,price.HasValue?observed:null,price.HasValue,touched,
+                    side.ClosePermitted,touched==true?(side.ClosePermitted?"CLOSE":"WAIT"):"NO_OBSERVED_STOP");
+            }
             return new NativeAutonomousPositionValue(p.Id,p.Symbol,p.NetEur,Delta(p.StopLoss),Delta(p.TakeProfit),
                 forecast is null?"NATIVE_CURRENT_NET_EXPECTED_REMAINING_VALUE_UNKNOWN":
                     "CONDITIONAL_BID_PATH_CONSTANT_SPREAD_INCREMENT_VS_CLOSE_FUNDING_SLIPPAGE_AND_PATH_UNPROVEN")
@@ -150,8 +187,10 @@ public static class NativeAutonomousEconomicContext
                 NativeInnovationRemainingValue.CompareLiquidation(forecast,frame.At,q.Bid,q.Ask,p.Side,p.Units,q.EurCredit,q.EurDebit,null,null)?.GrossIncrementEur,
              MeanUncertaintyEur=forecast is null||q is null?null:p.Units*forecast.MeanUncertainty*q.EurDebit,
              ForecastThrough=forecast?.Through,ConditionalHeldHorizons=held,
-             ConditionalHeldDecision=held is null?null:NativeHeldIncrementalValue.Decision(held,frame.At),
-             ConditionalHeldFundingScenarioId=held?.Select(h=>h.OperationalFundingScenarioId).FirstOrDefault(id=>id is not null)};
+             ConditionalHeldDecision=protection?.StopReached==true?protection.ConditionalAction:
+                held is null?null:NativeHeldIncrementalValue.Decision(held,frame.At),
+             ConditionalHeldFundingScenarioId=held?.Select(h=>h.OperationalFundingScenarioId).FirstOrDefault(id=>id is not null),
+             TradeSideProtection=protection};
         }).ToArray();
         var result=new NativeAutonomousEconomicReport(frame.At,frame.Markets.Length,frame.Markets.Sum(x=>x.ClosedBars?.Windows.Count(w=>w.Ready)??0),
             NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored).ToArray(),
