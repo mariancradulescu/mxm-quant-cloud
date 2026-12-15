@@ -190,6 +190,7 @@ internal static partial class Program
                 admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="OBSERVER_COMMON_REQUEST_SOURCES",
                     OriginalForecastAt=offer.ForecastOrigin,SourceIds=offer.Cycles?.Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
                     ObserverSourceIds=offer.Cycles?.Where(x=>x.Outcome.PolicySource==IndependentObservationPolicy).Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
+                    SourceWeights=offer.Cycles?.Select(x=>x.Weight).ToArray()??Array.Empty<decimal>(),
                     LatestAvailableAt=offer.Cycles is {Length:>0}? (long?)offer.Cycles.Max(x=>x.Outcome.AvailableAt):null});
             if(jointResourceFrontier||name=="GREEDY_CORRECTED_MARGIN")
                 admissions.Add(new{At=at,Id=id,Decision="BOUNDED_RESOURCE_RESERVATION",
