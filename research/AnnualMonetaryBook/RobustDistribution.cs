@@ -93,15 +93,16 @@ internal static partial class Program
                     .OrderBy(x=>x).ElementAt((int)Math.Floor((g.Count()-1)*.9m)));
                 decimal width=rows.GroupBy(x=>x.Label.AvailableAt/Day).Average(g=>g.Select(x=>Math.Abs(x.Error))
                     .OrderBy(x=>x).ElementAt((int)Math.Floor((g.Count()-1)*.9m)));
-                decimal stop=(side>0?q.Bid:q.Ask)-side*(state.Scale*(move+width)+2*Gap.GetValueOrDefault(symbol));
+                var geometry=StopGeometry(symbol,side>0?q.Bid:q.Ask,side,state.Scale*(move+width));
+                decimal stop=geometry.Trigger;
                 decimal target=side>0?targetBid:targetBid+q.Ask-q.Bid;
-                if(stop<=0||!JointPolicy&&heldSide is null&&side*(target-(side>0?q.Bid:q.Ask))<=0||
+                if(stop<=0||geometry.Reserve<=0||!JointPolicy&&heldSide is null&&side*(target-(side>0?q.Bid:q.Ask))<=0||
                     M.AnnualContinuitySelection&&heldSide is null&&side*(target-(side>0?q.Ask:q.Bid))<=0)continue;
-                decimal risk=-NativeExecutableEconomics.EstimateNet(q,q,side,min,NativeExecutableEconomics.EntryPrice(q,side,0),stop,0)-
+                decimal risk=-NativeExecutableEconomics.EstimateNet(q,q,side,min,NativeExecutableEconomics.EntryPrice(q,side,0),geometry.Reserve,0)-
                     Math.Min(0,funding.Value);
                 if(risk<=0)continue;
                 var offer=new Offer(symbol,h,at,at+h*Hour,side,state.Anchor,state.Scale,(targetBid-state.Anchor)/state.Scale,
-                    stop,target,utility.LowerMeanEur/min,risk/min,q.MarginPerUnit,used.Length,usedDays,used.Max(x=>x.Row.Label.AvailableAt),distribution,ForecastOrigin:at);
+                    stop,target,utility.LowerMeanEur/min,risk/min,q.MarginPerUnit,used.Length,usedDays,used.Max(x=>x.Row.Label.AvailableAt),distribution,ForecastOrigin:at){ReserveStop=M.SeparateQuoteGapGeometry?geometry.Reserve:null};
                 if(best is null||offer.NetPerUnit>best.NetPerUnit)best=offer;
             }
             return best;

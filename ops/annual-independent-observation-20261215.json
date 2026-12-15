@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_ANNUAL_INDEPENDENT_EXECUTABLE_OBSERVATION_1",
+  "WarmupFrom": 1727740800000,
+  "ObservationFrom": 1733011200000,
+  "Until": 1733616000000,
+  "AnnualCacheCommit": "422c9c529725a32575818be5ab4d5ba851a030e4",
+  "AnnualCacheRun": 49406077996,
+  "DecemberCommit": "1946d73b0bbe29a4a97ff7829c511009e5b818e4",
+  "SourceRun": 49504657907,
+  "SourceCommit": "3b53adab22372684bb753391f12f857bd0ec3996",
+  "ReferenceCommit": "db2cdaa123a913c2fe0c3eb892513fb44c245ab1",
+  "ReferenceSha256": "8e4e6efd10214f0f421de6bdd03dc3889e59e3e9a639dc3579b57459a693acef",
+  "InitialIsolatedObserverCapitalEur": 300,
+  "Sampling": "PRE_OUTCOME_CLOCK_SYMBOL_DIRECTION_HORIZON_ROTATION_MAX_ONE_ACTIVE_EPISODE",
+  "PreserveAllObservedRiskReserve": true,
+  "IndependentObservationOnly": true,
+  "SourceBrokerRequests": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "AnnualQualification": false
+}
