@@ -16,6 +16,7 @@ STUDY="OWNER_RECENT_ESTATE_DURABLE_CUSTODY_1"
 need=custody.need
 MANIFEST_NAME="estate-custody-manifest.json"
 INCREMENT=False
+GAP_TAIL=False
 
 def configure_increment():
     global REG,OUT,STUDY,MANIFEST_NAME,INCREMENT
@@ -26,8 +27,18 @@ def configure_increment():
     INCREMENT=True
 
 
+def configure_gap_tail():
+    global REG,OUT,STUDY,MANIFEST_NAME,GAP_TAIL
+    REG=Path("ops/recent-estate-gap-tail-durable-custody-20261215.json");OUT=Path("evidence/recent-estate-gap-tail-durable-custody")
+    STUDY="OWNER_RECENT_ESTATE_GAP_TAIL_DURABLE_CUSTODY_2"
+    MANIFEST_NAME="estate-custody-manifest-recent-49550488889.json"
+    GAP_TAIL=True
+
 def check():
     p=json.loads(REG.read_text())
+    if GAP_TAIL:
+        need(p==json.loads("{\"Study\":\"OWNER_RECENT_ESTATE_GAP_TAIL_DURABLE_CUSTODY_2\",\"DraftTag\":\"research-custody-recent-common-estate-20261215\",\"Archives\":[{\"Role\":\"RECENT_SOURCE\",\"Artifact\":16884013427,\"Run\":49550488889,\"Bytes\":4029820,\"Sha256\":\"51f0d040119984a0bf6dabed02fc05a5b28235f69ec1e142b2cdbe9cf03e650c\",\"Format\":\"RECENT_SOURCE\"},{\"Role\":\"RECENT_CANONICAL\",\"Artifact\":16884798104,\"Run\":49550488889,\"Bytes\":202959297,\"Sha256\":\"447e049c54d7d34945a7968bc94cd4a7f800a669d0c34c67c7bbae3725fee381\",\"Format\":\"CANONICAL_PARTITIONS\"},{\"Role\":\"RECENT_DELTA\",\"Artifact\":16884948126,\"Run\":49550488889,\"Bytes\":3267949,\"Sha256\":\"e09e142a235fd49eff01a4b91056d9530e7ea21fb508ad505b928b258e892be5\",\"CheckpointStudy\":\"OWNER_RECENT_ESTATE_GAP_TAIL_2\"},{\"Role\":\"RECENT_RECEIPT\",\"Artifact\":16884833096,\"Run\":49550488889,\"Bytes\":42653,\"Sha256\":\"808c3caff684d4aae9ea8446aa3f3bcd40193275cbb8dffd6267a0f7aabdc235\",\"Required\":[\"summary.json\",\"manifest.json\",\"auth-receipt.json\"]},{\"Role\":\"RECENT_PLAN\",\"Artifact\":16883947501,\"Run\":49550488889,\"Bytes\":13587,\"Sha256\":\"7e32cea0a0b40602b1b36802e0a2cf9a360e576e343ac5400539f8952dc5fdd1\",\"Required\":[\"plan.json\"]}],\"Orders\":0,\"NewBrokerRequests\":0,\"Published\":false,\"CloudActivated\":false,\"NativeRuntimeInput\":false}"),"ESTATE_GAP_TAIL_DURABLE_EXACT_SCOPE")
+        return p
     if INCREMENT:
         recovery=Path("ops/recent-estate-delta-custody-public-proof-recovery-20261215.json")
         if recovery.exists():
@@ -74,9 +85,9 @@ def validate_archive(path,row):
         if row.get("Format")=="RECENT_SOURCE":
             need(set(names)=={"source.sealed","receipt.json"},"ESTATE_DELTA_SOURCE_CIPHERTEXT_ONLY")
             rec=json.loads(z.read("receipt.json"))
-            need(rec["Study"]=="OWNER_RECENT_ESTATE_INCREMENT_1" and rec["RunId"]==str(row["Run"]) and
+            need(rec["Study"]==("OWNER_RECENT_ESTATE_GAP_TAIL_2" if GAP_TAIL else "OWNER_RECENT_ESTATE_INCREMENT_1") and rec["RunId"]==str(row["Run"]) and
                 rec["AccountAuthenticated"] and rec["ProviderViewScopeVerified"] and not rec["RefreshAttempted"] and
-                rec["Orders"]==0 and not rec["CloudActivated"] and rec["SourceRequests"]==223 and
+                rec["Orders"]==0 and not rec["CloudActivated"] and rec["SourceRequests"]==(465 if GAP_TAIL else 223) and
                 rec["Sealed"]["file"]=="source.sealed" and member_sha(z,"source.sealed")==rec["Sealed"]["cipherSha256"] and
                 z.testzip() is None,"ESTATE_DELTA_SOURCE_RECEIPT")
             return dict(Members=len(names),EncryptedParts=1,SourceReceiptVerified=True)
@@ -84,8 +95,8 @@ def validate_archive(path,row):
             rec=json.loads(z.read("receipt.json"))
             parts=[n for n in names if re.fullmatch(r"part-\d{7}\.sealed",n)]
             need(rec["Schema"]=="MXM_CANONICAL_PARTITION_CHECKPOINT_V1" and rec["RunId"]==str(row["Run"]) and
-                rec["Stage"]=="RECENT_ESTATE_20261215" and rec["Partitions"]==1332 and
-                rec["SourceArtifacts"]==[16869890893] and rec["SealedOnly"] and not rec["PublicContainsRawRecords"] and
+                rec["Stage"]==("RECENT_ESTATE_GAP_TAIL_20261215" if GAP_TAIL else "RECENT_ESTATE_20261215") and rec["Partitions"]==(4006 if GAP_TAIL else 1332) and
+                rec["SourceArtifacts"]==([16884013427] if GAP_TAIL else [16869890893]) and rec["SealedOnly"] and not rec["PublicContainsRawRecords"] and
                 len(parts)==rec["Parts"] and set(names)==set(parts)|{"receipt.json","manifest.sealed"} and
                 member_sha(z,"manifest.sealed")==rec["ManifestCipherSHA256"] and z.testzip() is None,
                 "ESTATE_DELTA_CANONICAL_CIPHERTEXT_RECEIPT")
@@ -116,8 +127,8 @@ def validate_archive(path,row):
                 hashes[n]=h
             need(set(hashes)==required and all(member_sha(z,n)==h for n,h in hashes.items()),"ESTATE_DELTA_PUBLIC_MANIFEST_HASH")
             rec=json.loads(z.read("summary.json"))
-            need(rec["Study"]=="OWNER_RECENT_ESTATE_INCREMENT_1" and str(rec["Run"])==str(row["Run"]) and
-                rec["SourceArtifact"]==16869890893 and rec["SourceSHA256"]=="d6ac7e85c2a34457f335e81c8e19675a12c5bdbe72ff87d4f5b6f5af3c119f0a",
+            need(rec["Study"]==("OWNER_RECENT_ESTATE_GAP_TAIL_2" if GAP_TAIL else "OWNER_RECENT_ESTATE_INCREMENT_1") and str(rec["Run"])==str(row["Run"]) and
+                rec["SourceArtifact"]==(16884013427 if GAP_TAIL else 16869890893) and rec["SourceSHA256"]==("51f0d040119984a0bf6dabed02fc05a5b28235f69ec1e142b2cdbe9cf03e650c" if GAP_TAIL else "d6ac7e85c2a34457f335e81c8e19675a12c5bdbe72ff87d4f5b6f5af3c119f0a"),
                 "ESTATE_DELTA_PUBLIC_RECEIPT_BINDING")
             return dict(Members=len(names),PublicProof=True,InternalManifestVerified=True)
         need(set(row["Required"])<=set(names) and all(n.endswith(".json") or n.endswith(".txt") or n.endswith("/") for n in names)
@@ -195,9 +206,12 @@ def remote(work,release,manifest_id,manifest_sha):
 if __name__=="__main__":
     a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","preserve","remote"])
     a.add_argument("--work",type=Path);a.add_argument("--release-id",type=int);a.add_argument("--manifest-id",type=int);a.add_argument("--manifest-sha")
-    a.add_argument("--increment",action="store_true")
+    modes=a.add_mutually_exclusive_group()
+    modes.add_argument("--increment",action="store_true")
+    modes.add_argument("--gap-tail",action="store_true")
     v=a.parse_args()
     if v.increment:configure_increment()
+    if v.gap_tail:configure_gap_tail()
     if v.stage=="check":check()
     elif v.stage=="preserve":preserve(v.work)
     else:remote(v.work,v.release_id,v.manifest_id,v.manifest_sha)
