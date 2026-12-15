@@ -1,6 +1,6 @@
 """New bounded isolated native economic observations; reuse conserved quote and forecast inputs.
 No prior strategy replay, refit, broker request, or qualification."""
-import argparse,os,shutil,subprocess
+import argparse,hashlib,os,shutil,subprocess
 from pathlib import Path
 from . import owner_annual_prepared_monetary_cache as annual
 from . import owner_annual_complete_monetary_readback as accepted
@@ -14,6 +14,7 @@ from .bounded_exact_json import write
 from .decode import need
 REG=Path("ops/annual-independent-observation-20261215.json")
 OUT=Path("evidence/annual-independent-observation")
+RECOVERY=Path("ops/annual-independent-observation-custody-recovery-20261215.json")
 STUDY="OWNER_ANNUAL_INDEPENDENT_EXECUTABLE_OBSERVATION_1"
 def check():
     p=read(REG);a=annual.check();t=terminal.check()
@@ -26,9 +27,28 @@ def check():
         p["InitialIsolatedObserverCapitalEur"]==300 and p["PreserveAllObservedRiskReserve"] and p["IndependentObservationOnly"] and
         p["OriginalPoliciesReplayed"]==p["OriginalForecastsRefitted"]==p["SourceBrokerRequests"]==p["Orders"]==0 and
         not p["AnnualQualification"] and not p["CloudActivated"],"INDEPENDENT_OBSERVATION_REGISTRATION")
+    if RECOVERY.exists():
+        r=read(RECOVERY);raw=REG.read_bytes()
+        need(r["Study"]==STUDY and r["FailedRun"]==49539991039 and r["FailedJob"]==152526826434 and
+            r["OriginalProtocolBlob"]==hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest() and
+            r["Cause"]=="MISSING_EXISTING_CUSTODY_ENVIRONMENT" and r["Environment"]=="mxm-r3-custody-v1" and
+            r["OriginalObserverExecuted"] is False and r["EconomicProtocolUnchanged"] is True and
+            r["ProtectionsRelaxed"] is False and r["NewBrokerRequests"]==r["Orders"]==0,"INDEPENDENT_CUSTODY_RECOVERY_BINDING")
+        workflow=Path(".github/workflows/owner-annual-independent-observation.yml").read_text()
+        job=workflow.split("\n  evaluate:\n",1)[1].split("\n  conserve:\n",1)[0]
+        need("\n    environment: mxm-r3-custody-v1\n" in job and
+            job.count("R3_CUSTODY_PRIVATE_KEY_PEM:")==2,"INDEPENDENT_CUSTODY_JOB_SCOPE")
     return p,a,t
+def installed_key():
+    key=os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM","").encode()
+    if not key.strip():raise ValueError("INDEPENDENT_CUSTODY_SECRET_UNAVAILABLE")
+    try:
+        derive_recipient(key)
+    except Exception:
+        raise ValueError("INDEPENDENT_CUSTODY_KEY_PREFLIGHT_FAILED") from None
+    return key
 def prepare(work):
-    p,a,t=check();key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode()
+    p,a,t=check();key=installed_key()
     annual.prior.OUT=work/"prefix-receipt";annual.prior.prepare(work)
     root=work/"model-input";m=read(root/"manifest.json")
     need(sha(root/"ticks.bin.gz")==a["ExistingTickSha256"] and sha(root/"coverage.json")==a["ExistingCoverageSha256"] and
@@ -95,6 +115,7 @@ def prepare(work):
     m["Files"]={n:sha(root/n) for n in (*annual.SHARED,"coverage.json",m["Ticks"],"cycle-bank.json","observation-forecasts.json","observation-origins.json")}
     write(root/"manifest.json",m)
     OUT.mkdir(parents=True,exist_ok=False);(OUT/"registration.json").write_bytes(REG.read_bytes())
+    if RECOVERY.exists():(OUT/"execution-recovery.json").write_bytes(RECOVERY.read_bytes())
     write(OUT/"input-binding.json",dict(ManifestSha256=sha(root/"manifest.json"),Files=m["Files"],SourceForecasts=restored,
         SourceCommit=p["SourceCommit"],DecemberCommit=p["DecemberCommit"],OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0))
 def evaluate(work):
@@ -113,7 +134,7 @@ def evaluate(work):
 def seal(work):
     src=work/"model-input/observation-private.json"
     if not src.is_file():return
-    key=os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode();public,_=derive_recipient(key)
+    key=installed_key();public,_=derive_recipient(key)
     receipt=seal_files([(src,src.name)],OUT/"protected-cipher",public,os.environ["GITHUB_RUN_ID"],STUDY,
         sha(OUT/"input-binding.json"),complete=(OUT/"observation-result.json").is_file(),protocol_sha=sha(REG))
     write(OUT/"private-preservation.json",dict(Protected=True,ReceiptSha256=sha(OUT/"protected-cipher/checkpoint-receipt.json"),Orders=0))

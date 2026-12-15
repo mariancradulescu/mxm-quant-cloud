@@ -1,0 +1,14 @@
+{
+  "Study": "OWNER_ANNUAL_INDEPENDENT_EXECUTABLE_OBSERVATION_1",
+  "FailedRun": 49539991039,
+  "FailedJob": 152526826434,
+  "OriginalProtocolBlob": "5f6682d0265222171eafc25e4b0f9f363788c032",
+  "Cause": "MISSING_EXISTING_CUSTODY_ENVIRONMENT",
+  "ImmediateFailure": "PEM_MALFORMED_FRAMING_BEFORE_OBSERVER",
+  "Environment": "mxm-r3-custody-v1",
+  "OriginalObserverExecuted": false,
+  "EconomicProtocolUnchanged": true,
+  "ProtectionsRelaxed": false,
+  "NewBrokerRequests": 0,
+  "Orders": 0
+}

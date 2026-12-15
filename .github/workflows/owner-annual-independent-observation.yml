@@ -1,10 +1,10 @@
 name: OWNER bounded independent native cycle observations and quote gap reserve
 on:
   pull_request:
-    paths: ['src/Mxm.Core/NativeQuoteGapEnvelope.cs','research/AnnualMonetaryBook/IndependentObservation.cs','research/AnnualMonetaryBook/RobustDistribution.cs','research/AnnualMonetaryBook/Program.cs','research/AnnualMonetaryBook/JointCycleCapital.cs','research/owner_annual_independent_observation.py','ops/annual-independent-observation-20261215.json','.github/workflows/owner-annual-independent-observation.yml']
+    paths: ['src/Mxm.Core/NativeQuoteGapEnvelope.cs','research/AnnualMonetaryBook/IndependentObservation.cs','research/AnnualMonetaryBook/RobustDistribution.cs','research/AnnualMonetaryBook/Program.cs','research/AnnualMonetaryBook/JointCycleCapital.cs','research/owner_annual_independent_observation.py','ops/annual-independent-observation-20261215.json','ops/annual-independent-observation-custody-recovery-20261215.json','.github/workflows/owner-annual-independent-observation.yml']
   push:
     branches: [main]
-    paths: ['ops/annual-independent-observation-20261215.json']
+    paths: ['ops/annual-independent-observation-20261215.json','ops/annual-independent-observation-custody-recovery-20261215.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/annual-independent-observation-20261215.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq '^ops/annual-independent-observation(-custody-recovery)?-20261215\.json$'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
@@ -56,6 +56,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 240
+    environment: mxm-r3-custody-v1
     outputs:
       proof_artifact: ${{ steps.proof.outputs.artifact-id }}
     steps:
