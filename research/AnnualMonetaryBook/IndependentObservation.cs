@@ -44,7 +44,7 @@ internal static partial class Program
         public NativeCompleteCycleOutcome? CompletedObservation()
         {
             Check(IsIndependentObservation&&!ObservationActive,"INDEPENDENT_TERMINAL_SCOPE");
-            if(unknownEquity!=0||unknownFunding!=0||observedGuardViolations!=0||fundingGaps.Count!=0||
+            if(ledger.Summary().HistoryEvidenceIncomplete||ledger.Summary().MaximumSampledDrawdown>=.30m||unknownEquity!=0||unknownFunding!=0||observedGuardViolations!=0||fundingGaps.Count!=0||
                 deferredFundingCycles.Count!=0||ownCycles.Count!=1)return null;
             var row=ownCycles[0];
             if(row.CurrentPolicy||row.PolicySource!=IndependentObservationPolicy||
@@ -78,10 +78,19 @@ internal static partial class Program
         var receipts=Read<NativeRealizationOrigin[]>(Path.Combine(work,"observation-origins.json"));
         var maturity=receipts.Where(x=>x.AvailableAt.HasValue).ToDictionary(x=>(x.Symbol,x.At),x=>x.AvailableAt!.Value);
         var env=new EnvironmentData(work,forecasts,maturity);
-        Directory.CreateDirectory(output);Directory.CreateDirectory(Path.Combine(work,"observation-books"));
+        Directory.CreateDirectory(output);
         using var probe=new ObservationProbe(new Book("INDEPENDENT_CONSUMER",env,work,output));
         var probes=new List<object>();var terminal=new List<object>();Book? active=null;long attempted=0,issued=0;
-        long atClock=from+15000;long rows=0;long clockOrdinal=0;
+        long rows=0,clockOrdinal=0;int cursor=0;
+        var grid=Enumerable.Range(0,(int)((until-m.From)/60000)).Select(i=>m.From+i*60000L)
+            .Concat(Enumerable.Range(0,(int)((until-from)/Hour)).Select(i=>from+i*Hour+15000L)).ToHashSet();
+        foreach(var c in env.TermsBy.Values.Select(x=>x.Terms.Contract))
+        {
+            long last=m.From-1;
+            while(NativeBrokerContractCosts.NextScheduledSwapCharge(c,last) is long charge&&charge<until)
+            {Check(charge>last,"INDEPENDENT_FUNDING_CLOCK_PROGRESS");grid.Add(charge);last=charge;}
+        }
+        var clocks=grid.OrderBy(x=>x).ToArray();
         void Complete(long at)
         {
             if(active is null||active.ObservationActive)return;
@@ -96,7 +105,9 @@ internal static partial class Program
         }
         void Clock(long at)
         {
+            env.ObserveFundingAt(at);
             if(active is not null){active.Clock(at);Complete(at);}
+            if(at<from||at%Hour!=15000)return;
             var symbol=m.Symbols[(int)(clockOrdinal%m.Symbols.Length)];
             int side=(clockOrdinal/m.Symbols.Length)%2==0?1:-1;
             int h=(clockOrdinal/(2*m.Symbols.Length))%2==0?1:2;clockOrdinal++;
@@ -117,12 +128,12 @@ internal static partial class Program
             while(next is not null&&next.At<until)
             {
                 long at=next.At;
-                while(atClock<at&&atClock<until){Clock(atClock);atClock+=Hour;}
+                while(cursor<clocks.Length&&clocks[cursor]<at)Clock(clocks[cursor++]);
                 do{env.Update(next);rows++;next=Next(reader);}while(next is not null&&next.At==at);
-                if(atClock==at){Clock(at);atClock+=Hour;}
+                if(cursor<clocks.Length&&clocks[cursor]==at)Clock(clocks[cursor++]);
                 if(at>=from&&active is not null){active.Tick(at);Complete(at);}
             }
-            while(atClock<until){Clock(atClock);atClock+=Hour;}
+            while(cursor<clocks.Length)Clock(clocks[cursor++]);
             // Censor a still-open episode at the boundary. Never force a close
             // merely to make a label available to the learning bank.
             Write(Path.Combine(output,"observation-result.json"),new{From=from,Until=until,QuoteRows=rows,Scheduled=clockOrdinal,
