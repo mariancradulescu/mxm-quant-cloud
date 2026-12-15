@@ -82,6 +82,20 @@ public sealed partial class NativeFundedLedger
         }
         return new(at,at,state.EventChainHash,at,NativeActionTargets.Hash(new{Book=state.EventChainHash,Clock=at,Positions=ws}),ws.ToArray(),true);
     }
+    internal bool HasPendingPeakRecovery=>state.TrackPeakRecovery&&state.ContinuousPeakUnbounded&&
+        state.PeakRecoveryGaps is {Count:>0};
+    internal int PendingPeakRecoveryGapCount=>state.PeakRecoveryGaps?.Count??0;
+    internal bool IsPeakRecoveryClock(long at)=>state.Clock==at;
+    // The source envelope is not executable equity. Bind it to the actual
+    // ledger point before the stream advances, retaining the exact roster.
+    internal NativePeakRecoverySource? CaptureCoveredPeakRecoveryPoint(long at,
+        NativePeakPositionInterval[] witnesses,string sourceIdentity)
+    {
+        if(!state.TrackPeakRecovery||state.Clock!=at)return null;
+        var source=new NativePeakRecoverySource(at,at,state.EventChainHash,at,sourceIdentity,witnesses,true);
+        var gap=MakePeakRecoveryGap(at,at,"FINALIZED_POINT",null);
+        return ValidRecoverySource(gap,source,at)?source:null;
+    }
     public NativePeakRecoveryGap[] UnresolvedPeakRecoveryGaps()=>state.PeakRecoveryGaps?.Select(g=>g with{
         Positions=g.Positions.ToArray(),OutstandingChargeKeys=g.OutstandingChargeKeys.ToArray(),
         Source=g.Source is null?null:g.Source with{Positions=g.Source.Positions.ToArray()}}).ToArray()??Array.Empty<NativePeakRecoveryGap>();

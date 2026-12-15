@@ -70,14 +70,15 @@ internal static partial class Program
                 FinalizeEconomicClock();
                 if(env.M.NativeAnnualJointOpening)StageAnnualPeakInterval(economicClock,at);
             }
-            if(env.M.NativeAnnualJointOpening&&at!=economicClock)env.BeginAnnualPeakInterval(at);
+            if(env.M.NativeAnnualJointOpening&&at!=economicClock)env.BeginAnnualPeakInterval(at,name);
             economicClock=at;economicClockFinalized=false;
         }
         void FinalizeEconomicClock()
         {
             if(economicClock<0||economicClockFinalized)return;
             ledger.FinalizeModelClock(economicClock,CurrentFundingKnown,
-                contractualScheduleComplete:env.M.NativeAnnualJointOpening?fundingGaps.Count==0:null);
+                contractualScheduleComplete:env.M.NativeAnnualJointOpening?fundingGaps.Count==0:null,
+                coveredRecoveryPoint:env.M.NativeAnnualJointOpening?annualCoveredRecoveryPoint:null);
             var s=ledger.Summary(economicClock);
             if(env.NativeComplementaryEconomicStudy)
             {

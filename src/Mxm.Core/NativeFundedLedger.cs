@@ -616,7 +616,8 @@ public sealed partial class NativeFundedLedger
     // Only the finalized, fully funded clock contributes to sampled peak/DD.
     // Intra-clock MARK/FUNDING/fill ordering cannot create a fictitious peak.
     // No continuous historical upper bound is inferred from sampled marks.
-    public void FinalizeModelClock(long at,bool fundingComplete,bool? contractualScheduleComplete=null)
+    public void FinalizeModelClock(long at,bool fundingComplete,bool? contractualScheduleComplete=null,
+        NativePeakRecoverySource? coveredRecoveryPoint=null)
     {
         if(!state.FinalizeClockSampling||state.MonetaryDomain!="MODEL_REPLAY"||
             state.Clock!=at||state.LastFinalizedClock==at)
@@ -633,8 +634,13 @@ public sealed partial class NativeFundedLedger
         {
             bool lost=!fundingComplete||!state.SeparateObservedPeakBoundFromMissingSamples||state.ModelContinuousPeakUpperEur is null;
             if(state.TrackPeakRecovery&&lost)
-                AppendPeakRecoveryGap(MakePeakRecoveryGap(at,at,"FINALIZED_POINT",
-                    CapturePeakRecoveryPoint(at,fundingComplete,contractualScheduleComplete)));
+            {
+                var gap=MakePeakRecoveryGap(at,at,"FINALIZED_POINT",null);
+                var point=CapturePeakRecoveryPoint(at,fundingComplete,contractualScheduleComplete);
+                if(point is null&&contractualScheduleComplete==true&&coveredRecoveryPoint is {} covered&&
+                    ValidRecoverySource(gap,covered,at))point=covered;
+                AppendPeakRecoveryGap(gap with{Source=point});
+            }
             state=state with{HistoryEvidenceIncomplete=true,
                 ContinuousPeakUnbounded=state.ContinuousPeakUnbounded||lost};
         }

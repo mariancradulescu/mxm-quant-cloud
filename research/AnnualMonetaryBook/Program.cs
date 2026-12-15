@@ -306,6 +306,7 @@ internal static partial class Program
                 at,chargeAt??at,kind.StartsWith("REQUEST")||kind is "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?1:0,reason,sourceEvidence??env.M.RegistrationSha256,kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?Array.Empty<LedgerQuote>():Quotes(at),financing)
                 {FundingChargeAt=chargeAt,FundingTermsSha256=fundingTerms,TracksLateFunding=env.M.ReconcileFundingCharges&&kind=="REQUEST_OPEN",UnavailableQuoteSymbols=kind is "MODEL_OPEN_INTENT_EXPIRED" or "MODEL_GLOBAL_PROTECTION_SUPERSEDE" or "MODEL_NATIVE_STOP_TRIGGER" or NativeProtectiveIntentPriority.AuthorityKind?null:env.M.Symbols.Where(s=>env.Quote(s,at) is null).ToArray()};
             ledger.Apply(e);facts.Add(e);var after=ledger.Summary(at);
+            if(env.M.NativeAnnualJointOpening)CaptureAnnualRecoveryPoint(at,after);
             var nativeValuations=env.RobustPolicy?ledger.InspectConditionalPositions(at,Array.Empty<LedgerQuote>()).ToDictionary(x=>x.PositionId):null;
             var operands=ledger.PositionSnapshot().Select(p=>
             {
@@ -523,6 +524,7 @@ internal static partial class Program
                 }
                 else if(known&&currentlyUnknown.Remove(p.Symbol))Event(at,"MARK");
             }
+            TryReconstructAnnualPeak(at);
             foreach(var intent in pending.Values.ToArray())
             {
                 var closingPosition=env.M.DirectionalHeldAuthority&&intent.Close?
@@ -538,6 +540,7 @@ internal static partial class Program
                         reason:intent.Reason);
                     pending.Remove(p.Id);
                     if(intent.Units==p.Units){RememberCompleteCycle(p,at);held.Remove(p.Id);currentlyUnknown.Remove(p.Symbol);}else partialFills++;
+                    TryReconstructAnnualPeak(at);
                     if(ExecutableManagementCompetition)RevalidateReleasedOpportunity(p.Id,intent.Reason,at);
                 }
                 else
@@ -550,6 +553,7 @@ internal static partial class Program
                         pending.Remove(intent.Id);Reject("FILL_FINANCING_AUTHORITY_UNKNOWN");continue;
                     }
                     Event(at,"MARK");
+                    TryReconstructAnnualPeak(at);
                     var offer=intent.Source;decimal entry=NativeExecutableEconomics.EntryPrice(q,offer.Side,0);
                     decimal mid=offer.Anchor+offer.Scale*offer.Mean,spread=q.Ask-q.Bid;
                     var expected=ProjectBid(q,mid);
@@ -774,6 +778,7 @@ internal static partial class Program
             Book.VerifyJointChoiceAndConfirmedRelease();
             VerifyFundedRiskPeakFloor();
             VerifyAnnualPeakIntervalSource();
+            Book.VerifyAnnualRecoveryRetry();
             VerifyRobustEconomicUtility();
             VerifyOriginalFxRoutes();
             Book.VerifyPendingFundingGuard();
