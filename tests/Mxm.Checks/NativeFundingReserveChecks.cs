@@ -434,6 +434,17 @@ internal static class NativeFundingReserveChecks
             exactReport.Groups.Sum(g=>g.Fragments)==parts.Length&&exactReport.CompleteEpisodes==1&&
             exactReport.AllocationArithmeticDifferenceEur=="0.0000000000000000000000000000",
             "Shared monetary reporting preserves late funding and exact fragment partition across groups");
+        // First appearance is Z then A, while the original source report used ordinal A then Z.
+        string ReverseSource(LedgerClosedFragment f)=>f.ClosedAt==parts[0].ClosedAt?"Z":"A";
+        var reversedReport=independent.ClosedReport(ReverseSource);
+        var originalGroupedNet=parts.GroupBy(ReverseSource).OrderBy(g=>g.Key,StringComparer.Ordinal)
+            .Select(g=>g.Select(f=>f.PositionId).Distinct(StringComparer.Ordinal)
+                .SelectMany(id=>independent.ReconciledFragments(id,Clock(8)))
+                .Where(f=>ReverseSource(f.Original)==g.Key).Sum(f=>f.NetEur)).Sum();
+        check(reversedReport.Groups.Select(g=>g.Key).SequenceEqual(new[]{"A","Z"})&&
+            reversedReport.LegacyGroupedNetEur==originalGroupedNet&&
+            reversedReport.ExactReconciledPropertyNetEur==exactReport.ExactReconciledPropertyNetEur,
+            "Source report reproduces ordinal outer grouping rather than first appearance");
         var reconciled=independent.ReconciledFragments(open.PositionId,Clock(8));
         check(reconciled.Select(f=>f.SignedLateFundingEur).SequenceEqual(new[]{-.2m,-.1m}) &&
             independent.ReconciledFragments(open.PositionId,Clock(4)).Single().SignedLateFundingEur==0m,
