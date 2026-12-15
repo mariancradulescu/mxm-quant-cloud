@@ -633,7 +633,7 @@ public static class NativeEconomicMechanisms
                     decimal MoveAt(NativeClosedMarketBar[] p,int i)=>(p[i].Close-p[0].Open)/p[0].Open;
                     decimal oldPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Length-2)));
                     decimal newPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Length-1)));
-                    decimal old=MoveAt(relative,relative.Bars.Length-2)-oldPeer,now=MoveAt(relative,relative.Bars.Length-1)-newPeer;
+                    decimal old=MoveAt(relative.Bars,relative.Bars.Length-2)-oldPeer,now=MoveAt(relative.Bars,relative.Bars.Length-1)-newPeer;
                     side=NativePredictiveSignalSources.RelativeRepair(old,now,Atr(relative.Bars)/relative.Bars[^1].Close);
                     if(side!=0)destination=relative.Bars[0].Open*(1m+newPeer);
                     break;
@@ -642,7 +642,7 @@ public static class NativeEconomicMechanisms
                 if(peers.Length<(robustIntermarket?3:2))break;
                 decimal Move(NativeClosedMarketBar[] p)=>(p[^1].Close-p[0].Open)/p[0].Open;
                 var moves=peers.Select(Move).ToArray();
-                decimal peerMove=robustIntermarket?MedianRepairCenter(moves):moves.Average(),difference=Move(relative)-peerMove;
+                decimal peerMove=robustIntermarket?MedianRepairCenter(moves):moves.Average(),difference=Move(relative.Bars)-peerMove;
                 decimal peerDispersion=signalSource=="ROBUST_INTERMARKET_DISPERSION"
                     ?MedianRepairCenter(moves.Select(v=>Math.Abs(v-peerMove))):0m;
                 if(Math.Abs(difference)>Math.Max(Atr(relative.Bars)/relative.Bars[^1].Close,peerDispersion))
