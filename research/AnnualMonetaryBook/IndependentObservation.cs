@@ -69,6 +69,14 @@ internal static partial class Program
                 Repriced=projected is not null,ObservedRepriced=projected is not null&&observed.Length>0,
                 LatestAvailable=observed.Length>0?(long?)observed.Max(x=>x.Outcome.AvailableAt):null};
         }
+        public object ObservationLifecycle()
+        {
+            var s=ledger.Summary();
+            return new{Requests=facts.Count(x=>x.Kind=="REQUEST_OPEN"),Fills=facts.Count(x=>x.Kind=="OPEN_FILL"),
+                Expiries=facts.Count(x=>x.Kind=="MODEL_OPEN_INTENT_EXPIRED"),CompleteEpisodes=s.CompleteRoundTrips,
+                s.OpenPositions,s.PendingIntents,UnknownEquityClocks=unknownEquity,UnknownFundingClocks=unknownFunding,
+                GuardViolations=observedGuardViolations,UnresolvedFundingWindows=fundingGaps.Count,Rejects=rejects};
+        }
         public void DisposeObservationJournals(){money.Dispose();management.Dispose();admissions.Dispose();facts.Dispose();}
     }
     // A bounded scheduled replay of a new observational policy, not a replay
@@ -115,7 +123,8 @@ internal static partial class Program
                 Check(row.AvailableAt<=at&&!env.IndependentCycles.Any(x=>x.Id==row.Id),"INDEPENDENT_RELEASE_IDENTITY");
                 env.IndependentCycles.Add(row);
             }
-            terminal.Add(new{At=at,Matured=row is not null});
+            if(m.AvailabilityAwareObservation)terminal.Add(new{At=at,Matured=row is not null,Lifecycle=active.ObservationLifecycle()});
+            else terminal.Add(new{At=at,Matured=row is not null});
             active.DisposeObservationJournals();active=null;
         }
         void Clock(long at)
@@ -194,7 +203,9 @@ internal static partial class Program
                 Write(Path.Combine(output,"availability-receipt.json"),new{Scheduled=clockOrdinal,AvailableClocks=availableClocks,
                     ActiveAtClock=activeAtClock,AttemptedClocks=attempted,CandidateAttempts=candidateAttempts,Reasons=reasons,
                     SeedMatured=seed.Length,Decisions=decisions,SupportThresholdOrigins=24,SupportThresholdDays=5,
+                    CensoredLifecycle=active?.ObservationLifecycle(),
                     SamplingUsesRealizedPayoff=false,OneActiveIsolatedEpisode=true,PortfolioEvaluated=false,Orders=0});
+            if(m.AvailabilityAwareObservation)env.WriteGapAuthority(work,output);
             Write(Path.Combine(output,"observation-result.json"),new{From=from,Until=until,QuoteRows=rows,Scheduled=clockOrdinal,
                 Attempted=attempted,Issued=issued,Matured=newRows.Length,Censored=active is not null,
                 Positive=newRows.Count(x=>x.NetEur>0),Negative=newRows.Count(x=>x.NetEur<0),

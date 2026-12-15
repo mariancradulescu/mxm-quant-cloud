@@ -34,6 +34,9 @@ def evaluate(work):
         s["Matured"]==len(rows)==s["Positive"]+s["Negative"]+s["Zero"] and a["SeedMatured"]==2 and
         s["Orders"]==0 and not s["PortfolioEvaluated"] and not s["ObserverFundsTransferred"] and
         all(x["ReservePreserved"] for x in read(target/"gap-classification.json")),"CAPITAL_OBSERVATION_NEW_RESULT")
+    authority=read(target/"gap-authority.json");need(authority["OriginalEnvelopeExact"] and authority["ReserveUnchanged"] and
+        len(authority["Rows"])==26 and (root/"gap-authority-private.json").is_file() and authority["Orders"]==0 and
+        not authority["HistoricalSessionContinuityCertified"],"CAPITAL_OBSERVATION_GAP_WITNESS")
     print("AVAILABILITY_OBSERVATION",a["AvailableClocks"],a["CandidateAttempts"],s["Issued"],s["Matured"],sum(x["ObservedRepriced"] for x in s["Probes"]),flush=True)
     # Separately matched exposed allocation comparison, no observer feed,
     # no change to forecasts, stops, funding, risk or fill between arms.
@@ -54,6 +57,7 @@ def evaluate(work):
 def seal(work):
     root=work/"model-input";paths=[]
     if (root/"observation-private.json").is_file():paths.append((root/"observation-private.json","observation-private.json"))
+    if (root/"gap-authority-private.json").is_file():paths.append((root/"gap-authority-private.json","gap-authority-private.json"))
     if (root/"protected").is_dir():
         paths.extend((f,"allocation/"+f.name) for f in sorted((root/"protected").glob("*.json")))
     if not paths:return

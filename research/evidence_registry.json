@@ -3858,7 +3858,7 @@
   },
   "recentEstateGapTail20261215": {
     "study": "OWNER_RECENT_ESTATE_GAP_TAIL_2",
-    "status": "REGISTERED_PROTECTED_SOURCE_EXECUTION",
+    "status": "COMPLETED_SOURCE_CAPTURE_CANONICAL_NATIVE_DELTA",
     "run": 49550488889,
     "plannedGapSeries": 218,
     "plannedGapRequests": 242,
@@ -3867,11 +3867,26 @@
     "priorWindowRepeated": false,
     "actualAvailabilityCertified": false,
     "orders": 0,
-    "cloudActivated": false
+    "cloudActivated": false,
+    "actualSourceRequests": 465,
+    "actualGapWindows": 242,
+    "actualTailWindows": 222,
+    "closedGapBars": 109121,
+    "closedTailBars": 4371,
+    "closedBars": 113492,
+    "completeEmptyTailResponses": 26,
+    "canonicalPartitions": 4006,
+    "nativeSeries": 220,
+    "markets": 111,
+    "receiptArtifact": 16884833096,
+    "receiptArchiveSha256": "808c3caff684d4aae9ea8446aa3f3bcd40193275cbb8dffd6267a0f7aabdc235",
+    "canonicalRestoreCertified": false,
+    "durableCustodyCertified": false,
+    "consumptionPR": 1215
   },
   "annualCapitalObservationSuccessor20261215": {
     "study": "OWNER_ANNUAL_CAPITAL_AND_OBSERVATION_SUCCESSOR_1",
-    "status": "CANDIDATE_PENDING_VALIDATION_AND_PROTECTED_EXECUTION",
+    "status": "COMPILE_SCOPE_CORRECTED_REVALIDATE_EXACT_MAIN",
     "dependencyPR": 1210,
     "priorObserverRun": 49548384601,
     "seedMatured": 2,
@@ -3883,6 +3898,15 @@
     "allocationWindow": "2024-10-14/2024-10-21",
     "qualification": false,
     "orders": 0,
-    "cloudActivated": false
+    "cloudActivated": false,
+    "marginAuthorityMerged": "bbd712e9f37537cd76ad1192e6d94f68ea86b2e7",
+    "referenceBank": {
+      "complete": 541,
+      "nonemptyGroups": 33,
+      "qualifiedGroups": 8,
+      "possibleGroups": 52,
+      "eurjpyLongH1Prior": 13,
+      "newPriorObserver": 2
+    }
   }
 }

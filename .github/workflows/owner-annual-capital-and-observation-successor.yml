@@ -1,10 +1,10 @@
 name: OWNER bounded annual capital competition and availability-aware economic observation
 on:
   pull_request:
-    paths: ['research/AnnualMonetaryBook/AnnualCapitalFrontier.cs','research/AnnualMonetaryBook/IndependentObservation.cs','research/AnnualMonetaryBook/JointCycleCapital.cs','research/owner_annual_independent_observation.py','research/owner_annual_capital_and_observation_successor.py','ops/annual-capital-and-observation-successor-20261215.json','.github/workflows/owner-annual-capital-and-observation-successor.yml']
+    paths: ['research/AnnualMonetaryBook/AnnualCapitalFrontier.cs','research/AnnualMonetaryBook/AnnualQuoteGapAuthority.cs','research/AnnualMonetaryBook/IndependentObservation.cs','research/AnnualMonetaryBook/JointCycleCapital.cs','research/owner_annual_independent_observation.py','research/owner_annual_capital_and_observation_successor.py','ops/annual-capital-and-observation-successor-20261215.json','.github/workflows/owner-annual-capital-and-observation-successor.yml']
   push:
-    branches: [main]
-    paths: ['ops/annual-capital-and-observation-successor-20261215.json']
+    branches: [main, 'director/preflight-annual-*']
+    paths: ['ops/annual-capital-and-observation-successor-20261215.json','research/AnnualMonetaryBook/**','research/owner_annual_capital_and_observation_successor.py','.github/workflows/owner-annual-capital-and-observation-successor.yml']
 permissions:
   contents: read
   actions: read

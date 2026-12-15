@@ -100,16 +100,18 @@ internal static partial class Program
             InvalidateQuoteCaches();
             string s=M.Symbols[t.Symbol];var p=Points[s][t.Side];decimal? next=t.Value>0?t.Value/100000m:null;
             if(M.NativeAnnualJointOpening)AccumulateAnnualPeakSide(s,t.Side,p,next,t.At);
+            bool freshCovered=false;
             if(p.Value is decimal previous&&next is decimal current)
             {
                 Gap[s]=Math.Max(Gap.GetValueOrDefault(s),Math.Abs(current-previous));
                 if(M.SeparateQuoteGapGeometry)
                 {
-                    var g=ClassifiedGaps.GetValueOrDefault(s).Observe(previous,current,p.At,t.At,Age,
-                        t.At>p.At&&t.At-p.At<=Age&&CoveredPair(s,t.Side,p.At,t.At));
+                    freshCovered=t.At>p.At&&t.At-p.At<=Age&&CoveredPair(s,t.Side,p.At,t.At);
+                    var g=ClassifiedGaps.GetValueOrDefault(s).Observe(previous,current,p.At,t.At,Age,freshCovered);
                     Check(g.AllObservedMaximum==Gap[s],"GAP_HISTORICAL_RESERVE_PARITY");ClassifiedGaps[s]=g;
                 }
             }
+            if(M.AvailabilityAwareObservation)RecordGapAuthority(t,p,next,freshCovered);
             p.At=t.At;p.Value=next;
         }
         bool CoveredPair(string symbol,int side,long from,long until)

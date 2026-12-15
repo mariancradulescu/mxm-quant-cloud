@@ -47,6 +47,14 @@ internal static partial class Program
                 // the incumbent's exact lower-log selection in singletons.
                 bool use=chosen.Items.Length>=2&&chosen.ValueEur>greedy[0].LowerMeanEur&&
                     chosen.Items.Sum(x=>x.LowerLog)>=greedy[0].LowerLog;
+                if(roster.Select(x=>x.Offer.Symbol).Distinct(StringComparer.Ordinal).Take(2).Count()==2)
+                {
+                    var certificate=NativeResourceFrontier.Certify(roster,x=>x.Offer.Symbol,x=>x.LowerMeanEur,Fits,chosen,128);
+                    admissions.Add(new{At=at,Decision="JOINT_RESOURCE_FRONTIER_BOUNDED_CERTIFICATE",Alternatives=roster.Count,
+                        ActualFrontierSelected=use,certificate.Common,certificate.Exclusions,certificate.OracleStateBudget,
+                        certificate.ActualSearchSelectionUnchanged,SampledVolumeGridOnly=true,
+                        ConditionalAdditiveValueOnly=true,JointTailValueCertified=false});
+                }
                 if(!use)
                 {
                     RequestAllocation(at,greedy[0],"COMPARE_BOTH_DIRECTIONS_HORIZONS_AND_ACTUAL_LEGAL_VOLUMES");
