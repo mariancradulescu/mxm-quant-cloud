@@ -132,6 +132,7 @@ internal static partial class Program
             string id=name+"-P"+(++sequence);
             Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,choice.Units,reason:"NATIVE_CONDITIONAL_SELECTION");
             pending[id]=new(id,offer,at,choice.Units,false,"NATIVE_CONDITIONAL_SELECTION");
+            if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"REQUEST_OPEN");
             admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="JOINT_REQUEST_OPEN",
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
