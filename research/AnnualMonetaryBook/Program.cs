@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false,bool AnnualContinuitySelection=false);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false,bool NativeAnnualJointOpening=false,bool AnnualContinuitySelection=false,bool SeparateQuoteGapGeometry=false,bool IndependentCycleObservation=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt,
@@ -22,7 +22,11 @@ internal static partial class Program
     record Tick(long At,int Symbol,byte Side,long Value);
     sealed class Point {public long At=-1;public decimal? Value;}
     record Offer(string Symbol,int H,long At,long End,int Side,decimal Anchor,decimal Scale,decimal Mean,
-        decimal Stop,decimal Target,decimal NetPerUnit,decimal RiskPerUnit,decimal UnitMargin,int MatureOrigins,int MatureDays,long LatestMaturity,MonetaryScenario[]? Distribution=null,NativeCompleteCycleSample[]? Cycles=null,long ForecastOrigin=0);
+        decimal Stop,decimal Target,decimal NetPerUnit,decimal RiskPerUnit,decimal UnitMargin,int MatureOrigins,int MatureDays,long LatestMaturity,MonetaryScenario[]? Distribution=null,NativeCompleteCycleSample[]? Cycles=null,long ForecastOrigin=0)
+    {
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public decimal? ReserveStop {get;init;}
+        [JsonIgnore] public decimal MonetaryRiskStop=>ReserveStop??Stop;
+    }
     record Held(Offer Source,long FundingLast,decimal? InitialRiskEur=null,decimal? InitialUnits=null,long? InitialOrigin=null,long? OpenedAt=null);
     record Intent(string Id,Offer Source,long RequestedAt,decimal Units,bool Close,string Reason);
     record FundingGap(string PositionId,string Symbol,long FromExclusive,long ThroughInclusive,long ObservedAt,decimal Units,string Authority);
@@ -46,6 +50,8 @@ internal static partial class Program
         public readonly NativePartialPricePanel Panel;
         public readonly Dictionary<string,Point[]> Points;
         public readonly Dictionary<string,decimal> Gap=new();
+        public readonly Dictionary<string,NativeQuoteGapEnvelope> ClassifiedGaps=new();
+        public readonly List<NativeCompleteCycleOutcome> IndependentCycles=new();
         public readonly Dictionary<(string,string),long[][]> Cover;
         public readonly Dictionary<(string,int,long),(decimal Width,int Origins,int Days,long Latest)?> UncertaintyCache=new();
         readonly Dictionary<(string,int),Frozen[]> endpoints;
@@ -54,6 +60,7 @@ internal static partial class Program
         public EnvironmentData(string work,Frozen[]? newForecasts=null,Dictionary<(string Symbol,long At),long>? nativeMaturities=null)
         {
             M=Read<Manifest>(Path.Combine(work,"manifest.json"));Check(M.Study==Study,"PREFIX_SCOPE");
+            Check(!(M.SeparateQuoteGapGeometry||M.IndependentCycleObservation)||M.Resume is null&&RobustPolicy,"NEW_OBSERVATION_REQUIRES_FULL_WARMUP");
             TermsBy=Read<Captured[]>(Path.Combine(work,"terms.json")).ToDictionary(x=>x.Symbol);
             CurrencyGraph=M.CurrencyGraph is string graph?Read<CurrencyPair[]>(Path.Combine(work,graph)):Array.Empty<CurrencyPair>();
             Check((newForecasts is null)==(nativeMaturities is null),"NATIVE_COMPLEMENTARY_STUDY_SCOPE");
@@ -92,8 +99,34 @@ internal static partial class Program
             string s=M.Symbols[t.Symbol];var p=Points[s][t.Side];decimal? next=t.Value>0?t.Value/100000m:null;
             if(M.NativeAnnualJointOpening)AccumulateAnnualPeakSide(s,t.Side,p,next,t.At);
             if(p.Value is decimal previous&&next is decimal current)
+            {
                 Gap[s]=Math.Max(Gap.GetValueOrDefault(s),Math.Abs(current-previous));
+                if(M.SeparateQuoteGapGeometry)
+                {
+                    var g=ClassifiedGaps.GetValueOrDefault(s).Observe(previous,current,p.At,t.At,Age,
+                        t.At>p.At&&t.At-p.At<=Age&&CoveredPair(s,t.Side,p.At,t.At));
+                    Check(g.AllObservedMaximum==Gap[s],"GAP_HISTORICAL_RESERVE_PARITY");ClassifiedGaps[s]=g;
+                }
+            }
             p.At=t.At;p.Value=next;
+        }
+        bool CoveredPair(string symbol,int side,long from,long until)
+        {
+            if(!Cover.TryGetValue((symbol,side==0?"BID":"ASK"),out var intervals))return false;
+            int lo=0,hi=intervals.Length-1;
+            while(lo<=hi){int mid=lo+(hi-lo)/2;var x=intervals[mid];
+                if(from<x[0])hi=mid-1;else if(from>x[1])lo=mid+1;else return until<=x[1];}
+            return false;
+        }
+        public bool CoveredObservation(string symbol,long from,long until)
+            =>Covered(symbol,0,from,until)&&Covered(symbol,1,from,until);
+        public (decimal Trigger,decimal Reserve) StopGeometry(string symbol,decimal liquid,int side,decimal structural)
+        {
+            decimal original=liquid-side*(structural+2*Gap.GetValueOrDefault(symbol));
+            if(!M.SeparateQuoteGapGeometry)return(original,original);
+            var pair=ClassifiedGaps.GetValueOrDefault(symbol).Geometry(liquid,side,structural);
+            Check(pair.Reserve==original&&side*(pair.Trigger-pair.Reserve)>=0m,"GEOMETRY_NO_RISK_RESERVE_REDUCTION");
+            return pair;
         }
         bool Covered(string symbol,int side,long from,long until)
         {
@@ -212,9 +245,14 @@ internal static partial class Program
         readonly HashSet<string> currentlyUnknown=new();
         readonly RecordJournal<LedgerEvent> facts;
         long sequence;long protectedSavedSequence=-1;bool nativeComplete;int unknownFunding,unknownEquity,observedGuardViolations,partialFills;
-        public Book(string name,EnvironmentData env,string work,string output)
+        readonly string? independentObservationSymbol;
+        bool IsIndependentObservation=>independentObservationSymbol is not null;
+        public Book(string name,EnvironmentData env,string work,string output,string? independentObservationSymbol=null)
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
+            this.independentObservationSymbol=independentObservationSymbol;
+            Check(!IsIndependentObservation||env.M.IndependentCycleObservation&&env.JointPolicy&&env.M.Resume is null&&env.M.ReconcileFundingCharges,
+                "INDEPENDENT_OBSERVATION_SCOPE");
             if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true,
                 separateObservedPeakBoundFromMissingSamples:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges,
                 trackPeakRecovery:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges);
@@ -424,7 +462,7 @@ internal static partial class Program
                 env.M.NativeAnnualJointOpening&&guardedPeak is null)
                 foreach(var p in ledger.PositionSnapshot())Close(at,p,p.Units,"PROJECTED_GLOBAL_HELD_PENDING_PROTECTION");
             if(at%Hour!=15000)return;
-            var offers=env.M.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.JointPolicy&&name!="MIN_PROXY_PRIOR"?env.BuildAll(s,h,at):
+            var offers=env.M.Symbols.Where(s=>!IsIndependentObservation||s==independentObservationSymbol).SelectMany(s=>new[]{1,2}.SelectMany(h=>env.JointPolicy&&name!="MIN_PROXY_PRIOR"?env.BuildAll(s,h,at):
                 new[]{env.Build(s,h,at)}.OfType<Offer>()))
                 .OrderByDescending(x=>x.NetPerUnit/x.UnitMargin/x.H).ThenBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.H).ToArray();
             foreach(var p in ledger.PositionSnapshot())
@@ -475,6 +513,7 @@ internal static partial class Program
                     RiskPerUnit=Math.Max(h.Source.RiskPerUnit,next.RiskPerUnit)}};
                 else if(at>=h.Source.End&&!pending.ContainsKey(p.Id))Close(at,p,p.Units,"FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR");
             }
+            if(IsIndependentObservation)return; // Only the separate scheduled observer may initiate an episode.
             if(env.M.NativeAnnualJointOpening)RecordAnnualDecisionAuthority(at,offers.Length);
             if(!FundingAllowsOpen||summary.LiquidationEquityEur is null||summary.MaximumSampledDrawdown>=.30m)return;
             // The new annual study uses the existing actual-volume joint
@@ -590,7 +629,7 @@ internal static partial class Program
                     decimal net=mid>0?NativeExecutableEconomics.EstimateNet(q,expected,offer.Side,intent.Units,entry,
                         offer.Side>0?expected.Bid:expected.Ask,0):-1;
                     var s=ledger.Summary(at);
-                    decimal newRisk=Math.Max(offer.RiskPerUnit,(-NativeExecutableEconomics.EstimateNet(q,q,offer.Side,intent.Units,entry,offer.Stop,0)-Math.Min(0,funding??0))/intent.Units);
+                    decimal newRisk=Math.Max(offer.RiskPerUnit,(-NativeExecutableEconomics.EstimateNet(q,q,offer.Side,intent.Units,entry,offer.MonetaryRiskStop,0)-Math.Min(0,funding??0))/intent.Units);
                     decimal ownRisk=intent.Units*offer.RiskPerUnit,ownMargin=intent.Units*offer.UnitMargin;
                     decimal? fundedRiskPeak=RiskPeak(s);
                     bool distributionFill=true;
@@ -601,12 +640,12 @@ internal static partial class Program
                         else
                         {
                             var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,e,calendarDistances:env.JointPolicy);
-                            distributionFill=u.LowerMeanEur>0&&u.LowerExpectedLog>0;
+                            distributionFill=IsIndependentObservation||u.LowerMeanEur>0&&u.LowerExpectedLog>0;
                             admissions.Add(new{At=at,intent.Id,intent.RequestedAt,offer.Symbol,offer.Side,AuthorityEnd=offer.End,Decision="ROBUST_FILL_DISTRIBUTION_REVALIDATION",Units=intent.Units,
                                 ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
                                 offer.H,ScenarioOrigins=OfferOrigins(offer),
                                 EquityEur=e,u.MeanEur,u.LowerMeanEur,LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
-                                Admitted=distributionFill,CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=env.JointPolicy,LatestMaturity=offer.LatestMaturity,
+                                Admitted=distributionFill,IndependentObservationOnly=IsIndependentObservation,CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=env.JointPolicy,LatestMaturity=offer.LatestMaturity,
                                 DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS"});
                         }
                         decimal requiredMargin=Math.Max(0,PendingMargin()-ownMargin)+intent.Units*q.MarginPerUnit;
@@ -764,6 +803,7 @@ internal static partial class Program
         if(args is ["--native-complementary-economic-check"]){VerifyNativeComplementaryEconomic();return 0;}
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
+        if(args is ["--annual-independent-observation",var observationWork,var observationOutput])return EvaluateIndependentObservation(observationWork,observationOutput);
         if(args is ["--annual-causal-continuity-check"]){VerifyAnnualCausalSelection();return 0;}
         if(args is ["--annual-terminal-report-readback",var terminalWork,var terminalOutput])return RecoverTerminalReport(terminalWork,terminalOutput);
         if(args is ["--annual-prepared-money-readback",var cacheWork,var cacheOutput,var expectedRows])return ReadPreparedAnnualMoney(cacheWork,cacheOutput,long.Parse(expectedRows,System.Globalization.CultureInfo.InvariantCulture));
@@ -824,6 +864,7 @@ internal static partial class Program
 
             Book.VerifyAsOfFundingAndProtectivePreemption();
             Book.VerifyJointChoiceAndConfirmedRelease();
+            VerifyClassifiedGapGeometry();
             VerifyFundedRiskPeakFloor();
             VerifyAnnualPeakIntervalSource();
             Book.VerifyAnnualRecoveryRetry();
