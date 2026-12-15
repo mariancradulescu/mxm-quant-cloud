@@ -245,17 +245,22 @@ public sealed partial class MxmCloud
         var feeRoute=terms.MinimumCommissionAsset is {Length:>0} a?CurrentRoute(a,at):null;
         decimal usd=usdRoute is null?0:NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur("USD",at,usdRoute).DebitToEur;
         decimal? fee=feeRoute is null?null:NativeBrokerContractCosts.ComposeCurrentAlgoQuoteToEur(terms.MinimumCommissionAsset!,at,feeRoute).DebitToEur;
-        decimal margin=(decimal)Math.Max(s.GetEstimatedMargin(TradeType.Buy,s.VolumeInUnitsMin),
+        // Held-only monetary observation must not query or fabricate the
+        // new-entry margin. The normal opening lane still requires it.
+        decimal margin=valuationOnly?0m:(decimal)Math.Max(s.GetEstimatedMargin(TradeType.Buy,s.VolumeInUnitsMin),
             s.GetEstimatedMargin(TradeType.Sell,s.VolumeInUnitsMin));
-        if(margin<=0)return null;
-        var q=NativeBrokerContractCosts.QuoteCurrentAlgoBothDirections(terms,new(at,(decimal)last.Bid,(decimal)last.Ask,
-            fx.CreditToEur,fx.DebitToEur,usd,fee,margin,terms.MinimumUnits,0)).Quote;
+        if(!valuationOnly&&margin<=0)return null;
+        var costContext=new NativeMarketCostContext(at,(decimal)last.Bid,(decimal)last.Ask,
+            fx.CreditToEur,fx.DebitToEur,usd,fee,margin,terms.MinimumUnits,0);
+        var q=valuationOnly?NativeBrokerContractCosts.QuoteCurrentAlgoHeldBothDirections(terms,costContext):
+            NativeBrokerContractCosts.QuoteCurrentAlgoBothDirections(terms,costContext).Quote;
         var windows=NativeClosedMarketContext.CoverageWindows.Select(w=>Window(name,w,at,witness,acquire)).ToArray();
         var context=new NativeBarContext(at,windows);
         var market=new Ucp1MarketFrame(name,q,terms,context.For(NativeBarTimeframe.M5).Bars,context.For(NativeBarTimeframe.M15).Bars,0,
+            valuationOnly?"NATIVE_CURRENT_HELD_MONETARY_ONLY_MARGIN_UNKNOWN_NOT_FILLS":
             "NATIVE_CURRENT_BID_ASK_TERMS_PLANNING_ZERO_ASSUMED_SLIPPAGE_NOT_FILLS")
             {ClosedBars=context,EurTickSize=(decimal)s.TickSize,OfficialAssetClass=OfficialClass(name,at)};
-        if(account is null||valuationOnly)return market;
+        if(account is null)return market;
         // Missing/unsupported admin charge does not disable the price lane.
         try{return NativeCurrentZeroTariffFunding.Attach(market,account,at,s.AdministrativeCharge==0d?0m:(decimal?)null);}
         catch(Exception e){MarketDiagnostic(name,"FUNDING_CURRENT_TERMS_"+e.GetType().Name,at);return market;}
@@ -300,15 +305,31 @@ public sealed partial class MxmCloud
             }
         var markets=new List<Ucp1MarketFrame>();
         var heldMarks=new List<LedgerQuote>();
+        var heldManagement=new List<Ucp1MarketFrame>();
         var heldSymbols=account.Positions.Select(p=>p.Symbol).ToHashSet(StringComparer.Ordinal);
         foreach(string name in names)
+        {
+            // An opening-only refusal or exception must not suppress the
+            // independently eligible existing-position observation.
             try
             {
-                if(EconomicMarket(name,at,acquire.Contains(name),account:account) is { } m)markets.Add(m);
-                else if(heldSymbols.Contains(name)&&EconomicMarket(name,at,false,valuationOnly:true) is { } held)
-                    heldMarks.Add(held.Quote);
+                if(EconomicMarket(name,at,acquire.Contains(name),account:account) is { } m)
+                {markets.Add(m);continue;}
             }
             catch(Exception e){MarketDiagnostic(name,e.GetType().Name+":"+e.Message,at);}
+            if(!heldSymbols.Contains(name))continue;
+            try
+            {
+                if(EconomicMarket(name,at,false,valuationOnly:true,account:account) is not { } held)continue;
+                var symbol=Symbols.GetSymbol(name);
+                int mode=NativeDirectionalEligibility.FromAlgoTradingMode(symbol.TradingMode.ToString());
+                bool closePermitted=symbol.MarketHours.IsOpened()&&account.Positions.Any(p=>p.Symbol==name&&
+                    NativeDirectionalEligibility.AllowsHeldClose(mode,symbol.IsTradingEnabled,p.Side));
+                if(closePermitted)heldManagement.Add(held);
+                else heldMarks.Add(held.Quote);
+            }
+            catch(Exception e){MarketDiagnostic(name,"HELD_MONETARY_"+e.GetType().Name+":"+e.Message,at);}
+        }
         string roster=string.Join("|",names.OrderBy(n=>n,StringComparer.Ordinal));
         var watch=System.Diagnostics.Stopwatch.StartNew();
         var observed=names.OrderBy(n=>n,StringComparer.Ordinal).SelectMany(n=>NativeClosedMarketContext.CoverageWindows.Select(w=>InformationalSeries(n,w.Timeframe,at))).ToArray();
@@ -325,7 +346,8 @@ public sealed partial class MxmCloud
             _modelHistoryDirty=false;_modelHour=at/3600000L;_modelRoster=roster;
         }
         var report=NativeAutonomousEconomicContext.Rebuild(account,new(at,markets.ToArray()){ContextualH1Sources=_predictiveSources,
-            ConditionalHoldingValuations=heldMarks.Count==0?null:heldMarks.ToArray(),InformationalTimeframes=_informationalTimeframes},exposure:exposure);
+            ConditionalHoldingValuations=heldMarks.Count==0?null:heldMarks.ToArray(),InformationalTimeframes=_informationalTimeframes},
+            exposure:exposure,heldManagementMarkets:heldManagement.ToArray());
         watch.Stop();
         if(changed&&report.RestartGate is { } gate)Print("Restart decision {0}; blockers {1}; protection review {2}; order authority {3}.",
             gate.Decision,string.Join("|",gate.Reasons),gate.ProtectionReviewRequired,gate.OrdersEnabled);

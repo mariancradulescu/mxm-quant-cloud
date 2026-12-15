@@ -164,6 +164,26 @@ internal static class NativeComplementarySourceChecks
             horizons[1].FundingDebitCeilingEur==0m&&horizons[1].OperationalFundingScenarioId==combined.NativeCurrentFundingScenarioId&&
             hv.ConditionalHeldFundingScenarioId==combined.NativeCurrentFundingScenarioId&&!heldMoney.OrdersEnabled,
             "actual held report preserves horizon-specific funding authority while retaining observation-only protection");
+        // Reproduce the actual dependency: only the Held lane is supplied,
+        // new-entry margin and candidates are absent. Existing horizons must
+        // retain exactly the same per-position monetary and funding evidence.
+        var heldFrame=combined with{Quote=combined.Quote with{MarginPerUnit=0m}};
+        var noOpening=new Ucp1Frame(decision,Array.Empty<Ucp1MarketFrame>()){InformationalTimeframes=nativeSeries};
+        var heldWithoutOpening=NativeAutonomousEconomicContext.Rebuild(heldAccount,noOpening,heldManagementMarkets:new[]{heldFrame});
+        check(heldWithoutOpening.Candidates.Length==0&&heldWithoutOpening.Markets==0&&!heldWithoutOpening.OrdersEnabled&&
+            System.Text.Json.JsonSerializer.Serialize(heldWithoutOpening.Positions.Single())==System.Text.Json.JsonSerializer.Serialize(hv),
+            "existing position consumes identical actual Held horizon logic with no new opening or capital authority");
+        var marksOnly=NativeAutonomousEconomicContext.Rebuild(heldAccount,noOpening with{ConditionalHoldingValuations=new[]{heldFrame.Quote}});
+        check(marksOnly.Positions.Single().ConditionalHeldHorizons is null&&!marksOnly.OrdersEnabled,
+            "mark without management authority does not become Held action evidence");
+        bool unheldRejected=false;
+        try{NativeAutonomousEconomicContext.Rebuild(snapshot,noOpening,heldManagementMarkets:new[]{heldFrame});}
+        catch(ArgumentException){unheldRejected=true;}
+        check(unheldRejected,"Held-only context cannot introduce an unheld symbol");
+        bool overlappingRejected=false;
+        try{NativeAutonomousEconomicContext.Rebuild(heldAccount,noOpening with{Markets=new[]{combined}},heldManagementMarkets:new[]{heldFrame});}
+        catch(ArgumentException){overlappingRejected=true;}
+        check(overlappingRejected,"conflicting opening and Held-only context cannot coexist for the same symbol");
         check(near.AuthenticReason=="SUPPORTED"&&near.SelectedSourceSha256==realOffer.SourceSha256&&
             far.AuthenticReason=="REQUESTED_HORIZON_NOT_COVERED"&&far.ConditionalReason=="SUPPORTED"&&
             far.SelectedSourceSha256 is {Length:64}&&!far.AuthenticConflict,
