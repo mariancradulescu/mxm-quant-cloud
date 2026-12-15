@@ -78,6 +78,28 @@ internal static partial class Program
         var charges=ledger.FundingChargeSnapshot();
         var gaps=ledger.UnresolvedPeakRecoveryGaps();
         var recovered=ledger.PeakRecoveryHistory();
+        Write(Path.Combine(output,"terminal-funding-authority.json"),new{
+            Charges=charges,ScheduleGaps=continuation.FundingGaps,OriginalCumulativeAuthorityRestored=false,
+            CurrentChargeAuthorityKnown=ledger.FundingChargeAuthorityKnown,HistoricalBrokerAuthorityCertified=false,Orders=0});
+        Write(Path.Combine(output,"terminal-peak-recovery-census.json"),new{
+            Unresolved=gaps.Length,UnresolvedByReason=gaps.GroupBy(g=>g.Reason).Select(g=>new{
+                Reason=g.Key,Count=g.Count(),MissingSource=g.Count(x=>x.Source is null),
+                FirstFrom=g.Min(x=>x.From),LastThrough=g.Max(x=>x.Through)}).ToArray(),
+            Reconstructed=recovered.Select(x=>new{x.RecoveredAt,x.Identity,x.PreservedUpperEur,x.ReconstructedUpperEur,
+                GapCount=x.GapIdentities.Length,SettledCharges=x.SettledChargeKeys}).ToArray(),
+            OriginalCumulativeAuthorityRestored=false,ContinuousDrawdownCertified=false});
+        var months=Enumerable.Range(0,12).Select(i=>
+        {
+            long lo=DateTimeOffset.FromUnixTimeMilliseconds(from).AddMonths(i).ToUnixTimeMilliseconds();
+            long hi=DateTimeOffset.FromUnixTimeMilliseconds(from).AddMonths(i+1).ToUnixTimeMilliseconds();
+            var parts=fragments.Where(f=>f.ClosedAt>=lo&&f.ClosedAt<hi).ToArray();
+            return new{From=lo,Until=hi,CompleteEpisodes=parts.Count(f=>f.CompletesRoundTrip),Fragments=parts.Length,
+                ExactGrossEur=NativeExactMonetarySum.Sum(parts.Select(f=>f.GrossEur)),
+                ExactRawFragmentNetEur=NativeExactMonetarySum.Sum(parts.Select(f=>f.NetEur)),
+                ProspectivelyEligibleMonthCertified=false};
+        }).ToArray();
+        Write(Path.Combine(output,"terminal-monthly-closures.json"),months);
+        Write(Path.Combine(output,"terminal-close-reason-reconciliation.json"),ledger.ClosedReport(f=>f.Reason));
         var weeks=ledger.ClosedReport(f=>
         {
             long day=f.ClosedAt/Day*Day;
@@ -106,7 +128,7 @@ internal static partial class Program
             continuation.ObservedGuardViolations,continuation.PartialFills,MatureOwnCycles=continuation.OwnCycles?.Length,
             DeferredCycles=continuation.DeferredFundingCycles?.Count,UnresolvedPeakRecoveryGaps=gaps.Length,ReconstructedPeakReceipts=recovered.Length,
             PeakAuthorityAtEnd=ledger.ModelRiskBudgetPeak(until-1,charges.All(x=>x.SignedDeltaEur.HasValue)&&continuation.FundingGaps?.Count==0,requireContinuousUpper:true),
-            ObservedDecisionClocks=(int?)null,AdmissionAuthorityClocks=(int?)null,SampledHeldPendingMarginHours=(decimal?)null,
+            RegisteredHourlyDecisionClocks=8760,ObservedDecisionClocks=(int?)null,AdmissionAuthorityClocks=(int?)null,SampledHeldPendingMarginHours=(decimal?)null,
             UnknownMarginDurationMs=(long?)null,OriginalInMemoryAuthoritySeriesConserved=false,
             Hard21Qualified=false,AnnualQualification=false,QualifiedNetEur=(decimal?)null,
             HistoricalBrokerAuthorityCertified=false,ContinuousDrawdownCertified=false,OriginalCumulativeAuthorityRestored=false});
