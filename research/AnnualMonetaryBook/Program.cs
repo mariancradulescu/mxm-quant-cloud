@@ -9,7 +9,7 @@ internal static partial class Program
     const long Hour=3600000,Day=86400000,Age=30000;
     const string Study="OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1";
     static readonly JsonSerializerOptions J=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
-    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false);
+    record Manifest(string Study,long From,long Until,long DeclaredAt,string SourceSha256,string RegistrationSha256,string H1,string H1Sha256,string[] Symbols,long? SegmentFrom=null,string? Resume=null,string Ticks="ticks.bin",bool AllowAlternativeFx=false,string? CurrencyGraph=null,string? Policy=null,string ContextMode="LEGACY",bool ReconcileFundingCharges=false,string? FundingRecoveryFeed=null,string? FundingRecoveryFeedSha256=null,bool ExecutableManagementCompetition=false,bool DirectionalHeldAuthority=false,bool NativeCompleteCycleLearning=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt);
@@ -58,6 +58,14 @@ internal static partial class Program
             Check((newForecasts is null)==(nativeMaturities is null),"NATIVE_COMPLEMENTARY_STUDY_SCOPE");
             NativeMaturities=nativeMaturities;
             if(NativeComplementaryEconomicStudy)M=M with{AllowAlternativeFx=true,ContextMode="UNCONDITIONAL"};
+            if(M.NativeCompleteCycleLearning&&NativeComplementaryEconomicStudy)
+            {
+                Check(M.DirectionalHeldAuthority&&M.ExecutableManagementCompetition&&
+                    M.Policy=="DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1","NATIVE_CYCLE_EXACT_SUCCESSOR_SCOPE");
+                ReferenceCycles=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"cycle-bank.json"));
+                Check(ReferenceCycles.Length==541&&ReferenceCycles.All(x=>!x.CurrentPolicy&&x.MonetaryComplete&&
+                    x.BookDomain==NativeResearchMonetaryScenario.Domain),"NATIVE_CYCLE_CONSERVED_REFERENCE_BANK");
+            }
             Forecasts=(newForecasts??Read<Frozen[]>(Path.Combine(work,"frozen.json"))).ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
             endpoints=Forecasts.Values.Where(x=>x.Target=="Endpoint"&&x.Adaptive is not null).GroupBy(x=>(x.Symbol,x.H)).ToDictionary(g=>g.Key,g=>g.ToArray());
             Panel=new(Read<Input>(Path.Combine(work,M.H1)).Series);
@@ -437,11 +445,17 @@ internal static partial class Program
             {
                 var offer=rawOffer;
                 if(!OpeningSymbolAvailable(offer.Symbol))continue;
+                // Keep #1186's opening roster/order and risk gates. The new
+                // learning consumer changes the actual distribution used at
+                // legal volume and carries that same issued sample to fill.
+                if(env.M.NativeCompleteCycleLearning)offer=WithCompleteCycles(offer,at);
                 var now=ledger.Summary(at);var exact=env.JointPolicy?JointChoice(offer,now,at):null;
                 decimal units=env.JointPolicy?exact?.Units??0m:Units(offer,now);
                 if(exact is not null)offer=exact.Offer with{RiskPerUnit=exact.RiskEur/exact.Units};
                 admissions.Add(new{offer.Symbol,offer.H,At=at,Units=units,offer.NetPerUnit,offer.RiskPerUnit,offer.UnitMargin,
-                    offer.MatureOrigins,offer.MatureDays,offer.LatestMaturity,Decision=units>0?"REQUEST_OPEN":"WAIT_COMMON_CAPITAL"});
+                    offer.MatureOrigins,offer.MatureDays,offer.LatestMaturity,
+                    DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
+                    Decision=units>0?"REQUEST_OPEN":"WAIT_COMMON_CAPITAL"});
                 if(units<=0){Reject("COMMON_CAPITAL_OR_PROJECTED_RISK");continue;}
                 string id=name+"-P"+(++sequence);
                 Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,units,reason:"NATIVE_CONDITIONAL_SELECTION");
@@ -633,6 +647,7 @@ internal static partial class Program
             Write(Path.Combine(output,name+"-monthly-restores.json"),monthly);
             Write(Path.Combine(output,name+"-closed.json"),ledger.ClosedFragments());
             Write(Path.Combine(output,name+"-summary.json"),s);
+            if(env.M.NativeCompleteCycleLearning)SaveCompleteCycleFeedback();
             Write(Path.Combine(output,name+"-funding-authority.json"),new{FundingAuthorityKnown=CurrentFundingKnown,
                 FundingAdjustedEquityEur=CurrentFundingKnown?s.LiquidationEquityEur:null,Witnesses=fundingGaps.Values,
                 Charges=ledger.FundingChargeSnapshot(),HistoricalUnknownWitnessCount=unknownFunding,

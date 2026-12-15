@@ -25,6 +25,9 @@ internal static partial class Program
         public (decimal[] Nets,decimal[] Weights,long[] Days)? CompleteCycleDistribution(Offer offer,LedgerQuote q,
             decimal units,long at,NativeCompleteCycleSample[] sample)
         {
+            if(M.NativeCompleteCycleLearning&&sample.Any(x=>x.Outcome.OriginAt>=offer.ForecastOrigin||
+                x.Outcome.AvailableAt>=at||!x.Outcome.MonetaryComplete))
+                throw new InvalidDataException("NATIVE_CYCLE_ISSUED_SAMPLE_CAUSALITY");
             if(CompleteEntryRisk(offer,q,units,at) is not decimal risk||risk<=0m)return null;
             decimal costs=NativeExecutableEconomics.EstimateNet(q,q,offer.Side,units,
                 NativeExecutableEconomics.EntryPrice(q,offer.Side,0),offer.Side>0?q.Bid:q.Ask,0);
@@ -38,7 +41,9 @@ internal static partial class Program
             if(nets is null)return null;
             LastCycleOperands=new{CurrentRiskEur=risk,CurrentRoundTripCostNetEur=costs,
                 ProjectedSignedFinancingEur=financing.ToArray(),SourceIds=sample.Select(x=>x.Outcome.Id).ToArray(),
-                HistoricalNetScaled=false,ReferencePolicyTransferAssumption=true,PolicyTransferCertified=false};
+                HistoricalNetScaled=false,ReferencePolicyTransferAssumption=true,PolicyTransferCertified=false,
+                CurrentPolicySourceIds=sample.Where(x=>x.Outcome.CurrentPolicy).Select(x=>x.Outcome.Id).ToArray(),
+                LatestAvailableAt=sample.Max(x=>x.Outcome.AvailableAt)};
             return(nets,sample.Select(x=>x.Weight).ToArray(),sample.Select(x=>x.Day).ToArray());
         }
     }
@@ -48,7 +53,7 @@ internal static partial class Program
         readonly Dictionary<string,Offer> reallocations=new();
         readonly List<NativeCompleteCycleOutcome> ownCycles=new();
         readonly Dictionary<string,object> completeCycleSupport=new();
-        bool CycleLearningEnabled=>name is "JOINT_CYCLE" or "JOINT_CYCLE_MANAGEMENT";
+        bool CycleLearningEnabled=>env.M.NativeCompleteCycleLearning||name is "JOINT_CYCLE" or "JOINT_CYCLE_MANAGEMENT";
         Offer WithCompleteCycles(Offer offer,long at)
         {
             if(!CycleLearningEnabled)return offer;
@@ -147,13 +152,21 @@ internal static partial class Program
         }
         public static void VerifyJointChoiceAndConfirmedRelease()
         {
+            VerifyJointChoiceAndConfirmedRelease(false);
+            VerifyJointChoiceAndConfirmedRelease(true);
+        }
+        static void VerifyJointChoiceAndConfirmedRelease(bool nativeCycle)
+        {
             string root=Path.Combine(Path.GetTempPath(),"mxm-joint-fixture-"+Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(root);const long at=7*Day+Hour+15000;Book? book=null;
             string[] symbols={"S","T","EURUSD"};
             try
             {
                 Write(Path.Combine(root,"manifest.json"),new Manifest(Study,Day,10*Day,101*Day,new string('a',64),
-                    new string('b',64),"h1.json",new string('c',64),symbols,Policy:"COMPLETE_CYCLE_JOINT_CAPITAL_V2"));
+                    new string('b',64),"h1.json",new string('c',64),symbols,
+                    Policy:nativeCycle?"DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1":"COMPLETE_CYCLE_JOINT_CAPITAL_V2",
+                    ExecutableManagementCompetition:nativeCycle,DirectionalHeldAuthority:nativeCycle,
+                    NativeCompleteCycleLearning:nativeCycle));
                 Write(Path.Combine(root,"terms.json"),symbols.Select(symbol=>
                 {
                     var c=new NativeObservedContractTerms(symbol,"USD",100*Day,1,1,100,1,4,0,1,0,"USD",0,
@@ -176,7 +189,7 @@ internal static partial class Program
                     }
                     env.InvalidateQuoteCaches();
                 }
-                Touch(at);book=new Book("JOINT_PRIOR",env,root,root);book.Event(at,"MARK");
+                Touch(at);book=new Book(nativeCycle?"ADAPTIVE_NATIVE":"JOINT_PRIOR",env,root,root);book.Event(at,"MARK");
                 Offer Proposal(string symbol,int side,decimal target,decimal stop)=>new(symbol,1,at,at+Hour,side,
                     100,1,target-100,stop,side>0?target:target+.01m,side>0?4m:5m,1,1,24,6,6*Day,
                     Enumerable.Range(0,24).Select(i=>new MonetaryScenario(target,1m/24,(i/4+1),Day+i,6*Day,1)).ToArray(),
@@ -222,6 +235,45 @@ internal static partial class Program
                 book.ManageJointCapital(comparisonAt,tHeld,retainedOffer,new[]{availableOffer},current);
                 Check(book.pending.Count==0&&book.ledger.PositionSnapshot().Single()==tHeld,
                     "ALREADY_FINANCEABLE_REPLACEMENT_DOES_NOT_CAUSE_CLOSE_OR_REDUCE");
+                if(nativeCycle)
+                {
+                    Check(!env.JointPolicy&&book.CycleLearningEnabled&&book.ownCycles.Count==1,
+                        "NATIVE_POLICY_ACTUAL_COMPLETE_CYCLE_FEEDBACK_WITHOUT_JOINT_POLICY_SWITCH");
+                    var observed=book.ownCycles[0];
+                    var query=availableOffer with{ForecastOrigin=comparisonAt};
+                    NativeCompleteCycleOutcome Row(int i,decimal gross)
+                    {
+                        long origin=(1+i/5)*Day+(i%5+1)*Hour;
+                        return observed with{Id="fixture-reference-"+i,OriginAt=origin,OpenedAt=origin+1,
+                            ClosedAt=origin+2,AvailableAt=origin+2,InitialRiskEur=1m,GrossEur=gross,
+                            SpreadEur=0m,SlippageEur=0m,CommissionsEur=0m,ConversionEur=0m,
+                            SignedFinancingEur=0m,NetEur=gross,CurrentPolicy=false};
+                    }
+                    env.ReferenceCycles=Enumerable.Range(0,25).Select(i=>Row(i,-2m)).Append(
+                        Row(25,999m) with{AvailableAt=comparisonAt}).ToArray();
+                    var issued=book.WithCompleteCycles(query,comparisonAt);
+                    Check(issued.Cycles is {} sample&&sample.Any(x=>x.Outcome.Id==observed.Id)&&
+                        sample.All(x=>x.Outcome.AvailableAt<comparisonAt&&x.Outcome.OriginAt<comparisonAt),
+                        "NATIVE_CYCLE_OWN_FEEDBACK_CONSUMED_AND_EQUAL_CLOCK_EXCLUDED");
+                    Check(book.JointChoice(query,book.ledger.Summary(comparisonAt),comparisonAt) is null&&
+                        book.RobustUnits(issued,book.ledger.Summary(comparisonAt))==0,
+                        "NATIVE_MATURE_LOSS_CHANGES_ACTUAL_COMPETITOR_AND_PRIMARY_VOLUME");
+                    env.ReferenceCycles=Enumerable.Range(0,25).Select(i=>Row(i,20m)).ToArray();
+                    var positive=book.WithCompleteCycles(query,comparisonAt);
+                    var chosen=book.JointChoice(query,book.ledger.Summary(comparisonAt),comparisonAt);
+                    Check(chosen is not null&&positive.Cycles is {Length:>0}&&
+                        book.RobustUnits(positive,book.ledger.Summary(comparisonAt))>0,
+                        "NATIVE_MATURE_GAIN_REACHES_LEGAL_VOLUME");
+                    book.RequestAllocation(comparisonAt,chosen!,"FIXTURE_NATIVE_CYCLE_CONSUMPTION");
+                    Check(book.pending.Values.Single().Source.Cycles is {Length:>0},
+                        "NATIVE_ISSUED_CYCLE_SAMPLE_BOUND_TO_PENDING");
+                    book.MonthlyRestore(comparisonAt);
+                    Touch(comparisonAt+2);book.Tick(comparisonAt+2);
+                    Check(book.ledger.PositionSnapshot().Any(x=>x.Symbol=="S")&&
+                        book.held.Values.Any(x=>x.Source.Symbol=="S"&&x.Source.Cycles is {Length:>0}),
+                        "NATIVE_COMPLETE_CYCLE_ACTUAL_FILL_REVALIDATION");
+                    Console.WriteLine("NATIVE_COMPLETE_CYCLE_RECORD_MATURITY_VOLUME_COMPETITION_AND_FILL_PASS");
+                }
                 Console.WriteLine("JOINT_DIRECTION_LEGAL_VOLUME_CONFIRMED_RELEASE_REVALIDATION_RESTORE_AND_COMPLETE_LOSS_LEARNING_PASS");
             }
             finally
@@ -237,7 +289,7 @@ internal static partial class Program
         }
         bool RememberCompleteCycle(LedgerPosition position,long at,Held? recoveredHeld=null,long? availableAt=null)
         {
-            if(!env.JointPolicy)return false;
+            if(!env.JointPolicy&&!env.M.NativeCompleteCycleLearning)return false;
             var h=recoveredHeld??held[position.Id];
             if(env.M.ReconcileFundingCharges&&(!ledger.PositionFundingChargeAuthorityKnown(position.Id)||
                 fundingGaps.Values.Any(x=>x.PositionId==position.Id)))

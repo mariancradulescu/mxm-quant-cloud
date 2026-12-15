@@ -192,9 +192,9 @@ internal static class NativeComplementarySourceChecks
                 report.Positions.Single().TradeSideProtection is {RequiredSideKnown:true,StopReached:true,
                     ClosePermitted:true,ExecutionCertified:false,CapitalReleased:false,OrdersEnabled:false},
                 "native directional stop reaches actual Held protection without monetary/opening authority "+side);
-            var closed=NativeAutonomousEconomicContext.Rebuild(a,noOpening,heldTradeSides:new[]{touch with{ClosePermitted=false}});
-            check(closed.Positions.Single().ConditionalHeldDecision=="WAIT"&&
-                closed.Positions.Single().TradeSideProtection is {StopReached:true,ClosePermitted:false},
+            var closedMarketReview=NativeAutonomousEconomicContext.Rebuild(a,noOpening,heldTradeSides:new[]{touch with{ClosePermitted=false}});
+            check(closedMarketReview.Positions.Single().ConditionalHeldDecision=="WAIT"&&
+                closedMarketReview.Positions.Single().TradeSideProtection is {StopReached:true,ClosePermitted:false},
                 "observed native stop does not authorize closed-market liquidation "+side);
             var stale=side==1?touch with{BidAt=decision-30001}:touch with{AskAt=decision-30001};
             var refused=NativeAutonomousEconomicContext.Rebuild(a,noOpening,heldTradeSides:new[]{stale});
