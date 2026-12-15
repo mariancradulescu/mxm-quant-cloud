@@ -170,6 +170,56 @@ public static class NativeRemainingActionMoneyChecks
         boundedGap.FinalizeModelClock(104,true);
         check(boundedGap.ModelPeakEvidence(104,true) is {MissingSampledHistory:true,UnboundedExposedInterval:true,DemonstrableContinuousUpperEur:null},
             "a later genuinely unbounded interval revokes the upper without resetting money or peak");
+        // Actual ledger chronology: charge due, protective close, delayed
+        // exact settlement, all affected source envelopes, then resumed
+        // common risk authority. No observation or funding is backdated.
+        var recoverable=new NativeFundedLedger(0,finalizeClockSampling:true,
+            separateObservedPeakBoundFromMissingSamples:true,trackPeakRecovery:true);
+        string proof=new string('a',64),termsHash=new string('b',64);
+        LedgerEvent R(string id,long at,string kind,decimal price=0m,decimal fee=0m,decimal units=4m)
+            =>Fact(id,at,kind,Q(at,99m,100m),price,fee) with{Units=units,Reason=kind=="REQUEST_OPEN"?"NATIVE_CONDITIONAL_SELECTION":"FIXTURE"};
+        recoverable.Apply(R("recover-request",200,"REQUEST_OPEN") with{TracksLateFunding=true});
+        recoverable.FinalizeModelClock(200,true);
+        recoverable.Apply(R("recover-fill",201,"OPEN_FILL",100m,1m));
+        recoverable.FinalizeModelClock(201,true);
+        var priceWitness=exactWitness with{FavorableQuotePrice=101m,PositiveFundingUpperEur=0m,SourceIdentity=proof};
+        check(recoverable.StagePeakRecoverySource(201,202,new[]{priceWitness},true,proof),
+            "retain original price envelope separately from missing funding");
+        recoverable.Apply(R("recover-mark",202,"MARK"));
+        LedgerEvent Charge(string id,long at,string kind,decimal amount)=>new(id,at,kind,"held","X",1,4m,0m,0m,0m,0m,
+            at,202,0,kind==NativeFundedLedger.FundingChargeDueKind?"CONTRACT_CHARGE_OPERANDS_UNKNOWN":"CONDITIONAL_CONTRACT_CHARGE_SETTLEMENT",
+            proof,new[]{Q(at,99m,100m)},amount){FundingChargeAt=202,FundingTermsSha256=termsHash};
+        recoverable.Apply(Charge("recover-due",202,NativeFundedLedger.FundingChargeDueKind,0m));
+        recoverable.Apply(R("recover-close-request",202,"REQUEST_CLOSE"));
+        recoverable.FinalizeModelClock(202,false);
+        check(recoverable.ReconstructCumulativePeak(202,false)==null&&recoverable.UnresolvedPeakRecoveryGaps().Length==2,
+            "unknown obligation cannot authorize cumulative recovery");
+        check(recoverable.StagePeakRecoverySource(202,203,new[]{priceWitness},true,proof),
+            "preserve new local source bounds even while prior risk is unresolved");
+        recoverable.Apply(R("recover-close-fill",203,"CLOSE_FILL",99m,1m));
+        recoverable.FinalizeModelClock(203,false);
+        recoverable=NativeFundedLedger.Restore(recoverable.Checkpoint());
+        recoverable.Apply(R("recover-later-mark",210,"MARK"));
+        recoverable.Apply(Charge("recover-settle",210,NativeFundedLedger.FundingChargeSettlementKind,2m));
+        var beforeRecovery=recoverable.Summary();
+        check(recoverable.FundingChargeAuthorityKnown&&recoverable.ModelRiskBudgetPeak(210,true,true)==null,
+            "settlement alone cannot erase historical risk authority gap");
+        var gapSet=recoverable.UnresolvedPeakRecoveryGaps();
+        var bad=gapSet[0].Source! with{KnownAt=211};
+        check(recoverable.ReconstructCumulativePeak(210,true,new Dictionary<string,NativePeakRecoverySource>{{gapSet[0].Identity,bad}})==null,
+            "future reconstruction evidence cannot restore authority");
+        var receipt=recoverable.ReconstructCumulativePeak(210,true);
+        check(receipt is {PositiveLateChargeUpperEur:2m}&&receipt.ReconstructedUpperEur>=306m&&
+            recoverable.Summary()==beforeRecovery&&recoverable.ModelRiskBudgetPeak(210,true,true)==receipt.ReconstructedUpperEur&&
+            recoverable.ModelPeakEvidence(210,true).MissingSampledHistory&&recoverable.ModelRiskBudgetPeak(210,true,false)==null,
+            "all bound historical intervals and unique delayed credit reconstruct cumulative upper without cash or sampled peak reset");
+        check(recoverable.ReconstructCumulativePeak(210,true)==null&&recoverable.PeakRecoveryHistory().Length==1,
+            "reconstruction idempotence");
+        recoverable.FinalizeModelClock(210,true);
+        recoverable=NativeFundedLedger.Restore(recoverable.Checkpoint());
+        check(recoverable.ModelRiskBudgetPeak(210,true,true)==receipt!.ReconstructedUpperEur&&
+            recoverable.PeakRecoveryHistory().Single().Identity==receipt.Identity&&recoverable.FundingChargeSnapshot().Single().SignedDeltaEur==2m,
+            "restored book retains reconstructed cumulative upper and unique settlement");
         var ledger=new NativeFundedLedger(0);
         ledger.Apply(Fact("request",100,"REQUEST_OPEN",Q(100,99m,100m)));
         ledger.Apply(Fact("fill",101,"OPEN_FILL",Q(101,99m,100m),100m,1m));

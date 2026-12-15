@@ -88,6 +88,14 @@ public sealed record LedgerState(string Version,decimal InitialCashEur,decimal C
     public decimal? UnderwritingPeakFloorEur {get;init;}
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string,NativeFundingCharge>? FundingCharges {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TrackPeakRecovery {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public List<NativePeakRecoveryGap>? PeakRecoveryGaps {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public List<NativePeakRecoveryReceipt>? PeakRecoveryReceipts {get;init;}
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)]
+    public NativePeakRecoverySource? StagedRecoverySource {get;init;}
 }
 public sealed record NativeModelPeakEvidence(long At,decimal ObservedFinalizedPeakEur,
     decimal? CompleteSampledPeakEur,decimal? DemonstrableContinuousUpperEur,long? LastFinalizedClock,
@@ -119,14 +127,17 @@ public sealed partial class NativeFundedLedger
             :fill.Units==request.Units;
 
     public NativeFundedLedger(long maximumStalenessMs=1000,bool finalizeClockSampling=false,
-        bool separateObservedPeakBoundFromMissingSamples=false)
+        bool separateObservedPeakBoundFromMissingSamples=false,bool trackPeakRecovery=false)
     {
+        if(trackPeakRecovery&&(!finalizeClockSampling||!separateObservedPeakBoundFromMissingSamples))
+            throw new ArgumentException("PEAK_RECOVERY_REQUIRES_SOURCE_BOUND_CLOCKS");
         if(maximumStalenessMs<0)throw new ArgumentException("NATIVE_LEDGER_STALENESS");
         if(separateObservedPeakBoundFromMissingSamples&&!finalizeClockSampling)
             throw new ArgumentException("MODEL_PEAK_BOUND_REQUIRES_FINALIZED_CLOCKS");
         this.maximumStalenessMs=maximumStalenessMs;
         if(finalizeClockSampling)state=state with{FinalizeClockSampling=true,
-            SeparateObservedPeakBoundFromMissingSamples=separateObservedPeakBoundFromMissingSamples};
+            SeparateObservedPeakBoundFromMissingSamples=separateObservedPeakBoundFromMissingSamples,
+            TrackPeakRecovery=trackPeakRecovery};
     }
     // Historical immutable receipt verifier only: never used by broker recovery,
     // prospectively funded decisions, or the observation-only cBot. Its EUR200
@@ -303,6 +314,10 @@ public sealed partial class NativeFundedLedger
         if(interval is not null&&(interval.From!=state.Clock||interval.Through!=e.At||interval.PreviousBookHash!=state.EventChainHash))
             throw new InvalidOperationException("MODEL_PEAK_INTERVAL_CLOCK_OR_BOOK_MISMATCH");
         bool unboundedBetweenClocks=advancing&&state.Positions.Count>0&&interval is null;
+        var recoveryGap=state.TrackPeakRecovery&&unboundedBetweenClocks?
+            MakePeakRecoveryGap(state.Clock,e.At,"EXPOSED_INTERVAL",state.StagedRecoverySource):null;
+        if(state.TrackPeakRecovery&&e.Kind is ("FINANCING" or "CLOSED_FUNDING_SETTLEMENT"))
+            throw new ArgumentException("PEAK_RECOVERY_REQUIRES_UNIQUE_CONTRACT_CHARGES");
         var quotes=new Dictionary<string,LedgerQuote>(state.Quotes,StringComparer.Ordinal);
         var unavailable=e.UnavailableQuoteSymbols??Array.Empty<string>();
         if(unavailable.Any(string.IsNullOrWhiteSpace)||unavailable.Distinct(StringComparer.Ordinal).Count()!=unavailable.Length||
@@ -569,7 +584,9 @@ public sealed partial class NativeFundedLedger
             ContinuousPeakUnbounded=state.ContinuousPeakUnbounded||unboundedBetweenClocks,
             ModelContinuousPeakUpperEur=interval is null?state.ModelContinuousPeakUpperEur:
                 Math.Max(state.ModelContinuousPeakUpperEur??state.ObservedPeakEur,interval.EquityUpperEur),
-            StagedPeakInterval=advancing?null:state.StagedPeakInterval};
+            StagedPeakInterval=advancing?null:state.StagedPeakInterval,
+            StagedRecoverySource=advancing?null:state.StagedRecoverySource};
+        if(recoveryGap is not null)AppendPeakRecoveryGap(recoveryGap);
         if(!state.FinalizeClockSampling&&(e.Kind is "MARK" or "OPEN_FILL" or "CLOSE_FILL" or "FINANCING" or "CLOSED_FUNDING_SETTLEMENT"))
         {
             try
@@ -610,14 +627,17 @@ public sealed partial class NativeFundedLedger
         {
             decimal peak=Math.Max(state.ObservedPeakEur,eq);
             state=state with{ObservedPeakEur=peak,MaximumSampledDrawdown=Math.Max(state.MaximumSampledDrawdown,1m-eq/peak),
-                ModelContinuousPeakUpperEur=state.ContinuousPeakUnbounded?null:Math.Max(state.ModelContinuousPeakUpperEur??peak,peak)};
+                ModelContinuousPeakUpperEur=state.ContinuousPeakUnbounded&&!state.TrackPeakRecovery?null:Math.Max(state.ModelContinuousPeakUpperEur??peak,peak)};
         }
-        else state=state with{HistoryEvidenceIncomplete=true,
-            // A missing executable point does not erase an independently
-            // source-bounded observed-quote interval. Funding gaps or any
-            // unbounded interval still invalidate the cumulative upper.
-            ContinuousPeakUnbounded=state.ContinuousPeakUnbounded||!fundingComplete||
-                !state.SeparateObservedPeakBoundFromMissingSamples||state.ModelContinuousPeakUpperEur is null};
+        else
+        {
+            bool lost=!fundingComplete||!state.SeparateObservedPeakBoundFromMissingSamples||state.ModelContinuousPeakUpperEur is null;
+            if(state.TrackPeakRecovery&&lost)
+                AppendPeakRecoveryGap(MakePeakRecoveryGap(at,at,"FINALIZED_POINT",
+                    CapturePeakRecoveryPoint(at,fundingComplete)));
+            state=state with{HistoryEvidenceIncomplete=true,
+                ContinuousPeakUnbounded=state.ContinuousPeakUnbounded||lost};
+        }
         state=state with{LastFinalizedClock=at};
     }
     public NativeModelPeakEvidence ModelPeakEvidence(long at,bool fundingComplete)
@@ -806,6 +826,7 @@ public sealed partial class NativeFundedLedger
         foreach(var key in restored.Positions.Keys.ToArray())restored.Positions[key]=restored.Positions[key] with {MonetaryDomain=restored.Positions[key].MonetaryDomain??"MODEL_REPLAY"};
         var ledger=new NativeFundedLedger(root.GetProperty("MaximumStalenessMs").GetInt64()){state=restored};
         ledger.ValidateFundingChargeState();
+        ledger.ValidatePeakRecoveryState();
         ledger.ValidateStrictProtectionState();
         ledger.RebuildSettlementTotals();
         ledger.Reconcile();
