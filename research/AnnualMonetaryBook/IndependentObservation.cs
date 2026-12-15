@@ -128,7 +128,7 @@ internal static partial class Program
                 clockOrdinal++;
                 var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at))).ToArray();
                 if(offers.Length>0)availableClocks++;
-                foreach(var candidate in offers)probes.Add(probe.Book.ProbeObservationConsumption(candidate,at));
+                foreach(var availableOffer in offers)probes.Add(probe.Book.ProbeObservationConsumption(availableOffer,at));
                 if(active is not null){activeAtClock++;decisions.Add(new{At=at,Available=offers.Length,Status="ACTIVE_CYCLE",Attempts=0});return;}
                 attempted++;
                 // Prioritize filling a causal support deficit, never realized
@@ -148,14 +148,14 @@ internal static partial class Program
                 foreach(var x in ordered)
                 {
                     tries++;candidateAttempts++;attemptedByGroup[x.Group]=attemptedByGroup.GetValueOrDefault(x.Group)+1;
-                    var candidate=new Book("INDEPENDENT_NEXT_"+clockOrdinal+"_"+tries,env,work,output,x.Offer.Symbol);
-                    candidate.Clock(at);
-                    bool ok=candidate.BeginIndependentObservation(x.Offer,at,out var refusal);
+                    var nextObserver=new Book("INDEPENDENT_NEXT_"+clockOrdinal+"_"+tries,env,work,output,x.Offer.Symbol);
+                    nextObserver.Clock(at);
+                    bool ok=nextObserver.BeginIndependentObservation(x.Offer,at,out var refusal);
                     Count(refusal);
                     decisions.Add(new{At=at,Available=offers.Length,x.Offer.Symbol,x.Offer.Side,x.Offer.H,
                         MatureOrigins=x.Origins,MatureDays=x.Days,Status=refusal,Issued=ok,Rank=tries});
-                    if(ok){active=candidate;issued++;accepted=true;break;}
-                    candidate.DisposeObservationJournals();
+                    if(ok){active=nextObserver;issued++;accepted=true;break;}
+                    nextObserver.DisposeObservationJournals();
                 }
                 if(offers.Length==0){Count("NO_AVAILABLE_OFFER");decisions.Add(new{At=at,Available=0,Status="NO_AVAILABLE_OFFER",Attempts=0});}
                 else if(!accepted)Count("ALL_AVAILABLE_REFUSED");
