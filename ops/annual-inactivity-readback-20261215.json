@@ -1,0 +1,17 @@
+{
+  "Study": "OWNER_ANNUAL_INACTIVITY_CAUSAL_READBACK_1",
+  "OriginalRun": 49504657907,
+  "SourceCommit": "3b53adab22372684bb753391f12f857bd0ec3996",
+  "Artifact": 16863227628,
+  "ArchiveSha256": "43bcb92d6751f4f1d39e66e4075c0eaa1c61c8fd6fe82c68458e68e52b63080c",
+  "AdmissionRows": 17726,
+  "FinalizedClockRows": 534997,
+  "MoneyRows": 535644,
+  "Requests": 259,
+  "Fills": 205,
+  "ReplayTicksConsumed": 0,
+  "OriginalPoliciesReplayed": 0,
+  "Orders": 0,
+  "NewBrokerRequests": 0,
+  "CloudActivated": false
+}
