@@ -106,8 +106,8 @@ internal static partial class Program
         Check(m.From==1727740800000L&&m.Until==until&&m.SegmentFrom==from&&m.NativeAnnualJointOpening&&
             m.NativeCompleteCycleLearning&&m.AnnualContinuitySelection&&m.ReconcileFundingCharges&&m.Resume is null&&
             !m.IndependentCycleObservation&&!m.SeparateQuoteGapGeometry,"ANNUAL_FRONTIER_WINDOW_SCOPE");
-        var forecasts=Read<Frozen[]>(Path.Combine(work,"frontier-forecasts.json"));
-        var origins=Read<NativeRealizationOrigin[]>(Path.Combine(work,"frontier-origins.json"));
+        var forecasts=Read<Frozen[]>(Path.Combine(work,"observation-forecasts.json"));
+        var origins=Read<NativeRealizationOrigin[]>(Path.Combine(work,"observation-origins.json"));
         var maturity=origins.Where(x=>x.AvailableAt.HasValue).ToDictionary(x=>(x.Symbol,x.At),x=>x.AvailableAt!.Value);
         var envs=new[]{new EnvironmentData(work,forecasts,maturity),new EnvironmentData(work,forecasts,maturity)};
         Directory.CreateDirectory(output);

@@ -17,24 +17,31 @@ internal static partial class Program
     sealed partial class Book
     {
         public bool ObservationActive=>pending.Count!=0||held.Count!=0;
-        public bool BeginIndependentObservation(Offer offer,long at)
+        public bool BeginIndependentObservation(Offer offer,long at)=>BeginIndependentObservation(offer,at,out _);
+        public bool BeginIndependentObservation(Offer offer,long at,out string refusal)
         {
+            refusal="ISSUED";
             Check(IsIndependentObservation&&offer.Symbol==independentObservationSymbol&&!ObservationActive&&ownCycles.Count==0,
                 "INDEPENDENT_ONE_EPISODE");
             // Prediction merit is not an observational sampling gate. ALL
             // executable and monetary constraints remain, even for this isolated book.
-            if(!FundingAllowsOpen||env.Quote(offer.Symbol,at) is not {} q||at>=offer.End)return false;
+            if(!FundingAllowsOpen){refusal="FUNDING_AUTHORITY";return false;}
+            if(env.Quote(offer.Symbol,at) is not {} q){refusal="EXECUTABLE_QUOTE_UNKNOWN";return false;}
+            if(at>=offer.End){refusal="FORECAST_AUTHORITY_EXPIRED";return false;}
             var summary=ledger.Summary(at);
             if(summary.LiquidationEquityEur is not decimal equity||summary.FreeMarginEur is not decimal free||
-                RiskPeak(summary) is not decimal peak||summary.MaximumSampledDrawdown>=.30m)return false;
+                RiskPeak(summary) is not decimal peak||summary.MaximumSampledDrawdown>=.30m)
+            {refusal="CURRENT_RISK_OR_CAPITAL_UNKNOWN";return false;}
             var c=env.TermsBy[offer.Symbol].Terms.Contract;decimal units=c.MinimumUnits;
-            if(units<=0||units>c.MaximumUnits||q.MarginPerUnit<=0||
-                env.CompleteEntryRisk(offer,q,units,at) is not decimal risk||risk<=0||
-                risk>equity*.10m||peak-equity+risk>=.299m*peak||!PendingMarginFits(free,units*q.MarginPerUnit)||
-                !env.ProspectiveChargeSupport(offer.Symbol,offer.Side,units,at)||
-                NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop)||
-                offer.Side*(offer.Target-NativeExecutableEconomics.EntryPrice(q,offer.Side,0))<=0||
-                env.MonetaryDistribution(offer,q,units,at) is null)return false;
+            if(units<=0||units>c.MaximumUnits||q.MarginPerUnit<=0){refusal="CONTRACT_GRID_OR_MARGIN_UNKNOWN";return false;}
+            if(env.CompleteEntryRisk(offer,q,units,at) is not decimal risk||risk<=0){refusal="MONETARY_RESERVE_UNKNOWN";return false;}
+            if(risk>equity*.10m){refusal="INDIVIDUAL_RISK_MINIMUM_VOLUME";return false;}
+            if(peak-equity+risk>=.299m*peak){refusal="GLOBAL_RISK_MINIMUM_VOLUME";return false;}
+            if(!PendingMarginFits(free,units*q.MarginPerUnit)){refusal="MARGIN_MINIMUM_VOLUME";return false;}
+            if(!env.ProspectiveChargeSupport(offer.Symbol,offer.Side,units,at)){refusal="PROSPECTIVE_CHARGE_UNKNOWN";return false;}
+            if(NativeExecutableEconomics.TradeStopReached(offer.Side,offer.Side>0?q.Bid:q.Ask,offer.Stop)){refusal="STOP_REACHED";return false;}
+            if(offer.Side*(offer.Target-NativeExecutableEconomics.EntryPrice(q,offer.Side,0))<=0){refusal="TARGET_GEOMETRY";return false;}
+            if(env.MonetaryDistribution(offer,q,units,at) is null){refusal="MONETARY_DISTRIBUTION_UNKNOWN";return false;}
             string id=name+"-P"+(++sequence);
             offer=offer with{RiskPerUnit=risk/units,UnitMargin=q.MarginPerUnit};
             Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,units,reason:"NATIVE_CONDITIONAL_SELECTION");
@@ -72,16 +79,24 @@ internal static partial class Program
         string work=Path.Combine(root,"model-input");var m=Read<Manifest>(Path.Combine(work,"manifest.json"));
         Check(m.IndependentCycleObservation&&m.SeparateQuoteGapGeometry&&m.AnnualContinuitySelection&&
             m.NativeCompleteCycleLearning&&m.ReconcileFundingCharges&&m.Resume is null,"INDEPENDENT_MANIFEST_SCOPE");
-        const long from=1733011200000L,until=1733616000000L;
-        Check(m.From==1727740800000L&&m.Until==until,"INDEPENDENT_BOUNDED_WINDOW");
+        long from=m.AvailabilityAwareObservation?1733616000000L:1733011200000L,until=m.AvailabilityAwareObservation?1734220800000L:1733616000000L;
+        Check(m.From==1727740800000L&&m.Until==until&&(!m.AvailabilityAwareObservation||m.ObservationStart==from),"INDEPENDENT_BOUNDED_WINDOW");
         var forecasts=Read<Frozen[]>(Path.Combine(work,"observation-forecasts.json"));
         var receipts=Read<NativeRealizationOrigin[]>(Path.Combine(work,"observation-origins.json"));
         var maturity=receipts.Where(x=>x.AvailableAt.HasValue).ToDictionary(x=>(x.Symbol,x.At),x=>x.AvailableAt!.Value);
         var env=new EnvironmentData(work,forecasts,maturity);
+        var seed=m.AvailabilityAwareObservation?Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"observer-seed.json")):Array.Empty<NativeCompleteCycleOutcome>();
+        Check(seed.Length==(m.AvailabilityAwareObservation?2:0)&&seed.All(x=>x.MonetaryComplete&&!x.CurrentPolicy&&
+            x.PolicySource==IndependentObservationPolicy&&x.AvailableAt<from)&&seed.Select(x=>x.Id).Distinct().Count()==seed.Length,
+            "INDEPENDENT_PRIOR_MATURE_SEED");
+        env.IndependentCycles.AddRange(seed);
         Directory.CreateDirectory(output);
         using var probe=new ObservationProbe(new Book("INDEPENDENT_CONSUMER",env,work,output));
         var probes=new List<object>();var terminal=new List<object>();Book? active=null;long attempted=0,issued=0;
-        long rows=0,clockOrdinal=0;int cursor=0;
+        long rows=0,clockOrdinal=0,candidateAttempts=0,availableClocks=0,activeAtClock=0;int cursor=0;
+        var decisions=new List<object>();var attemptedByGroup=new Dictionary<(string,int,int),int>();
+        var reasons=new Dictionary<string,int>();
+        void Count(string reason)=>reasons[reason]=reasons.GetValueOrDefault(reason)+1;
         var grid=Enumerable.Range(0,(int)((until-m.From)/60000)).Select(i=>m.From+i*60000L)
             .Concat(Enumerable.Range(0,(int)((until-from)/Hour)).Select(i=>from+i*Hour+15000L)).ToHashSet();
         foreach(var c in env.TermsBy.Values.Select(x=>x.Terms.Contract))
@@ -108,6 +123,44 @@ internal static partial class Program
             env.ObserveFundingAt(at);
             if(active is not null){active.Clock(at);Complete(at);}
             if(at<from||at%Hour!=15000)return;
+            if(m.AvailabilityAwareObservation)
+            {
+                clockOrdinal++;
+                var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at))).ToArray();
+                if(offers.Length>0)availableClocks++;
+                foreach(var candidate in offers)probes.Add(probe.Book.ProbeObservationConsumption(candidate,at));
+                if(active is not null){activeAtClock++;decisions.Add(new{At=at,Available=offers.Length,Status="ACTIVE_CYCLE",Attempts=0});return;}
+                attempted++;
+                // Prioritize filling a causal support deficit, never realized
+                // payoff. Same-symbol/side/horizon support and maturity gates
+                // remain unchanged; inspect all available offers.
+                var ordered=offers.Select(offer=>{
+                    var g=(offer.Symbol,offer.Side,offer.H);
+                    var mature=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(env.IndependentCycles),
+                        offer.Symbol,offer.Side,offer.H,offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At,at,
+                        NativeResearchMonetaryScenario.Domain,1,1);
+                    int n=mature.Length,days=mature.Select(x=>x.Day).Distinct().Count();
+                    return new{Offer=offer,Group=g,Origins=n,Days=days,Supported=n>=24&&days>=5,
+                        NeedDays=Math.Max(0,5-days),NeedOrigins=Math.Max(0,24-n),Attempts=attemptedByGroup.GetValueOrDefault(g)};
+                }).OrderBy(x=>x.Supported).ThenBy(x=>x.NeedDays).ThenBy(x=>x.NeedOrigins).ThenBy(x=>x.Attempts)
+                    .ThenBy(x=>x.Offer.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Offer.H).ThenBy(x=>x.Offer.Side).ToArray();
+                int tries=0;bool accepted=false;
+                foreach(var x in ordered)
+                {
+                    tries++;candidateAttempts++;attemptedByGroup[x.Group]=attemptedByGroup.GetValueOrDefault(x.Group)+1;
+                    var candidate=new Book("INDEPENDENT_NEXT_"+clockOrdinal+"_"+tries,env,work,output,x.Offer.Symbol);
+                    candidate.Clock(at);
+                    bool ok=candidate.BeginIndependentObservation(x.Offer,at,out var refusal);
+                    Count(refusal);
+                    decisions.Add(new{At=at,Available=offers.Length,x.Offer.Symbol,x.Offer.Side,x.Offer.H,
+                        MatureOrigins=x.Origins,MatureDays=x.Days,Status=refusal,Issued=ok,Rank=tries});
+                    if(ok){active=candidate;issued++;accepted=true;break;}
+                    candidate.DisposeObservationJournals();
+                }
+                if(offers.Length==0){Count("NO_AVAILABLE_OFFER");decisions.Add(new{At=at,Available=0,Status="NO_AVAILABLE_OFFER",Attempts=0});}
+                else if(!accepted)Count("ALL_AVAILABLE_REFUSED");
+                return;
+            }
             var symbol=m.Symbols[(int)(clockOrdinal%m.Symbols.Length)];
             int side=(clockOrdinal/m.Symbols.Length)%2==0?1:-1;
             int h=(clockOrdinal/(2*m.Symbols.Length))%2==0?1:2;clockOrdinal++;
@@ -136,10 +189,16 @@ internal static partial class Program
             while(cursor<clocks.Length)Clock(clocks[cursor++]);
             // Censor a still-open episode at the boundary. Never force a close
             // merely to make a label available to the learning bank.
+            var newRows=env.IndependentCycles.Where(x=>!seed.Any(s=>s.Id==x.Id)).ToArray();
+            if(m.AvailabilityAwareObservation)
+                Write(Path.Combine(output,"availability-receipt.json"),new{Scheduled=clockOrdinal,AvailableClocks=availableClocks,
+                    ActiveAtClock=activeAtClock,AttemptedClocks=attempted,CandidateAttempts=candidateAttempts,Reasons=reasons,
+                    SeedMatured=seed.Length,Decisions=decisions,SupportThresholdOrigins=24,SupportThresholdDays=5,
+                    SamplingUsesRealizedPayoff=false,OneActiveIsolatedEpisode=true,PortfolioEvaluated=false,Orders=0});
             Write(Path.Combine(output,"observation-result.json"),new{From=from,Until=until,QuoteRows=rows,Scheduled=clockOrdinal,
-                Attempted=attempted,Issued=issued,Matured=env.IndependentCycles.Count,Censored=active is not null,
-                Positive=env.IndependentCycles.Count(x=>x.NetEur>0),Negative=env.IndependentCycles.Count(x=>x.NetEur<0),
-                Zero=env.IndependentCycles.Count(x=>x.NetEur==0),Probes=probes,Terminal=terminal,
+                Attempted=attempted,Issued=issued,Matured=newRows.Length,Censored=active is not null,
+                Positive=newRows.Count(x=>x.NetEur>0),Negative=newRows.Count(x=>x.NetEur<0),
+                Zero=newRows.Count(x=>x.NetEur==0),Probes=probes,Terminal=terminal,
                 PortfolioEvaluated=false,ObserverFundsTransferred=false,Orders=0,OriginalPoliciesReplayed=0,
                 OriginalForecastsRefitted=0,HistoricalBrokerAuthorityCertified=false,ContinuousDrawdownCertified=false,
                 AnnualQualification=false,CloudActivated=false});
@@ -148,7 +207,7 @@ internal static partial class Program
                 x.Value.FreshCoveredPairs,x.Value.DiscontinuousPairs,
                 DiscontinuousMaximumDominates=x.Value.DiscontinuousMaximum>x.Value.FreshCoveredMaximum,
                 ReservePreserved=x.Value.AllObservedMaximum==env.Gap[x.Key]}).ToArray());
-            Write(Path.Combine(work,"observation-private.json"),env.IndependentCycles);
+            Write(Path.Combine(work,"observation-private.json"),newRows);
             return 0;
         }
         finally{active?.DisposeObservationJournals();}
