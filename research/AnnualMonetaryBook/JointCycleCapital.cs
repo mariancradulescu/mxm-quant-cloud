@@ -20,7 +20,7 @@ internal static partial class Program
             var finance=ProjectedFinance(offer.Symbol,at,offer.End,offer.Side,units,at,q);
             if(finance is null)return null;
             return -NativeExecutableEconomics.EstimateNet(q,q,offer.Side,units,
-                NativeExecutableEconomics.EntryPrice(q,offer.Side,0),offer.Stop,0)-Math.Min(0,finance.Value);
+                NativeExecutableEconomics.EntryPrice(q,offer.Side,0),offer.MonetaryRiskStop,0)-Math.Min(0,finance.Value);
         }
         public (decimal[] Nets,decimal[] Weights,long[] Days)? CompleteCycleDistribution(Offer offer,LedgerQuote q,
             decimal units,long at,NativeCompleteCycleSample[] sample)
@@ -58,11 +58,12 @@ internal static partial class Program
         {
             if(!CycleLearningEnabled)return offer;
             long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
-            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles),
+            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat(env.M.IndependentCycleObservation?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
                 offer.Symbol,offer.Side,offer.H,origin,at,NativeResearchMonetaryScenario.Domain,24,5);
             completeCycleSupport[offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at]=new{At=at,offer.Symbol,offer.H,offer.Side,
                 Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
                 OwnPolicyOrigins=samples.Count(x=>x.Outcome.CurrentPolicy),ReferenceOrigins=samples.Count(x=>!x.Outcome.CurrentPolicy),
+                IndependentObservationOrigins=samples.Count(x=>x.Outcome.PolicySource==IndependentObservationPolicy),
                 Authority=samples.Length==0?"NO_MATURE_COMPLETE_CYCLE_SUPPORT_ENDPOINT_PRIOR_FALLBACK":"COMPLETE_CYCLE_PROJECTION",
                 LastAvailableAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.AvailableAt),
                 LatestEconomicOriginAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.OriginAt),
@@ -343,7 +344,7 @@ internal static partial class Program
                 units,initialRisk,fragments.Sum(x=>x.GrossEur),fragments.Sum(x=>x.SpreadEur!.Value),
                 fragments.Sum(x=>x.SlippageEur!.Value),fragments.Sum(x=>x.CommissionsEur),fragments.Sum(x=>x.ConversionEur!.Value),
                 -fragments.Sum(x=>x.FinancingEur)+(reconciled?.Sum(x=>x.SignedLateFundingEur)??0m),
-                reconciled?.Sum(x=>x.NetEur)??fragments.Sum(x=>x.NetEur),NativeResearchMonetaryScenario.Domain,name,evidence,true,true);
+                reconciled?.Sum(x=>x.NetEur)??fragments.Sum(x=>x.NetEur),NativeResearchMonetaryScenario.Domain,IsIndependentObservation?IndependentObservationPolicy:name,evidence,true,!IsIndependentObservation);
             ownCycles.Add(r);return true;
         }
         decimal? RemainingForUnits(Offer next,LedgerQuote q,LedgerPosition position,decimal units,long at)
