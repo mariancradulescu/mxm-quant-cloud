@@ -36,6 +36,8 @@ public sealed record NativeEurPayoff(int ReconciledEpisodes,int ObservationDays,
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? LatestEligibleObservationAt { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? LatestEconomicOriginAt { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public decimal? RelativeNetLowerR { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public NativeAsymmetricPathForecast? AsymmetricPath { get; init; }
@@ -326,7 +328,32 @@ public sealed partial class NativeUnifiedPortfolioEngine
             calibration.ObservationThrough<=eurCalibration.ObservationThrough||
             calibration.ObservationThrough>previousClock)
             throw new ArgumentException("EUR_RECALIBRATION_MUST_ADVANCE_CAUSALLY_ON_SAME_BOOK");
+        if(eurCalibration.OpportunityEpisodeLabels)
+            VerifyCumulativeOpportunityRefresh(eurCalibration,calibration);
         RestoreEurCalibration(calibration);
+    }
+
+    // Independent observer snapshots are cumulative. A newly released label
+    // must not backdate knowledge or rewrite a settled predecessor. It is
+    // not a funded trade and never modifies cash or reservations.
+    internal static void VerifyCumulativeOpportunityRefresh(NativeEurCalibration previous,NativeEurCalibration next)
+    {
+        if(!previous.OpportunityEpisodeLabels||!next.OpportunityEpisodeLabels||
+            next.ObservationThrough<=previous.ObservationThrough||
+            next.FundingScenarioId!=previous.FundingScenarioId||
+            next.OpportunitySchema!=previous.OpportunitySchema||
+            next.DevelopmentGeometry!=previous.DevelopmentGeometry||
+            next.Outcomes.Select(x=>x.PositionId).Distinct(StringComparer.Ordinal).Count()!=next.Outcomes.Length)
+            throw new ArgumentException("EUR_OPPORTUNITY_REFRESH_DOMAIN");
+        var old=previous.Outcomes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
+        var current=next.Outcomes.ToDictionary(x=>x.PositionId,StringComparer.Ordinal);
+        foreach(var row in old.Values)
+            if(!current.TryGetValue(row.PositionId,out var preserved)||
+                System.Text.Json.JsonSerializer.Serialize(row)!=System.Text.Json.JsonSerializer.Serialize(preserved))
+                throw new ArgumentException("EUR_OPPORTUNITY_REFRESH_PREVIOUS_LABEL_CHANGED");
+        if(next.Outcomes.Any(x=>!old.ContainsKey(x.PositionId)&&
+            (x.AvailableAt<=previous.ObservationThrough||x.AvailableAt>next.ObservationThrough)))
+            throw new ArgumentException("EUR_OPPORTUNITY_REFRESH_BACKDATED_NEW_LABEL");
     }
 
     void RestoreEurCalibration(NativeEurCalibration calibration,EurPairedCalibrationState[]? restored=null)

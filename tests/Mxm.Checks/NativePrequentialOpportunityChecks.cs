@@ -54,6 +54,20 @@ internal static class NativePrequentialOpportunityChecks
         rejected=false;
         try{model.Observe(rows[^1]);}catch(ArgumentException){rejected=true;}
         check(rejected,"a matured monetary episode is counted once");
+        var delayed=Enumerable.Range(0,2).Select(i=>Row(i) with{AvailableAt=30*day}).ToArray();
+        var delayedCorrect=NativePrequentialOpportunitySources.Rebuild("S0",delayed,30*day,options)
+            .Predict(q with{Id="delayed",At=31*day});
+        var delayedLegacy=NativePrequentialOpportunitySources.Rebuild("S0",delayed,30*day,options with{UseReleaseDayForLegacyComparison=true})
+            .Predict(q with{Id="delayed",At=31*day});
+        check(delayedCorrect is not null&&delayedCorrect.Baseline.Payoff.ObservationDays==2&&
+            delayedCorrect.Baseline.Payoff.LatestEconomicOriginAt==2*day&&
+            delayedCorrect.Baseline.Payoff.LatestEligibleObservationAt==30*day&&delayedLegacy is null,
+            "late released old opportunities retain economic day and knowledge clocks separately");
+        var separate=delayed.Select((x,i)=>x with{AvailableAt=(29+i)*day}).ToArray();
+        var oldOnly=NativePrequentialOpportunitySources.Rebuild("S0",separate,30*day,options).Predict(q with{At=31*day})!;
+        check(oldOnly.Adaptive.Source is not ("FAMILY_RECENT7" or "FAMILY_RECENT28")&&
+            oldOnly.Baseline.Payoff.LatestEconomicOriginAt==2*day,
+            "recovered old opportunities cannot masquerade as recent market observations");
         var constant=Enumerable.Range(0,12).Select(i=>Row(i)).ToArray();
         var tie=NativePrequentialOpportunitySources.Rebuild("S0",constant,20*day,options).Predict(q)!;
         check(tie.Adaptive.Source=="FAMILY_ALL","redundant sources preserve the pooled baseline on exact loss ties");

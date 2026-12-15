@@ -64,7 +64,12 @@ internal static partial class Program
                 Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
                 OwnPolicyOrigins=samples.Count(x=>x.Outcome.CurrentPolicy),ReferenceOrigins=samples.Count(x=>!x.Outcome.CurrentPolicy),
                 Authority=samples.Length==0?"NO_MATURE_COMPLETE_CYCLE_SUPPORT_ENDPOINT_PRIOR_FALLBACK":"COMPLETE_CYCLE_PROJECTION",
-                LastAvailableAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.AvailableAt)};
+                LastAvailableAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.AvailableAt),
+                LatestEconomicOriginAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.OriginAt),
+                LatestEconomicOriginAgeMs=samples.Length==0?(long?)null:at-samples.Max(x=>x.Outcome.OriginAt),
+                LatestReleaseAgeMs=samples.Length==0?(long?)null:at-samples.Max(x=>x.Outcome.AvailableAt),
+                DistinctReleaseDays=samples.Select(x=>x.Outcome.AvailableAt/Day).Distinct().Count(),
+                EconomicDayBasis="ORIGIN_DAY",ReferencePolicyTransferCertified=false};
             return samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
                 MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
         }
