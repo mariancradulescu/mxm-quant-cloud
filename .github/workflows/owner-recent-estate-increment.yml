@@ -1,10 +1,10 @@
 name: OWNER recent common estate closed-bar increment
 on:
   pull_request:
-    paths: ['research/owner_recent_estate_increment.py','ops/recent-estate-increment-20261215.json','.github/workflows/owner-recent-estate-increment.yml']
+    paths: ['research/owner_recent_estate_increment.py','ops/recent-estate-increment-20261215.json','ops/recent-estate-gap-and-tail-20261215.json','.github/workflows/owner-recent-estate-increment.yml']
   push:
     branches: [main]
-    paths: ['ops/recent-estate-increment-20261215.json']
+    paths: ['ops/recent-estate-increment-20261215.json','ops/recent-estate-gap-and-tail-20261215.json']
 permissions:
   contents: read
   actions: read
@@ -14,6 +14,7 @@ jobs:
     timeout-minutes: 12
     outputs:
       authorized: ${{ steps.scope.outputs.authorized }}
+      gap_tail: ${{ steps.scope.outputs.gap_tail }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -26,18 +27,25 @@ jobs:
       - run: |
           python -m unittest research.test_p05_readonly_wire -v
           python -m research.owner_recent_estate_increment check
+          MXM_RECENT_GAP_TAIL=1 python -m research.owner_recent_estate_increment check
       - id: scope
         env:
           BEFORE: ${{ github.event.before }}
         run: |
           echo 'authorized=false' >> "$GITHUB_OUTPUT"
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_ACTOR" == mariancradulescu && "$GITHUB_ACTOR_ID" == 322088485 && "$GITHUB_RUN_ATTEMPT" == 1 ]] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/recent-estate-increment-20261215.json'; then
+          echo 'gap_tail=false' >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_ACTOR" == mariancradulescu && "$GITHUB_ACTOR_ID" == 322088485 && "$GITHUB_RUN_ATTEMPT" == 1 ]] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Eq '^ops/recent-estate-(increment|gap-and-tail)-20261215\.json$'; then
+            if git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/recent-estate-gap-and-tail-20261215.json'; then
+              echo 'gap_tail=true' >> "$GITHUB_OUTPUT"
+            fi
             echo 'authorized=true' >> "$GITHUB_OUTPUT"
           fi
   recipient:
     needs: technical
     if: needs.technical.outputs.authorized == 'true'
     environment: mxm-r3-custody-v1
+    env:
+      MXM_RECENT_GAP_TAIL: ${{ needs.technical.outputs.gap_tail == 'true' && '1' || '0' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -66,7 +74,9 @@ jobs:
           path: new-recipient-output/
           retention-days: 90
   capture:
-    needs: recipient
+    needs: [technical, recipient]
+    env:
+      MXM_RECENT_GAP_TAIL: ${{ needs.technical.outputs.gap_tail == 'true' && '1' || '0' }}
     outputs:
       source_id: ${{ steps.source.outputs.artifact-id }}
       source_digest: ${{ steps.source.outputs.artifact-digest }}
@@ -75,7 +85,7 @@ jobs:
       group: mxm-existing-oauth-read-only
       cancel-in-progress: false
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -106,7 +116,9 @@ jobs:
           retention-days: 90
           if-no-files-found: error
   verify:
-    needs: capture
+    needs: [technical, capture]
+    env:
+      MXM_RECENT_GAP_TAIL: ${{ needs.technical.outputs.gap_tail == 'true' && '1' || '0' }}
     environment: mxm-r3-custody-v1
     runs-on: ubuntu-24.04
     timeout-minutes: 60
