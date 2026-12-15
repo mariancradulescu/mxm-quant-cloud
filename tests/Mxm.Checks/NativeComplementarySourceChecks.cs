@@ -167,7 +167,7 @@ internal static class NativeComplementarySourceChecks
         var matched=supported.Select(c=>(Before:c,After:widerReport.Candidates.SingleOrDefault(x=>x.Identity==c.Identity)))
             .Where(x=>x.After?.ConditionalExecutableFxMapping is not null).ToArray();
         check(matched.Length>0&&matched.All(x=>x.After!.ImmediateRoundTripEur<x.Before.ImmediateRoundTripEur&&
-            x.After.ConditionalExecutableGrossLowerEur<=x.Before.ConditionalExecutableGrossLowerEur&&
+            x.After.ConditionalExecutableFxMapping!.PriceDragQuote>x.Before.ConditionalExecutableFxMapping!.PriceDragQuote&&
             x.After.ConditionalGrossLowerEur==x.Before.ConditionalGrossLowerEur)&&!widerReport.OrdersEnabled,
             "actual liquidation slippage changes executable monetary value, not informational price proxy");
         // Same operational consumer: a real one-hour held offer must not be
