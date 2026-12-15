@@ -197,7 +197,7 @@ def verify(work,artifact,digest):
         if not bars:continue
         filename=hashlib.sha256((STUDY+"/"+name).encode()).hexdigest()+".json"
         f=view/filename;write(f,dict(Symbol=symbol,Timeframe=tf,Bars=bars))
-        manifest.append(dict(Symbol=symbol,Timeframe=tf,File=filename,SHA256=sha(f),Rows=len(bars),Quarantine=quality,
+        manifest.append(dict(Symbol=symbol,Timeframe=tf,File=filename,Sha256=sha(f),Rows=len(bars),Quarantine=quality,SourceFiles=1,
             FirstOpenAt=bars[0]["OpenAt"],LastCloseAt=bars[-1]["CloseAt"]))
         files.append((f,"reconciled-estate/"+filename))
     write(view/"source.json",manifest)
