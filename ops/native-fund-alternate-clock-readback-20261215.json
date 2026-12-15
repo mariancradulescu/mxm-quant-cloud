@@ -1,0 +1,30 @@
+{
+  "Study": "OWNER_NATIVE_FUND_ALTERNATE_CLOCK_READBACK_1",
+  "PriorChargeCommit": "7c186e307904a2c9f23d2a364b5f6fed8986abd6",
+  "PriorChargeBlob": "d3dbd3b1143015eda871c154f167be447857dab5",
+  "AnnualSourceManifest": "7964e11e3caca4a391901669ff2b8e429b2a3e09348a6eace4b971ec7e97d534",
+  "OriginalChargeAt": 1730412000000,
+  "AlternateChargeAt": 1730408400000,
+  "FreshnessMs": 30000,
+  "Targets": [
+    [
+      "US500",
+      "BID"
+    ],
+    [
+      "EURUSD",
+      "BID"
+    ],
+    [
+      "EURUSD",
+      "ASK"
+    ]
+  ],
+  "SourceBrokerRequests": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalLedgerMutated": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "HistoricalTermsCertified": false,
+  "HistoricalFixingConventionCertified": false
+}
