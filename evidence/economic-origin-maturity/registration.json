@@ -1,0 +1,35 @@
+{
+  "Study": "OWNER_ECONOMIC_ORIGIN_MATURITY_1",
+  "OriginalObserverRun": 46669596943,
+  "OriginalLabels": [
+    10599,
+    10107,
+    9499
+  ],
+  "SourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Archives": [
+    {
+      "Id": 15502490842,
+      "Sha256": "1cd310c2c29bc2ae98ce3a4411a00399614d1748441f22ceac67552d00cbb280"
+    },
+    {
+      "Id": 15500903534,
+      "Sha256": "7eb27cb6c4b73228da47669c37c034d4b607266605cbe669086d455ffb15ec3b"
+    },
+    {
+      "Id": 15501922155,
+      "Sha256": "360a3acb7431c202666f2d0dff17906b050454ce1dbd4e4ffc6e0be6d19d7280"
+    }
+  ],
+  "Objective": "MAGNITUDE_REGRET",
+  "Comparison": [
+    "LEGACY_RELEASE_DAY",
+    "ECONOMIC_ORIGIN_DAY"
+  ],
+  "Orders": 0,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "IndependentConfirmation": false
+}
