@@ -480,6 +480,40 @@ public static class NativeEconomicMechanisms
         return repair<=0m?null:entry+side*Math.Min(repair,atr*targetRanges);
     }
 
+    // Preserve the established executable peer observations, then supplement
+    // them with separately witnessed price information. The latter supplies
+    // only relative movement, never quote, margin, funding, or fill authority.
+    internal static NativeClosedMarketBar[][] IntermarketPeerBars(Ucp1MarketFrame local,Ucp1Frame frame,
+        NativeBarWindow relative,long at)
+    {
+        if(local.OfficialAssetClass is null)return Array.Empty<NativeClosedMarketBar[]>();
+        var peers=new List<NativeClosedMarketBar[]>();
+        var seen=new HashSet<string>(StringComparer.Ordinal){local.Symbol};
+        foreach(var p in frame.Markets.Where(p=>p.Symbol!=local.Symbol&&p.OfficialAssetClass==local.OfficialAssetClass))
+        {
+            if(Window(p,relative.Timeframe,at) is { } w&&w.ExpectedCloseAt==relative.ExpectedCloseAt&&seen.Add(p.Symbol))
+                peers.Add(w.Bars);
+        }
+        if(frame.At!=at||frame.InformationalTimeframes is null||frame.ContextualH1Sources is null)return peers.ToArray();
+        // Exact official class identity only. No classification by symbol
+        // spelling, correlation, spread, or the absence of an opening quote.
+        var classes=frame.ContextualH1Sources.GroupBy(p=>p.Symbol,StringComparer.Ordinal)
+            .Where(g=>g.Count()==1&&g.Single().AssetClass==local.OfficialAssetClass)
+            .Select(g=>g.Key).ToHashSet(StringComparer.Ordinal);
+        foreach(var group in frame.InformationalTimeframes.Where(p=>p.Timeframe==relative.Timeframe&&classes.Contains(p.Symbol))
+            .GroupBy(p=>p.Symbol,StringComparer.Ordinal).OrderBy(g=>g.Key,StringComparer.Ordinal))
+        {
+            if(seen.Contains(group.Key)||group.Count()!=1)continue;
+            var lane=group.Single();
+            if(!NativeComplementaryTimeframes.Valid(lane,at))continue;
+            var bars=lane.Bars.Where(b=>b.Bar.CloseAt<=relative.ExpectedCloseAt).TakeLast(relative.Bars.Length).Select(b=>b.Bar).ToArray();
+            if(bars.Length!=relative.Bars.Length||!bars.Zip(relative.Bars,
+                (a,b)=>a.OpenAt==b.OpenAt&&a.CloseAt==b.CloseAt).All(x=>x))continue;
+            peers.Add(bars);seen.Add(group.Key);
+        }
+        return peers.ToArray();
+    }
+
     internal static NativeIntegratedCandidate[] Describe(string mechanism,Ucp1MarketFrame m,long at,
         decimal targetRanges,Ucp1Frame? frame=null,string? geometryTimeframe=null,decimal? stopRanges=null,bool closedStructure=false,
         int structureLookback=0,bool confirmM5=false,int transitionLookback=0,bool normalizedTransition=false,string? signalSource=null,
@@ -589,18 +623,16 @@ public static class NativeEconomicMechanisms
                 // identity cannot be replaced by an assumed economic relationship.
                 if(h is null||frame is null||m.OfficialAssetClass is null)break;
                 var relative=geometryTimeframe is null?h:geometry;
-                var peers=frame.Markets.Where(p=>p.Symbol!=m.Symbol&&p.OfficialAssetClass==m.OfficialAssetClass)
-                    .Select(p=>Window(p,relative.Timeframe,at)).OfType<NativeBarWindow>()
-                    .Where(p=>p.ExpectedCloseAt==relative.ExpectedCloseAt).ToArray();
+                var peers=IntermarketPeerBars(m,frame,relative,at);
                 if(signalSource=="INTERMARKET_REPAIR_TURN")
                 {
                     if(relative.Bars.Length<5||peers.Length<2||relative.Bars.Zip(relative.Bars.Skip(1),(a,b)=>a.CloseAt==b.OpenAt).Any(x=>!x))break;
-                    var aligned=peers.Where(p=>p.Bars.Length==relative.Bars.Length&&p.Bars.Zip(relative.Bars,
+                    var aligned=peers.Where(p=>p.Length==relative.Bars.Length&&p.Zip(relative.Bars,
                         (a,b)=>a.OpenAt==b.OpenAt&&a.CloseAt==b.CloseAt&&a.Open>0m).All(x=>x)).ToArray();
                     if(aligned.Length<2||relative.Bars[0].Open<=0m)break;
-                    decimal MoveAt(NativeBarWindow p,int i)=>(p.Bars[i].Close-p.Bars[0].Open)/p.Bars[0].Open;
-                    decimal oldPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Bars.Length-2)));
-                    decimal newPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Bars.Length-1)));
+                    decimal MoveAt(NativeClosedMarketBar[] p,int i)=>(p[i].Close-p[0].Open)/p[0].Open;
+                    decimal oldPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Length-2)));
+                    decimal newPeer=NativeEconomicMechanisms.MedianRepairCenter(aligned.Select(p=>MoveAt(p,p.Length-1)));
                     decimal old=MoveAt(relative,relative.Bars.Length-2)-oldPeer,now=MoveAt(relative,relative.Bars.Length-1)-newPeer;
                     side=NativePredictiveSignalSources.RelativeRepair(old,now,Atr(relative.Bars)/relative.Bars[^1].Close);
                     if(side!=0)destination=relative.Bars[0].Open*(1m+newPeer);
@@ -608,7 +640,7 @@ public static class NativeEconomicMechanisms
                 }
                 bool robustIntermarket=signalSource is "ROBUST_INTERMARKET_CENTER" or "ROBUST_INTERMARKET_DISPERSION" or "ROBUST_INTERMARKET_REPAIR_AMPLITUDE";
                 if(peers.Length<(robustIntermarket?3:2))break;
-                decimal Move(NativeBarWindow p)=>(p.Bars[^1].Close-p.Bars[0].Open)/p.Bars[0].Open;
+                decimal Move(NativeClosedMarketBar[] p)=>(p[^1].Close-p[0].Open)/p[0].Open;
                 var moves=peers.Select(Move).ToArray();
                 decimal peerMove=robustIntermarket?MedianRepairCenter(moves):moves.Average(),difference=Move(relative)-peerMove;
                 decimal peerDispersion=signalSource=="ROBUST_INTERMARKET_DISPERSION"
