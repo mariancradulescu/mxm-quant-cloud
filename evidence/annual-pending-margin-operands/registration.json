@@ -1,0 +1,18 @@
+{
+  "Study": "OWNER_ANNUAL_PENDING_MARGIN_OPERANDS_1",
+  "OriginalRun": 49504657907,
+  "SourceCommit": "3b53adab22372684bb753391f12f857bd0ec3996",
+  "RequestReadbackRun": 49534585558,
+  "RequestReadbackCommit": "a3847054849336fc532ea8de00811be421f2e81d",
+  "RequestReadbackSHA256": "94c7349f66ebc8964f34516f063237bf285bea33e9212fbf0dc5a583bd2c8278",
+  "AdmissionRows": 17726,
+  "Requests": 259,
+  "Fills": 205,
+  "Expired": 54,
+  "MarginRefused": 47,
+  "OriginalPoliciesReplayed": 0,
+  "ReplayTicksConsumed": 0,
+  "NewBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false
+}
