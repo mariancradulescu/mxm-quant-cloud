@@ -4143,5 +4143,45 @@
     "qualification": false,
     "orders": 0,
     "cloudActivated": false
+  },
+  "integratedDonorCycleAttribution20261216": {
+    "study": "OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1",
+    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_COMMON_BOOK_EVALUATION",
+    "priorRun": 49717063260,
+    "priorCommit": "d5cbd421837949a42a3376e0b7f34d97f3b24281",
+    "alternatives": [
+      "MANAGED_CYCLE_SPARSE_UNWEIGHTED",
+      "MANAGED_CYCLE_CONTEXT_DONOR"
+    ],
+    "support": [
+      [
+        8,
+        3
+      ],
+      [
+        24,
+        5
+      ]
+    ],
+    "historicalDonorFit": "ORIGINAL_2024_CAUSAL_ONLY",
+    "originalComparatorReplayed": false,
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "orders": 0,
+    "cloudActivated": false
+  },
+  "estateDonorV220261216": {
+    "study": "OWNER_ESTATE_DONOR_CAUSAL_V2",
+    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_EVALUATION",
+    "priorStudy": "OWNER_ESTATE_ADAPTIVE_DONOR_1",
+    "sharedKernel": "src/Mxm.Core/NativeDonorCorrection.cs",
+    "localControl": "OWN_CLOSED_H1_ONLY",
+    "mandatoryPools": false,
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "orders": 0,
+    "cloudActivated": false
   }
 }

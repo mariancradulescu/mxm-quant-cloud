@@ -15,6 +15,12 @@ def adaptive_scope():
     REG=Path('ops/estate-adaptive-donor-20261216.json')
     OUT=Path('evidence/estate-adaptive-donor')
     EXPECTED=dict(EXPECTED,Study='OWNER_ESTATE_ADAPTIVE_DONOR_1',PriorInformationBlob='0216791891e70c099c7822fe7c5977d166558583',Method='Matured prequential paired donor skill; signed ridge correction; top1/top4 H1 zero and one hour lags, optional local M15/M5; equal pool comparator on common clocks; no future selection')
+def v2_scope():
+    global REG, OUT, EXPECTED
+    adaptive_scope()
+    REG=Path("ops/estate-donor-v2-20261216.json")
+    OUT=Path("evidence/estate-donor-v2")
+    EXPECTED=dict(EXPECTED,Study="OWNER_ESTATE_DONOR_CAUSAL_V2",Method="Own-only H1 control; optional current/lagged H1 and local fine donors; decayed paired skill; distinct groups; full and missing-pool support; phase lineage")
 def check():
     p=read(REG)
     need(p==EXPECTED,"ESTATE_CROSS_SCOPE")
@@ -53,12 +59,17 @@ def evaluate(work):
     need(sha(manifest)==b["BoundManifestSHA256"] and not any(os.environ.get(k) for k in
         ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")),"ESTATE_CROSS_OFFLINE")
     subprocess.run(["dotnet","src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll",
-        ("--estate-adaptive-donor" if p["Study"]=="OWNER_ESTATE_ADAPTIVE_DONOR_1" else "--estate-cross-context"),str(work),str(manifest),str(OUT/"information.json")],check=True)
+        ("--estate-donor-v2" if p["Study"]=="OWNER_ESTATE_DONOR_CAUSAL_V2" else "--estate-adaptive-donor" if p["Study"]=="OWNER_ESTATE_ADAPTIVE_DONOR_1" else "--estate-cross-context"),str(work),str(manifest),str(OUT/"information.json")],check=True)
     s=read(OUT/"information.json")
     need(s["Study"]==p["Study"] and s["ManifestSha256"]==b["BoundManifestSHA256"] and
         len(s["Coverage"])==p["Series"] and len(s["Results"])==p["ReferenceTargets"] and s["PriceInformationOnly"] and
         not s["PortfolioEvaluated"] and not s["IndependentConfirmationCertified"] and s["Orders"]==0 and not s["CloudActivated"],
         "ESTATE_CROSS_NATIVE_OUTPUT")
+    if p["Study"]=="OWNER_ESTATE_DONOR_CAUSAL_V2":
+        need(sum(x["AdaptiveV2"]["Exposed"]["Matched"] for x in s["Results"])>0,"ESTATE_V2_ACTUAL_CONSUMPTION")
+        need(all(x["AdaptiveV2"]["GroupDeduplicated"] and x["AdaptiveV2"]["LocalControl"]=="OWN_CLOSED_H1_ONLY" for x in s["Results"]),"ESTATE_V2_SCOPE")
+        print("ESTATE_V2_MATCHED",sum(x["AdaptiveV2"]["Exposed"]["Matched"] for x in s["Results"]),flush=True)
+        return
     if p["Study"]=="OWNER_ESTATE_ADAPTIVE_DONOR_1":
         need(all(len(x["Adaptive"]["Exposed"])==4 and len({z["Matched"] for z in x["Adaptive"]["Exposed"]})==1 for x in s["Results"]),"ESTATE_ADAPTIVE_COMMON_SUPPORT")
         need(sum(x["Adaptive"]["Exposed"][0]["Matched"] for x in s["Results"])>0,"ESTATE_ADAPTIVE_ACTUAL_CONSUMPTION")
@@ -68,8 +79,9 @@ def evaluate(work):
     print("ESTATE_CROSS_MATCHED",sum(x["Breadth"]["Exposed"]["Matched"] for x in s["Results"]),
         sum(x["M15Increment"]["Exposed"]["Matched"] for x in s["Results"]),sum(x["M5Increment"]["Exposed"]["Matched"] for x in s["Results"]),flush=True)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);a.add_argument("--adaptive",action="store_true");v=a.parse_args()
-    if v.adaptive:adaptive_scope()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);a.add_argument("--adaptive",action="store_true");a.add_argument("--v2",action="store_true");v=a.parse_args()
+    if v.v2:v2_scope()
+    elif v.adaptive:adaptive_scope()
     if v.stage=="check":check()
     elif v.stage=="prepare":prepare(v.work)
     else:evaluate(v.work)

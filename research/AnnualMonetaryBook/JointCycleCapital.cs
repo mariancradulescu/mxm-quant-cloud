@@ -14,14 +14,15 @@ internal static partial class Program
         public EnvironmentData(string work,bool alternativeFx,string context):this(work,alternativeFx)
         {M=M with{ContextMode=context};ReferenceCycles=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"cycle-bank.json"));}
         readonly Dictionary<(string,int,int,long),decimal?[]> cycleContextCache=new();
+        public Dictionary<(string,int,long,string),Frozen>? OriginalContextForecasts;
         public decimal?[] CycleContext(string symbol,int side,int horizon,long origin)
         {
             var key=(symbol,side,horizon,origin);
             if(cycleContextCache.TryGetValue(key,out var existing))return existing;
             var values=new decimal?[11];
-            if(origin>15000&&origin%Hour==15000&&Panel.State(symbol,origin-15000,origin) is {} state)
+            if(M.Symbols.Contains(symbol)&&origin>15000&&origin%Hour==15000&&Panel.State(symbol,origin-15000,origin) is {} state)
                 Array.Copy(state.Features,values,9);
-            if(Forecasts.TryGetValue((symbol,horizon,origin,"Endpoint"),out var f)&&f.Adaptive is {} model&&
+            if((OriginalContextForecasts??Forecasts).TryGetValue((symbol,horizon,origin,"Endpoint"),out var f)&&f.Adaptive is {} model&&
                 model.LatestTrainingAt<origin&&f.LatestFeedbackAt<origin)
             {
                 values[9]=side*model.Mean;
@@ -73,13 +74,27 @@ internal static partial class Program
         readonly List<NativeCompleteCycleOutcome> ownCycles=new();
         readonly Dictionary<string,object> completeCycleSupport=new();
         bool CycleLearningEnabled=>env.M.NativeCompleteCycleLearning||name is "JOINT_CYCLE" or "JOINT_CYCLE_MANAGEMENT";
+        public object CycleContextCoverage()
+        {
+            object Describe(IEnumerable<NativeCompleteCycleOutcome> source)
+            {
+                var rows=source.ToArray();
+                var masks=rows.Select(r=>env.CycleContext(r.Symbol,r.Side,r.Horizon,r.OriginAt)
+                    .Select((v,i)=>v.HasValue?1<<i:0).Sum()).ToArray();
+                return new{Rows=rows.Length,KnownAny=masks.Count(m=>m!=0),KnownLocal=masks.Count(m=>(m&511)!=0),
+                    KnownForecast=masks.Count(m=>(m&1536)!=0),MaskCounts=masks.GroupBy(x=>x).OrderBy(g=>g.Key).Select(g=>new{Mask=g.Key,Rows=g.Count()}).ToArray(),
+                    OriginalForecastBasis=true};
+            }
+            return new{Name=name,Reference=Describe(env.ReferenceCycles),Independent=Describe(env.IndependentCycles),Own=Describe(ownCycles)};
+        }
         Offer WithCompleteCycles(Offer offer,long at)
         {
             if(!CycleLearningEnabled)return offer;
             long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
-            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE";
-            int minimumOrigins=name=="MANAGED_CYCLE_CONTEXT_SPARSE"?8:24,minimumDays=name=="MANAGED_CYCLE_CONTEXT_SPARSE"?3:5;
-            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat((env.M.IndependentCycleObservation||name=="OBSERVER_ENRICHED_COMMON"||contextual)?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
+            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_CONTEXT_DONOR";
+            bool sparse=name is "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED";
+            int minimumOrigins=sparse?8:24,minimumDays=sparse?3:5;
+            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat((env.M.IndependentCycleObservation||name=="OBSERVER_ENRICHED_COMMON"||contextual||sparse)?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
                 offer.Symbol,offer.Side,offer.H,origin,at,NativeResearchMonetaryScenario.Domain,minimumOrigins,minimumDays);
             NativeCompleteCycleContextProjection? context=null;
             if(contextual&&samples.Length>0)
@@ -100,7 +115,11 @@ internal static partial class Program
                 DistinctReleaseDays=samples.Select(x=>x.Outcome.AvailableAt/Day).Distinct().Count(),
                 EconomicDayBasis="ORIGIN_DAY",ReferencePolicyTransferCertified=false,
                 Contextual=contextual,MinimumOrigins=minimumOrigins,MinimumDays=minimumDays,
-                ContextMatchedRows=context?.MatchedRows,ContextCompatibleColumns=context?.CompatibleColumns,ContextEffectiveDays=context?.EffectiveDays};
+                ContextMatchedRows=context?.MatchedRows,ContextCompatibleColumns=context?.CompatibleColumns,ContextEffectiveDays=context?.EffectiveDays,
+                SourceFeatureMasks=name is "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR"?
+                    samples.Select(s=>new{s.Outcome.Id,s.Weight,s.Day,s.Outcome.PolicySource,
+                        ContextMask=env.CycleContext(s.Outcome.Symbol,s.Outcome.Side,s.Outcome.Horizon,s.Outcome.OriginAt)
+                            .Select((v,i)=>v.HasValue?1<<i:0).Sum()}).ToArray():null};
             return samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
                 MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
         }
@@ -213,7 +232,7 @@ internal static partial class Program
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
                 ActualFundingAndCapitalRechecked=true,GlobalOptimalityCertified=false});
-            if(name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON" or "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE")
+            if(name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON" or "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR")
                 admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="OBSERVER_COMMON_REQUEST_SOURCES",
                     OriginalForecastAt=offer.ForecastOrigin,SourceIds=offer.Cycles?.Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
                     ObserverSourceIds=offer.Cycles?.Where(x=>x.Outcome.PolicySource==IndependentObservationPolicy).Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
