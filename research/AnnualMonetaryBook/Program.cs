@@ -861,6 +861,7 @@ internal static partial class Program
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
         if(args is ["--check"])
         {
+            VerifyContinuousObserver();
             CheckPrioritySingleSide();
             VerifyPendingMarginHeadroom();
             VerifyAnnualJointFrontier();
