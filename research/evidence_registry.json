@@ -4255,5 +4255,95 @@
     "MarginRefusalRows": 75,
     "ReserveReleaseCertified": false,
     "Orders": 0
+  },
+  "positiveDonorExperimentalReference20261216": {
+    "status": "AUTHENTIC_EXPOSED_WEEK_REFERENCE_NOT_QUALIFIED",
+    "commit": "001c29d18f32414c94c50b9719366952eb28739a",
+    "blob": "116adef2aff778ae9a5015501078c7d67f6afe2e",
+    "run": 49736673656,
+    "gross": 6.324761033723972,
+    "net": 3.691926119100568,
+    "episodes": 25,
+    "unknownEquity": 2,
+    "completeCyclePricedFills": 0,
+    "qualification": false
+  },
+  "annualDonorConsolidation20261216": {
+    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_EVALUATION",
+    "Study": "OWNER_ANNUAL_DONOR_CONSOLIDATION_1",
+    "From": 1727740800000,
+    "Until": 1759276800000,
+    "CapitalEur": 300,
+    "OriginalTickRecords": 524180558,
+    "OriginalForecasts": 63106,
+    "Horizons": [
+      1
+    ],
+    "ReferenceCycles": 541,
+    "AdditionalObserverSeed": 0,
+    "MonetarySymbols": 13,
+    "WeeklyComparatorCommit": "001c29d18f32414c94c50b9719366952eb28739a",
+    "WeeklyComparatorBlob": "116adef2aff778ae9a5015501078c7d67f6afe2e",
+    "AnnualComparatorCommit": "8ca2888a3272606a7b6d0b7c7dedb64345f3478b",
+    "AnnualComparatorBlob": "e1e64ec6725c4ad22d9dd196b74325aae1bec375",
+    "Policy": "ORIGINAL_ISSUED_H1_DONOR_V2_AND_TWO_CONSERVED_PATH_POLICIES_SHARED_TAPE",
+    "JointRidgeDiagnostic": {
+      "HalfLifeDays": [
+        7,
+        30
+      ],
+      "Lambda": 0.05,
+      "CoefficientSnapshot": "DAILY_CAUSAL",
+      "NoEconomicPolicySelection": true
+    },
+    "OriginalPoliciesReplayed": 0,
+    "CapitalResets": 0,
+    "Orders": 0,
+    "CloudActivated": false,
+    "AnnualQualification": false,
+    "QualifiedPortfolioNetEur": null,
+    "AnnualAlternatives": [
+      "ANNUAL_DONOR_CONSOLIDATED",
+      "ANNUAL_PATH_SEARCH",
+      "ANNUAL_PATH_CALIBRATED"
+    ],
+    "PathComparatorCommit": "304b3665705b3099ca40448c1e39d1234034d0a6",
+    "PathComparatorBlob": "f31680cca65cbcd46f2bb5c7ec671982c5e848aa",
+    "OrderedRemainingPathShadow": true
+  },
+  "authenticJointPath20261216": {
+    "status": "AUTHENTIC_FAVORABLE_EXPOSED_WEEK_NOT_QUALIFIED",
+    "run": 49740351587,
+    "commit": "304b3665705b3099ca40448c1e39d1234034d0a6",
+    "blob": "f31680cca65cbcd46f2bb5c7ec671982c5e848aa",
+    "arms": [
+      {
+        "name": "MANAGED_CYCLE_CONTEXT_LOCAL",
+        "gross": 6.699104808702481,
+        "net": 4.569020365003064,
+        "episodes": 20
+      },
+      {
+        "name": "JOINT_PATH_FIXED",
+        "gross": 3.6884132437898103,
+        "net": 2.486780553286729,
+        "episodes": 9
+      },
+      {
+        "name": "JOINT_PATH_SEARCH",
+        "gross": 13.230682040934107,
+        "net": 10.755778616951638,
+        "episodes": 19
+      },
+      {
+        "name": "JOINT_PATH_CYCLE_CALIBRATED",
+        "gross": 17.090605442808197,
+        "net": 10.807092171284689,
+        "episodes": 55,
+        "calibratedFills": 54
+      }
+    ],
+    "annualQualification": false,
+    "orders": 0
   }
 }

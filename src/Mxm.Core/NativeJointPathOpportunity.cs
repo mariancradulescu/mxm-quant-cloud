@@ -63,6 +63,101 @@ internal static class NativeJointPathOpportunity
         return new(path[^1].Close,"TERMINAL",path.Length-1,false);
     }
 
+    // Remaining-time diagnostic: drop fully elapsed historical bars; the
+    // partial first bar retains its full adverse envelope, not invented
+    // intra-bar timing. The interpolation is only an anchor, not a quote.
+    internal static NativePathStep[]? ProjectRemaining(NativePathStep[] normalized,decimal currentBid,
+        decimal scale,decimal terminalBid,long elapsedMs)
+    {
+        const long bar=900000L;
+        long total=normalized.Length*bar;
+        if(elapsedMs<0||elapsedMs>=total||currentBid<=0||scale<=0||terminalBid<=0)return null;
+        if(elapsedMs==0)return Project(normalized,currentBid,scale,terminalBid);
+        if(normalized.Any(x=>x.High<Math.Max(x.Open,x.Close)||x.Low>Math.Min(x.Open,x.Close)))return null;
+        int first=(int)(elapsedMs/bar);
+        decimal frac=(elapsedMs%bar)/(decimal)bar;
+        decimal anchor=normalized[first].Open+frac*(normalized[first].Close-normalized[first].Open);
+        decimal drift=terminalBid-currentBid-scale*(normalized[^1].Close-anchor);
+        long remaining=total-elapsedMs;
+        var result=new NativePathStep[normalized.Length-first];
+        for(int i=first;i<normalized.Length;i++)
+        {
+            var x=normalized[i];
+            long from=Math.Max(elapsedMs,i*bar),to=(i+1)*bar;
+            decimal d0=drift*(from-elapsedMs)/remaining,d1=drift*(to-elapsedMs)/remaining;
+            decimal o=i==first?currentBid:currentBid+scale*(x.Open-anchor)+d0;
+            decimal c=i==normalized.Length-1?terminalBid:currentBid+scale*(x.Close-anchor)+d1;
+            decimal hi=Math.Max(Math.Max(o,c),currentBid+scale*(x.High-anchor)+Math.Max(d0,d1));
+            decimal lo=Math.Min(Math.Min(o,c),currentBid+scale*(x.Low-anchor)+Math.Min(d0,d1));
+            if(lo<=0)return null;
+            result[i-first]=new(o,hi,lo,c);
+        }
+        return result;
+    }
+    // Conditional bounds. An opening-level event has priority over the
+    // unknown intra-bar sequence. Neither bound certifies executable fills.
+    internal sealed record OrderedBounds(NativePathExit Lower,NativePathExit Upper,string Order);
+    internal static OrderedBounds? ResolveOrdered(NativePathStep[] path,int side,decimal spread,
+        decimal stop,decimal adverseStop,decimal target,bool targetEconomicallyPermitted)
+    {
+        if(path.Length==0||side is not (1 or -1)||spread<0||stop<=0||adverseStop<=0||target<=0||
+            side*(stop-adverseStop)<0||side*(target-stop)<=0)return null;
+        decimal offset=side==1?0:spread;
+        bool Stop(decimal px)=>side*(px-stop)<=0;
+        bool Target(decimal px)=>targetEconomicallyPermitted&&side*(px-target)>=0;
+        for(int i=0;i<path.Length;i++)
+        {
+            var x=path[i];
+            if(x.Low<=0||x.High<Math.Max(x.Open,x.Close)||x.Low>Math.Min(x.Open,x.Close))return null;
+            decimal open=x.Open+offset;
+            bool s=Stop((side==1?x.Low:x.High)+offset),t=Target((side==1?x.High:x.Low)+offset);
+            decimal stopBid=(side==1?Math.Min(adverseStop,open):Math.Max(adverseStop,open))-offset;
+            decimal targetBid=target-offset;
+            if(Stop(open))
+            {
+                if(stopBid<=0)return null;
+                var e=new NativePathExit(stopBid,"STOP",i,false);return new(e,e,"OPEN_STOP");
+            }
+            if(Target(open))
+            {
+                if(targetBid<=0)return null;
+                var e=new NativePathExit(targetBid,"TARGET",i,false);return new(e,e,"OPEN_TARGET_CONDITION");
+            }
+            if(s&&t)
+            {
+                if(stopBid<=0||targetBid<=0)return null;
+                return new(new(stopBid,"STOP",i,true),new(targetBid,"TARGET",i,true),"INTRABAR_UNKNOWN");
+            }
+            if(s)
+            {
+                if(stopBid<=0)return null;
+                var e=new NativePathExit(stopBid,"STOP",i,false);return new(e,e,"STOP_ONLY");
+            }
+            if(t)
+            {
+                if(targetBid<=0)return null;
+                var e=new NativePathExit(targetBid,"TARGET",i,false);return new(e,e,"TARGET_ONLY");
+            }
+        }
+        var end=new NativePathExit(path[^1].Close,"TERMINAL",path.Length-1,false);
+        return new(end,end,"TERMINAL");
+    }
+    internal static void OrderedSelfTest()
+    {
+        OrderedBounds? L(decimal open)=>ResolveOrdered(new[]{new NativePathStep(open,110,90,102)},1,2,95,93,105,true);
+        OrderedBounds? S(decimal open)=>ResolveOrdered(new[]{new NativePathStep(open,110,90,102)},-1,2,107,109,97,true);
+        if(L(106) is not {Order:"OPEN_TARGET_CONDITION",Lower.Bid:105,Upper.Bid:105}||
+            L(100) is not {Order:"INTRABAR_UNKNOWN",Lower.Bid:93,Upper.Bid:105}||
+            L(92) is not {Order:"OPEN_STOP",Lower.Bid:92}||
+            S(94) is not {Order:"OPEN_TARGET_CONDITION",Lower.Bid:95}||
+            S(100) is not {Order:"INTRABAR_UNKNOWN",Lower.Bid:107,Upper.Bid:95}||
+            S(108) is not {Order:"OPEN_STOP",Lower.Bid:108})
+            throw new ArgumentException("ORDERED_PATH_BOUND_TEST");
+        var raw=new[]{new NativePathStep(0,2,-1,1),new NativePathStep(1,3,0,2),new NativePathStep(2,4,1,3),new NativePathStep(3,5,2,4)};
+        var remaining=ProjectRemaining(raw,100,2,108,1350000);
+        if(remaining is not {Length:3}||remaining[0].Open!=100||remaining[^1].Close!=108||ProjectRemaining(raw,100,2,108,3600000) is not null)
+            throw new ArgumentException("ORDERED_REMAINING_HORIZON_TEST");
+    }
     // Matched current-term scenario versus prior actual managed cycle,
     // a conditional transfer hypothesis, not a reconstruction of its fill.
     // Balance days and retain negative correction; shrink positive correction
