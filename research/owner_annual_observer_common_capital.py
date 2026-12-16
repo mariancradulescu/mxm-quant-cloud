@@ -375,6 +375,8 @@ def evaluate(work):
             new_feedback=unique_by(read(OUT/(arm+"-complete-cycle-feedback.json")),"Id","INTEGRATED_NEW_COMPLETE_UNIQUE")
             comparisons.append(dict(Name=arm,MatchedRequests=len(matched),OriginalOnlyKeys=len(left.keys()-right.keys()),
                 CandidateOnlyKeys=len(right.keys()-left.keys()),ChangedWeights=sum(x["SourceWeights"]!=y["SourceWeights"] for x,y in matched),
+                OriginalOnly=[dict(Request=r,Complete=old_closed.get(r["Id"])) for k in sorted(left.keys()-right.keys()) for r in left[k]],
+                CandidateOnly=[dict(Request=r,Complete=new_feedback.get(r["Id"])) for k in sorted(right.keys()-left.keys()) for r in right[k]],
                 Pairs=[dict(Original=x,Candidate=y,OriginalComplete=old_closed.get(x["Id"]),CandidateComplete=new_feedback.get(y["Id"])) for x,y in matched]))
         write(OUT/"original-request-comparison.json",comparisons)
     comparator_fields={}

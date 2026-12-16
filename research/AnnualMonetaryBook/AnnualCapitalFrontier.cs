@@ -146,6 +146,7 @@ internal static partial class Program
         Directory.CreateDirectory(output);
         var transferred=integratedStudy?TransferDonorForecasts(work,m,forecasts,maturity,extra,from,output):forecasts;
         var envs=names.Select(n=>new EnvironmentData(work,n=="MANAGED_CYCLE_CONTEXT_DONOR"?transferred:forecasts,maturity,extra)).ToArray();
+        if(integratedStudy)envs[1].OriginalContextForecasts=forecasts.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
         if(observerStudy)
         {
             var seed=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"observer-seed.json"));
@@ -189,6 +190,7 @@ internal static partial class Program
             var results=books.Select(b=>b.Finish(until-1)).ToArray();
             var capital=books.Select(b=>b.BoundedCapitalResult(until-1)).ToArray();
             var money=books.Select(b=>b.NativeComplementaryMoneySummary()).ToArray();
+            if(integratedStudy)Write(Path.Combine(output,"cycle-context-bank-coverage.json"),books.Select(b=>b.CycleContextCoverage()).ToArray());
             Write(Path.Combine(output,"summary.json"),new{Study=integratedStudy?"OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1":contextStudy?"OWNER_MANAGED_CYCLE_CONTEXT_1":observerStudy?"OWNER_ANNUAL_OBSERVER_COMMON_CAPITAL_1":marginalStudy?"OWNER_ANNUAL_MARGINAL_VOLUME_FRONTIER_1":"OWNER_ANNUAL_PENDING_RESOURCE_FRONTIER_1",From=from,Until=until,
                 WarmupFrom=m.From,WarmupQuoteRows=warm,EvaluationQuoteRows=rows,InitialCapitalEurPerAlternative=300,CapitalResets=0,
                 Books=results,Money=money,Capital=capital,AlternativeProfitsSummed=false,ExposedDevelopment=true,

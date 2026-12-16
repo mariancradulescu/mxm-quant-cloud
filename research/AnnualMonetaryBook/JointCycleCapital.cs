@@ -14,14 +14,15 @@ internal static partial class Program
         public EnvironmentData(string work,bool alternativeFx,string context):this(work,alternativeFx)
         {M=M with{ContextMode=context};ReferenceCycles=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"cycle-bank.json"));}
         readonly Dictionary<(string,int,int,long),decimal?[]> cycleContextCache=new();
+        public Dictionary<(string,int,long,string),Frozen>? OriginalContextForecasts;
         public decimal?[] CycleContext(string symbol,int side,int horizon,long origin)
         {
             var key=(symbol,side,horizon,origin);
             if(cycleContextCache.TryGetValue(key,out var existing))return existing;
             var values=new decimal?[11];
-            if(origin>15000&&origin%Hour==15000&&Panel.State(symbol,origin-15000,origin) is {} state)
+            if(M.Symbols.Contains(symbol)&&origin>15000&&origin%Hour==15000&&Panel.State(symbol,origin-15000,origin) is {} state)
                 Array.Copy(state.Features,values,9);
-            if(Forecasts.TryGetValue((symbol,horizon,origin,"Endpoint"),out var f)&&f.Adaptive is {} model&&
+            if((OriginalContextForecasts??Forecasts).TryGetValue((symbol,horizon,origin,"Endpoint"),out var f)&&f.Adaptive is {} model&&
                 model.LatestTrainingAt<origin&&f.LatestFeedbackAt<origin)
             {
                 values[9]=side*model.Mean;
@@ -73,6 +74,19 @@ internal static partial class Program
         readonly List<NativeCompleteCycleOutcome> ownCycles=new();
         readonly Dictionary<string,object> completeCycleSupport=new();
         bool CycleLearningEnabled=>env.M.NativeCompleteCycleLearning||name is "JOINT_CYCLE" or "JOINT_CYCLE_MANAGEMENT";
+        public object CycleContextCoverage()
+        {
+            object Describe(IEnumerable<NativeCompleteCycleOutcome> source)
+            {
+                var rows=source.ToArray();
+                var masks=rows.Select(r=>env.CycleContext(r.Symbol,r.Side,r.Horizon,r.OriginAt)
+                    .Select((v,i)=>v.HasValue?1<<i:0).Sum()).ToArray();
+                return new{Rows=rows.Length,KnownAny=masks.Count(m=>m!=0),KnownLocal=masks.Count(m=>(m&511)!=0),
+                    KnownForecast=masks.Count(m=>(m&1536)!=0),MaskCounts=masks.GroupBy(x=>x).OrderBy(g=>g.Key).Select(g=>new{Mask=g.Key,Rows=g.Count()}).ToArray(),
+                    OriginalForecastBasis=true};
+            }
+            return new{Name=name,Reference=Describe(env.ReferenceCycles),Independent=Describe(env.IndependentCycles),Own=Describe(ownCycles)};
+        }
         Offer WithCompleteCycles(Offer offer,long at)
         {
             if(!CycleLearningEnabled)return offer;

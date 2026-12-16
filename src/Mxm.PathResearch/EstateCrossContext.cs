@@ -176,8 +176,8 @@ internal static class EstateCrossContext
     sealed class AdaptiveV2
     {
         readonly NativeDonorCorrection engine=new();
-        readonly Score selection=new(),exposed=new(),selectionNoPool=new(),exposedNoPool=new();
-        readonly Dictionary<(string Phase,string Key),(long Count,double Weight,double Correction)> used=new();
+        readonly Score selection=new(),exposed=new(),selectionNoPool=new(),exposedNoPool=new(),selectionPool=new(),exposedPool=new();
+        readonly Dictionary<(string Phase,string Key),(long Count,double Weight,double Correction,int MinPaired,int MaxPaired,double MinSkill,double MaxSkill)> used=new();
         long issued,missingPool,noDonor,unmatured;
         public void Observe(long at,double own,bool poolKnown,NativeDonorCorrection.Feature[] features,long maturity,double? actual)
         {
@@ -191,17 +191,21 @@ internal static class EstateCrossContext
             foreach(var d in p.Selected)
             {
                 var key=(phase,d.Key);var old=used.GetValueOrDefault(key);
-                used[key]=(old.Count+1,old.Weight+d.Weight,old.Correction+d.Weight*d.Correction);
+                used[key]=(old.Count+1,old.Weight+d.Weight,old.Correction+d.Weight*d.Correction,
+                    old.Count==0?d.PairedScores:Math.Min(old.MinPaired,d.PairedScores),Math.Max(old.MaxPaired,d.PairedScores),
+                    old.Count==0?d.Skill:Math.Min(old.MinSkill,d.Skill),Math.Max(old.MaxSkill,d.Skill));
             }
             if(actual is not double y||(at<Exposed)!=(maturity<Exposed)){unmatured++;return;}
             (at<Exposed?selection:exposed).Add(p.Local,p.Adaptive,y);
             if(!poolKnown)(at<Exposed?selectionNoPool:exposedNoPool).Add(p.Local,p.Adaptive,y);
+            else (at<Exposed?selectionPool:exposedPool).Add(p.Local,p.Adaptive,y);
         }
         public object Report()=>new{Issued=issued,MissingPool=missingPool,NoDonor=noDonor,Unscored=unmatured,
             LocalControl="OWN_CLOSED_H1_ONLY",Selection=selection.Report(),Exposed=exposed.Report(),
             SelectionWithoutBothPools=selectionNoPool.Report(),ExposedWithoutBothPools=exposedNoPool.Report(),
+            SelectionWithBothPools=selectionPool.Report(),ExposedWithBothPools=exposedPool.Report(),
             DonorUsage=used.OrderBy(x=>x.Key.Phase,StringComparer.Ordinal).ThenBy(x=>x.Key.Key,StringComparer.Ordinal)
-                .Select(x=>new{x.Key.Phase,x.Key.Key,x.Value.Count,x.Value.Weight,x.Value.Correction}).ToArray(),
+                .Select(x=>new{x.Key.Phase,x.Key.Key,x.Value.Count,x.Value.Weight,x.Value.Correction,x.Value.MinPaired,x.Value.MaxPaired,x.Value.MinSkill,x.Value.MaxSkill}).ToArray(),
             GroupDeduplicated=true,DonorSpecificSupportsDisclosed=true,DecayedPairedSkillHalfLifeDays=7};
     }
     static Dictionary<long,double> Fine(NativeClosedMarketBar[] bars,int n)
