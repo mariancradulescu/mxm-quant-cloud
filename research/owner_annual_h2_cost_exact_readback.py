@@ -43,6 +43,8 @@ def analyze(closed, reconciled, expected_fragments, expected_complete):
         ctx.prec = 100
         totals = {k: Decimal(0) for k in REQUIRED + COMPONENTS}
         missing = Counter()
+        absent = Counter()
+        null = Counter()
         remainder = Decimal(0)
         known_residual = Decimal(0)
         incomplete_residual = Decimal(0)
@@ -53,14 +55,15 @@ def analyze(closed, reconciled, expected_fragments, expected_complete):
             residual = number(row["GrossEur"]) - number(row["NetEur"]) - number(row["CommissionsEur"]) - number(row["FinancingEur"])
             remainder += residual
             for k in COMPONENTS:
-                value = row[k]
+                value = row.get(k)
                 if value is None:
                     missing[k] += 1
+                    (null if k in row else absent)[k] += 1
                 else:
                     value = number(value)
                     totals[k] += value
                     residual -= value
-            if any(row[k] is None for k in COMPONENTS):
+            if any(row.get(k) is None for k in COMPONENTS):
                 incomplete_residual += residual
             else:
                 known_residual += residual
@@ -75,6 +78,8 @@ def analyze(closed, reconciled, expected_fragments, expected_complete):
             "OriginalTotals": {k: str(totals[k]) for k in REQUIRED},
             "KnownComponentSubtotals": {k: str(totals[k]) for k in COMPONENTS},
             "MissingComponentCounts": {k: missing[k] for k in COMPONENTS},
+            "AbsentComponentCounts": {k: absent[k] for k in COMPONENTS},
+            "NullComponentCounts": {k: null[k] for k in COMPONENTS},
             "GrossMinusNetMinusCommissionMinusOrdinaryFunding": str(remainder),
             "ResidualOnCompleteComponentRows": str(known_residual),
             "NonzeroResidualCompleteComponentRows": complete_residual_count,
@@ -103,7 +108,20 @@ def read_archive(path):
                 raise ValueError("Member SHA256 mismatch")
             rows.append(json.loads(data, parse_float=Decimal))
     result = analyze(*rows, expected_fragments=364, expected_complete=358)
-    return {"SourceArchiveSha256": ARCHIVE_SHA, "SourceMembers": list(MEMBERS), **result}
+    # Frozen annual lineage at six-decimal reporting precision, not a
+    # tolerance for fragment identity or proof of component completeness.
+    original = result["OriginalTotals"]
+    frozen = {"GrossEur": "56.229879", "NetEur": "-22.008381",
+              "CommissionsEur": "44.622259", "FinancingEur": "0.000000"}
+    with localcontext() as ctx:
+        ctx.prec = 100
+        from decimal import ROUND_HALF_EVEN
+        matches = {k: Decimal(original[k]).quantize(Decimal("0.000001"), rounding=ROUND_HALF_EVEN)
+                   == Decimal(v) for k, v in frozen.items()}
+    return {"SourceArchiveSha256": ARCHIVE_SHA, "SourceMembers": list(MEMBERS),
+            "FrozenAnnualLineageBlob": "6476421e2b57f6714ee5a185b33430ce1011b1ce",
+            "FrozenAnnualReportedSixDecimalMatches": matches,
+            "FrozenAnnualReportedTotalsMatch": all(matches.values()), **result}
 
 def fixture():
     x = dict(GrossEur=10, NetEur=5, CommissionsEur=1, FinancingEur=0,
@@ -116,6 +134,30 @@ def fixture():
     assert result["KnownComponentSubtotals"]["ConversionEur"] == "1"
     assert not result["ExactComponentReconciliation"]
     assert analyze([x], z[:1], 1, 1)["ExactComponentReconciliation"]
+    # Ordinary financing is signed cost; late funding is signed cash.
+    credit = dict(x, FinancingEur=Decimal("-0.125"), NetEur=Decimal("5.125"))
+    debit = dict(x, FinancingEur=Decimal("0.375"), NetEur=Decimal("4.625"))
+    both = [dict(Original=credit, SignedLateFundingEur=Decimal("-0.25"), NetEur=Decimal("4.875")),
+            dict(Original=debit, SignedLateFundingEur=Decimal("0.5"), NetEur=Decimal("5.125"))]
+    result = analyze([credit, debit], both, 2, 2)
+    assert result["ExactComponentReconciliation"]
+    assert Decimal(result["OriginalTotals"]["FinancingEur"]) == Decimal("0.25")
+    assert Decimal(result["ReconciledNetReported"]) == Decimal("10")
+    altered = [both[0], dict(both[1], NetEur=Decimal("5.126"))]
+    assert analyze([credit, debit], altered, 2, 2)["LateFundingIdentityMismatches"] == 1
+    absent = dict(x)
+    del absent["ConversionEur"]
+    result = analyze([absent, y], [
+        dict(Original=absent, SignedLateFundingEur=0, NetEur=5),
+        dict(Original=y, SignedLateFundingEur=0, NetEur=5)], 2, 1)
+    assert result["AbsentComponentCounts"]["ConversionEur"] == 1
+    assert result["NullComponentCounts"]["ConversionEur"] == 1
+    assert result["MissingComponentCounts"]["ConversionEur"] == 2
+    assert not result["ExactComponentReconciliation"]
+    zero = dict(x, ConversionEur=0, NetEur=6)
+    result = analyze([zero], [dict(Original=zero, SignedLateFundingEur=0, NetEur=6)], 1, 1)
+    assert result["ExactComponentReconciliation"]
+    assert result["MissingComponentCounts"]["ConversionEur"] == 0
     try:
         analyze([x], z[1:], 1, 1)
     except ValueError:

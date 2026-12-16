@@ -4468,5 +4468,18 @@
   "cost_residual_classified": false,
   "economic_run": false,
   "qualification": false
-}
+},
+  "director_20261216_exact_protection_and_cost_fixture_transfer": {
+    "status": "CANDIDATE_NOT_INTEGRATED",
+    "Parent": "6282a3831f4949cdc07887dc6e4479bdca1726a0",
+    "IndependentBlob": "7f1faaf535d3b77600f1feb9ecf19c8002130fb0",
+    "ProtectionPaths": "ROOT_FILE_DIRECTORY_SYMLINK_REJECTION_AND_CONTAINMENT",
+    "CostReader": "ABSENT_NULL_ZERO_SIGNED_FUNDING_FROZEN_AGGREGATE_COMPARISON",
+    "SyntheticFixtureExecuted": false,
+    "ActualArchiveReadback": false,
+    "NewEconomicRun": false,
+    "Qualification": false,
+    "Orders": 0,
+    "CapitalResets": 0
+  }
 }
