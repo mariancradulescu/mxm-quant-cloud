@@ -134,8 +134,12 @@ internal static partial class Program
                         ContextMask=env.CycleContext(s.Outcome.Symbol,s.Outcome.Side,s.Outcome.Horizon,s.Outcome.OriginAt)
                             .Select((v,i)=>v.HasValue?1<<i:0).Sum()}).ToArray():null};
             if(env.PathMode==3)return offer with{PathCalibration=samples};
-            return samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
+            var priced=samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
                 MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
+            // Support selection is not an admission, a management action or
+            // counterfactual causal attribution. Record exact weights separately.
+            if(samples.Length>0)TrackContinuousConsumption(at,offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at,priced,"SUPPORT_SELECTED");
+            return priced;
         }
         JointAllocation? JointChoice(Offer original,LedgerSummary summary,long at,decimal? projectedEquity=null,
             decimal? projectedFreeMargin=null,decimal releasedRisk=0m,bool hypothetical=false,

@@ -4,7 +4,20 @@ internal static partial class Program
     const string ContinuousObserverStudy="OWNER_ANNUAL_CONTINUOUS_OBSERVER_COMMON_BOOK_1";
     const string ContinuousObserverPrefix="CONTINUOUS_SHADOW_";
     sealed record ContinuousExpiry(long At,long Origin,string Id,string Gate);
-    sealed record ContinuousLineage(long At,string Id,string Stage,string[] Sources,decimal Weight,long LatestAvailableAt,long OldestAvailableAt);
+    sealed record ContinuousSourceWeight(string Id,decimal Weight,long AvailableAt,long OriginAt);
+    sealed record ContinuousFillOrigin(long At,string Id);
+    sealed record ContinuousLineage(long At,string Id,string Stage,string[] Sources,decimal Weight,long LatestAvailableAt,long OldestAvailableAt,
+        string Symbol,int H,int Side,long Origin,ContinuousSourceWeight[] SourceWeights);
+    static (string Symbol,int H,int Side,long Origin) ContinuousOrigin(Offer o)=>
+        (o.Symbol,o.H,o.Side,o.ForecastOrigin>0?o.ForecastOrigin:o.At);
+    static (string Symbol,int H,int Side,long Origin) ContinuousOrigin(NativeCompleteCycleOutcome row)=>
+        (row.Symbol,row.Horizon,row.Side,row.OriginAt);
+    static bool ContinuousPriorWitness(NativeCompleteCycleOutcome row,long at,bool includeClock=false)=>
+        !IsGenerated(row)&&row.MonetaryComplete&&row.BookDomain==NativeResearchMonetaryScenario.Domain&&
+        row.OriginAt<=row.OpenedAt&&row.OpenedAt<row.ClosedAt&&row.ClosedAt<=row.AvailableAt&&
+        (includeClock?row.AvailableAt<=at:row.AvailableAt<at)&&row.Units>0&&row.InitialRiskEur>0&&
+        Math.Abs(row.GrossEur-row.SpreadEur-row.SlippageEur-row.CommissionsEur-row.ConversionEur+
+            row.SignedFinancingEur-row.NetEur)<=.00000000000000000001m;
     static bool IsGenerated(NativeCompleteCycleOutcome row)=>row.Id.StartsWith(ContinuousObserverPrefix,StringComparison.Ordinal)&&
         !row.CurrentPolicy&&row.PolicySource==IndependentObservationPolicy;
     static bool ExactMatureObservation(NativeCompleteCycleOutcome row,long at)=>IsGenerated(row)&&row.MonetaryComplete&&
@@ -23,16 +36,23 @@ internal static partial class Program
         NativeCompleteCycleSample[] Sample(long at)=>NativeCausalMonetaryCalibration.SelectCompleteCycles(new[]{row},"X",1,1,at,at,
             NativeResearchMonetaryScenario.Domain,1,1);
         Check(Sample(day+3).Length==0&&Sample(day+4).Length==1,"CONTINUOUS_OBSERVER_STRICT_LATER_USE");
+        var prior=row with{Id="fixture-reference",PolicySource="REFERENCE"};
+        Check(!ContinuousPriorWitness(prior,day+2,true)&&!ContinuousPriorWitness(prior,day+3)&&
+            ContinuousPriorWitness(prior,day+3,true)&&ContinuousPriorWitness(prior,day+4)&&
+            !ContinuousPriorWitness(prior with{NetEur=9m},day+4)&&!ContinuousPriorWitness(row,day+4)&&
+            ContinuousOrigin(prior)==ContinuousOrigin(row)&&ContinuousOrigin(prior with{OriginAt=day-1})!=ContinuousOrigin(row),
+            "CONTINUOUS_OBSERVER_CAUSAL_PRIOR_ORIGIN");
     }
     sealed partial class Book
     {
         Dictionary<(string,int,int,long),ContinuousExpiry>? continuousExpiry;
         HashSet<(string,int,int,long)>? continuousExecutedOrigins;
         List<ContinuousLineage>? continuousLineage;
+        Dictionary<(string,int,int,long),List<ContinuousFillOrigin>>? continuousActualFills;
         public void EnableContinuousTracking()
         {
             Check(!IsIndependentObservation&&continuousExpiry is null,"CONTINUOUS_TRACKING_COMMON_BOOK_ONLY");
-            continuousExpiry=new();continuousLineage=new();continuousExecutedOrigins=new();
+            continuousExpiry=new();continuousLineage=new();continuousExecutedOrigins=new();continuousActualFills=new();
         }
         void TrackContinuousExpiry(long at,Intent intent,string gate)
         {
@@ -66,14 +86,24 @@ internal static partial class Program
         void TrackContinuousConsumption(long at,string id,Offer offer,string stage)
         {
             if(continuousLineage is null)return;
-            if(stage=="FILL")continuousExecutedOrigins!.Add((offer.Symbol,offer.H,offer.Side,offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At));
+            if(stage=="FILL")
+            {
+                var key=ContinuousOrigin(offer);
+                continuousExecutedOrigins!.Add(key);
+                if(!continuousActualFills!.TryGetValue(key,out var fills))continuousActualFills.Add(key,fills=new());
+                fills.Add(new(at,id));
+            }
             var rows=(offer.Cycles??Array.Empty<NativeCompleteCycleSample>()).Where(x=>IsGenerated(x.Outcome)).ToArray();
             if(rows.Length==0)return;
             Check(rows.All(x=>x.Outcome.AvailableAt<at&&x.Outcome.OriginAt<(offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At)),
                 "CONTINUOUS_OBSERVER_NO_LOOKAHEAD");
             continuousLineage.Add(new(at,id,stage,rows.Select(x=>x.Outcome.Id).ToArray(),
-                rows.Sum(x=>x.Weight),rows.Max(x=>x.Outcome.AvailableAt),rows.Min(x=>x.Outcome.AvailableAt)));
+                rows.Sum(x=>x.Weight),rows.Max(x=>x.Outcome.AvailableAt),rows.Min(x=>x.Outcome.AvailableAt),
+                offer.Symbol,offer.H,offer.Side,ContinuousOrigin(offer).Origin,
+                rows.Select(x=>new ContinuousSourceWeight(x.Outcome.Id,x.Weight,x.Outcome.AvailableAt,x.Outcome.OriginAt)).ToArray()));
         }
+        public ContinuousFillOrigin[] ContinuousActualOriginFills(NativeCompleteCycleOutcome row)=>
+            continuousActualFills?.GetValueOrDefault(ContinuousOrigin(row))?.ToArray()??Array.Empty<ContinuousFillOrigin>();
         public void WriteContinuousLineage(string path)=>Write(path,continuousLineage??new List<ContinuousLineage>());
         public object ContinuousConsumption()
         {
@@ -82,7 +112,9 @@ internal static partial class Program
             var requests=rows.Where(x=>x.Stage=="REQUEST").ToArray();
             var ids=fills.Select(x=>x.Id).ToHashSet(StringComparer.Ordinal);
             return new{Requests=requests.Length,Fills=fills.Length,CompleteCycles=ownCycles.Count(x=>ids.Contains(x.Id)),
-                DistinctGeneratedSources=rows.SelectMany(x=>x.Sources).Distinct(StringComparer.Ordinal).Count(),
+                DistinctGeneratedSources=requests.Concat(fills).SelectMany(x=>x.Sources).Distinct(StringComparer.Ordinal).Count(),
+                SupportSelectionOccurrences=rows.Count(x=>x.Stage=="SUPPORT_SELECTED"),
+                DistinctSupportSelectedSources=rows.Where(x=>x.Stage=="SUPPORT_SELECTED").SelectMany(x=>x.Sources).Distinct(StringComparer.Ordinal).Count(),
                 RequestWeightMass=requests.Sum(x=>x.Weight),FillWeightMass=fills.Sum(x=>x.Weight),
                 EconomicCausalAttributionCertified=false};
         }
@@ -96,7 +128,12 @@ internal static partial class Program
         readonly Book common;
         readonly List<NativeCompleteCycleOutcome> generated=new();
         readonly List<object> attempts=new(),terminals=new(),witnesses=new(),funnel=new();
-        long potential,available,unavailable,matchedCommon,sampledBefore,capacityOmitted,notSelected;
+        long potential,available,unavailable,matchedCommon,sampledBefore,knownBefore,capacityOmitted,notSelected;
+        readonly Dictionary<(string,int,int,long),NativeCompleteCycleOutcome[]> priorOrigins;
+        readonly HashSet<string> referenceIds;
+        readonly System.Diagnostics.Stopwatch lifetime=System.Diagnostics.Stopwatch.StartNew();
+        readonly long initialAllocatedBytes=GC.GetTotalAllocatedBytes(false);
+        long offerClockTicks,lastObservedAt;
         readonly Dictionary<(string,int,int),int> attempted=new();
         readonly HashSet<(string,int,int,long)> sampledOrigins=new();
         readonly HashSet<string> ids=new(StringComparer.Ordinal);
@@ -110,7 +147,11 @@ internal static partial class Program
             Check(!ReferenceEquals(observation,commonEnvironment),"CONTINUOUS_OBSERVER_DISTINCT_ENVIRONMENT");
             observation.OriginalContextForecasts=context.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
             observation.AnnualConsolidation=true;observation.IndependentCycles.AddRange(seeds);
+            referenceIds=observation.ReferenceCycles.Select(x=>x.Id).ToHashSet(StringComparer.Ordinal);
+            foreach(var id in referenceIds)Check(ids.Add(id),"CONTINUOUS_OBSERVER_REFERENCE_ID");
             foreach(var s in seeds)Check(ids.Add(s.Id),"CONTINUOUS_OBSERVER_SEED_ID");
+            priorOrigins=observation.ReferenceCycles.Concat(seeds).GroupBy(x=>ContinuousOrigin(x))
+                .ToDictionary(g=>g.Key,g=>g.ToArray());
             common.EnableContinuousTracking();
         }
         public void Update(Tick tick)=>observation.Update(tick);
@@ -118,7 +159,13 @@ internal static partial class Program
         {
             if(active is null||active.ObservationActive)return;
             var outcome=active.CompletedObservation();
-            bool accepted=outcome is not null&&ExactMatureObservation(outcome,at);
+            bool monetaryComplete=outcome is not null&&ExactMatureObservation(outcome,at);
+            var prior=outcome is null?Array.Empty<NativeCompleteCycleOutcome>():
+                PriorKnown(ContinuousOrigin(outcome),at,true);
+            var actual=outcome is null?Array.Empty<ContinuousFillOrigin>():common.ContinuousActualOriginFills(outcome);
+            bool accepted=monetaryComplete&&prior.Length==0&&actual.Length==0;
+            string disposition=accepted?"NEW_MATURE_ORIGIN":!monetaryComplete?"MONETARY_OR_PATH_INCOMPLETE":
+                prior.Length>0?"KNOWN_HISTORICAL_ORIGIN_AT_MATURITY":"COMMON_FILL_BEFORE_MATURITY";
             if(accepted)
             {
                 var row=outcome!;
@@ -126,12 +173,16 @@ internal static partial class Program
                     "CONTINUOUS_OBSERVER_DUPLICATE_ID");
                 generated.Add(row);observation.IndependentCycles.Add(row);commonEnvironment.IndependentCycles.Add(row);
             }
-            terminals.Add(new{At=at,Identity=activeKey,Matured=accepted,Lifecycle=active.ObservationLifecycle()});
-            witnesses.Add(new{At=at,Identity=activeKey,Matured=accepted,Outcome=outcome,Path=active.ObservationReconstructedPath()});
+            terminals.Add(new{At=at,Identity=activeKey,Matured=accepted,Disposition=disposition,Lifecycle=active.ObservationLifecycle()});
+            witnesses.Add(new{At=at,Identity=activeKey,Matured=accepted,Disposition=disposition,Outcome=outcome,
+                PriorHistoricalSources=prior.Select(x=>x.Id).ToArray(),CommonOriginFills=actual,Path=active.ObservationReconstructedPath()});
             active.DisposeObservationJournals();active=null;activeKey=null;
         }
+        NativeCompleteCycleOutcome[] PriorKnown((string,int,int,long) key,long at,bool includeClock=false)=>
+            priorOrigins.TryGetValue(key,out var rows)?rows.Where(x=>ContinuousPriorWitness(x,at,includeClock)).ToArray():Array.Empty<NativeCompleteCycleOutcome>();
         public void BeforeClock(long at)
         {
+            lastObservedAt=at;
             observation.ObserveFundingAt(at);
             if(active is not null){active.Clock(at);Complete(at);}
         }
@@ -139,6 +190,7 @@ internal static partial class Program
         {
             if(at%Hour!=15000)return;
             scheduled++;
+            long clockStarted=System.Diagnostics.Stopwatch.GetTimestamp();
             var causes=new Dictionary<string,int>(StringComparer.Ordinal);
             var allOffers=new List<Offer>();
             foreach(var symbol in observation.M.Symbols)
@@ -150,21 +202,42 @@ internal static partial class Program
             int combinations=observation.M.Symbols.Length*4;
             int missing=causes.Values.Sum();
             Check(combinations==allOffers.Count+missing,"CONTINUOUS_OFFER_DISCOVERY_CONSERVATION");
-            var offers=allOffers.Where(o=>!common.SelectedForContinuousObservation(o)).ToArray();
-            int selectedCommon=allOffers.Count-offers.Length;
-            var unsampled=offers.Where(o=>!sampledOrigins.Contains((o.Symbol,o.H,o.Side,o.ForecastOrigin>0?o.ForecastOrigin:o.At))).ToArray();
-            int previouslySampled=offers.Length-unsampled.Length;
+            Check(allOffers.Select(o=>ContinuousOrigin(o)).Distinct().Count()==allOffers.Count,"CONTINUOUS_OFFER_CLOCK_UNIQUE_ORIGIN");
+            var historical=allOffers.ToDictionary(o=>ContinuousOrigin(o),o=>PriorKnown(ContinuousOrigin(o),at));
+            var classification=new Dictionary<(string,int,int,long),string>();
+            foreach(var o in allOffers)
+            {
+                var key=ContinuousOrigin(o);
+                classification.Add(key,common.SelectedForContinuousObservation(o)?"MATCHED_COMMON":
+                    sampledOrigins.Contains(key)?"PREVIOUSLY_SAMPLED":historical[key].Length>0?"KNOWN_HISTORICAL_ORIGIN":"UNCLASSIFIED");
+            }
+            int selectedCommon=classification.Values.Count(x=>x=="MATCHED_COMMON");
+            int previouslySampled=classification.Values.Count(x=>x=="PREVIOUSLY_SAMPLED");
+            int knownHistorical=classification.Values.Count(x=>x=="KNOWN_HISTORICAL_ORIGIN");
+            var unsampled=allOffers.Where(o=>classification[ContinuousOrigin(o)]=="UNCLASSIFIED").ToArray();
             potential+=combinations;available+=allOffers.Count;unavailable+=missing;
-            matchedCommon+=selectedCommon;sampledBefore+=previouslySampled;
+            matchedCommon+=selectedCommon;sampledBefore+=previouslySampled;knownBefore+=knownHistorical;
             void RecordFunnel(int capacity,int attemptedNow,int remaining,int issuedNow)
             {
-                Check(allOffers.Count==selectedCommon+previouslySampled+capacity+attemptedNow+remaining,
+                Check(allOffers.Count==selectedCommon+previouslySampled+knownHistorical+capacity+attemptedNow+remaining,
                     "CONTINUOUS_OFFER_SELECTION_CONSERVATION");
                 capacityOmitted+=capacity;notSelected+=remaining;
+                foreach(var key in classification.Where(x=>x.Value=="UNCLASSIFIED").Select(x=>x.Key).ToArray())
+                    classification[key]=capacity>0?"CAPACITY_OMITTED":"NOT_SELECTED";
+                Check(classification.Values.Count(x=>x=="CAPACITY_OMITTED")==capacity&&
+                    classification.Values.Count(x=>x=="NOT_SELECTED")==remaining&&
+                    classification.Values.Count(x=>x=="ISSUED")==issuedNow&&
+                    classification.Values.Count(x=>x=="REFUSED")==attemptedNow-issuedNow,"CONTINUOUS_ORIGIN_FUNNEL_CLASSIFICATION");
                 funnel.Add(new{At=at,Combinations=combinations,Available=allOffers.Count,Unavailable=missing,
                     UnavailableCauses=causes,MatchedCommon=selectedCommon,PreviouslySampled=previouslySampled,
-                    CapacityOmitted=capacity,Attempted=attemptedNow,NotSelected=remaining,Issued=issuedNow,
-                    Refused=attemptedNow-issuedNow});
+                    KnownHistoricalOrigin=knownHistorical,CapacityOmitted=capacity,Attempted=attemptedNow,NotSelected=remaining,Issued=issuedNow,
+                    Refused=attemptedNow-issuedNow,OpportunityIdentities=allOffers.Select(o=>
+                    {
+                        var key=ContinuousOrigin(o);
+                        return new{o.Symbol,o.H,o.Side,Origin=key.Origin,Classification=classification[key],
+                            PriorHistoricalSources=historical[key].Select(x=>x.Id).ToArray()};
+                    }).ToArray()});
+                offerClockTicks+=System.Diagnostics.Stopwatch.GetTimestamp()-clockStarted;
             }
             if(active is not null){occupied++;RecordFunnel(unsampled.Length,0,0,0);return;}
             var ordered=unsampled.Select(o=>
@@ -189,9 +262,10 @@ internal static partial class Program
                 var candidate=new Book(id,observation,work,output,o.Symbol,continuousObservation:true);
                 candidate.Clock(at);
                 bool ok=candidate.BeginIndependentObservation(o,at,out var refusal);
+                classification[ContinuousOrigin(o)]=ok?"ISSUED":"REFUSED";
                 attempts.Add(new{At=at,Identity=id,o.Symbol,o.H,o.Side,x.Origin,x.Origins,x.Days,
                     Selection="NO_MATCHING_COMMON_OPEN_INTENT",PriorExpiry=x.Expiry,Issued=ok,Gate=refusal,
-                    CommonResources=resources,CounterfactualFeasibilityReferenceEur=300,ActualFundsTransferred=false});
+                    CommonResources=resources,CounterfactualFeasibilityReferenceEur=300,CommonFeasibilityCertified=false,ActualFundsTransferred=false});
                 if(ok)
                 {
                     Check(sampledOrigins.Add((o.Symbol,o.H,o.Side,x.Origin)),"CONTINUOUS_OBSERVER_DUPLICATE_ORIGIN");
@@ -201,7 +275,7 @@ internal static partial class Program
             }
             RecordFunnel(0,attemptsNow,ordered.Length-attemptsNow,issuedNow);
         }
-        public void Tick(long at){if(active is not null){active.Tick(at);Complete(at);}}
+        public void Tick(long at){lastObservedAt=at;if(active is not null){active.Tick(at);Complete(at);}}
         public void Save(bool complete)
         {
             var root=Path.Combine(work,"protected");Directory.CreateDirectory(root);
@@ -213,16 +287,24 @@ internal static partial class Program
             if(active is not null)Write(Path.Combine(root,"continuous-observer-censored.json"),
                 new{Identity=activeKey,Lifecycle=active.ObservationLifecycle(),Path=active.ObservationReconstructedPath(),Matured=false});
             common.WriteContinuousLineage(Path.Combine(root,"continuous-observer-common-lineage.json"));
+            Write(Path.Combine(root,"continuous-observer-provenance.json"),generated.Select(row=>new{row.Id,row.Symbol,row.Horizon,row.Side,row.OriginAt,row.AvailableAt,
+                LaterHistoricalSources=PriorKnown(ContinuousOrigin(row),lastObservedAt,true).Where(x=>x.AvailableAt>row.AvailableAt)
+                    .Select(x=>new{x.Id,x.AvailableAt,Source=referenceIds.Contains(x.Id)?"REFERENCE":"SEED"}).ToArray(),
+                CommonOriginFills=common.ContinuousActualOriginFills(row),DistinctIndependentOriginCertified=false}).ToArray());
             Write(Path.Combine(output,"continuous-observer-summary.json"),new{Study=ContinuousObserverStudy,Complete=complete,
                 Scheduled=scheduled,OccupiedClocks=occupied,WithoutEligibleOfferClocks=withoutOffer,Attempted=attempts.Count,Issued=issued,
                 PotentialCombinations=potential,AvailableOffers=available,UnavailableOffers=unavailable,MatchedCommonOffers=matchedCommon,
-                PreviouslySampledOffers=sampledBefore,CapacityOmittedOffers=capacityOmitted,NotSelectedOffers=notSelected,
+                PreviouslySampledOffers=sampledBefore,KnownHistoricalOriginOffers=knownBefore,CapacityOmittedOffers=capacityOmitted,NotSelectedOffers=notSelected,
                 RefusedAttempts=attempts.Count-issued,UnqualifiedTerminals=terminals.Count-generated.Count,
                 DistinctEconomicOpportunityCountCertified=false,
                 Matured=generated.Count,Positive=generated.Count(x=>x.NetEur>0),Negative=generated.Count(x=>x.NetEur<0),Zero=generated.Count(x=>x.NetEur==0),
                 Censored=active is not null,ByMonth=generated.GroupBy(x=>DateTimeOffset.FromUnixTimeMilliseconds(x.AvailableAt).ToString("yyyy-MM"))
                     .Select(g=>new{Month=g.Key,Matured=g.Count()}).OrderBy(x=>x.Month).ToArray(),
                 ActualConsumption=common.ContinuousConsumption(),ObserverCashTransferred=false,ObserverProfitIncluded=false,
+                OfferClockElapsedMilliseconds=offerClockTicks*1000d/System.Diagnostics.Stopwatch.Frequency,
+                WholeReplayObserverLifetimeMilliseconds=lifetime.ElapsedMilliseconds,ProcessWorkingSetBytesAtSave=System.Environment.WorkingSet,
+                ProcessManagedBytesAtSave=GC.GetTotalMemory(false),ProcessAllocatedBytesDuringLifetime=GC.GetTotalAllocatedBytes(false)-initialAllocatedBytes,
+                ProcessMetricsIncludeCommonBook=true,CapacityComparisonCertified=false,
                 CounterfactualOnly=true,OneActiveObservation=true,ForecastRefitted=false,CapitalResets=0,Orders=0,AnnualQualification=false});
         }
         public void Dispose()=>active?.DisposeObservationJournals();

@@ -15,10 +15,10 @@ STUDY="OWNER_ANNUAL_CONTINUOUS_OBSERVER_COMMON_BOOK_1"
 
 # Result conservation is independent of economic qualification.
 FUNNEL_FIELDS=("Combinations","Available","Unavailable","MatchedCommon","PreviouslySampled",
-    "CapacityOmitted","Attempted","NotSelected","Issued","Refused")
+    "KnownHistoricalOrigin","CapacityOmitted","Attempted","NotSelected","Issued","Refused")
 FUNNEL_TOTALS=dict(Combinations="PotentialCombinations",Available="AvailableOffers",
     Unavailable="UnavailableOffers",MatchedCommon="MatchedCommonOffers",
-    PreviouslySampled="PreviouslySampledOffers",CapacityOmitted="CapacityOmittedOffers",
+    PreviouslySampled="PreviouslySampledOffers",KnownHistoricalOrigin="KnownHistoricalOriginOffers",CapacityOmitted="CapacityOmittedOffers",
     Attempted="Attempted",NotSelected="NotSelectedOffers",Issued="Issued",Refused="RefusedAttempts")
 
 def validate_funnel(funnel,summary,start,until):
@@ -36,10 +36,24 @@ def validate_funnel(funnel,summary,start,until):
         need(row["Combinations"]==row["Available"]+row["Unavailable"] and
             row["Unavailable"]==sum(causes.values()) and
             row["Available"]==sum(row[k] for k in ("MatchedCommon","PreviouslySampled",
-                "CapacityOmitted","Attempted","NotSelected")) and
+                "KnownHistoricalOrigin","CapacityOmitted","Attempted","NotSelected")) and
             row["Attempted"]==row["Issued"]+row["Refused"] and row["Issued"]<=1 and
             not (row["CapacityOmitted"] and (row["Attempted"] or row["NotSelected"])),
             "CONTINUOUS_FUNNEL_CONSERVATION")
+        identities=row["OpportunityIdentities"]
+        classes=dict(MATCHED_COMMON="MatchedCommon",PREVIOUSLY_SAMPLED="PreviouslySampled",
+            KNOWN_HISTORICAL_ORIGIN="KnownHistoricalOrigin",CAPACITY_OMITTED="CapacityOmitted",
+            NOT_SELECTED="NotSelected",ISSUED="Issued",REFUSED="Refused")
+        need(len(identities)==row["Available"] and
+            len({(x["Symbol"],x["H"],x["Side"],x["Origin"]) for x in identities})==len(identities) and
+            all(x["Classification"] in classes and type(x["Symbol"]) is str and x["Symbol"] and
+                type(x["H"]) is int and x["H"] in (1,2) and type(x["Side"]) is int and x["Side"] in (-1,1) and
+                type(x["Origin"]) is int and x["Origin"]<=row["At"] and
+                len(set(x["PriorHistoricalSources"]))==len(x["PriorHistoricalSources"]) and
+                (x["Classification"]!="KNOWN_HISTORICAL_ORIGIN" or x["PriorHistoricalSources"])
+                for x in identities) and
+            all(sum(x["Classification"]==k for x in identities)==row[v] for k,v in classes.items()),
+            "CONTINUOUS_OFFER_IDENTITY_CONSERVATION")
         for k in totals:totals[k]+=row[k]
     need(all(totals[k]==summary[v] for k,v in FUNNEL_TOTALS.items()),
         "CONTINUOUS_FUNNEL_SUMMARY_RECONCILIATION")
@@ -47,7 +61,7 @@ def validate_funnel(funnel,summary,start,until):
 
 def validate_journals(root,summary,start,until):
     paths={name:root/("continuous-observer-"+name+".json") for name in
-        ("generated","attempts","funnel","terminals","witnesses","common-lineage")}
+        ("generated","attempts","funnel","terminals","witnesses","common-lineage","provenance")}
     censored=root/"continuous-observer-censored.json"
     need(censored.is_file()==summary["Censored"],"CONTINUOUS_CENSORED_JOURNAL")
     if summary["Censored"]:paths["censored"]=censored
@@ -69,16 +83,28 @@ def validate_journals(root,summary,start,until):
     remaining=issued-terminal_ids
     need(remaining==({read(censored)["Identity"]} if summary["Censored"] else set()),
         "CONTINUOUS_OBSERVER_UNACCOUNTED_ISSUE")
+    generated=read(paths["generated"]);provenance=read(paths["provenance"])
+    key=lambda x:(x["Symbol"],x["Horizon"],x["Side"],x["OriginAt"])
+    need(len(generated)==len(provenance)==summary["Matured"] and
+        len({key(x) for x in generated})==len(generated) and
+        {(x["Id"],key(x),x["AvailableAt"]) for x in generated}==
+        {(x["Id"],key(x),x["AvailableAt"]) for x in provenance} and
+        all(not x["DistinctIndependentOriginCertified"] and
+            all(y["AvailableAt"]>x["AvailableAt"] for y in x["LaterHistoricalSources"])
+            for x in provenance),"CONTINUOUS_OBSERVER_PROVENANCE_BINDING")
     return {p.name:{"Bytes":p.stat().st_size,"Sha256":sha(p)} for p in paths.values()}
 
 def check_funnel():
     import copy
     row=dict(At=15000,Combinations=4,Available=3,Unavailable=1,UnavailableCauses={"NO_QUOTE":1},
-        MatchedCommon=1,PreviouslySampled=0,CapacityOmitted=0,Attempted=1,NotSelected=1,Issued=1,Refused=0)
+        MatchedCommon=1,PreviouslySampled=0,KnownHistoricalOrigin=0,CapacityOmitted=0,Attempted=1,NotSelected=1,Issued=1,Refused=0,
+        OpportunityIdentities=[dict(Symbol="X",H=1,Side=side,Origin=15000,Classification=cls,PriorHistoricalSources=[])
+            for side,cls in ((1,"MATCHED_COMMON"),(-1,"ISSUED"))]+
+            [dict(Symbol="Y",H=2,Side=1,Origin=15000,Classification="NOT_SELECTED",PriorHistoricalSources=[])])
     summary=dict(Scheduled=1,**{v:row[k] for k,v in FUNNEL_TOTALS.items()})
     validate_funnel([row],summary,0,3600000)
     for key,value in (("At",16000),("Combinations",5),("UnavailableCauses",{"OFFER_AVAILABLE":1}),
-        ("NotSelected",0),("Issued",2),("CapacityOmitted",1),("Refused",-1),("Available",True)):
+        ("NotSelected",0),("Issued",2),("CapacityOmitted",1),("Refused",-1),("Available",True),("OpportunityIdentities",[])):
         bad=copy.deepcopy(row);bad[key]=value
         try:validate_funnel([bad],summary,0,3600000)
         except Exception:continue
