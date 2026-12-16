@@ -104,6 +104,17 @@ internal static partial class Program
                     r=>env.CycleContext(r.Symbol,r.Side,r.Horizon,r.OriginAt));
                 samples=context.Samples;
             }
+            // Diagnostic absolute survival of the contextual probability mass.
+            // Kish ESS is invariant under uniform decay, hence report both.
+            // Existing 7/30-day diagnostic half-lives, no new admission threshold.
+            object Recency(int halfLife)
+            {
+                var weights=samples.Select(s=>(double)s.Weight*Math.Pow(.5,
+                    (at-s.Outcome.AvailableAt)/(86400000d*halfLife))).ToArray();
+                double mass=weights.Sum(),squares=weights.Sum(w=>w*w);
+                return new{HalfLifeDays=halfLife,SurvivingProbabilityMass=mass,
+                    EffectiveRows=squares>0?mass*mass/squares:0d};
+            }
             completeCycleSupport[offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at]=new{At=at,offer.Symbol,offer.H,offer.Side,
                 Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
                 OwnPolicyOrigins=samples.Count(x=>x.Outcome.CurrentPolicy),ReferenceOrigins=samples.Count(x=>!x.Outcome.CurrentPolicy),
@@ -115,6 +126,7 @@ internal static partial class Program
                 LatestReleaseAgeMs=samples.Length==0?(long?)null:at-samples.Max(x=>x.Outcome.AvailableAt),
                 DistinctReleaseDays=samples.Select(x=>x.Outcome.AvailableAt/Day).Distinct().Count(),
                 EconomicDayBasis="ORIGIN_DAY",ReferencePolicyTransferCertified=false,
+                RecencyDiagnostic=samples.Length==0?null:new[]{Recency(7),Recency(30)},RecencyChangesDecision=false,
                 Contextual=contextual,MinimumOrigins=minimumOrigins,MinimumDays=minimumDays,
                 ContextMatchedRows=context?.MatchedRows,ContextCompatibleColumns=context?.CompatibleColumns,ContextEffectiveDays=context?.EffectiveDays,
                 SourceFeatureMasks=name is "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR"?

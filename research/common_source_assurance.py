@@ -61,6 +61,9 @@ def registered_one_shot(workflow, registration):
         "    branches: [main]" not in block.splitlines() or
         scope_line not in technical_lines or
         "    if: "+condition not in evaluate_lines or
+        "    needs: technical" not in evaluate_lines or
+        "      - id: scope" not in technical_lines or
+        "      new_study: "+chr(36)+"{{ steps.scope.outputs.new_study }}" not in technical_lines or
         '          BEFORE: ' + chr(36) + '{{ github.event.before }}' not in technical_lines or
         "    environment: mxm-r3-custody-v1" not in evaluate_lines or
         "            echo 'new_study=true' >> \"$GITHUB_OUTPUT\"" not in technical_lines or

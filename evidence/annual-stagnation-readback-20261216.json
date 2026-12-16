@@ -151,13 +151,28 @@
     "Joint7Mse": 0.9372507681244457
   },
   "PredicateReconciliation": {
-    "PreviousPairsBetterBothLowerNetAndLog": 28,
-    "PreviousPairsWithRefusal": 22,
-    "IndependentNetOnly": 29,
-    "IndependentNetOnlyWithRefusal": 23,
-    "PreviousPartitionsMultipleIndividuallyFeasible": 3,
-    "IndependentAllLegalMultisymbolPartitions": 29,
-    "IndependentRecomputationOfNewPredicatePending": true
+    "AllLegalMultisymbolPartitions": 29,
+    "AllLegalRosterCommon": 29,
+    "IndividuallyAdmittedMultisymbolPartitions": 3,
+    "AdmittedRosterCommon": 3,
+    "ProxyPairs": 417,
+    "JointPositiveLowerNetAndLog": 72,
+    "JointPositiveDistinctClocks": 8,
+    "JointPositiveByPair": {
+      "EURJPY/GBPUSD": 36,
+      "EURJPY/EURUSD": 25,
+      "EURUSD/GBPUSD": 10,
+      "EURJPY/XAUUSD": 1
+    },
+    "NetOnlyDominatesBothAndWait": 31,
+    "NetOnlyDominatesWithRefusal": 25,
+    "NetDominatesAndJointLogPositive": 29,
+    "NetDominatesAndJointLogPositiveWithRefusal": 23,
+    "DualDominatesBothAndWait": 28,
+    "DualDominatesWithRefusal": 22,
+    "TwoNetOnlyButNegativeJointLog": 2,
+    "OneNetSuperiorJointLogPositiveButBelowIndividualLog": 1,
+    "SameFourShards": true
   },
   "Limitations": [
     "All cycle and hourly authority rows, all donor support rows, only selected admission shards; not exhaustive path admission/management/tick or protected archive readback",
