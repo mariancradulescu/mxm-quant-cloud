@@ -19,6 +19,33 @@ internal static partial class Program
         Check(!JointResourceFits(300m,100m,30m,0m,0m,110m,10m)&&
             JointResourceFits(300m,100m,30m,0m,0m,109m,10m)&&
             !JointResourceFits(300m,0m,20m,90m,15m,90m,6m),"ANNUAL_FRONTIER_RETAINS_AGGREGATE_GATES");
+        int[] roster={0,1,2};
+        int[] resource={10,5,5};decimal[] returns={6,4,4};
+        bool FitsIndex(int i,IReadOnlyList<int> p)=>p.Sum(j=>resource[j])+resource[i]<=10;
+        var marginal=NativeResourceFrontier.SearchJoint(roster,i=>i.ToString(),FitsIndex,
+            p=>p.Sum(i=>returns[i]),32);
+        Check(marginal.ObjectiveComplete&&marginal.WitnessValue==8m&&marginal.Marginals[0].ExactDifference==-2m,
+            "JOINT_MARGINAL_DISPLACEMENT");
+        decimal[][] opposite={new[]{-3m,5m},new[]{5m,-3m}};
+        decimal Worst(IReadOnlyList<int> p)=>Enumerable.Range(0,2).Min(k=>p.Sum(i=>opposite[i][k]));
+        var complement=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,Worst,16);
+        Check(complement.ObjectiveComplete&&complement.WitnessValue==2m,"JOINT_MARGINAL_COMPLEMENT");
+        opposite[1]=new[]{-3m,5m};
+        var correlated=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,Worst,16);
+        Check(correlated.WitnessValue==0m,"JOINT_MARGINAL_CORRELATION");
+        decimal[][] substitute={new[]{-3m,5m},new[]{-3m,5m},new[]{5m,-3m}};
+        var ties=NativeResourceFrontier.SearchJoint(roster,i=>i==2?"C":"AB",(i,p)=>true,
+            p=>Enumerable.Range(0,2).Min(k=>p.Sum(i=>substitute[i][k])),16);
+        Check(ties.ObjectiveComplete&&ties.WitnessValue==2m&&ties.Marginals[0].ExactDifference==0m&&
+            ties.Marginals[1].ExactDifference==0m&&ties.Marginals[2].ExactDifference==2m,"JOINT_MARGINAL_SUBSTITUTION");
+        var truncated=NativeResourceFrontier.SearchJoint(roster,i=>i.ToString(),FitsIndex,p=>p.Sum(i=>returns[i]),1);
+        Check(!truncated.EnumerationComplete&&truncated.Marginals.All(x=>x.ExactDifference is null),
+            "JOINT_MARGINAL_NO_FALSE_CERTIFICATE");
+        var unknown=NativeResourceFrontier.SearchJoint(roster,i=>i.ToString(),FitsIndex,
+            p=>p.Contains(0)?(decimal?)null:p.Sum(i=>returns[i]),32);
+        Check(unknown.EnumerationComplete&&!unknown.ObjectiveComplete&&unknown.Marginals[0].WithFeasibleWitness&&
+            unknown.Marginals[0].WithWitness is null,"JOINT_MARGINAL_UNKNOWN_NOT_ZERO");
+        Check(NativeResourceFrontier.JointDifferenceBounds(5,9,6,8)==(-3m,3m),"JOINT_MARGINAL_VALID_BOUNDS");
     }
     sealed partial class Book
     {
@@ -48,6 +75,9 @@ internal static partial class Program
                 // the incumbent's exact lower-log selection in singletons.
                 bool use=chosen.Items.Length>=2&&chosen.ValueEur>greedy[0].LowerMeanEur&&
                     chosen.Items.Sum(x=>x.LowerLog)>=greedy[0].LowerLog;
+                if(PairedMarginalStudy)
+                    admissions.Add(new{At=at,Decision="SHADOW_JOINT_MARGINAL_FRONTIER",
+                        Result=ShadowCommonFrontier(roster,Fits,equity),ActualSelectionChanged=false});
                 if(PairedMarginalStudy&&chosen.Items.Length>=2)
                 {
                     var paired=PairedCommonPortfolio(chosen.Items,greedy[0],equity);

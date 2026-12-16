@@ -84,6 +84,38 @@ internal static partial class Program
         decimal Hours(int j)=>common.Select((o,i)=>weights[i]*states[j].Hours[lookup[j][o]]*states[j].Margin).Sum()/weights.Sum();
         return new(paired,Enumerable.Range(0,proposed.Length).Sum(Hours),Hours(states.Length-1));
     }
+    // Shadow only: a common roster-wide support, no pairwise changing
+    // populations, no invented mixed-horizon terminal path or capital release.
+    static object? ShadowCommonFrontier(IReadOnlyList<JointAllocation> roster,
+        Func<JointAllocation,IReadOnlyList<JointAllocation>,bool> feasible,decimal equity)
+    {
+        if(roster.Count==0||roster.Any(x=>x.Marginal is null||x.Offer.H!=roster[0].Offer.H||
+            (x.Offer.Cycles is null)!=(roster[0].Offer.Cycles is null)))return null;
+        var states=roster.Select(x=>x.Marginal!).ToArray();
+        if(states.Any(x=>x.Origins.Distinct().Count()!=x.Origins.Length))return null;
+        var maps=states.Select(x=>x.Origins.Select((o,i)=>(o,i)).ToDictionary(x=>x.o,x=>x.i)).ToArray();
+        var common=states[0].Origins.Where(o=>maps.All(x=>x.ContainsKey(o))).OrderBy(x=>x).ToArray();
+        if(common.Length<24)return null;
+        var days=common.Select(o=>states[0].Days[maps[0][o]]).ToArray();
+        if(days.Distinct().Count()<5||common.Select((o,i)=>(o,i)).Any(x=>
+            states.Select((s,j)=>s.Days[maps[j][x.o]]).Any(d=>d!=days[x.i])))return null;
+        var counts=days.GroupBy(x=>x).ToDictionary(g=>g.Key,g=>g.Count());
+        var weights=days.Select(d=>1m/counts.Count/counts[d]).ToArray();
+        var indices=Enumerable.Range(0,roster.Count).ToArray();
+        decimal? Score(IReadOnlyList<int> selected)
+        {
+            if(selected.Count==0)return 0m;
+            var nets=common.Select(o=>selected.Sum(j=>states[j].Net[maps[j][o]])).ToArray();
+            if(nets.Any(x=>x<=-equity))return null;
+            return NativeRobustEconomicUtility.Evaluate(nets,weights,days,equity,true).LowerMeanEur;
+        }
+        var result=NativeResourceFrontier.SearchJoint(indices,i=>roster[i].Offer.Symbol,
+            (i,prefix)=>feasible(roster[i],prefix.Select(j=>roster[j]).ToArray()),Score,128);
+        return new{CommonOrigins=common.Length,CommonDays=counts.Count,Search=result,
+            Roster=roster.Select(x=>new{x.Offer.Symbol,x.Offer.H,x.Offer.Side,x.Units}).ToArray(),
+            ExactOnlyOnSampledRosterAndConditionalObjective=true,ManagementPathCertified=false,
+            ActualSelectionChanged=false,CapitalReleasedEur=0m};
+    }
     static void VerifyMarginalVolumeSearch()
     {
         var old=new[]{1000m,2000m,5000m,10000m,20000m};

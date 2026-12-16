@@ -25,6 +25,7 @@ internal static partial class Program
             var engine=new NativeDonorCorrection();var localEngine=localOnly?new NativeDonorCorrection():null;
             var keys=series.Where(s=>s.Symbol!=group.Key.Symbol).SelectMany(s=>new[]{"H1:"+s.Symbol+":0","H1:"+s.Symbol+":1"}).ToArray();
             var ridgeLocal=jointDiagnostic?new NativeJointResidualRidge(Array.Empty<string>(),30,.05):null;
+            var ridgeLocalFast=jointDiagnostic?new NativeJointResidualRidge(Array.Empty<string>(),7,.05):null;
             var ridgeSlow=jointDiagnostic?new NativeJointResidualRidge(keys,30,.05):null;
             var ridgeFast=jointDiagnostic?new NativeJointResidualRidge(keys,7,.05):null;
             foreach(var f in group.OrderBy(x=>x.At))
@@ -58,11 +59,12 @@ internal static partial class Program
                     var jointActual=actual is decimal label?(double?)label:null;
                     var featureArray=features.ToArray();
                     var r0=ridgeLocal!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,Array.Empty<NativeDonorCorrection.Feature>(),jointActual);
+                    var r3=ridgeLocalFast!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,Array.Empty<NativeDonorCorrection.Feature>(),jointActual);
                     var r1=ridgeSlow!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,jointActual);
                     var r2=ridgeFast!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,jointActual);
                     if(f.At>=from&&f.At<m.Until)
                         jointReceipts.Add(new{f.Symbol,f.H,f.At,Original=(double)original.Mean,IndividualDonor=p.Adaptive,IndividualApplied=apply,
-                            Local=r0,Joint30=r1,Joint7=r2,Actual=jointActual,ActualAvailableAt=bound?(long?)Math.Max(end,known):null});
+                            Local=r0,Local7=r3,Joint30=r1,Joint7=r2,Actual=jointActual,ActualAvailableAt=bound?(long?)Math.Max(end,known):null});
                 }
                 if(f.At>=from&&f.At<m.Until)
                     receipts.Add(new{f.Symbol,f.H,f.At,FrozenMean=original.Mean,LocalResidualMean=p.Local,

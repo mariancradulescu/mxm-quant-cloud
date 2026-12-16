@@ -76,4 +76,34 @@ class StaticContractClosure(unittest.TestCase):
                 self.assertLess(job.index("          ref: "), job.index("actions/download-artifact@"))
                 self.assertLess(job.index('test "$(git rev-parse HEAD)"'), job.index("git switch -c"))
 
+class OneShotRegistration(unittest.TestCase):
+    def test_exact_annual_workflow_and_consumer_registration(self):
+        root=Path(__file__).resolve().parents[1]
+        script=(root/"research/owner_annual_donor_consolidation.py").read_text()
+        import ast
+        tree=ast.parse(script)
+        reg=next(x.value.args[0].value for x in tree.body if isinstance(x,ast.Assign)
+            and any(isinstance(t,ast.Name) and t.id=="REG" for t in x.targets))
+        self.assertTrue((root/reg).is_file())
+        workflow=(root/".github/workflows/owner-annual-donor-consolidation.yml").read_text()
+        self.assertEqual(source.registered_one_shot(workflow,reg),reg)
+        for mutation in (workflow.replace(reg,"ops/annual-donor-consolidation-20261215.json",1),
+            workflow.replace("git diff --diff-filter=A","git diff --diff-filter=M"),
+            workflow.replace("github.run_attempt == 1","github.run_attempt == 2"),
+            workflow.replace("github.actor_id == '322088485'","github.actor_id == '1'"),
+            workflow.replace("github.event_name == 'push'","github.event_name == 'pull_request'"),
+            workflow.replace("environment: mxm-r3-custody-v1","environment: wrong")):
+            # First reference may be the PR path list; mutate the actual push filter too.
+            if mutation==workflow.replace(reg,"ops/annual-donor-consolidation-20261215.json",1):
+                mutation=workflow.replace("paths: ['"+reg+"']","paths: ['ops/annual-donor-consolidation-20261215.json']")
+            with self.assertRaises(ValueError):source.registered_one_shot(mutation,reg)
+    def test_synthetic_event_and_added_file_boundary(self):
+        reg="ops/annual-donor-consolidation-20261216.json"
+        valid=[reg,"push","refs/heads/main","mariancradulescu",322088485,1,{reg}]
+        self.assertTrue(source.one_shot_event(*valid))
+        for index,value in ((1,"pull_request"),(2,"refs/heads/other"),(3,"other"),(4,1),(5,2),
+            (6,set()),(6,{"ops/annual-donor-consolidation-20261215.json"})):
+            bad=valid.copy();bad[index]=value
+            self.assertFalse(source.one_shot_event(*bad))
+
 if __name__=="__main__":unittest.main()

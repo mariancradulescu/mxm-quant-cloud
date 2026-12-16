@@ -2,6 +2,7 @@
 import argparse
 import ast
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -39,6 +40,32 @@ def impacted_modules(root, changed):
     return dict(Modules=sorted(affected),Tests=sorted(m for m in affected if m.startswith("research.test_")),
         DirectTests=sorted(m for m,edges in graph.items() if m.startswith("research.test_") and edges&set(changed)),
         DynamicImportModules=sorted(dynamic),Exhaustive=False)
+
+def registered_one_shot(workflow, registration):
+    """Strict static contract for the existing single-file owner push pattern.
+    Other workflow families require explicit adapters; no generic YAML claim."""
+    push=workflow.split("\\n  push:\\n",1)
+    if len(push)!=2: raise ValueError("ONE_SHOT_PUSH_MISSING")
+    block=push[1].split("\\npermissions:",1)[0]
+    paths=re.findall(r"^    paths: \\[('ops/[^']+')\\]$",block,re.M)
+    scope=re.findall(r"git diff --diff-filter=A --name-only \\"\\$BEFORE\\" \\"\\$GITHUB_SHA\\" \\| grep -Fxq '(ops/[^']+)'",workflow)
+    condition="github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'"
+    if (paths!=["'"+registration+"'"] or scope!=[registration] or
+        "    branches: [main]" not in block or
+        "if [ \\"$GITHUB_EVENT_NAME\\" = push ] && [ \\"$GITHUB_REF\\" = refs/heads/main ] &&" not in workflow or
+        "    if: "+condition not in workflow or
+        "BEFORE: ${{ github.event.before }}" not in workflow or
+        "    environment: mxm-r3-custody-v1" not in workflow or
+        "echo 'new_study=true'" not in workflow or "echo 'new_study=false'" not in workflow):
+        raise ValueError("ONE_SHOT_REGISTRATION_SCOPE")
+    return registration
+
+
+def one_shot_event(registration,event,ref,actor,actor_id,attempt,added):
+    """Synthetic oracle for the registered scope; not a dispatch capability."""
+    return (event=="push" and ref=="refs/heads/main" and actor=="mariancradulescu"
+        and actor_id==322088485 and attempt==1 and registration in added)
+
 
 def main():
     root = Path(__file__).resolve().parents[1]
