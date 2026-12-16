@@ -1,0 +1,196 @@
+{
+  "Study": "ANNUAL_CYCLE_INITIAL_RISK_DIAGNOSTIC",
+  "OriginalRun": 49748176630,
+  "OriginalEvidenceCommit": "030ae7d002fbcce72d7acf1923bf9ec065624903",
+  "Method": "Recomputed original complete-cycle blobs in JS numeric precision. Initial risk is not actual maximum risk, sums are not simultaneous exposure, ratios are descriptive not admission thresholds or counterfactuals.",
+  "Arms": [
+    {
+      "Name": "ANNUAL_DONOR_CONSOLIDATED",
+      "Blob": "ef74acd73165914d2d7f0e753d14c434a7a23940",
+      "Count": 212,
+      "Gross": 25.861529613628754,
+      "Net": -21.19330601285518,
+      "InitialRiskSum": 4098.05717581474,
+      "RiskNormalizedCount": 212,
+      "MeanNetOverInitialRisk": -0.00910365710991273,
+      "LossBeyondInitialRisk": 0,
+      "NetWins": 108.1326893335563,
+      "NetLosses": -129.32599534641142,
+      "Groups": [
+        {
+          "Symbol": "ETHUSD",
+          "Count": 14,
+          "Gross": 5.703018013284711,
+          "Net": 3.2659733053799203,
+          "InitialRiskSum": 370.8531727215386
+        },
+        {
+          "Symbol": "EURJPY",
+          "Count": 68,
+          "Gross": 32.74599036384701,
+          "Net": 11.06514931513017,
+          "InitialRiskSum": 1316.9784761563144
+        },
+        {
+          "Symbol": "EURUSD",
+          "Count": 38,
+          "Gross": 4.424021574675478,
+          "Net": -0.8130155575603055,
+          "InitialRiskSum": 586.4390946660216
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Count": 45,
+          "Gross": -27.454365117035774,
+          "Net": -38.710149890671346,
+          "InitialRiskSum": 822.2160046297178
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Count": 1,
+          "Gross": -0.05111429155591903,
+          "Net": -0.06815238874122538,
+          "InitialRiskSum": 5.89667179006565
+        },
+        {
+          "Symbol": "USDJPY",
+          "Count": 23,
+          "Gross": 1.1119708752388102,
+          "Net": -0.345946255343463,
+          "InitialRiskSum": 424.79619333320403
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Count": 23,
+          "Gross": 9.382008195174452,
+          "Net": 4.412835458951072,
+          "InitialRiskSum": 570.8775625178797
+        }
+      ]
+    },
+    {
+      "Name": "ANNUAL_PATH_SEARCH",
+      "Blob": "b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd",
+      "Count": 374,
+      "Gross": 5.632577529686117,
+      "Net": -64.40273625780291,
+      "InitialRiskSum": 6132.9662055832505,
+      "RiskNormalizedCount": 374,
+      "MeanNetOverInitialRisk": -0.014861442288901855,
+      "LossBeyondInitialRisk": 0,
+      "NetWins": 221.1114798964771,
+      "NetLosses": -285.5142161542801,
+      "Groups": [
+        {
+          "Symbol": "ETHUSD",
+          "Count": 18,
+          "Gross": 2.0993066382067935,
+          "Net": 1.3458971780685853,
+          "InitialRiskSum": 113.83071831324692
+        },
+        {
+          "Symbol": "EURJPY",
+          "Count": 94,
+          "Gross": 48.345436753003256,
+          "Net": 22.231735623082123,
+          "InitialRiskSum": 1740.3470465016553
+        },
+        {
+          "Symbol": "EURUSD",
+          "Count": 130,
+          "Gross": -3.446770198499338,
+          "Net": -20.112038911563054,
+          "InitialRiskSum": 1939.4608195316955
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Count": 117,
+          "Gross": -51.94659130210014,
+          "Net": -76.3445685120801,
+          "InitialRiskSum": 2089.4867270647264
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Count": 1,
+          "Gross": -0.008518177791406862,
+          "Net": -0.025554533374220586,
+          "InitialRiskSum": 6.002084550041737
+        },
+        {
+          "Symbol": "SpotCrude",
+          "Count": 5,
+          "Gross": -0.37929515777702594,
+          "Net": -0.4686728035269107,
+          "InitialRiskSum": 31.821680155553267
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Count": 9,
+          "Gross": 10.969008974643947,
+          "Net": 8.97046570159063,
+          "InitialRiskSum": 212.01712946633083
+        }
+      ]
+    },
+    {
+      "Name": "ANNUAL_PATH_CALIBRATED",
+      "Blob": "12d6725dead5caa9aee1235d9c1afd39e7be5eb3",
+      "Count": 392,
+      "Gross": -2.7990631188605195,
+      "Net": -64.89979458409908,
+      "InitialRiskSum": 5513.675892651459,
+      "RiskNormalizedCount": 392,
+      "MeanNetOverInitialRisk": -0.00610910132810208,
+      "LossBeyondInitialRisk": 0,
+      "NetWins": 176.209149802237,
+      "NetLosses": -241.1089443863361,
+      "Groups": [
+        {
+          "Symbol": "ETHUSD",
+          "Count": 24,
+          "Gross": -1.098646483313092,
+          "Net": -1.9681741902592256,
+          "InitialRiskSum": 132.2055895565939
+        },
+        {
+          "Symbol": "EURJPY",
+          "Count": 85,
+          "Gross": 41.17183885275605,
+          "Net": 18.540666447477438,
+          "InitialRiskSum": 1403.9374927805336
+        },
+        {
+          "Symbol": "EURUSD",
+          "Count": 146,
+          "Gross": 16.64346600676822,
+          "Net": 3.3264714201431946,
+          "InitialRiskSum": 1766.9199560483978
+        },
+        {
+          "Symbol": "GBPUSD",
+          "Count": 129,
+          "Gross": -66.65185559141511,
+          "Net": -90.38031875422837,
+          "InitialRiskSum": 2038.1836025108405
+        },
+        {
+          "Symbol": "SpotBrent",
+          "Count": 1,
+          "Gross": -0.008514478871320681,
+          "Net": -0.025543436613962044,
+          "InitialRiskSum": 6.252449506018973
+        },
+        {
+          "Symbol": "XAUUSD",
+          "Count": 7,
+          "Gross": 7.14464857521474,
+          "Net": 5.607103929381909,
+          "InitialRiskSum": 166.176802249077
+        }
+      ]
+    }
+  ],
+  "Orders": 0,
+  "OriginalPoliciesReplayed": 0,
+  "AnnualQualification": false
+}

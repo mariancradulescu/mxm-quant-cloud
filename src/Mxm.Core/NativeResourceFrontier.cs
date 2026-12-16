@@ -84,7 +84,7 @@ public static class NativeResourceFrontier
     // Unknown objective is not zero. Never prune on a prefix's standalone
     // value: complementary positions may improve the joint objective.
     public sealed record JointMarginal(int CandidateIndex,decimal? WithWitness,decimal? WithoutWitness,
-        decimal? ExactDifference,bool WithFeasibleWitness);
+        decimal? ExactDifference,bool WithFeasibleWitness,int[]? WithIndices,int[]? WithoutIndices);
     public sealed record JointChoice(int[]? Indices,decimal? WitnessValue,int Visited,int UnknownValues,
         bool EnumerationComplete,bool ObjectiveComplete,JointMarginal[] Marginals,
         bool Canonical,int Generated,int BudgetOmitted,int PeakQueued,int DistinctVisited,int IneligibleValues);
@@ -97,6 +97,8 @@ public static class NativeResourceFrontier
     public static JointChoice SearchJoint<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
         Func<T,IReadOnlyList<T>,bool> feasible,Func<IReadOnlyList<T>,decimal?> objective,int stateBudget,
         bool permutationInvariant=false,Func<IReadOnlyList<T>,bool>? witnessAllowed=null)
+    // Canonical enumeration requires BOTH order invariance and prefix-hereditary feasibility.
+    // The caller must establish these properties; never use for nonhereditary final-only constraints.
     {
         if(stateBudget<1)throw new ArgumentOutOfRangeException(nameof(stateBudget));
         var symbols=candidates.Select(symbol).ToArray();
@@ -104,6 +106,7 @@ public static class NativeResourceFrontier
         decimal? best=null;int[]? chosen=null;
         var with=new decimal?[candidates.Count];var without=new decimal?[candidates.Count];
         var seenWith=new bool[candidates.Count];
+        var withIndices=new int[]?[candidates.Count];var withoutIndices=new int[]?[candidates.Count];
         int visited=0,unknown=0,generated=1,omitted=0,peakQueued=1,ineligible=0;
         var distinct=new HashSet<string>(StringComparer.Ordinal);
         while(queue.Count>0&&visited<stateBudget)
@@ -122,7 +125,11 @@ public static class NativeResourceFrontier
                 for(int i=0;i<candidates.Count;i++)
                 {
                     var values=used.Contains(i)?with:without;
-                    if(values[i] is null||score>values[i]!.Value)values[i]=score;
+                    if(values[i] is null||score>values[i]!.Value)
+                    {
+                        values[i]=score;
+                        (used.Contains(i)?withIndices:withoutIndices)[i]=indices;
+                    }
                 }
                 }
             }
@@ -140,7 +147,7 @@ public static class NativeResourceFrontier
         bool complete=queue.Count==0&&omitted==0,exact=complete&&unknown==0;
         return new(chosen,best,visited,unknown,complete,exact,
             Enumerable.Range(0,candidates.Count).Select(i=>new JointMarginal(i,with[i],without[i],
-                exact&&with[i].HasValue&&without[i].HasValue?with[i]!.Value-without[i]!.Value:null,seenWith[i])).ToArray(),
+                exact&&with[i].HasValue&&without[i].HasValue?with[i]!.Value-without[i]!.Value:null,seenWith[i],withIndices[i],withoutIndices[i])).ToArray(),
             permutationInvariant,generated,omitted,peakQueued,distinct.Count,ineligible);
     }
     sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk)

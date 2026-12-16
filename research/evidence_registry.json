@@ -4269,7 +4269,14 @@
     "qualification": false
   },
   "annualDonorConsolidation20261216": {
-    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_EVALUATION",
+    "status": "AUTHENTIC_EVALUATED_UNQUALIFIED",
+    "ActualRun": 49748176630,
+    "ActualEvidenceCommit": "030ae7d002fbcce72d7acf1923bf9ec065624903",
+    "ActualSummaryBlob": "f9690fe4b3cf6dca5d0d6d643ebca1d006af207c",
+    "ActualCompleteCycles": 978,
+    "ActualNetEur": [-21.19330601285518, -64.40273625780291, -64.89979458409908],
+    "ActualReadback": "evidence/annual-stagnation-readback-20261216.json",
+    "ActualInitialRiskDiagnostic": "evidence/annual-cycle-initial-risk-20261216.json",
     "Study": "OWNER_ANNUAL_DONOR_CONSOLIDATION_1",
     "From": 1727740800000,
     "Until": 1759276800000,
