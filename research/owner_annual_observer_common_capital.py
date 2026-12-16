@@ -146,7 +146,7 @@ def reconcile_arm(arm,admissions,events,closed,reference,seed,own):
     sources=dict(reference)
     need(not (set(sources)&set(own)) and not (set(sources)&set(seed)) and not (set(own)&set(seed)),"COMMON_SOURCE_DOMAIN_DISJOINT")
     sources.update(own)
-    if arm in ("OBSERVER_ENRICHED_COMMON","MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE","MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR","MANAGED_CYCLE_CONTEXT_LOCAL","JOINT_PATH_FIXED","JOINT_PATH_SEARCH","JOINT_PATH_CYCLE_CALIBRATED"):sources.update(seed)
+    if arm in ("OBSERVER_ENRICHED_COMMON","MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE","MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR","MANAGED_CYCLE_CONTEXT_LOCAL","JOINT_PATH_FIXED","JOINT_PATH_SEARCH","JOINT_PATH_CYCLE_CALIBRATED","ANNUAL_H2_OBSERVER_RENEWAL"):sources.update(seed)
     fills={i:x for i,x in terminal.items() if x["Kind"]=="OPEN_FILL"}
     expiries=set(terminal)-set(fills)
     groups={}

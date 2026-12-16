@@ -1,0 +1,23 @@
+{
+  "Study": "OWNER_ANNUAL_H2_RENEWAL_READBACK_1",
+  "Run": 49775492110,
+  "Revision": "ae35dc593fa5e5577d1ae6e1f22034ea950dc0b7",
+  "SourceStudy": "OWNER_ANNUAL_H2_OBSERVER_RENEWAL_1",
+  "H2Run": 48219389549,
+  "H2Artifact": 16244612498,
+  "H2Bytes": 67336661,
+  "H2Sha256": "cfadcf43eff35a68c2204b75a37cb6fe88bc7b6e51cbc40e75deaca7f915060a",
+  "OriginalDonorRun": 49748176630,
+  "OriginalDonorCommit": "030ae7d002fbcce72d7acf1923bf9ec065624903",
+  "OriginalDonorSource": "4f82585d554ee137f1cbd81853470e13fd367bf0da26442254e2c7af6d4a1d89",
+  "OriginalDonorProtocol": "2489e938b5d5cf2e392132d10589b6b60e5b7b13e7505d2c36b739481c72acfa",
+  "OriginalDonorForecastSha256": "d98f98e8c063864b169613f116eec3cdf6b2a8d2f8f6be3a0220d41d44f3052a",
+  "CensusRows": 234420,
+  "CensusShards": 1832,
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CapitalResets": 0,
+  "Qualification": false
+}
