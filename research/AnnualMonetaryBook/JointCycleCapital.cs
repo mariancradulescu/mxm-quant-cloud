@@ -91,7 +91,7 @@ internal static partial class Program
         {
             if(!CycleLearningEnabled)return offer;
             long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
-            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL" or "ANNUAL_DONOR_CONSOLIDATED"||env.PathMode==3;
+            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL" or "ANNUAL_DONOR_CONSOLIDATED" or "ANNUAL_H2_OBSERVER_RENEWAL"||env.PathMode==3;
             bool sparse=name is "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED";
             if(env.PathMode is 1 or 2)return offer;
             int minimumOrigins=env.PathMode==3?1:sparse?8:24,minimumDays=env.PathMode==3?1:sparse?3:5;
@@ -267,7 +267,7 @@ internal static partial class Program
                 DistributionAuthority=env.PathMode>0?"MATCHED_M15_PATH_CURRENT_TERMS":offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
                 ActualFundingAndCapitalRechecked=true,GlobalOptimalityCertified=false});
             if(env.PathMode>0)admissions.Add(new{At=at,Id=id,Decision="JOINT_PATH_REQUEST",Operands=choice.PathOperands});
-            if(env.PathMode>0||name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON" or "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL")
+            if(env.PathMode>0||name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON" or "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL" or "ANNUAL_H2_OBSERVER_RENEWAL")
                 admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="OBSERVER_COMMON_REQUEST_SOURCES",
                     OriginalForecastAt=offer.ForecastOrigin,SourceIds=offer.Cycles?.Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
                     ObserverSourceIds=offer.Cycles?.Where(x=>x.Outcome.PolicySource==IndependentObservationPolicy).Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
