@@ -1,0 +1,2007 @@
+{
+  "Study": "OWNER_UNIT_ECONOMIC_VIABILITY_READBACK_1",
+  "Mandate": "XIX-A",
+  "NumericContract": "Exact sums of JSON numeric atoms (40 decimal places), not native rounded ledger addition; ratios/quantiles descriptive double precision",
+  "SourcePopulations": [
+    {
+      "name": "annual",
+      "source": {
+        "ref": "3b53adab22372684bb753391f12f857bd0ec3996",
+        "path": "evidence/annual-causal-complementary-continuity/ADAPTIVE_NATIVE-closed.json",
+        "blob": "d1c21c95d40eff3a5b14b72b93a9c1295eadddca",
+        "fragments": 209
+      },
+      "episodes": 205,
+      "exactAtomSums": {
+        "GrossEur": "25.1049372676443361363022690646",
+        "NetEur": "-17.7933746902400606416414038948",
+        "SpreadEur": "18.9035343098417310098238875569",
+        "CommissionsEur": "23.9915482269384339361383860986",
+        "SlippageEur": "0",
+        "ConversionEur": "0.0032294211042318319813993044",
+        "FinancingEur": "0",
+        "CostEur": "42.8983119578843967779436729594",
+        "PositiveNetEur": "120.7236597321989023341201801608",
+        "NegativeNetEur": "-138.5170344224389629757615840556",
+        "PositiveGrossEur": "150.1479380355448485678573826229",
+        "NegativeGrossEur": "-125.0430007679005124315551135583"
+      },
+      "positiveNet": 135,
+      "negativeNet": 70,
+      "zeroNet": 0,
+      "positiveGross": 146,
+      "grossPositiveNetNonpositive": 11,
+      "profitFactor": 0.8715437796915637,
+      "meanNetEur": -0.0867969497084881,
+      "meanGrossEur": 0.12246310862265529,
+      "meanCostEur": 0.2092600583311434,
+      "breakEvenCostMultiple": 0.585219700306418,
+      "exposureMs": 750405611,
+      "netQuantiles": [
+        {
+          "p": 0,
+          "eur": -10.315285770571313
+        },
+        {
+          "p": 0.1,
+          "eur": -2.338076928686698
+        },
+        {
+          "p": 0.25,
+          "eur": -0.3300415765369749
+        },
+        {
+          "p": 0.5,
+          "eur": 0.18468508136085834
+        },
+        {
+          "p": 0.75,
+          "eur": 0.7749872145888456
+        },
+        {
+          "p": 0.9,
+          "eur": 1.460147312171524
+        },
+        {
+          "p": 1,
+          "eur": 9.105551966736531
+        }
+      ],
+      "grossQuantiles": [
+        {
+          "p": 0,
+          "eur": -9.956789555943734
+        },
+        {
+          "p": 0.1,
+          "eur": -2.079732726930823
+        },
+        {
+          "p": 0.25,
+          "eur": -0.1814082463742707
+        },
+        {
+          "p": 0.5,
+          "eur": 0.3410101208955481
+        },
+        {
+          "p": 0.75,
+          "eur": 0.99903610758063
+        },
+        {
+          "p": 0.9,
+          "eur": 1.7900270622423504
+        },
+        {
+          "p": 1,
+          "eur": 9.409663277084416
+        }
+      ],
+      "costStress": [
+        {
+          "costPercent": 0,
+          "netEur": "25.1049372676443361363022690646"
+        },
+        {
+          "costPercent": 50,
+          "netEur": "3.6557812887021377473304325849"
+        },
+        {
+          "costPercent": 75,
+          "netEur": "-7.06879670076896144715548565495"
+        },
+        {
+          "costPercent": 100,
+          "netEur": "-17.7933746902400606416414038948"
+        },
+        {
+          "costPercent": 110,
+          "netEur": "-22.08320588602850031943577119074"
+        },
+        {
+          "costPercent": 120,
+          "netEur": "-26.37303708181693999723013848668"
+        },
+        {
+          "costPercent": 150,
+          "netEur": "-39.2425306691822590306132403745"
+        },
+        {
+          "costPercent": 200,
+          "netEur": "-60.6916866481244574195850768542"
+        }
+      ],
+      "byInstrument": [
+        {
+          "key": "ETHUSD",
+          "episodes": 21,
+          "exactAtomSums": {
+            "GrossEur": "1.4633283968991819378137080069",
+            "NetEur": "-2.3387599628975542238350479889",
+            "SpreadEur": "3.8020120964479046097152880067",
+            "CommissionsEur": "0",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000762633488315519334679896",
+            "FinancingEur": "0",
+            "CostEur": "3.8020883597967361616487559958",
+            "PositiveNetEur": "16.1585999530374507404982637722",
+            "NegativeNetEur": "-18.4973599159350049643333117611",
+            "PositiveGrossEur": "19.0058834477138247559240460658",
+            "NegativeGrossEur": "-17.5425550508146428181103380589"
+          },
+          "positiveNet": 16,
+          "negativeNet": 5,
+          "zeroNet": 0,
+          "positiveGross": 16,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.8735624989984235,
+          "meanNetEur": -0.11136952204274067,
+          "meanGrossEur": 0.06968230461424677,
+          "meanCostEur": 0.18105182665698744,
+          "breakEvenCostMultiple": 0.3848749051632806,
+          "exposureMs": 71565823
+        },
+        {
+          "key": "EURJPY",
+          "episodes": 73,
+          "exactAtomSums": {
+            "GrossEur": "36.6798389386768042640615168792",
+            "NetEur": "17.4486818850187790873155995074",
+            "SpreadEur": "9.0429491194291885823422468326",
+            "CommissionsEur": "10.1854294626468542960240574",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0027784715819822983796131387",
+            "FinancingEur": "0",
+            "CostEur": "19.2311570536580251767459173718",
+            "PositiveNetEur": "65.0784345780877918332124480337",
+            "NegativeNetEur": "-47.6297526930690127458968485263",
+            "PositiveGrossEur": "79.9306071282220618504692609609",
+            "NegativeGrossEur": "-43.2507681895452575864077440817"
+          },
+          "positiveNet": 55,
+          "negativeNet": 18,
+          "zeroNet": 0,
+          "positiveGross": 57,
+          "grossPositiveNetNonpositive": 2,
+          "profitFactor": 1.3663399639603393,
+          "meanNetEur": 0.2390230395208052,
+          "meanGrossEur": 0.5024635471051617,
+          "meanCostEur": 0.2634405075843565,
+          "breakEvenCostMultiple": 1.9073131604268088,
+          "exposureMs": 318240765
+        },
+        {
+          "key": "EURUSD",
+          "episodes": 36,
+          "exactAtomSums": {
+            "GrossEur": "12.2992553167198445061356998356",
+            "NetEur": "6.3821263030798963957718679736",
+            "SpreadEur": "0.1192773905217407686245184944",
+            "CommissionsEur": "5.797827342803296188591763",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000242803149111531475503676",
+            "FinancingEur": "0",
+            "CostEur": "5.917129013639948110363831862",
+            "PositiveNetEur": "17.9337107652003911297186370125",
+            "NegativeNetEur": "-11.5515844621204947339467690389",
+            "PositiveGrossEur": "21.7649390419516730656233392592",
+            "NegativeGrossEur": "-9.4656837252318285594876394236"
+          },
+          "positiveNet": 21,
+          "negativeNet": 15,
+          "zeroNet": 0,
+          "positiveGross": 27,
+          "grossPositiveNetNonpositive": 6,
+          "profitFactor": 1.5524892558252867,
+          "meanNetEur": 0.1772812861966638,
+          "meanGrossEur": 0.34164598101999566,
+          "meanCostEur": 0.16436469482333188,
+          "breakEvenCostMultiple": 2.0785849502973575,
+          "exposureMs": 78210907
+        },
+        {
+          "key": "GBPUSD",
+          "episodes": 41,
+          "exactAtomSums": {
+            "GrossEur": "-35.2316873879270701704113511753",
+            "NetEur": "-44.9287646362603974477734379589",
+            "SpreadEur": "3.5652279304668417702533459713",
+            "CommissionsEur": "6.1317143388425955361296536",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0001349790238899709790872128",
+            "FinancingEur": "0",
+            "CostEur": "9.6970772483333272773620867836",
+            "PositiveNetEur": "9.8611595556726386191941266535",
+            "NegativeNetEur": "-54.7899241919330360669675646124",
+            "PositiveGrossEur": "14.1610782402670196635453466972",
+            "NegativeGrossEur": "-49.3927656281940898339566978725"
+          },
+          "positiveNet": 18,
+          "negativeNet": 23,
+          "zeroNet": 0,
+          "positiveGross": 21,
+          "grossPositiveNetNonpositive": 3,
+          "profitFactor": 0.17998125934849424,
+          "meanNetEur": -1.0958235277136683,
+          "meanGrossEur": -0.8593094484860261,
+          "meanCostEur": 0.23651407922764214,
+          "breakEvenCostMultiple": -3.63322746490263,
+          "exposureMs": 182904153
+        },
+        {
+          "key": "SpotBrent",
+          "episodes": 1,
+          "exactAtomSums": {
+            "GrossEur": "-0.0511142915559190349621754242",
+            "NetEur": "-0.0681523887412253799495672323",
+            "SpreadEur": "0.0170380971853063449873918081",
+            "CommissionsEur": "0",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.0170380971853063449873918081",
+            "PositiveNetEur": "0",
+            "NegativeNetEur": "-0.0681523887412253799495672323",
+            "PositiveGrossEur": "0",
+            "NegativeGrossEur": "-0.0511142915559190349621754242"
+          },
+          "positiveNet": 0,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 0,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0,
+          "meanNetEur": -0.06815238874122538,
+          "meanGrossEur": -0.05111429155591903,
+          "meanCostEur": 0.017038097185306345,
+          "breakEvenCostMultiple": -3,
+          "exposureMs": 348897
+        },
+        {
+          "key": "USDJPY",
+          "episodes": 19,
+          "exactAtomSums": {
+            "GrossEur": "0.8290388527503233397594717632",
+            "NetEur": "-0.3752948644239511377855942216",
+            "SpreadEur": "0.2327239740738646944112318624",
+            "CommissionsEur": "0.9714074967105962511336286",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0002022463898135320002055224",
+            "FinancingEur": "0",
+            "CostEur": "1.2043337171742744775450659848",
+            "PositiveNetEur": "3.2208458563552974338242228715",
+            "NegativeNetEur": "-3.5961407207792485716098170931",
+            "PositiveGrossEur": "4.0068207433763022534969589134",
+            "NegativeGrossEur": "-3.1777818906259789137374871502"
+          },
+          "positiveNet": 12,
+          "negativeNet": 7,
+          "zeroNet": 0,
+          "positiveGross": 12,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.8956395498498101,
+          "meanNetEur": -0.019752361285471115,
+          "meanGrossEur": 0.04363362382896439,
+          "meanCostEur": 0.0633859851144355,
+          "breakEvenCostMultiple": 0.6883796749421708,
+          "exposureMs": 58301583
+        },
+        {
+          "key": "XAUUSD",
+          "episodes": 14,
+          "exactAtomSums": {
+            "GrossEur": "9.1162774420811712939053991792",
+            "NetEur": "6.0867889739843920646147760259",
+            "SpreadEur": "2.1243057017168842394898645814",
+            "CommissionsEur": "0.9051695859350916642592834986",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000131804448033255414750733",
+            "FinancingEur": "0",
+            "CostEur": "3.0294884680967792292906231533",
+            "PositiveNetEur": "8.4709090238453325776724818174",
+            "NegativeNetEur": "-2.3841200498609405130577057915",
+            "PositiveGrossEur": "11.2786094340139669787984307264",
+            "NegativeGrossEur": "-2.1623319919327956848930315472"
+          },
+          "positiveNet": 13,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 13,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 3.553054731593494,
+          "meanNetEur": 0.4347706409988851,
+          "meanGrossEur": 0.6511626744343694,
+          "meanCostEur": 0.21639203343548424,
+          "breakEvenCostMultiple": 3.0091804402240574,
+          "exposureMs": 40833483
+        }
+      ],
+      "byTerminalReason": [
+        {
+          "key": "CURRENT_MONETARY_SOURCE_UNKNOWN",
+          "episodes": 44,
+          "exactAtomSums": {
+            "GrossEur": "-25.2458083084159947562800124885",
+            "NetEur": "-34.104376318197214585243358759",
+            "SpreadEur": "3.0103752036975212805976547903",
+            "CommissionsEur": "5.847718818525147112714554938",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0004739875585514356511365423",
+            "FinancingEur": "0",
+            "CostEur": "8.8585680097812198289633462705",
+            "PositiveNetEur": "3.1128301137218747826754933705",
+            "NegativeNetEur": "-37.2172064319190893679188521295",
+            "PositiveGrossEur": "5.3999363044021112031409600271",
+            "NegativeGrossEur": "-30.6457446128181059594209725156"
+          },
+          "positiveNet": 8,
+          "negativeNet": 36,
+          "zeroNet": 0,
+          "positiveGross": 15,
+          "grossPositiveNetNonpositive": 7,
+          "profitFactor": 0.08363954235566098,
+          "meanNetEur": -0.7750994617772093,
+          "meanGrossEur": -0.5737683706458181,
+          "meanCostEur": 0.20133109113139136,
+          "breakEvenCostMultiple": -2.849874638941728,
+          "exposureMs": 220906906
+        },
+        {
+          "key": "FORECAST_MONETARY_TARGET_REACHED",
+          "episodes": 124,
+          "exactAtomSums": {
+            "GrossEur": "135.2908430666965554839861383145",
+            "NetEur": "109.4696186648743599042644365371",
+            "SpreadEur": "11.6048830021172510215390072795",
+            "CommissionsEur": "14.2145996000389998391062417482",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0017417996659447190764527496",
+            "FinancingEur": "0",
+            "CostEur": "25.8212244018221955797217017774",
+            "PositiveNetEur": "110.950995749460004224536579218",
+            "NegativeNetEur": "-1.4813770845856443202721426809",
+            "PositiveGrossEur": "136.5034072403555747362227638104",
+            "NegativeGrossEur": "-1.2125641736590192522366254959"
+          },
+          "positiveNet": 119,
+          "negativeNet": 5,
+          "zeroNet": 0,
+          "positiveGross": 123,
+          "grossPositiveNetNonpositive": 4,
+          "profitFactor": 74.89719997963523,
+          "meanNetEur": 0.88281950536189,
+          "meanGrossEur": 1.0910551860217466,
+          "meanCostEur": 0.20823568065985643,
+          "breakEvenCostMultiple": 5.239520828344187,
+          "exposureMs": 261816676
+        },
+        {
+          "key": "MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE",
+          "episodes": 31,
+          "exactAtomSums": {
+            "GrossEur": "-71.8482884679693609859209148259",
+            "NetEur": "-78.6408645140598860225005347561",
+            "SpreadEur": "3.6298617563917211609701035621",
+            "CommissionsEur": "3.1618639279287627217054905124",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0008503617700411539040258561",
+            "FinancingEur": "0",
+            "CostEur": "6.7925760460905250365796199302",
+            "PositiveNetEur": "6.549690591971873131283919128",
+            "NegativeNetEur": "-85.1905551060317591537844538841",
+            "PositiveGrossEur": "8.0242958024822692438796863411",
+            "NegativeGrossEur": "-79.872584270451630229800601167"
+          },
+          "positiveNet": 7,
+          "negativeNet": 24,
+          "zeroNet": 0,
+          "positiveGross": 7,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.07688282561159336,
+          "meanNetEur": -2.5368020810987058,
+          "meanGrossEur": -2.317686724773205,
+          "meanCostEur": 0.2191153563255008,
+          "breakEvenCostMultiple": -10.577472814503375,
+          "exposureMs": 219592350
+        },
+        {
+          "key": "PROJECTED_GLOBAL_HELD_PENDING_PROTECTION",
+          "episodes": 6,
+          "exactAtomSums": {
+            "GrossEur": "-13.0918090226668636054829419355",
+            "NetEur": "-14.5177525228573199381619469168",
+            "SpreadEur": "0.658414347635237546717121925",
+            "CommissionsEur": "0.7673658804455242626120989",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0001632721096945233497841564",
+            "FinancingEur": "0",
+            "CostEur": "1.4259435001904563326790049813",
+            "PositiveNetEur": "0.1101432770451501956241884443",
+            "NegativeNetEur": "-14.6278957999024701337861353611",
+            "PositiveGrossEur": "0.2202986883048933846139724443",
+            "NegativeGrossEur": "-13.3121077109717569900969143798"
+          },
+          "positiveNet": 1,
+          "negativeNet": 5,
+          "zeroNet": 0,
+          "positiveGross": 1,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.007529673341389578,
+          "meanNetEur": -2.41962542047622,
+          "meanGrossEur": -2.181968170444477,
+          "meanCostEur": 0.23765725003174273,
+          "breakEvenCostMultiple": -9.181155509259836,
+          "exposureMs": 48089679
+        }
+      ],
+      "byRealizedDuration": [
+        {
+          "key": "15_TO_60_MIN",
+          "episodes": 56,
+          "exactAtomSums": {
+            "GrossEur": "26.9265638840927668612421481191",
+            "NetEur": "15.4259052905975586565484422178",
+            "SpreadEur": "4.8944596575447228570369327911",
+            "CommissionsEur": "6.6054800770302721042326573282",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0007188589202132434241157824",
+            "FinancingEur": "0",
+            "CostEur": "11.5006585934952082046937059013",
+            "PositiveNetEur": "37.3755370715420431089135290206",
+            "NegativeNetEur": "-21.9496317809444844523650868028",
+            "PositiveGrossEur": "46.1983821231500641150259466587",
+            "NegativeGrossEur": "-19.2718182390572972537837985396"
+          },
+          "positiveNet": 42,
+          "negativeNet": 14,
+          "zeroNet": 0,
+          "positiveGross": 44,
+          "grossPositiveNetNonpositive": 2,
+          "profitFactor": 1.7027865179947808,
+          "meanNetEur": 0.2754625944749564,
+          "meanGrossEur": 0.480831497930228,
+          "meanCostEur": 0.20536890345527156,
+          "breakEvenCostMultiple": 2.3413062534803424,
+          "exposureMs": 123744711
+        },
+        {
+          "key": "5_TO_15_MIN",
+          "episodes": 40,
+          "exactAtomSums": {
+            "GrossEur": "35.5904394073660536549590914985",
+            "NetEur": "26.2832170553622977934934746502",
+            "SpreadEur": "4.5304567422915588535262331725",
+            "CommissionsEur": "4.7763278589147642713189721267",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0004377507974327366204115492",
+            "FinancingEur": "0",
+            "CostEur": "9.3072223520037558614656168483",
+            "PositiveNetEur": "29.2186320387586815318961557544",
+            "NegativeNetEur": "-2.9354149833963837384026811042",
+            "PositiveGrossEur": "37.2905832899584378720876583164",
+            "NegativeGrossEur": "-1.7001438825923842171285668179"
+          },
+          "positiveNet": 32,
+          "negativeNet": 8,
+          "zeroNet": 0,
+          "positiveGross": 34,
+          "grossPositiveNetNonpositive": 2,
+          "profitFactor": 9.953833513839887,
+          "meanNetEur": 0.6570804263840574,
+          "meanGrossEur": 0.8897609851841514,
+          "meanCostEur": 0.2326805588000939,
+          "breakEvenCostMultiple": 3.8239592932582918,
+          "exposureMs": 21871834
+        },
+        {
+          "key": "60_TO_120_MIN",
+          "episodes": 33,
+          "exactAtomSums": {
+            "GrossEur": "-20.5522566657903024314832826321",
+            "NetEur": "-27.5018924731763028789111508992",
+            "SpreadEur": "3.5517003211901401035792239559",
+            "CommissionsEur": "3.3976157567669418375128524965",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0003197294289185063357918147",
+            "FinancingEur": "0",
+            "CostEur": "6.9496358073860004474278682671",
+            "PositiveNetEur": "15.5511832155926090569592390218",
+            "NegativeNetEur": "-43.053075688768911935870389921",
+            "PositiveGrossEur": "19.4281952228799641423646662334",
+            "NegativeGrossEur": "-39.9804518886702665738479488655"
+          },
+          "positiveNet": 18,
+          "negativeNet": 15,
+          "zeroNet": 0,
+          "positiveGross": 20,
+          "grossPositiveNetNonpositive": 2,
+          "profitFactor": 0.36120957601292547,
+          "meanNetEur": -0.8333906810053424,
+          "meanGrossEur": -0.6227956565391001,
+          "meanCostEur": 0.21059502446624245,
+          "breakEvenCostMultiple": -2.9573142011193707,
+          "exposureMs": 168164142
+        },
+        {
+          "key": "GE_120_MIN",
+          "episodes": 31,
+          "exactAtomSums": {
+            "GrossEur": "-39.4923467365870176055566013049",
+            "NetEur": "-45.3011416834355033717225151822",
+            "SpreadEur": "2.390531342031742255949809641",
+            "CommissionsEur": "3.4167547135765398697352257472",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0015088912402036404808784889",
+            "FinancingEur": "0",
+            "CostEur": "5.8087949468484857661659138773",
+            "PositiveNetEur": "21.4588414367851023088576840291",
+            "NegativeNetEur": "-66.7599831202206056805801992113",
+            "PositiveGrossEur": "23.3015106406565939133582497226",
+            "NegativeGrossEur": "-62.7938573772436115189148510275"
+          },
+          "positiveNet": 9,
+          "negativeNet": 22,
+          "zeroNet": 0,
+          "positiveGross": 9,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.3214326971614458,
+          "meanNetEur": -1.4613271510785646,
+          "meanGrossEur": -1.273946668922162,
+          "meanCostEur": 0.18738048215640277,
+          "breakEvenCostMultiple": -6.798715929542885,
+          "exposureMs": 429907888
+        },
+        {
+          "key": "LT_5_MIN",
+          "episodes": 45,
+          "exactAtomSums": {
+            "GrossEur": "22.632537378562835657140913384",
+            "NetEur": "13.3005371204118891589503453186",
+            "SpreadEur": "3.5363862467835669397316879964",
+            "CommissionsEur": "5.7953698206499158533386784",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0002441907174637051202016692",
+            "FinancingEur": "0",
+            "CostEur": "9.3320002581509464981905680654",
+            "PositiveNetEur": "17.1194659695204663274935723349",
+            "NegativeNetEur": "-3.8189288491085771685432270163",
+            "PositiveGrossEur": "23.9292667588997885250208616918",
+            "NegativeGrossEur": "-1.2967293803369528678799483078"
+          },
+          "positiveNet": 34,
+          "negativeNet": 11,
+          "zeroNet": 0,
+          "positiveGross": 39,
+          "grossPositiveNetNonpositive": 5,
+          "profitFactor": 4.48279259602245,
+          "meanNetEur": 0.29556749156470863,
+          "meanGrossEur": 0.5029452750791742,
+          "meanCostEur": 0.20737778351446548,
+          "breakEvenCostMultiple": 2.425261117925352,
+          "exposureMs": 6717036
+        }
+      ]
+    },
+    {
+      "name": "volumeB",
+      "source": {
+        "ref": "5d17759c326d8e94135a0f153c344dfd009cb39e",
+        "path": "evidence/annual-marginal-volume-frontier/EXPANDED_VOLUME_FRONTIER-closed.json",
+        "blob": "3fb63b357279defa9ee8196edbde34131ed36d47",
+        "fragments": 45
+      },
+      "episodes": 45,
+      "exactAtomSums": {
+        "GrossEur": "10.3462816734393826070344404786",
+        "NetEur": "-3.3834242875031466403945383415",
+        "SpreadEur": "6.5820865261399787265451399611",
+        "CommissionsEur": "7.1459239619591160793432467825",
+        "SlippageEur": "0",
+        "ConversionEur": "0.001695472843434441540592077",
+        "FinancingEur": "0",
+        "CostEur": "13.7297059609425292474289788201",
+        "PositiveNetEur": "47.4152453001721215563402947531",
+        "NegativeNetEur": "-50.7986695876752681967348330946",
+        "PositiveGrossEur": "57.3744387966233150912793652051",
+        "NegativeGrossEur": "-47.0281571231839324842449247265"
+      },
+      "positiveNet": 32,
+      "negativeNet": 13,
+      "zeroNet": 0,
+      "positiveGross": 34,
+      "grossPositiveNetNonpositive": 2,
+      "profitFactor": 0.9333954153727674,
+      "meanNetEur": -0.07518720638895882,
+      "meanGrossEur": 0.22991737052087516,
+      "meanCostEur": 0.305104576909834,
+      "breakEvenCostMultiple": 0.7535690642517678,
+      "exposureMs": 140415865,
+      "netQuantiles": [
+        {
+          "p": 0,
+          "eur": -11.937786357743171
+        },
+        {
+          "p": 0.1,
+          "eur": -4.68100036192015
+        },
+        {
+          "p": 0.25,
+          "eur": -0.09921696171003722
+        },
+        {
+          "p": 0.5,
+          "eur": 0.6398202790669181
+        },
+        {
+          "p": 0.75,
+          "eur": 1.3457298037119656
+        },
+        {
+          "p": 0.9,
+          "eur": 2.2741142239902463
+        },
+        {
+          "p": 1,
+          "eur": 9.105551966736531
+        }
+      ],
+      "grossQuantiles": [
+        {
+          "p": 0,
+          "eur": -11.523885874235974
+        },
+        {
+          "p": 0.1,
+          "eur": -4.270509209275692
+        },
+        {
+          "p": 0.25,
+          "eur": 0.18988514264542422
+        },
+        {
+          "p": 0.5,
+          "eur": 0.8067582229063697
+        },
+        {
+          "p": 0.75,
+          "eur": 1.7388801982968942
+        },
+        {
+          "p": 0.9,
+          "eur": 2.715851073065596
+        },
+        {
+          "p": 1,
+          "eur": 9.409663277084416
+        }
+      ],
+      "costStress": [
+        {
+          "costPercent": 0,
+          "netEur": "10.3462816734393826070344404786"
+        },
+        {
+          "costPercent": 50,
+          "netEur": "3.48142869296811798331995106855"
+        },
+        {
+          "costPercent": 75,
+          "netEur": "0.049002202732485671462706363525"
+        },
+        {
+          "costPercent": 100,
+          "netEur": "-3.3834242875031466403945383415"
+        },
+        {
+          "costPercent": 110,
+          "netEur": "-4.75639488359739956513743622351"
+        },
+        {
+          "costPercent": 120,
+          "netEur": "-6.12936547969165248988033410552"
+        },
+        {
+          "costPercent": 150,
+          "netEur": "-10.24827726797441126410902775155"
+        },
+        {
+          "costPercent": 200,
+          "netEur": "-17.1131302484456758878235171616"
+        }
+      ],
+      "byInstrument": [
+        {
+          "key": "ETHUSD",
+          "episodes": 1,
+          "exactAtomSums": {
+            "GrossEur": "0.5950946409006642659522745927",
+            "NetEur": "0.261389442461880706307642397",
+            "SpreadEur": "0.3336979294770079995994063136",
+            "CommissionsEur": "0",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000072689617755600452258821",
+            "FinancingEur": "0",
+            "CostEur": "0.3337051984387835596446321957",
+            "PositiveNetEur": "0.261389442461880706307642397",
+            "NegativeNetEur": "0",
+            "PositiveGrossEur": "0.5950946409006642659522745927",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 1,
+          "negativeNet": 0,
+          "zeroNet": 0,
+          "positiveGross": 1,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": null,
+          "meanNetEur": 0.2613894424618807,
+          "meanGrossEur": 0.5950946409006642,
+          "meanCostEur": 0.33370519843878355,
+          "breakEvenCostMultiple": 1.7832944877238142,
+          "exposureMs": 79849
+        },
+        {
+          "key": "EURJPY",
+          "episodes": 27,
+          "exactAtomSums": {
+            "GrossEur": "11.0447856084675153642324654485",
+            "NetEur": "1.6453545214430465780391605362",
+            "SpreadEur": "4.1204955962879929300807279376",
+            "CommissionsEur": "5.277303890960588161977103",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0016315997758876941354739749",
+            "FinancingEur": "0",
+            "CostEur": "9.3994310870244687861933049123",
+            "PositiveNetEur": "37.5586990032074344366116461592",
+            "NegativeNetEur": "-35.913344481764387858572485623",
+            "PositiveGrossEur": "44.1211949009339625064376230489",
+            "NegativeGrossEur": "-33.0764092924664471422051576004"
+          },
+          "positiveNet": 19,
+          "negativeNet": 8,
+          "zeroNet": 0,
+          "positiveGross": 20,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 1.0458145724155126,
+          "meanNetEur": 0.06093905634974246,
+          "meanGrossEur": 0.409066133646945,
+          "meanCostEur": 0.34812707729720255,
+          "breakEvenCostMultiple": 1.175048309435918,
+          "exposureMs": 96749236
+        },
+        {
+          "key": "EURUSD",
+          "episodes": 3,
+          "exactAtomSums": {
+            "GrossEur": "0.222139983977244995793883403",
+            "NetEur": "-0.055980923400333041184984897",
+            "SpreadEur": "0",
+            "CommissionsEur": "0.2781209073775780369788683",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.2781209073775780369788683",
+            "PositiveNetEur": "0.7879572812799847726719267097",
+            "NegativeNetEur": "-0.8439382046803178138569116067",
+            "PositiveGrossEur": "1.0104543823078733287407881097",
+            "NegativeGrossEur": "-0.7883143983306283329469047067"
+          },
+          "positiveNet": 2,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 2,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.9336670349915744,
+          "meanNetEur": -0.018660307800111013,
+          "meanGrossEur": 0.07404666132574833,
+          "meanCostEur": 0.09270696912585935,
+          "breakEvenCostMultiple": 0.7987173135303591,
+          "exposureMs": 4318685
+        },
+        {
+          "key": "GBPUSD",
+          "episodes": 4,
+          "exactAtomSums": {
+            "GrossEur": "-10.1267152219324552639618829369",
+            "NetEur": "-11.6800148836830270452059508951",
+            "SpreadEur": "0.6104521955941493595115167255",
+            "CommissionsEur": "0.9427985482514993026163252",
+            "SlippageEur": "0",
+            "ConversionEur": "0.000048917904923119116226033",
+            "FinancingEur": "0",
+            "CostEur": "1.5532996617505717812440679582",
+            "PositiveNetEur": "1.8052195901756032519681979083",
+            "NegativeNetEur": "-13.4852344738586302971741488034",
+            "PositiveGrossEur": "2.7076366723921821596810184161",
+            "NegativeGrossEur": "-12.834351894324637423642901353"
+          },
+          "positiveNet": 2,
+          "negativeNet": 2,
+          "zeroNet": 0,
+          "positiveGross": 2,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.13386638502096895,
+          "meanNetEur": -2.9200037209207568,
+          "meanGrossEur": -2.531678805483114,
+          "meanCostEur": 0.38832491543764297,
+          "breakEvenCostMultiple": -6.519485886271054,
+          "exposureMs": 12614009
+        },
+        {
+          "key": "XAUUSD",
+          "episodes": 10,
+          "exactAtomSums": {
+            "GrossEur": "8.6109766620264132450176999713",
+            "NetEur": "6.4458275556752861616495945174",
+            "SpreadEur": "1.5174408047808284373534889844",
+            "CommissionsEur": "0.6477006153694505777709502825",
+            "SlippageEur": "0",
+            "ConversionEur": "0.000007686200848068243666187",
+            "FinancingEur": "0",
+            "CostEur": "2.1651491063511270833681054539",
+            "PositiveNetEur": "7.0019799830472183887808815789",
+            "NegativeNetEur": "-0.5561524273719322271312870615",
+            "PositiveGrossEur": "8.9400582000886328304676610377",
+            "NegativeGrossEur": "-0.3290815380622195854499610664"
+          },
+          "positiveNet": 8,
+          "negativeNet": 2,
+          "zeroNet": 0,
+          "positiveGross": 9,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 12.59003761996453,
+          "meanNetEur": 0.6445827555675285,
+          "meanGrossEur": 0.8610976662026413,
+          "meanCostEur": 0.2165149106351127,
+          "breakEvenCostMultiple": 3.9770825190595223,
+          "exposureMs": 26654086
+        }
+      ],
+      "byTerminalReason": [
+        {
+          "key": "CURRENT_MONETARY_SOURCE_UNKNOWN",
+          "episodes": 2,
+          "exactAtomSums": {
+            "GrossEur": "-0.1656579842199031896436025408",
+            "NetEur": "-1.166915812884643823589891147",
+            "SpreadEur": "0.5011245126876678888627786432",
+            "CommissionsEur": "0.5001195895242584920063403",
+            "SlippageEur": "0",
+            "ConversionEur": "0.000013726452814253077169663",
+            "FinancingEur": "0",
+            "CostEur": "1.0012578286647406339462886062",
+            "PositiveNetEur": "0",
+            "NegativeNetEur": "-1.166915812884643823589891147",
+            "PositiveGrossEur": "0.4416134844342687377964435792",
+            "NegativeGrossEur": "-0.60727146865417192744004612"
+          },
+          "positiveNet": 0,
+          "negativeNet": 2,
+          "zeroNet": 0,
+          "positiveGross": 1,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 0,
+          "meanNetEur": -0.5834579064423219,
+          "meanGrossEur": -0.0828289921099516,
+          "meanCostEur": 0.5006289143323703,
+          "breakEvenCostMultiple": -0.1654498766225096,
+          "exposureMs": 1919374
+        },
+        {
+          "key": "FORECAST_MONETARY_TARGET_REACHED",
+          "episodes": 32,
+          "exactAtomSums": {
+            "GrossEur": "55.8761641760002562304838577906",
+            "NetEur": "46.5625800497582753616023449077",
+            "SpreadEur": "4.6274986347379786076979768808",
+            "CommissionsEur": "4.6850716198538820498673897033",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0010138716501202113161462983",
+            "FinancingEur": "0",
+            "CostEur": "9.3135841262419808688815128829",
+            "PositiveNetEur": "46.6088718926428613676533836459",
+            "NegativeNetEur": "-0.0462918428845860060510387382",
+            "PositiveGrossEur": "55.8761641760002562304838577906",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 31,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 32,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 1006.8484853551254,
+          "meanNetEur": 1.455080626554946,
+          "meanGrossEur": 1.746130130500008,
+          "meanCostEur": 0.2910495039450619,
+          "breakEvenCostMultiple": 5.999426581498676,
+          "exposureMs": 62899638
+        },
+        {
+          "key": "MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE",
+          "episodes": 11,
+          "exactAtomSums": {
+            "GrossEur": "-45.3642245183409704338058147712",
+            "NetEur": "-48.7790885243767781784069921022",
+            "SpreadEur": "1.4534633787143322299843844371",
+            "CommissionsEur": "1.9607327525809755374695167792",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0006678747404999771472761157",
+            "FinancingEur": "0",
+            "CostEur": "3.414864006035807744601177331",
+            "PositiveNetEur": "0.8063734075292601886869111072",
+            "NegativeNetEur": "-49.5854619319060383670939032094",
+            "PositiveGrossEur": "1.0566611361887901229990638353",
+            "NegativeGrossEur": "-46.4208856545297605568048786065"
+          },
+          "positiveNet": 1,
+          "negativeNet": 10,
+          "zeroNet": 0,
+          "positiveGross": 1,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.016262294957272442,
+          "meanNetEur": -4.434462593125161,
+          "meanGrossEur": -4.12402041075827,
+          "meanCostEur": 0.3104421823668916,
+          "breakEvenCostMultiple": -13.284342930833917,
+          "exposureMs": 75596853
+        }
+      ],
+      "byRealizedDuration": [
+        {
+          "key": "15_TO_60_MIN",
+          "episodes": 15,
+          "exactAtomSums": {
+            "GrossEur": "11.048437145066894484307108173",
+            "NetEur": "6.0426164974195378869034884449",
+            "SpreadEur": "2.4781669401964874662087262827",
+            "CommissionsEur": "2.527235295704450922924626543",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0004184117464182082702669024",
+            "FinancingEur": "0",
+            "CostEur": "5.0058206476473565974036197281",
+            "PositiveNetEur": "14.3583173298303852384345574925",
+            "NegativeNetEur": "-8.3157008324108473515310690476",
+            "PositiveGrossEur": "18.100728569033731920439503817",
+            "NegativeGrossEur": "-7.052291423966837436132395644"
+          },
+          "positiveNet": 11,
+          "negativeNet": 4,
+          "zeroNet": 0,
+          "positiveGross": 12,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 1.7266515016831951,
+          "meanNetEur": 0.40284109982796923,
+          "meanGrossEur": 0.736562476337793,
+          "meanCostEur": 0.3337213765098238,
+          "breakEvenCostMultiple": 2.207118057707372,
+          "exposureMs": 31707049
+        },
+        {
+          "key": "5_TO_15_MIN",
+          "episodes": 6,
+          "exactAtomSums": {
+            "GrossEur": "8.854434946315428720783341649",
+            "NetEur": "6.4498313305989119370436380122",
+            "SpreadEur": "1.0157824573576873816286009304",
+            "CommissionsEur": "1.388635618622156447600052",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0001855397366729545110507064",
+            "FinancingEur": "0",
+            "CostEur": "2.4046036157165167837397036368",
+            "PositiveNetEur": "7.5175301817735185487425978892",
+            "NegativeNetEur": "-1.067698851174606611698959877",
+            "PositiveGrossEur": "9.461706414969600648223387769",
+            "NegativeGrossEur": "-0.60727146865417192744004612"
+          },
+          "positiveNet": 5,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 5,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 7.0408712845417645,
+          "meanNetEur": 1.074971888433152,
+          "meanGrossEur": 1.4757391577192382,
+          "meanCostEur": 0.40076726928608614,
+          "breakEvenCostMultiple": 3.6822846345413196,
+          "exposureMs": 3278347
+        },
+        {
+          "key": "60_TO_120_MIN",
+          "episodes": 7,
+          "exactAtomSums": {
+            "GrossEur": "-6.0059898738665390302878870868",
+            "NetEur": "-7.7136410084043496979395516299",
+            "SpreadEur": "0.8462055792569335322560713228",
+            "CommissionsEur": "0.8612752104395327610948301761",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0001703448413443743007630445",
+            "FinancingEur": "0",
+            "CostEur": "1.7076511345378106676516645431",
+            "PositiveNetEur": "5.0071608383806907808275014159",
+            "NegativeNetEur": "-12.7208018467850404787670530458",
+            "PositiveGrossEur": "5.8377241195485411063867788577",
+            "NegativeGrossEur": "-11.8437139934150801366746659445"
+          },
+          "positiveNet": 3,
+          "negativeNet": 4,
+          "zeroNet": 0,
+          "positiveGross": 3,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.3936199068808043,
+          "meanNetEur": -1.1019487154863357,
+          "meanGrossEur": -0.8579985534095055,
+          "meanCostEur": 0.2439501620768301,
+          "breakEvenCostMultiple": -3.517105896159585,
+          "exposureMs": 32093099
+        },
+        {
+          "key": "GE_120_MIN",
+          "episodes": 6,
+          "exactAtomSums": {
+            "GrossEur": "-13.6856226083931219470050154783",
+            "NetEur": "-15.6345639959259885834571489168",
+            "SpreadEur": "0.8838477212472671873164183512",
+            "CommissionsEur": "1.0642469100306681783213500317",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0008467562549312708143650558",
+            "FinancingEur": "0",
+            "CostEur": "1.9489413875328666364521334385",
+            "PositiveNetEur": "13.0599040613787851712806022074",
+            "NegativeNetEur": "-28.6944680573047737547377511242",
+            "PositiveGrossEur": "13.8392576287547210369928015397",
+            "NegativeGrossEur": "-27.524880237147842983997817018"
+          },
+          "positiveNet": 2,
+          "negativeNet": 4,
+          "zeroNet": 0,
+          "positiveGross": 3,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 0.45513664986914143,
+          "meanNetEur": -2.6057606659876646,
+          "meanGrossEur": -2.2809371013988535,
+          "meanCostEur": 0.3248235645888111,
+          "breakEvenCostMultiple": -7.022080138447636,
+          "exposureMs": 71706446
+        },
+        {
+          "key": "LT_5_MIN",
+          "episodes": 11,
+          "exactAtomSums": {
+            "GrossEur": "10.1350220643167203792368932217",
+            "NetEur": "7.4723328888087418170550357481",
+            "SpreadEur": "1.358083828081603159135323074",
+            "CommissionsEur": "1.3045309271623077694023880317",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000744202640676336441463679",
+            "FinancingEur": "0",
+            "CostEur": "2.6626891755079785621818574736",
+            "PositiveNetEur": "7.4723328888087418170550357481",
+            "NegativeNetEur": "0",
+            "PositiveGrossEur": "10.1350220643167203792368932217",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 11,
+          "negativeNet": 0,
+          "zeroNet": 0,
+          "positiveGross": 11,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": null,
+          "meanNetEur": 0.6793029898917038,
+          "meanGrossEur": 0.9213656422106109,
+          "meanCostEur": 0.24206265231890714,
+          "breakEvenCostMultiple": 3.806310611670698,
+          "exposureMs": 1630924
+        }
+      ]
+    },
+    {
+      "name": "reference",
+      "source": {
+        "ref": "d5cbd421837949a42a3376e0b7f34d97f3b24281",
+        "path": "evidence/annual-observer-common-capital/OBSERVER_REFERENCE_COMMON-closed.json",
+        "blob": "03535e13d7be424b2318469da905bbdb9eefdd74",
+        "fragments": 22
+      },
+      "episodes": 22,
+      "exactAtomSums": {
+        "GrossEur": "1.537111555380426832841832167",
+        "NetEur": "-1.4812977597733828665002704489",
+        "SpreadEur": "1.2325337163790482126827350024",
+        "CommissionsEur": "1.7856066997089825923354708",
+        "SlippageEur": "0",
+        "ConversionEur": "0.0002688990657788943238968135",
+        "FinancingEur": "0",
+        "CostEur": "3.0184093151538096993421026159",
+        "PositiveNetEur": "4.1328183247740884436536221431",
+        "NegativeNetEur": "-5.614116084547471310153892592",
+        "PositiveGrossEur": "6.2476662405946579341205157396",
+        "NegativeGrossEur": "-4.7105546852142311012786835726"
+      },
+      "positiveNet": 13,
+      "negativeNet": 9,
+      "zeroNet": 0,
+      "positiveGross": 15,
+      "grossPositiveNetNonpositive": 2,
+      "profitFactor": 0.7361476432860787,
+      "meanNetEur": -0.06733171635333558,
+      "meanGrossEur": 0.06986870706274667,
+      "meanCostEur": 0.13720042341608227,
+      "breakEvenCostMultiple": 0.5092455644313766,
+      "exposureMs": 62538026,
+      "netQuantiles": [
+        {
+          "p": 0,
+          "eur": -2.6282755520457206
+        },
+        {
+          "p": 0.1,
+          "eur": -0.8752226161974589
+        },
+        {
+          "p": 0.25,
+          "eur": -0.09104472162359256
+        },
+        {
+          "p": 0.5,
+          "eur": 0.07666591193299069
+        },
+        {
+          "p": 0.75,
+          "eur": 0.21115333923679896
+        },
+        {
+          "p": 0.9,
+          "eur": 0.3853012938747218
+        },
+        {
+          "p": 1,
+          "eur": 1.5577028047880772
+        }
+      ],
+      "grossQuantiles": [
+        {
+          "p": 0,
+          "eur": -2.513237664031924
+        },
+        {
+          "p": 0.1,
+          "eur": -0.6935460687805957
+        },
+        {
+          "p": 0.25,
+          "eur": -0.03353955477088107
+        },
+        {
+          "p": 0.5,
+          "eur": 0.22668446563253836
+        },
+        {
+          "p": 0.75,
+          "eur": 0.3263351807097955
+        },
+        {
+          "p": 0.9,
+          "eur": 0.587790328418944
+        },
+        {
+          "p": 1,
+          "eur": 1.6827651196834987
+        }
+      ],
+      "costStress": [
+        {
+          "costPercent": 0,
+          "netEur": "1.537111555380426832841832167"
+        },
+        {
+          "costPercent": 50,
+          "netEur": "0.02790689780352198317078085905"
+        },
+        {
+          "costPercent": 75,
+          "netEur": "-0.726695430984930441664744794925"
+        },
+        {
+          "costPercent": 100,
+          "netEur": "-1.4812977597733828665002704489"
+        },
+        {
+          "costPercent": 110,
+          "netEur": "-1.78313869128876383643448071049"
+        },
+        {
+          "costPercent": 120,
+          "netEur": "-2.08497962280414480636869097208"
+        },
+        {
+          "costPercent": 150,
+          "netEur": "-2.99050241735028771617132175685"
+        },
+        {
+          "costPercent": 200,
+          "netEur": "-4.4997070749271925658423730648"
+        }
+      ],
+      "byInstrument": [
+        {
+          "key": "EURJPY",
+          "episodes": 7,
+          "exactAtomSums": {
+            "GrossEur": "-0.2107684153217655078310772681",
+            "NetEur": "-1.7267020887807725140111083699",
+            "SpreadEur": "1.1124173737503625838916560043",
+            "CommissionsEur": "0.4032596933278838127002229",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0002566063807606095881521975",
+            "FinancingEur": "0",
+            "CostEur": "1.5159336734590070061800311018",
+            "PositiveNetEur": "0.5586850124999410802165154454",
+            "NegativeNetEur": "-2.2853871012807135942276238153",
+            "PositiveGrossEur": "1.5930644172871505595768823598",
+            "NegativeGrossEur": "-1.8038328326089160674079596279"
+          },
+          "positiveNet": 4,
+          "negativeNet": 3,
+          "zeroNet": 0,
+          "positiveGross": 5,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 0.2444596857078865,
+          "meanNetEur": -0.24667172696868178,
+          "meanGrossEur": -0.030109773617395075,
+          "meanCostEur": 0.21656195335128672,
+          "breakEvenCostMultiple": -0.13903538064488083,
+          "exposureMs": 38441067
+        },
+        {
+          "key": "EURUSD",
+          "episodes": 14,
+          "exactAtomSums": {
+            "GrossEur": "1.0081355187855817152526000874",
+            "NetEur": "-0.3502395980641453769069030417",
+            "SpreadEur": "0.0912951302163501498785994131",
+            "CommissionsEur": "1.2670676939483586575451591",
+            "SlippageEur": "0",
+            "ConversionEur": "0.000012292685018284735744616",
+            "FinancingEur": "0",
+            "CostEur": "1.3583751168497270921595031291",
+            "PositiveNetEur": "2.978489385202612339019365735",
+            "NegativeNetEur": "-3.3287289832667577159262687767",
+            "PositiveGrossEur": "3.9148573713908967491233240321",
+            "NegativeGrossEur": "-2.9067218526053150338707239447"
+          },
+          "positiveNet": 8,
+          "negativeNet": 6,
+          "zeroNet": 0,
+          "positiveGross": 9,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 0.8947827835114331,
+          "meanNetEur": -0.025017114147438957,
+          "meanGrossEur": 0.07200967991325583,
+          "meanCostEur": 0.0970267940606948,
+          "breakEvenCostMultiple": 0.7421628284266552,
+          "exposureMs": 22976186
+        },
+        {
+          "key": "GBPUSD",
+          "episodes": 1,
+          "exactAtomSums": {
+            "GrossEur": "0.7397444519166106254203093477",
+            "NetEur": "0.5956439270715350244177409627",
+            "SpreadEur": "0.028821212412335478912479585",
+            "CommissionsEur": "0.1152793124327401220900888",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.144100524845075601002568385",
+            "PositiveNetEur": "0.5956439270715350244177409627",
+            "NegativeNetEur": "0",
+            "PositiveGrossEur": "0.7397444519166106254203093477",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 1,
+          "negativeNet": 0,
+          "zeroNet": 0,
+          "positiveGross": 1,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": null,
+          "meanNetEur": 0.595643927071535,
+          "meanGrossEur": 0.7397444519166106,
+          "meanCostEur": 0.1441005248450756,
+          "breakEvenCostMultiple": 5.1335305871503225,
+          "exposureMs": 1120773
+        }
+      ],
+      "byTerminalReason": [
+        {
+          "key": "CURRENT_MONETARY_SOURCE_UNKNOWN",
+          "episodes": 6,
+          "exactAtomSums": {
+            "GrossEur": "0.5289890286192912162854396804",
+            "NetEur": "-0.1240117893933309473988007952",
+            "SpreadEur": "0.0768766938458689372033562467",
+            "CommissionsEur": "0.5761207984292992095825142",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000033257374540168983700289",
+            "FinancingEur": "0",
+            "CostEur": "0.6530008180126221636842404756",
+            "PositiveNetEur": "0.4996763397376213232402539759",
+            "NegativeNetEur": "-0.6236881291309522706390547711",
+            "PositiveGrossEur": "0.9032817535557081024738627195",
+            "NegativeGrossEur": "-0.3742927249364168861884230391"
+          },
+          "positiveNet": 2,
+          "negativeNet": 4,
+          "zeroNet": 0,
+          "positiveGross": 3,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 0.8011637810613309,
+          "meanNetEur": -0.020668631565555158,
+          "meanGrossEur": 0.0881648381032152,
+          "meanCostEur": 0.10883346966877035,
+          "breakEvenCostMultiple": 0.8100893812495441,
+          "exposureMs": 7297141
+        },
+        {
+          "key": "FORECAST_MONETARY_TARGET_REACHED",
+          "episodes": 12,
+          "exactAtomSums": {
+            "GrossEur": "5.3443844870389498316466530201",
+            "NetEur": "3.6302594746430920522023166297",
+            "SpreadEur": "0.7924973111103587116721061698",
+            "CommissionsEur": "0.9215602153717085691997188",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000674859137904985725114206",
+            "FinancingEur": "0",
+            "CostEur": "1.7141250123958577794443363904",
+            "PositiveNetEur": "3.6331419850364671204133681672",
+            "NegativeNetEur": "-0.0028825103933750682110515375",
+            "PositiveGrossEur": "5.3443844870389498316466530201",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 11,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 12,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 1260.4089800982472,
+          "meanNetEur": 0.30252162288692436,
+          "meanGrossEur": 0.44536537391991243,
+          "meanCostEur": 0.14284375103298816,
+          "breakEvenCostMultiple": 3.117849893321972,
+          "exposureMs": 37245693
+        },
+        {
+          "key": "MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE",
+          "episodes": 4,
+          "exactAtomSums": {
+            "GrossEur": "-4.3362619602778142150902605335",
+            "NetEur": "-4.9875454450231439713037862834",
+            "SpreadEur": "0.3631597114228205638072725859",
+            "CommissionsEur": "0.2879256859079748135532378",
+            "SlippageEur": "0",
+            "ConversionEur": "0.000198087414534378853015364",
+            "FinancingEur": "0",
+            "CostEur": "0.6512834847453297562135257499",
+            "PositiveNetEur": "0",
+            "NegativeNetEur": "-4.9875454450231439713037862834",
+            "PositiveGrossEur": "0",
+            "NegativeGrossEur": "-4.3362619602778142150902605335"
+          },
+          "positiveNet": 0,
+          "negativeNet": 4,
+          "zeroNet": 0,
+          "positiveGross": 0,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0,
+          "meanNetEur": -1.246886361255786,
+          "meanGrossEur": -1.0840654900694535,
+          "meanCostEur": 0.16282087118633243,
+          "breakEvenCostMultiple": -6.658025363522638,
+          "exposureMs": 17995192
+        }
+      ],
+      "byRealizedDuration": [
+        {
+          "key": "15_TO_60_MIN",
+          "episodes": 11,
+          "exactAtomSums": {
+            "GrossEur": "1.2298351919203572482573790595",
+            "NetEur": "-0.1190280486928230179845469823",
+            "SpreadEur": "0.541851044146444481145131211",
+            "CommissionsEur": "0.806796237779068702555581",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0002159586876670825412138308",
+            "FinancingEur": "0",
+            "CostEur": "1.3488632406131802662419260418",
+            "PositiveNetEur": "2.6912400772741868563166828282",
+            "NegativeNetEur": "-2.8102681259670098743012298105",
+            "PositiveGrossEur": "3.3887836446339540432829897201",
+            "NegativeGrossEur": "-2.1589484527135967950256106606"
+          },
+          "positiveNet": 6,
+          "negativeNet": 5,
+          "zeroNet": 0,
+          "positiveGross": 6,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.9576453052315548,
+          "meanNetEur": -0.010820731699347547,
+          "meanGrossEur": 0.11180319926548701,
+          "meanCostEur": 0.12262393096483457,
+          "breakEvenCostMultiple": 0.9117567703611569,
+          "exposureMs": 26493807
+        },
+        {
+          "key": "5_TO_15_MIN",
+          "episodes": 4,
+          "exactAtomSums": {
+            "GrossEur": "1.3274046864240582564585445513",
+            "NetEur": "0.7611256809310561625355103558",
+            "SpreadEur": "0.1629390954196906151463965704",
+            "CommissionsEur": "0.4033031763241616360592604",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000367337491498427173772251",
+            "FinancingEur": "0",
+            "CostEur": "0.5662790054930020939230341955",
+            "PositiveNetEur": "0.9145988507167942977836741982",
+            "NegativeNetEur": "-0.1534731697857381352481638424",
+            "PositiveGrossEur": "1.3657732548927686888723111937",
+            "NegativeGrossEur": "-0.0383685684687104324137666424"
+          },
+          "positiveNet": 3,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 3,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 5.959340332865045,
+          "meanNetEur": 0.19028142023276404,
+          "meanGrossEur": 0.33185117160601457,
+          "meanCostEur": 0.14156975137325054,
+          "breakEvenCostMultiple": 2.3440824638526387,
+          "exposureMs": 2350153
+        },
+        {
+          "key": "60_TO_120_MIN",
+          "episodes": 1,
+          "exactAtomSums": {
+            "GrossEur": "-2.5132376640319238738393062696",
+            "NetEur": "-2.6282755520457206698578686696",
+            "SpreadEur": "0",
+            "CommissionsEur": "0.1150378880137967960185624",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.1150378880137967960185624",
+            "PositiveNetEur": "0",
+            "NegativeNetEur": "-2.6282755520457206698578686696",
+            "PositiveGrossEur": "0",
+            "NegativeGrossEur": "-2.5132376640319238738393062696"
+          },
+          "positiveNet": 0,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 0,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0,
+          "meanNetEur": -2.6282755520457206,
+          "meanGrossEur": -2.513237664031924,
+          "meanCostEur": 0.1150378880137968,
+          "breakEvenCostMultiple": -21.847042808457196,
+          "exposureMs": 7199866
+        },
+        {
+          "key": "GE_120_MIN",
+          "episodes": 2,
+          "exactAtomSums": {
+            "GrossEur": "0.5771939346192176642742800764",
+            "NetEur": "0.0064009075317852372738203025",
+            "SpreadEur": "0.4556775520945531635097584552",
+            "CommissionsEur": "0.1151015759855344351243264",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000138990073448283663749187",
+            "FinancingEur": "0",
+            "CostEur": "0.5707930270874324270004597739",
+            "PositiveNetEur": "0.00928341792516030548487184",
+            "NegativeNetEur": "-0.0028825103933750682110515375",
+            "PositiveGrossEur": "0.5771939346192176642742800764",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 1,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 2,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 3.220601718035977,
+          "meanNetEur": 0.0032004537658926187,
+          "meanGrossEur": 0.2885969673096088,
+          "meanCostEur": 0.2853965135437162,
+          "breakEvenCostMultiple": 1.0112140604878215,
+          "exposureMs": 25884760
+        },
+        {
+          "key": "LT_5_MIN",
+          "episodes": 4,
+          "exactAtomSums": {
+            "GrossEur": "0.9159154064487175376909347494",
+            "NetEur": "0.4984792525023194215328145447",
+            "SpreadEur": "0.0720660247183599528814487658",
+            "CommissionsEur": "0.3453678216064210225777406",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000023076216171406989308389",
+            "FinancingEur": "0",
+            "CostEur": "0.4174361539463981161581202047",
+            "PositiveNetEur": "0.5176959788579469840683932767",
+            "NegativeNetEur": "-0.019216726355627562535578732",
+            "PositiveGrossEur": "0.9159154064487175376909347494",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 3,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 4,
+          "grossPositiveNetNonpositive": 1,
+          "profitFactor": 26.939863183634355,
+          "meanNetEur": 0.12461981312557986,
+          "meanGrossEur": 0.22897885161217937,
+          "meanCostEur": 0.10435903848659953,
+          "breakEvenCostMultiple": 2.194144895667872,
+          "exposureMs": 609440
+        }
+      ]
+    },
+    {
+      "name": "enriched",
+      "source": {
+        "ref": "d5cbd421837949a42a3376e0b7f34d97f3b24281",
+        "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-closed.json",
+        "blob": "43422ed981e427af187df0c7a2316b91fc9eb820",
+        "fragments": 13
+      },
+      "episodes": 13,
+      "exactAtomSums": {
+        "GrossEur": "1.6234076581393346027899482556",
+        "NetEur": "0.200047195750866717521464046",
+        "SpreadEur": "0.2712475451655225233256560277",
+        "CommissionsEur": "1.1520639308209383379412943",
+        "SlippageEur": "0",
+        "ConversionEur": "0.0000489864020070240015338819",
+        "FinancingEur": "0",
+        "CostEur": "1.4233604623884678852684842096",
+        "PositiveNetEur": "3.5095594526619968709121540907",
+        "NegativeNetEur": "-3.3095122569111301533906900447",
+        "PositiveGrossEur": "4.5301295107446496366606722003",
+        "NegativeGrossEur": "-2.9067218526053150338707239447"
+      },
+      "positiveNet": 8,
+      "negativeNet": 5,
+      "zeroNet": 0,
+      "positiveGross": 8,
+      "grossPositiveNetNonpositive": 0,
+      "profitFactor": 1.0604461262632028,
+      "meanNetEur": 0.015388245826989748,
+      "meanGrossEur": 0.1248775121645642,
+      "meanCostEur": 0.10948926633757446,
+      "breakEvenCostMultiple": 1.140545702256741,
+      "exposureMs": 24364436,
+      "netQuantiles": [
+        {
+          "p": 0,
+          "eur": -2.6282755520457206
+        },
+        {
+          "p": 0.1,
+          "eur": -0.3148495978410074
+        },
+        {
+          "p": 0.25,
+          "eur": -0.09580452813476183
+        },
+        {
+          "p": 0.5,
+          "eur": 0.1724782228499149
+        },
+        {
+          "p": 0.75,
+          "eur": 0.2883850023680211
+        },
+        {
+          "p": 0.9,
+          "eur": 0.555729095798988
+        },
+        {
+          "p": 1,
+          "eur": 1.5577028047880772
+        }
+      ],
+      "grossQuantiles": [
+        {
+          "p": 0,
+          "eur": -2.513237664031924
+        },
+        {
+          "p": 0.1,
+          "eur": -0.24575523741549388
+        },
+        {
+          "p": 0.25,
+          "eur": -0.03832225181551668
+        },
+        {
+          "p": 0.5,
+          "eur": 0.22997978094425864
+        },
+        {
+          "p": 0.75,
+          "eur": 0.4133721070056331
+        },
+        {
+          "p": 0.9,
+          "eur": 0.7132295876929287
+        },
+        {
+          "p": 1,
+          "eur": 1.6827651196834987
+        }
+      ],
+      "costStress": [
+        {
+          "costPercent": 0,
+          "netEur": "1.6234076581393346027899482556"
+        },
+        {
+          "costPercent": 50,
+          "netEur": "0.9117274269451006601557061508"
+        },
+        {
+          "costPercent": 75,
+          "netEur": "0.5558873113479836888385850984"
+        },
+        {
+          "costPercent": 100,
+          "netEur": "0.200047195750866717521464046"
+        },
+        {
+          "costPercent": 110,
+          "netEur": "0.05771114951201992899461562504"
+        },
+        {
+          "costPercent": 120,
+          "netEur": "-0.08462489672682685953223279592"
+        },
+        {
+          "costPercent": 150,
+          "netEur": "-0.5116330354433672251127780588"
+        },
+        {
+          "costPercent": 200,
+          "netEur": "-1.2233132666376011677470201636"
+        }
+      ],
+      "byInstrument": [
+        {
+          "key": "EURJPY",
+          "episodes": 2,
+          "exactAtomSums": {
+            "GrossEur": "0.7924813323471147792774831856",
+            "NetEur": "0.4539140805748745517096964854",
+            "SpreadEur": "0.2231972272551968474160257954",
+            "CommissionsEur": "0.1153310231784375001870408",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000390013386058799647201048",
+            "FinancingEur": "0",
+            "CostEur": "0.3385672517722402275677867002",
+            "PositiveNetEur": "0.4539140805748745517096964854",
+            "NegativeNetEur": "0",
+            "PositiveGrossEur": "0.7924813323471147792774831856",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 2,
+          "negativeNet": 0,
+          "zeroNet": 0,
+          "positiveGross": 2,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": null,
+          "meanNetEur": 0.22695704028743727,
+          "meanGrossEur": 0.3962406661735574,
+          "meanCostEur": 0.16928362588612011,
+          "breakEvenCostMultiple": 2.3406910390737674,
+          "exposureMs": 3017399
+        },
+        {
+          "key": "EURUSD",
+          "episodes": 10,
+          "exactAtomSums": {
+            "GrossEur": "0.0911818738756091980921557223",
+            "NetEur": "-0.8495108118955428586059734021",
+            "SpreadEur": "0.0192291054979901969971506473",
+            "CommissionsEur": "0.9214535952097607156641647",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000099850634011440368137771",
+            "FinancingEur": "0",
+            "CostEur": "0.9406926857711520566981291244",
+            "PositiveNetEur": "2.4600014450155872947847166426",
+            "NegativeNetEur": "-3.3095122569111301533906900447",
+            "PositiveGrossEur": "2.997903726480924231962879667",
+            "NegativeGrossEur": "-2.9067218526053150338707239447"
+          },
+          "positiveNet": 5,
+          "negativeNet": 5,
+          "zeroNet": 0,
+          "positiveGross": 5,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.7433123838349469,
+          "meanNetEur": -0.08495108118955429,
+          "meanGrossEur": 0.009118187387560919,
+          "meanCostEur": 0.0940692685771152,
+          "breakEvenCostMultiple": 0.0969305653746643,
+          "exposureMs": 20226264
+        },
+        {
+          "key": "GBPUSD",
+          "episodes": 1,
+          "exactAtomSums": {
+            "GrossEur": "0.7397444519166106254203093477",
+            "NetEur": "0.5956439270715350244177409627",
+            "SpreadEur": "0.028821212412335478912479585",
+            "CommissionsEur": "0.1152793124327401220900888",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.144100524845075601002568385",
+            "PositiveNetEur": "0.5956439270715350244177409627",
+            "NegativeNetEur": "0",
+            "PositiveGrossEur": "0.7397444519166106254203093477",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 1,
+          "negativeNet": 0,
+          "zeroNet": 0,
+          "positiveGross": 1,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": null,
+          "meanNetEur": 0.595643927071535,
+          "meanGrossEur": 0.7397444519166106,
+          "meanCostEur": 0.1441005248450756,
+          "breakEvenCostMultiple": 5.1335305871503225,
+          "exposureMs": 1120773
+        }
+      ],
+      "byTerminalReason": [
+        {
+          "key": "CURRENT_MONETARY_SOURCE_UNKNOWN",
+          "episodes": 5,
+          "exactAtomSums": {
+            "GrossEur": "0.3656350838278147027305191073",
+            "NetEur": "-0.1047950630377033848632220632",
+            "SpreadEur": "0.0096133048140844904454477754",
+            "CommissionsEur": "0.4608149013232152234858708",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000019407282183736624225951",
+            "FinancingEur": "0",
+            "CostEur": "0.4704301468655180875937411705",
+            "PositiveNetEur": "0.4996763397376213232402539759",
+            "NegativeNetEur": "-0.6044714027753247081034760391",
+            "PositiveGrossEur": "0.7399278087642315889189421464",
+            "NegativeGrossEur": "-0.3742927249364168861884230391"
+          },
+          "positiveNet": 2,
+          "negativeNet": 3,
+          "zeroNet": 0,
+          "positiveGross": 2,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0.8266335470022979,
+          "meanNetEur": -0.020959012607540677,
+          "meanGrossEur": 0.07312701676556294,
+          "meanCostEur": 0.09408602937310362,
+          "breakEvenCostMultiple": 0.777235656056581,
+          "exposureMs": 7052568
+        },
+        {
+          "key": "FORECAST_MONETARY_TARGET_REACHED",
+          "episodes": 6,
+          "exactAtomSums": {
+            "GrossEur": "3.7902017019804180477417300539",
+            "NetEur": "3.0098831129243755476719001148",
+            "SpreadEur": "0.2616342403514380328802082523",
+            "CommissionsEur": "0.5186373030308158168505104",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000470456737886503391112868",
+            "FinancingEur": "0",
+            "CostEur": "0.7803185890560425000698299391",
+            "PositiveNetEur": "3.0098831129243755476719001148",
+            "NegativeNetEur": "0",
+            "PositiveGrossEur": "3.7902017019804180477417300539",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 6,
+          "negativeNet": 0,
+          "zeroNet": 0,
+          "positiveGross": 6,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": null,
+          "meanNetEur": 0.501647185487396,
+          "meanGrossEur": 0.631700283663403,
+          "meanCostEur": 0.13005309817600708,
+          "breakEvenCostMultiple": 4.857249020000221,
+          "exposureMs": 6514110
+        },
+        {
+          "key": "MODEL_UNTRANSMITTED_INTEGRATED_REMAINING_ECONOMIC_CLOSE",
+          "episodes": 2,
+          "exactAtomSums": {
+            "GrossEur": "-2.5324291276688981476823009056",
+            "NetEur": "-2.7050408541358054452872140056",
+            "SpreadEur": "0",
+            "CommissionsEur": "0.1726117264669072976049131",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.1726117264669072976049131",
+            "PositiveNetEur": "0",
+            "NegativeNetEur": "-2.7050408541358054452872140056",
+            "PositiveGrossEur": "0",
+            "NegativeGrossEur": "-2.5324291276688981476823009056"
+          },
+          "positiveNet": 0,
+          "negativeNet": 2,
+          "zeroNet": 0,
+          "positiveGross": 0,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0,
+          "meanNetEur": -1.3525204270679028,
+          "meanGrossEur": -1.266214563834449,
+          "meanCostEur": 0.08630586323345366,
+          "breakEvenCostMultiple": -14.671246151717328,
+          "exposureMs": 10797758
+        }
+      ],
+      "byRealizedDuration": [
+        {
+          "key": "15_TO_60_MIN",
+          "episodes": 7,
+          "exactAtomSums": {
+            "GrossEur": "2.5792608548029415695770746643",
+            "NetEur": "1.8947188440156163314894902502",
+            "SpreadEur": "0.1083084497458319081792594573",
+            "CommissionsEur": "0.5762213083886361486241683",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000122526528571812841566568",
+            "FinancingEur": "0",
+            "CostEur": "0.6845420107873252380875844141",
+            "PositiveNetEur": "2.4224823790952876797741477829",
+            "NegativeNetEur": "-0.5277635350796713482846575327",
+            "PositiveGrossEur": "2.934376474907622297194725697",
+            "NegativeGrossEur": "-0.3551156201046807276176510327"
+          },
+          "positiveNet": 4,
+          "negativeNet": 3,
+          "zeroNet": 0,
+          "positiveGross": 4,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 4.5900904819609964,
+          "meanNetEur": 0.27067412057365947,
+          "meanGrossEur": 0.3684658364004202,
+          "meanCostEur": 0.09779171582676074,
+          "breakEvenCostMultiple": 3.767863497283983,
+          "exposureMs": 14769679
+        },
+        {
+          "key": "5_TO_15_MIN",
+          "episodes": 4,
+          "exactAtomSums": {
+            "GrossEur": "1.3274046864240582564585445513",
+            "NetEur": "0.7611256809310561625355103558",
+            "SpreadEur": "0.1629390954196906151463965704",
+            "CommissionsEur": "0.4033031763241616360592604",
+            "SlippageEur": "0",
+            "ConversionEur": "0.0000367337491498427173772251",
+            "FinancingEur": "0",
+            "CostEur": "0.5662790054930020939230341955",
+            "PositiveNetEur": "0.9145988507167942977836741982",
+            "NegativeNetEur": "-0.1534731697857381352481638424",
+            "PositiveGrossEur": "1.3657732548927686888723111937",
+            "NegativeGrossEur": "-0.0383685684687104324137666424"
+          },
+          "positiveNet": 3,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 3,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 5.959340332865045,
+          "meanNetEur": 0.19028142023276404,
+          "meanGrossEur": 0.33185117160601457,
+          "meanCostEur": 0.14156975137325054,
+          "breakEvenCostMultiple": 2.3440824638526387,
+          "exposureMs": 2350153
+        },
+        {
+          "key": "60_TO_120_MIN",
+          "episodes": 1,
+          "exactAtomSums": {
+            "GrossEur": "-2.5132376640319238738393062696",
+            "NetEur": "-2.6282755520457206698578686696",
+            "SpreadEur": "0",
+            "CommissionsEur": "0.1150378880137967960185624",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.1150378880137967960185624",
+            "PositiveNetEur": "0",
+            "NegativeNetEur": "-2.6282755520457206698578686696",
+            "PositiveGrossEur": "0",
+            "NegativeGrossEur": "-2.5132376640319238738393062696"
+          },
+          "positiveNet": 0,
+          "negativeNet": 1,
+          "zeroNet": 0,
+          "positiveGross": 0,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": 0,
+          "meanNetEur": -2.6282755520457206,
+          "meanGrossEur": -2.513237664031924,
+          "meanCostEur": 0.1150378880137968,
+          "breakEvenCostMultiple": -21.847042808457196,
+          "exposureMs": 7199866
+        },
+        {
+          "key": "LT_5_MIN",
+          "episodes": 1,
+          "exactAtomSums": {
+            "GrossEur": "0.2299797809442586505936353096",
+            "NetEur": "0.1724782228499148933543321096",
+            "SpreadEur": "0",
+            "CommissionsEur": "0.0575015580943437572393032",
+            "SlippageEur": "0",
+            "ConversionEur": "0",
+            "FinancingEur": "0",
+            "CostEur": "0.0575015580943437572393032",
+            "PositiveNetEur": "0.1724782228499148933543321096",
+            "NegativeNetEur": "0",
+            "PositiveGrossEur": "0.2299797809442586505936353096",
+            "NegativeGrossEur": "0"
+          },
+          "positiveNet": 1,
+          "negativeNet": 0,
+          "zeroNet": 0,
+          "positiveGross": 1,
+          "grossPositiveNetNonpositive": 0,
+          "profitFactor": null,
+          "meanNetEur": 0.1724782228499149,
+          "meanGrossEur": 0.22997978094425864,
+          "meanCostEur": 0.057501558094343756,
+          "breakEvenCostMultiple": 3.999539987541329,
+          "exposureMs": 44738
+        }
+      ]
+    }
+  ],
+  "TotalPopulationEpisodes": 285,
+  "IndependentEpisodesAcrossPopulations": false,
+  "ProfitsSummedAcrossAlternatives": false,
+  "CostStressIsFixedLifecycleAccountingOnly": true,
+  "DurationBucketsNotPolicy": true,
+  "CounterfactualExecutionCertified": false,
+  "Replays": 0,
+  "NewBrokerRequests": 0,
+  "Orders": 0,
+  "Qualified": false
+}
