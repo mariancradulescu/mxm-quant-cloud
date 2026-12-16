@@ -366,6 +366,10 @@ internal static partial class IntegratedEconomicReplay
             catch(ArgumentException){return Missing("CONTRACT_COST_OR_COMMISSION_ROUTE_UNSUPPORTED");}
         }
 
+        // Disabled for all existing frozen studies. This recovers only a
+        // hash-bound, verified closed-session valuation through the existing
+        // common prefix resolver; it cannot supply an executable frame.
+        public bool RecoverClosedFundingPrefixHoldingMarks { get; init; }
         public LedgerQuote[] HoldingValuations(NativeUnifiedPortfolioEngine book,Ucp1Frame frame,decimal stress)
         {
             if(!MarketTimeFx)return Array.Empty<LedgerQuote>();
@@ -412,6 +416,17 @@ internal static partial class IntegratedEconomicReplay
                 var bid=MarketPrice(name,true,frame.At);
                 if(!CaptureBetweenDecisionValuationGaps&&bid is null){Gap("MISSING_CLOSED_BID_WITNESS");continue;}
                 var ask=MarketPrice(name,false,frame.At);
+                if(RecoverClosedFundingPrefixHoldingMarks&&(bid is null||ask is null))
+                {
+                    var recovered=InspectHeldMark(name,frame.At,stress,includeQuote:true);
+                    if(recovered.Status=="AUTHENTIC_CALENDAR_CONDITIONAL_PAIR"&&recovered.Quote is { } conditional)
+                    {
+                        quotes.Add(conditional);
+                        FxCount("CLOSED_FUNDING_PREFIX_CONDITIONAL_VALUATION_NO_EXECUTION");
+                        continue;
+                    }
+                    Gap("CLOSED_PREFIX_RECOVERY_"+recovered.Status);
+                }
                 if(bid is null)Gap("MISSING_CLOSED_BID_WITNESS");
                 if(ask is null)Gap("MISSING_CLOSED_ASK_WITNESS");
                 if(bid is null||ask is null)continue;
