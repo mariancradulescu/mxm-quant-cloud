@@ -1,0 +1,50 @@
+{
+  "Study": "OWNER_RECENT_ESTATE_GAP_TAIL_CONSUMPTION_2",
+  "SourceRun": 49550488889,
+  "SourceRevision": "2c3be0c964c04195033b194e74c71c64ca4a03fb",
+  "PriorCombinedCommit": "1b5a14e805300c77c3b0033b7e4542dfd1cc0315",
+  "PriorCombinedReceiptSHA256": "0d0cf5120f88311d2606f91dfc1b26ee802a8bb17b59a4196db56d66a2cf034e",
+  "PriorCombinedManifestSHA256": "66bc85da2ef85b3423b016a3a745b89182cf9b8f99000ce259677f7688d6636f",
+  "SourceReceiptSHA256": "f610731308d3f468507fb454ab91157e6bbf3458997fa8853da16a5bccb215d9",
+  "PlanSHA256": "58e290b735b03ea79865e17548d84d8a393f3193f43c119a504bedee71fc452b",
+  "CanonicalManifestSHA256": "5ceb0f85c7f1202e38b35647256c6cd9c096ed05dea394b6c6b7d31e9ed15d38",
+  "DeltaManifestSHA256": "ca12405a0b6020806214b35cc79a89d2a58992c2864993ab8853547753bfe438",
+  "Artifacts": {
+    "Source": {
+      "Id": 16884013427,
+      "Sha256": "51f0d040119984a0bf6dabed02fc05a5b28235f69ec1e142b2cdbe9cf03e650c"
+    },
+    "Canonical": {
+      "Id": 16884798104,
+      "Sha256": "447e049c54d7d34945a7968bc94cd4a7f800a669d0c34c67c7bbae3725fee381"
+    },
+    "Receipt": {
+      "Id": 16884833096,
+      "Sha256": "808c3caff684d4aae9ea8446aa3f3bcd40193275cbb8dffd6267a0f7aabdc235"
+    },
+    "Delta": {
+      "Id": 16884948126,
+      "Sha256": "e09e142a235fd49eff01a4b91056d9530e7ea21fb508ad505b928b258e892be5"
+    },
+    "Plan": {
+      "Id": 16883947501,
+      "Sha256": "7e32cea0a0b40602b1b36802e0a2cf9a360e576e343ac5400539f8952dc5fdd1"
+    }
+  },
+  "From": 1797292800000,
+  "Until": 1797336000000,
+  "NativeSeries": 220,
+  "Markets": 111,
+  "TargetSeries": 222,
+  "GapRequests": 242,
+  "TailRequests": 222,
+  "EmptyTailResponses": 26,
+  "GapBars": 109121,
+  "TailBars": 4371,
+  "RawBars": 113492,
+  "CanonicalPartitions": 4006,
+  "Orders": 0,
+  "NewBrokerRequests": 0,
+  "PriorScoresRepeated": false,
+  "CloudActivated": false
+}
