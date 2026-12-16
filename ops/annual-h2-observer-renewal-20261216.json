@@ -1,0 +1,28 @@
+{
+  "Study": "OWNER_ANNUAL_H2_OBSERVER_RENEWAL_1",
+  "From": 1727740800000,
+  "Until": 1759276800000,
+  "CapitalEur": 300,
+  "OriginalTickRecords": 524180558,
+  "OriginalH1Forecasts": 63106,
+  "Horizons": [
+    1,
+    2
+  ],
+  "ObserverSeeds": 77,
+  "ReferenceCycles": 541,
+  "OriginalAnnualRun": 49748176630,
+  "OriginalAnnualEvidenceCommit": "030ae7d002fbcce72d7acf1923bf9ec065624903",
+  "OriginalAnnualSummaryBlob": "f9690fe4b3cf6dca5d0d6d643ebca1d006af207c",
+  "ObserverRegistration": "ops/annual-observer-common-capital-20261215.json",
+  "H2ForecastArtifact": 16244612498,
+  "Arm": "ANNUAL_H2_OBSERVER_RENEWAL",
+  "Method": "CONSERVE_ORIGINAL_H1_DONOR_AND_EXTEND_CAUSAL_H2_AND_MATURE_OBSERVER_77_NO_IDENTICAL_POLICY_REPLAY",
+  "CausalRelease": "STRICT_AVAILABLE_BEFORE_DECISION_AND_ORIGIN_BEFORE_QUERY_ORIGIN",
+  "AnnualQualification": false,
+  "Orders": 0,
+  "CapitalResets": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "CloudActivated": false
+}

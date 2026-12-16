@@ -836,6 +836,8 @@ internal static partial class Program
         if(args is ["--native-complementary-economic",var nativeWork,var nativeOutput])return EvaluateNativeComplementaryEconomic(nativeWork,nativeOutput);
         if(args is ["--native-complementary-economic-check"]){VerifyNativeComplementaryEconomic();return 0;}
         if(args is ["--annual-donor-consolidation",var annualDonorWork,var annualDonorOutput])return EvaluateRecoveredAnnualForecasts(annualDonorWork,annualDonorOutput,true);
+        if(args is ["--annual-h2-observer-renewal",var annualH2Work,var annualH2Output])return EvaluateRecoveredAnnualForecasts(annualH2Work,annualH2Output,true,true);
+        if(args is ["--annual-h2-observer-renewal-check"]){VerifyAnnualObserverReleaseCausality();return 0;}
         if(args is ["--annual-donor-consolidation-check"]){NativeJointResidualRidge.SelfTest();NativeJointPathOpportunity.OrderedSelfTest();return 0;}
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}

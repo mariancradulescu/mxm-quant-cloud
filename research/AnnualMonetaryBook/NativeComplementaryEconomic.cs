@@ -174,7 +174,7 @@ internal static partial class Program
             annualJoint?"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1":NativeEconomicStudy);
     }
     record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt,decimal RawAdaptive=0m);
-    static int EvaluateRecoveredAnnualForecasts(string root,string output,bool donorConsolidation=false)
+    static int EvaluateRecoveredAnnualForecasts(string root,string output,bool donorConsolidation=false,bool observerRenewal=false)
     {
         string work=Path.Combine(root,"model-input"),source=Path.Combine(root,"failed-annual-forecasts");
         var manifest=Read<Manifest>(Path.Combine(work,"manifest.json"));
@@ -217,6 +217,36 @@ internal static partial class Program
         if(manifest.AnnualContinuitySelection)
         {
             Check(frozen.Length==63106&&maturity.Count==63084,"ANNUAL_CONTINUITY_CONSERVED_COMPLETE_FORECAST_ROSTER");
+            if(observerRenewal)
+            {
+                var h2=Read<Frozen[]>(Path.Combine(work,"observation-h2-forecasts.json"));
+                var extra=Read<ObservationHorizonMaturity[]>(Path.Combine(work,"observation-h2-maturities.json"))
+                    .ToDictionary(x=>(x.Symbol,x.H,x.At),x=>x.AvailableAt);
+                var seed=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"observer-seed.json"));
+                Check(h2.Length>0&&h2.All(f=>f.H==2&&f.Target=="Endpoint"&&f.At>=manifest.From&&f.At<manifest.Until&&
+                    manifest.Symbols.Contains(f.Symbol)&&f.Adaptive is not null&&f.Adaptive.At==f.At&&f.Adaptive.LatestTrainingAt<f.At&&f.LatestFeedbackAt<f.At)&&
+                    h2.Select(f=>(f.Symbol,f.H,f.At)).Distinct().Count()==h2.Length,"ANNUAL_H2_ORIGINAL_ISSUE");
+                var h2Keys=h2.Select(f=>(f.Symbol,f.H,f.At)).ToHashSet();
+                Check(extra.Count>0&&extra.All(x=>h2Keys.Contains(x.Key)&&x.Value>x.Key.At&&x.Value<manifest.Until),
+                    "ANNUAL_H2_SEPARATE_MATURITY");
+                Check(seed.Length==77&&seed.Select(x=>x.Id).Distinct().Count()==77&&
+                    seed.All(x=>x.MonetaryComplete&&!x.CurrentPolicy&&x.PolicySource==IndependentObservationPolicy&&
+                        x.BookDomain==NativeResearchMonetaryScenario.Domain&&x.OriginAt>=manifest.From&&
+                        x.OriginAt<=x.OpenedAt&&x.OpenedAt<x.ClosedAt&&x.ClosedAt<=x.AvailableAt&&x.AvailableAt<manifest.Until),
+                    "ANNUAL_OBSERVER_CAUSAL_SEED_IDENTITY");
+                var original=frozen.Select(f=>f with{SelectionSource="ADAPTIVE_NATIVE"}).Concat(h2).ToArray();
+                var donor=TransferDonorForecasts(work,manifest,original,maturity,extra,manifest.From,output);
+                Check(donor.Length==original.Length&&donor.Select(x=>(x.Symbol,x.H,x.At,x.Target)).SequenceEqual(original.Select(x=>(x.Symbol,x.H,x.At,x.Target)))&&
+                    donor.All(x=>x.Adaptive!.LatestTrainingAt<x.At&&x.LatestFeedbackAt<x.At),"ANNUAL_H2_DONOR_CAUSAL_IDENTITY");
+                Write(Path.Combine(target,"annual-h2-observer-issued-forecasts.json"),donor);
+                Write(Path.Combine(output,"observer-renewal-preparation.json"),new{H1=frozen.Length,H2=h2.Length,H2Maturities=extra.Count,
+                    ObserverRows=seed.Length,FirstObserverAvailableAt=seed.Min(x=>x.AvailableAt),LastObserverAvailableAt=seed.Max(x=>x.AvailableAt),
+                    ObserverAvailableBeforeFirstDecision=seed.Count(x=>x.AvailableAt<manifest.From),CausalPerDecisionRelease=true,
+                    PriorPolicyReplayed=false,OriginalPredictorRefitted=false});
+                census["H2Issued"]=h2.Length;census["H2Maturities"]=extra.Count;
+                return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{
+                    {"ANNUAL_H2_OBSERVER_RENEWAL",donor.ToList()}},maturity,census,"OWNER_ANNUAL_H2_OBSERVER_RENEWAL_1",original,extra,seed);
+            }
             if(donorConsolidation)
             {
                 var timer=System.Diagnostics.Stopwatch.StartNew();
@@ -241,6 +271,16 @@ internal static partial class Program
         }
         return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",frozen.ToList()}},
             maturity,census,"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1");
+    }
+    static void VerifyAnnualObserverReleaseCausality()
+    {
+        const long day=86400000;
+        var row=new NativeCompleteCycleOutcome("observer","X",1,2,day,day+1,day+2,day+3,
+            1m,2m,1m,0m,0m,0m,0m,0m,1m,NativeResearchMonetaryScenario.Domain,IndependentObservationPolicy,new string('a',64),true,false);
+        NativeCompleteCycleSample[] Sample(int h,long at)=>NativeCausalMonetaryCalibration.SelectCompleteCycles(new[]{row},"X",1,h,at,at,
+            NativeResearchMonetaryScenario.Domain,1,1);
+        Check(Sample(2,day+3).Length==0&&Sample(2,day+4).Length==1&&Sample(1,day+4).Length==0,
+            "ANNUAL_OBSERVER_STRICT_RELEASE_AND_HORIZON");
     }
     const string ExecutableManagementStudy="OWNER_NATIVE_EXECUTABLE_MANAGEMENT_COMPARISON_1";
     const string DirectionalAuthorityStudy="OWNER_NATIVE_DIRECTIONAL_HELD_AUTHORITY_1";
@@ -275,11 +315,19 @@ internal static partial class Program
                 manifest.DirectionalHeldAuthority?DirectionalAuthorityStudy:ExecutableManagementStudy);
     }
     static int ConsumeNativeEconomic(string work,string output,Manifest manifest,Dictionary<string,List<Frozen>> arms,
-        Dictionary<(string Symbol,long At),long> maturity,Dictionary<string,int> census,string study,Frozen[]? originalDonorContext=null)
+        Dictionary<(string Symbol,long At),long> maturity,Dictionary<string,int> census,string study,Frozen[]? originalDonorContext=null,
+        Dictionary<(string Symbol,int H,long At),long>? extraMaturities=null,NativeCompleteCycleOutcome[]? observerSeed=null)
     {
         string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
         var names=arms.Keys.ToArray();
-        var envs=names.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
+        var envs=names.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity,extraMaturities)).ToArray();
+        if(observerSeed is not null)
+            foreach(var e in envs)
+            {
+                Check(!e.ReferenceCycles.Select(x=>x.Id).Intersect(observerSeed.Select(x=>x.Id)).Any(),"ANNUAL_OBSERVER_REFERENCE_DISJOINT");
+                // The selector enforces OriginAt < offer origin and AvailableAt < decision time for every use.
+                e.IndependentCycles.AddRange(observerSeed);
+            }
         Check(envs.All(e=>e.RobustPolicy&&e.NativeComplementaryEconomicStudy&&e.M.AllowAlternativeFx),"NATIVE_ECONOMIC_COMMON_ENGINE");
         if(originalDonorContext is not null)
         {
