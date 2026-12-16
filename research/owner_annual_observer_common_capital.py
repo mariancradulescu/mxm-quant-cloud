@@ -23,6 +23,13 @@ def context_scope():
     OUT=Path("evidence/managed-cycle-context")
     STUDY="OWNER_MANAGED_CYCLE_CONTEXT_1"
     EXPECTED=dict(EXPECTED,Study=STUDY,Alternatives=["MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE"],ComparatorCommit="d5cbd421837949a42a3376e0b7f34d97f3b24281",ContextSupports=[[24,5],[8,3]],Method="Mature complete cycles, causal context mass, all outcomes retained; compare strict and sparse support; original enriched comparator preserved")
+def integrated_scope():
+    global REG, OUT, STUDY, EXPECTED
+    context_scope()
+    REG=Path("ops/integrated-donor-cycle-20261216.json")
+    OUT=Path("evidence/integrated-donor-cycle")
+    STUDY="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1"
+    EXPECTED=dict(EXPECTED,Study=STUDY,Alternatives=["MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR"],ContextSupports=[[8,3],[24,5]],Method="Sparse unweighted attribution control; strict contextual donor residual transfer on original 2024 H1/issued forecasts; no fitted 2026 parameters")
 def check():
     p=read(REG);hp,old=horizon.check()
     need(p==EXPECTED and p["From"]==hp["ObservationUntil"] and p["Until"]-p["From"]==7*86400000,"COMMON_OBSERVER_SCOPE")
@@ -78,12 +85,26 @@ def prepare(work):
         AvailabilityAwareObservation=False,ObservationStart=None,SeparateQuoteGapGeometry=False)
     m["Files"]={n:sha(root/n) for n in [*m["Files"],"observation-h2-maturities.json"]}
     write(root/"manifest.json",m)
-    if STUDY=="OWNER_MANAGED_CYCLE_CONTEXT_1":
+    if STUDY in ("OWNER_MANAGED_CYCLE_CONTEXT_1","OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1"):
         comparator=work/"original-common-comparator"
         horizon.accepted.restore_git(p["ComparatorCommit"],"evidence/annual-observer-common-capital/",comparator,"DURABLE_SHA256SUMS",
             required_prefixes=["allocation-binding.json","observer-common-result.json"])
         need(read(comparator/"allocation-binding.json")["CommonInputFiles"]==m["Files"],"CYCLE_CONTEXT_COMPARATOR_INPUT_IDENTITY")
         (OUT/"conserved-comparator.json").write_bytes((comparator/"observer-common-result.json").read_bytes())
+        if STUDY=="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1":
+            # Use original public per-position records; no replay of reference.
+            paths=["OBSERVER_ENRICHED_COMMON-admissions-index.json","OBSERVER_ENRICHED_COMMON-closed.json",
+                "OBSERVER_ENRICHED_COMMON-complete-cycle-feedback.json"]
+            need(all((comparator/x).is_file() for x in paths),"INTEGRATED_COMPARATOR_RECORDS")
+            original=[]
+            for x in read(comparator/paths[0]):
+                file=comparator/x["File"]
+                need(sha(file)==x["Sha256"],"INTEGRATED_COMPARATOR_SHARD_HASH")
+                original.extend(read(file))
+            req=[x for x in original if x.get("Decision")=="OBSERVER_COMMON_REQUEST_SOURCES"]
+            gates=[x for x in original if x.get("Decision")=="ROBUST_FILL_DISTRIBUTION_REVALIDATION" and x.get("Admitted")]
+            write(OUT/"conserved-comparator-requests.json",dict(Requests=req,AdmittedGates=gates,
+                CompleteFeedback=read(comparator/paths[2])))
     write(OUT/"allocation-binding.json",dict(ManifestSha256=sha(root/"manifest.json"),CommonInputFiles=m["Files"],SeedMatured=77,
         H2ForecastMemberSha256=hs,H2Forecasts=hc,H2Maturities=len(maturities),OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0))
 def unique_by(rows,key,reason):
@@ -101,7 +122,7 @@ def reconcile_arm(arm,admissions,events,closed,reference,seed,own):
     sources=dict(reference)
     need(not (set(sources)&set(own)) and not (set(sources)&set(seed)) and not (set(own)&set(seed)),"COMMON_SOURCE_DOMAIN_DISJOINT")
     sources.update(own)
-    if arm in ("OBSERVER_ENRICHED_COMMON","MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE"):sources.update(seed)
+    if arm in ("OBSERVER_ENRICHED_COMMON","MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE","MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR"):sources.update(seed)
     fills={i:x for i,x in terminal.items() if x["Kind"]=="OPEN_FILL"}
     expiries=set(terminal)-set(fills)
     groups={}
@@ -301,7 +322,7 @@ def evaluate(work):
     need(m["RegistrationSha256"]==sha(REG) and sha(root/"manifest.json")==b["ManifestSha256"] and
         m["Files"]==b["CommonInputFiles"] and all(sha(root/n)==v for n,v in m["Files"].items()) and
         not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")),"COMMON_OBSERVER_OFFLINE_INPUT")
-    subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",("--managed-cycle-context" if STUDY=="OWNER_MANAGED_CYCLE_CONTEXT_1" else "--annual-observer-common-capital"),str(work),str(OUT)],check=True)
+    subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",("--integrated-donor-cycle" if STUDY=="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1" else "--managed-cycle-context" if STUDY=="OWNER_MANAGED_CYCLE_CONTEXT_1" else "--annual-observer-common-capital"),str(work),str(OUT)],check=True)
     s=read(OUT/"summary.json")
     need(s["Study"]==STUDY and s["From"]==p["From"] and s["Until"]==p["Until"] and
         [x["Name"] for x in s["Books"]]==p["Alternatives"] and s["InitialCapitalEurPerAlternative"]==300 and
@@ -335,8 +356,27 @@ def evaluate(work):
             ModelCashEur=book["ModelCashEur"],ModelClosedNetEur=book["ModelClosedNetEur"],
             ObservedReservedMarginEurHours=capital["ObservedReservedMarginEurHours"],UnknownEquityClocks=book["UnknownEquityClocks"],
             UnknownFundingClocks=book["UnknownFundingClocks"],MaximumSampledDrawdown=book["MaximumSampledDrawdown"]))
+    if STUDY=="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1":
+        old=read(OUT/"conserved-comparator-requests.json")
+        old_req=unique_by(old["Requests"],"Id","INTEGRATED_ORIGINAL_REQUEST_UNIQUE")
+        # Actual fill is established by complete feedback, never by gate alone.
+        old_closed=unique_by(old["CompleteFeedback"],"Id","INTEGRATED_ORIGINAL_COMPLETE_UNIQUE")
+        key=lambda x:(x["At"],x["Symbol"],x["H"],x["Side"],x["OriginalForecastAt"])
+        def index(rows):
+            result={}
+            for r in rows.values():result.setdefault(key(r),[]).append(r)
+            return result
+        left=index(old_req);comparisons=[]
+        for arm,requests in zip(p["Alternatives"],matched_receipts):
+            right=index(requests)
+            matched=[(left[k][0],right[k][0]) for k in sorted(left.keys()&right.keys()) if len(left[k])==len(right[k])==1]
+            new_feedback=unique_by(read(OUT/(arm+"-complete-cycle-feedback.json")),"Id","INTEGRATED_NEW_COMPLETE_UNIQUE")
+            comparisons.append(dict(Name=arm,MatchedRequests=len(matched),OriginalOnlyKeys=len(left.keys()-right.keys()),
+                CandidateOnlyKeys=len(right.keys()-left.keys()),ChangedWeights=sum(x["SourceWeights"]!=y["SourceWeights"] for x,y in matched),
+                Pairs=[dict(Original=x,Candidate=y,OriginalComplete=old_closed.get(x["Id"]),CandidateComplete=new_feedback.get(y["Id"])) for x,y in matched]))
+        write(OUT/"original-request-comparison.json",comparisons)
     comparator_fields={}
-    if STUDY=="OWNER_MANAGED_CYCLE_CONTEXT_1":
+    if STUDY in ("OWNER_MANAGED_CYCLE_CONTEXT_1","OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1"):
         old=next(x for x in read(OUT/"conserved-comparator.json")["Arms"] if x["Name"]=="OBSERVER_ENRICHED_COMMON")
         comparator_fields=dict(ConservedComparatorCommit=p["ComparatorCommit"],ComparatorInputsMatched=True,OriginalComparatorReplayed=False,
             DeltasAgainstConservedEnriched=[dict(Name=x["Name"],NetEur=x["ModelClosedNetEur"]-old["ModelClosedNetEur"],
@@ -359,8 +399,9 @@ def seal(work):
         sha(OUT/"allocation-binding.json"),complete=(OUT/"observer-common-result.json").is_file(),protocol_sha=sha(REG))
     write(OUT/"private-preservation.json",dict(Protected=True,ReceiptSha256=sha(OUT/"protected-cipher/checkpoint-receipt.json"),Orders=0))
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);a.add_argument("--context",action="store_true");v=a.parse_args()
-    if v.context:context_scope()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);a.add_argument("--context",action="store_true");a.add_argument("--integrated",action="store_true");v=a.parse_args()
+    if v.integrated:integrated_scope()
+    elif v.context:context_scope()
     if v.stage=="check":check();reconciliation_self_check();money_self_check()
     elif v.stage=="prepare":prepare(v.work)
     elif v.stage=="evaluate":evaluate(v.work)

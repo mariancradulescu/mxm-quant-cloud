@@ -1,0 +1,36 @@
+{
+  "Study": "OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1",
+  "From": 1734825600000,
+  "Until": 1735430400000,
+  "InitialCapitalEurPerAlternative": 300,
+  "Alternatives": [
+    "MANAGED_CYCLE_SPARSE_UNWEIGHTED",
+    "MANAGED_CYCLE_CONTEXT_DONOR"
+  ],
+  "PriorRun": 49594116353,
+  "PriorCommit": "b45a4bbdcc612b50644ace3612ced9702b990e50",
+  "PriorBindingSha256": "8fa9afc53ef05ccb0488ff43d005bd1fe8c08f08f674f1ff6e9663f7811ce438",
+  "PriorProtocolSha256": "07f0fc895b31bacc04ebde0bdf534f1d668fb8a12227adf9581fd76e507e0f00",
+  "PriorReceiptSha256": "19644c4517b0099cb4f72689739ed4e0156ca504947cca25c921a8e4730299f5",
+  "PriorPlainSha256": "f2a44563306224dded7f3e83a909b66c65729bc262af59a9e4ec51bff6a258d3",
+  "SeedMatured": 77,
+  "CapitalResets": 0,
+  "OriginalPoliciesReplayed": 0,
+  "OriginalForecastsRefitted": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "AnnualQualification": false,
+  "ComparatorCommit": "d5cbd421837949a42a3376e0b7f34d97f3b24281",
+  "ContextSupports": [
+    [
+      8,
+      3
+    ],
+    [
+      24,
+      5
+    ]
+  ],
+  "Method": "Sparse unweighted attribution control; strict contextual donor residual transfer on original 2024 H1/issued forecasts; no fitted 2026 parameters"
+}
