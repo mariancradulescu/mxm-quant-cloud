@@ -1,0 +1,186 @@
+{
+  "Study": "OWNER_ANNUAL_ECONOMIC_STAGNATION_CONSERVED_READBACK",
+  "EvidenceCommit": "030ae7d002fbcce72d7acf1923bf9ec065624903",
+  "SummaryBlob": "f9690fe4b3cf6dca5d0d6d643ebca1d006af207c",
+  "AnnualRun": 49748176630,
+  "DecisionClocksPerAlternative": 8760,
+  "CompleteCycles": 978,
+  "Arms": [
+    {
+      "Name": "ANNUAL_DONOR_CONSOLIDATED",
+      "CycleBlob": "ef74acd73165914d2d7f0e753d14c434a7a23940",
+      "DecisionBlob": "0555a8b6566ed0d21c181532f0098ad9ea98447a",
+      "AuthorityBlob": "85c9c86200bc9b1f9ed8c96095ec6dcd5de3c905",
+      "Gross": 25.861529613628754,
+      "Net": -21.19330601285518,
+      "Complete": 212,
+      "Win": 135,
+      "GapFrom": "2024-11-01",
+      "GapUntilExclusive": "2025-09-29",
+      "GapClocks": 7968,
+      "OfferClocks": 4690,
+      "Offers": 18996,
+      "AdmissionAuthorityClocks": 7968,
+      "HeldClocks": 0,
+      "PendingClocks": 0,
+      "OwnStart": 174,
+      "OwnEnd": 174,
+      "FullWeeks": 51,
+      "FullWeeks21": 2,
+      "FullWeeksWithComplete": 3,
+      "GBPUSDLongNet": -18.245153153655327,
+      "GBPUSDShortNet": -20.464996737016016
+    },
+    {
+      "Name": "ANNUAL_PATH_SEARCH",
+      "CycleBlob": "b147ea7144a05ef8fd5fa791ed4dd6ffa3fe5ecd",
+      "DecisionBlob": "23eba46597738cac060a7cf94056011f282ac291",
+      "AuthorityBlob": "2e17abc91596c75459666984a6832b0b35973857",
+      "Gross": 5.632577529686117,
+      "Net": -64.40273625780291,
+      "Complete": 374,
+      "Win": 174,
+      "GapFrom": "2024-11-14",
+      "GapUntilExclusive": "2025-09-28",
+      "GapClocks": 7632,
+      "OfferClocks": 4553,
+      "Offers": 41143,
+      "AdmissionAuthorityClocks": 7632,
+      "HeldClocks": 0,
+      "PendingClocks": 0,
+      "OwnStart": 350,
+      "OwnEnd": 350,
+      "FullWeeks": 51,
+      "FullWeeks21": 4,
+      "FullWeeksWithComplete": 6,
+      "GBPUSDLongNet": -45.83433253744617,
+      "GBPUSDShortNet": -30.51023597463389
+    },
+    {
+      "Name": "ANNUAL_PATH_CALIBRATED",
+      "CycleBlob": "12d6725dead5caa9aee1235d9c1afd39e7be5eb3",
+      "DecisionBlob": "e83a32ef048f46ea89c50253464207b843c996a0",
+      "AuthorityBlob": "5977a01e8f4496707fb96e78782eec0a6834a250",
+      "Gross": -2.7990631188605195,
+      "Net": -64.89979458409908,
+      "Complete": 392,
+      "Win": 181,
+      "GapFrom": "2024-11-15",
+      "GapUntilExclusive": "2025-09-28",
+      "GapClocks": 7608,
+      "OfferClocks": 4530,
+      "Offers": 40921,
+      "AdmissionAuthorityClocks": 7608,
+      "HeldClocks": 0,
+      "PendingClocks": 0,
+      "OwnStart": 367,
+      "OwnEnd": 367,
+      "FullWeeks": 51,
+      "FullWeeks21": 5,
+      "FullWeeksWithComplete": 6,
+      "GBPUSDLongNet": -53.43122587106127,
+      "GBPUSDShortNet": -36.94909288316713
+    }
+  ],
+  "DonorSupport": {
+    "Rows": 20329,
+    "GapRows": 18996,
+    "Supported": 12940,
+    "OwnSupported": 12939,
+    "Fallback": 6056,
+    "LatestRelease": "2024-11-12T20:04:18.528Z",
+    "SeptemberAgeMinDays": 300.3218365740741,
+    "SeptemberAgeMaxDays": 334.4053131597222,
+    "Noncausal": 0,
+    "AdmissionSampleShards": [
+      50,
+      100,
+      150
+    ],
+    "SampleLegal": 213,
+    "SamplePositive": 0,
+    "SampleNoLegalVolume": 171
+  },
+  "MatchedPath": {
+    "Common": 220,
+    "CommonDelta": -1.0444258853422335,
+    "SearchOnly": 154,
+    "SearchOnlyNet": -38.98473269125653,
+    "CalibratedOnly": 172,
+    "CalibratedOnlyNet": -38.43736513221046
+  },
+  "Calibration": {
+    "Complete": 392,
+    "CalibratedIdentities": 351,
+    "FullCycleNet": -78.65415265979236,
+    "TerminalFragmentNet": -76.60479352058505,
+    "NoncalibratedNet": 13.75435807569325
+  },
+  "PathShadow": {
+    "Search": {
+      "Rows": 374,
+      "LegacyMeanSum": 369.22961497047555,
+      "RemainingMeanSum": 367.286142013415,
+      "ActualNet": -64.40273625780291,
+      "PositiveMeanNegativeActual": 200
+    },
+    "Calibrated": {
+      "Rows": 392,
+      "LegacyMeanSum": 309.66314941844865,
+      "RemainingMeanSum": 309.3311373214668,
+      "ActualNet": -64.89979458409908,
+      "PositiveMeanNegativeActual": 183
+    }
+  },
+  "DonorBySource": {
+    "Native": {
+      "Episodes": 28,
+      "Net": 3.896238116478932
+    },
+    "Transfer": {
+      "Episodes": 184,
+      "Net": -25.0895441293341
+    }
+  },
+  "Ridge": {
+    "CommonRows": 61838,
+    "OriginalMse": 0.8521991029463294,
+    "IndividualDonorMse": 0.84807919328308,
+    "Local30Mse": 0.8486233913349549,
+    "Joint30Mse": 0.8764753377900921,
+    "Joint7Mse": 0.9372507681244457
+  },
+  "PredicateReconciliation": {
+    "AllLegalMultisymbolPartitions": 29,
+    "AllLegalRosterCommon": 29,
+    "IndividuallyAdmittedMultisymbolPartitions": 3,
+    "AdmittedRosterCommon": 3,
+    "ProxyPairs": 417,
+    "JointPositiveLowerNetAndLog": 72,
+    "JointPositiveDistinctClocks": 8,
+    "JointPositiveByPair": {
+      "EURJPY/GBPUSD": 36,
+      "EURJPY/EURUSD": 25,
+      "EURUSD/GBPUSD": 10,
+      "EURJPY/XAUUSD": 1
+    },
+    "NetOnlyDominatesBothAndWait": 31,
+    "NetOnlyDominatesWithRefusal": 25,
+    "NetDominatesAndJointLogPositive": 29,
+    "NetDominatesAndJointLogPositiveWithRefusal": 23,
+    "DualDominatesBothAndWait": 28,
+    "DualDominatesWithRefusal": 22,
+    "TwoNetOnlyButNegativeJointLog": 2,
+    "OneNetSuperiorJointLogPositiveButBelowIndividualLog": 1,
+    "SameFourShards": true
+  },
+  "Limitations": [
+    "All cycle and hourly authority rows, all donor support rows, only selected admission shards; not exhaustive path admission/management/tick or protected archive readback",
+    "Held/Pending at hourly decision clocks only",
+    "HARD21 calendar weeks not prospective eligibility certification",
+    "Accounting and conditional estimates, not isolated causal mechanism or realized counterfactual",
+    "No historical authority, continuous drawdown or qualification"
+  ],
+  "Orders": 0,
+  "OriginalPoliciesReplayed": 0
+}

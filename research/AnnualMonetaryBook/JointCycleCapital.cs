@@ -104,6 +104,17 @@ internal static partial class Program
                     r=>env.CycleContext(r.Symbol,r.Side,r.Horizon,r.OriginAt));
                 samples=context.Samples;
             }
+            // Diagnostic absolute survival of the contextual probability mass.
+            // Kish ESS is invariant under uniform decay, hence report both.
+            // Existing 7/30-day diagnostic half-lives, no new admission threshold.
+            object Recency(int halfLife)
+            {
+                var weights=samples.Select(s=>(double)s.Weight*Math.Pow(.5,
+                    (at-s.Outcome.AvailableAt)/(86400000d*halfLife))).ToArray();
+                double mass=weights.Sum(),squares=weights.Sum(w=>w*w);
+                return new{HalfLifeDays=halfLife,SurvivingProbabilityMass=mass,
+                    EffectiveRows=squares>0?mass*mass/squares:0d};
+            }
             completeCycleSupport[offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at]=new{At=at,offer.Symbol,offer.H,offer.Side,
                 Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
                 OwnPolicyOrigins=samples.Count(x=>x.Outcome.CurrentPolicy),ReferenceOrigins=samples.Count(x=>!x.Outcome.CurrentPolicy),
@@ -115,6 +126,7 @@ internal static partial class Program
                 LatestReleaseAgeMs=samples.Length==0?(long?)null:at-samples.Max(x=>x.Outcome.AvailableAt),
                 DistinctReleaseDays=samples.Select(x=>x.Outcome.AvailableAt/Day).Distinct().Count(),
                 EconomicDayBasis="ORIGIN_DAY",ReferencePolicyTransferCertified=false,
+                RecencyDiagnostic=samples.Length==0?null:new[]{Recency(7),Recency(30)},RecencyChangesDecision=false,
                 Contextual=contextual,MinimumOrigins=minimumOrigins,MinimumDays=minimumDays,
                 ContextMatchedRows=context?.MatchedRows,ContextCompatibleColumns=context?.CompatibleColumns,ContextEffectiveDays=context?.EffectiveDays,
                 SourceFeatureMasks=name is "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR"?
@@ -185,6 +197,11 @@ internal static partial class Program
             {
                 offer=baseOffer with{Target=target};
                 if(Risk(units) is not decimal risk||risk<=0m||risk>budget||units*q.MarginPerUnit>=margin)continue;
+                // Same legal minimum volume and state, distinct distribution support.
+                // Compare without replacing complete-cycle admission authority.
+                var endpoint=env.PathMode==0&&offer.Cycles is not null&&!hypothetical&&!exactUnits.HasValue&&units==c.MinimumUnits?
+                    env.MonetaryDistribution(offer with{Cycles=null},q,units,at):null;
+                var endpointUtility=endpoint is {} ep?NativeRobustEconomicUtility.Evaluate(ep.Nets,ep.Weights,ep.Days,equity,true):null;
                 var d=env.MonetaryDistribution(offer,q,units,at);if(d is null)continue;
                 var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true);
                 bool feasible=u.LowerMeanEur>0&&double.IsFinite(u.LowerExpectedLog)&&u.LowerExpectedLog>0;
@@ -198,7 +215,11 @@ internal static partial class Program
                     ScenarioOrigins=OfferOrigins(offer),u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,
                     LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
                     u.Days,u.Origins,LatestMaturity=offer.LatestMaturity,Feasible=feasible,
-                    CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false});
+                    CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false,
+                    EndpointControl=endpointUtility is {} eu?new{eu.Origins,eu.Days,eu.MeanEur,eu.LowerMeanEur,eu.DownsideEur,
+                        LowerExpectedLog=double.IsFinite(eu.LowerExpectedLog)?(double?)eu.LowerExpectedLog:null,
+                        Positive=eu.LowerMeanEur>0m&&double.IsFinite(eu.LowerExpectedLog)&&eu.LowerExpectedLog>0d}:null,
+                    SameSupportCertified=false,EndpointControlChangedDecision=false});
                 if(env.PathMode>0)admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Units=units,Decision="JOINT_PATH_VOLUME_GEOMETRY",TargetChoice=Array.IndexOf(targetChoices,target),u.MeanEur,u.LowerMeanEur,Feasible=feasible,Operands=env.LastPathOperands});
                 MarginalVolumeScenario? scenario=null;decimal? marginHours=null;
                 if((feasible||shadowVolumes is not null)&&PairedMarginalStudy&&!hypothetical)

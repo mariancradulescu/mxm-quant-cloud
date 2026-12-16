@@ -46,6 +46,19 @@ internal static partial class Program
         Check(unknown.EnumerationComplete&&!unknown.ObjectiveComplete&&unknown.Marginals[0].WithFeasibleWitness&&
             unknown.Marginals[0].WithWitness is null,"JOINT_MARGINAL_UNKNOWN_NOT_ZERO");
         Check(NativeResourceFrontier.JointDifferenceBounds(5,9,6,8)==(-3m,3m),"JOINT_MARGINAL_VALID_BOUNDS");
+        var ten=Enumerable.Range(0,10).ToArray();
+        var ordered=NativeResourceFrontier.SearchJoint(ten,i=>i.ToString(),(i,p)=>p.Count<2,p=>(decimal)p.Count,128);
+        var canonical=NativeResourceFrontier.SearchJoint(ten,i=>i.ToString(),(i,p)=>p.Count<2,p=>(decimal)p.Count,128,permutationInvariant:true);
+        Check(ordered.Visited==101&&ordered.DistinctVisited==56&&canonical.Visited==56&&
+            canonical.Generated==56&&canonical.ObjectiveComplete&&canonical.WitnessValue==ordered.WitnessValue,
+            "JOINT_CANONICAL_ONLY_SYMMETRIC");
+        var dual=NativeResourceFrontier.SearchJoint(roster,i=>i.ToString(),FitsIndex,p=>p.Sum(i=>returns[i]),32,
+            permutationInvariant:true,witnessAllowed:p=>!p.Contains(0));
+        Check(dual.ObjectiveComplete&&dual.IneligibleValues==1&&dual.Marginals[0].WithFeasibleWitness&&
+            dual.Marginals[0].WithWitness is null&&dual.WitnessValue==8m,"JOINT_KNOWN_EXCLUDED_NOT_UNKNOWN");
+        var limited=NativeResourceFrontier.SearchJoint(ten,i=>i.ToString(),(i,p)=>true,p=>(decimal)p.Count,4,permutationInvariant:true);
+        Check(limited.Visited==4&&limited.PeakQueued<=4&&limited.BudgetOmitted>0&&!limited.ObjectiveComplete,
+            "JOINT_QUEUE_MEMORY_BOUND");
     }
     sealed partial class Book
     {

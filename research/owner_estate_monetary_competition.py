@@ -42,6 +42,7 @@ def check():
         p['Start']<p['SelectionFrom']<p['EvaluationFrom']<p['End'] and
         p['Orders']==p['SourceBrokerRequests']==0 and not p['CloudActivated'] and
         not p['IndependentConfirmationCertified'],'ESTATE_MONETARY_REGISTRATION')
+    verify_recent_binding_literal()
     return p
 
 def artifact_specs(run):
@@ -62,6 +63,92 @@ def derive_hourly(rows):
         result.append(dict(OpenAt=at,CloseAt=at+3600000,Open=v[0]['Open'],High=max(b['High'] for b in v),
             Low=min(b['Low'] for b in v),Close=v[-1]['Close'],TickVolume=sum(b['TickVolume'] for b in v)))
     return result
+
+def bind_recent_context(source_path, source_sha, work, manifest_sha, start, until,
+        current_information_symbols, monetary_targets, output):
+    """Bind the exact restored price view separately from the executable source.
+
+    A/B/C preparation only. A's information roster is supplied by registration,
+    never inferred from successful outcomes. Do not synthesize missing quotes,
+    tariffs, conversions, financing, or extend the monetary source end.
+    """
+    manifest=work/'cross-manifest.json'
+    need(sha(source_path)==source_sha and sha(manifest)==manifest_sha and start<until,
+        'RECENT_MONETARY_BINDING_IDENTITY')
+    source=read(source_path);items=read(manifest)
+    need(output.resolve() not in (source_path.resolve(),manifest.resolve()),'RECENT_MONETARY_OUTPUT_COLLISION')
+    by={}
+    for item in items:
+        key=(item['Symbol'],item['Timeframe'])
+        path=(work/item['File']).resolve()
+        need(key not in by and path.is_relative_to(work.resolve()) and path.is_file()
+            and path!=output.resolve() and sha(path)==item['Sha256'],'RECENT_MONETARY_SERIES_IDENTITY')
+        by[key]=item
+    expanded=sorted({s for s,tf in by})
+    base=sorted(set(current_information_symbols));targets=sorted(set(monetary_targets))
+    need(len(targets)==13 and len(base)==len(current_information_symbols)
+        and set(base)<=set(expanded) and set(targets)<=set(expanded),'RECENT_MONETARY_ROSTERS')
+    markets={x['Market']['Name']:x for x in source['Markets']}
+    tapes={x['Name']:x for x in source['Tapes']}
+    need(len(markets)==len(source['Markets']) and len(tapes)==len(source['Tapes']),
+        'RECENT_MONETARY_SOURCE_ROSTERS')
+    coverage=[]
+    for symbol in expanded:
+        bars={}
+        for tf in ('H1','M15'):
+            item=by.get((symbol,tf))
+            if item is None:continue
+            data=read(work/item['File'])
+            need(data['Symbol']==symbol and data['Timeframe']==tf and len(data['Bars'])==item['Rows'],
+                'RECENT_MONETARY_BAR_IDENTITY')
+            selected=[x for x in data['Bars'] if start<=x['OpenAt'] and x['CloseAt']<=until]
+            bars[tf]=dict(Rows=len(selected),FirstClose=min((x['CloseAt'] for x in selected),default=None),
+                LastClose=max((x['CloseAt'] for x in selected),default=None))
+        market=markets.get(symbol,{}).get('Market')
+        tape=tapes.get(symbol,{})
+        quotes=[q for q in tape.get('Quotes',[]) if start<=q['At']<until and
+            all(q.get(k) is not None for k in ('Bid','Ask','BidAt','AskAt')) and
+            Decimal(str(q['Bid']))>0 and Decimal(str(q['Ask']))>=Decimal(str(q['Bid'])) and q['BidAt']<=q['At'] and q['AskAt']<=q['At']]
+        funding=[q for q in tape.get('FundingQuotes',[]) if start<=q['At']<until and q.get('RequestedCoverage') is True]
+        coverage.append(dict(Symbol=symbol,PriceBars=bars,ExistingContract=bool(market and market.get('Contract')),
+            EmbeddedCompleteQuoteWitnessClocks=len({q['At'] for q in quotes}),FirstQuoteAt=min((q['At'] for q in quotes),default=None),
+            LastQuoteAt=max((q['At'] for q in quotes),default=None),FundingCoverageReceipts=len(funding),
+            ExecutableAuthorityCertified=False))
+    candidate=[x['Symbol'] for x in coverage if x['ExistingContract'] and x['EmbeddedCompleteQuoteWitnessClocks']>0]
+    result=dict(Study='RECENT_ESTATE_ABC_SOURCE_BINDING',MonetarySourceSha256=source_sha,
+        InformationManifestSha256=manifest_sha,From=start,Until=until,
+        OriginalMonetarySourceEnd=source.get('End'),InformationMarkets=len(expanded),Series=len(by),
+        A=dict(InformationSymbols=base,MonetaryTargets=targets),
+        B=dict(InformationSymbols=expanded,MonetaryTargets=targets),
+        C=dict(InformationSymbols=expanded,MonetaryCandidateSymbols=candidate,
+            AdaptiveEligibilityRequiresNativeAuthority=True),
+        Coverage=coverage,SameSourceForAll=True,NoQuoteFabrication=True,SourceModified=False,
+        ExternalTickAndFundingCoverageReconciled=False,ExecutableCoverageCertified=False,PortfolioEvaluated=False,Orders=0,SourceBrokerRequests=0)
+    write(output,result)
+    return result
+
+def verify_recent_binding_literal():
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp);source=root/'source.json';manifest=root/'cross-manifest.json'
+        targets=[f'S{i:02}' for i in range(13)];symbols=targets+['INFO_ONLY'];items=[]
+        for symbol in symbols:
+            file=root/(symbol+'.json')
+            write(file,dict(Symbol=symbol,Timeframe='H1',Bars=[dict(OpenAt=1,CloseAt=2)]))
+            items.append(dict(Symbol=symbol,Timeframe='H1',File=file.name,Sha256=sha(file),Rows=1))
+        write(manifest,items)
+        write(source,dict(End=3,Markets=[dict(Market=dict(Name=targets[0],Contract={'MinimumUnits':1}))],
+            Tapes=[dict(Name=targets[0],Quotes=[dict(At=2,Bid='1',Ask='2',BidAt=2,AskAt=2)],
+                FundingQuotes=[])]))
+        result=bind_recent_context(source,sha(source),root,sha(manifest),1,4,targets,targets,root/'out.json')
+        need(result['A']['InformationSymbols']==targets and len(result['B']['InformationSymbols'])==14
+            and result['C']['MonetaryCandidateSymbols']==[targets[0]] and not result['ExecutableCoverageCertified']
+            and not result['PortfolioEvaluated'],'RECENT_MONETARY_BINDING_LITERAL')
+        for bad in (source,manifest,root/(targets[0]+'.json')):
+            refused=False
+            try:bind_recent_context(source,sha(source),root,sha(manifest),1,4,targets,targets,bad)
+            except Exception:refused=True
+            need(refused,'RECENT_MONETARY_OUTPUT_IMMUTABLE')
 
 def prepare(work):
     p=check();r=ridge.check();work.mkdir(mode=0o700,parents=True)
@@ -200,8 +287,17 @@ def conserve():
         receipt['SourceSha256'],complete=(REPORT/'summary.json').exists(),protocol_sha=receipt['ProtocolSha256'])
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('stage',choices=['check','evaluate','conserve']);parser.add_argument('--work',type=Path);a=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('stage',choices=['check','evaluate','conserve','bind-recent'])
+    parser.add_argument('--work',type=Path);parser.add_argument('--source',type=Path);parser.add_argument('--source-sha')
+    parser.add_argument('--manifest-sha');parser.add_argument('--start',type=int);parser.add_argument('--until',type=int)
+    parser.add_argument('--information-roster',type=Path);parser.add_argument('--monetary-targets',type=Path)
+    parser.add_argument('--output',type=Path);a=parser.parse_args()
     if a.stage=='check':check()
     elif a.stage=='conserve':conserve()
+    elif a.stage=='bind-recent':
+        need(all(x is not None for x in (a.work,a.source,a.source_sha,a.manifest_sha,a.start,a.until,
+            a.information_roster,a.monetary_targets,a.output)),'RECENT_MONETARY_BINDING_ARGUMENTS')
+        bind_recent_context(a.source,a.source_sha,a.work,a.manifest_sha,a.start,a.until,
+            read(a.information_roster),read(a.monetary_targets),a.output)
     else:evaluate(a.work)
 if __name__=='__main__':main()
