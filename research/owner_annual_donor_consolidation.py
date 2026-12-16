@@ -1,6 +1,7 @@
 """Consolidated annual economic experiment; immutable prior books are not replayed."""
 import argparse,os,subprocess
 from pathlib import Path
+from decimal import Decimal
 from . import owner_annual_causal_continuity as prior
 from . import owner_annual_complete_monetary_readback as accepted
 from . import owner_native_executable_management as shared
@@ -11,7 +12,7 @@ from .decode import need
 REG=Path("ops/annual-donor-consolidation-20261216.json")
 OUT=Path("evidence/annual-donor-consolidation")
 STUDY="OWNER_ANNUAL_DONOR_CONSOLIDATION_1"
-EXPECTED={"Study":"OWNER_ANNUAL_DONOR_CONSOLIDATION_1","From":1727740800000,"Until":1759276800000,"CapitalEur":300,"OriginalTickRecords":524180558,"OriginalForecasts":63106,"Horizons":[1],"ReferenceCycles":541,"AdditionalObserverSeed":0,"MonetarySymbols":13,"WeeklyComparatorCommit":"001c29d18f32414c94c50b9719366952eb28739a","WeeklyComparatorBlob":"116adef2aff778ae9a5015501078c7d67f6afe2e","AnnualComparatorCommit":"8ca2888a3272606a7b6d0b7c7dedb64345f3478b","AnnualComparatorBlob":"e1e64ec6725c4ad22d9dd196b74325aae1bec375","Policy":"ORIGINAL_ISSUED_H1_DONOR_V2_CONTEXTUAL_CYCLES_JOINT_FRONTIER","JointRidgeDiagnostic":{"HalfLifeDays":[7,30],"Lambda":0.05,"CoefficientSnapshot":"DAILY_CAUSAL","NoEconomicPolicySelection":True},"OriginalPoliciesReplayed":0,"CapitalResets":0,"Orders":0,"CloudActivated":False,"AnnualQualification":False}
+EXPECTED={"Study":"OWNER_ANNUAL_DONOR_CONSOLIDATION_1","From":1727740800000,"Until":1759276800000,"CapitalEur":300,"OriginalTickRecords":524180558,"OriginalForecasts":63106,"Horizons":[1],"ReferenceCycles":541,"AdditionalObserverSeed":0,"MonetarySymbols":13,"WeeklyComparatorCommit":"001c29d18f32414c94c50b9719366952eb28739a","WeeklyComparatorBlob":"116adef2aff778ae9a5015501078c7d67f6afe2e","AnnualComparatorCommit":"8ca2888a3272606a7b6d0b7c7dedb64345f3478b","AnnualComparatorBlob":"e1e64ec6725c4ad22d9dd196b74325aae1bec375","Policy":"ORIGINAL_ISSUED_H1_DONOR_V2_CONTEXTUAL_CYCLES_JOINT_FRONTIER","JointRidgeDiagnostic":{"HalfLifeDays":[7,30],"Lambda":Decimal("0.05"),"CoefficientSnapshot":"DAILY_CAUSAL","NoEconomicPolicySelection":True},"OriginalPoliciesReplayed":0,"CapitalResets":0,"Orders":0,"CloudActivated":False,"AnnualQualification":False}
 def check():
     prior.check()
     p=read(REG)
