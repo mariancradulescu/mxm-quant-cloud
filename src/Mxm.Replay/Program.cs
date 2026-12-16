@@ -58,6 +58,9 @@ if(args is ["--owner-archived-quote-attribution",var aqaSource,var aqaTape,var a
     return IntegratedEconomicReplay.RunArchivedQuoteAttribution(aqaSource,aqaTape,aqaInput,aqaOutput);
 if(args is ["--owner-selection-feasibility",var feasPlan,var feasSource,var feasReport,var feasTape])
     return IntegratedEconomicReplay.RunEvidenceFeasibility(feasPlan,feasSource,feasReport,feasTape);
+if(args is ["--recent-estate-abc-check"])return IntegratedEconomicReplay.VerifyRecentEstateAbc();
+if(args is ["--owner-recent-estate-abc",var abcPlan,var abcSource,var abcWork,var abcOutput,var abcTape,var abcRegistry])
+    return IntegratedEconomicReplay.RunRecentEstateAbc(abcPlan,abcSource,abcWork,abcOutput,abcTape,abcRegistry);
 if(args is ["--owner-standalone-estate-controls",var scProtocol,var scSource,var scDirectory,var scTape,var scStress,var scRegistry])
     return IntegratedEconomicReplay.RunPavMarketTime(scProtocol,scSource,scDirectory,scTape,scStress,standaloneEstateStudy:true,valuationRegistryPath:scRegistry);
 if(args is ["--owner-pav1-market-time",var pmProtocol,var pmSource,var pmDirectory,var pmTape,var pmStress])

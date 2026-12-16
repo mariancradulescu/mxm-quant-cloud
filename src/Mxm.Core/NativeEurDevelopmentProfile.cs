@@ -156,6 +156,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool UseRelationalCommonAdmission { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UseRecentComplementaryTimeframes { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public string? RelationalAllocationMode { get; init; }
 
     internal NativeEurDevelopmentProfile? ComponentFor(string family)
@@ -325,6 +327,7 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
         (RequirePav1DualHorizonAtFill?"/PAV1_EXPLICIT_H1_M15_FILL_ONLY_V1":"") +
         (ComponentProfiles is not null?"/COMMON_COMPONENTS_V1:"+string.Join("|",ComponentProfiles.OrderBy(p=>p.EconomicMechanism,StringComparer.Ordinal).Select(p=>p.GeometryIdentity))+"/PAV1_FIRST:"+PrioritizePav1Component:"") +
         (UseRelationalCommonAdmission?"/COMMON_RELATIONAL_H1_PROXY_V1":"") +
+        (UseRecentComplementaryTimeframes?"/RECENT_CAUSAL_FINE_AMPLITUDE_V1":"") +
         (RelationalAllocationMode is not null?"/RELATIONAL_MODE:"+RelationalAllocationMode:"") +
         (UseRangeNormalizedPav1?"/PAV1_RANGE_NORMALIZED_CAUSAL":"") +
         (CalibrateTransitionFromFundedOutcomes?"/PAV1_FUNDED_MONETARY_CALIBRATION_V1":"") +
@@ -361,6 +364,8 @@ public sealed record NativeEurDevelopmentProfile(bool UseAvailableContext = fals
     internal void Verify()
     {
         VerifyComponents();
+        if(UseRecentComplementaryTimeframes&&(!UseStandaloneEconomicProtection||!UseWitnessedPortfolioDrawdownGuard||!ReserveMarginForStopRisk))
+            throw new ArgumentException("RECENT_FINE_REQUIRES_EXISTING_PROTECTION");
         if(CaptureOriginalDecisionMemory&&string.IsNullOrWhiteSpace(OriginalDecisionEpochId))
             throw new ArgumentException("ORIGINAL_MEMORY_REQUIRES_REGISTERED_EXECUTION_IDENTITY");
         OriginalDecisionFeedback?.Verify();
