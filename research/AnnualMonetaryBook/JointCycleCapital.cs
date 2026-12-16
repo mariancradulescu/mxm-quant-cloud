@@ -61,7 +61,7 @@ internal static partial class Program
         {
             if(!CycleLearningEnabled)return offer;
             long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
-            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat(env.M.IndependentCycleObservation?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
+            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat((env.M.IndependentCycleObservation||name=="OBSERVER_ENRICHED_COMMON")?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
                 offer.Symbol,offer.Side,offer.H,origin,at,NativeResearchMonetaryScenario.Domain,24,5);
             completeCycleSupport[offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at]=new{At=at,offer.Symbol,offer.H,offer.Side,
                 Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
@@ -186,6 +186,12 @@ internal static partial class Program
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
                 ActualFundingAndCapitalRechecked=true,GlobalOptimalityCertified=false});
+            if(name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON")
+                admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="OBSERVER_COMMON_REQUEST_SOURCES",
+                    OriginalForecastAt=offer.ForecastOrigin,SourceIds=offer.Cycles?.Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
+                    ObserverSourceIds=offer.Cycles?.Where(x=>x.Outcome.PolicySource==IndependentObservationPolicy).Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
+                    SourceWeights=offer.Cycles?.Select(x=>x.Weight).ToArray()??Array.Empty<decimal>(),
+                    LatestAvailableAt=offer.Cycles is {Length:>0}? (long?)offer.Cycles.Max(x=>x.Outcome.AvailableAt):null});
             if(jointResourceFrontier||name=="GREEDY_CORRECTED_MARGIN")
                 admissions.Add(new{At=at,Id=id,Decision="BOUNDED_RESOURCE_RESERVATION",
                     ReservedMarginEurAtRequest=choice.Units*offer.UnitMargin,AggregatePendingMarginEur=PendingMargin()});
