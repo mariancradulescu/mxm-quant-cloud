@@ -1,7 +1,7 @@
 """Offline continuous-observation successor using conserved annual operands.
 This adapter is a distinct research entry point. It has no execution scheduler.
 """
-import argparse, subprocess
+import argparse, os, subprocess
 from pathlib import Path
 from . import owner_annual_h2_observer_renewal as original
 from .merge_eur_scenarios import read
@@ -43,11 +43,16 @@ def evaluate(work):
     root=work/"model-input"
     binding=read(OUT/"renewal-binding.json")
     manifest=read(root/"manifest.json")
-    need(manifest["From"]==p["From"] and manifest["Until"]==p["Until"] and
+    need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM",
+        "R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN","R3_CTRADER_CLI_PASSWORD")) and
+        manifest["From"]==p["From"] and manifest["Until"]==p["Until"] and
         manifest["ExecutionStudy"]==STUDY and sha(REG)==binding["RegistrationSha256"] and
         manifest["Files"]==binding["OriginalFiles"] and
         sha(root/"manifest.json")==binding["ManifestSha256"] and
-        all(sha(root/n)==h for n,h in {**binding["OriginalFiles"],**binding["AdditionalFiles"]}.items()),
+        sha(OUT/"input-binding.json")==binding["OriginalInputSha256"]==original.prior.base.recovery_check()["FailedInputSha256"] and
+        all(sha(root/n)==h for n,h in {**binding["OriginalFiles"],**binding["AdditionalFiles"]}.items()) and
+        all(sha(work/"restored-native"/n)==h for n,h in original.shared.FILES.items()) and
+        all(sha(work/"failed-annual-forecasts"/n)==h for n,h in binding["ReusedForecastFiles"].items()),
         "CONTINUOUS_OBSERVER_EXACT_INPUT_BINDING")
     subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",
                     "--annual-continuous-observer",str(work),str(OUT)],check=True)
