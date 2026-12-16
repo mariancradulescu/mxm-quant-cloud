@@ -172,6 +172,38 @@ internal static class EstateCrossContext
             SelectedDonors=used.OrderByDescending(z=>z.Value).ThenBy(z=>z.Key,StringComparer.Ordinal).ToDictionary(z=>z.Key,z=>z.Value),
             Experts=experts.OrderBy(z=>z.Key,StringComparer.Ordinal).Select(z=>new{Key=z.Key,z.Value.Scored,z.Value.Skill}).ToArray()};
     }
+
+    sealed class AdaptiveV2
+    {
+        readonly NativeDonorCorrection engine=new();
+        readonly Score selection=new(),exposed=new(),selectionNoPool=new(),exposedNoPool=new();
+        readonly Dictionary<(string Phase,string Key),(long Count,double Weight,double Correction)> used=new();
+        long issued,missingPool,noDonor,unmatured;
+        public void Observe(long at,double own,bool poolKnown,NativeDonorCorrection.Feature[] features,long maturity,double? actual)
+        {
+            var p=engine.Observe(at,maturity,own,0,features,actual);
+            if(!p.Ready||at<Selection)return;
+            issued++;
+            if(!poolKnown)missingPool++;
+            if(p.Selected.Length==0)noDonor++;
+            string phase=at<Exposed?"Selection":"Exposed";
+            // Actual availability affects score only, never the prediction.
+            foreach(var d in p.Selected)
+            {
+                var key=(phase,d.Key);var old=used.GetValueOrDefault(key);
+                used[key]=(old.Count+1,old.Weight+d.Weight,old.Correction+d.Weight*d.Correction);
+            }
+            if(actual is not double y||(at<Exposed)!=(maturity<Exposed)){unmatured++;return;}
+            (at<Exposed?selection:exposed).Add(p.Local,p.Adaptive,y);
+            if(!poolKnown)(at<Exposed?selectionNoPool:exposedNoPool).Add(p.Local,p.Adaptive,y);
+        }
+        public object Report()=>new{Issued=issued,MissingPool=missingPool,NoDonor=noDonor,Unscored=unmatured,
+            LocalControl="OWN_CLOSED_H1_ONLY",Selection=selection.Report(),Exposed=exposed.Report(),
+            SelectionWithoutBothPools=selectionNoPool.Report(),ExposedWithoutBothPools=exposedNoPool.Report(),
+            DonorUsage=used.OrderBy(x=>x.Key.Phase,StringComparer.Ordinal).ThenBy(x=>x.Key.Key,StringComparer.Ordinal)
+                .Select(x=>new{x.Key.Phase,x.Key.Key,x.Value.Count,x.Value.Weight,x.Value.Correction}).ToArray(),
+            GroupDeduplicated=true,DonorSpecificSupportsDisclosed=true,DecayedPairedSkillHalfLifeDays=7};
+    }
     static Dictionary<long,double> Fine(NativeClosedMarketBar[] bars,int n)
     {
         var result=new Dictionary<long,double>();
@@ -199,9 +231,10 @@ internal static class EstateCrossContext
         var ad=new Adaptive();ad.Observe(Day,new[]{1d,0d,0d},new[]{1d,0d,0d,0d},new(){["H1:test"]=1},2*Day,1);
         ad.Advance(2*Day);Need(ad.Matured==0,"ESTATE_ADAPTIVE_EQUAL_CLOCK");
         ad.Advance(2*Day+1);Need(ad.Matured==1,"ESTATE_ADAPTIVE_STRICT_MATURITY");
+        NativeDonorCorrection.SelfTest();
         return 0;
     }
-    public static int Run(string root,string manifestPath,string output,bool adaptive=false)
+    public static int Run(string root,string manifestPath,string output,bool adaptive=false,bool adaptiveV2=false)
     {
         var roster=JsonSerializer.Deserialize<Item[]>(File.ReadAllBytes(manifestPath),Opt)!;
         Need(roster.Length==709&&roster.Select(x=>(x.Symbol,x.Timeframe)).Distinct().Count()==709&&roster.Select(x=>x.Symbol).Distinct().Count()==111,"ESTATE_EXACT_ROSTER");
@@ -226,7 +259,7 @@ internal static class EstateCrossContext
                     Need(b.CloseAt-b.OpenAt==Hour,"ESTATE_H1_WIDTH");
                     if(!peers.TryGetValue(b.CloseAt,out var old))old=new(0,0,0,0);
                     double m=Move(b);
-                    if(adaptive)
+                    if(adaptive||adaptiveV2)
                     {
                         if(!donors.TryGetValue(b.CloseAt,out var row)){row=new(StringComparer.Ordinal);donors.Add(b.CloseAt,row);}
                         row.Add(item.Symbol,m);
@@ -243,7 +276,7 @@ internal static class EstateCrossContext
         var results=new List<object>();
         foreach(var (symbol,bars) in hourly.OrderBy(x=>x.Key,StringComparer.Ordinal))
         {
-            var ab=new Pair(3,4);var m15=new Pair(4,5);var m5=new Pair(5,6);var adaptiveFit=new Adaptive();
+            var ab=new Pair(3,4);var m15=new Pair(4,5);var m5=new Pair(5,6);var adaptiveFit=new Adaptive();var v2Fit=new AdaptiveV2();
             fine.TryGetValue((symbol,"M15"),out var f15);fine.TryGetValue((symbol,"M5"),out var f5);
             long extendedDonorOccurrences=0,referenceDonorOccurrences=0;
             for(int i=0;i<bars.Length;i++)
@@ -256,7 +289,18 @@ internal static class EstateCrossContext
                 if(b is not null){extendedDonorOccurrences+=peer.ExtendedCount;referenceDonorOccurrences+=peer.ReferenceCount-1;}
                 double? actual=i+1<bars.Length&&bars[i+1].OpenAt==h.CloseAt&&bars[i+1].CloseAt==h.CloseAt+Hour?
                     (double)((bars[i+1].Close-h.Close)/h.Close)*1000d:null;
-                if(adaptive)
+                if(adaptiveV2)
+                {
+                    var features=new List<NativeDonorCorrection.Feature>();
+                    foreach(long lag in new[]{0L,Hour})
+                        if(donors.TryGetValue(h.CloseAt-lag,out var row))
+                            foreach(var (key,value) in row)
+                                if(key!=symbol)features.Add(new("H1:"+key+":"+(lag/Hour),key,value));
+                    if(f15 is not null&&f15.TryGetValue(h.CloseAt,out double f15v))features.Add(new("M15:local","LOCAL_FINE",f15v));
+                    if(f5 is not null&&f5.TryGetValue(h.CloseAt,out double f5v))features.Add(new("M5:local","LOCAL_FINE",f5v));
+                    v2Fit.Observe(at,own,b is not null,features.ToArray(),h.CloseAt+Hour,actual);
+                }
+                else if(adaptive)
                 {
                     adaptiveFit.Advance(at);
                     if(a is not null&&b is not null)
@@ -273,12 +317,13 @@ internal static class EstateCrossContext
                 }
                 else{ab.Observe(at,a,b,h.CloseAt+Hour,actual);m15.Observe(at,b,c,h.CloseAt+Hour,actual);m5.Observe(at,c,d,h.CloseAt+Hour,actual);}
             }
-            if(adaptive)results.Add(new{Symbol=symbol,Adaptive=adaptiveFit.Report()});
+            if(adaptiveV2)results.Add(new{Symbol=symbol,AdaptiveV2=v2Fit.Report()});
+            else if(adaptive)results.Add(new{Symbol=symbol,Adaptive=adaptiveFit.Report()});
             else results.Add(new{Symbol=symbol,ExtendedDonorOccurrences=extendedDonorOccurrences,ReferenceDonorOccurrences=referenceDonorOccurrences,
                 Breadth=ab.Report(),M15Increment=m15.Report(),M5Increment=m5.Report()});
         }
         Need(hourly.Count==13,"ESTATE_REFERENCE_TARGETS");
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=adaptive?"OWNER_ESTATE_ADAPTIVE_DONOR_1":"OWNER_ESTATE_CROSS_CONTEXT_1",ManifestSha256=Hash(manifestPath),
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=adaptiveV2?"OWNER_ESTATE_DONOR_CAUSAL_V2":adaptive?"OWNER_ESTATE_ADAPTIVE_DONOR_1":"OWNER_ESTATE_CROSS_CONTEXT_1",ManifestSha256=Hash(manifestPath),
             Coverage=coverage,Results=results,PriceInformationOnly=true,Scale="return times 1000",PortfolioEvaluated=false,
             IndependentConfirmationCertified=false,Orders=0,CloudActivated=false}));
         return 0;

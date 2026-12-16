@@ -88,7 +88,9 @@ def prepare(work):
     if STUDY in ("OWNER_MANAGED_CYCLE_CONTEXT_1","OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1"):
         comparator=work/"original-common-comparator"
         horizon.accepted.restore_git(p["ComparatorCommit"],"evidence/annual-observer-common-capital/",comparator,"DURABLE_SHA256SUMS",
-            required_prefixes=["allocation-binding.json","observer-common-result.json"])
+            required_prefixes=["allocation-binding.json","observer-common-result.json"]+(
+                ["OBSERVER_ENRICHED_COMMON-admissions-","OBSERVER_ENRICHED_COMMON-closed.json",
+                 "OBSERVER_ENRICHED_COMMON-complete-cycle-feedback.json"] if STUDY=="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1" else []))
         need(read(comparator/"allocation-binding.json")["CommonInputFiles"]==m["Files"],"CYCLE_CONTEXT_COMPARATOR_INPUT_IDENTITY")
         (OUT/"conserved-comparator.json").write_bytes((comparator/"observer-common-result.json").read_bytes())
         if STUDY=="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1":

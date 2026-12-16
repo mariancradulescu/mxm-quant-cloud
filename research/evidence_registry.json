@@ -4170,5 +4170,18 @@
     "qualification": false,
     "orders": 0,
     "cloudActivated": false
+  },
+  "estateDonorV220261216": {
+    "study": "OWNER_ESTATE_DONOR_CAUSAL_V2",
+    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_EVALUATION",
+    "priorStudy": "OWNER_ESTATE_ADAPTIVE_DONOR_1",
+    "sharedKernel": "src/Mxm.Core/NativeDonorCorrection.cs",
+    "localControl": "OWN_CLOSED_H1_ONLY",
+    "mandatoryPools": false,
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "orders": 0,
+    "cloudActivated": false
   }
 }

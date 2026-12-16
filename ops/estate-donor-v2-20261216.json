@@ -1,0 +1,18 @@
+{
+  "Study": "OWNER_ESTATE_DONOR_CAUSAL_V2",
+  "PriorEvidenceCommit": "30548e6c9fb56de488ff1166ece14232154113d7",
+  "CombinedManifestSHA256": "7859b4b0f2f36e0b6fb2b3d6531a024023df17749e9fca0dff7196899c8fdde4",
+  "Series": 709,
+  "Markets": 111,
+  "ReferenceTargets": 13,
+  "SelectionFrom": "2026-05-01",
+  "ExposedFrom": "2026-08-01",
+  "PriceInformationOnly": true,
+  "SourceBrokerRequests": 0,
+  "OriginalStudiesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false,
+  "PriorInformationBlob": "0216791891e70c099c7822fe7c5977d166558583",
+  "Method": "Own-only H1 control; optional current/lagged H1 and local fine donors; decayed paired skill; distinct groups; full and missing-pool support; phase lineage"
+}
