@@ -10,6 +10,11 @@ from .verified_research_cache import sha
 REG=Path("ops/estate-cross-context-20261216.json")
 OUT=Path("evidence/estate-cross-context")
 EXPECTED={"Study":"OWNER_ESTATE_CROSS_CONTEXT_1","PriorEvidenceCommit":"30548e6c9fb56de488ff1166ece14232154113d7","CombinedManifestSHA256":"7859b4b0f2f36e0b6fb2b3d6531a024023df17749e9fca0dff7196899c8fdde4","Series":709,"Markets":111,"ReferenceTargets":13,"SelectionFrom":"2026-05-01","ExposedFrom":"2026-08-01","PriceInformationOnly":True,"SourceBrokerRequests":0,"OriginalStudiesReplayed":0,"Orders":0,"CloudActivated":False,"PortfolioEvaluated":False}
+def adaptive_scope():
+    global REG, OUT, EXPECTED
+    REG=Path('ops/estate-adaptive-donor-20261216.json')
+    OUT=Path('evidence/estate-adaptive-donor')
+    EXPECTED=dict(EXPECTED,Study='OWNER_ESTATE_ADAPTIVE_DONOR_1',PriorInformationBlob='0216791891e70c099c7822fe7c5977d166558583',Method='Matured prequential paired donor skill; signed ridge correction; top1/top4 H1 zero and one hour lags, optional local M15/M5; equal pool comparator on common clocks; no future selection')
 def check():
     p=read(REG)
     need(p==EXPECTED,"ESTATE_CROSS_SCOPE")
@@ -48,17 +53,23 @@ def evaluate(work):
     need(sha(manifest)==b["BoundManifestSHA256"] and not any(os.environ.get(k) for k in
         ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")),"ESTATE_CROSS_OFFLINE")
     subprocess.run(["dotnet","src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll",
-        "--estate-cross-context",str(work),str(manifest),str(OUT/"information.json")],check=True)
+        ("--estate-adaptive-donor" if p["Study"]=="OWNER_ESTATE_ADAPTIVE_DONOR_1" else "--estate-cross-context"),str(work),str(manifest),str(OUT/"information.json")],check=True)
     s=read(OUT/"information.json")
     need(s["Study"]==p["Study"] and s["ManifestSha256"]==b["BoundManifestSHA256"] and
         len(s["Coverage"])==p["Series"] and len(s["Results"])==p["ReferenceTargets"] and s["PriceInformationOnly"] and
         not s["PortfolioEvaluated"] and not s["IndependentConfirmationCertified"] and s["Orders"]==0 and not s["CloudActivated"],
         "ESTATE_CROSS_NATIVE_OUTPUT")
+    if p["Study"]=="OWNER_ESTATE_ADAPTIVE_DONOR_1":
+        need(all(len(x["Adaptive"]["Exposed"])==4 and len({z["Matched"] for z in x["Adaptive"]["Exposed"]})==1 for x in s["Results"]),"ESTATE_ADAPTIVE_COMMON_SUPPORT")
+        need(sum(x["Adaptive"]["Exposed"][0]["Matched"] for x in s["Results"])>0,"ESTATE_ADAPTIVE_ACTUAL_CONSUMPTION")
+        print("ESTATE_ADAPTIVE_MATCHED",sum(x["Adaptive"]["Exposed"][0]["Matched"] for x in s["Results"]),flush=True)
+        return
     need(sum(x["Breadth"]["Exposed"]["Matched"] for x in s["Results"])>0,"ESTATE_CROSS_ACTUAL_BREADTH_CONSUMPTION")
     print("ESTATE_CROSS_MATCHED",sum(x["Breadth"]["Exposed"]["Matched"] for x in s["Results"]),
         sum(x["M15Increment"]["Exposed"]["Matched"] for x in s["Results"]),sum(x["M5Increment"]["Exposed"]["Matched"] for x in s["Results"]),flush=True)
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);a.add_argument("--adaptive",action="store_true");v=a.parse_args()
+    if v.adaptive:adaptive_scope()
     if v.stage=="check":check()
     elif v.stage=="prepare":prepare(v.work)
     else:evaluate(v.work)

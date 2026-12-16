@@ -4075,5 +4075,45 @@
     "qualified": false,
     "orders": 0,
     "replays": 0
+  },
+  "estateAdaptiveDonor20261216": {
+    "study": "OWNER_ESTATE_ADAPTIVE_DONOR_1",
+    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_EVALUATION",
+    "priorRun": 49722602028,
+    "priorInformationBlob": "0216791891e70c099c7822fe7c5977d166558583",
+    "normalizedZeroControlMse": [
+      [
+        1.0121037858252153,
+        1.015332737911832
+      ],
+      [
+        1.01714818995212,
+        1.0221282906889784
+      ],
+      [
+        1.0273254776909566,
+        1.0351599391375905
+      ]
+    ],
+    "signedCloseMove": [
+      [
+        0.042962452274885495,
+        0.05406750165146603
+      ],
+      [
+        0.05402470360859016,
+        0.014207906405713979
+      ],
+      [
+        0.011666499309744163,
+        0.03160897920721835
+      ]
+    ],
+    "registration": "ops/estate-adaptive-donor-20261216.json",
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "orders": 0,
+    "cloudActivated": false
   }
 }
