@@ -174,7 +174,7 @@ internal static partial class Program
             annualJoint?"OWNER_ANNUAL_NATIVE_JOINT_ALLOCATION_1":NativeEconomicStudy);
     }
     record NativeRealizationOrigin(string Symbol,long At,decimal Range,decimal MonetaryScale,Dictionary<string,decimal> Forecasts,decimal? Outcome,long? AvailableAt,decimal RawAdaptive=0m);
-    static int EvaluateRecoveredAnnualForecasts(string root,string output)
+    static int EvaluateRecoveredAnnualForecasts(string root,string output,bool donorConsolidation=false)
     {
         string work=Path.Combine(root,"model-input"),source=Path.Combine(root,"failed-annual-forecasts");
         var manifest=Read<Manifest>(Path.Combine(work,"manifest.json"));
@@ -217,6 +217,20 @@ internal static partial class Program
         if(manifest.AnnualContinuitySelection)
         {
             Check(frozen.Length==63106&&maturity.Count==63084,"ANNUAL_CONTINUITY_CONSERVED_COMPLETE_FORECAST_ROSTER");
+            if(donorConsolidation)
+            {
+                var timer=System.Diagnostics.Stopwatch.StartNew();
+                var original=frozen.Select(f=>f with{SelectionSource="ADAPTIVE_NATIVE"}).ToArray();
+                var donor=TransferDonorForecasts(work,manifest,original,maturity,null,manifest.From,output,jointDiagnostic:true);
+                Check(donor.Length==frozen.Length&&donor.Select(x=>(x.Symbol,x.H,x.At,x.Target)).SequenceEqual(original.Select(x=>(x.Symbol,x.H,x.At,x.Target)))&&
+                    donor.All(x=>x.Adaptive!.LatestTrainingAt<x.At&&x.LatestFeedbackAt<x.At),"ANNUAL_DONOR_IDENTITY_CAUSALITY");
+                Write(Path.Combine(output,"annual-donor-preparation.json"),new{OriginalForecasts=original.Length,Changed=donor.Count(x=>x.SelectionSource=="CAUSAL_DONOR_RESIDUAL_TRANSFER_V2"),
+                    ForecastHorizons=new[]{1},ReferenceCycles=541,AdditionalObserverSeed=0,ElapsedMilliseconds=timer.ElapsedMilliseconds,
+                    IndependentGeneralization=false,OriginalPredictorRefitted=false});
+                Write(Path.Combine(target,"annual-donor-issued-forecasts.json"),donor);
+                return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ANNUAL_DONOR_CONSOLIDATED",donor.ToList()}},
+                    maturity,census,"OWNER_ANNUAL_DONOR_CONSOLIDATION_1",original);
+            }
             AddAnnualInformationalPeers(work,output,manifest,issued);
             var selected=SelectAnnualForecasts(frozen,issued,target,output);
             return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ADAPTIVE_NATIVE",selected.ToList()}},
@@ -258,13 +272,16 @@ internal static partial class Program
                 manifest.DirectionalHeldAuthority?DirectionalAuthorityStudy:ExecutableManagementStudy);
     }
     static int ConsumeNativeEconomic(string work,string output,Manifest manifest,Dictionary<string,List<Frozen>> arms,
-        Dictionary<(string Symbol,long At),long> maturity,Dictionary<string,int> census,string study)
+        Dictionary<(string Symbol,long At),long> maturity,Dictionary<string,int> census,string study,Frozen[]? originalDonorContext=null)
     {
         string privateRoot=Path.Combine(work,"protected");Directory.CreateDirectory(privateRoot);
         var names=arms.Keys.ToArray();
         var envs=names.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
         Check(envs.All(e=>e.RobustPolicy&&e.NativeComplementaryEconomicStudy&&e.M.AllowAlternativeFx),"NATIVE_ECONOMIC_COMMON_ENGINE");
-        var books=names.Select((n,i)=>new Book(n,envs[i],work,output)).ToArray();
+        if(originalDonorContext is not null)
+            foreach(var e in envs)e.OriginalContextForecasts=originalDonorContext.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
+        var books=names.Select((n,i)=>new Book(n,envs[i],work,output,jointResourceFrontier:originalDonorContext is not null)).ToArray();
+        var replayTimer=System.Diagnostics.Stopwatch.StartNew();
         var decisionGrid=manifest.NativeAnnualJointOpening?Enumerable.Range(0,(int)((manifest.Until-manifest.From)/Hour))
             .Select(i=>manifest.From+i*Hour+15000L):Enumerable.Empty<long>();
         var clockSet=Enumerable.Range(0,(int)((manifest.Until-manifest.From)/60000)).Select(i=>manifest.From+i*60000L)
@@ -312,7 +329,8 @@ internal static partial class Program
                 InitialCapitalEurPerAlternative=300,CapitalResets=0,OriginalForecastsRefitted=0,OriginalPoliciesReplayed=0,
                 SourceBrokerRequests=0,Orders=0,CloudActivated=false,IndependentConfirmation=false,AnnualQualification=false,
                 HistoricalBrokerAuthorityCertified=false,ContinuousDrawdownCertified=false,ExposedDevelopment=true,
-                SuccessorClockHistoricalProxy=true,HistoricalSlippageCalibrated=false,FinalProductEngineMigrated=false});
+                SuccessorClockHistoricalProxy=true,HistoricalSlippageCalibrated=false,FinalProductEngineMigrated=false,
+                ReplayElapsedMilliseconds=replayTimer.ElapsedMilliseconds});
             complete=true;return 0;
         }
         finally

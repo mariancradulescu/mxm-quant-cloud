@@ -63,6 +63,66 @@ internal static class NativeJointPathOpportunity
         return new(path[^1].Close,"TERMINAL",path.Length-1,false);
     }
 
+    // Conditional bounds. An opening-level event has priority over the
+    // unknown intra-bar sequence. Neither bound certifies executable fills.
+    internal sealed record OrderedBounds(NativePathExit Lower,NativePathExit Upper,string Order);
+    internal static OrderedBounds? ResolveOrdered(NativePathStep[] path,int side,decimal spread,
+        decimal stop,decimal adverseStop,decimal target,bool targetEconomicallyPermitted)
+    {
+        if(path.Length==0||side is not (1 or -1)||spread<0||stop<=0||adverseStop<=0||target<=0||
+            side*(stop-adverseStop)<0||side*(target-stop)<=0)return null;
+        decimal offset=side==1?0:spread;
+        bool Stop(decimal px)=>side*(px-stop)<=0;
+        bool Target(decimal px)=>targetEconomicallyPermitted&&side*(px-target)>=0;
+        for(int i=0;i<path.Length;i++)
+        {
+            var x=path[i];
+            if(x.Low<=0||x.High<Math.Max(x.Open,x.Close)||x.Low>Math.Min(x.Open,x.Close))return null;
+            decimal open=x.Open+offset;
+            bool s=Stop((side==1?x.Low:x.High)+offset),t=Target((side==1?x.High:x.Low)+offset);
+            decimal stopBid=(side==1?Math.Min(adverseStop,open):Math.Max(adverseStop,open))-offset;
+            decimal targetBid=target-offset;
+            if(Stop(open))
+            {
+                if(stopBid<=0)return null;
+                var e=new NativePathExit(stopBid,"STOP",i,false);return new(e,e,"OPEN_STOP");
+            }
+            if(Target(open))
+            {
+                if(targetBid<=0)return null;
+                var e=new NativePathExit(targetBid,"TARGET",i,false);return new(e,e,"OPEN_TARGET_CONDITION");
+            }
+            if(s&&t)
+            {
+                if(stopBid<=0||targetBid<=0)return null;
+                return new(new(stopBid,"STOP",i,true),new(targetBid,"TARGET",i,true),"INTRABAR_UNKNOWN");
+            }
+            if(s)
+            {
+                if(stopBid<=0)return null;
+                var e=new NativePathExit(stopBid,"STOP",i,false);return new(e,e,"STOP_ONLY");
+            }
+            if(t)
+            {
+                if(targetBid<=0)return null;
+                var e=new NativePathExit(targetBid,"TARGET",i,false);return new(e,e,"TARGET_ONLY");
+            }
+        }
+        var end=new NativePathExit(path[^1].Close,"TERMINAL",path.Length-1,false);
+        return new(end,end,"TERMINAL");
+    }
+    internal static void OrderedSelfTest()
+    {
+        OrderedBounds? L(decimal open)=>ResolveOrdered(new[]{new NativePathStep(open,110,90,102)},1,2,95,93,105,true);
+        OrderedBounds? S(decimal open)=>ResolveOrdered(new[]{new NativePathStep(open,110,90,102)},-1,2,107,109,97,true);
+        if(L(106) is not {Order:"OPEN_TARGET_CONDITION",Lower.Bid:105,Upper.Bid:105}||
+            L(100) is not {Order:"INTRABAR_UNKNOWN",Lower.Bid:93,Upper.Bid:105}||
+            L(92) is not {Order:"OPEN_STOP",Lower.Bid:92}||
+            S(94) is not {Order:"OPEN_TARGET_CONDITION",Lower.Bid:95}||
+            S(100) is not {Order:"INTRABAR_UNKNOWN",Lower.Bid:107,Upper.Bid:95}||
+            S(108) is not {Order:"OPEN_STOP",Lower.Bid:108})
+            throw new ArgumentException("ORDERED_PATH_BOUND_TEST");
+    }
     // Matched current-term scenario versus prior actual managed cycle,
     // a conditional transfer hypothesis, not a reconstruction of its fill.
     // Balance days and retain negative correction; shrink positive correction

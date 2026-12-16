@@ -91,7 +91,7 @@ internal static partial class Program
         {
             if(!CycleLearningEnabled)return offer;
             long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
-            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL"||env.PathMode==3;
+            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL" or "ANNUAL_DONOR_CONSOLIDATED"||env.PathMode==3;
             bool sparse=name is "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED";
             if(env.PathMode is 1 or 2)return offer;
             int minimumOrigins=env.PathMode==3?1:sparse?8:24,minimumDays=env.PathMode==3?1:sparse?3:5;

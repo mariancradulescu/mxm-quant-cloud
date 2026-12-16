@@ -4,7 +4,7 @@ internal static partial class Program
     // Reconstruct on the original annual H1, never transplant a 2026 fit to 2024.
     static Frozen[] TransferDonorForecasts(string work,Manifest m,Frozen[] source,
         Dictionary<(string Symbol,long At),long> maturity,Dictionary<(string Symbol,int H,long At),long>? extra,
-        long from,string output,bool localOnly=false)
+        long from,string output,bool localOnly=false,bool jointDiagnostic=false)
     {
         NativeDonorCorrection.SelfTest();
         var series=Read<Input>(Path.Combine(work,m.H1)).Series;
@@ -18,10 +18,15 @@ internal static partial class Program
                 row.Add(s.Symbol,(double)((b.Close-b.Open)/b.Open));
             }
         var changes=new Dictionary<(string,int,long,string),Frozen>();
-        var receipts=new List<object>();
+        var receipts=new List<object>();var jointReceipts=new List<object>();
+        if(jointDiagnostic)NativeJointResidualRidge.SelfTest();
         foreach(var group in source.Where(x=>x.Target=="Endpoint"&&x.Adaptive is not null).GroupBy(x=>(x.Symbol,x.H)))
         {
             var engine=new NativeDonorCorrection();var localEngine=localOnly?new NativeDonorCorrection():null;
+            var keys=series.Where(s=>s.Symbol!=group.Key.Symbol).SelectMany(s=>new[]{"H1:"+s.Symbol+":0","H1:"+s.Symbol+":1"}).ToArray();
+            var ridgeLocal=jointDiagnostic?new NativeJointResidualRidge(Array.Empty<string>(),30,.05):null;
+            var ridgeSlow=jointDiagnostic?new NativeJointResidualRidge(keys,30,.05):null;
+            var ridgeFast=jointDiagnostic?new NativeJointResidualRidge(keys,7,.05):null;
             foreach(var f in group.OrderBy(x=>x.At))
             {
                 if(f.H is not (1 or 2)||f.At%Hour!=15000||f.Adaptive is not {} original||
@@ -48,6 +53,17 @@ internal static partial class Program
                     changes.Add((f.Symbol,f.H,f.At,f.Target),f with{Adaptive=original with{Mean=(decimal)selectedPrediction.Adaptive,
                         PositiveProbability=(decimal)selectedPrediction.PositiveProbability!.Value,LatestTrainingAt=Math.Max(original.LatestTrainingAt,selectedPrediction.LatestMaturity)},
                         SelectionSource=localOnly?"CAUSAL_LOCAL_RESIDUAL_MATCHED_DONOR_MASK":"CAUSAL_DONOR_RESIDUAL_TRANSFER_V2"});
+                if(jointDiagnostic)
+                {
+                    var y=actual is decimal label?(double?)label:null;
+                    var featureArray=features.ToArray();
+                    var r0=ridgeLocal!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,Array.Empty<NativeDonorCorrection.Feature>(),y);
+                    var r1=ridgeSlow!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,y);
+                    var r2=ridgeFast!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,y);
+                    if(f.At>=from&&f.At<m.Until)
+                        jointReceipts.Add(new{f.Symbol,f.H,f.At,Original=(double)original.Mean,IndividualDonor=p.Adaptive,IndividualApplied=apply,
+                            Local=r0,Joint30=r1,Joint7=r2,Actual=y,ActualAvailableAt=bound?(long?)Math.Max(end,known):null});
+                }
                 if(f.At>=from&&f.At<m.Until)
                     receipts.Add(new{f.Symbol,f.H,f.At,FrozenMean=original.Mean,LocalResidualMean=p.Local,
                         AdaptiveMean=p.Adaptive,Applied=apply,p.LatestMaturity,p.MatureRows,p.Selected,ActualEndpoint=actual,
@@ -55,6 +71,7 @@ internal static partial class Program
             }
         }
         Write(Path.Combine(output,localOnly?"local-transfer-receipts.json":"donor-transfer-receipts.json"),receipts);
+        if(jointDiagnostic)Write(Path.Combine(output,"joint-ridge-transfer-receipts.json"),jointReceipts);
         return source.Select(f=>changes.GetValueOrDefault((f.Symbol,f.H,f.At,f.Target),f)).ToArray();
     }
 }
