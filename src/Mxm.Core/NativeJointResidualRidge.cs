@@ -8,7 +8,8 @@ namespace Mxm.Core;
 // coefficient snapshot is computed only from labels strictly mature before it.
 internal sealed class NativeJointResidualRidge
 {
-    internal sealed record Prediction(double Value,bool Ready,long LatestMaturity,int MatureRows,int ObservedChannels);
+    internal sealed record Prediction(double Value,bool Ready,long LatestMaturity,int MatureRows,int ObservedChannels,
+        double DecisionMass,double EffectiveSampleSize,double SnapshotMassAtDecision,long SnapshotAt);
     sealed record Row(double[] X,double Y,long Origin);
     readonly string[] keys;
     readonly Dictionary<string,int> columns;
@@ -17,32 +18,34 @@ internal sealed class NativeJointResidualRidge
     readonly double halfLifeDays,lambda;
     readonly PriorityQueue<Row,long> pending=new();
     readonly HashSet<long> days=new();
-    double mass;
-    long clock,lastMature,fitDay=-1,fitMature;
+    double mass,squaredMass,fitMass;
+    long clock,lastMature,statisticsAt=-1,fitDay=-1,fitMature,fitAt;
     int rows,fitRows;
     double[]? coefficients;
     internal NativeJointResidualRidge(string[] features,double halfLifeDays,double lambda)
     {
-        if(features.Distinct(StringComparer.Ordinal).Count()!=features.Length||halfLifeDays<=0||lambda<=0||
+        if(features.Distinct(StringComparer.Ordinal).Count()!=features.Length||halfLifeDays<=0||!double.IsFinite(halfLifeDays)||lambda<=0||
             !double.IsFinite(lambda))throw new ArgumentException("JOINT_RIDGE_CONFIGURATION");
         keys=features.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
         columns=keys.Select((k,i)=>(k,i)).ToDictionary(x=>x.k,x=>x.i,StringComparer.Ordinal);
         this.halfLifeDays=halfLifeDays;this.lambda=lambda;
         int n=2+2*keys.Length;xx=new double[n,n];xy=new double[n];
     }
+    double Decay(long elapsed)=>Math.Pow(.5,elapsed/(86400000d*halfLifeDays));
     void Advance(long at)
     {
-        if(lastMature!=0)
+        if(statisticsAt>=0)
         {
-            double decay=Math.Pow(.5,Math.Max(0,at-lastMature)/(86400000d*halfLifeDays));
-            mass*=decay;
+            if(at<statisticsAt)throw new ArgumentException("JOINT_RIDGE_STATISTICS_CLOCK");
+            double decay=Decay(at-statisticsAt);
+            mass*=decay;squaredMass*=decay*decay;
             for(int i=0;i<xy.Length;i++){xy[i]*=decay;for(int j=0;j<=i;j++)xx[i,j]*=decay;}
         }
-        lastMature=at;
+        statisticsAt=at;
     }
     void Add(Row row,long at)
     {
-        Advance(at);mass+=1;rows++;days.Add(row.Origin/86400000L);
+        Advance(at);lastMature=at;mass+=1;squaredMass+=1;rows++;days.Add(row.Origin/86400000L);
         for(int i=0;i<xy.Length;i++)
         {
             xy[i]+=row.X[i]*row.Y;
@@ -82,24 +85,30 @@ internal sealed class NativeJointResidualRidge
             throw new ArgumentException("JOINT_RIDGE_CLOCK_FEATURES");
         clock=decision;
         while(pending.TryPeek(out var r,out long at)&&at<decision){pending.Dequeue();Add(r,at);}
+        Advance(decision);
         long day=decision/86400000L;
         if(fitDay!=day)
         {
-            fitDay=day;fitRows=rows;fitMature=lastMature;
+            fitDay=day;fitRows=rows;fitMature=lastMature;fitAt=decision;fitMass=mass;
             coefficients=rows>=24&&days.Count>=5&&mass>=4?Fit():null;
         }
+        // Daily coefficients retain their own support; arrivals after the fit
+        // cannot retrospectively support those coefficients. No same-day refit.
+        double snapshotMass=fitMass*Decay(decision-fitAt);
+        bool ready=coefficients is not null&&snapshotMass>=4;
+        double effectiveSize=squaredMass>0?mass*mass/squaredMass:0;
         var x=new double[xy.Length];x[0]=1;x[1]=own;
         int known=0;
         foreach(var f in features)if(columns.TryGetValue(f.Key,out int i))
         {x[2+2*i]=f.Value;x[3+2*i]=1;known++;}
-        double result=baseline+(coefficients is null?0:coefficients.Select((b,i)=>b*x[i]).Sum());
+        double result=baseline+(ready?coefficients!.Select((b,i)=>b*x[i]).Sum():0);
         if(!double.IsFinite(result))throw new ArgumentException("JOINT_RIDGE_PREDICTION");
         if(actual is double y)
         {
             if(!double.IsFinite(y))throw new ArgumentException("JOINT_RIDGE_LABEL");
             pending.Enqueue(new(x,y-baseline,decision),available);
         }
-        return new(result,coefficients is not null,fitMature,fitRows,known);
+        return new(result,ready,fitMature,fitRows,known,mass,effectiveSize,snapshotMass,fitAt);
     }
     internal static void SelfTest()
     {
@@ -119,5 +128,25 @@ internal sealed class NativeJointResidualRidge
         var next=same.Observe(26*day,27*day,0,0,Array.Empty<NativeDonorCorrection.Feature>(),null);
         if(!q.Ready||Math.Abs(q.Value-next.Value)>1e-8||next.LatestMaturity>=26*day)
             throw new ArgumentException("JOINT_RIDGE_STRICT_RELEASE_TEST");
+        var gap=new NativeJointResidualRidge(Array.Empty<string>(),7,.05);
+        var noFeatures=Array.Empty<NativeDonorCorrection.Feature>();
+        for(int i=1;i<=24;i++)gap.Observe(i*day,i*day+1,0,0,noFeatures,1);
+        var early=gap.Observe(25*day,25*day,0,0,noFeatures,null);
+        var late=gap.Observe(38*day+1,38*day+1,0,0,noFeatures,null);
+        double initial=Enumerable.Range(0,24).Sum(i=>Math.Pow(.5,i/7d));
+        if(!early.Ready||late.Ready||late.Value!=0||late.LatestMaturity!=24*day+1||
+            Math.Abs(late.DecisionMass-initial/4)>1e-8||
+            Math.Abs(early.EffectiveSampleSize-late.EffectiveSampleSize)>1e-8)
+            throw new ArgumentException("JOINT_RIDGE_DECISION_MASS_TEST");
+        // Fit just before support expires in the same day. Releasing a label
+        // exactly at the previous decision remains causal, not a backwards clock.
+        var intra=new NativeJointResidualRidge(Array.Empty<string>(),7,.05);
+        for(int i=1;i<=24;i++)intra.Observe(i*day,i*day+1,0,0,noFeatures,1);
+        long morning=32*day;
+        var before=intra.Observe(morning,morning,0,0,noFeatures,100);
+        var after=intra.Observe(morning+day-1,morning+day-1,0,0,noFeatures,null);
+        if(!before.Ready||after.Ready||after.Value!=0||after.LatestMaturity!=before.LatestMaturity||
+            after.DecisionMass<=after.SnapshotMassAtDecision)
+            throw new ArgumentException("JOINT_RIDGE_INTRADAY_SNAPSHOT_TEST");
     }
 }

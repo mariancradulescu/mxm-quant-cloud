@@ -80,6 +80,55 @@ public static class NativeResourceFrontier
         }
         return new(common,alternatives,oracleStateBudget,true);
     }
+    // Bounded non-additive search on ONE fixed scenario population and objective.
+    // Unknown objective is not zero. Never prune on a prefix's standalone
+    // value: complementary positions may improve the joint objective.
+    public sealed record JointMarginal(int CandidateIndex,decimal? WithWitness,decimal? WithoutWitness,
+        decimal? ExactDifference,bool WithFeasibleWitness);
+    public sealed record JointChoice(int[]? Indices,decimal? WitnessValue,int Visited,int UnknownValues,
+        bool EnumerationComplete,bool ObjectiveComplete,JointMarginal[] Marginals);
+    public static (decimal Lower,decimal Upper) JointDifferenceBounds(decimal withLower,decimal withUpper,
+        decimal withoutLower,decimal withoutUpper)
+    {
+        if(withLower>withUpper||withoutLower>withoutUpper)throw new ArgumentException("JOINT_BOUND_ORDER");
+        return (withLower-withoutUpper,withUpper-withoutLower);
+    }
+    public static JointChoice SearchJoint<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
+        Func<T,IReadOnlyList<T>,bool> feasible,Func<IReadOnlyList<T>,decimal?> objective,int stateBudget)
+    {
+        if(stateBudget<1)throw new ArgumentOutOfRangeException(nameof(stateBudget));
+        var symbols=candidates.Select(symbol).ToArray();
+        var queue=new Queue<int[]>();queue.Enqueue(Array.Empty<int>());
+        decimal? best=null;int[]? chosen=null;
+        var with=new decimal?[candidates.Count];var without=new decimal?[candidates.Count];
+        var seenWith=new bool[candidates.Count];
+        int visited=0,unknown=0;
+        while(queue.Count>0&&visited<stateBudget)
+        {
+            var indices=queue.Dequeue();visited++;
+            var items=indices.Select(i=>candidates[i]).ToArray();
+            var used=indices.ToHashSet();
+            foreach(int i in indices)seenWith[i]=true;
+            if(objective(items) is decimal score)
+            {
+                if(best is null||score>best.Value){best=score;chosen=indices;}
+                for(int i=0;i<candidates.Count;i++)
+                {
+                    var values=used.Contains(i)?with:without;
+                    if(values[i] is null||score>values[i]!.Value)values[i]=score;
+                }
+            }
+            else unknown++;
+            var usedSymbols=indices.Select(i=>symbols[i]).ToHashSet(StringComparer.Ordinal);
+            for(int i=0;i<candidates.Count;i++)
+                if(!usedSymbols.Contains(symbols[i])&&feasible(candidates[i],items))
+                    queue.Enqueue(indices.Append(i).ToArray());
+        }
+        bool complete=queue.Count==0,exact=complete&&unknown==0;
+        return new(chosen,best,visited,unknown,complete,exact,
+            Enumerable.Range(0,candidates.Count).Select(i=>new JointMarginal(i,with[i],without[i],
+                exact&&with[i].HasValue&&without[i].HasValue?with[i]!.Value-without[i]!.Value:null,seenWith[i])).ToArray());
+    }
     sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk)
     {
         public string Key { get; }=string.Join(",",Indices);

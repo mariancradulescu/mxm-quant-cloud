@@ -19,6 +19,33 @@ internal static partial class Program
         Check(!JointResourceFits(300m,100m,30m,0m,0m,110m,10m)&&
             JointResourceFits(300m,100m,30m,0m,0m,109m,10m)&&
             !JointResourceFits(300m,0m,20m,90m,15m,90m,6m),"ANNUAL_FRONTIER_RETAINS_AGGREGATE_GATES");
+        int[] roster={0,1,2};
+        int[] resource={10,5,5};decimal[] returns={6,4,4};
+        bool FitsIndex(int i,IReadOnlyList<int> p)=>p.Sum(j=>resource[j])+resource[i]<=10;
+        var marginal=NativeResourceFrontier.SearchJoint(roster,i=>i.ToString(),FitsIndex,
+            p=>p.Sum(i=>returns[i]),32);
+        Check(marginal.ObjectiveComplete&&marginal.WitnessValue==8m&&marginal.Marginals[0].ExactDifference==-2m,
+            "JOINT_MARGINAL_DISPLACEMENT");
+        decimal[][] opposite={new[]{-3m,5m},new[]{5m,-3m}};
+        decimal Worst(IReadOnlyList<int> p)=>Enumerable.Range(0,2).Min(k=>p.Sum(i=>opposite[i][k]));
+        var complement=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,p=>Worst(p),16);
+        Check(complement.ObjectiveComplete&&complement.WitnessValue==2m,"JOINT_MARGINAL_COMPLEMENT");
+        opposite[1]=new[]{-3m,5m};
+        var correlated=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,p=>Worst(p),16);
+        Check(correlated.WitnessValue==0m,"JOINT_MARGINAL_CORRELATION");
+        decimal[][] substitute={new[]{-3m,5m},new[]{-3m,5m},new[]{5m,-3m}};
+        var ties=NativeResourceFrontier.SearchJoint(roster,i=>i==2?"C":"AB",(i,p)=>true,
+            p=>Enumerable.Range(0,2).Min(k=>p.Sum(i=>substitute[i][k])),16);
+        Check(ties.ObjectiveComplete&&ties.WitnessValue==2m&&ties.Marginals[0].ExactDifference==0m&&
+            ties.Marginals[1].ExactDifference==0m&&ties.Marginals[2].ExactDifference==2m,"JOINT_MARGINAL_SUBSTITUTION");
+        var truncated=NativeResourceFrontier.SearchJoint(roster,i=>i.ToString(),FitsIndex,p=>p.Sum(i=>returns[i]),1);
+        Check(!truncated.EnumerationComplete&&truncated.Marginals.All(x=>x.ExactDifference is null),
+            "JOINT_MARGINAL_NO_FALSE_CERTIFICATE");
+        var unknown=NativeResourceFrontier.SearchJoint(roster,i=>i.ToString(),FitsIndex,
+            p=>p.Contains(0)?(decimal?)null:p.Sum(i=>returns[i]),32);
+        Check(unknown.EnumerationComplete&&!unknown.ObjectiveComplete&&unknown.Marginals[0].WithFeasibleWitness&&
+            unknown.Marginals[0].WithWitness is null,"JOINT_MARGINAL_UNKNOWN_NOT_ZERO");
+        Check(NativeResourceFrontier.JointDifferenceBounds(5,9,6,8)==(-3m,3m),"JOINT_MARGINAL_VALID_BOUNDS");
     }
     sealed partial class Book
     {
@@ -31,17 +58,32 @@ internal static partial class Program
                     RiskPeak(now) is not decimal peak||!FundingAllowsOpen)return;
                 decimal pm=PendingMargin(),global=.299m*peak-(peak-equity)-ReservedRisk();
                 var roster=new List<JointAllocation>();
+                var shadowRoster=PairedMarginalStudy?new List<JointAllocation>():null;
                 var greedy=offers.Where(o=>OpeningSymbolAvailable(o.Symbol))
-                    .Select(o=>JointChoice(o,now,at,feasibleVolumes:roster)).OfType<JointAllocation>()
+                    .Select(o=>JointChoice(o,now,at,feasibleVolumes:roster,shadowVolumes:shadowRoster)).OfType<JointAllocation>()
                     .OrderByDescending(x=>x.LowerLog).ThenByDescending(x=>x.LowerMeanEur)
                     .ThenBy(x=>x.Offer.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Offer.H).ThenBy(x=>x.Offer.Side).ToArray();
-                if(greedy.Length==0)return;
                 // Existing native frontier, exact admitted-volume alternatives,
                 // same common-book margin and risk. Lower NET is conditional
                 // additive value, not a simultaneous calibrated probability.
                 decimal Margin(JointAllocation x)=>x.Units*x.Offer.UnitMargin;
                 bool Fits(JointAllocation item,IReadOnlyList<JointAllocation> prefix)=>
                     JointResourceFits(free,pm,global,prefix.Sum(Margin),prefix.Sum(x=>x.RiskEur),Margin(item),item.RiskEur);
+                if(shadowRoster is not null)
+                {
+                    // Same-state shadow partitions only. Mixed horizon/domain
+                    // trajectories cannot yet share the terminal payoff authority.
+                    foreach(var part in shadowRoster.GroupBy(x=>(x.Offer.H,CompleteCycle:x.Offer.Cycles is not null)))
+                    {
+                        var items=part.ToArray();
+                        if(items.Select(x=>x.Offer.Symbol).Distinct(StringComparer.Ordinal).Take(2).Count()<2)continue;
+                        admissions.Add(new{At=at,Decision="SHADOW_JOINT_MARGINAL_FRONTIER",
+                            part.Key.H,part.Key.CompleteCycle,LegalRoster=items.Length,
+                            Result=ShadowCommonFrontier(items,Fits,equity),ActualSelectionChanged=false,
+                            IndividualEconomicRefusalsIncluded=true,MixedHorizonTerminalAuthority=false});
+                    }
+                }
+                if(greedy.Length==0)return;
                 var chosen=NativeResourceFrontier.Search(roster,x=>x.Offer.Symbol,x=>x.LowerMeanEur,Margin,x=>x.RiskEur,Fits,AnnualFrontierWidth,
                     capitalHours:PairedMarginalStudy&&roster.All(x=>x.MarginHours is >0m)?x=>x.MarginHours!.Value:null);
                 // No change when there is no competing combination. Retain
