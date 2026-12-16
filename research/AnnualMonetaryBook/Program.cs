@@ -837,6 +837,7 @@ internal static partial class Program
         if(args is ["--annual-independent-observation",var observationWork,var observationOutput])return EvaluateIndependentObservation(observationWork,observationOutput);
         if(args is ["--annual-capital-frontier",var frontierWork,var frontierOutput])return EvaluateAnnualCapitalFrontier(frontierWork,frontierOutput);
         if(args is ["--annual-marginal-volume-frontier",var marginalWork,var marginalOutput])return EvaluateAnnualCapitalFrontier(marginalWork,marginalOutput,true);
+        if(args is ["--managed-cycle-context",var contextWork,var contextOutput])return EvaluateAnnualCapitalFrontier(contextWork,contextOutput,observerStudy:true,contextStudy:true);
         if(args is ["--annual-observer-common-capital",var commonWork,var commonOutput])return EvaluateAnnualCapitalFrontier(commonWork,commonOutput,observerStudy:true);
         if(args is ["--annual-causal-continuity-check"]){VerifyAnnualCausalSelection();return 0;}
         if(args is ["--annual-terminal-report-readback",var terminalWork,var terminalOutput])return RecoverTerminalReport(terminalWork,terminalOutput);

@@ -4115,5 +4115,33 @@
     "qualification": false,
     "orders": 0,
     "cloudActivated": false
+  },
+  "managedCycleContext20261216": {
+    "study": "OWNER_MANAGED_CYCLE_CONTEXT_1",
+    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_COMMON_BOOK_EVALUATION",
+    "priorRun": 49717063260,
+    "priorCommit": "d5cbd421837949a42a3376e0b7f34d97f3b24281",
+    "priorResultBlob": "7de59b0dcf710945f426d41a004ae9cb0f8d03c4",
+    "priorBindingBlob": "55d1e0d1a896c49a583e61e434664e593a68e913",
+    "alternatives": [
+      "MANAGED_CYCLE_CONTEXT_STRICT",
+      "MANAGED_CYCLE_CONTEXT_SPARSE"
+    ],
+    "support": [
+      [
+        24,
+        5
+      ],
+      [
+        8,
+        3
+      ]
+    ],
+    "originalComparatorReplayed": false,
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "orders": 0,
+    "cloudActivated": false
   }
 }

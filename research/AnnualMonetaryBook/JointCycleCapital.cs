@@ -13,6 +13,22 @@ internal static partial class Program
         public object? LastCycleOperands;
         public EnvironmentData(string work,bool alternativeFx,string context):this(work,alternativeFx)
         {M=M with{ContextMode=context};ReferenceCycles=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"cycle-bank.json"));}
+        readonly Dictionary<(string,int,int,long),decimal?[]> cycleContextCache=new();
+        public decimal?[] CycleContext(string symbol,int side,int horizon,long origin)
+        {
+            var key=(symbol,side,horizon,origin);
+            if(cycleContextCache.TryGetValue(key,out var existing))return existing;
+            var values=new decimal?[11];
+            if(origin>15000&&origin%Hour==15000&&Panel.State(symbol,origin-15000,origin) is {} state)
+                Array.Copy(state.Features,values,9);
+            if(Forecasts.TryGetValue((symbol,horizon,origin,"Endpoint"),out var f)&&f.Adaptive is {} model&&
+                model.LatestTrainingAt<origin&&f.LatestFeedbackAt<origin)
+            {
+                values[9]=side*model.Mean;
+                values[10]=side>0?model.PositiveProbability:1m-model.PositiveProbability;
+            }
+            cycleContextCache.Add(key,values);return values;
+        }
         public Offer[] BuildAll(string symbol,int h,long at,Action<int,string>? discovery=null)=>new[]{
             BuildDistribution(symbol,h,at,null,1,discovery is null?null:reason=>discovery(1,reason)),
             BuildDistribution(symbol,h,at,null,-1,discovery is null?null:reason=>discovery(-1,reason))}.OfType<Offer>().ToArray();
@@ -61,8 +77,17 @@ internal static partial class Program
         {
             if(!CycleLearningEnabled)return offer;
             long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
-            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat((env.M.IndependentCycleObservation||name=="OBSERVER_ENRICHED_COMMON")?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
-                offer.Symbol,offer.Side,offer.H,origin,at,NativeResearchMonetaryScenario.Domain,24,5);
+            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE";
+            int minimumOrigins=name=="MANAGED_CYCLE_CONTEXT_SPARSE"?8:24,minimumDays=name=="MANAGED_CYCLE_CONTEXT_SPARSE"?3:5;
+            var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat((env.M.IndependentCycleObservation||name=="OBSERVER_ENRICHED_COMMON"||contextual)?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
+                offer.Symbol,offer.Side,offer.H,origin,at,NativeResearchMonetaryScenario.Domain,minimumOrigins,minimumDays);
+            NativeCompleteCycleContextProjection? context=null;
+            if(contextual&&samples.Length>0)
+            {
+                context=NativeCausalMonetaryCalibration.ContextualizeCompleteCycles(samples,env.CycleContext(offer.Symbol,offer.Side,offer.H,origin),
+                    r=>env.CycleContext(r.Symbol,r.Side,r.Horizon,r.OriginAt));
+                samples=context.Samples;
+            }
             completeCycleSupport[offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at]=new{At=at,offer.Symbol,offer.H,offer.Side,
                 Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
                 OwnPolicyOrigins=samples.Count(x=>x.Outcome.CurrentPolicy),ReferenceOrigins=samples.Count(x=>!x.Outcome.CurrentPolicy),
@@ -73,7 +98,9 @@ internal static partial class Program
                 LatestEconomicOriginAgeMs=samples.Length==0?(long?)null:at-samples.Max(x=>x.Outcome.OriginAt),
                 LatestReleaseAgeMs=samples.Length==0?(long?)null:at-samples.Max(x=>x.Outcome.AvailableAt),
                 DistinctReleaseDays=samples.Select(x=>x.Outcome.AvailableAt/Day).Distinct().Count(),
-                EconomicDayBasis="ORIGIN_DAY",ReferencePolicyTransferCertified=false};
+                EconomicDayBasis="ORIGIN_DAY",ReferencePolicyTransferCertified=false,
+                Contextual=contextual,MinimumOrigins=minimumOrigins,MinimumDays=minimumDays,
+                ContextMatchedRows=context?.MatchedRows,ContextCompatibleColumns=context?.CompatibleColumns,ContextEffectiveDays=context?.EffectiveDays};
             return samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
                 MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
         }
@@ -186,7 +213,7 @@ internal static partial class Program
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
                 ActualFundingAndCapitalRechecked=true,GlobalOptimalityCertified=false});
-            if(name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON")
+            if(name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON" or "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE")
                 admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="OBSERVER_COMMON_REQUEST_SOURCES",
                     OriginalForecastAt=offer.ForecastOrigin,SourceIds=offer.Cycles?.Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
                     ObserverSourceIds=offer.Cycles?.Where(x=>x.Outcome.PolicySource==IndependentObservationPolicy).Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),

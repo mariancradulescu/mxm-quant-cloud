@@ -63,6 +63,20 @@ internal static class NativeCompleteCycleCalibrationChecks
             "COMPLETE_CYCLE_PEER_CORRELATED_ROWS_DO_NOT_CREATE_CLOCK_SUPPORT");
         Check(NativeCausalMonetaryCalibration.EstimateCompleteCyclePeerInformation(peerRows,"UNKNOWN",1,1,peerCutoff,"MODEL_REPLAY") is null,
             "COMPLETE_CYCLE_PEER_UNKNOWN_TAXONOMY");
+        decimal?[] Feature(NativeCompleteCycleOutcome r)=>new decimal?[]{r.OriginAt/day,r.Id=="own-3"?null:1m};
+        var contextual=NativeCausalMonetaryCalibration.ContextualizeCompleteCycles(sample,new decimal?[]{1m,1m},Feature);
+        Check(contextual.MatchedRows==6&&contextual.CompatibleColumns==1&&contextual.EffectiveDays<6m&&
+            contextual.Samples[0].Weight>contextual.Samples[^1].Weight&&
+            contextual.Samples.Select(x=>x.Outcome.Id).SequenceEqual(sample.Select(x=>x.Outcome.Id))&&
+            contextual.Samples.Any(x=>x.Outcome.NetEur<0)&&Math.Abs(contextual.Samples.Sum(x=>x.Weight)-1m)<.000000000000000000000001m,
+            "COMPLETE_CYCLE_CONTEXT_WEIGHT_RETAINS_ALL_MATURE_OUTCOMES");
+        var noContext=NativeCausalMonetaryCalibration.ContextualizeCompleteCycles(sample,new decimal?[]{null,null},Feature);
+        Check(noContext.MatchedRows==0&&noContext.Samples.Zip(sample).All(x=>Math.Abs(x.First.Weight-x.Second.Weight)<.000000000000000000000001m),
+            "COMPLETE_CYCLE_CONTEXT_MISSING_NEUTRAL");
+        var changedPayoff=sample.Select(x=>x with{Outcome=x.Outcome with{GrossEur=-x.Outcome.GrossEur}}).ToArray();
+        var sameContext=NativeCausalMonetaryCalibration.ContextualizeCompleteCycles(changedPayoff,new decimal?[]{1m,1m},Feature);
+        Check(sameContext.Samples.Select(x=>x.Weight).SequenceEqual(contextual.Samples.Select(x=>x.Weight)),
+            "COMPLETE_CYCLE_CONTEXT_WEIGHT_DOES_NOT_SELECT_ON_PAYOFF");
         var projected=NativeCausalMonetaryCalibration.ProjectCompleteCycles(sample,300m,10m,-4m,_=>0m)!;
         Check(projected.Nets.Select((x,i)=>x==sample[i].Outcome.GrossEur/2m*10m-4m).All(x=>x),
             "COMPLETE_CYCLE_GROSS_REPRICED_COSTS_NOT_SCALED_HISTORICAL_NET");
