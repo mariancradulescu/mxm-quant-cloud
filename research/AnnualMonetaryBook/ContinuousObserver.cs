@@ -144,7 +144,9 @@ internal static partial class Program
             foreach(var symbol in observation.M.Symbols)
                 foreach(int h in new[]{1,2})
                     allOffers.AddRange(observation.BuildAll(symbol,h,at,(_,reason)=>
-                        causes[reason]=causes.GetValueOrDefault(reason)+1));
+                    {
+                        if(reason!="OFFER_AVAILABLE")causes[reason]=causes.GetValueOrDefault(reason)+1;
+                    }));
             int combinations=observation.M.Symbols.Length*4;
             int missing=causes.Values.Sum();
             Check(combinations==allOffers.Count+missing,"CONTINUOUS_OFFER_DISCOVERY_CONSERVATION");
