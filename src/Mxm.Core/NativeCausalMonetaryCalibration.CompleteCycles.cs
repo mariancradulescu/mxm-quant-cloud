@@ -5,6 +5,7 @@ public sealed record NativeCompleteCycleOutcome(string Id,string Symbol,int Side
     decimal SlippageEur,decimal CommissionsEur,decimal ConversionEur,decimal SignedFinancingEur,decimal NetEur,
     string BookDomain,string PolicySource,string EvidenceSha256,bool MonetaryComplete,bool CurrentPolicy);
 public sealed record NativeCompleteCycleSample(NativeCompleteCycleOutcome Outcome,decimal Weight,long Day);
+public sealed record NativeCompleteCycleContextProjection(NativeCompleteCycleSample[] Samples,int MatchedRows,int CompatibleColumns,decimal EffectiveDays);
 public sealed record NativeCompleteCycleProjection(decimal[] Nets,decimal[] Weights,long[] Days,long[] Origins,
     decimal MeanEur,decimal LowerMeanEur,decimal PositiveProbability,decimal DownsideEur,double LowerExpectedLog,
     int MatureOrigins,int MatureDays,string RewardAuthority="REALIZED_COMPLETE_CYCLE_RISK_SCALED_GROSS_CURRENT_COST_MODEL",
@@ -101,6 +102,43 @@ public sealed partial class NativeCausalMonetaryCalibration
         var days=rows.GroupBy(x=>(useReleaseDayForLegacyComparison?x.AvailableAt:x.OriginAt)/86_400_000L).ToArray();
         if(rows.Length<minimumOrigins||days.Length<minimumDays)return Array.Empty<NativeCompleteCycleSample>();
         return days.SelectMany(g=>g.Select(x=>new NativeCompleteCycleSample(x,1m/days.Length/g.Count(),g.Key))).ToArray();
+    }
+
+    // Context changes only probability mass on already selected mature outcomes.
+    // No outcome sign, payoff or future observation participates in weighting.
+    public static NativeCompleteCycleContextProjection ContextualizeCompleteCycles(NativeCompleteCycleSample[] sample,
+        decimal?[] current,Func<NativeCompleteCycleOutcome,decimal?[]> historical)
+    {
+        if(sample.Length==0)return new(sample,0,0,0);
+        if(sample.Any(x=>x.Weight<=0)||current.Length==0)throw new ArgumentException("CYCLE_CONTEXT_INPUT");
+        var values=sample.Select(x=>historical(x.Outcome)).ToArray();
+        if(values.Any(x=>x.Length!=current.Length))throw new ArgumentException("CYCLE_CONTEXT_FEATURE_WIDTH");
+        decimal[] scale=new decimal[current.Length];
+        for(int j=0;j<current.Length;j++)
+        {
+            if(!current[j].HasValue)continue;
+            var col=values.Select(x=>x[j]).OfType<decimal>().ToArray();
+            if(col.Length<2)continue;
+            decimal mean=col.Average();
+            scale[j]=col.Average(v=>Math.Abs(v-mean));
+        }
+        decimal?[] affinity=values.Select(row=>
+        {
+            int n=0;decimal distance=0m;
+            for(int j=0;j<scale.Length;j++)
+                if(scale[j]>0m&&current[j] is decimal a&&row[j] is decimal b)
+                {distance+=Math.Abs(a-b)/scale[j];n++;}
+            return n>0?(decimal?)(1m/(1m+distance/n)):null;
+        }).ToArray();
+        var supported=Enumerable.Range(0,sample.Length).Where(i=>affinity[i].HasValue).ToArray();
+        // Missing optional features never erase a positive or negative outcome.
+        // Assign the supported average affinity, not perfect similarity.
+        decimal neutral=supported.Length==0?1m:supported.Sum(i=>sample[i].Weight*affinity[i]!.Value)/supported.Sum(i=>sample[i].Weight);
+        var mass=sample.Select((x,i)=>x.Weight*(affinity[i]??neutral)).ToArray();
+        decimal total=mass.Sum();
+        var result=sample.Select((x,i)=>x with{Weight=mass[i]/total}).ToArray();
+        decimal concentration=result.GroupBy(x=>x.Day).Sum(g=>{decimal w=g.Sum(x=>x.Weight);return w*w;});
+        return new(result,supported.Length,scale.Count(x=>x>0m),1m/concentration);
     }
     public static decimal[]? RepriceCompleteCycleNet(NativeCompleteCycleSample[] sample,
         decimal currentRiskEur,decimal currentRoundTripCostNet,Func<NativeCompleteCycleOutcome,decimal?> projectedSignedFunding)
