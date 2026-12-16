@@ -27,7 +27,8 @@ def restore_h2(work,root,m,p):
     # H2 predictions are already issued causal estimates in the conserved H1-source study.
     # No future labels are used as decision inputs. Require a separate exact H2 maturity.
     fc=work/"original-h2"
-    verified_download(p["H2ForecastArtifact"],p["H2ForecastRun"],p["H2ForecastSha256"],fc)
+    from .owner_annual_h2_renewal_readback import restore_h2_archive
+    restore_h2_archive(work,fc,p)
     subprocess.run(["sha256sum","-c","SHA256SUMS"],cwd=fc,check=True)
     hf=read(fc/"summary.json")
     need(hf["SourceSha256"]=="e88f0ea330db424c3d4d40ce1237f758eb622a5e1dbc43475ae92b922f2845d9" and hf["InputBars"]==78605 and hf["InputSymbols"]==13,"H2_CONSERVED_SOURCE")
