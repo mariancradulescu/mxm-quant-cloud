@@ -59,6 +59,7 @@ if(args is ["--owner-archived-quote-attribution",var aqaSource,var aqaTape,var a
 if(args is ["--owner-selection-feasibility",var feasPlan,var feasSource,var feasReport,var feasTape])
     return IntegratedEconomicReplay.RunEvidenceFeasibility(feasPlan,feasSource,feasReport,feasTape);
 if(args is ["--recent-estate-abc-check"])return IntegratedEconomicReplay.VerifyRecentEstateAbc();
+if(args is ["--recent-estate-contract-check",var fixture])return IntegratedEconomicReplay.VerifyRecentEstateContract(fixture);
 if(args is ["--owner-recent-estate-abc",var abcPlan,var abcSource,var abcWork,var abcOutput,var abcTape,var abcRegistry])
     return IntegratedEconomicReplay.RunRecentEstateAbc(abcPlan,abcSource,abcWork,abcOutput,abcTape,abcRegistry);
 if(args is ["--owner-standalone-estate-controls",var scProtocol,var scSource,var scDirectory,var scTape,var scStress,var scRegistry])

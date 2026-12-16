@@ -4378,5 +4378,37 @@
     "CapitalResets": 0,
     "CloudActivated": false,
     "Qualification": false
+  },
+  "recentAbcContractRecovery20261216": {
+    "status": "FAILED_PRE_ECONOMIC_CATEGORY_CONTRACT",
+    "Run": 49786186754,
+    "Artifact": 16994596048,
+    "FailureCommit": "2add0c554edb9fa13df737f9602fe14aa0f1640a",
+    "ArchiveSha256": "7ab0ced257517ec10eacd016a785ee545f7572f5e136130582b990b2292aec2a",
+    "Evaluate": "failure",
+    "Conserve": "success",
+    "EconomicResultAvailable": false,
+    "SuccessorStatus": "CANDIDATE_CI_PENDING",
+    "SeparateSourceTapeAndStreams": true,
+    "OrderInvarianceCertified": false,
+    "Orders": 0,
+    "CapitalResets": 0,
+    "Qualification": false
+  },
+  "annualH2ExactArchiveActual20261216": {
+    "status": "EXACT_ARCHIVE_CUSTODY_DISTINCT_READBACK_SUCCESS",
+    "Run": 49789284327,
+    "SourceCommit": "2f60e98dad2679978b2e32e9f991e784fc0fc8f2",
+    "ReadbackBlob": "7fc605978dffe11c379c8ace0850aa361c7d5829",
+    "Artifact": 16990581283,
+    "ArchiveBytes": 352874016,
+    "ArchiveSha256": "753a28f9d4a54d8f037014f3f2b96eb35bc7654c84e3315b66fe57d90ba5b119",
+    "Members": 4981,
+    "ExactArchiveRestored": true,
+    "AllMembersRehashed": true,
+    "DistinctRunner": true,
+    "OriginalPoliciesReplayed": 0,
+    "Orders": 0,
+    "Qualification": false
   }
 }

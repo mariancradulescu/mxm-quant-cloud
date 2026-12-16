@@ -1,0 +1,51 @@
+{
+  "Study": "OWNER_RECENT_ESTATE_ABC_NATIVE_CONTRACT_RECOVERY_2",
+  "CombinedManifestSHA256": "7859b4b0f2f36e0b6fb2b3d6531a024023df17749e9fca0dff7196899c8fdde4",
+  "MonetarySourceSha256": "8fb9283fd2def6852373624011c45eb0c36c804116f1417c48ceacd6422399a4",
+  "Markets": 111,
+  "Series": 709,
+  "PotentialMonetaryMarkets": 61,
+  "ReferenceSymbols": [
+    "AAPL.US",
+    "BTCUSD",
+    "ETHUSD",
+    "EURJPY",
+    "EURUSD",
+    "GBPUSD",
+    "GER40-F",
+    "SpotBrent",
+    "SpotCrude",
+    "US500",
+    "USDJPY",
+    "XAGUSD",
+    "XAUUSD"
+  ],
+  "From": 1786320000000,
+  "SelectionFrom": 1792972800000,
+  "EvaluationFrom": 1794787200000,
+  "Until": 1795651200000,
+  "Profile": "PAV1_RANGE_V33",
+  "Alternatives": [
+    "A",
+    "B",
+    "C"
+  ],
+  "InformationTimeframes": [
+    "H1",
+    "M15",
+    "M5"
+  ],
+  "InitialCapitalEurPerAlternative": 300,
+  "Stress": 0,
+  "MonetarySourceExtended": false,
+  "CapitalResets": 0,
+  "Orders": 0,
+  "SourceBrokerRequests": 0,
+  "CloudActivated": false,
+  "AnnualQualification": false,
+  "OriginalRun": 49786186754,
+  "OriginalFailureCommit": "2add0c554edb9fa13df737f9602fe14aa0f1640a",
+  "OriginalFailureArtifact": 16994596048,
+  "Contract": "OPAQUE_NUMERIC_OR_NULL_V2",
+  "SeparateSourceTapeAndStreams": true
+}
