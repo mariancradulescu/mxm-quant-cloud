@@ -9,7 +9,8 @@ namespace Mxm.Core;
 internal sealed class NativeJointResidualRidge
 {
     internal sealed record Prediction(double Value,bool Ready,long LatestMaturity,int MatureRows,int ObservedChannels,
-        double DecisionMass,double EffectiveSampleSize,double SnapshotMassAtDecision,long SnapshotAt);
+        double DecisionMass,double EffectiveSampleSize,double SnapshotMassAtDecision,long SnapshotAt,
+        double SnapshotEffectiveSampleSize,int CurrentMatureRows,int CurrentMatureDays,long CurrentLatestMaturity);
     sealed record Row(double[] X,double Y,long Origin);
     readonly string[] keys;
     readonly Dictionary<string,int> columns;
@@ -18,7 +19,7 @@ internal sealed class NativeJointResidualRidge
     readonly double halfLifeDays,lambda;
     readonly PriorityQueue<Row,long> pending=new();
     readonly HashSet<long> days=new();
-    double mass,squaredMass,fitMass;
+    double mass,squaredMass,fitMass,fitEffectiveSize;
     long clock,lastMature,statisticsAt=-1,fitDay=-1,fitMature,fitAt;
     int rows,fitRows;
     double[]? coefficients;
@@ -90,6 +91,7 @@ internal sealed class NativeJointResidualRidge
         if(fitDay!=day)
         {
             fitDay=day;fitRows=rows;fitMature=lastMature;fitAt=decision;fitMass=mass;
+            fitEffectiveSize=squaredMass>0?mass*mass/squaredMass:0;
             coefficients=rows>=24&&days.Count>=5&&mass>=4?Fit():null;
         }
         // Daily coefficients retain their own support; arrivals after the fit
@@ -108,7 +110,8 @@ internal sealed class NativeJointResidualRidge
             if(!double.IsFinite(y))throw new ArgumentException("JOINT_RIDGE_LABEL");
             pending.Enqueue(new(x,y-baseline,decision),available);
         }
-        return new(result,ready,fitMature,fitRows,known,mass,effectiveSize,snapshotMass,fitAt);
+        return new(result,ready,fitMature,fitRows,known,mass,effectiveSize,snapshotMass,fitAt,
+            fitEffectiveSize,rows,days.Count,lastMature);
     }
     internal static void SelfTest()
     {

@@ -86,7 +86,8 @@ public static class NativeResourceFrontier
     public sealed record JointMarginal(int CandidateIndex,decimal? WithWitness,decimal? WithoutWitness,
         decimal? ExactDifference,bool WithFeasibleWitness);
     public sealed record JointChoice(int[]? Indices,decimal? WitnessValue,int Visited,int UnknownValues,
-        bool EnumerationComplete,bool ObjectiveComplete,JointMarginal[] Marginals);
+        bool EnumerationComplete,bool ObjectiveComplete,JointMarginal[] Marginals,
+        bool Canonical,int Generated,int BudgetOmitted,int PeakQueued,int DistinctVisited,int IneligibleValues);
     public static (decimal Lower,decimal Upper) JointDifferenceBounds(decimal withLower,decimal withUpper,
         decimal withoutLower,decimal withoutUpper)
     {
@@ -94,7 +95,8 @@ public static class NativeResourceFrontier
         return (withLower-withoutUpper,withUpper-withoutLower);
     }
     public static JointChoice SearchJoint<T>(IReadOnlyList<T> candidates,Func<T,string> symbol,
-        Func<T,IReadOnlyList<T>,bool> feasible,Func<IReadOnlyList<T>,decimal?> objective,int stateBudget)
+        Func<T,IReadOnlyList<T>,bool> feasible,Func<IReadOnlyList<T>,decimal?> objective,int stateBudget,
+        bool permutationInvariant=false,Func<IReadOnlyList<T>,bool>? witnessAllowed=null)
     {
         if(stateBudget<1)throw new ArgumentOutOfRangeException(nameof(stateBudget));
         var symbols=candidates.Select(symbol).ToArray();
@@ -102,32 +104,44 @@ public static class NativeResourceFrontier
         decimal? best=null;int[]? chosen=null;
         var with=new decimal?[candidates.Count];var without=new decimal?[candidates.Count];
         var seenWith=new bool[candidates.Count];
-        int visited=0,unknown=0;
+        int visited=0,unknown=0,generated=1,omitted=0,peakQueued=1,ineligible=0;
+        var distinct=new HashSet<string>(StringComparer.Ordinal);
         while(queue.Count>0&&visited<stateBudget)
         {
             var indices=queue.Dequeue();visited++;
+            distinct.Add(string.Join(",",indices.OrderBy(i=>i)));
             var items=indices.Select(i=>candidates[i]).ToArray();
             var used=indices.ToHashSet();
             foreach(int i in indices)seenWith[i]=true;
             if(objective(items) is decimal score)
             {
+                if(witnessAllowed is not null&&!witnessAllowed(items))ineligible++;
+                else
+                {
                 if(best is null||score>best.Value){best=score;chosen=indices;}
                 for(int i=0;i<candidates.Count;i++)
                 {
                     var values=used.Contains(i)?with:without;
                     if(values[i] is null||score>values[i]!.Value)values[i]=score;
                 }
+                }
             }
             else unknown++;
             var usedSymbols=indices.Select(i=>symbols[i]).ToHashSet(StringComparer.Ordinal);
-            for(int i=0;i<candidates.Count;i++)
+            for(int i=permutationInvariant&&indices.Length>0?indices[^1]+1:0;i<candidates.Count;i++)
                 if(!usedSymbols.Contains(symbols[i])&&feasible(candidates[i],items))
-                    queue.Enqueue(indices.Append(i).ToArray());
+                {
+                    generated++;
+                    if(visited+queue.Count<stateBudget)queue.Enqueue(indices.Append(i).ToArray());
+                    else omitted++;
+                }
+            peakQueued=Math.Max(peakQueued,queue.Count);
         }
-        bool complete=queue.Count==0,exact=complete&&unknown==0;
+        bool complete=queue.Count==0&&omitted==0,exact=complete&&unknown==0;
         return new(chosen,best,visited,unknown,complete,exact,
             Enumerable.Range(0,candidates.Count).Select(i=>new JointMarginal(i,with[i],without[i],
-                exact&&with[i].HasValue&&without[i].HasValue?with[i]!.Value-without[i]!.Value:null,seenWith[i])).ToArray());
+                exact&&with[i].HasValue&&without[i].HasValue?with[i]!.Value-without[i]!.Value:null,seenWith[i])).ToArray(),
+            permutationInvariant,generated,omitted,peakQueued,distinct.Count,ineligible);
     }
     sealed record State(int[] Indices,decimal Value,decimal Margin,decimal Risk)
     {
