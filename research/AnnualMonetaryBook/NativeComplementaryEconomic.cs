@@ -228,7 +228,10 @@ internal static partial class Program
                     ForecastHorizons=new[]{1},ReferenceCycles=541,AdditionalObserverSeed=0,ElapsedMilliseconds=timer.ElapsedMilliseconds,
                     IndependentGeneralization=false,OriginalPredictorRefitted=false});
                 Write(Path.Combine(target,"annual-donor-issued-forecasts.json"),donor);
-                return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{{"ANNUAL_DONOR_CONSOLIDATED",donor.ToList()}},
+                return ConsumeNativeEconomic(work,output,manifest,new Dictionary<string,List<Frozen>>{
+                    {"ANNUAL_DONOR_CONSOLIDATED",donor.ToList()},
+                    {"ANNUAL_PATH_SEARCH",original.ToList()},
+                    {"ANNUAL_PATH_CALIBRATED",original.ToList()}},
                     maturity,census,"OWNER_ANNUAL_DONOR_CONSOLIDATION_1",original);
             }
             AddAnnualInformationalPeers(work,output,manifest,issued);
@@ -279,7 +282,17 @@ internal static partial class Program
         var envs=names.Select(n=>new EnvironmentData(work,arms[n].ToArray(),maturity)).ToArray();
         Check(envs.All(e=>e.RobustPolicy&&e.NativeComplementaryEconomicStudy&&e.M.AllowAlternativeFx),"NATIVE_ECONOMIC_COMMON_ENGINE");
         if(originalDonorContext is not null)
-            foreach(var e in envs)e.OriginalContextForecasts=originalDonorContext.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
+        {
+            var context=originalDonorContext.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
+            foreach(var e in envs){e.OriginalContextForecasts=context;e.AnnualConsolidation=true;}
+            EnvironmentData? sharedPath=null;
+            for(int i=0;i<names.Length;i++)
+                if(names[i] is "ANNUAL_PATH_SEARCH" or "ANNUAL_PATH_CALIBRATED")
+                {
+                    envs[i].EnableJointPath(work,names[i]=="ANNUAL_PATH_SEARCH"?2:3,sharedPath);
+                    sharedPath??=envs[i];
+                }
+        }
         var books=names.Select((n,i)=>new Book(n,envs[i],work,output,jointResourceFrontier:originalDonorContext is not null)).ToArray();
         var replayTimer=System.Diagnostics.Stopwatch.StartNew();
         var decisionGrid=manifest.NativeAnnualJointOpening?Enumerable.Range(0,(int)((manifest.Until-manifest.From)/Hour))

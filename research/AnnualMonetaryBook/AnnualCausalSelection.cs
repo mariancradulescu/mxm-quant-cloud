@@ -194,15 +194,16 @@ internal static partial class Program
         }
         void SaveContinuityConsumption()
         {
-            Write(Path.Combine(output,"annual-source-consumption.json"),continuityConsumption.OrderBy(x=>x.Key.Source,StringComparer.Ordinal)
+            string prefix=env.AnnualConsolidation?name+"-":"";
+            Write(Path.Combine(output,prefix+"annual-source-consumption.json"),continuityConsumption.OrderBy(x=>x.Key.Source,StringComparer.Ordinal)
                 .ThenBy(x=>x.Key.Action,StringComparer.Ordinal).Select(x=>new{x.Key.Source,x.Key.Action,Count=x.Value}).ToArray());
-            Write(Path.Combine(output,"annual-prospective-charge-support.json"),env.ContinuitySupportCensus());
-            Write(Path.Combine(output,"annual-prospective-charge-support-monthly.json"),env.ContinuitySupportMonthlyCensus());
+            Write(Path.Combine(output,prefix+"annual-prospective-charge-support.json"),env.ContinuitySupportCensus());
+            Write(Path.Combine(output,prefix+"annual-prospective-charge-support-monthly.json"),env.ContinuitySupportMonthlyCensus());
             var fragments=ledger.ClosedFragments();
             Check(fragments.All(f=>continuityFilledSources.ContainsKey(f.PositionId)),"ANNUAL_ACTUAL_SOURCE_CLOSED_IDENTITY");
             var report=ledger.ClosedReport(f=>continuityFilledSources[f.PositionId]);
-            Write(Path.Combine(output,"annual-source-net-reconciliation.json"),report);
-            Write(Path.Combine(output,"annual-closed-by-selected-source.json"),report.Groups.Select(g=>new{
+            Write(Path.Combine(output,prefix+"annual-source-net-reconciliation.json"),report);
+            Write(Path.Combine(output,prefix+"annual-closed-by-selected-source.json"),report.Groups.Select(g=>new{
                 Source=g.Key,g.CompleteEpisodes,g.Fragments,g.GrossEur,g.ConditionalReconciledNetEur,
                 g.ExactFragmentNetEur,g.ExactGrossEur}).ToArray());
         }

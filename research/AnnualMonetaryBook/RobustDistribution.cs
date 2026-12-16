@@ -9,8 +9,12 @@ internal static partial class Program
     record ResidualCell(NativePartialPriceState State,NativePartialPriceLabel Label,decimal Error);
     sealed partial class EnvironmentData
     {
-        readonly Dictionary<(string,int,long),ResidualCell[]> residualCells=new();
-        long residualCacheDay=-1;
+        sealed class ResidualHistoryCache
+        {
+            public readonly Dictionary<(string,int,long),ResidualCell[]> Cells=new();
+            public long Day=-1;
+        }
+        ResidualHistoryCache residualHistory=new();
         public bool RobustPolicy=>M.Policy is "DAY_BALANCED_EXECUTABLE_DISTRIBUTION_V1" or "COMPLETE_CYCLE_JOINT_CAPITAL_V2";
         public bool JointPolicy=>M.Policy=="COMPLETE_CYCLE_JOINT_CAPITAL_V2"||M.AnnualContinuitySelection;
         ResidualCell[] History(string symbol,int h,long at)
@@ -18,7 +22,8 @@ internal static partial class Program
             long cutoff=at/Day*Day;var key=(symbol,h,cutoff);
             // Daily histories are deterministic in the immutable issued forecast roster.
             // Evict old day slices; any earlier request recomputes identically.
-            if(residualCacheDay!=cutoff){residualCells.Clear();residualCacheDay=cutoff;}
+            if(residualHistory.Day!=cutoff){residualHistory.Cells.Clear();residualHistory.Day=cutoff;}
+            var residualCells=residualHistory.Cells;
             if(residualCells.TryGetValue(key,out var rows))return rows;
             rows=endpoints.GetValueOrDefault((symbol,h),Array.Empty<Frozen>()).Where(f=>f.At+h*Hour<cutoff&&
                 (!NativeComplementaryEconomicStudy||TryNativeMaturity(f,out long witness)&&witness<cutoff))

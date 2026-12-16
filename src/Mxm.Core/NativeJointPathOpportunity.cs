@@ -63,6 +63,37 @@ internal static class NativeJointPathOpportunity
         return new(path[^1].Close,"TERMINAL",path.Length-1,false);
     }
 
+    // Remaining-time diagnostic: drop fully elapsed historical bars; the
+    // partial first bar retains its full adverse envelope, not invented
+    // intra-bar timing. The interpolation is only an anchor, not a quote.
+    internal static NativePathStep[]? ProjectRemaining(NativePathStep[] normalized,decimal currentBid,
+        decimal scale,decimal terminalBid,long elapsedMs)
+    {
+        const long bar=900000L;
+        long total=normalized.Length*bar;
+        if(elapsedMs<0||elapsedMs>=total||currentBid<=0||scale<=0||terminalBid<=0)return null;
+        if(elapsedMs==0)return Project(normalized,currentBid,scale,terminalBid);
+        if(normalized.Any(x=>x.High<Math.Max(x.Open,x.Close)||x.Low>Math.Min(x.Open,x.Close)))return null;
+        int first=(int)(elapsedMs/bar);
+        decimal frac=(elapsedMs%bar)/(decimal)bar;
+        decimal anchor=normalized[first].Open+frac*(normalized[first].Close-normalized[first].Open);
+        decimal drift=terminalBid-currentBid-scale*(normalized[^1].Close-anchor);
+        long remaining=total-elapsedMs;
+        var result=new NativePathStep[normalized.Length-first];
+        for(int i=first;i<normalized.Length;i++)
+        {
+            var x=normalized[i];
+            long from=Math.Max(elapsedMs,i*bar),to=(i+1)*bar;
+            decimal d0=drift*(from-elapsedMs)/remaining,d1=drift*(to-elapsedMs)/remaining;
+            decimal o=i==first?currentBid:currentBid+scale*(x.Open-anchor)+d0;
+            decimal c=i==normalized.Length-1?terminalBid:currentBid+scale*(x.Close-anchor)+d1;
+            decimal hi=Math.Max(Math.Max(o,c),currentBid+scale*(x.High-anchor)+Math.Max(d0,d1));
+            decimal lo=Math.Min(Math.Min(o,c),currentBid+scale*(x.Low-anchor)+Math.Min(d0,d1));
+            if(lo<=0)return null;
+            result[i-first]=new(o,hi,lo,c);
+        }
+        return result;
+    }
     // Conditional bounds. An opening-level event has priority over the
     // unknown intra-bar sequence. Neither bound certifies executable fills.
     internal sealed record OrderedBounds(NativePathExit Lower,NativePathExit Upper,string Order);
@@ -122,6 +153,10 @@ internal static class NativeJointPathOpportunity
             S(100) is not {Order:"INTRABAR_UNKNOWN",Lower.Bid:107,Upper.Bid:95}||
             S(108) is not {Order:"OPEN_STOP",Lower.Bid:108})
             throw new ArgumentException("ORDERED_PATH_BOUND_TEST");
+        var raw=new[]{new NativePathStep(0,2,-1,1),new NativePathStep(1,3,0,2),new NativePathStep(2,4,1,3),new NativePathStep(3,5,2,4)};
+        var remaining=ProjectRemaining(raw,100,2,108,1350000);
+        if(remaining is not {Length:3}||remaining[0].Open!=100||remaining[^1].Close!=108||ProjectRemaining(raw,100,2,108,3600000) is not null)
+            throw new ArgumentException("ORDERED_REMAINING_HORIZON_TEST");
     }
     // Matched current-term scenario versus prior actual managed cycle,
     // a conditional transfer hypothesis, not a reconstruction of its fill.

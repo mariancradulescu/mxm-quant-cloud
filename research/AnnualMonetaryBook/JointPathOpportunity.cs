@@ -4,15 +4,19 @@ internal static partial class Program
     sealed partial class EnvironmentData
     {
         public int PathMode;
+        public bool AnnualConsolidation;
         Dictionary<(string,long),NativeClosedMarketBar>? finePathBars;
         Dictionary<(string,long,int),NativePathStep[]?> pathCache=new();
         long projectionClock=-1;
         readonly Dictionary<(string,int,long,decimal,decimal),NativePathStep[][]?> projectionCache=new();
+        readonly Dictionary<(string,int,long,decimal,decimal,int,decimal,decimal,decimal,bool),NativePathExit[]?> resolutionCache=new();
         public void EnableJointPath(string work,int mode,EnvironmentData? shared=null)
         {
             PathMode=mode;
             if(mode<=0)return;
-            if(shared is not null){finePathBars=shared.finePathBars;pathCache=shared.pathCache;return;}
+            if(shared is not null){finePathBars=shared.finePathBars;pathCache=shared.pathCache;
+                if(AnnualConsolidation&&shared.AnnualConsolidation)residualHistory=shared.residualHistory;
+                return;}
             finePathBars=Read<Input>(Path.Combine(work,"m15.json")).Series.SelectMany(s=>s.Bars.Select(b=>(s.Symbol,Bar:b)))
                 .ToDictionary(x=>(x.Symbol,x.Bar.CloseAt),x=>x.Bar);
         }
@@ -31,7 +35,7 @@ internal static partial class Program
         }
         NativePathStep[][]? ProjectPaths(Offer offer,LedgerQuote q)
         {
-            if(projectionClock!=q.At){projectionCache.Clear();projectionClock=q.At;}
+            if(projectionClock!=q.At){projectionCache.Clear();resolutionCache.Clear();projectionClock=q.At;}
             var key=(offer.Symbol,offer.H,offer.At,q.Bid,q.Ask);
             if(projectionCache.TryGetValue(key,out var old))return old;
             if(offer.Distribution is not {} d)return null;
@@ -44,6 +48,19 @@ internal static partial class Program
                 result[i]=p;
             }
             return projectionCache[key]=result;
+        }
+        NativePathExit[]? ResolvePaths(Offer offer,LedgerQuote q,NativePathStep[][] paths,bool targetAllowed)
+        {
+            var key=(offer.Symbol,offer.H,offer.At,q.Bid,q.Ask,offer.Side,offer.Stop,offer.MonetaryRiskStop,offer.Target,targetAllowed);
+            if(resolutionCache.TryGetValue(key,out var old))return old;
+            var result=new NativePathExit[paths.Length];
+            for(int i=0;i<paths.Length;i++)
+            {
+                if(NativeJointPathOpportunity.Resolve(paths[i],offer.Side,q.Ask-q.Bid,offer.Stop,offer.MonetaryRiskStop,offer.Target,targetAllowed) is not {} e)
+                    return resolutionCache[key]=null;
+                result[i]=e;
+            }
+            return resolutionCache[key]=result;
         }
         public object? LastPathOperands;
         public decimal[] PathTargetCandidates(Offer offer,LedgerQuote q)
@@ -91,13 +108,43 @@ internal static partial class Program
             bool targetAllowed=targetNet.HasValue&&targetNet.Value+(position is null?0:
                 current+position.FinancingRemaining-position.EntryFeeRemaining-position.EntryConversionRemaining)>0m;
             var nets=new decimal[d.Length];var weights=d.Select(x=>x.Weight).ToArray();var days=d.Select(x=>x.Day).ToArray();
-            if(ProjectPaths(offer,q) is not {} projectedPaths)return null;
+            if(ProjectPaths(offer,q) is not {} projectedPaths||ResolvePaths(offer,q,projectedPaths,targetAllowed) is not {} exits)return null;
             int stops=0,targets=0,ambiguous=0;
             for(int i=0;i<d.Length;i++)
             {
-                if(NativeJointPathOpportunity.Resolve(projectedPaths[i],offer.Side,spread,offer.Stop,offer.MonetaryRiskStop,offer.Target,targetAllowed) is not {} exit||
-                    Net(exit.Bid,exit.Cause=="TERMINAL"?funding.Value:debit) is not decimal n)return null;
+                var exit=exits[i];
+                if(Net(exit.Bid,exit.Cause=="TERMINAL"?funding.Value:debit) is not decimal n)return null;
                 nets[i]=n;if(exit.Cause=="STOP")stops++;if(exit.Cause=="TARGET")targets++;if(exit.Ambiguous)ambiguous++;
+            }
+            object? orderedShadow=null;
+            // A matched-support diagnostic at actual revalidation only.
+            // No change to the originally demonstrated decision rule.
+            if(AnnualConsolidation&&position is null&&at>offer.At)
+            {
+                int openTarget=0,unknown=0,invalid=0,remainingInvalid=0;
+                decimal mass=0,lower=0,upper=0,legacy=0,remainingLower=0,remainingMass=0;
+                for(int i=0;i<d.Length;i++)
+                {
+                    decimal w=weights[i];
+                    decimal? Pay(NativePathExit e)=>Net(e.Bid,e.Cause=="TERMINAL"?funding.Value:debit);
+                    var b=NativeJointPathOpportunity.ResolveOrdered(projectedPaths[i],offer.Side,spread,offer.Stop,offer.MonetaryRiskStop,offer.Target,targetAllowed);
+                    if(b is not null&&Pay(b.Lower) is decimal lo&&Pay(b.Upper) is decimal hi)
+                    {
+                        mass+=w;lower+=w*lo;upper+=w*hi;legacy+=w*nets[i];
+                        if(b.Order=="OPEN_TARGET_CONDITION"&&exits[i].Cause=="STOP")openTarget++;
+                        if(b.Order=="INTRABAR_UNKNOWN")unknown++;
+                    }
+                    else invalid++;
+                    var suffix=d[i].Steps is {} raw?NativeJointPathOpportunity.ProjectRemaining(raw,q.Bid,offer.Scale,d[i].ProjectedBid,at-offer.At):null;
+                    var rb=suffix is null?null:NativeJointPathOpportunity.ResolveOrdered(suffix,offer.Side,spread,offer.Stop,offer.MonetaryRiskStop,offer.Target,targetAllowed);
+                    if(rb is not null&&Pay(rb.Lower) is decimal remaining){remainingMass+=w;remainingLower+=w*remaining;}
+                    else remainingInvalid++;
+                }
+                orderedShadow=new{ElapsedMs=at-offer.At,RemainingMs=offer.End-at,OpenTargetPrecedenceChanges=openTarget,UnknownIntraBar=unknown,
+                    InvalidOrdered=invalid,InvalidRemaining=remainingInvalid,MatchedMass=mass,RemainingMatchedMass=remainingMass,
+                    LegacyMeanEur=mass>0?legacy/mass:(decimal?)null,OrderedLowerMeanEur=mass>0?lower/mass:(decimal?)null,
+                    OrderedUpperMeanEur=mass>0?upper/mass:(decimal?)null,RemainingLowerMeanEur=remainingMass>0?remainingLower/remainingMass:(decimal?)null,
+                    PartialFirstBarRetainsConservativeFullEnvelope=true,AdmissionAuthorityChanged=false,HistoricalFillCertified=false};
             }
             decimal correction=0;object? calibration=null;
             // Opening only: historical completed cycles do not establish the
@@ -134,7 +181,7 @@ internal static partial class Program
             }
             LastPathOperands=new{Matched=d.Length,StopScenarios=stops,TargetScenarios=targets,AmbiguousScenarios=ambiguous,
                 TerminalScenarios=d.Length-stops-targets,Calibration=calibration,CalibrationCorrectionEur=correction,
-                ConditionalCurrentSpreadFxAndTerms=true,HistoricalExecutablePathCertified=false,ExactStopFillCertified=false};
+                ConditionalCurrentSpreadFxAndTerms=true,HistoricalExecutablePathCertified=false,ExactStopFillCertified=false,OrderedRemainingShadow=orderedShadow};
             return(nets.Select(x=>x+correction).ToArray(),weights,days);
         }
     }
