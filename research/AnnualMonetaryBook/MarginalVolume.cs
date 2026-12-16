@@ -134,6 +134,13 @@ internal static partial class Program
         var netOnly=NativeResourceFrontier.SearchJoint(indices,i=>roster[i].Offer.Symbol,FitsIndex,Score,128,permutationInvariant:true);
         var dual=NativeResourceFrontier.SearchJoint(indices,i=>roster[i].Offer.Symbol,FitsIndex,Score,128,
             permutationInvariant:true,witnessAllowed:Positive);
+        decimal? LogScore(IReadOnlyList<int> selected)
+        {
+            var u=Metrics(selected).Utility;
+            return double.IsFinite(u.LowerExpectedLog)?(decimal)u.LowerExpectedLog:null;
+        }
+        var logOptimal=NativeResourceFrontier.SearchJoint(indices,i=>roster[i].Offer.Symbol,FitsIndex,LogScore,128,
+            permutationInvariant:true,witnessAllowed:Positive);
         object Describe(IReadOnlyList<int> selected)
         {
             var u=Metrics(selected).Utility;
@@ -161,7 +168,27 @@ internal static partial class Program
                     PairedBothPositive=du.LowerMeanEur>0m&&lu.LowerMeanEur>0m};
             }
         }
-        return new{Status="CONDITIONAL_COMMON_SUPPORT",Coverage=coverage,NetOnly=netOnly,Dual=dual,
+        // Compare forced and excluded witnesses on the identical frozen scenario population.
+        // A paired statistic of two witnesses is not a bound on the unknown optimum.
+        object? PairWitness(int[]? with,int[]? without)
+        {
+            if(with is null||without is null)return null;
+            var a=Metrics(with).Nets;var b=Metrics(without).Nets;
+            if(a.Any(x=>x<=-equity)||b.Any(x=>x<=-equity))return null;
+            var d=a.Select((x,i)=>x-b[i]).ToArray();
+            var l=a.Select((x,i)=>(decimal)(Math.Log((double)((equity+x)/equity))-
+                Math.Log((double)((equity+b[i])/equity)))).ToArray();
+            var du=NativeRobustEconomicUtility.Evaluate(d,weights,days,1m+d.Max(x=>Math.Abs(x)),true);
+            var lu=NativeRobustEconomicUtility.Evaluate(l,weights,days,1m+l.Max(x=>Math.Abs(x)),true);
+            return new{With=Describe(with),Without=Describe(without),PairedLowerNetEur=du.LowerMeanEur,
+                PairedLowerLog=lu.LowerMeanEur,PairedMeanNetEur=du.MeanEur};
+        }
+        return new{Status="CONDITIONAL_COMMON_SUPPORT",Coverage=coverage,NetOnly=netOnly,Dual=dual,LogOptimal=logOptimal,
+            NetOnlyDiagnostic=true,LogOptimalWitness=logOptimal.Indices is {} lw?Describe(lw):null,
+            DualMarginalWitnesses=dual.Marginals.Select(x=>new{x.CandidateIndex,x.ExactDifference,
+                Pair=PairWitness(x.WithIndices,x.WithoutIndices),ConditionalOptimaCertified=dual.ObjectiveComplete&&x.ExactDifference.HasValue}).ToArray(),
+            LogMarginalWitnesses=logOptimal.Marginals.Select(x=>new{x.CandidateIndex,x.ExactDifference,
+                Pair=PairWitness(x.WithIndices,x.WithoutIndices),ConditionalOptimaCertified=logOptimal.ObjectiveComplete&&x.ExactDifference.HasValue}).ToArray(),
             NetWitness=netOnly.Indices is {} nw?Describe(nw):null,DualWitness=dual.Indices is {} dw?Describe(dw):null,
             PairedAgainstBestSingleOrWait=paired,
             Roster=roster.Select(x=>new{x.Offer.Symbol,x.Offer.H,x.Offer.Side,x.Units,x.Offer.Stop,x.Offer.Target,x.Offer.ForecastOrigin,
@@ -172,6 +199,16 @@ internal static partial class Program
     }
     static void VerifyMarginalVolumeSearch()
     {
+        var choices=new[]{0,1,2};
+        var witness=NativeResourceFrontier.SearchJoint(choices,i=>i.ToString(),(i,p)=>p.Count<2,
+            p=>p.Sum(i=>i+1),32,permutationInvariant:true);
+        var first=witness.Marginals[0];
+        Check(witness.ObjectiveComplete&&first.ExactDifference==-1m&&first.WithIndices is {Length:2} wi&&
+            wi.SequenceEqual(new[]{0,2})&&first.WithoutIndices is {Length:2} wo&&wo.SequenceEqual(new[]{1,2}),
+            "MARGINAL_FULL_EXCLUDED_OPTIMUM_WITNESS");
+        var truncated=NativeResourceFrontier.SearchJoint(choices,i=>i.ToString(),(i,p)=>p.Count<2,
+            p=>p.Sum(i=>i+1),2,permutationInvariant:true);
+        Check(!truncated.ObjectiveComplete&&truncated.Marginals.All(x=>x.ExactDifference is null),"MARGINAL_TRUNCATED_NOT_CERTIFIED");
         var old=new[]{1000m,2000m,5000m,10000m,20000m};
         var exact=RefineLegalVolumes(1000m,1000m,20000m,old,64);
         Check(exact.SequenceEqual(Enumerable.Range(1,20).Select(x=>x*1000m)),"MARGINAL_SMALL_GRID_EXACT");
