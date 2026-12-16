@@ -4,7 +4,7 @@ on:
     paths: ['src/Mxm.Core/NativeJointResidualRidge.cs','src/Mxm.Core/NativeJointPathOpportunity.cs','research/AnnualMonetaryBook/DonorTransfer.cs','research/AnnualMonetaryBook/Program.cs','research/AnnualMonetaryBook/NativeComplementaryEconomic.cs','research/owner_annual_donor_consolidation.py','research/AnnualMonetaryBook/AnnualCausalSelection.cs','research/AnnualMonetaryBook/RobustDistribution.cs','research/AnnualMonetaryBook/JointCycleCapital.cs','ops/annual-donor-consolidation-20261216.json','.github/workflows/owner-annual-donor-consolidation.yml']
   push:
     branches: [main]
-    paths: ['ops/annual-donor-consolidation-20261215.json']
+    paths: ['ops/annual-donor-consolidation-20261216.json']
 permissions:
   contents: read
   actions: read
@@ -23,7 +23,7 @@ jobs:
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/annual-donor-consolidation-20261215.json'; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq 'ops/annual-donor-consolidation-20261216.json'; then
             echo 'new_study=true' >> "$GITHUB_OUTPUT"
           else
             echo 'new_study=false' >> "$GITHUB_OUTPUT"
