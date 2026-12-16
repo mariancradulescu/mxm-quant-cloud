@@ -4243,5 +4243,17 @@
     "qualification": false,
     "orders": 0,
     "cloudActivated": false
+  },
+  "residualRiskConvergenceReadback20261216": {
+    "SourceCommit": "5d17759c326d8e94135a0f153c344dfd009cb39e",
+    "File": "evidence/residual-risk-convergence-20261216.json",
+    "States": 54,
+    "WaitOfferRows": 90,
+    "GlobalOnlyRefusalStates": 0,
+    "GlobalOnlyRefusalOfferRows": 0,
+    "IndividualRiskRefusalRows": 75,
+    "MarginRefusalRows": 75,
+    "ReserveReleaseCertified": false,
+    "Orders": 0
   }
 }
