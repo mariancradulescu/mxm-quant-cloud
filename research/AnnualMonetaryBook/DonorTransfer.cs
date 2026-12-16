@@ -55,14 +55,14 @@ internal static partial class Program
                         SelectionSource=localOnly?"CAUSAL_LOCAL_RESIDUAL_MATCHED_DONOR_MASK":"CAUSAL_DONOR_RESIDUAL_TRANSFER_V2"});
                 if(jointDiagnostic)
                 {
-                    var y=actual is decimal label?(double?)label:null;
+                    var jointActual=actual is decimal label?(double?)label:null;
                     var featureArray=features.ToArray();
-                    var r0=ridgeLocal!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,Array.Empty<NativeDonorCorrection.Feature>(),y);
-                    var r1=ridgeSlow!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,y);
-                    var r2=ridgeFast!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,y);
+                    var r0=ridgeLocal!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,Array.Empty<NativeDonorCorrection.Feature>(),jointActual);
+                    var r1=ridgeSlow!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,jointActual);
+                    var r2=ridgeFast!.Observe(f.At,Math.Max(end,known),(double)state.Features[0]!.Value,(double)original.Mean,featureArray,jointActual);
                     if(f.At>=from&&f.At<m.Until)
                         jointReceipts.Add(new{f.Symbol,f.H,f.At,Original=(double)original.Mean,IndividualDonor=p.Adaptive,IndividualApplied=apply,
-                            Local=r0,Joint30=r1,Joint7=r2,Actual=y,ActualAvailableAt=bound?(long?)Math.Max(end,known):null});
+                            Local=r0,Joint30=r1,Joint7=r2,Actual=jointActual,ActualAvailableAt=bound?(long?)Math.Max(end,known):null});
                 }
                 if(f.At>=from&&f.At<m.Until)
                     receipts.Add(new{f.Symbol,f.H,f.At,FrozenMean=original.Mean,LocalResidualMean=p.Local,
