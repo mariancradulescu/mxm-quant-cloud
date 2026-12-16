@@ -30,6 +30,7 @@ internal static partial class Program
     {
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public decimal? ReserveStop {get;init;}
         [JsonIgnore] public decimal MonetaryRiskStop=>ReserveStop??Stop;
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeCompleteCycleSample[]? PathCalibration {get;init;}
     }
     record Held(Offer Source,long FundingLast,decimal? InitialRiskEur=null,decimal? InitialUnits=null,long? InitialOrigin=null,long? OpenedAt=null);
     record Intent(string Id,Offer Source,long RequestedAt,decimal Units,bool Close,string Reason);
@@ -473,6 +474,7 @@ internal static partial class Program
             }
             summary=ledger.Summary(at);
             decimal? guardedPeak=RiskPeak(summary);
+            RecordResidualStress(at,summary,guardedPeak);
             if((summary.LiquidationEquityEur is decimal guarded&&guardedPeak is decimal peak&&
                 (summary.MaximumSampledDrawdown>=.30m||peak-guarded+ReservedRisk()>=.30m*peak))||
                 env.M.NativeAnnualJointOpening&&guardedPeak is null)
@@ -662,7 +664,8 @@ internal static partial class Program
                                 offer.H,ScenarioOrigins=OfferOrigins(offer),
                                 EquityEur=e,u.MeanEur,u.LowerMeanEur,LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
                                 Admitted=distributionFill,IndependentObservationOnly=IsIndependentObservation,CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=env.JointPolicy,LatestMaturity=offer.LatestMaturity,
-                                DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS"});
+                                DistributionAuthority=env.PathMode>0?"MATCHED_M15_PATH_CURRENT_TERMS":offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS"});
+                            if(env.PathMode>0)admissions.Add(new{At=at,intent.Id,Decision="JOINT_PATH_FILL_REVALIDATION",intent.RequestedAt,Operands=env.LastPathOperands});
                         }
                         decimal requiredMargin=Math.Max(0,PendingMargin()-ownMargin)+intent.Units*q.MarginPerUnit;
                         distributionFill=distributionFill&&(!env.M.AnnualContinuitySelection||
@@ -837,6 +840,8 @@ internal static partial class Program
         if(args is ["--annual-independent-observation",var observationWork,var observationOutput])return EvaluateIndependentObservation(observationWork,observationOutput);
         if(args is ["--annual-capital-frontier",var frontierWork,var frontierOutput])return EvaluateAnnualCapitalFrontier(frontierWork,frontierOutput);
         if(args is ["--annual-marginal-volume-frontier",var marginalWork,var marginalOutput])return EvaluateAnnualCapitalFrontier(marginalWork,marginalOutput,true);
+        if(args is ["--joint-path-economic",var pathWork,var pathOutput])return EvaluateAnnualCapitalFrontier(pathWork,pathOutput,observerStudy:true,contextStudy:true,pathStudy:true);
+        if(args is ["--joint-path-economic-check"]){NativeJointPathOpportunity.SelfTest();NativeResidualStressBudget.SelfTest();return 0;}
         if(args is ["--integrated-donor-cycle",var donorWork,var donorOutput])return EvaluateAnnualCapitalFrontier(donorWork,donorOutput,observerStudy:true,contextStudy:true,integratedStudy:true);
         if(args is ["--managed-cycle-context",var contextWork,var contextOutput])return EvaluateAnnualCapitalFrontier(contextWork,contextOutput,observerStudy:true,contextStudy:true);
         if(args is ["--annual-observer-common-capital",var commonWork,var commonOutput])return EvaluateAnnualCapitalFrontier(commonWork,commonOutput,observerStudy:true);

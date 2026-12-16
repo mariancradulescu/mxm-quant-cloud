@@ -1,0 +1,2141 @@
+{
+  "Summary": {
+    "SourceCommit": "5d17759c326d8e94135a0f153c344dfd009cb39e",
+    "AdmissionIndexBlob": "41f83d576231c9a84697cb088c57c4ea4d902534",
+    "FeedbackBlob": "fa77c42fa393d3bb653f7244b2a356cb9e14ea80",
+    "Batches": [
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00000.json",
+        "GitBlob": "016614d3441abcd6a7d4c23f46c00cd8aa0d6749"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00001.json",
+        "GitBlob": "16c981cf2b6d2d41db7f7c99232d1fd344534a8c"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00002.json",
+        "GitBlob": "f21f969d485d242d18993b561bd2decd13386d76"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00003.json",
+        "GitBlob": "c1e25b3db5bbbe4cb6e19ff98a2d310e32cd6416"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00004.json",
+        "GitBlob": "64663182cec14b2b5a6762ad008ec2db2f243aaa"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00005.json",
+        "GitBlob": "923e4b13c66644e76ddb5c271482c051fad06942"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00006.json",
+        "GitBlob": "6d78c6329747b6fe93a4995d8ec354fa8eb6f527"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00007.json",
+        "GitBlob": "a7f8f392ab5f7178aff295697fe26f31f6fd7056"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00008.json",
+        "GitBlob": "ebf598010efdb59af0c36e90354523c2a40ee72c"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00009.json",
+        "GitBlob": "6a50e17a4ab56e0d09de9bfef4814f8c154b9bb0"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00010.json",
+        "GitBlob": "a317ff2453607b6b0d24ca3b10feb03d3002e3c4"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00011.json",
+        "GitBlob": "958de7751ad4657e31234025df08dac033d64832"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00012.json",
+        "GitBlob": "9b58bdd58afb799ce31c6a1d2c4e9809e4fd4159"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00013.json",
+        "GitBlob": "d2cda51bd4be54b30bc6873599673e8def064dda"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00014.json",
+        "GitBlob": "e79f7f44a65c2686d47f12cdc9b03540bdfc0d1e"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00015.json",
+        "GitBlob": "956f1ceeb0b6a455e9a47e83d25be0524ce1ae7f"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00016.json",
+        "GitBlob": "bd26d9ba4674d4b581b97b785004a2d6bb676198"
+      },
+      {
+        "File": "EXPANDED_VOLUME_FRONTIER-admissions-00017.json",
+        "GitBlob": "33a08b95c03250e4dec9f2964b271c291ff14df5"
+      }
+    ],
+    "Rows": 2292,
+    "WaitOfferRows": 90,
+    "States": 54,
+    "Clocks": 49,
+    "HeldStates": 28,
+    "ReserveIncreases": 16,
+    "ReserveUnchanged": 38,
+    "ReserveDecreases": 0,
+    "GlobalBindingStates": 1,
+    "GlobalOnlyRefusalOfferRows": 0,
+    "GlobalOnlyRefusalStates": 0,
+    "IndividualRiskRefusalRows": 75,
+    "MarginRefusalRows": 75,
+    "UnknownRiskRows": 0,
+    "SameStateOnlyNotCounterfactualPortfolio": true,
+    "Precision": "Connector numeric readback; not raw protected quote pricing",
+    "ReserveReleaseCertified": false,
+    "Replays": 0,
+    "Orders": 0
+  },
+  "States": [
+    {
+      "At": 1729576815000,
+      "Equity": 293.9213048759918,
+      "Peak": 300,
+      "InitialHeldReserve": 25.63965951431001,
+      "ImpliedHeldReserve": 25.639659514310033,
+      "Delta": 2.1316282072803006e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P1804"
+      ],
+      "AvailableRisk": 29.392130487599175,
+      "AvailableMargin": 92.80691341319424,
+      "GlobalRiskBudget": 57.98164536168175,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 183.22817376212248,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729576815000,
+      "Equity": 293.9213048759918,
+      "Peak": 300,
+      "InitialHeldReserve": 25.63965951431001,
+      "ImpliedHeldReserve": 27.885802268592087,
+      "Delta": 2.2461427542820758,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P1804"
+      ],
+      "AvailableRisk": 29.392130487599175,
+      "AvailableMargin": 92.80691341319424,
+      "GlobalRiskBudget": 55.735502607399695,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 183.22817376212248,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729580415000,
+      "Equity": 298.5239412514601,
+      "Peak": 300,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 0,
+      "Delta": 0,
+      "Held": [],
+      "AvailableRisk": 29.85239412514601,
+      "AvailableMargin": 208.96675887602206,
+      "GlobalRiskBudget": 88.22394125146009,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 164.4894333431293,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729584015000,
+      "Equity": 299.86967105517203,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -4.263256414560601e-14,
+      "Delta": -4.263256414560601e-14,
+      "Held": [],
+      "AvailableRisk": 29.986967105517206,
+      "AvailableMargin": 209.90876973862044,
+      "GlobalRiskBudget": 89.54892711821977,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 238.24524876946944,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729587615000,
+      "Equity": 296.49218756034924,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 29.327154573126865,
+      "ImpliedHeldReserve": 29.327154573126847,
+      "Delta": -1.7763568394002505e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P2003"
+      ],
+      "AvailableRisk": 29.649218756034923,
+      "AvailableMargin": 137.54103129224447,
+      "GlobalRiskBudget": 56.84428905027008,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 29.14560398412675,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 222.0428935547079,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 29.14560398412675,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 222.0428935547079,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729591215000,
+      "Equity": 290.9341240586398,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 29.327154573126865,
+      "ImpliedHeldReserve": 29.327154573126826,
+      "Delta": -3.907985046680551e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P2003"
+      ],
+      "AvailableRisk": 29.09341240586398,
+      "AvailableMargin": 133.65038684104786,
+      "GlobalRiskBudget": 51.286225548560644,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 312.0010641958096,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 28.20128777644513,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729594815000,
+      "Equity": 290.9156859386522,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 0,
+      "Delta": 0,
+      "Held": [],
+      "AvailableRisk": 29.09156859386522,
+      "AvailableMargin": 203.64098015705653,
+      "GlobalRiskBudget": 80.59494200169988,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 34.27255134238527,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 205.5686216818504,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729598415000,
+      "Equity": 290.9156859386522,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 0,
+      "Delta": 0,
+      "Held": [],
+      "AvailableRisk": 29.09156859386522,
+      "AvailableMargin": 203.64098015705653,
+      "GlobalRiskBudget": 80.59494200169988,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 34.81815831545194,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 239.17886668625857,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729602015000,
+      "Equity": 290.9156859386522,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 0,
+      "Delta": 0,
+      "Held": [],
+      "AvailableRisk": 29.09156859386522,
+      "AvailableMargin": 203.64098015705653,
+      "GlobalRiskBudget": 80.59494200169988,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 29.50326603757254,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 199.9669141811157,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729605615000,
+      "Equity": 290.1296580717307,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 23.940356406429046,
+      "ImpliedHeldReserve": 23.940356406429053,
+      "Delta": 7.105427357601002e-15,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P2314"
+      ],
+      "AvailableRisk": 29.01296580717307,
+      "AvailableMargin": 109.75276065021148,
+      "GlobalRiskBudget": 55.86855772834935,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 178.493702094966,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729609215000,
+      "Equity": 290.05607779005504,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -2.842170943040401e-14,
+      "Delta": -2.842170943040401e-14,
+      "Held": [],
+      "AvailableRisk": 29.005607779005505,
+      "AvailableMargin": 203.03925445303855,
+      "GlobalRiskBudget": 79.73533385310276,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 35.770077083583935,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729612815000,
+      "Equity": 290.05607779005504,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -2.842170943040401e-14,
+      "Delta": -2.842170943040401e-14,
+      "Held": [],
+      "AvailableRisk": 29.005607779005505,
+      "AvailableMargin": 203.03925445303855,
+      "GlobalRiskBudget": 79.73533385310276,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 30.258761898554706,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 161.91461312501104,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729616415000,
+      "Equity": 290.05607779005504,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -2.842170943040401e-14,
+      "Delta": -2.842170943040401e-14,
+      "Held": [],
+      "AvailableRisk": 29.005607779005505,
+      "AvailableMargin": 203.03925445303855,
+      "GlobalRiskBudget": 79.73533385310276,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 33.42479950402274,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729620015000,
+      "Equity": 290.05607779005504,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -2.842170943040401e-14,
+      "Delta": -2.842170943040401e-14,
+      "Held": [],
+      "AvailableRisk": 29.005607779005505,
+      "AvailableMargin": 203.03925445303855,
+      "GlobalRiskBudget": 79.73533385310276,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 174.73200126954427,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729645215000,
+      "Equity": 294.35189507209054,
+      "Peak": 300.0295919214726,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 29.435189507209053,
+      "AvailableMargin": 206.0463265504634,
+      "GlobalRiskBudget": 84.03115113513824,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 211.50577104506078,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729648815000,
+      "Equity": 297.4654273444569,
+      "Peak": 300.5857427883869,
+      "InitialHeldReserve": 23.270867026738372,
+      "ImpliedHeldReserve": 23.270867026738372,
+      "Delta": 0,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3080"
+      ],
+      "AvailableRisk": 29.74654273444569,
+      "AvailableMargin": 138.2222991411198,
+      "GlobalRiskBudget": 63.483954623059304,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 35.423082972377756,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729648815000,
+      "Equity": 297.4654273444569,
+      "Peak": 300.5857427883869,
+      "InitialHeldReserve": 23.270867026738372,
+      "ImpliedHeldReserve": 23.463018696343113,
+      "Delta": 0.1921516696047405,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3080"
+      ],
+      "AvailableRisk": 29.74654273444569,
+      "AvailableMargin": 138.2222991411198,
+      "GlobalRiskBudget": 63.291802953454564,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 35.423082972377756,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729652415000,
+      "Equity": 301.88870564779097,
+      "Peak": 302.4677985846306,
+      "InitialHeldReserve": 23.270867026738372,
+      "ImpliedHeldReserve": 23.463018696343113,
+      "Delta": 0.1921516696047405,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3080"
+      ],
+      "AvailableRisk": 30.188870564779094,
+      "AvailableMargin": 141.31859395345367,
+      "GlobalRiskBudget": 66.3957601436218,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 22.76681546623981,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 22.76681546623981,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729656015000,
+      "Equity": 301.1403310348135,
+      "Peak": 303.9078892555138,
+      "InitialHeldReserve": 23.270867026738372,
+      "ImpliedHeldReserve": 23.463018696343127,
+      "Delta": 0.19215166960475472,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3080"
+      ],
+      "AvailableRisk": 30.11403310348135,
+      "AvailableMargin": 140.79473172436946,
+      "GlobalRiskBudget": 64.63788197035522,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 34.1522811576204,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 152.1498694069532,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 34.1522811576204,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 152.1498694069532,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729666815000,
+      "Equity": 296.8232186006264,
+      "Peak": 308.3241248764343,
+      "InitialHeldReserve": 42.658231835674755,
+      "ImpliedHeldReserve": 42.65823183567478,
+      "Delta": 2.842170943040401e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3330",
+        "EXPANDED_VOLUME_FRONTIER-P3395"
+      ],
+      "AvailableRisk": 29.682321860062636,
+      "AvailableMargin": 54.077253020438455,
+      "GlobalRiskBudget": 38.02977522657113,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 236.6807057485374,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729666815000,
+      "Equity": 296.8232186006264,
+      "Peak": 308.3241248764343,
+      "InitialHeldReserve": 42.658231835674755,
+      "ImpliedHeldReserve": 53.59814184264296,
+      "Delta": 10.939910006968205,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3330",
+        "EXPANDED_VOLUME_FRONTIER-P3395"
+      ],
+      "AvailableRisk": 27.089865219602956,
+      "AvailableMargin": 54.077253020438455,
+      "GlobalRiskBudget": 27.089865219602956,
+      "GlobalBinding": true,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 236.6807057485374,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 236.6807057485374,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729670415000,
+      "Equity": 298.5831200029614,
+      "Peak": 308.3241248764343,
+      "InitialHeldReserve": 25.289289361711436,
+      "ImpliedHeldReserve": 36.2291993686796,
+      "Delta": 10.939910006968166,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3395",
+        "EXPANDED_VOLUME_FRONTIER-P3460"
+      ],
+      "AvailableRisk": 29.85831200029614,
+      "AvailableMargin": 101.97818400207298,
+      "GlobalRiskBudget": 46.21870909590132,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 242.7245149223941,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 29.35787758310389,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729674015000,
+      "Equity": 300.92547859469937,
+      "Peak": 308.3241248764343,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 1.4210854715202004e-14,
+      "Delta": 1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.09254785946994,
+      "AvailableMargin": 210.64783501628955,
+      "GlobalRiskBudget": 84.7902670563189,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 173.30067518581237,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729677615000,
+      "Equity": 304.7610240628482,
+      "Peak": 308.3241248764343,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 0,
+      "Delta": 0,
+      "Held": [],
+      "AvailableRisk": 30.476102406284824,
+      "AvailableMargin": 213.33271684399375,
+      "GlobalRiskBudget": 88.62581252446775,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 195.5255905636305,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 30.952339120025293,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729681215000,
+      "Equity": 305.9226186830588,
+      "Peak": 308.3241248764343,
+      "InitialHeldReserve": 29.80066183121114,
+      "ImpliedHeldReserve": 29.80066183121113,
+      "Delta": -1.0658141036401503e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3665"
+      ],
+      "AvailableRisk": 30.59226186830588,
+      "AvailableMargin": 120.80783307814116,
+      "GlobalRiskBudget": 59.98674531346718,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 313.1391553162692,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 21.489974283455776,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 313.1391553162692,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 21.489974283455776,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729684815000,
+      "Equity": 308.90639081729273,
+      "Peak": 309.0179947694789,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 1.4210854715202004e-14,
+      "Delta": 1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.89063908172927,
+      "AvailableMargin": 216.2344735721049,
+      "GlobalRiskBudget": 92.28477648388801,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 221.9569882045381,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729688415000,
+      "Equity": 310.3872064068529,
+      "Peak": 310.5873302413667,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -2.842170943040401e-14,
+      "Delta": -2.842170943040401e-14,
+      "Held": [],
+      "AvailableRisk": 31.03872064068529,
+      "AvailableMargin": 217.27104448479702,
+      "GlobalRiskBudget": 92.66548790765485,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 196.43941650236277,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729692015000,
+      "Equity": 310.2372377698035,
+      "Peak": 312.9433148734309,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 28.621347694965785,
+      "Delta": -7.105427357601002e-15,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 31.02372377698035,
+      "AvailableMargin": 123.82806643886246,
+      "GlobalRiskBudget": 62.24262634856269,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 254.05225676849736,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 42.179097541097406,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729692015000,
+      "Equity": 310.2372377698035,
+      "Peak": 312.9433148734309,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 29.704751798023146,
+      "Delta": 1.0834041030573545,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 31.02372377698035,
+      "AvailableMargin": 123.82806643886246,
+      "GlobalRiskBudget": 61.159222245505326,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 254.05225676849736,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 42.179097541097406,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729695615000,
+      "Equity": 309.5336832496966,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 29.704751798023146,
+      "Delta": 1.0834041030573545,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 30.95336832496966,
+      "AvailableMargin": 123.33557827478762,
+      "GlobalRiskBudget": 60.33625625189976,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 209.68526787125955,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 62.78186185021843,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 209.68526787125955,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 62.78186185021843,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729699215000,
+      "Equity": 305.81781673851,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 29.704751798023175,
+      "Delta": 1.0834041030573829,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 30.581781673850994,
+      "AvailableMargin": 120.73447171695696,
+      "GlobalRiskBudget": 56.620389740713115,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 253.679634339469,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 45.242698740559874,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 253.679634339469,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 45.242698740559874,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729702815000,
+      "Equity": 304.2613400970293,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 29.704751798023153,
+      "Delta": 1.0834041030573616,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 30.426134009702928,
+      "AvailableMargin": 119.6449380679205,
+      "GlobalRiskBudget": 55.06391309923245,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 26.17071656688992,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 26.17071656688992,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729706415000,
+      "Equity": 300.6330669178729,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 29.704751798023146,
+      "Delta": 1.0834041030573545,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 30.06330669178729,
+      "AvailableMargin": 117.10514684251103,
+      "GlobalRiskBudget": 51.43563992007606,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 181.84893303504728,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 181.84893303504728,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729710015000,
+      "Equity": 301.85144914155194,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 29.704751798023153,
+      "Delta": 1.0834041030573616,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 30.185144914155195,
+      "AvailableMargin": 117.95801439908635,
+      "GlobalRiskBudget": 52.6540221437551,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 210.0178355073695,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 26.110693499488974,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 210.0178355073695,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 26.110693499488974,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729713615000,
+      "Equity": 302.60645219707567,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 28.62134769496579,
+      "ImpliedHeldReserve": 29.70475179802316,
+      "Delta": 1.0834041030573687,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P3860"
+      ],
+      "AvailableRisk": 30.260645219707566,
+      "AvailableMargin": 118.48651653795297,
+      "GlobalRiskBudget": 53.40902519927882,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 26.69390869750481,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729731615000,
+      "Equity": 302.7847767023498,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 24.138047502672606,
+      "ImpliedHeldReserve": 24.138047502672592,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P4545"
+      ],
+      "AvailableRisk": 30.27847767023498,
+      "AvailableMargin": 99.01134369164487,
+      "GlobalRiskBudget": 59.154053999903525,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 218.20090435679452,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729749615000,
+      "Equity": 301.43617332640144,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 25.05150741517551,
+      "ImpliedHeldReserve": 25.051507415175514,
+      "Delta": 3.552713678800501e-15,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P4884"
+      ],
+      "AvailableRisk": 30.143617332640144,
+      "AvailableMargin": 117.66732132848101,
+      "GlobalRiskBudget": 56.891990711452245,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 124.72751937003487,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 23.95069173290588,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729753215000,
+      "Equity": 301.4604991917656,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 0,
+      "Delta": 0,
+      "Held": [],
+      "AvailableRisk": 30.146049919176562,
+      "AvailableMargin": 211.02234943423593,
+      "GlobalRiskBudget": 81.96782399199193,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 237.76168169709652,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 32.62856237300339,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729756815000,
+      "Equity": 304.3137662137796,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.431376621377964,
+      "AvailableMargin": 213.01963634964574,
+      "GlobalRiskBudget": 84.82109101400594,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 283.9408052840884,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729760415000,
+      "Equity": 304.3137662137796,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.431376621377964,
+      "AvailableMargin": 213.01963634964574,
+      "GlobalRiskBudget": 84.82109101400594,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 244.1999795641491,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729764015000,
+      "Equity": 304.3137662137796,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.431376621377964,
+      "AvailableMargin": 213.01963634964574,
+      "GlobalRiskBudget": 84.82109101400594,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 200.5210379769227,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729767615000,
+      "Equity": 304.3137662137796,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.431376621377964,
+      "AvailableMargin": 213.01963634964574,
+      "GlobalRiskBudget": 84.82109101400594,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 163.30962530174222,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729778415000,
+      "Equity": 306.18444186658456,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.618444186658458,
+      "AvailableMargin": 214.3291093066092,
+      "GlobalRiskBudget": 86.69176666681089,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 45.73270947677455,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 201.9493001398375,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729782015000,
+      "Equity": 306.18444186658456,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.618444186658458,
+      "AvailableMargin": 214.3291093066092,
+      "GlobalRiskBudget": 86.69176666681089,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 44.992307433086374,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729785615000,
+      "Equity": 306.18444186658456,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.618444186658458,
+      "AvailableMargin": 214.3291093066092,
+      "GlobalRiskBudget": 86.69176666681089,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 31.858148804105376,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729789215000,
+      "Equity": 306.18444186658456,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.618444186658458,
+      "AvailableMargin": 214.3291093066092,
+      "GlobalRiskBudget": 86.69176666681089,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "GER40-F",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 173.23393623786302,
+          "MinimumMarginEur": 1256.13,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 36.658891254710554,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729821615000,
+      "Equity": 303.48299973291427,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 29.967133406494664,
+      "ImpliedHeldReserve": 29.967133406494654,
+      "Delta": -1.0658141036401503e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P6162"
+      ],
+      "AvailableRisk": 30.34829997329143,
+      "AvailableMargin": 119.10009981303999,
+      "GlobalRiskBudget": 54.023191126645926,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 27.202707637586368,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": false,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729839615000,
+      "Equity": 306.91458487034834,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.691458487034833,
+      "AvailableMargin": 214.84020940924384,
+      "GlobalRiskBudget": 87.42190967057466,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 31.37987253177338,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729846815000,
+      "Equity": 306.91458487034834,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": -1.4210854715202004e-14,
+      "Delta": -1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.691458487034833,
+      "AvailableMargin": 214.84020940924384,
+      "GlobalRiskBudget": 87.42190967057466,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 33.40719145437186,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729857615000,
+      "Equity": 308.03660815510773,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 0,
+      "ImpliedHeldReserve": 1.4210854715202004e-14,
+      "Delta": 1.4210854715202004e-14,
+      "Held": [],
+      "AvailableRisk": 30.80366081551077,
+      "AvailableMargin": 215.6256257085754,
+      "GlobalRiskBudget": 88.54393295533403,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 32.46842041508617,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": false,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729861215000,
+      "Equity": 296.0080327369956,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 29.244168160084527,
+      "ImpliedHeldReserve": 29.24416816008449,
+      "Delta": -3.552713678800501e-14,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P6863"
+      ],
+      "AvailableRisk": 29.60080327369956,
+      "AvailableMargin": 90.53312291589693,
+      "GlobalRiskBudget": 47.2711893771374,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 34.45499938693916,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729861215000,
+      "Equity": 296.0080327369956,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 29.244168160084527,
+      "ImpliedHeldReserve": 40.83091951938327,
+      "Delta": 11.586751359298745,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P6863"
+      ],
+      "AvailableRisk": 29.60080327369956,
+      "AvailableMargin": 90.53312291589693,
+      "GlobalRiskBudget": 35.684438017838616,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 34.45499938693916,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729864815000,
+      "Equity": 293.94824391293463,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 29.244168160084527,
+      "ImpliedHeldReserve": 40.83091951938328,
+      "Delta": 11.586751359298752,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P6863"
+      ],
+      "AvailableRisk": 29.394824391293465,
+      "AvailableMargin": 89.09127073905425,
+      "GlobalRiskBudget": 33.624649193777664,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 30.509209616743387,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        },
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": -1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 30.509209616743387,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": false,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    },
+    {
+      "At": 1729868415000,
+      "Equity": 296.12904686721555,
+      "Peak": 313.11365934347174,
+      "InitialHeldReserve": 29.244168160084527,
+      "ImpliedHeldReserve": 40.83091951938329,
+      "Delta": 11.586751359298766,
+      "Held": [
+        "EXPANDED_VOLUME_FRONTIER-P6863"
+      ],
+      "AvailableRisk": 29.612904686721556,
+      "AvailableMargin": 90.61783280705089,
+      "GlobalRiskBudget": 35.80545214805857,
+      "GlobalBinding": false,
+      "Offers": [
+        {
+          "Symbol": "XAUUSD",
+          "H": 1,
+          "Side": 1,
+          "MinimumUnits": 1,
+          "MinimumRiskEur": 41.68215061789777,
+          "MinimumMarginEur": 161.34,
+          "IndividualRiskExceeded": true,
+          "GlobalRiskExceeded": true,
+          "MarginExceeded": true,
+          "MonetaryRiskUnknown": false,
+          "GlobalOnlyRefusal": false
+        }
+      ]
+    }
+  ]
+}

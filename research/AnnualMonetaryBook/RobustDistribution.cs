@@ -1,7 +1,11 @@
 using Mxm.Core;
 internal static partial class Program
 {
-    record MonetaryScenario(decimal ProjectedBid,decimal Weight,long Day,long Origin,long Mature,int CompatibleColumns);
+    record MonetaryScenario(decimal ProjectedBid,decimal Weight,long Day,long Origin,long Mature,int CompatibleColumns)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public NativePathStep[]? Steps{get;init;}
+    }
     record ResidualCell(NativePartialPriceState State,NativePartialPriceLabel Label,decimal Error);
     sealed partial class EnvironmentData
     {
@@ -62,6 +66,7 @@ internal static partial class Program
             if(at+h*Hour>=M.Until)return NoOffer("WINDOW_BOUNDARY_CENSORED");
             if(Panel.State(symbol,at-15000,at) is not {} state)return NoOffer("INFORMATION_STATE_MISSING");
             var rows=History(symbol,h,at);
+            if(PathMode>0)rows=rows.Where(r=>HistoricalPath(r,h) is not null).ToArray();
             int days=rows.Select(x=>x.Label.AvailableAt/Day).Distinct().Count();
             if(rows.Length<24||days<5)return NoOffer("ENDPOINT_HISTORY_SUPPORT");
             var scales=Enumerable.Range(0,9).Select(i=>
@@ -87,7 +92,8 @@ internal static partial class Program
                 M.ContextMode=="LEGACY"&&columns==0?1m:value;
             var byDay=used.GroupBy(x=>x.Day).ToDictionary(g=>g.Key,g=>g.Sum(x=>Affinity(x.Affinity,x.Columns)));
             var distribution=used.Select(x=>new MonetaryScenario(state.Anchor+state.Scale*(model.Mean+x.Row.Error),
-                Affinity(x.Affinity,x.Columns)/byDay[x.Day]/usedDays,x.Day,x.Row.State.Origin,x.Row.Label.AvailableAt,x.Columns)).ToArray();
+                Affinity(x.Affinity,x.Columns)/byDay[x.Day]/usedDays,x.Day,x.Row.State.Origin,x.Row.Label.AvailableAt,x.Columns)
+                {Steps=PathMode>0?HistoricalPath(x.Row,h):null}).ToArray();
             // An invalid lower tail invalidates this forecast; it is never
             // deleted to make the remaining distribution look favorable.
             if(distribution.Any(x=>x.ProjectedBid<=0))return NoOffer("INVALID_ENDPOINT_PRICE_DISTRIBUTION");
@@ -97,7 +103,7 @@ internal static partial class Program
             foreach(int side in openingSide is int forced?new[]{forced}:heldSide is int fixedSide?new[]{fixedSide}:new[]{1,-1})
             {
                 if(NativeComplementaryEconomicStudy&&heldSide is null&&
-                    (M.AnnualContinuitySelection?model.Mean==0m:side!=Math.Sign(model.Mean)))
+                    (M.AnnualContinuitySelection?PathMode<2&&model.Mean==0m:side!=Math.Sign(model.Mean)))
                 {reason="FORECAST_DIRECTION_GATE";continue;}
                 // A prohibited short is a contract refusal, not a preventive
                 // funding refusal. Avoid evaluating a nonexistent candidate.
@@ -127,13 +133,19 @@ internal static partial class Program
                 decimal stop=geometry.Trigger;
                 decimal target=side>0?targetBid:targetBid+q.Ask-q.Bid;
                 if(stop<=0||geometry.Reserve<=0||!JointPolicy&&heldSide is null&&side*(target-(side>0?q.Bid:q.Ask))<=0||
-                    M.AnnualContinuitySelection&&heldSide is null&&side*(target-(side>0?q.Ask:q.Bid))<=0)
+                    PathMode<2&&M.AnnualContinuitySelection&&heldSide is null&&side*(target-(side>0?q.Ask:q.Bid))<=0)
                 {reason="STOP_OR_TARGET_GEOMETRY";continue;}
                 decimal risk=-NativeExecutableEconomics.EstimateNet(q,q,side,min,NativeExecutableEconomics.EntryPrice(q,side,0),geometry.Reserve,0)-
                     Math.Min(0,funding.Value);
                 if(risk<=0){reason="NONPOSITIVE_ENTRY_RISK";continue;}
                 var offer=new Offer(symbol,h,at,at+h*Hour,side,state.Anchor,state.Scale,(targetBid-state.Anchor)/state.Scale,
                     stop,target,utility.LowerMeanEur/min,risk/min,q.MarginPerUnit,used.Length,usedDays,used.Max(x=>x.Row.Label.AvailableAt),distribution,ForecastOrigin:at){ReserveStop=M.SeparateQuoteGapGeometry?geometry.Reserve:null};
+                if(PathMode>=2&&heldSide is null&&side*(offer.Target-NativeExecutableEconomics.EntryPrice(q,side,0))<=0)
+                {
+                    var alternatives=PathTargetCandidates(offer,q).Where(x=>x>0&&side*(x-NativeExecutableEconomics.EntryPrice(q,side,0))>0).ToArray();
+                    if(alternatives.Length==0){reason="PATH_NO_FAVORABLE_GEOMETRY";continue;}
+                    offer=offer with{Target=alternatives[0]};
+                }
                 if(best is null||offer.NetPerUnit>best.NetPerUnit)best=offer;
             }
             discovery?.Invoke(best is null?reason:"OFFER_AVAILABLE");
@@ -142,8 +154,9 @@ internal static partial class Program
         public (decimal[] Nets,decimal[] Weights,long[] Days)? MonetaryDistribution(Offer offer,LedgerQuote q,decimal units,long at,
             LedgerPosition? position=null)
         {
-            LastCycleOperands=null;
+            LastCycleOperands=null;LastPathOperands=null;
             if(at>=offer.End)return null;
+            if(PathMode>0)return PathDistribution(offer,q,units,at,position);
             if(position is null&&offer.Cycles is {} cycles)return CompleteCycleDistribution(offer,q,units,at,cycles);
             if(offer.Distribution is not {} distribution)return null;
             decimal? funding=ProjectedFinance(offer.Symbol,at,offer.End,offer.Side,units,position?.EntryAt??at,q);
