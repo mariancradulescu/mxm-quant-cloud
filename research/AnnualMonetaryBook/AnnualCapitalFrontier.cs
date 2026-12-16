@@ -150,7 +150,7 @@ internal static partial class Program
         if(pathStudy)
         {
             envs[0].OriginalContextForecasts=forecasts.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
-            for(int i=1;i<envs.Length;i++)envs[i].EnableJointPath(work,i);
+            for(int i=1;i<envs.Length;i++)envs[i].EnableJointPath(work,i,i>1?envs[1]:null);
         }
         if(observerStudy)
         {

@@ -5,11 +5,14 @@ internal static partial class Program
     {
         public int PathMode;
         Dictionary<(string,long),NativeClosedMarketBar>? finePathBars;
-        readonly Dictionary<(string,long,int),NativePathStep[]?> pathCache=new();
-        public void EnableJointPath(string work,int mode)
+        Dictionary<(string,long,int),NativePathStep[]?> pathCache=new();
+        long projectionClock=-1;
+        readonly Dictionary<(string,int,long,decimal,decimal),NativePathStep[][]?> projectionCache=new();
+        public void EnableJointPath(string work,int mode,EnvironmentData? shared=null)
         {
             PathMode=mode;
             if(mode<=0)return;
+            if(shared is not null){finePathBars=shared.finePathBars;pathCache=shared.pathCache;return;}
             finePathBars=Read<Input>(Path.Combine(work,"m15.json")).Series.SelectMany(s=>s.Bars.Select(b=>(s.Symbol,Bar:b)))
                 .ToDictionary(x=>(x.Symbol,x.Bar.CloseAt),x=>x.Bar);
         }
@@ -26,17 +29,32 @@ internal static partial class Program
             decimal N(decimal price)=>(price-state.Anchor)/state.Scale;
             return pathCache[key]=bars.Select(b=>new NativePathStep(N(b!.Open),N(b.High),N(b.Low),N(b.Close))).ToArray();
         }
+        NativePathStep[][]? ProjectPaths(Offer offer,LedgerQuote q)
+        {
+            if(projectionClock!=q.At){projectionCache.Clear();projectionClock=q.At;}
+            var key=(offer.Symbol,offer.H,offer.At,q.Bid,q.Ask);
+            if(projectionCache.TryGetValue(key,out var old))return old;
+            if(offer.Distribution is not {} d)return null;
+            var result=new NativePathStep[d.Length][];
+            for(int i=0;i<d.Length;i++)
+            {
+                if(d[i].Mature>=offer.At||d[i].Steps is not {} raw||
+                    NativeJointPathOpportunity.Project(raw,q.Bid,offer.Scale,d[i].ProjectedBid) is not {} p)
+                    return projectionCache[key]=null;
+                result[i]=p;
+            }
+            return projectionCache[key]=result;
+        }
         public object? LastPathOperands;
         public decimal[] PathTargetCandidates(Offer offer,LedgerQuote q)
         {
             if(PathMode<2||offer.Distribution is not {} d)return new[]{offer.Target};
             var amplitudes=new List<(decimal Price,decimal Weight)>();
-            foreach(var s in d)
+            if(ProjectPaths(offer,q) is not {} projected)return new[]{offer.Target};
+            for(int i=0;i<d.Length;i++)
             {
-                if(s.Steps is not {} raw||NativeJointPathOpportunity.Project(raw,q.Bid,offer.Scale,s.ProjectedBid) is not {} path)
-                    return new[]{offer.Target};
-                decimal price=offer.Side==1?path.Max(x=>x.High):path.Min(x=>x.Low)+(q.Ask-q.Bid);
-                amplitudes.Add((price,s.Weight));
+                var path=projected[i];decimal price=offer.Side==1?path.Max(x=>x.High):path.Min(x=>x.Low)+(q.Ask-q.Bid);
+                amplitudes.Add((price,d[i].Weight));
             }
             var ordered=amplitudes.OrderBy(x=>offer.Side*x.Price).ToArray();
             decimal total=ordered.Sum(x=>x.Weight);
@@ -73,12 +91,11 @@ internal static partial class Program
             bool targetAllowed=targetNet.HasValue&&targetNet.Value+(position is null?0:
                 current+position.FinancingRemaining-position.EntryFeeRemaining-position.EntryConversionRemaining)>0m;
             var nets=new decimal[d.Length];var weights=d.Select(x=>x.Weight).ToArray();var days=d.Select(x=>x.Day).ToArray();
+            if(ProjectPaths(offer,q) is not {} projectedPaths)return null;
             int stops=0,targets=0,ambiguous=0;
             for(int i=0;i<d.Length;i++)
             {
-                if(d[i].Mature>=offer.At||d[i].Steps is not {} raw||
-                    NativeJointPathOpportunity.Project(raw,q.Bid,offer.Scale,d[i].ProjectedBid) is not {} path||
-                    NativeJointPathOpportunity.Resolve(path,offer.Side,spread,offer.Stop,offer.MonetaryRiskStop,offer.Target,targetAllowed) is not {} exit||
+                if(NativeJointPathOpportunity.Resolve(projectedPaths[i],offer.Side,spread,offer.Stop,offer.MonetaryRiskStop,offer.Target,targetAllowed) is not {} exit||
                     Net(exit.Bid,exit.Cause=="TERMINAL"?funding.Value:debit) is not decimal n)return null;
                 nets[i]=n;if(exit.Cause=="STOP")stops++;if(exit.Cause=="TARGET")targets++;if(exit.Ambiguous)ambiguous++;
             }
