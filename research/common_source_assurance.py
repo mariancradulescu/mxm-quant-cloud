@@ -44,17 +44,17 @@ def impacted_modules(root, changed):
 def registered_one_shot(workflow, registration):
     """Strict static contract for the existing single-file owner push pattern.
     Other workflow families require explicit adapters; no generic YAML claim."""
-    push=workflow.split("\\n  push:\\n",1)
+    push=workflow.split("\n  push:\n",1)
     if len(push)!=2: raise ValueError("ONE_SHOT_PUSH_MISSING")
-    block=push[1].split("\\npermissions:",1)[0]
-    paths=re.findall(r"^    paths: \\[('ops/[^']+')\\]$",block,re.M)
-    scope=re.findall(r"git diff --diff-filter=A --name-only \\"\\$BEFORE\\" \\"\\$GITHUB_SHA\\" \\| grep -Fxq '(ops/[^']+)'",workflow)
+    block=push[1].split("\npermissions:",1)[0]
+    paths=re.findall(r"^    paths: \['(ops/[^']+)'\]$",block,re.M)
+    scope=re.findall(r"""git diff --diff-filter=A --name-only "\$BEFORE" "\$GITHUB_SHA" \| grep -Fxq '(ops/[^']+)'""",workflow)
     condition="github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'"
-    if (paths!=["'"+registration+"'"] or scope!=[registration] or
+    if (paths!=[registration] or scope!=[registration] or
         "    branches: [main]" not in block or
-        "if [ \\"$GITHUB_EVENT_NAME\\" = push ] && [ \\"$GITHUB_REF\\" = refs/heads/main ] &&" not in workflow or
+        'if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] &&' not in workflow or
         "    if: "+condition not in workflow or
-        "BEFORE: ${{ github.event.before }}" not in workflow or
+        'BEFORE: ' + '$' + '{{ github.event.before }}' not in workflow or
         "    environment: mxm-r3-custody-v1" not in workflow or
         "echo 'new_study=true'" not in workflow or "echo 'new_study=false'" not in workflow):
         raise ValueError("ONE_SHOT_REGISTRATION_SCOPE")

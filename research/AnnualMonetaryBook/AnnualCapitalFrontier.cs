@@ -28,10 +28,10 @@ internal static partial class Program
             "JOINT_MARGINAL_DISPLACEMENT");
         decimal[][] opposite={new[]{-3m,5m},new[]{5m,-3m}};
         decimal Worst(IReadOnlyList<int> p)=>Enumerable.Range(0,2).Min(k=>p.Sum(i=>opposite[i][k]));
-        var complement=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,Worst,16);
+        var complement=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,p=>Worst(p),16);
         Check(complement.ObjectiveComplete&&complement.WitnessValue==2m,"JOINT_MARGINAL_COMPLEMENT");
         opposite[1]=new[]{-3m,5m};
-        var correlated=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,Worst,16);
+        var correlated=NativeResourceFrontier.SearchJoint(new[]{0,1},i=>i.ToString(),(i,p)=>true,p=>Worst(p),16);
         Check(correlated.WitnessValue==0m,"JOINT_MARGINAL_CORRELATION");
         decimal[][] substitute={new[]{-3m,5m},new[]{-3m,5m},new[]{5m,-3m}};
         var ties=NativeResourceFrontier.SearchJoint(roster,i=>i==2?"C":"AB",(i,p)=>true,
