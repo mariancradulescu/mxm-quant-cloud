@@ -12,7 +12,7 @@ from .decode import need
 REG=Path("ops/annual-donor-consolidation-20261216.json")
 OUT=Path("evidence/annual-donor-consolidation")
 STUDY="OWNER_ANNUAL_DONOR_CONSOLIDATION_1"
-EXPECTED={"Study":"OWNER_ANNUAL_DONOR_CONSOLIDATION_1","From":1727740800000,"Until":1759276800000,"CapitalEur":300,"OriginalTickRecords":524180558,"OriginalForecasts":63106,"Horizons":[1],"ReferenceCycles":541,"AdditionalObserverSeed":0,"MonetarySymbols":13,"WeeklyComparatorCommit":"001c29d18f32414c94c50b9719366952eb28739a","WeeklyComparatorBlob":"116adef2aff778ae9a5015501078c7d67f6afe2e","AnnualComparatorCommit":"8ca2888a3272606a7b6d0b7c7dedb64345f3478b","AnnualComparatorBlob":"e1e64ec6725c4ad22d9dd196b74325aae1bec375","Policy":"ORIGINAL_ISSUED_H1_DONOR_V2_CONTEXTUAL_CYCLES_JOINT_FRONTIER","JointRidgeDiagnostic":{"HalfLifeDays":[7,30],"Lambda":Decimal("0.05"),"CoefficientSnapshot":"DAILY_CAUSAL","NoEconomicPolicySelection":True},"OriginalPoliciesReplayed":0,"CapitalResets":0,"Orders":0,"CloudActivated":False,"AnnualQualification":False}
+EXPECTED={"Study":"OWNER_ANNUAL_DONOR_CONSOLIDATION_1","From":1727740800000,"Until":1759276800000,"CapitalEur":300,"OriginalTickRecords":524180558,"OriginalForecasts":63106,"Horizons":[1],"ReferenceCycles":541,"AdditionalObserverSeed":0,"MonetarySymbols":13,"WeeklyComparatorCommit":"001c29d18f32414c94c50b9719366952eb28739a","WeeklyComparatorBlob":"116adef2aff778ae9a5015501078c7d67f6afe2e","AnnualComparatorCommit":"8ca2888a3272606a7b6d0b7c7dedb64345f3478b","AnnualComparatorBlob":"e1e64ec6725c4ad22d9dd196b74325aae1bec375","Policy":"ORIGINAL_ISSUED_H1_DONOR_V2_AND_TWO_CONSERVED_PATH_POLICIES_SHARED_TAPE","JointRidgeDiagnostic":{"HalfLifeDays":[7,30],"Lambda":Decimal("0.05"),"CoefficientSnapshot":"DAILY_CAUSAL","NoEconomicPolicySelection":True},"OriginalPoliciesReplayed":0,"CapitalResets":0,"Orders":0,"CloudActivated":False,"AnnualQualification":False,"AnnualAlternatives":["ANNUAL_DONOR_CONSOLIDATED","ANNUAL_PATH_SEARCH","ANNUAL_PATH_CALIBRATED"],"PathComparatorCommit":"304b3665705b3099ca40448c1e39d1234034d0a6","PathComparatorBlob":"f31680cca65cbcd46f2bb5c7ec671982c5e848aa","OrderedRemainingPathShadow":True}
 def check():
     prior.check()
     p=read(REG)
@@ -31,6 +31,14 @@ def prepare(work):
     week=work/"conserved-donor-week"
     accepted.restore_git(p["WeeklyComparatorCommit"],"evidence/integrated-donor-cycle/",week,"DURABLE_SHA256SUMS",
         required_prefixes=["observer-common-result.json","allocation-binding.json","MANAGED_CYCLE_CONTEXT_DONOR-complete-cycle-feedback.json"])
+    path=work/"conserved-path-week"
+    accepted.restore_git(p["PathComparatorCommit"],"evidence/joint-path-economic-convergence/",path,"DURABLE_SHA256SUMS",
+        required_prefixes=["observer-common-result.json","allocation-binding.json"])
+    path_result=read(path/"observer-common-result.json")
+    path_search=next(x for x in path_result["Arms"] if x["Name"]=="JOINT_PATH_SEARCH")
+    path_cal=next(x for x in path_result["Arms"] if x["Name"]=="JOINT_PATH_CYCLE_CALIBRATED")
+    need(path_search["CompleteEpisodes"]==19 and path_cal["CompleteEpisodes"]==55 and path_cal["CalibratedFills"]==54,
+        "ANNUAL_PATH_COMPARATOR_IDENTITY")
     old=read(annual/"terminal-result.json")
     favored=next(x for x in read(week/"observer-common-result.json")["Arms"] if x["Name"]=="MANAGED_CYCLE_CONTEXT_DONOR")
     need(old["From"]==p["From"] and old["Until"]==p["Until"] and old["CompleteEpisodes"]==205 and
@@ -41,9 +49,11 @@ def prepare(work):
     (OUT/"registration.json").write_bytes(REG.read_bytes())
     (OUT/"conserved-annual-terminal.json").write_bytes((annual/"terminal-result.json").read_bytes())
     (OUT/"conserved-week-donor.json").write_bytes((week/"observer-common-result.json").read_bytes())
+    (OUT/"conserved-week-path.json").write_bytes((path/"observer-common-result.json").read_bytes())
     write(OUT/"consolidation-binding.json",dict(ManifestSha256=sha(root/"manifest.json"),RegistrationSha256=sha(REG),
         OriginalInputSha256=b["OriginalInputSha256"],AssembledFiles=b["AssembledFiles"],ReusedForecastFiles=b["ReusedForecastFiles"],
         AnnualComparatorSha256=sha(OUT/"conserved-annual-terminal.json"),WeeklyComparatorSha256=sha(OUT/"conserved-week-donor.json"),
+        PathComparatorSha256=sha(OUT/"conserved-week-path.json"),
         PriorOriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0))
 def evaluate(work):
     p=check();root=work/"model-input";m=read(root/"manifest.json");b=read(OUT/"consolidation-binding.json")
@@ -56,23 +66,63 @@ def evaluate(work):
         all(sha(work/"restored-native"/n)==h for n,h in shared.FILES.items()) and
         all(sha(work/"failed-annual-forecasts"/n)==h for n,h in b["ReusedForecastFiles"].items()) and
         sha(OUT/"conserved-annual-terminal.json")==b["AnnualComparatorSha256"] and
-        sha(OUT/"conserved-week-donor.json")==b["WeeklyComparatorSha256"],"ANNUAL_DONOR_PREFLIGHT")
+        sha(OUT/"conserved-week-donor.json")==b["WeeklyComparatorSha256"] and
+        sha(OUT/"conserved-week-path.json")==b["PathComparatorSha256"],"ANNUAL_DONOR_PREFLIGHT")
     subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",
         "--annual-donor-consolidation",str(work),str(OUT)],check=True)
-    s=read(OUT/"summary.json");a=read(OUT/"ANNUAL_DONOR_CONSOLIDATED-annual-authority-summary.json")
+    s=read(OUT/"summary.json");old=read(OUT/"conserved-annual-terminal.json")
     need(s["Study"]==STUDY and s["RawTickRecords"]==p["OriginalTickRecords"] and s["CommonForecasts"]==p["OriginalForecasts"] and
-        s["InitialCapitalEurPerAlternative"]==300 and len(s["Books"])==1 and
+        s["InitialCapitalEurPerAlternative"]==300 and [x["Name"] for x in s["Books"]]==p["AnnualAlternatives"] and
         s["CapitalResets"]==s["Orders"]==s["OriginalForecastsRefitted"]==s["OriginalPoliciesReplayed"]==0 and
-        not s["AnnualQualification"] and not s["ContinuousDrawdownCertified"] and not s["HistoricalBrokerAuthorityCertified"] and
-        a["ObservedDecisionClocks"]==8760 and a["ReconciledClosedNetEur"]==s["Books"][0]["ModelClosedNetEur"] and
-        sum(w["DecisionClocks"] for w in a["Weeks"])==8760 and
-        sum(w["CompleteRoundTrips"] for w in a["Weeks"])==s["Books"][0]["CompleteEpisodes"] and not a["Hard21Qualified"],
+        not s["AnnualQualification"] and not s["ContinuousDrawdownCertified"] and not s["HistoricalBrokerAuthorityCertified"],
         "ANNUAL_DONOR_RESULT_SCOPE")
-    book=s["Books"][0];money=s["Money"][0];old=read(OUT/"conserved-annual-terminal.json")
-    net=book["ModelClosedNetEur"];gross=money["ModelClosedGrossEur"]
-    consumed=read(OUT/"annual-source-consumption.json");closed=read(OUT/"annual-closed-by-selected-source.json")
-    need(all(x["Source"]!="NO_EXACT_SELECTED_ORIGIN" for x in consumed) and
-        sum(x["CompleteEpisodes"] for x in closed)==book["CompleteEpisodes"],"ANNUAL_DONOR_SOURCE_CONSUMPTION")
+    arms=[]
+    for book,money in zip(s["Books"],s["Money"]):
+        name=book["Name"];a=read(OUT/(name+"-annual-authority-summary.json"))
+        need(a["ObservedDecisionClocks"]==8760 and a["ReconciledClosedNetEur"]==book["ModelClosedNetEur"] and
+            sum(w["DecisionClocks"] for w in a["Weeks"])==8760 and
+            sum(w["CompleteRoundTrips"] for w in a["Weeks"])==book["CompleteEpisodes"] and not a["Hard21Qualified"],
+            "ANNUAL_DONOR_BOOK_SCOPE")
+        consumed=read(OUT/(name+"-annual-source-consumption.json"));closed=read(OUT/(name+"-annual-closed-by-selected-source.json"))
+        need(all(x["Source"]!="NO_EXACT_SELECTED_ORIGIN" for x in consumed) and
+            sum(x["CompleteEpisodes"] for x in closed)==book["CompleteEpisodes"],"ANNUAL_DONOR_SOURCE_CONSUMPTION")
+        net=book["ModelClosedNetEur"];gross=money["ModelClosedGrossEur"]
+        row=dict(Name=name,GrossEur=gross,NetEur=net,CostEur=gross-net,CompleteEpisodes=book["CompleteEpisodes"],
+            SampledDrawdown=book["MaximumSampledDrawdown"],UnknownEquity=book["UnknownEquityClocks"],Weeks=a["Weeks"],
+            DeltaGrossEur=gross-old["GrossEur"],DeltaNetEur=net-old["ClosedNetEur"],DeltaEpisodes=book["CompleteEpisodes"]-old["CompleteEpisodes"],
+            SourceConsumption=consumed,ClosedBySource=closed)
+        if name.startswith("ANNUAL_PATH_"):
+            req={};fill={};actual_closed=read(OUT/(name+"-closed.json"))
+            complete={x["PositionId"]:x for x in actual_closed if x["CompletesRoundTrip"]}
+            for shard in read(OUT/(name+"-admissions-index.json")):
+                file=OUT/shard["File"]
+                need(sha(file)==shard["Sha256"],"ANNUAL_PATH_SHARD_HASH")
+                batch=read(file);need(len(batch)==shard["Rows"],"ANNUAL_PATH_SHARD_COUNT")
+                for x in batch:
+                    if x.get("Decision")=="JOINT_PATH_REQUEST":
+                        need(x["Id"] not in req,"ANNUAL_PATH_REQUEST_UNIQUE");req[x["Id"]]=x
+                    elif x.get("Decision")=="JOINT_PATH_FILL_REVALIDATION":
+                        fill[(x["Id"],x["At"])]=x
+            applied=[];shadow=[]
+            for i,c in complete.items():
+                k=(i,c["OpenedAt"])
+                need(i in req and k in fill,"ANNUAL_PATH_COMPLETE_REQUEST_FILL")
+                before=req[i]["Operands"];after=fill[k]["Operands"]
+                need(before["Matched"]==after["Matched"] and fill[k]["RequestedAt"]==req[i]["At"],"ANNUAL_PATH_FILL_IDENTITY")
+                bcal=before.get("Calibration");acal=after.get("Calibration")
+                need(bool(bcal)==bool(acal) and (not bcal or
+                    (bcal["SourceIds"],bcal["Origins"],bcal["Weights"])==(acal["SourceIds"],acal["Origins"],acal["Weights"])),
+                    "ANNUAL_PATH_CALIBRATION_FROZEN_SOURCES")
+                if acal:
+                    need(acal["LatestAvailableAt"]<req[i]["At"],"ANNUAL_PATH_CALIBRATION_CAUSALITY")
+                    applied.append(dict(Id=i,NetEur=c["NetEur"],Calibration=acal))
+                if after.get("OrderedRemainingShadow") is not None:
+                    shadow.append(dict(Id=i,Shadow=after["OrderedRemainingShadow"]))
+            write(OUT/(name+"-actual-path-calibration-and-shadow.json"),dict(Complete=len(complete),
+                CalibratedComplete=len(applied),Calibrated=applied,OrderedRemainingShadows=shadow,
+                CounterfactualExecutionCertified=False))
+            row.update(CalibratedComplete=len(applied),OrderedRemainingShadowComplete=len(shadow))
+        arms.append(row)
     # Same-row paired target errors. These are predictive diagnostics, not
     # a retrospective model selector and not portfolio earnings.
     receipts=read(OUT/"joint-ridge-transfer-receipts.json")
@@ -100,13 +150,12 @@ def evaluate(work):
         BySymbol=[dict(Symbol=k,Score=score(v)) for k,v in sorted(by.items())],
         ByMonth=[dict(Month=k,Score=score(v)) for k,v in sorted(bymonth.items())],
         JointEstimatorConsumedEconomically=False,NoRetrospectivePolicySelection=True))
-    write(OUT/"annual-donor-comparison.json",dict(BaselineTerminal=old,Successor=dict(GrossEur=gross,NetEur=net,CostEur=gross-net,
-        CompleteEpisodes=book["CompleteEpisodes"],SampledDrawdown=book["MaximumSampledDrawdown"],Weeks=a["Weeks"]),
-        DeltaGrossEur=gross-old["GrossEur"],DeltaNetEur=net-old["ClosedNetEur"],DeltaEpisodes=book["CompleteEpisodes"]-old["CompleteEpisodes"],
-        SourceConsumption=consumed,ClosedBySource=closed,SameAnnualSource=True,DistinctContinuousBooks=True,
+    write(OUT/"annual-donor-comparison.json",dict(BaselineTerminal=old,Arms=arms,
+        SameAnnualSource=True,DistinctContinuousBooks=True,SharedRawTapeRead=True,CapitalSummed=False,
         WeeklyComparatorNotAnAnnualBenchmark=True,WeeklyH2And77ObserverSeedsNotTransferred=True,
         PolicyEffectsSeparatelyIdentified=False,OriginalPolicyReplayed=False,AnnualQualification=False,Orders=0))
-    print("ANNUAL_DONOR_CONSOLIDATION",net,gross,book["CompleteEpisodes"],flush=True)
+    print("ANNUAL_CONSOLIDATION",[(x["Name"],x["NetEur"],x["CompleteEpisodes"]) for x in arms],flush=True)
+
 def seal(work):
     shared.REG=REG;shared.OUT=OUT;shared.STUDY=STUDY;shared.seal(work)
 if __name__=="__main__":
