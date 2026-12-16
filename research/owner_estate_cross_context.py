@@ -1,0 +1,64 @@
+"""Restore exact existing estate and test new causal information channels.
+No re-scoring of the preceding persistence study; no new broker requests."""
+import argparse,os,subprocess
+from pathlib import Path
+from . import owner_recent_estate_gap_tail_consumption as gap
+from .decode import need
+from .merge_eur_scenarios import read
+from .bounded_exact_json import write
+from .verified_research_cache import sha
+REG=Path("ops/estate-cross-context-20261216.json")
+OUT=Path("evidence/estate-cross-context")
+EXPECTED={"Study":"OWNER_ESTATE_CROSS_CONTEXT_1","PriorEvidenceCommit":"30548e6c9fb56de488ff1166ece14232154113d7","CombinedManifestSHA256":"7859b4b0f2f36e0b6fb2b3d6531a024023df17749e9fca0dff7196899c8fdde4","Series":709,"Markets":111,"ReferenceTargets":13,"SelectionFrom":"2026-05-01","ExposedFrom":"2026-08-01","PriceInformationOnly":True,"SourceBrokerRequests":0,"OriginalStudiesReplayed":0,"Orders":0,"CloudActivated":False,"PortfolioEvaluated":False}
+def check():
+    p=read(REG)
+    need(p==EXPECTED,"ESTATE_CROSS_SCOPE")
+    gap.check()
+    return p
+def prepare(work):
+    p=check()
+    gap.OUT=OUT/"restoration"
+    gap.prepare(work)
+    combined=work/"view/manifest.json"
+    need(sha(combined)==p["CombinedManifestSHA256"],"ESTATE_CROSS_PRIOR_MANIFEST")
+    roster=read(combined)
+    need(len(roster)==p["Series"] and len({(x["Symbol"],x["Timeframe"]) for x in roster})==p["Series"] and
+        len({x["Symbol"] for x in roster})==p["Markets"],"ESTATE_CROSS_EXACT_ROSTER")
+    base=work/"prior/Base/reconciled-estate"
+    overlay=work/"prior/overlay/reconciled-estate"
+    prior=read(work/"prior/overlay-public/overlay-receipt.json")
+    changed={x["New"]["File"] for x in prior["ChangedSeries"]}
+    bound=[]
+    for item in roster:
+        name=item["File"]
+        need(Path(name).name==name,"ESTATE_CROSS_MEMBER_PATH")
+        if item["Timeframe"] in ("H1","M15"):
+            path=work/"view"/name
+        else:
+            path=(overlay if name in changed else base)/name
+        need(path.is_file() and sha(path)==item["Sha256"],"ESTATE_CROSS_MEMBER_RESTORE")
+        bound.append(dict(item,File=str(path.relative_to(work))))
+    write(work/"cross-manifest.json",bound)
+    (OUT/"registration.json").write_bytes(REG.read_bytes())
+    write(OUT/"source-binding.json",dict(PriorCombinedManifestSHA256=sha(combined),
+        BoundManifestSHA256=sha(work/"cross-manifest.json"),Series=len(bound),Markets=p["Markets"],
+        OriginalStudiesReplayed=0,SourceBrokerRequests=0,Orders=0))
+def evaluate(work):
+    p=check();b=read(OUT/"source-binding.json");manifest=work/"cross-manifest.json"
+    need(sha(manifest)==b["BoundManifestSHA256"] and not any(os.environ.get(k) for k in
+        ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")),"ESTATE_CROSS_OFFLINE")
+    subprocess.run(["dotnet","src/Mxm.PathResearch/bin/Release/net10.0/Mxm.PathResearch.dll",
+        "--estate-cross-context",str(work),str(manifest),str(OUT/"information.json")],check=True)
+    s=read(OUT/"information.json")
+    need(s["Study"]==p["Study"] and s["ManifestSha256"]==b["BoundManifestSHA256"] and
+        len(s["Coverage"])==p["Series"] and len(s["Results"])==p["ReferenceTargets"] and s["PriceInformationOnly"] and
+        not s["PortfolioEvaluated"] and not s["IndependentConfirmationCertified"] and s["Orders"]==0 and not s["CloudActivated"],
+        "ESTATE_CROSS_NATIVE_OUTPUT")
+    need(sum(x["Breadth"]["Exposed"]["Matched"] for x in s["Results"])>0,"ESTATE_CROSS_ACTUAL_BREADTH_CONSUMPTION")
+    print("ESTATE_CROSS_MATCHED",sum(x["Breadth"]["Exposed"]["Matched"] for x in s["Results"]),
+        sum(x["M15Increment"]["Exposed"]["Matched"] for x in s["Results"]),sum(x["M5Increment"]["Exposed"]["Matched"] for x in s["Results"]),flush=True)
+if __name__=="__main__":
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate"]);a.add_argument("--work",type=Path);v=a.parse_args()
+    if v.stage=="check":check()
+    elif v.stage=="prepare":prepare(v.work)
+    else:evaluate(v.work)
