@@ -13,7 +13,83 @@ REG=Path("ops/annual-continuous-observer-20261216.json")
 OUT=Path("evidence/annual-continuous-observer")
 STUDY="OWNER_ANNUAL_CONTINUOUS_OBSERVER_COMMON_BOOK_1"
 
+# Result conservation is independent of economic qualification.
+FUNNEL_FIELDS=("Combinations","Available","Unavailable","MatchedCommon","PreviouslySampled",
+    "CapacityOmitted","Attempted","NotSelected","Issued","Refused")
+FUNNEL_TOTALS=dict(Combinations="PotentialCombinations",Available="AvailableOffers",
+    Unavailable="UnavailableOffers",MatchedCommon="MatchedCommonOffers",
+    PreviouslySampled="PreviouslySampledOffers",CapacityOmitted="CapacityOmittedOffers",
+    Attempted="Attempted",NotSelected="NotSelectedOffers",Issued="Issued",Refused="RefusedAttempts")
+
+def validate_funnel(funnel,summary,start,until):
+    need(type(start) is int and type(until) is int and start<until and start%3600000==until%3600000==0,
+        "CONTINUOUS_FUNNEL_CLOCK_DOMAIN")
+    need(len(funnel)==summary["Scheduled"]==(until-start)//3600000,"CONTINUOUS_FUNNEL_CLOCK_COUNT")
+    totals=dict.fromkeys(FUNNEL_FIELDS,0)
+    for i,row in enumerate(funnel):
+        need(row["At"]==start+i*3600000+15000 and
+            all(type(row[k]) is int and row[k]>=0 for k in FUNNEL_FIELDS),
+            "CONTINUOUS_FUNNEL_ROW_DOMAIN")
+        causes=row["UnavailableCauses"]
+        need(isinstance(causes,dict) and all(k and k!="OFFER_AVAILABLE" and type(v) is int and v>0
+            for k,v in causes.items()),"CONTINUOUS_FUNNEL_CAUSE_DOMAIN")
+        need(row["Combinations"]==row["Available"]+row["Unavailable"] and
+            row["Unavailable"]==sum(causes.values()) and
+            row["Available"]==sum(row[k] for k in ("MatchedCommon","PreviouslySampled",
+                "CapacityOmitted","Attempted","NotSelected")) and
+            row["Attempted"]==row["Issued"]+row["Refused"] and row["Issued"]<=1 and
+            not (row["CapacityOmitted"] and (row["Attempted"] or row["NotSelected"])),
+            "CONTINUOUS_FUNNEL_CONSERVATION")
+        for k in totals:totals[k]+=row[k]
+    need(all(totals[k]==summary[v] for k,v in FUNNEL_TOTALS.items()),
+        "CONTINUOUS_FUNNEL_SUMMARY_RECONCILIATION")
+    return totals
+
+def validate_journals(root,summary,start,until):
+    paths={name:root/("continuous-observer-"+name+".json") for name in
+        ("generated","attempts","funnel","terminals","witnesses","common-lineage")}
+    censored=root/"continuous-observer-censored.json"
+    need(censored.is_file()==summary["Censored"],"CONTINUOUS_CENSORED_JOURNAL")
+    if summary["Censored"]:paths["censored"]=censored
+    validate_funnel(read(paths["funnel"]),summary,start,until)
+    attempts=read(paths["attempts"]);terminals=read(paths["terminals"]);witnesses=read(paths["witnesses"])
+    issued={x["Identity"] for x in attempts if x["Issued"]}
+    all_attempts={x["Identity"] for x in attempts}
+    terminal_ids={x["Identity"] for x in terminals}
+    witness_ids={x["Identity"] for x in witnesses}
+    need(len(attempts)==len(all_attempts)==summary["Attempted"] and
+        len(issued)==summary["Issued"] and
+        len(terminal_ids)==len(terminals)==len(witness_ids)==len(witnesses) and
+        terminal_ids==witness_ids and terminal_ids<=issued and
+        len(terminals)==summary["Matured"]+summary["UnqualifiedTerminals"] and
+        sum(x["Matured"] for x in terminals)==summary["Matured"] and
+        {x["Identity"]: (x["At"],x["Matured"]) for x in terminals}==
+        {x["Identity"]: (x["At"],x["Matured"]) for x in witnesses},
+        "CONTINUOUS_OBSERVER_JOURNAL_LIFECYCLE")
+    remaining=issued-terminal_ids
+    need(remaining==({read(censored)["Identity"]} if summary["Censored"] else set()),
+        "CONTINUOUS_OBSERVER_UNACCOUNTED_ISSUE")
+    return {p.name:{"Bytes":p.stat().st_size,"Sha256":sha(p)} for p in paths.values()}
+
+def check_funnel():
+    import copy
+    row=dict(At=15000,Combinations=4,Available=3,Unavailable=1,UnavailableCauses={"NO_QUOTE":1},
+        MatchedCommon=1,PreviouslySampled=0,CapacityOmitted=0,Attempted=1,NotSelected=1,Issued=1,Refused=0)
+    summary=dict(Scheduled=1,**{v:row[k] for k,v in FUNNEL_TOTALS.items()})
+    validate_funnel([row],summary,0,3600000)
+    for key,value in (("At",16000),("Combinations",5),("UnavailableCauses",{"OFFER_AVAILABLE":1}),
+        ("NotSelected",0),("Issued",2),("CapacityOmitted",1),("Refused",-1),("Available",True)):
+        bad=copy.deepcopy(row);bad[key]=value
+        try:validate_funnel([bad],summary,0,3600000)
+        except Exception:continue
+        raise AssertionError("CONTINUOUS_FUNNEL_NEGATIVE_ACCEPTED:"+key)
+    bad=dict(summary,Issued=0)
+    try:validate_funnel([row],bad,0,3600000)
+    except Exception:return
+    raise AssertionError("CONTINUOUS_FUNNEL_BAD_SUMMARY_ACCEPTED")
+
 def check():
+    check_funnel()
     expected=dict(original.check(),Study=STUDY,OriginalResultRun=49775492110,
         OriginalResultReadbackBlob="6476421e2b57f6714ee5a185b33430ce1011b1ce",
         ContinuousObservation=True,ObserverFundsTransferred=False,ObserverProfitIncluded=False)
@@ -66,7 +142,9 @@ def evaluate(work):
     need(len({x["Id"] for x in rows})==len(rows) and all(x["MonetaryComplete"] and not x["CurrentPolicy"] and
         x["OriginAt"]<=x["OpenedAt"]<x["ClosedAt"]<=x["AvailableAt"]<p["Until"] for x in rows),
         "CONTINUOUS_OBSERVER_GENERATED_AUTHORITY")
+    journals=validate_journals(root/"protected",r,manifest["From"],manifest["Until"])
     write(OUT/"continuous-observer-result-binding.json",dict(Study=STUDY,RegistrationSha256=sha(REG),
+        ObserverJournals=journals,JournalLifecycleReconciled=True,
         SummarySha256=sha(OUT/"summary.json"),ObserverSummarySha256=sha(OUT/"continuous-observer-summary.json"),
         GeneratedSha256=sha(root/"protected/continuous-observer-generated.json"),
         Qualification=False,Orders=0,CapitalResets=0))
