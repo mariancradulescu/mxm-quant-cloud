@@ -1,0 +1,16 @@
+{
+  "Study": "OWNER_ESTATE_CROSS_CONTEXT_1",
+  "PriorEvidenceCommit": "30548e6c9fb56de488ff1166ece14232154113d7",
+  "CombinedManifestSHA256": "7859b4b0f2f36e0b6fb2b3d6531a024023df17749e9fca0dff7196899c8fdde4",
+  "Series": 709,
+  "Markets": 111,
+  "ReferenceTargets": 13,
+  "SelectionFrom": "2026-05-01",
+  "ExposedFrom": "2026-08-01",
+  "PriceInformationOnly": true,
+  "SourceBrokerRequests": 0,
+  "OriginalStudiesReplayed": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "PortfolioEvaluated": false
+}
