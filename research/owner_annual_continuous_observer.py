@@ -20,14 +20,31 @@ def check():
     need(read(REG)==expected,"CONTINUOUS_OBSERVER_REGISTRATION")
     return expected
 
+def prepare(work):
+    # Reuse the existing restoration routine without executing its old evaluator.
+    p=check()
+    original.OUT=OUT
+    original.prepare(work)
+    binding=read(OUT/"renewal-binding.json")
+    root=work/"model-input"
+    manifest=read(root/"manifest.json")
+    need(binding["RegistrationSha256"]==sha(original.REG) and
+        manifest["ExecutionStudy"]==original.STUDY,"CONTINUOUS_ORIGINAL_RESTORATION_IDENTITY")
+    (OUT/"registration.json").rename(OUT/"prior-observer-registration.json")
+    (OUT/"registration.json").write_bytes(REG.read_bytes())
+    manifest["ExecutionStudy"]=STUDY
+    write(root/"manifest.json",manifest)
+    binding.update(RegistrationSha256=sha(REG),ManifestSha256=sha(root/"manifest.json"))
+    write(OUT/"renewal-binding.json",binding)
+
 def evaluate(work):
-    # The original source restoration is a separate existing authorized stage.
     # This offline entry accepts only its exact bound files, never collects data.
     p=check()
     root=work/"model-input"
     binding=read(OUT/"renewal-binding.json")
     manifest=read(root/"manifest.json")
     need(manifest["From"]==p["From"] and manifest["Until"]==p["Until"] and
+        manifest["ExecutionStudy"]==STUDY and sha(REG)==binding["RegistrationSha256"] and
         manifest["Files"]==binding["OriginalFiles"] and
         sha(root/"manifest.json")==binding["ManifestSha256"] and
         all(sha(root/n)==h for n,h in {**binding["OriginalFiles"],**binding["AdditionalFiles"]}.items()),
@@ -51,8 +68,9 @@ def evaluate(work):
 
 if __name__=="__main__":
     a=argparse.ArgumentParser()
-    a.add_argument("stage",choices=["check","evaluate"])
+    a.add_argument("stage",choices=["check","prepare","evaluate"])
     a.add_argument("--work",type=Path)
     v=a.parse_args()
     if v.stage=="check":check()
+    elif v.stage=="prepare":prepare(v.work)
     else:evaluate(v.work)

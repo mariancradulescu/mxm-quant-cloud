@@ -45,8 +45,14 @@ internal static partial class Program
             return expiry is not null&&expiry.At<=at?expiry:null;
         }
         public bool SelectedForContinuousObservation(Offer o)
-            =>pending.Values.Any(p=>!p.Close&&p.Source.Symbol==o.Symbol&&p.Source.H==o.H&&p.Source.Side==o.Side&&
-                p.Source.ForecastOrigin==o.ForecastOrigin);
+        {
+            long origin=o.ForecastOrigin>0?o.ForecastOrigin:o.At;
+            bool Same(Offer candidate)=>candidate.Symbol==o.Symbol&&candidate.H==o.H&&candidate.Side==o.Side&&
+                (candidate.ForecastOrigin>0?candidate.ForecastOrigin:candidate.At)==origin;
+            return pending.Values.Any(p=>!p.Close&&Same(p.Source))||
+                held.Values.Any(h=>h.Source.Symbol==o.Symbol&&h.Source.H==o.H&&h.Source.Side==o.Side&&h.InitialOrigin==origin)||
+                ownCycles.Any(r=>r.Symbol==o.Symbol&&r.Horizon==o.H&&r.Side==o.Side&&r.OriginAt==origin&&r.AvailableAt<o.At);
+        }
         public object ContinuousCommonResources(long at)
         {
             var s=ledger.Summary(at);
@@ -84,7 +90,7 @@ internal static partial class Program
         readonly EnvironmentData observation,commonEnvironment;
         readonly Book common;
         readonly List<NativeCompleteCycleOutcome> generated=new();
-        readonly List<object> attempts=new(),terminals=new();
+        readonly List<object> attempts=new(),terminals=new(),witnesses=new();
         readonly Dictionary<(string,int,int),int> attempted=new();
         readonly HashSet<(string,int,int,long)> sampledOrigins=new();
         readonly HashSet<string> ids=new(StringComparer.Ordinal);
@@ -115,6 +121,7 @@ internal static partial class Program
                 generated.Add(row);observation.IndependentCycles.Add(row);commonEnvironment.IndependentCycles.Add(row);
             }
             terminals.Add(new{At=at,Identity=activeKey,Matured=accepted,Lifecycle=active.ObservationLifecycle()});
+            witnesses.Add(new{At=at,Identity=activeKey,Matured=accepted,Outcome=outcome,Path=active.ObservationReconstructedPath()});
             active.DisposeObservationJournals();active=null;activeKey=null;
         }
         public void BeforeClock(long at)
@@ -168,6 +175,9 @@ internal static partial class Program
             Write(Path.Combine(root,"continuous-observer-generated.json"),generated);
             Write(Path.Combine(root,"continuous-observer-attempts.json"),attempts);
             Write(Path.Combine(root,"continuous-observer-terminals.json"),terminals);
+            Write(Path.Combine(root,"continuous-observer-witnesses.json"),witnesses);
+            if(active is not null)Write(Path.Combine(root,"continuous-observer-censored.json"),
+                new{Identity=activeKey,Lifecycle=active.ObservationLifecycle(),Path=active.ObservationReconstructedPath(),Matured=false});
             common.WriteContinuousLineage(Path.Combine(root,"continuous-observer-common-lineage.json"));
             Write(Path.Combine(output,"continuous-observer-summary.json"),new{Study=ContinuousObserverStudy,Complete=complete,
                 Scheduled=scheduled,OccupiedClocks=occupied,WithoutEligibleOfferClocks=withoutOffer,Attempted=attempts.Count,Issued=issued,
