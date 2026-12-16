@@ -128,10 +128,10 @@ internal static partial class Program
     // Same native economic books, same quotes, frozen origin and maturity
     // inputs. Only the opening-allocation rule differs. No earlier portfolio
     // replay: before the registered start only market/funding state warms.
-    static int EvaluateAnnualCapitalFrontier(string root,string output,bool marginalStudy=false,bool observerStudy=false,bool contextStudy=false,bool integratedStudy=false)
+    static int EvaluateAnnualCapitalFrontier(string root,string output,bool marginalStudy=false,bool observerStudy=false,bool contextStudy=false,bool integratedStudy=false,bool pathStudy=false)
     {
         string work=Path.Combine(root,"model-input");var m=Read<Manifest>(Path.Combine(work,"manifest.json"));
-        Check(!(marginalStudy&&observerStudy)&&(!contextStudy||observerStudy)&&(!integratedStudy||contextStudy),"DISTINCT_STUDY_SCOPE");
+        Check(!(marginalStudy&&observerStudy)&&(!contextStudy||observerStudy)&&(!integratedStudy||contextStudy)&&(!pathStudy||contextStudy&&!integratedStudy),"DISTINCT_STUDY_SCOPE");
         long from=observerStudy?1734825600000L:marginalStudy?1729468800000L:1728864000000L,
             until=observerStudy?1735430400000L:marginalStudy?1730073600000L:1729468800000L;
         Check(m.From==1727740800000L&&m.Until==until&&m.SegmentFrom==from&&m.NativeAnnualJointOpening&&
@@ -140,13 +140,18 @@ internal static partial class Program
         var forecasts=Read<Frozen[]>(Path.Combine(work,"observation-forecasts.json"));
         var origins=Read<NativeRealizationOrigin[]>(Path.Combine(work,"observation-origins.json"));
         var maturity=origins.Where(x=>x.AvailableAt.HasValue).ToDictionary(x=>(x.Symbol,x.At),x=>x.AvailableAt!.Value);
-        var names=integratedStudy?new[]{"MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR"}:contextStudy?new[]{"MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE"}:observerStudy?new[]{"OBSERVER_REFERENCE_COMMON","OBSERVER_ENRICHED_COMMON"}:marginalStudy?new[]{"SAMPLED_VOLUME_FRONTIER","EXPANDED_VOLUME_FRONTIER","PAIRED_MARGINAL_FRONTIER"}:
+        var names=pathStudy?new[]{"MANAGED_CYCLE_CONTEXT_LOCAL","JOINT_PATH_FIXED","JOINT_PATH_SEARCH","JOINT_PATH_CYCLE_CALIBRATED"}:integratedStudy?new[]{"MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR"}:contextStudy?new[]{"MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE"}:observerStudy?new[]{"OBSERVER_REFERENCE_COMMON","OBSERVER_ENRICHED_COMMON"}:marginalStudy?new[]{"SAMPLED_VOLUME_FRONTIER","EXPANDED_VOLUME_FRONTIER","PAIRED_MARGINAL_FRONTIER"}:
             new[]{"GREEDY_CORRECTED_MARGIN","JOINT_RESOURCE_FRONTIER"};
         var extra=observerStudy?Read<ObservationHorizonMaturity[]>(Path.Combine(work,"observation-h2-maturities.json")).ToDictionary(x=>(x.Symbol,x.H,x.At),x=>x.AvailableAt):null;
         Directory.CreateDirectory(output);
-        var transferred=integratedStudy?TransferDonorForecasts(work,m,forecasts,maturity,extra,from,output):forecasts;
-        var envs=names.Select(n=>new EnvironmentData(work,n=="MANAGED_CYCLE_CONTEXT_DONOR"?transferred:forecasts,maturity,extra)).ToArray();
+        var transferred=integratedStudy||pathStudy?TransferDonorForecasts(work,m,forecasts,maturity,extra,from,output,localOnly:pathStudy):forecasts;
+        var envs=names.Select(n=>new EnvironmentData(work,n is "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL"?transferred:forecasts,maturity,extra)).ToArray();
         if(integratedStudy)envs[1].OriginalContextForecasts=forecasts.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
+        if(pathStudy)
+        {
+            envs[0].OriginalContextForecasts=forecasts.ToDictionary(x=>(x.Symbol,x.H,x.At,x.Target));
+            for(int i=1;i<envs.Length;i++)envs[i].EnableJointPath(work,i);
+        }
         if(observerStudy)
         {
             var seed=Read<NativeCompleteCycleOutcome[]>(Path.Combine(work,"observer-seed.json"));
@@ -191,7 +196,7 @@ internal static partial class Program
             var capital=books.Select(b=>b.BoundedCapitalResult(until-1)).ToArray();
             var money=books.Select(b=>b.NativeComplementaryMoneySummary()).ToArray();
             if(integratedStudy)Write(Path.Combine(output,"cycle-context-bank-coverage.json"),books.Select(b=>b.CycleContextCoverage()).ToArray());
-            Write(Path.Combine(output,"summary.json"),new{Study=integratedStudy?"OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1":contextStudy?"OWNER_MANAGED_CYCLE_CONTEXT_1":observerStudy?"OWNER_ANNUAL_OBSERVER_COMMON_CAPITAL_1":marginalStudy?"OWNER_ANNUAL_MARGINAL_VOLUME_FRONTIER_1":"OWNER_ANNUAL_PENDING_RESOURCE_FRONTIER_1",From=from,Until=until,
+            Write(Path.Combine(output,"summary.json"),new{Study=pathStudy?"OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1":integratedStudy?"OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1":contextStudy?"OWNER_MANAGED_CYCLE_CONTEXT_1":observerStudy?"OWNER_ANNUAL_OBSERVER_COMMON_CAPITAL_1":marginalStudy?"OWNER_ANNUAL_MARGINAL_VOLUME_FRONTIER_1":"OWNER_ANNUAL_PENDING_RESOURCE_FRONTIER_1",From=from,Until=until,
                 WarmupFrom=m.From,WarmupQuoteRows=warm,EvaluationQuoteRows=rows,InitialCapitalEurPerAlternative=300,CapitalResets=0,
                 Books=results,Money=money,Capital=capital,AlternativeProfitsSummed=false,ExposedDevelopment=true,
                 OriginalPoliciesReplayed=0,OriginalForecastsRefitted=0,SourceBrokerRequests=0,Orders=0,CloudActivated=false,

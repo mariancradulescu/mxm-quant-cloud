@@ -65,7 +65,7 @@ internal static partial class Program
             return(nets,sample.Select(x=>x.Weight).ToArray(),sample.Select(x=>x.Day).ToArray());
         }
     }
-    sealed record JointAllocation(Offer Offer,decimal Units,decimal RiskEur,decimal LowerMeanEur,double LowerLog,MarginalVolumeScenario? Marginal=null,decimal? MarginHours=null);
+    sealed record JointAllocation(Offer Offer,decimal Units,decimal RiskEur,decimal LowerMeanEur,double LowerLog,MarginalVolumeScenario? Marginal=null,decimal? MarginHours=null,object? PathOperands=null);
     sealed partial class Book
     {
         readonly Dictionary<string,Offer> reallocations=new();
@@ -91,9 +91,10 @@ internal static partial class Program
         {
             if(!CycleLearningEnabled)return offer;
             long origin=offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At;
-            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_CONTEXT_DONOR";
+            bool contextual=name is "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL"||env.PathMode==3;
             bool sparse=name is "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED";
-            int minimumOrigins=sparse?8:24,minimumDays=sparse?3:5;
+            if(env.PathMode is 1 or 2)return offer;
+            int minimumOrigins=env.PathMode==3?1:sparse?8:24,minimumDays=env.PathMode==3?1:sparse?3:5;
             var samples=NativeCausalMonetaryCalibration.SelectCompleteCycles(env.ReferenceCycles.Concat(ownCycles).Concat((env.M.IndependentCycleObservation||name=="OBSERVER_ENRICHED_COMMON"||contextual||sparse)?env.IndependentCycles:Enumerable.Empty<NativeCompleteCycleOutcome>()),
                 offer.Symbol,offer.Side,offer.H,origin,at,NativeResearchMonetaryScenario.Domain,minimumOrigins,minimumDays);
             NativeCompleteCycleContextProjection? context=null;
@@ -107,7 +108,7 @@ internal static partial class Program
                 Origin=origin,CompleteCycleOrigins=samples.Length,CompleteCycleDays=samples.Select(x=>x.Day).Distinct().Count(),
                 OwnPolicyOrigins=samples.Count(x=>x.Outcome.CurrentPolicy),ReferenceOrigins=samples.Count(x=>!x.Outcome.CurrentPolicy),
                 IndependentObservationOrigins=samples.Count(x=>x.Outcome.PolicySource==IndependentObservationPolicy),
-                Authority=samples.Length==0?"NO_MATURE_COMPLETE_CYCLE_SUPPORT_ENDPOINT_PRIOR_FALLBACK":"COMPLETE_CYCLE_PROJECTION",
+                Authority=env.PathMode==3?"MATCHED_PATH_CALIBRATION_CANDIDATE":samples.Length==0?"NO_MATURE_COMPLETE_CYCLE_SUPPORT_ENDPOINT_PRIOR_FALLBACK":"COMPLETE_CYCLE_PROJECTION",
                 LastAvailableAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.AvailableAt),
                 LatestEconomicOriginAt=samples.Length==0?(long?)null:samples.Max(x=>x.Outcome.OriginAt),
                 LatestEconomicOriginAgeMs=samples.Length==0?(long?)null:at-samples.Max(x=>x.Outcome.OriginAt),
@@ -120,6 +121,7 @@ internal static partial class Program
                     samples.Select(s=>new{s.Outcome.Id,s.Weight,s.Day,s.Outcome.PolicySource,
                         ContextMask=env.CycleContext(s.Outcome.Symbol,s.Outcome.Side,s.Outcome.Horizon,s.Outcome.OriginAt)
                             .Select((v,i)=>v.HasValue?1<<i:0).Sum()}).ToArray():null};
+            if(env.PathMode==3)return offer with{PathCalibration=samples};
             return samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
                 MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
         }
@@ -176,8 +178,12 @@ internal static partial class Program
                 candidates.Clear();candidates.Add(requested);
             }
             JointAllocation? chosen=null;
+            var baseOffer=offer;
+            var targetChoices=exactUnits.HasValue?new[]{offer.Target}:env.PathTargetCandidates(offer,q);
             foreach(decimal units in candidates.OrderBy(x=>x))
+            foreach(decimal target in targetChoices)
             {
+                offer=baseOffer with{Target=target};
                 if(Risk(units) is not decimal risk||risk<=0m||risk>budget||units*q.MarginPerUnit>=margin)continue;
                 var d=env.MonetaryDistribution(offer,q,units,at);if(d is null)continue;
                 var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true);
@@ -187,12 +193,13 @@ internal static partial class Program
                     UnderwritingPeakEur=peak,AvailableRiskEur=budget,AvailableMarginEur=margin,CompleteRiskEur=risk,
                      FreeMarginEur=free,OtherPendingMarginEur=pm,CurrentIntentMarginEur=units*q.MarginPerUnit,
                     HypotheticalReleasedRiskEur=releasedRisk,CapitalAlreadyReleased=false,
-                    DistributionAuthority=offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS",
+                    DistributionAuthority=env.PathMode>0?"MATCHED_M15_PATH_CURRENT_TERMS":offer.Cycles is null?"FROZEN_ENDPOINT_RESIDUAL_CURRENT_COSTS":"COMPLETE_REALIZED_CYCLE_RISK_SCALED_GROSS_CURRENT_COSTS",
                     ScenarioNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
                     ScenarioOrigins=OfferOrigins(offer),u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,
                     LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
                     u.Days,u.Origins,LatestMaturity=offer.LatestMaturity,Feasible=feasible,
                     CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false});
+                if(env.PathMode>0)admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Units=units,Decision="JOINT_PATH_VOLUME_GEOMETRY",TargetChoice=Array.IndexOf(targetChoices,target),u.MeanEur,u.LowerMeanEur,Feasible=feasible,Operands=env.LastPathOperands});
                 if(feasible)
                 {
                     MarginalVolumeScenario? scenario=null;decimal? marginHours=null;
@@ -214,7 +221,7 @@ internal static partial class Program
                             if(paired is not {Positive:true}||marginHours is null)continue;
                         }
                     }
-                    var allocation=new JointAllocation(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog,scenario,marginHours);
+                    var allocation=new JointAllocation(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog,scenario,marginHours,env.PathMode>0?env.LastPathOperands:null);
                     feasibleVolumes?.Add(allocation);
                     if(chosen is null||u.LowerExpectedLog>chosen.LowerLog)chosen=allocation;
                 }
@@ -230,9 +237,10 @@ internal static partial class Program
             if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"REQUEST_OPEN",id);
             admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="JOINT_REQUEST_OPEN",
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
-                DistributionAuthority=offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
+                DistributionAuthority=env.PathMode>0?"MATCHED_M15_PATH_CURRENT_TERMS":offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
                 ActualFundingAndCapitalRechecked=true,GlobalOptimalityCertified=false});
-            if(name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON" or "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR")
+            if(env.PathMode>0)admissions.Add(new{At=at,Id=id,Decision="JOINT_PATH_REQUEST",Operands=choice.PathOperands});
+            if(env.PathMode>0||name is "OBSERVER_REFERENCE_COMMON" or "OBSERVER_ENRICHED_COMMON" or "MANAGED_CYCLE_CONTEXT_STRICT" or "MANAGED_CYCLE_CONTEXT_SPARSE" or "MANAGED_CYCLE_SPARSE_UNWEIGHTED" or "MANAGED_CYCLE_CONTEXT_DONOR" or "MANAGED_CYCLE_CONTEXT_LOCAL")
                 admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="OBSERVER_COMMON_REQUEST_SOURCES",
                     OriginalForecastAt=offer.ForecastOrigin,SourceIds=offer.Cycles?.Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
                     ObserverSourceIds=offer.Cycles?.Where(x=>x.Outcome.PolicySource==IndependentObservationPolicy).Select(x=>x.Outcome.Id).ToArray()??Array.Empty<string>(),
@@ -449,6 +457,11 @@ internal static partial class Program
         decimal? RemainingForUnits(Offer next,LedgerQuote q,LedgerPosition position,decimal units,long at)
         {
             if(units==0)return 0m;
+            if(env.PathMode>0&&held.TryGetValue(position.Id,out var prior))
+            {
+                decimal stop=position.Side>0?Math.Max(prior.Source.Stop,next.Stop):Math.Min(prior.Source.Stop,next.Stop);
+                next=next with{Stop=stop,ReserveStop=null};
+            }
             var d=env.MonetaryDistribution(next,q,units,at,position with{Units=units});if(d is null)return null;
             var s=ledger.Summary(at);if(s.LiquidationEquityEur is not decimal equity)return null;
             return NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true).LowerMeanEur;

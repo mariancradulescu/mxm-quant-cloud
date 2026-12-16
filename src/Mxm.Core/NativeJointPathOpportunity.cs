@@ -23,7 +23,7 @@ internal static class NativeJointPathOpportunity
         {
             var x=normalized[i];
             decimal d0=drift*i/normalized.Length,d1=drift*(i+1)/normalized.Length;
-            decimal o=currentBid+scale*x.Open+d0,c=currentBid+scale*x.Close+d1;
+            decimal o=currentBid+scale*x.Open+d0,c=i==normalized.Length-1?terminalBid:currentBid+scale*x.Close+d1;
             decimal hi=Math.Max(Math.Max(o,c),currentBid+scale*x.High+Math.Max(d0,d1));
             decimal lo=Math.Min(Math.Min(o,c),currentBid+scale*x.Low+Math.Min(d0,d1));
             if(lo<=0)return null;

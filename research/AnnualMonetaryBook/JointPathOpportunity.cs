@@ -59,14 +59,15 @@ internal static partial class Program
             // declared current-terms scenario, not an actual charge clock.
             decimal debit=Math.Min(0,funding.Value),spread=q.Ask-q.Bid;
             decimal entry=position?.EntryPrice??NativeExecutableEconomics.EntryPrice(q,offer.Side,0);
-            decimal current=position is null?0:NativeExecutableEconomics.LiquidationIncremental(q,offer.Side,units,entry);
+            decimal? currentValue=position is null?0m:NativeExecutableEconomics.LiquidationIncrementalOrUnknown(q,offer.Side,units,entry);
+            if(currentValue is not decimal current)return null;
             decimal? Net(decimal bid,decimal finance)
             {
                 if(bid<=0)return null;
                 var projected=ProjectBid(q,bid);
-                return position is null?NativeExecutableEconomics.EstimateNet(q,projected,offer.Side,units,entry,
+                return position is null?NativeExecutableEconomics.EstimateNetOrUnknown(q,projected,offer.Side,units,entry,
                     offer.Side==1?projected.Bid:projected.Ask,0)+finance:
-                    NativeExecutableEconomics.LiquidationIncremental(projected,offer.Side,units,entry)+finance-current;
+                    NativeExecutableEconomics.LiquidationIncrementalOrUnknown(projected,offer.Side,units,entry)+finance-current;
             }
             decimal? targetNet=Net(offer.Target-(offer.Side==1?0:spread),debit);
             bool targetAllowed=targetNet.HasValue&&targetNet.Value+(position is null?0:
@@ -90,7 +91,7 @@ internal static partial class Program
                 var origins=d.Select((s,i)=>(s.Origin,i)).ToDictionary(x=>x.Origin,x=>x.i);
                 var matched=bank.Where(s=>s.Outcome.OriginAt<offer.ForecastOrigin&&s.Outcome.AvailableAt<at&&
                     origins.ContainsKey(s.Outcome.OriginAt-15000)).ToArray();
-                if(matched.Length>0)
+                if(matched.Select(s=>s.Day).Distinct().Count()>=2)
                 {
                     decimal cost=NativeExecutableEconomics.EstimateNet(q,q,offer.Side,units,entry,offer.Side==1?q.Bid:q.Ask,0);
                     var realized=NativeCausalMonetaryCalibration.RepriceCompleteCycleNet(matched,risk,cost,r=>
@@ -98,7 +99,7 @@ internal static partial class Program
                         long through=at+r.ClosedAt-r.OpenedAt;
                         return through>=M.Until?null:ProjectedFinance(offer.Symbol,at,through,offer.Side,units,at,q);
                     });
-                    if(realized is not null)
+                    if(realized is null)return null;
                     {
                         var differences=matched.Select((s,i)=>realized[i]-nets[origins[s.Outcome.OriginAt-15000]]).ToArray();
                         var w=matched.Select(s=>s.Weight).ToArray();var day=matched.Select(s=>s.Day).ToArray();
@@ -131,14 +132,13 @@ internal static partial class Program
             var components=new List<NativeHeldStress>();var detail=new List<object>();
             foreach(var p in ledger.PositionSnapshot())
             {
-                var h=held[p.Id];decimal? current=null,stress=null;decimal? stopBid=null;
+                var h=held[p.Id];decimal? current=null,stress=null;
                 if(FundingAllowsOpen&&env.Quote(p.Symbol,at) is {} q&&p.EntryPrice is decimal entry&&h.Source.End>at)
                 {
                     // Existing modeled stop reserve, additionally adverse
                     // observed gap since inception; not a guaranteed bound.
                     decimal sidePrice=h.Source.MonetaryRiskStop-p.Side*env.Gap.GetValueOrDefault(p.Symbol);
                     decimal bid=sidePrice-(p.Side==1?0:q.Ask-q.Bid);
-                    stopBid=bid>0?bid:null;
                     var finance=env.ProjectedFinance(p.Symbol,at,h.Source.End,p.Side,p.Units,p.EntryAt,q);
                     if(bid>0&&finance.HasValue)
                     {

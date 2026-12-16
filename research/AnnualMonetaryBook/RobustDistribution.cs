@@ -1,7 +1,11 @@
 using Mxm.Core;
 internal static partial class Program
 {
-    record MonetaryScenario(decimal ProjectedBid,decimal Weight,long Day,long Origin,long Mature,int CompatibleColumns);
+    record MonetaryScenario(decimal ProjectedBid,decimal Weight,long Day,long Origin,long Mature,int CompatibleColumns)
+    {
+        [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+        public NativePathStep[]? Steps{get;init;}
+    }
     record ResidualCell(NativePartialPriceState State,NativePartialPriceLabel Label,decimal Error);
     sealed partial class EnvironmentData
     {
@@ -62,6 +66,7 @@ internal static partial class Program
             if(at+h*Hour>=M.Until)return NoOffer("WINDOW_BOUNDARY_CENSORED");
             if(Panel.State(symbol,at-15000,at) is not {} state)return NoOffer("INFORMATION_STATE_MISSING");
             var rows=History(symbol,h,at);
+            if(PathMode>0)rows=rows.Where(r=>HistoricalPath(r,h) is not null).ToArray();
             int days=rows.Select(x=>x.Label.AvailableAt/Day).Distinct().Count();
             if(rows.Length<24||days<5)return NoOffer("ENDPOINT_HISTORY_SUPPORT");
             var scales=Enumerable.Range(0,9).Select(i=>
@@ -87,7 +92,8 @@ internal static partial class Program
                 M.ContextMode=="LEGACY"&&columns==0?1m:value;
             var byDay=used.GroupBy(x=>x.Day).ToDictionary(g=>g.Key,g=>g.Sum(x=>Affinity(x.Affinity,x.Columns)));
             var distribution=used.Select(x=>new MonetaryScenario(state.Anchor+state.Scale*(model.Mean+x.Row.Error),
-                Affinity(x.Affinity,x.Columns)/byDay[x.Day]/usedDays,x.Day,x.Row.State.Origin,x.Row.Label.AvailableAt,x.Columns)).ToArray();
+                Affinity(x.Affinity,x.Columns)/byDay[x.Day]/usedDays,x.Day,x.Row.State.Origin,x.Row.Label.AvailableAt,x.Columns)
+                {Steps=PathMode>0?HistoricalPath(x.Row,h):null}).ToArray();
             // An invalid lower tail invalidates this forecast; it is never
             // deleted to make the remaining distribution look favorable.
             if(distribution.Any(x=>x.ProjectedBid<=0))return NoOffer("INVALID_ENDPOINT_PRICE_DISTRIBUTION");
@@ -142,8 +148,9 @@ internal static partial class Program
         public (decimal[] Nets,decimal[] Weights,long[] Days)? MonetaryDistribution(Offer offer,LedgerQuote q,decimal units,long at,
             LedgerPosition? position=null)
         {
-            LastCycleOperands=null;
+            LastCycleOperands=null;LastPathOperands=null;
             if(at>=offer.End)return null;
+            if(PathMode>0)return PathDistribution(offer,q,units,at,position);
             if(position is null&&offer.Cycles is {} cycles)return CompleteCycleDistribution(offer,q,units,at,cycles);
             if(offer.Distribution is not {} distribution)return null;
             decimal? funding=ProjectedFinance(offer.Symbol,at,offer.End,offer.Side,units,position?.EntryAt??at,q);
