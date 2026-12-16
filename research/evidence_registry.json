@@ -4444,5 +4444,29 @@
     "Orders": 0,
     "CapitalResets": 0,
     "OriginalPoliciesReplayed": 0
-  }
+  },
+  "director_20261216_observer_origin_and_annual_cost_readback_candidate": {
+  "state": "CANDIDATE_NOT_INTEGRATED",
+  "observer_head": "88b2a3932be7ccdebe1f78051b23134a1e0b4fe8",
+  "observer_prior_ci": {
+    "head": "27c0812c5c987bbf90abc551ab0097caecf9a589",
+    "success": 34,
+    "total": 34
+  },
+  "observer_latest_ci_snapshot": {
+    "success": 33,
+    "total": 34
+  },
+  "recent_prior_head": "f458e584809b0bfbf43c58d5af3770c1319644ea",
+  "recent_prior_ci_snapshot": {
+    "success": 26,
+    "total": 29
+  },
+  "archive_sha256": "753a28f9d4a54d8f037014f3f2b96eb35bc7654c84e3315b66fe57d90ba5b119",
+  "cost_readback": "research/owner_annual_h2_cost_exact_readback.py",
+  "actual_archive_readback": false,
+  "cost_residual_classified": false,
+  "economic_run": false,
+  "qualification": false
+}
 }
