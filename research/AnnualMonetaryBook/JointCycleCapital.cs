@@ -262,6 +262,7 @@ internal static partial class Program
             Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,choice.Units,reason:"NATIVE_CONDITIONAL_SELECTION");
             pending[id]=new(id,offer,at,choice.Units,false,"NATIVE_CONDITIONAL_SELECTION");
             if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"REQUEST_OPEN",id);
+            TrackContinuousConsumption(at,id,offer,"REQUEST");
             admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="JOINT_REQUEST_OPEN",
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=env.PathMode>0?"MATCHED_M15_PATH_CURRENT_TERMS":offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",
