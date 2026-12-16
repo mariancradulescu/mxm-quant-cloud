@@ -4183,5 +4183,65 @@
     "qualification": false,
     "orders": 0,
     "cloudActivated": false
+  },
+  "proactiveIntelligence20261216": {
+    "status": "PERMANENT_OWNER_MANDATE",
+    "independentBlob": "600f5ed684cc2a42188bb7f5542a6cb69ec0e737",
+    "fundamentalObjective": "RECURRING_COMMON_BOOK_GROSS_NET_ECONOMIC_VIABILITY",
+    "noArbitraryThresholds": true
+  },
+  "authenticAdaptiveDonorAndContext20261216": {
+    "status": "ACTUAL_UNFAVORABLE_OR_IDENTICAL_NOT_PROMOTED",
+    "donor": {
+      "run": 49730998129,
+      "commit": "072bda56c31db3dad954f994dfd8c8f1f3cd1615",
+      "blob": "7eb10eb67b22ee5d394bed83811c06bf9e48154e",
+      "normalizedMse": [
+        1.012103785825,
+        1.015332737912,
+        1.050256545523,
+        1.028754567561,
+        1.02897337795
+      ]
+    },
+    "context": {
+      "run": 49732374540,
+      "commit": "bd0b00580aed54db9f123e7d329c5977f1d10317",
+      "blob": "8a4fa27d7df0db38d64515272a5c6ad948ee9346",
+      "strict": {
+        "gross": 1.6234076581393346,
+        "net": 0.2000471957508667,
+        "complete": 13
+      },
+      "sparse": {
+        "gross": 0.2738812775858264,
+        "net": 0.07720437941690592,
+        "complete": 2
+      },
+      "directObserverFill": "MANAGED_CYCLE_CONTEXT_SPARSE-P1711",
+      "productiveLearningCertified": false
+    },
+    "qualification": false,
+    "orders": 0
+  },
+  "jointPathEconomicConvergence20261216": {
+    "study": "OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1",
+    "status": "CANDIDATE_PENDING_NATIVE_AND_AUTHENTIC_EVALUATION",
+    "alternatives": [
+      "MANAGED_CYCLE_CONTEXT_LOCAL",
+      "JOINT_PATH_FIXED",
+      "JOINT_PATH_SEARCH",
+      "JOINT_PATH_CYCLE_CALIBRATED"
+    ],
+    "strictComparatorCommit": "bd0b00580aed54db9f123e7d329c5977f1d10317",
+    "commonInputFiles": 12,
+    "pathSource": "ORIGINAL_M15_MATCHED_MATURE_H1_H2",
+    "riskShadowOnly": true,
+    "originalPoliciesReplayed": 0,
+    "portfolioEvaluated": false,
+    "independentConfirmation": false,
+    "qualification": false,
+    "orders": 0,
+    "cloudActivated": false
   }
 }

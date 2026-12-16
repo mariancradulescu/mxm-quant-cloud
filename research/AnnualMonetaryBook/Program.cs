@@ -473,8 +473,8 @@ internal static partial class Program
                 }
             }
             summary=ledger.Summary(at);
-            RecordResidualStress(at,summary);
             decimal? guardedPeak=RiskPeak(summary);
+            RecordResidualStress(at,summary,guardedPeak);
             if((summary.LiquidationEquityEur is decimal guarded&&guardedPeak is decimal peak&&
                 (summary.MaximumSampledDrawdown>=.30m||peak-guarded+ReservedRisk()>=.30m*peak))||
                 env.M.NativeAnnualJointOpening&&guardedPeak is null)

@@ -30,6 +30,14 @@ def integrated_scope():
     OUT=Path("evidence/integrated-donor-cycle")
     STUDY="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1"
     EXPECTED=dict(EXPECTED,Study=STUDY,Alternatives=["MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR"],ContextSupports=[[8,3],[24,5]],Method="Sparse unweighted attribution control; strict contextual donor residual transfer on original 2024 H1/issued forecasts; no fitted 2026 parameters")
+def path_scope():
+    global REG, OUT, STUDY, EXPECTED
+    context_scope()
+    REG=Path("ops/joint-path-economic-convergence-20261216.json")
+    OUT=Path("evidence/joint-path-economic-convergence")
+    STUDY="OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1"
+    EXPECTED=dict(EXPECTED,Study=STUDY,Alternatives=["MANAGED_CYCLE_CONTEXT_LOCAL","JOINT_PATH_FIXED","JOINT_PATH_SEARCH","JOINT_PATH_CYCLE_CALIBRATED"],ContextSupports=[[24,5],[1,1]],
+        Method="Matched causal M15 paths on original H1/H2 origins; fixed geometry, legal-volume target search, paired managed residual; separate local correction control on identical donor application mask; residual risk shadow only",StrictComparatorCommit="bd0b00580aed54db9f123e7d329c5977f1d10317")
 def check():
     p=read(REG);hp,old=horizon.check()
     need(p==EXPECTED and p["From"]==hp["ObservationUntil"] and p["Until"]-p["From"]==7*86400000,"COMMON_OBSERVER_SCOPE")
@@ -85,7 +93,7 @@ def prepare(work):
         AvailabilityAwareObservation=False,ObservationStart=None,SeparateQuoteGapGeometry=False)
     m["Files"]={n:sha(root/n) for n in [*m["Files"],"observation-h2-maturities.json"]}
     write(root/"manifest.json",m)
-    if STUDY in ("OWNER_MANAGED_CYCLE_CONTEXT_1","OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1"):
+    if STUDY in ("OWNER_MANAGED_CYCLE_CONTEXT_1","OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1","OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1"):
         comparator=work/"original-common-comparator"
         horizon.accepted.restore_git(p["ComparatorCommit"],"evidence/annual-observer-common-capital/",comparator,"DURABLE_SHA256SUMS",
             required_prefixes=["allocation-binding.json","observer-common-result.json"]+(
@@ -107,6 +115,20 @@ def prepare(work):
             gates=[x for x in original if x.get("Decision")=="ROBUST_FILL_DISTRIBUTION_REVALIDATION" and x.get("Admitted")]
             write(OUT/"conserved-comparator-requests.json",dict(Requests=req,AdmittedGates=gates,
                 CompleteFeedback=read(comparator/paths[2])))
+    if STUDY=="OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1":
+        strict=work/"strict-comparator"
+        arm="MANAGED_CYCLE_CONTEXT_STRICT"
+        horizon.accepted.restore_git(p["StrictComparatorCommit"],"evidence/managed-cycle-context/",strict,"DURABLE_SHA256SUMS",
+            required_prefixes=["allocation-binding.json","observer-common-result.json",arm+"-admissions-",arm+"-complete-cycle-feedback.json"])
+        need(read(strict/"allocation-binding.json")["CommonInputFiles"]==m["Files"],"PATH_STRICT_ORIGINAL_INPUTS")
+        original=[]
+        for x in read(strict/(arm+"-admissions-index.json")):
+            file=strict/x["File"]
+            need(sha(file)==x["Sha256"],"PATH_STRICT_SHARD_HASH")
+            batch=read(file);need(len(batch)==x["Rows"],"PATH_STRICT_SHARD_COUNT");original.extend(batch)
+        write(OUT/"strict-comparator-requests.json",dict(Requests=[x for x in original if x.get("Decision")=="OBSERVER_COMMON_REQUEST_SOURCES"],
+            CompleteFeedback=read(strict/(arm+"-complete-cycle-feedback.json"))))
+        (OUT/"strict-comparator-result.json").write_bytes((strict/"observer-common-result.json").read_bytes())
     write(OUT/"allocation-binding.json",dict(ManifestSha256=sha(root/"manifest.json"),CommonInputFiles=m["Files"],SeedMatured=77,
         H2ForecastMemberSha256=hs,H2Forecasts=hc,H2Maturities=len(maturities),OriginalPoliciesReplayed=0,SourceBrokerRequests=0,Orders=0))
 def unique_by(rows,key,reason):
@@ -124,7 +146,7 @@ def reconcile_arm(arm,admissions,events,closed,reference,seed,own):
     sources=dict(reference)
     need(not (set(sources)&set(own)) and not (set(sources)&set(seed)) and not (set(own)&set(seed)),"COMMON_SOURCE_DOMAIN_DISJOINT")
     sources.update(own)
-    if arm in ("OBSERVER_ENRICHED_COMMON","MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE","MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR"):sources.update(seed)
+    if arm in ("OBSERVER_ENRICHED_COMMON","MANAGED_CYCLE_CONTEXT_STRICT","MANAGED_CYCLE_CONTEXT_SPARSE","MANAGED_CYCLE_SPARSE_UNWEIGHTED","MANAGED_CYCLE_CONTEXT_DONOR","MANAGED_CYCLE_CONTEXT_LOCAL","JOINT_PATH_FIXED","JOINT_PATH_SEARCH","JOINT_PATH_CYCLE_CALIBRATED"):sources.update(seed)
     fills={i:x for i,x in terminal.items() if x["Kind"]=="OPEN_FILL"}
     expiries=set(terminal)-set(fills)
     groups={}
@@ -164,6 +186,29 @@ def reconcile_arm(arm,admissions,events,closed,reference,seed,own):
             need((op["SourceIds"] if op else [])==ids,"COMMON_FILL_SOURCE_IDS")
             if ids:
                 need(g["ScenarioWeights"]==weights and op["LatestAvailableAt"]==x["LatestAvailableAt"] and op["LatestAvailableAt"]<f["At"],"COMMON_FILL_WEIGHTS_AND_CAUSALITY")
+    path_use={}
+    if arm.startswith("JOINT_PATH_"):
+        pr=unique_by([x for x in admissions if x.get("Decision")=="JOINT_PATH_REQUEST"],"Id","PATH_REQUEST_UNIQUE")
+        need(set(pr)==set(request),"PATH_REQUEST_ROSTER")
+        actual={ (x["Id"],x["At"]):x for x in admissions if x.get("Decision")=="JOINT_PATH_FILL_REVALIDATION"}
+        applied=[]
+        for i,x in pr.items():
+            a=x["Operands"];need(a is not None and a["Matched"]>0,"PATH_ACTUAL_REQUEST_SUPPORT")
+            c=a.get("Calibration")
+            if c:
+                ids=c["SourceIds"];weights=c["Weights"]
+                need(len(ids)==len(set(ids))==len(weights) and all(w>0 for w in weights) and set(ids)<=set(sources),"PATH_CALIBRATION_SOURCE_SET")
+                need(all(sources[z]["MonetaryComplete"] and sources[z]["OriginAt"]<receipts[i]["OriginalForecastAt"] and
+                    sources[z]["AvailableAt"]<x["At"] for z in ids),"PATH_CALIBRATION_SOURCE_CAUSAL")
+                need(c["Origins"]==[sources[z]["OriginAt"] for z in ids] and c["LatestAvailableAt"]==max(sources[z]["AvailableAt"] for z in ids),"PATH_CALIBRATION_SOURCE_IDENTITY")
+            if i in fills:
+                g=actual.get((i,fills[i]["At"]))
+                need(g is not None and g["RequestedAt"]==x["At"] and g["Operands"]["Matched"]==a["Matched"],"PATH_FILL_IDENTITY")
+                b=g["Operands"].get("Calibration")
+                need(bool(c)==bool(b) and (not c or (c["SourceIds"],c["Weights"],c["Origins"])==(b["SourceIds"],b["Weights"],b["Origins"])),"PATH_CALIBRATION_FILL_RECONCILIATION")
+                if b:applied.append(i)
+        path_use=dict(PathRequests=len(pr),PathFills=len(fills),CalibratedFills=len(applied),CalibratedFillIds=applied,
+            DirectScenarioSourceAccountingDistinctFromCalibration=True)
     def sums(rows):
         return dict(GrossEur=sum(x["GrossEur"] for x in rows),ClosedFragmentNetEur=sum(x["NetEur"] for x in rows),
                     CommissionsEur=sum(x["CommissionsEur"] for x in rows),FinancingEur=sum(x["FinancingEur"] for x in rows))
@@ -177,7 +222,7 @@ def reconcile_arm(arm,admissions,events,closed,reference,seed,own):
         DistinctObserverSources=len(used&set(seed)),DistinctReferenceSources=len(used&set(reference)),DistinctOwnSources=len(used&set(own)),
         ObserverSourceWeightMass=sum(w for x in receipts.values() for z,w in zip(x["SourceIds"],x["SourceWeights"]) if z in seed),
         DistributionFillAdmitted=sum(map(len,fill_gates.values())),ActualFillRosterReconciled=True,AllRequestSourcesReconciled=True,
-        ObserverLinkedClosureAccounting=group_sum(observed),AllClosureAccounting=sums(closed),ObserverLinkedClosureAccountingIsCausalAttribution=False),receipts
+        ObserverLinkedClosureAccounting=group_sum(observed),AllClosureAccounting=sums(closed),ObserverLinkedClosureAccountingIsCausalAttribution=False,**path_use),receipts
 
 def compare_requests(a,b,seed,reference):
     key=lambda x:(x["At"],x["Symbol"],x["H"],x["Side"],x["OriginalForecastAt"])
@@ -324,7 +369,7 @@ def evaluate(work):
     need(m["RegistrationSha256"]==sha(REG) and sha(root/"manifest.json")==b["ManifestSha256"] and
         m["Files"]==b["CommonInputFiles"] and all(sha(root/n)==v for n,v in m["Files"].items()) and
         not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")),"COMMON_OBSERVER_OFFLINE_INPUT")
-    subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",("--integrated-donor-cycle" if STUDY=="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1" else "--managed-cycle-context" if STUDY=="OWNER_MANAGED_CYCLE_CONTEXT_1" else "--annual-observer-common-capital"),str(work),str(OUT)],check=True)
+    subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",("--joint-path-economic" if STUDY=="OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1" else "--integrated-donor-cycle" if STUDY=="OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1" else "--managed-cycle-context" if STUDY=="OWNER_MANAGED_CYCLE_CONTEXT_1" else "--annual-observer-common-capital"),str(work),str(OUT)],check=True)
     s=read(OUT/"summary.json")
     need(s["Study"]==STUDY and s["From"]==p["From"] and s["Until"]==p["Until"] and
         [x["Name"] for x in s["Books"]]==p["Alternatives"] and s["InitialCapitalEurPerAlternative"]==300 and
@@ -379,16 +424,41 @@ def evaluate(work):
                 CandidateOnly=[dict(Request=r,Complete=new_feedback.get(r["Id"])) for k in sorted(right.keys()-left.keys()) for r in right[k]],
                 Pairs=[dict(Original=x,Candidate=y,OriginalComplete=old_closed.get(x["Id"]),CandidateComplete=new_feedback.get(y["Id"])) for x,y in matched]))
         write(OUT/"original-request-comparison.json",comparisons)
+    if STUDY=="OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1":
+        old=read(OUT/"strict-comparator-requests.json")
+        key=lambda x:(x["At"],x["Symbol"],x["H"],x["Side"],x["OriginalForecastAt"])
+        def index(rows):
+            out={}
+            for r in rows:out.setdefault(key(r),[]).append(r)
+            return out
+        left=index(old["Requests"]);prior=unique_by(old["CompleteFeedback"],"Id","PATH_STRICT_FEEDBACK_UNIQUE")
+        comparisons=[]
+        for arm,requests in zip(p["Alternatives"],matched_receipts):
+            right=index(requests.values())
+            feedback=unique_by(read(OUT/(arm+"-complete-cycle-feedback.json")),"Id","PATH_NEW_FEEDBACK_UNIQUE")
+            common=[(left[k][0],right[k][0]) for k in sorted(left.keys()&right.keys()) if len(left[k])==len(right[k])==1]
+            comparisons.append(dict(Name=arm,MatchedRequests=len(common),AmbiguousCommonKeys=len(left.keys()&right.keys())-len(common),
+                OriginalOnly=[dict(Request=x,Complete=prior.get(x["Id"])) for k in sorted(left.keys()-right.keys()) for x in left[k]],
+                CandidateOnly=[dict(Request=x,Complete=feedback.get(x["Id"])) for k in sorted(right.keys()-left.keys()) for x in right[k]],
+                Pairs=[dict(Original=a,Candidate=b,OriginalComplete=prior.get(a["Id"]),CandidateComplete=feedback.get(b["Id"])) for a,b in common]))
+        write(OUT/"strict-request-comparison.json",comparisons)
     comparator_fields={}
-    if STUDY in ("OWNER_MANAGED_CYCLE_CONTEXT_1","OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1"):
+    if STUDY in ("OWNER_MANAGED_CYCLE_CONTEXT_1","OWNER_INTEGRATED_DONOR_CYCLE_ATTRIBUTION_1","OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1"):
         old=next(x for x in read(OUT/"conserved-comparator.json")["Arms"] if x["Name"]=="OBSERVER_ENRICHED_COMMON")
         comparator_fields=dict(ConservedComparatorCommit=p["ComparatorCommit"],ComparatorInputsMatched=True,OriginalComparatorReplayed=False,
             DeltasAgainstConservedEnriched=[dict(Name=x["Name"],NetEur=x["ModelClosedNetEur"]-old["ModelClosedNetEur"],
                 GrossEur=x["AllClosureAccounting"]["GrossEur"]-old["AllClosureAccounting"]["GrossEur"],
                 CompleteEpisodes=x["CompleteEpisodes"]-old["CompleteEpisodes"]) for x in rows])
+    if STUDY=="OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1":
+        strict=next(x for x in read(OUT/"strict-comparator-result.json")["Arms"] if x["Name"]=="MANAGED_CYCLE_CONTEXT_STRICT")
+        comparator_fields.update(StrictComparatorCommit=p["StrictComparatorCommit"],StrictComparatorInputsMatched=True,
+            AgainstStrict=[dict(Name=x["Name"],NetEur=x["ModelClosedNetEur"]-strict["ModelClosedNetEur"],
+                GrossEur=x["AllClosureAccounting"]["GrossEur"]-strict["AllClosureAccounting"]["GrossEur"],
+                CompleteEpisodes=x["CompleteEpisodes"]-strict["CompleteEpisodes"]) for x in rows])
     write(OUT/"observer-common-result.json",dict(Arms=rows,**comparator_fields,ReferenceOnlyRequests=sum((keys[0]-keys[1]).values()),
         EnrichedOnlyRequests=sum((keys[1]-keys[0]).values()),IdenticalRequests=sum((keys[0]&keys[1]).values()),
-        MatchedDecisionSources=compare_requests(*matched_receipts,seed,reference),
+        MatchedDecisionSources=compare_requests(matched_receipts[0],matched_receipts[1],seed,reference),
+        **(dict(PairwiseRequests=[dict(First=p["Alternatives"][i],Second=p["Alternatives"][j],Comparison=compare_requests(matched_receipts[i],matched_receipts[j],seed,reference)) for i in range(len(rows)) for j in range(i+1,len(rows))]) if STUDY=="OWNER_JOINT_PATH_ECONOMIC_CONVERGENCE_1" else {}),
         ModelClosedNetDeltaEur=rows[1]["ModelClosedNetEur"]-rows[0]["ModelClosedNetEur"],
         ModelGrossDeltaEur=rows[1]["AllClosureAccounting"]["GrossEur"]-rows[0]["AllClosureAccounting"]["GrossEur"],
         ModelCashDeltaEur=rows[1]["ModelCashEur"]-rows[0]["ModelCashEur"],
@@ -403,8 +473,9 @@ def seal(work):
         sha(OUT/"allocation-binding.json"),complete=(OUT/"observer-common-result.json").is_file(),protocol_sha=sha(REG))
     write(OUT/"private-preservation.json",dict(Protected=True,ReceiptSha256=sha(OUT/"protected-cipher/checkpoint-receipt.json"),Orders=0))
 if __name__=="__main__":
-    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);a.add_argument("--context",action="store_true");a.add_argument("--integrated",action="store_true");v=a.parse_args()
-    if v.integrated:integrated_scope()
+    a=argparse.ArgumentParser();a.add_argument("stage",choices=["check","prepare","evaluate","seal"]);a.add_argument("--work",type=Path);a.add_argument("--context",action="store_true");a.add_argument("--integrated",action="store_true");a.add_argument("--path",action="store_true");v=a.parse_args()
+    if v.path:path_scope()
+    elif v.integrated:integrated_scope()
     elif v.context:context_scope()
     if v.stage=="check":check();reconciliation_self_check();money_self_check()
     elif v.stage=="prepare":prepare(v.work)

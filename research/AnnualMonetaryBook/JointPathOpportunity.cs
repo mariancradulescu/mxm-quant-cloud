@@ -126,7 +126,7 @@ internal static partial class Program
         // Shadow only. Cash already contains posted fees and financing; use
         // differences between current and stressed liquidation of the same
         // held fragment. Missing quote, FX, funding, or stress blocks proof.
-        void RecordResidualStress(long at,LedgerSummary summary)
+        void RecordResidualStress(long at,LedgerSummary summary,decimal? peak)
         {
             if(env.PathMode<=0||at%Hour!=15000)return;
             var components=new List<NativeHeldStress>();var detail=new List<object>();
@@ -154,7 +154,6 @@ internal static partial class Program
             }
             var intents=pending.Values.Where(x=>!x.Close).Select(x=>new NativePendingStress(x.Id,
                 FundingAllowsOpen&&env.Quote(x.Source.Symbol,at) is {} q?env.CompleteEntryRisk(x.Source,q,x.Units,at):null)).ToArray();
-            decimal? peak=RiskPeak(summary);
             var result=NativeResidualStressBudget.Evaluate(peak,summary.LiquidationEquityEur,components.ToArray(),intents);
             admissions.Add(new{At=at,Decision="SHADOW_JOINT_RESIDUAL_STRESS",Peak=peak,Equity=summary.LiquidationEquityEur,
                 LegacyReservedRisk=ReservedRisk(),Held=detail,Pending=intents,Residual=result,

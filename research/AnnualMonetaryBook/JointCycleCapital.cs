@@ -462,7 +462,9 @@ internal static partial class Program
                 decimal stop=position.Side>0?Math.Max(prior.Source.Stop,next.Stop):Math.Min(prior.Source.Stop,next.Stop);
                 next=next with{Stop=stop,ReserveStop=null};
             }
-            var d=env.MonetaryDistribution(next,q,units,at,position with{Units=units});if(d is null)return null;
+            var residual=env.PathMode>0?position with{Units=units,EntryFeeRemaining=position.EntryFeeRemaining*units/position.Units,
+                EntryConversionRemaining=position.EntryConversionRemaining*units/position.Units,FinancingRemaining=position.FinancingRemaining*units/position.Units}:position with{Units=units};
+            var d=env.MonetaryDistribution(next,q,units,at,residual);if(d is null)return null;
             var s=ledger.Summary(at);if(s.LiquidationEquityEur is not decimal equity)return null;
             return NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true).LowerMeanEur;
         }
