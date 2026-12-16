@@ -88,6 +88,90 @@ internal static class EstateCrossContext
         }
         public object Report()=>new{CommonFeatures,MissingFeatures,TargetGaps,TrainingUpdates,Selection=selection.Report(),Exposed=exposed.Report()};
     }
+
+    // Incremental candidate: compare individually signed donor effects on the same
+    // causal clock. Every skill observation is a forecast made before its label.
+    sealed class Expert
+    {
+        readonly Fit local=new(3), augmented=new(4);
+        double localLoss, donorLoss;
+        public int Scored {get;private set;}
+        public bool Ready=>local.Ready&&augmented.Ready;
+        public double Skill=>Scored>=24&&localLoss>0?1-donorLoss/localLoss:0;
+        public (double Local,double Donor)? Predict(double[] x,double feature)
+            => Ready?(local.Predict(x),augmented.Predict(x.Append(feature).ToArray())):null;
+        public void Mature(double[] x,double feature,double actual,long maturity,(double Local,double Donor)? forecast)
+        {
+            if(forecast is {} f)
+            {
+                localLoss+=(f.Local-actual)*(f.Local-actual);
+                donorLoss+=(f.Donor-actual)*(f.Donor-actual);
+                Scored++;
+            }
+            local.Add(x,actual,maturity);
+            augmented.Add(x.Append(feature).ToArray(),actual,maturity);
+        }
+    }
+    sealed record DonorObservation(string Key,double Feature,(double Local,double Donor)? Forecast);
+    sealed record AdaptiveObservation(long Maturity,double[] Local,double[] Equal,double Actual,DonorObservation[] Donors);
+    sealed class Adaptive
+    {
+        readonly Fit local=new(3),equal=new(4);
+        readonly Dictionary<string,Expert> experts=new(StringComparer.Ordinal);
+        readonly Queue<AdaptiveObservation> pending=new();
+        readonly Score[] selection=Enumerable.Range(0,4).Select(_=>new Score()).ToArray();
+        readonly Score[] exposed=Enumerable.Range(0,4).Select(_=>new Score()).ToArray();
+        readonly Dictionary<string,long> used=new(StringComparer.Ordinal);
+        public long Matured {get;private set;}
+        public long NoEligibleDonor {get;private set;}
+        public void Advance(long at)
+        {
+            while(pending.TryPeek(out var z)&&z.Maturity<at)
+            {
+                pending.Dequeue();Matured++;
+                local.Add(z.Local,z.Actual,z.Maturity);equal.Add(z.Equal,z.Actual,z.Maturity);
+                foreach(var d in z.Donors)experts[d.Key].Mature(z.Local,d.Feature,z.Actual,z.Maturity,d.Forecast);
+            }
+        }
+        public void Observe(long at,double[] x,double[] b,Dictionary<string,double> features,long maturity,double? actual)
+        {
+            Advance(at);
+            var ds=new List<DonorObservation>();
+            var ranked=new List<(string Key,double Skill,double Correction)>();
+            foreach(var (key,value) in features.OrderBy(z=>z.Key,StringComparer.Ordinal))
+            {
+                if(!experts.TryGetValue(key,out var e)){e=new Expert();experts.Add(key,e);}
+                var p=e.Predict(x,value);ds.Add(new(key,value,p));
+                if(p is {} f&&e.Skill>0)ranked.Add((key,e.Skill,f.Donor-f.Local));
+            }
+            var ordered=ranked.OrderByDescending(z=>z.Skill).ThenBy(z=>z.Key,StringComparer.Ordinal).ToArray();
+            if(local.Ready&&equal.Ready&&at>=Selection)
+            {
+                double baseline=local.Predict(x),pool=equal.Predict(b);
+                var h=ordered.Where(z=>z.Key.StartsWith("H1:",StringComparison.Ordinal)).ToArray();
+                double Mix((string Key,double Skill,double Correction)[] list,int k)
+                {
+                    var top=list.Take(k).ToArray();double weight=top.Sum(z=>z.Skill);
+                    return baseline+(weight>0?top.Sum(z=>z.Skill*z.Correction)/weight:0);
+                }
+                // The fallback is the local forecast, not an artificial missing-data rejection.
+                double[] predictions={baseline,Mix(h,1),Mix(h,4),Mix(ordered,4)};
+                if(actual is {} y&&(at<Exposed)==(maturity<Exposed))
+                {
+                    var scores=at<Exposed?selection:exposed;
+                    for(int i=0;i<predictions.Length;i++)scores[i].Add(pool,predictions[i],y);
+                    if(ordered.Length==0)NoEligibleDonor++;
+                    foreach(var z in ordered.Take(4)){used.TryGetValue(z.Key,out long n);used[z.Key]=n+1;}
+                }
+            }
+            if(actual is {} v)pending.Enqueue(new(maturity,x,b,v,ds.ToArray()));
+        }
+        public object Report()=>new{Matured,NoEligibleDonor,ExpertCount=experts.Count,
+            Alternatives=new[]{"Local","H1Top1","H1Top4","H1M15M5Top4"},
+            Selection=selection.Select(s=>s.Report()).ToArray(),Exposed=exposed.Select(s=>s.Report()).ToArray(),
+            SelectedDonors=used.OrderByDescending(z=>z.Value).ThenBy(z=>z.Key,StringComparer.Ordinal).ToDictionary(z=>z.Key,z=>z.Value),
+            Experts=experts.OrderBy(z=>z.Key,StringComparer.Ordinal).Select(z=>new{Key=z.Key,z.Value.Scored,z.Value.Skill}).ToArray()};
+    }
     static Dictionary<long,double> Fine(NativeClosedMarketBar[] bars,int n)
     {
         var result=new Dictionary<long,double>();
@@ -109,14 +193,21 @@ internal static class EstateCrossContext
         p.Advance(31*Day+1);Need(p.TrainingUpdates==30,"ESTATE_RELEASE_AFTER_CLOCK");
         var f=new Fit(1);for(int i=1;i<=30;i++)f.Add(new[]{1d},2d,i*Day);
         Need(f.Ready&&Math.Abs(f.Predict(new[]{1d})-60d/31d)<1e-10,"ESTATE_RIDGE_LITERAL");
+        var e=new Expert();
+        for(int i=1;i<=80;i++){double v=i%2==0?1d:-1d;var x=new[]{1d,0d,0d};var pred=e.Predict(x,v);e.Mature(x,v,-3*v,i*Day,pred);}
+        Need(e.Skill>0.9&&e.Predict(new[]{1d,0d,0d},1d)!.Value.Donor<0,"ESTATE_ADAPTIVE_INVERSE_DONOR");
+        var ad=new Adaptive();ad.Observe(Day,new[]{1d,0d,0d},new[]{1d,0d,0d,0d},new(){["H1:test"]=1},2*Day,1);
+        ad.Advance(2*Day);Need(ad.Matured==0,"ESTATE_ADAPTIVE_EQUAL_CLOCK");
+        ad.Advance(2*Day+1);Need(ad.Matured==1,"ESTATE_ADAPTIVE_STRICT_MATURITY");
         return 0;
     }
-    public static int Run(string root,string manifestPath,string output)
+    public static int Run(string root,string manifestPath,string output,bool adaptive=false)
     {
         var roster=JsonSerializer.Deserialize<Item[]>(File.ReadAllBytes(manifestPath),Opt)!;
         Need(roster.Length==709&&roster.Select(x=>(x.Symbol,x.Timeframe)).Distinct().Count()==709&&roster.Select(x=>x.Symbol).Distinct().Count()==111,"ESTATE_EXACT_ROSTER");
         var coverage=new List<object>();var peers=new Dictionary<long,Peer>();
         var hourly=new Dictionary<string,NativeClosedMarketBar[]>(StringComparer.Ordinal);
+        var donors=new Dictionary<long,Dictionary<string,double>>();
         var fine=new Dictionary<(string,string),Dictionary<long,double>>();
         foreach(var item in roster)
         {
@@ -135,6 +226,11 @@ internal static class EstateCrossContext
                     Need(b.CloseAt-b.OpenAt==Hour,"ESTATE_H1_WIDTH");
                     if(!peers.TryGetValue(b.CloseAt,out var old))old=new(0,0,0,0);
                     double m=Move(b);
+                    if(adaptive)
+                    {
+                        if(!donors.TryGetValue(b.CloseAt,out var row)){row=new(StringComparer.Ordinal);donors.Add(b.CloseAt,row);}
+                        row.Add(item.Symbol,m);
+                    }
                     peers[b.CloseAt]=Reference.Contains(item.Symbol)?old with{ReferenceSum=old.ReferenceSum+m,ReferenceCount=old.ReferenceCount+1}:old with{ExtendedSum=old.ExtendedSum+m,ExtendedCount=old.ExtendedCount+1};
                 }
             }
@@ -147,7 +243,7 @@ internal static class EstateCrossContext
         var results=new List<object>();
         foreach(var (symbol,bars) in hourly.OrderBy(x=>x.Key,StringComparer.Ordinal))
         {
-            var ab=new Pair(3,4);var m15=new Pair(4,5);var m5=new Pair(5,6);
+            var ab=new Pair(3,4);var m15=new Pair(4,5);var m5=new Pair(5,6);var adaptiveFit=new Adaptive();
             fine.TryGetValue((symbol,"M15"),out var f15);fine.TryGetValue((symbol,"M5"),out var f5);
             long extendedDonorOccurrences=0,referenceDonorOccurrences=0;
             for(int i=0;i<bars.Length;i++)
@@ -160,13 +256,29 @@ internal static class EstateCrossContext
                 if(b is not null){extendedDonorOccurrences+=peer.ExtendedCount;referenceDonorOccurrences+=peer.ReferenceCount-1;}
                 double? actual=i+1<bars.Length&&bars[i+1].OpenAt==h.CloseAt&&bars[i+1].CloseAt==h.CloseAt+Hour?
                     (double)((bars[i+1].Close-h.Close)/h.Close)*1000d:null;
-                ab.Observe(at,a,b,h.CloseAt+Hour,actual);m15.Observe(at,b,c,h.CloseAt+Hour,actual);m5.Observe(at,c,d,h.CloseAt+Hour,actual);
+                if(adaptive)
+                {
+                    adaptiveFit.Advance(at);
+                    if(a is not null&&b is not null)
+                    {
+                        var features=new Dictionary<string,double>(StringComparer.Ordinal);
+                        foreach(long lag in new[]{0L,Hour})
+                            if(donors.TryGetValue(h.CloseAt-lag,out var row))
+                                foreach(var (key,value) in row)
+                                    if(key!=symbol)features.Add("H1:"+key+":"+(lag/Hour),value);
+                        if(f15 is not null&&f15.TryGetValue(h.CloseAt,out double f15v))features.Add("M15:local",f15v);
+                        if(f5 is not null&&f5.TryGetValue(h.CloseAt,out double f5v))features.Add("M5:local",f5v);
+                        adaptiveFit.Observe(at,a,b,features,h.CloseAt+Hour,actual);
+                    }
+                }
+                else{ab.Observe(at,a,b,h.CloseAt+Hour,actual);m15.Observe(at,b,c,h.CloseAt+Hour,actual);m5.Observe(at,c,d,h.CloseAt+Hour,actual);}
             }
-            results.Add(new{Symbol=symbol,ExtendedDonorOccurrences=extendedDonorOccurrences,ReferenceDonorOccurrences=referenceDonorOccurrences,
+            if(adaptive)results.Add(new{Symbol=symbol,Adaptive=adaptiveFit.Report()});
+            else results.Add(new{Symbol=symbol,ExtendedDonorOccurrences=extendedDonorOccurrences,ReferenceDonorOccurrences=referenceDonorOccurrences,
                 Breadth=ab.Report(),M15Increment=m15.Report(),M5Increment=m5.Report()});
         }
         Need(hourly.Count==13,"ESTATE_REFERENCE_TARGETS");
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study="OWNER_ESTATE_CROSS_CONTEXT_1",ManifestSha256=Hash(manifestPath),
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=adaptive?"OWNER_ESTATE_ADAPTIVE_DONOR_1":"OWNER_ESTATE_CROSS_CONTEXT_1",ManifestSha256=Hash(manifestPath),
             Coverage=coverage,Results=results,PriceInformationOnly=true,Scale="return times 1000",PortfolioEvaluated=false,
             IndependentConfirmationCertified=false,Orders=0,CloudActivated=false}));
         return 0;
