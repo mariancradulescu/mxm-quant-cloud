@@ -23,10 +23,28 @@ public sealed partial class NativeUnifiedPortfolioEngine
             return Array.Empty<Ucp1DecisionSignal>();
         NativeIntegratedCandidate[] candidates;
         if(eurDevelopmentProfile is {ComponentProfiles:{ } components} root)
-            candidates=components.Prepend(root).SelectMany(p=>NativeEconomicMechanisms.Describe(p.EconomicMechanism!,
-                market,at,p.DistributionTargetRanges,sharedFrame,p.EconomicGeometryTimeframe,p.EconomicStopRanges,
-                p.AnchorEconomicGeometryToClosedStructure,p.EconomicStructureLookbackBars,p.ConfirmEconomicEntryOnM5,
-                p.Pav1TransitionBars,p.UseRangeNormalizedPav1,p.PredictiveSignalSource)).ToArray();
+        {
+            NativeIntegratedCandidate[] Geometry(NativeEurDevelopmentProfile p)
+            {
+                NativeSourceForecast? fine=null;
+                if(p.UseRecentComplementaryTimeframes&&p.EconomicMechanism==NativeEconomicMechanisms.Activity&&
+                    p.PredictiveSignalSource=="ORTHOGONAL_AMPLITUDE"&&sharedFrame?.InformationalTimeframes is { } information&&
+                    NativeEconomicMechanisms.Window(market,NativeBarTimeframe.H1,at) is { } h)
+                {
+                    var selected=NativeComplementaryTimeframes.Predict(information,at).SingleOrDefault(x=>x.Symbol==market.Symbol);
+                    if(selected is {SelectedMask:>0,SelectedTimeframes.Length:>0}&&h.Bars[^1].CloseAt==selected.OriginAt&&
+                        h.Bars[^1].Close==selected.AnchorPrice)
+                        fine=selected.Fit;
+                }
+                var rows=NativeEconomicMechanisms.Describe(p.EconomicMechanism!,market,at,p.DistributionTargetRanges,sharedFrame,
+                    p.EconomicGeometryTimeframe,p.EconomicStopRanges,p.AnchorEconomicGeometryToClosedStructure,
+                    p.EconomicStructureLookbackBars,p.ConfirmEconomicEntryOnM5,p.Pav1TransitionBars,p.UseRangeNormalizedPav1,
+                    p.PredictiveSignalSource,complementaryOverride:fine);
+                if(fine is not null&&rows.Length>0)Count("RECENT_FINE_ACTUAL_GEOMETRY_OCCURRENCE");
+                return rows;
+            }
+            candidates=components.Prepend(root).SelectMany(Geometry).ToArray();
+        }
         else if(eurDevelopmentProfile is {CompeteEconomicFamilies:true} joint)
             candidates=NativeEconomicMechanisms.All.Where(x=>x!=NativeEconomicMechanisms.Scored)
                 .SelectMany(x=>NativeEconomicMechanisms.Describe(x,market,at,

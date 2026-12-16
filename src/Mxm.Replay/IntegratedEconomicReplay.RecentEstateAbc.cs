@@ -1,0 +1,153 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Mxm.Core;
+
+internal static partial class IntegratedEconomicReplay
+{
+    sealed record RecentEstateItem(string Symbol,string Timeframe,string File,string Sha256,int Rows);
+    sealed record RecentEstateBars(string Symbol,string Timeframe,NativeClosedMarketBar[] Bars);
+    sealed record RecentEstateCategory(string Symbol,string? Category);
+    sealed record RecentEstateAbcPlan(string Study,string SourceSha256,string ManifestSha256,string CategoriesSha256,string RegistrySha256,
+        long From,long SelectionFrom,long EvaluationFrom,long Until,string[] ReferenceSymbols,string[] InformationSymbols,string[] MonetarySymbols,
+        NativeEurDevelopmentProfile Profile);
+    sealed class RecentLane(RecentEstateItem item,NativeBarTimeframe timeframe,NativeClosedMarketBar[] bars)
+    {
+        public RecentEstateItem Item{get;}=item;
+        public NativeBarTimeframe Timeframe{get;}=timeframe;
+        readonly NativeInformationalLaneCache cache=new();
+        public NativeTimeframeSourceSeries At(long at)=>new(Item.Symbol,Timeframe,
+            cache.Read(at,bars.Length,i=>bars[i].OpenAt,i=>bars[i],NativeComplementaryTimeframes.HistoryBars(Timeframe)));
+    }
+    static readonly JsonSerializerOptions RecentEstateJson=new(){NumberHandling=JsonNumberHandling.AllowReadingFromString};
+    static T ReadRecent<T>(string path)
+    {using var f=File.OpenRead(path);return JsonSerializer.Deserialize<T>(f,RecentEstateJson)??throw new InvalidDataException("RECENT_ABC_JSON");}
+    static void RecentNeed(bool ok,string code){if(!ok)throw new InvalidDataException(code);}
+    static readonly string[] RecentReference="AAPL.US,BTCUSD,ETHUSD,EURJPY,EURUSD,GBPUSD,GER40-F,SpotBrent,SpotCrude,US500,USDJPY,XAGUSD,XAUUSD".Split(',');
+    static string[] RecentScope(string arm,string[] reference,string[] expanded)=>arm=="C"?expanded:reference;
+    public static int VerifyRecentEstateAbc()
+    {
+        var all=RecentReference.Concat(new[]{"ADDITIONAL"}).ToArray();
+        RecentNeed(RecentReference.Length==13&&RecentReference.Distinct().Count()==13&&
+            RecentScope("A",RecentReference,all).SequenceEqual(RecentScope("B",RecentReference,all))&&
+            RecentScope("C",RecentReference,all).Length==14,"RECENT_ABC_MONETARY_SCOPE");
+        return 0;
+    }
+    public static int RunRecentEstateAbc(string planPath,string sourcePath,string work,string output,string tapePath,string registryPath)
+    {
+        var p=ReadRecent<RecentEstateAbcPlan>(planPath);
+        var manifestPath=Path.Combine(work,"cross-manifest.json");var categoryPath=Path.Combine(work,"abc-categories.json");
+        RecentNeed(p.Study=="OWNER_RECENT_ESTATE_ABC_NATIVE_1"&&p.SourceSha256==FactorialFileSha(sourcePath)&&
+            p.ManifestSha256==FactorialFileSha(manifestPath)&&p.CategoriesSha256==FactorialFileSha(categoryPath)&&
+            p.RegistrySha256==FactorialFileSha(registryPath)&&p.From==1786320000000L&&p.Until==1795651200000L&&
+            p.From<p.SelectionFrom&&p.SelectionFrom<p.EvaluationFrom&&p.EvaluationFrom<p.Until&&
+            p.ReferenceSymbols.Order(StringComparer.Ordinal).SequenceEqual(RecentReference)&&p.InformationSymbols.Length==111&&
+            p.InformationSymbols.Distinct().Count()==111&&p.MonetarySymbols.Length==61&&p.MonetarySymbols.Distinct().Count()==61&&
+            p.ReferenceSymbols.All(p.MonetarySymbols.Contains)&&p.MonetarySymbols.All(p.InformationSymbols.Contains)&&
+            p.Profile.UseRecentComplementaryTimeframes&&p.Profile.ComponentProfiles is {Length:2}&&
+            p.Profile.UseStandaloneEconomicProtection&&p.Profile.UseWitnessedPortfolioDrawdownGuard&&
+            p.Profile.ReservePreventiveDrawdownHeadroom&&p.Profile.PersistWitnessedPortfolioCloseUntilExecutable&&
+            p.Profile.ReserveMarginForStopRisk&&p.Profile.KeepAdmissionRiskAtFill&&p.Profile.ResizeWithinAdmissionRiskAtFill,
+            "RECENT_ABC_PLAN_BINDING");
+        EerInput input;using(var f=File.OpenRead(sourcePath))input=JsonSerializer.Deserialize<EerInput>(f,Json)!;
+        RecentNeed(input.Start==p.From&&input.End==p.Until&&input.ExtendedEconomicContext&&
+            input.Markets.Select(m=>m.Market.Name).Order(StringComparer.Ordinal).SequenceEqual(p.MonetarySymbols.Order(StringComparer.Ordinal)),
+            "RECENT_ABC_MONETARY_SOURCE_DOMAIN");
+        var roster=ReadRecent<RecentEstateItem[]>(manifestPath);
+        RecentNeed(roster.Length==709&&roster.Select(x=>(x.Symbol,x.Timeframe)).Distinct().Count()==709&&
+            roster.Select(x=>x.Symbol).Distinct().Order(StringComparer.Ordinal).SequenceEqual(p.InformationSymbols.Order(StringComparer.Ordinal)),
+            "RECENT_ABC_INFORMATION_ROSTER");
+        var categories=ReadRecent<RecentEstateCategory[]>(categoryPath);
+        RecentNeed(categories.Length==111&&categories.Select(x=>x.Symbol).Distinct().Count()==111&&
+            categories.Select(x=>x.Symbol).Order(StringComparer.Ordinal).SequenceEqual(p.InformationSymbols.Order(StringComparer.Ordinal)),
+            "RECENT_ABC_CATEGORY_ROSTER");
+        var categoryBy=categories.ToDictionary(x=>x.Symbol,x=>x.Category,StringComparer.Ordinal);
+        // Only a unique captured class mapping may extend the captured taxonomy. Unknown remains unknown.
+        var categoryClass=categories.Where(x=>x.Category is not null&&NativeOfficialAssetClasses.ResolveCaptured(x.Symbol) is not null)
+            .GroupBy(x=>x.Category!,StringComparer.Ordinal)
+            .Select(g=>new{Category=g.Key,Classes=g.Select(x=>NativeOfficialAssetClasses.ResolveCaptured(x.Symbol)!).Distinct().ToArray()})
+            .Where(x=>x.Classes.Length==1).ToDictionary(x=>x.Category,x=>x.Classes[0],StringComparer.Ordinal);
+        string? Class(string symbol)=>NativeOfficialAssetClasses.ResolveCaptured(symbol)??
+            (categoryBy.GetValueOrDefault(symbol) is string category?categoryClass.GetValueOrDefault(category):null);
+        var lanes=new List<RecentLane>();var coverage=new List<object>();
+        foreach(var item in roster)
+        {
+            string root=Path.GetFullPath(work).TrimEnd(Path.DirectorySeparatorChar)+Path.DirectorySeparatorChar;
+            string file=Path.GetFullPath(Path.Combine(work,item.File));
+            RecentNeed(!Path.IsPathRooted(item.File)&&file.StartsWith(root,StringComparison.Ordinal)&&
+                FactorialFileSha(file)==item.Sha256,"RECENT_ABC_MEMBER_HASH");
+            if(item.Timeframe is not ("H1" or "M15" or "M5"))continue;
+            var bars=ReadRecent<RecentEstateBars>(file);var tf=Enum.Parse<NativeBarTimeframe>(item.Timeframe);
+            long width=NativeClosedMarketContext.Duration(tf);
+            RecentNeed(bars.Symbol==item.Symbol&&bars.Timeframe==item.Timeframe&&bars.Bars.Length==item.Rows&&
+                bars.Bars.All(b=>b.CloseAt-b.OpenAt==width&&b.Low>0m&&b.Low<=Math.Min(b.Open,b.Close)&&
+                    b.High>=Math.Max(b.Open,b.Close)&&b.TickVolume>=0)&&
+                bars.Bars.Zip(bars.Bars.Skip(1),(a,b)=>a.CloseAt<=b.OpenAt).All(x=>x),"RECENT_ABC_EXACT_BAR_SERIES");
+            lanes.Add(new(item,tf,bars.Bars));
+            var inDomain=bars.Bars.Where(b=>b.OpenAt>=p.From&&b.CloseAt<=p.Until).ToArray();
+            coverage.Add(new{item.Symbol,item.Timeframe,item.Sha256,item.Rows,InMonetaryDomain=inDomain.Length,
+                FirstClose=inDomain.Length==0?(long?)null:inDomain[0].CloseAt,LastClose=inDomain.Length==0?(long?)null:inDomain[^1].CloseAt});
+        }
+        Directory.CreateDirectory(output);using var tape=new EerProtectionTape(tapePath);
+        var source=new EerEvidence(input){MarketTimeFx=true,ValuationTape=tape,MinimumFundingHorizonMs=3_600_000L,
+            CaptureFamilyBarrierWindows=true,CaptureHoldingValuationGaps=true,RecoverFreshHoldingMarks=true,
+            CaptureBetweenDecisionValuationGaps=true,RecoverFreshRegistryHoldingMarks=true,HeldRegistry=LoadValuationRegistry(registryPath)};
+        var streams=input.Markets.ToDictionary(m=>m.Market.Name,m=>new EerStream(m),StringComparer.Ordinal);
+        string scenario=EerHash(GeneralSha(File.ReadAllBytes(planPath))+"|0");
+        var cases=new[]{"A","B","C"}.Select(id=>(Id:id,Book:new NativeUnifiedPortfolioEngine(NativeUnifiedPortfolioEngine.EurGeneralProbe,
+            fundingScenarioId:scenario,eurDevelopmentProfile:p.Profile))).ToArray();
+        RecentNeed(cases.All(c=>c.Book.ModelSummary.CashEur==300m),"RECENT_ABC_INITIAL_CAPITAL");
+        var reference=p.ReferenceSymbols.ToHashSet(StringComparer.Ordinal);
+        var frameCounts=cases.ToDictionary(c=>c.Id,c=>new Dictionary<string,long>(StringComparer.Ordinal));
+        var informationCounts=new Dictionary<(string Arm,string Tf),long>();
+        long clocks=0;var timer=System.Diagnostics.Stopwatch.StartNew();
+        for(long at=p.From+EurOffset;at<p.Until;at+=EurStep)
+        {
+            // Exactly the same clock and source frames for each alternative. Only roster axes differ.
+            source.BeginHistoricalClock();
+            var markets=streams.Values.Select(m=>source.Frame(m,at,scenario,0m,general:true)).OfType<Ucp1MarketFrame>().ToArray();
+            var full=lanes.Select(l=>l.At(at)).Where(l=>l.Bars.Length>0).ToArray();
+            var limited=full.Where(l=>reference.Contains(l.Symbol)).ToArray();
+            RecentNeed(full.All(l=>l.Bars.All(b=>b.Bar.CloseAt<at&&b.SuccessorAt<at)),"RECENT_ABC_NO_FUTURE_INFORMATION");
+            NativeSourceSeries[] H1(NativeTimeframeSourceSeries[] fs)=>fs.Where(l=>l.Timeframe==NativeBarTimeframe.H1)
+                .Select(l=>new NativeSourceSeries(l.Symbol,Class(l.Symbol),l.Bars.Select(b=>b.Bar).ToArray())).ToArray();
+            var fullH1=H1(full);var limitedH1=H1(limited);
+            foreach(var c in cases)
+            {
+                var monetary=c.Id=="C"?markets:markets.Where(m=>reference.Contains(m.Symbol)).ToArray();
+                var info=c.Id=="A"?limited:full;
+                foreach(var m in monetary)frameCounts[c.Id][m.Symbol]=frameCounts[c.Id].GetValueOrDefault(m.Symbol)+1;
+                foreach(var g in info.GroupBy(l=>l.Timeframe.ToString()))
+                    informationCounts[(c.Id,g.Key)]=informationCounts.GetValueOrDefault((c.Id,g.Key))+g.Count();
+                var frame=new Ucp1Frame(at,monetary){ContextualH1Sources=c.Id=="A"?limitedH1:fullH1,InformationalTimeframes=info};
+                tape.Between(c.Book,at-1,source,streams,scenario,0m);
+                source.Advance(c.Book,frame with{Protection=tape.GridCoverage(c.Book,at)},streams,scenario,0m);
+            }
+            clocks++;
+            if(clocks%288==0)Console.WriteLine("RECENT_ABC_PROGRESS clock="+at+" clocks="+clocks);
+        }
+        string checkpoints=Path.Combine(work,"recent-abc-private");Directory.CreateDirectory(checkpoints);
+        foreach(var c in cases)
+        {
+            RecentNeed(c.Book.CompleteModelTrips.All(t=>c.Id=="C"?p.MonetarySymbols.Contains(t.Symbol):reference.Contains(t.Symbol)),
+                "RECENT_ABC_CLOSED_MONETARY_ROSTER");
+            c.Book.WriteHistoricalEurCheckpoint(Path.Combine(checkpoints,c.Id+".json"));
+        }
+        var result=new{p.Study,ProtocolSha256=FactorialFileSha(planPath),p.SourceSha256,p.ManifestSha256,p.CategoriesSha256,p.RegistrySha256,
+            p.From,p.SelectionFrom,p.EvaluationFrom,p.Until,MonetarySourceEnd=input.End,SourceMarketCount=input.Markets.Length,
+            InformationMarkets=p.InformationSymbols.Length,VerifiedSeries=roster.Length,ConsumedTimeframes=new[]{"H1","M15","M5"},
+            ConsumedLaneCount=lanes.Count,Coverage=coverage,ClassKnown=p.InformationSymbols.Count(s=>Class(s) is not null),
+            HistoricalTaxonomyCertified=false,Clocks=clocks,InitialCapitalEurPerAlternative=300,CapitalResets=0,
+            SharedPortfolioEvaluations=cases.Length,AlternativeProfitsSummed=false,Orders=0,SourceBrokerRequests=0,CloudActivated=false,
+            AnnualQualification=false,IndependentConfirmationCertified=false,ContinuousDrawdownCertified=false,
+            AdaptiveMonetaryAuthorityAtEachClock=true,AllPotentialMarketsExecutableCertified=false,OriginalPolicyReplayed=false,
+            InformationLaneOccurrences=informationCounts.Select(x=>new{x.Key.Arm,Timeframe=x.Key.Tf,Count=x.Value}).ToArray(),
+            Books=cases.Select(c=>new{c.Id,InformationSymbols=c.Id=="A"?p.ReferenceSymbols:p.InformationSymbols,
+                MonetaryCandidateSymbols=RecentScope(c.Id,p.ReferenceSymbols,p.MonetarySymbols),MarketFrameCounts=frameCounts[c.Id],
+                Result=HistoricalBook(c.Book,new[]{p.From,p.SelectionFrom,p.EvaluationFrom,p.Until}),
+                WholePeriodMonetary=PavCashScore(c.Book,p.From,p.Until),LaterMonetary=PavCashScore(c.Book,p.EvaluationFrom,p.Until),
+                Details=EconomicStudyDetails(c.Book,source,streams)}).ToArray(),ElapsedMilliseconds=timer.ElapsedMilliseconds};
+        File.WriteAllBytes(Path.Combine(output,"result.json"),JsonSerializer.SerializeToUtf8Bytes(result,Json));
+        File.WriteAllBytes(Path.Combine(output,"holding-valuation-gaps.json"),JsonSerializer.SerializeToUtf8Bytes(source.HoldingValuationGapReport(),Json));
+        return 0;
+    }
+}
