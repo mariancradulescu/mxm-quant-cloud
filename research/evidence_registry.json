@@ -4021,5 +4021,59 @@
   "jointCommonDecisionChanges": 2,
   "qualified": false,
   "orders": 0
-}
+},
+  "observerCommonCapital20261216": {
+    "status": "COMPLETED_AUTHENTIC_CONDITIONAL_DECISION_VETO_EFFECT_UNQUALIFIED",
+    "run": 49717063260,
+    "evidenceCommit": "d5cbd421837949a42a3376e0b7f34d97f3b24281",
+    "artifact": 16962303004,
+    "referenceEpisodes": 22,
+    "enrichedEpisodes": 13,
+    "referenceNet": "-1.4812977597733828665002704489",
+    "enrichedNet": "0.200047195750866717521464046",
+    "sharedCompleteEpisodes": 13,
+    "referenceOnlyComplete": 9,
+    "cyclePricedActualFills": 0,
+    "conditionalCandidateCycleRows": [
+      83,
+      124
+    ],
+    "qualified": false,
+    "orders": 0
+  },
+  "unitEconomicViability20261216": {
+    "status": "COMPLETED_DESCRIPTIVE_READBACK_NOT_VIABLE_NOT_QUALIFIED",
+    "mandate": "XIX-A_TRANSVERSAL_OPEN",
+    "study": "OWNER_UNIT_ECONOMIC_VIABILITY_READBACK_1",
+    "evidencePaths": [
+      "evidence/unit-economic-viability-20261216/summary.json",
+      "evidence/unit-economic-viability-20261216/fill-realization.json",
+      "evidence/unit-economic-viability-20261216/sampled-excursions.json"
+    ],
+    "evidenceCommits": [
+      "d73ab8e95a29b8b5cd80fa3e4897b72c97dd033c",
+      "a2958ef0386c5120bc681f0f79aa9a4783f33bec",
+      "70dcc8b9fc27787c50d70be7bb917de68971a4e8"
+    ],
+    "populationEpisodes": [
+      205,
+      45,
+      22,
+      13
+    ],
+    "totalPopulationEpisodes": 285,
+    "matchedFillEpisodes": 35,
+    "observedEnrichedPositionRows": 441,
+    "known": 431,
+    "unknown": 10,
+    "annualExactNetEur": "-17.7933746902400606416414038948",
+    "enrichedExactNetEur": "0.200047195750866717521464046",
+    "enrichedCostStress120NetEur": "-0.08462489672682685953223279592",
+    "managedLifecycleTargetAligned": false,
+    "robustEconomicAdvantageDemonstrated": false,
+    "policyChanged": false,
+    "qualified": false,
+    "orders": 0,
+    "replays": 0
+  }
 }

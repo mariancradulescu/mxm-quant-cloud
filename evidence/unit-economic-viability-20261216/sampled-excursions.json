@@ -1,0 +1,253 @@
+{
+  "Study": "OWNER_UNIT_ECONOMIC_VIABILITY_READBACK_1",
+  "SourceCommit": "d5cbd421837949a42a3376e0b7f34d97f3b24281",
+  "Scope": "All 13 enriched completed episodes; contiguous money shard ranges bracketing each full lifetime, not complete tick path",
+  "Sources": [
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00021.json",
+      "blob": "a3c765b4615421f41b573d08a14bbf19c9c452df"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00022.json",
+      "blob": "ab44c16ae2e4aca6eb373d52e72f7f2d4e2f83f2"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00023.json",
+      "blob": "07f1d66fad92342277698034e1eefa81bc8b2714"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00024.json",
+      "blob": "ab0911e1fa78ecdc90fe97db46b93ebe868cebae"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00025.json",
+      "blob": "88494296e041a96507c8b6991d29b8b621026e61"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00026.json",
+      "blob": "0dc68cdefd7a2b36f7b39f6313b82e664d2577a6"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00027.json",
+      "blob": "fc21b3519eee302a208719436d47b58b55b364e6"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00028.json",
+      "blob": "63910aa8d91185a6c16ed1c84d8f0b522506da7a"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00029.json",
+      "blob": "eb064fc0f35a449a9480e8653965dc0ca4ed7b23"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00053.json",
+      "blob": "3d73aae80947377b66876e52a55d2058fa491329"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00054.json",
+      "blob": "3f4d2b4dd0b85b2718ba9911161f0823289097c9"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00055.json",
+      "blob": "d6fa0ab902f8f59971c1874ca24b6e8c82491674"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00056.json",
+      "blob": "7d986b3c2dc5029f7026770ed7fe5094e80c065b"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00057.json",
+      "blob": "c1c014150d0915936eaca925545ee88b96089ba5"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00058.json",
+      "blob": "397a8f4e1acdc90189afa846e390eafdadb0ecd1"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00059.json",
+      "blob": "8209be1fee25d3ed42afdaac441558a239b61e0d"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00060.json",
+      "blob": "190c6fa4ebd177e5c980019245e086a834815d07"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00061.json",
+      "blob": "280d2d9034b90ea8d2b253d3fa355d2c1c3128ac"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00062.json",
+      "blob": "3fd4a086d8074faceda3fa0ff8512a4d8b6535cb"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00063.json",
+      "blob": "011d074cfda1d41194c3866e6ab1dde6c13abc2c"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00064.json",
+      "blob": "fc67735f3cf32936f50fb4344b4d5bdfc3283b3f"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00065.json",
+      "blob": "9e5d43148671ec005a82f0dd0eb96eef7a50a166"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00066.json",
+      "blob": "cbe72e734be8fcf53ea042c76386a7805bd2d1c2"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00067.json",
+      "blob": "bbf015782e2d83582c9c8a26296012e97090a41d"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00068.json",
+      "blob": "1d9e43addd5ab186676eda0de909218b9f88d868"
+    },
+    {
+      "path": "evidence/annual-observer-common-capital/OBSERVER_ENRICHED_COMMON-money-00069.json",
+      "blob": "ed5dd6786b152d58897cbd8c8b688de9b238cf93"
+    }
+  ],
+  "FeedbackBlob": "b876eeeca58ec5d6cf5d39bd2afa5b090e317ac7",
+  "ObservedPositionRows": 441,
+  "KnownPositionRows": 431,
+  "UnknownPositionRows": 10,
+  "Rows": [
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P2992",
+      "ObservedRows": 14,
+      "KnownRows": 12,
+      "UnknownRows": 2,
+      "MinSampledConditionalEpisodeNetEur": -0.11538350592782762,
+      "MaxSampledConditionalEpisodeNetEur": 0.5959087461639564,
+      "MaxAt": 1735002180000,
+      "RealizedNetEur": 0.2883850023680211
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P3183",
+      "ObservedRows": 11,
+      "KnownRows": 11,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -0.27839693061565196,
+      "MaxSampledConditionalEpisodeNetEur": 0.4144755870914034,
+      "MaxAt": 1735013361817,
+      "RealizedNetEur": 0.3960697707087994
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P3433",
+      "ObservedRows": 32,
+      "KnownRows": 32,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -0.1924831481602871,
+      "MaxSampledConditionalEpisodeNetEur": 1.5769348684740028,
+      "MaxAt": 1735029042311,
+      "RealizedNetEur": 1.5577028047880772
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P7103",
+      "ObservedRows": 43,
+      "KnownRows": 43,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -0.34935850760961207,
+      "MaxSampledConditionalEpisodeNetEur": 0.0639191272326016,
+      "MaxAt": 1735245688476,
+      "RealizedNetEur": 0.057844309866075166
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P7780",
+      "ObservedRows": 20,
+      "KnownRows": 20,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -0.15371128762344105,
+      "MaxSampledConditionalEpisodeNetEur": 0.44193079420574577,
+      "MaxAt": 1735283935824,
+      "RealizedNetEur": 0.595643927071535
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P7782",
+      "ObservedRows": 31,
+      "KnownRows": 29,
+      "UnknownRows": 2,
+      "MinSampledConditionalEpisodeNetEur": -0.38428984766033364,
+      "MaxSampledConditionalEpisodeNetEur": 0.21129133736960015,
+      "MaxAt": 1735284240000,
+      "RealizedNetEur": 0.21129133736960018
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P7855",
+      "ObservedRows": 48,
+      "KnownRows": 46,
+      "UnknownRows": 2,
+      "MinSampledConditionalEpisodeNetEur": -0.8644221327237325,
+      "MaxSampledConditionalEpisodeNetEur": 0.431648872185462,
+      "MaxAt": 1735287300000,
+      "RealizedNetEur": -0.35519370485482477
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P8107",
+      "ObservedRows": 29,
+      "KnownRows": 27,
+      "UnknownRows": 2,
+      "MinSampledConditionalEpisodeNetEur": -0.13413081874126065,
+      "MaxSampledConditionalEpisodeNetEur": 0.41174164482973996,
+      "MaxAt": 1735301100000,
+      "RealizedNetEur": -0.09580452813476183
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P8176",
+      "ObservedRows": 3,
+      "KnownRows": 3,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -0.05750817095262285,
+      "MaxSampledConditionalEpisodeNetEur": 0.1820586936110609,
+      "MaxAt": 1735304461086,
+      "RealizedNetEur": 0.1724782228499149
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P8243",
+      "ObservedRows": 124,
+      "KnownRows": 124,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -4.185469617447703,
+      "MaxSampledConditionalEpisodeNetEur": 0.03831454239880404,
+      "MaxAt": 1735308480000,
+      "RealizedNetEur": -2.6282755520457206
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P8432",
+      "ObservedRows": 63,
+      "KnownRows": 63,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -0.6144409917212107,
+      "MaxSampledConditionalEpisodeNetEur": 0.009592969752058263,
+      "MaxAt": 1735319040000,
+      "RealizedNetEur": -0.07676530209008478
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P8560",
+      "ObservedRows": 10,
+      "KnownRows": 10,
+      "UnknownRows": 0,
+      "MinSampledConditionalEpisodeNetEur": -0.46045705308936113,
+      "MaxSampledConditionalEpisodeNetEur": 0.24932063579152647,
+      "MaxAt": 1735326522846,
+      "RealizedNetEur": 0.23014407763997377
+    },
+    {
+      "PositionId": "OBSERVER_ENRICHED_COMMON-P8688",
+      "ObservedRows": 13,
+      "KnownRows": 11,
+      "UnknownRows": 2,
+      "MinSampledConditionalEpisodeNetEur": -0.3453436175343588,
+      "MaxSampledConditionalEpisodeNetEur": -0.019186676189145026,
+      "MaxAt": 1735333380000,
+      "RealizedNetEur": -0.15347316978573813
+    }
+  ],
+  "LossEpisodesWithPositiveSampledMark": 4,
+  "Method": "Within each open-fill to close-exclusive interval, match HeldOperands.Id; conditional FloatingLiquidationEur minus booked entry fee; funding recorded zero; missing values excluded not zero. Terminal NET separately. Repeated same-clock rows retained as source events; not independent samples. Connector precision.",
+  "MfeMaeContinuousCertified": false,
+  "CounterfactualCaptureCertified": false,
+  "Orders": 0,
+  "Replays": 0
+}
