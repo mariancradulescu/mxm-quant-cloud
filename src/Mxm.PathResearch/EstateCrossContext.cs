@@ -129,6 +129,7 @@ internal static class EstateCrossContext
             {
                 var b=bars[i];Need(b.OpenAt<b.CloseAt&&b.Low>0&&b.Low<=Math.Min(b.Open,b.Close)&&b.High>=Math.Max(b.Open,b.Close),"ESTATE_BAR_GEOMETRY");
                 if(i>0){Need(bars[i-1].CloseAt<=b.OpenAt,"ESTATE_BAR_ORDER");if(bars[i-1].CloseAt<b.OpenAt)gaps++;}
+                if(item.Timeframe is "M5" or "M15")Need(b.CloseAt-b.OpenAt==(item.Timeframe=="M5"?300000:900000),"ESTATE_FINE_WIDTH");
                 if(item.Timeframe=="H1")
                 {
                     Need(b.CloseAt-b.OpenAt==Hour,"ESTATE_H1_WIDTH");
