@@ -13,10 +13,23 @@ REG=Path("ops/annual-donor-consolidation-20261216.json")
 OUT=Path("evidence/annual-donor-consolidation")
 STUDY="OWNER_ANNUAL_DONOR_CONSOLIDATION_1"
 EXPECTED={"Study":"OWNER_ANNUAL_DONOR_CONSOLIDATION_1","From":1727740800000,"Until":1759276800000,"CapitalEur":300,"OriginalTickRecords":524180558,"OriginalForecasts":63106,"Horizons":[1],"ReferenceCycles":541,"AdditionalObserverSeed":0,"MonetarySymbols":13,"WeeklyComparatorCommit":"001c29d18f32414c94c50b9719366952eb28739a","WeeklyComparatorBlob":"116adef2aff778ae9a5015501078c7d67f6afe2e","AnnualComparatorCommit":"8ca2888a3272606a7b6d0b7c7dedb64345f3478b","AnnualComparatorBlob":"e1e64ec6725c4ad22d9dd196b74325aae1bec375","Policy":"ORIGINAL_ISSUED_H1_DONOR_V2_AND_TWO_CONSERVED_PATH_POLICIES_SHARED_TAPE","JointRidgeDiagnostic":{"HalfLifeDays":[7,30],"Lambda":Decimal("0.05"),"CoefficientSnapshot":"DAILY_CAUSAL","NoEconomicPolicySelection":True},"OriginalPoliciesReplayed":0,"CapitalResets":0,"Orders":0,"CloudActivated":False,"AnnualQualification":False,"AnnualAlternatives":["ANNUAL_DONOR_CONSOLIDATED","ANNUAL_PATH_SEARCH","ANNUAL_PATH_CALIBRATED"],"PathComparatorCommit":"304b3665705b3099ca40448c1e39d1234034d0a6","PathComparatorBlob":"f31680cca65cbcd46f2bb5c7ec671982c5e848aa","OrderedRemainingPathShadow":True}
+def complete_cycle_attribution(feedback, fragments):
+    """Use complete economic cycles, retaining terminal fragments as diagnostics."""
+    complete={x["PositionId"]:x for x in fragments if x["CompletesRoundTrip"]}
+    cycles={x["Id"]:x for x in feedback}
+    need(len(complete)==sum(bool(x["CompletesRoundTrip"]) for x in fragments)
+        and len(cycles)==len(feedback) and set(complete)==set(cycles)
+        and all(x["MonetaryComplete"] for x in feedback),"ANNUAL_DONOR_COMPLETE_CYCLE_IDENTITY")
+    return complete,cycles
+
 def check():
     prior.check()
     p=read(REG)
     need(p==EXPECTED,"ANNUAL_DONOR_REGISTERED_SCOPE")
+    terminal,cycles=complete_cycle_attribution([{"Id":"x","NetEur":Decimal("-3"),"MonetaryComplete":True}],
+        [{"PositionId":"x","CompletesRoundTrip":False,"NetEur":Decimal("-2")},
+         {"PositionId":"x","CompletesRoundTrip":True,"NetEur":Decimal("-1")}])
+    need(terminal["x"]["NetEur"]==-1 and cycles["x"]["NetEur"]==-3,"ANNUAL_DONOR_FULL_CYCLE_LITERAL")
     return p
 def prepare(work):
     p=check()
@@ -93,7 +106,7 @@ def evaluate(work):
             SourceConsumption=consumed,ClosedBySource=closed)
         if name.startswith("ANNUAL_PATH_"):
             req={};fill={};actual_closed=read(OUT/(name+"-closed.json"))
-            complete={x["PositionId"]:x for x in actual_closed if x["CompletesRoundTrip"]}
+            complete,cycles=complete_cycle_attribution(read(OUT/(name+"-complete-cycle-feedback.json")),actual_closed)
             for shard in read(OUT/(name+"-admissions-index.json")):
                 file=OUT/shard["File"]
                 need(sha(file)==shard["Sha256"],"ANNUAL_PATH_SHARD_HASH")
@@ -115,7 +128,8 @@ def evaluate(work):
                     "ANNUAL_PATH_CALIBRATION_FROZEN_SOURCES")
                 if acal:
                     need(acal["LatestAvailableAt"]<req[i]["At"],"ANNUAL_PATH_CALIBRATION_CAUSALITY")
-                    applied.append(dict(Id=i,NetEur=c["NetEur"],Calibration=acal))
+                    applied.append(dict(Id=i,NetEur=cycles[i]["NetEur"],CompleteCycleNetEur=cycles[i]["NetEur"],
+                        TerminalFragmentNetEur=c["NetEur"],Calibration=acal))
                 if after.get("OrderedRemainingShadow") is not None:
                     shadow.append(dict(Id=i,Shadow=after["OrderedRemainingShadow"]))
             write(OUT/(name+"-actual-path-calibration-and-shadow.json"),dict(Complete=len(complete),
@@ -126,14 +140,15 @@ def evaluate(work):
     # Same-row paired target errors. These are predictive diagnostics, not
     # a retrospective model selector and not portfolio earnings.
     receipts=read(OUT/"joint-ridge-transfer-receipts.json")
+    ridge_methods=("Local","Local7","Joint30","Joint7")
     known=[r for r in receipts if r["Actual"] is not None and r["ActualAvailableAt"] is not None and
-        all(r[k]["Ready"] for k in ("Local","Joint30","Joint7"))]
-    need(all(all(r[k]["LatestMaturity"]<r["At"] for k in ("Local","Joint30","Joint7")) for r in known),"ANNUAL_JOINT_RIDGE_MATURITY")
+        all(r[k]["Ready"] for k in ridge_methods)]
+    need(all(all(r[k]["LatestMaturity"]<r["At"] for k in ridge_methods) for r in known),"ANNUAL_JOINT_RIDGE_MATURITY")
     def score(rows):
         if not rows:return None
         def pred(r,k):
-            return r[k]["Value"] if k in ("Local","Joint30","Joint7") else r[k]
-        methods=["Original","IndividualDonor","Local","Joint30","Joint7"]
+            return r[k]["Value"] if k in ridge_methods else r[k]
+        methods=["Original","IndividualDonor",*ridge_methods]
         zero=sum(r["Actual"]**2 for r in rows)
         return dict(Rows=len(rows),Methods=[dict(Name=k,Mse=sum((pred(r,k)-r["Actual"])**2 for r in rows)/len(rows),
             NormalizedMse=(sum((pred(r,k)-r["Actual"])**2 for r in rows)/zero if zero>0 else None),

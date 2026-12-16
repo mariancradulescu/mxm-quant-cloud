@@ -63,6 +63,68 @@ def derive_hourly(rows):
             Low=min(b['Low'] for b in v),Close=v[-1]['Close'],TickVolume=sum(b['TickVolume'] for b in v)))
     return result
 
+def bind_recent_context(source_path, source_sha, work, manifest_sha, start, until,
+        current_information_symbols, monetary_targets, output):
+    """Bind the exact restored price view separately from the executable source.
+
+    A/B/C preparation only. A's information roster is supplied by registration,
+    never inferred from successful outcomes. Do not synthesize missing quotes,
+    tariffs, conversions, financing, or extend the monetary source end.
+    """
+    manifest=work/'cross-manifest.json'
+    need(sha(source_path)==source_sha and sha(manifest)==manifest_sha and start<until,
+        'RECENT_MONETARY_BINDING_IDENTITY')
+    source=read(source_path);items=read(manifest)
+    by={}
+    for item in items:
+        key=(item['Symbol'],item['Timeframe'])
+        path=(work/item['File']).resolve()
+        need(key not in by and path.is_relative_to(work.resolve()) and path.is_file()
+            and sha(path)==item['Sha256'],'RECENT_MONETARY_SERIES_IDENTITY')
+        by[key]=item
+    expanded=sorted({s for s,tf in by})
+    base=sorted(set(current_information_symbols));targets=sorted(set(monetary_targets))
+    need(len(targets)==13 and len(base)==len(current_information_symbols)
+        and set(base)<=set(expanded) and set(targets)<=set(expanded),'RECENT_MONETARY_ROSTERS')
+    markets={x['Market']['Name']:x for x in source['Markets']}
+    tapes={x['Name']:x for x in source['Tapes']}
+    need(len(markets)==len(source['Markets']) and len(tapes)==len(source['Tapes']),
+        'RECENT_MONETARY_SOURCE_ROSTERS')
+    coverage=[]
+    for symbol in expanded:
+        bars={}
+        for tf in ('H1','M15'):
+            item=by.get((symbol,tf))
+            if item is None:continue
+            data=read(work/item['File'])
+            need(data['Symbol']==symbol and data['Timeframe']==tf and len(data['Bars'])==item['Rows'],
+                'RECENT_MONETARY_BAR_IDENTITY')
+            selected=[x for x in data['Bars'] if start<=x['OpenAt'] and x['CloseAt']<=until]
+            bars[tf]=dict(Rows=len(selected),FirstClose=min((x['CloseAt'] for x in selected),default=None),
+                LastClose=max((x['CloseAt'] for x in selected),default=None))
+        market=markets.get(symbol,{}).get('Market')
+        tape=tapes.get(symbol,{})
+        quotes=[q for q in tape.get('Quotes',[]) if start<=q['At']<until and
+            all(q.get(k) is not None for k in ('Bid','Ask','BidAt','AskAt')) and
+            q['Bid']>0 and q['Ask']>=q['Bid'] and q['BidAt']<=q['At'] and q['AskAt']<=q['At']]
+        funding=[q for q in tape.get('FundingQuotes',[]) if start<=q['At']<until and q.get('RequestedCoverage') is True]
+        coverage.append(dict(Symbol=symbol,PriceBars=bars,ExistingContract=bool(market and market.get('Contract')),
+            CompleteQuoteWitnessClocks=len({q['At'] for q in quotes}),FirstQuoteAt=min((q['At'] for q in quotes),default=None),
+            LastQuoteAt=max((q['At'] for q in quotes),default=None),FundingCoverageReceipts=len(funding),
+            ExecutableAuthorityCertified=False))
+    candidate=[x['Symbol'] for x in coverage if x['ExistingContract'] and x['CompleteQuoteWitnessClocks']>0]
+    result=dict(Study='RECENT_ESTATE_ABC_SOURCE_BINDING',MonetarySourceSha256=source_sha,
+        InformationManifestSha256=manifest_sha,From=start,Until=until,
+        OriginalMonetarySourceEnd=source.get('End'),InformationMarkets=len(expanded),Series=len(by),
+        A=dict(InformationSymbols=base,MonetaryTargets=targets),
+        B=dict(InformationSymbols=expanded,MonetaryTargets=targets),
+        C=dict(InformationSymbols=expanded,MonetaryCandidateSymbols=candidate,
+            AdaptiveEligibilityRequiresNativeAuthority=True),
+        Coverage=coverage,SameSourceForAll=True,NoQuoteFabrication=True,SourceModified=False,
+        ExecutableCoverageCertified=False,PortfolioEvaluated=False,Orders=0,SourceBrokerRequests=0)
+    write(output,result)
+    return result
+
 def prepare(work):
     p=check();r=ridge.check();work.mkdir(mode=0o700,parents=True)
     registry=risk.restore_registry(work,p)

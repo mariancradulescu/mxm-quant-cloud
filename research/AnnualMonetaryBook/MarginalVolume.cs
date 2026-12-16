@@ -139,7 +139,7 @@ internal static partial class Program
             var u=Metrics(selected).Utility;
             return new{Indices=selected.ToArray(),u.MeanEur,u.LowerMeanEur,u.DownsideEur,u.PositiveProbability,
                 LowerExpectedLog=double.IsFinite(u.LowerExpectedLog)?(double?)u.LowerExpectedLog:null,
-                PositiveAgainstWait=Positive(selected)};
+                PositiveAgainstWait=selected.Count>0&&Positive(selected)};
         }
         var bestSingle=indices.Where(i=>FitsIndex(i,Array.Empty<int>())&&Positive(new[]{i}))
             .OrderByDescending(i=>Metrics(new[]{i}).Utility.LowerMeanEur).ThenBy(i=>i).Select(i=>new[]{i})
