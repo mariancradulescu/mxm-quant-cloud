@@ -1,0 +1,16 @@
+{
+  "Study": "OWNER_ANNUAL_H2_EXACT_ARCHIVE_CUSTODY_1",
+  "SourceRun": 49775492110,
+  "SourceJob": 153345484046,
+  "SourceRevision": "ae35dc593fa5e5577d1ae6e1f22034ea950dc0b7",
+  "Artifact": 16990581283,
+  "ArchiveBytes": 352874016,
+  "ArchiveSha256": "753a28f9d4a54d8f037014f3f2b96eb35bc7654c84e3315b66fe57d90ba5b119",
+  "OriginalStudy": "OWNER_ANNUAL_H2_OBSERVER_RENEWAL_1",
+  "OriginalPoliciesReplayed": 0,
+  "SourceBrokerRequests": 0,
+  "Orders": 0,
+  "CloudActivated": false,
+  "CapitalResets": 0,
+  "Qualification": false
+}

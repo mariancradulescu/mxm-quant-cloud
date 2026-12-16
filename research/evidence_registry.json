@@ -4352,5 +4352,31 @@
     ],
     "annualQualification": false,
     "orders": 0
+  },
+  "annualH2ExactArchiveCustody20261216": {
+    "status": "CANDIDATE_CI_PENDING_ORIGINAL_ARCHIVE_NOT_YET_DURABLE",
+    "SourceRun": 49775492110,
+    "SourceJob": 153345484046,
+    "Artifact": 16990581283,
+    "ArchiveBytes": 352874016,
+    "ArchiveSha256": "753a28f9d4a54d8f037014f3f2b96eb35bc7654c84e3315b66fe57d90ba5b119",
+    "OriginalConserveJob": 153365790672,
+    "OriginalConserveConclusion": "failure",
+    "LineageCommit": "717461800edb98190ace7a48a7cf6b719d433975",
+    "LineageBlob": "6476421e2b57f6714ee5a185b33430ce1011b1ce",
+    "GrossEur": 56.22987912060339,
+    "NetEur": -22.00838132323743,
+    "ImpliedCostsEur": 78.23826044384082,
+    "CompleteCycles": 358,
+    "ObserverLinkedFills": 0,
+    "OwnLinkedFills": 28,
+    "ProtectedMerge1232": "cb16e0c49f747fc2aa8aff993a6c12589d848d27",
+    "RecentAbcRun": 49786186754,
+    "RecentAbcEconomicResultCertified": false,
+    "OriginalPoliciesReplayed": 0,
+    "Orders": 0,
+    "CapitalResets": 0,
+    "CloudActivated": false,
+    "Qualification": false
   }
 }
