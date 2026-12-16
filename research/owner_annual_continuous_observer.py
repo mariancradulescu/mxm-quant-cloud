@@ -8,6 +8,7 @@ from .merge_eur_scenarios import read
 from .bounded_exact_json import write
 from .verified_research_cache import sha
 from .decode import need
+from .continuous_observer_semantic_readback import validate_semantics, fixture as check_semantics
 
 REG=Path("ops/annual-continuous-observer-20261216.json")
 OUT=Path("evidence/annual-continuous-observer")
@@ -65,7 +66,8 @@ def validate_journals(root,summary,start,until):
     censored=root/"continuous-observer-censored.json"
     need(censored.is_file()==summary["Censored"],"CONTINUOUS_CENSORED_JOURNAL")
     if summary["Censored"]:paths["censored"]=censored
-    validate_funnel(read(paths["funnel"]),summary,start,until)
+    funnel=read(paths["funnel"])
+    validate_funnel(funnel,summary,start,until)
     attempts=read(paths["attempts"]);terminals=read(paths["terminals"]);witnesses=read(paths["witnesses"])
     issued={x["Identity"] for x in attempts if x["Issued"]}
     all_attempts={x["Identity"] for x in attempts}
@@ -92,6 +94,7 @@ def validate_journals(root,summary,start,until):
         all(not x["DistinctIndependentOriginCertified"] and
             all(y["AvailableAt"]>x["AvailableAt"] for y in x["LaterHistoricalSources"])
             for x in provenance),"CONTINUOUS_OBSERVER_PROVENANCE_BINDING")
+    validate_semantics(funnel,attempts,terminals,witnesses,generated,provenance,read(paths["common-lineage"]))
     return {p.name:{"Bytes":p.stat().st_size,"Sha256":sha(p)} for p in paths.values()}
 
 def check_funnel():
@@ -116,6 +119,7 @@ def check_funnel():
 
 def check():
     check_funnel()
+    check_semantics()
     expected=dict(original.check(),Study=STUDY,OriginalResultRun=49775492110,
         OriginalResultReadbackBlob="6476421e2b57f6714ee5a185b33430ce1011b1ce",
         ContinuousObservation=True,ObserverFundsTransferred=False,ObserverProfitIncluded=False)
@@ -171,6 +175,7 @@ def evaluate(work):
     journals=validate_journals(root/"protected",r,manifest["From"],manifest["Until"])
     write(OUT/"continuous-observer-result-binding.json",dict(Study=STUDY,RegistrationSha256=sha(REG),
         ObserverJournals=journals,JournalLifecycleReconciled=True,
+        ScopedCrossJournalSemanticJoinsVerified=True,FullDecisionEconomicAttributionCertified=False,
         SummarySha256=sha(OUT/"summary.json"),ObserverSummarySha256=sha(OUT/"continuous-observer-summary.json"),
         GeneratedSha256=sha(root/"protected/continuous-observer-generated.json"),
         Qualification=False,Orders=0,CapitalResets=0))
