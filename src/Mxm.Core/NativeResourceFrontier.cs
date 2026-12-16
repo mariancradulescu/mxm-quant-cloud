@@ -98,14 +98,14 @@ public static class NativeResourceFrontier
     {
         if(stateBudget<1)throw new ArgumentOutOfRangeException(nameof(stateBudget));
         var symbols=candidates.Select(symbol).ToArray();
-        var stack=new Stack<int[]>();stack.Push(Array.Empty<int>());
+        var queue=new Queue<int[]>();queue.Enqueue(Array.Empty<int>());
         decimal? best=null;int[]? chosen=null;
         var with=new decimal?[candidates.Count];var without=new decimal?[candidates.Count];
         var seenWith=new bool[candidates.Count];
         int visited=0,unknown=0;
-        while(stack.Count>0&&visited<stateBudget)
+        while(queue.Count>0&&visited<stateBudget)
         {
-            var indices=stack.Pop();visited++;
+            var indices=queue.Dequeue();visited++;
             var items=indices.Select(i=>candidates[i]).ToArray();
             var used=indices.ToHashSet();
             foreach(int i in indices)seenWith[i]=true;
@@ -120,11 +120,11 @@ public static class NativeResourceFrontier
             }
             else unknown++;
             var usedSymbols=indices.Select(i=>symbols[i]).ToHashSet(StringComparer.Ordinal);
-            for(int i=candidates.Count-1;i>=0;i--)
+            for(int i=0;i<candidates.Count;i++)
                 if(!usedSymbols.Contains(symbols[i])&&feasible(candidates[i],items))
-                    stack.Push(indices.Append(i).ToArray());
+                    queue.Enqueue(indices.Append(i).ToArray());
         }
-        bool complete=stack.Count==0,exact=complete&&unknown==0;
+        bool complete=queue.Count==0,exact=complete&&unknown==0;
         return new(chosen,best,visited,unknown,complete,exact,
             Enumerable.Range(0,candidates.Count).Select(i=>new JointMarginal(i,with[i],without[i],
                 exact&&with[i].HasValue&&without[i].HasValue?with[i]!.Value-without[i]!.Value:null,seenWith[i])).ToArray());

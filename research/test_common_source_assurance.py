@@ -88,7 +88,9 @@ class OneShotRegistration(unittest.TestCase):
         workflow=(root/".github/workflows/owner-annual-donor-consolidation.yml").read_text()
         self.assertEqual(source.registered_one_shot(workflow,reg),reg)
         for mutation in (workflow.replace(reg,"ops/annual-donor-consolidation-20261215.json",1),
+            workflow.replace("grep -Fxq '"+reg+"'","grep -Fxq 'ops/annual-donor-consolidation-20261215.json'"),
             workflow.replace("git diff --diff-filter=A","git diff --diff-filter=M"),
+            workflow.replace("needs.technical.outputs.new_study == 'true'","needs.technical.outputs.new_study == 'true' || true"),
             workflow.replace("github.run_attempt == 1","github.run_attempt == 2"),
             workflow.replace("github.actor_id == '322088485'","github.actor_id == '1'"),
             workflow.replace("github.event_name == 'push'","github.event_name == 'pull_request'"),

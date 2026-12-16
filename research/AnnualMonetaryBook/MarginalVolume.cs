@@ -112,7 +112,9 @@ internal static partial class Program
         var result=NativeResourceFrontier.SearchJoint(indices,i=>roster[i].Offer.Symbol,
             (i,prefix)=>feasible(roster[i],prefix.Select(j=>roster[j]).ToArray()),Score,128);
         return new{CommonOrigins=common.Length,CommonDays=counts.Count,Search=result,
-            Roster=roster.Select(x=>new{x.Offer.Symbol,x.Offer.H,x.Offer.Side,x.Units}).ToArray(),
+            Roster=roster.Select(x=>new{x.Offer.Symbol,x.Offer.H,x.Offer.Side,x.Units,
+                IndividualEconomicFeasible=x.LowerMeanEur>0m&&double.IsFinite(x.LowerLog)&&x.LowerLog>0d,
+                x.LowerMeanEur,x.MarginHours}).ToArray(),
             ExactOnlyOnSampledRosterAndConditionalObjective=true,ManagementPathCertified=false,
             ActualSelectionChanged=false,CapitalReleasedEur=0m};
     }

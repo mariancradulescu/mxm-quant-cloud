@@ -127,7 +127,7 @@ internal static partial class Program
         }
         JointAllocation? JointChoice(Offer original,LedgerSummary summary,long at,decimal? projectedEquity=null,
             decimal? projectedFreeMargin=null,decimal releasedRisk=0m,bool hypothetical=false,
-            List<JointAllocation>? feasibleVolumes=null,decimal? exactUnits=null)
+            List<JointAllocation>? feasibleVolumes=null,decimal? exactUnits=null,List<JointAllocation>? shadowVolumes=null)
         {
             if(summary.LiquidationEquityEur is not decimal actualEquity||summary.FreeMarginEur is not decimal actualFree||
                 RiskPeak(summary) is not decimal peak||env.Quote(original.Symbol,at) is not {} q||at>=original.End)return null;
@@ -200,26 +200,32 @@ internal static partial class Program
                     u.Days,u.Origins,LatestMaturity=offer.LatestMaturity,Feasible=feasible,
                     CompleteCycleOperands=env.LastCycleOperands,CalendarDistanceHac=true,FormalConfidenceCertified=false});
                 if(env.PathMode>0)admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Units=units,Decision="JOINT_PATH_VOLUME_GEOMETRY",TargetChoice=Array.IndexOf(targetChoices,target),u.MeanEur,u.LowerMeanEur,Feasible=feasible,Operands=env.LastPathOperands});
+                MarginalVolumeScenario? scenario=null;decimal? marginHours=null;
+                if((feasible||shadowVolumes is not null)&&PairedMarginalStudy&&!hypothetical)
+                {
+                    var gross=offer.Cycles is {} cycles?cycles.Select(x=>x.Outcome.GrossEur/x.Outcome.InitialRiskEur*risk).ToArray():
+                        offer.Distribution!.Select(x=>offer.Side*units*(x.ProjectedBid-q.Bid)*(q.EurCredit+q.EurDebit)/2m).ToArray();
+                    var hours=offer.Cycles is {} path?path.Select(x=>(x.Outcome.ClosedAt-x.Outcome.OpenedAt)/3600000m).ToArray():
+                        gross.Select(_=>(offer.End-at)/3600000m).ToArray();
+                    scenario=new(OfferOrigins(offer),d.Value.Days,d.Value.Weights,d.Value.Nets,gross,hours,risk,units*q.MarginPerUnit);
+                    if(hours.All(x=>x>0m))marginHours=scenario.Margin*hours.Select((x,i)=>x*d.Value.Weights[i]).Sum()/d.Value.Weights.Sum();
+                    // Only the shadow roster receives individual economic refusals.
+                    // All quote, contract, funding, legal volume and risk gates above
+                    // already applied. Nothing here authorizes a request or release.
+                    if(shadowVolumes is not null)
+                        shadowVolumes.Add(new(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog,
+                            scenario,marginHours,env.PathMode>0?env.LastPathOperands:null));
+                }
                 if(feasible)
                 {
-                    MarginalVolumeScenario? scenario=null;decimal? marginHours=null;
-                    if(PairedMarginalStudy&&!hypothetical)
+                    if(PairedMarginalStudy&&!hypothetical&&!exactUnits.HasValue)
                     {
-                        var gross=offer.Cycles is {} cycles?cycles.Select(x=>x.Outcome.GrossEur/x.Outcome.InitialRiskEur*risk).ToArray():
-                            offer.Distribution!.Select(x=>offer.Side*units*(x.ProjectedBid-q.Bid)*(q.EurCredit+q.EurDebit)/2m).ToArray();
-                        var hours=offer.Cycles is {} path?path.Select(x=>(x.Outcome.ClosedAt-x.Outcome.OpenedAt)/3600000m).ToArray():
-                            gross.Select(_=>(offer.End-at)/3600000m).ToArray();
-                        scenario=new(OfferOrigins(offer),d.Value.Days,d.Value.Weights,d.Value.Nets,gross,hours,risk,units*q.MarginPerUnit);
-                        if(hours.All(x=>x>0m))marginHours=scenario.Margin*hours.Select((x,i)=>x*d.Value.Weights[i]).Sum()/d.Value.Weights.Sum();
-                        if(!exactUnits.HasValue)
-                        {
-                            var paired=PairedVolume(scenario,chosen?.Marginal,equity);
-                            admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision="PAIRED_MARGINAL_VOLUME",
-                                Units=units,ComparatorUnits=chosen?.Units??0m,Comparison=paired,MarginHours=marginHours,
-                                GrossBasis=offer.Cycles is null?"ENDPOINT_CURRENT_CONVERSION_PROXY":"CYCLE_RISK_SCALED_GROSS",
-                                ConditionalTimeProxy=true,JointOpportunityCostCertified=false,FormalConfidenceCertified=false});
-                            if(paired is not {Positive:true}||marginHours is null)continue;
-                        }
+                        var paired=PairedVolume(scenario!,chosen?.Marginal,equity);
+                        admissions.Add(new{At=at,offer.Symbol,offer.H,offer.Side,Decision="PAIRED_MARGINAL_VOLUME",
+                            Units=units,ComparatorUnits=chosen?.Units??0m,Comparison=paired,MarginHours=marginHours,
+                            GrossBasis=offer.Cycles is null?"ENDPOINT_CURRENT_CONVERSION_PROXY":"CYCLE_RISK_SCALED_GROSS",
+                            ConditionalTimeProxy=true,JointOpportunityCostCertified=false,FormalConfidenceCertified=false});
+                        if(paired is not {Positive:true}||marginHours is null)continue;
                     }
                     var allocation=new JointAllocation(offer with{UnitMargin=q.MarginPerUnit},units,risk,u.LowerMeanEur,u.LowerExpectedLog,scenario,marginHours,env.PathMode>0?env.LastPathOperands:null);
                     feasibleVolumes?.Add(allocation);

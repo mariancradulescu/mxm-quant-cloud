@@ -58,26 +58,38 @@ internal static partial class Program
                     RiskPeak(now) is not decimal peak||!FundingAllowsOpen)return;
                 decimal pm=PendingMargin(),global=.299m*peak-(peak-equity)-ReservedRisk();
                 var roster=new List<JointAllocation>();
+                var shadowRoster=PairedMarginalStudy?new List<JointAllocation>():null;
                 var greedy=offers.Where(o=>OpeningSymbolAvailable(o.Symbol))
-                    .Select(o=>JointChoice(o,now,at,feasibleVolumes:roster)).OfType<JointAllocation>()
+                    .Select(o=>JointChoice(o,now,at,feasibleVolumes:roster,shadowVolumes:shadowRoster)).OfType<JointAllocation>()
                     .OrderByDescending(x=>x.LowerLog).ThenByDescending(x=>x.LowerMeanEur)
                     .ThenBy(x=>x.Offer.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Offer.H).ThenBy(x=>x.Offer.Side).ToArray();
-                if(greedy.Length==0)return;
                 // Existing native frontier, exact admitted-volume alternatives,
                 // same common-book margin and risk. Lower NET is conditional
                 // additive value, not a simultaneous calibrated probability.
                 decimal Margin(JointAllocation x)=>x.Units*x.Offer.UnitMargin;
                 bool Fits(JointAllocation item,IReadOnlyList<JointAllocation> prefix)=>
                     JointResourceFits(free,pm,global,prefix.Sum(Margin),prefix.Sum(x=>x.RiskEur),Margin(item),item.RiskEur);
+                if(shadowRoster is not null)
+                {
+                    // Same-state shadow partitions only. Mixed horizon/domain
+                    // trajectories cannot yet share the terminal payoff authority.
+                    foreach(var part in shadowRoster.GroupBy(x=>(x.Offer.H,CompleteCycle:x.Offer.Cycles is not null)))
+                    {
+                        var items=part.ToArray();
+                        if(items.Select(x=>x.Offer.Symbol).Distinct(StringComparer.Ordinal).Take(2).Count()<2)continue;
+                        admissions.Add(new{At=at,Decision="SHADOW_JOINT_MARGINAL_FRONTIER",
+                            part.Key.H,part.Key.CompleteCycle,LegalRoster=items.Length,
+                            Result=ShadowCommonFrontier(items,Fits,equity),ActualSelectionChanged=false,
+                            IndividualEconomicRefusalsIncluded=true,MixedHorizonTerminalAuthority=false});
+                    }
+                }
+                if(greedy.Length==0)return;
                 var chosen=NativeResourceFrontier.Search(roster,x=>x.Offer.Symbol,x=>x.LowerMeanEur,Margin,x=>x.RiskEur,Fits,AnnualFrontierWidth,
                     capitalHours:PairedMarginalStudy&&roster.All(x=>x.MarginHours is >0m)?x=>x.MarginHours!.Value:null);
                 // No change when there is no competing combination. Retain
                 // the incumbent's exact lower-log selection in singletons.
                 bool use=chosen.Items.Length>=2&&chosen.ValueEur>greedy[0].LowerMeanEur&&
                     chosen.Items.Sum(x=>x.LowerLog)>=greedy[0].LowerLog;
-                if(PairedMarginalStudy)
-                    admissions.Add(new{At=at,Decision="SHADOW_JOINT_MARGINAL_FRONTIER",
-                        Result=ShadowCommonFrontier(roster,Fits,equity),ActualSelectionChanged=false});
                 if(PairedMarginalStudy&&chosen.Items.Length>=2)
                 {
                     var paired=PairedCommonPortfolio(chosen.Items,greedy[0],equity);

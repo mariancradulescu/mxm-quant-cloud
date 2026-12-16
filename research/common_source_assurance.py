@@ -50,13 +50,64 @@ def registered_one_shot(workflow, registration):
     paths=re.findall(r"^    paths: \['(ops/[^']+)'\]$",block,re.M)
     scope=re.findall(r"""git diff --diff-filter=A --name-only "\$BEFORE" "\$GITHUB_SHA" \| grep -Fxq '(ops/[^']+)'""",workflow)
     condition="github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.run_attempt == 1 && needs.technical.outputs.new_study == 'true'"
+    technical=workflow.split("\n  technical:\n",1)
+    evaluate=workflow.split("\n  evaluate:\n",1)
+    technical_lines=technical[1].split("\n  evaluate:\n",1)[0].splitlines() if len(technical)==2 else []
+    evaluate_lines=evaluate[1].split("\n  conserve:\n",1)[0].splitlines() if len(evaluate)==2 else []
+    scope_line='          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && git diff --diff-filter=A --name-only "$BEFORE" "$GITHUB_SHA" | grep -Fxq \''+registration+'\'; then'
+    # Match the actual selected job's complete condition and scope command.
+    # This is deliberately a strict adapter for this literal workflow family.
     if (paths!=[registration] or scope!=[registration] or
-        "    branches: [main]" not in block or
-        'if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] &&' not in workflow or
-        "    if: "+condition not in workflow or
-        'BEFORE: ' + '$' + '{{ github.event.before }}' not in workflow or
-        "    environment: mxm-r3-custody-v1" not in workflow or
-        "echo 'new_study=true'" not in workflow or "echo 'new_study=false'" not in workflow):
+        "    branches: [main]" not in block.splitlines() or
+        scope_line not in technical_lines or
+        "    if: "+condition not in evaluate_lines or
+        '          BEFORE: ' + '
+        raise ValueError("ONE_SHOT_REGISTRATION_SCOPE")
+    return registration
+
+
+def one_shot_event(registration,event,ref,actor,actor_id,attempt,added):
+    """Synthetic oracle for the registered scope; not a dispatch capability."""
+    return (event=="push" and ref=="refs/heads/main" and actor=="mariancradulescu"
+        and actor_id==322088485 and attempt==1 and registration in added)
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    plan = json.loads((root / "research/common-source-assurance-v1.json").read_text())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--contract", choices=sorted(plan.get("ContractChecks", {})))
+    args = parser.parse_args()
+    checks = plan["ProtocolChecks"] if args.contract is None else plan["ContractChecks"][args.contract]
+    if not checks:
+        raise ValueError("COMMON_SOURCE_CONTRACT_CHECKS_EMPTY")
+    if args.contract is not None:
+        # Keep the verified suite; do not blindly execute undisposed tests
+        # discovered through broad import chains or protected source scripts.
+        impact=impacted_modules(root,plan.get("ContractRoots",{})[args.contract])
+        registered={x for argv in checks if argv[2]=="unittest" for x in argv[3:]}
+        impact["RegisteredTests"]=sorted(registered)
+        impact["UnregisteredStaticTests"]=sorted(set(impact["Tests"])-registered)
+        impact["UnregisteredDirectTests"]=sorted(set(impact["DirectTests"])-registered)
+        print("COMMON_SOURCE_IMPACT "+json.dumps(impact,sort_keys=True),flush=True)
+        if impact["UnregisteredStaticTests"]:raise ValueError("COMMON_SOURCE_UNREGISTERED_STATIC_TEST")
+    count = 0
+    for argv in checks:
+        if (argv[:2] != ["python", "-m"] or
+            not (argv[2] == "unittest" and all(x.startswith("research.test_") for x in argv[3:]) or
+                 argv[2].startswith("research.owner_") and argv[3:] == ["check"])):
+            raise ValueError("COMMON_SOURCE_PROTOCOL_COMMAND_NOT_REGISTERED")
+        subprocess.run([sys.executable, *argv[1:]], cwd=root, stdin=subprocess.DEVNULL, check=True)
+        count += 1
+    print("COMMON_SOURCE_RETAINED_PROTOCOL_CHECKS=" + str(count))
+
+
+if __name__ == "__main__":
+    main()
+ + '{{ github.event.before }}' not in technical_lines or
+        "    environment: mxm-r3-custody-v1" not in evaluate_lines or
+        "            echo 'new_study=true' >> \"$GITHUB_OUTPUT\"" not in technical_lines or
+        "            echo 'new_study=false' >> \"$GITHUB_OUTPUT\"" not in technical_lines):
         raise ValueError("ONE_SHOT_REGISTRATION_SCOPE")
     return registration
 
