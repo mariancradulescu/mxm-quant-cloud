@@ -1,0 +1,160 @@
+name: MXM Wave 2 read-only historical broker collection
+# OWNER-gated (mariancradulescu, actor_id 322088485), workflow_dispatch ONLY.
+# READ-ONLY cTrader Open API historical requests (symbol/contract terms,
+# trendbars, tick data). No order, no position, no account mutation, no LIVE,
+# no DEMO, no cTrader Cloud activation, no LocalStorage. Window: up to the
+# present (2026-12-17 at authoring time); end_utc in the future is refused.
+#
+# Lanes produced (clean_slate_alpha_architecture.md section 6):
+#   D1 = H1 + M5 BID/ASK bars (mode h1_m5_bid_ask)
+#   D2 = BID/ASK ticks incl. JPN225-F full session (mode full_session_ticks)
+#   D3 = contract terms: minVolume, step, commission, leverage, swaps, sessions (mode contract_specs)
+#   D4 = close/weekend gaps, DERIVED offline from D1 (no extra broker call)
+#
+# SCRIPT HOOK STILL PENDING (fail-closed in the gate job, before any secret or
+# protected environment is touched):
+#   research/mxm_wave2_readonly_collect.py
+#   To be built on the existing read-only primitives
+#   research/owner_eur_rollover_continuity.py:tick_window (ProtoOAGetTickDataReq
+#   BID/ASK with verified-complete paging) and
+#   research/owner_eer1_readback.py:protection_tick_sink (sealed lane files),
+#   authenticated with research/owner_readonly_auth.authenticate.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'contract_specs | h1_m5_bid_ask | full_session_ticks'
+        required: true
+        type: choice
+        options: [contract_specs, h1_m5_bid_ask, full_session_ticks]
+      symbols:
+        description: 'Comma-separated broker symbol names, max 25 (e.g. JPN225-F,XAUUSD,ETHUSD)'
+        required: true
+        type: string
+        default: 'JPN225-F'
+      start_utc:
+        description: 'Inclusive ISO-8601 UTC start (>= 2019-01-01T00:00:00Z)'
+        required: true
+        type: string
+        default: '2025-10-01T00:00:00Z'
+      end_utc:
+        description: 'Exclusive ISO-8601 UTC end (<= now; present = 2026-12-17)'
+        required: true
+        type: string
+        default: '2026-12-17T00:00:00Z'
+permissions:
+  contents: read
+concurrency:
+  group: mxm-existing-oauth-read-only
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - id: plan
+        name: Validate inputs (passed through env, never interpolated into code)
+        env:
+          IN_MODE: ${{ inputs.mode }}
+          IN_SYMBOLS: ${{ inputs.symbols }}
+          IN_START: ${{ inputs.start_utc }}
+          IN_END: ${{ inputs.end_utc }}
+        run: |
+          python - <<'PY'
+          import json, os, re
+          from datetime import datetime, timezone
+          mode = os.environ["IN_MODE"]
+          assert mode in ("contract_specs", "h1_m5_bid_ask", "full_session_ticks"), mode
+          symbols = [s.strip() for s in os.environ["IN_SYMBOLS"].split(",") if s.strip()]
+          assert 1 <= len(symbols) <= 25 and len(set(symbols)) == len(symbols), "1..25 distinct symbols"
+          assert all(re.fullmatch(r"[A-Za-z0-9._-]{1,24}", s) for s in symbols), "invalid symbol name"
+          def ts(v):
+              d = datetime.strptime(v, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+              return int(d.timestamp() * 1000)
+          start, end = ts(os.environ["IN_START"]), ts(os.environ["IN_END"])
+          now = int(datetime.now(timezone.utc).timestamp() * 1000)
+          assert ts("2019-01-01T00:00:00Z") <= start < end <= now, "window must satisfy 2019-01-01 <= start < end <= now"
+          if mode == "full_session_ticks":
+              assert end - start <= 400 * 86_400_000, "tick lane: at most 400 days per dispatch"
+          plan = dict(mode=mode, symbols=symbols, startMs=start, endMs=end, readOnly=True,
+                      lane={"contract_specs": "D3", "h1_m5_bid_ask": "D1(+D4 derived)", "full_session_ticks": "D2"}[mode])
+          print(json.dumps(plan, indent=1))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write("plan=" + json.dumps(plan, separators=(",", ":")) + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("## MXM Wave 2 read-only collection plan\n\n```json\n" + json.dumps(plan, indent=1) + "\n```\n")
+          PY
+      - name: Fail closed while the collection hook is pending
+        run: |
+          hook=research/mxm_wave2_readonly_collect.py
+          if [ ! -f "$hook" ]; then
+            echo "::error::MXM_WAVE2_HOOK_PENDING: $hook is not implemented yet; no broker request was made."
+            echo "MXM_WAVE2_HOOK_PENDING: $hook (no broker request made)" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          python -m py_compile "$hook"
+  recipient:
+    needs: gate
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Create sealing recipient (public part only leaves this job)
+        run: python -m research.custody_new
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wave2-collection-recipient
+          path: new-recipient-output/
+          retention-days: 2
+          if-no-files-found: error
+  collect:
+    needs: [gate, recipient]
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: wave2-collection-recipient
+          path: wave2-recipient
+      - name: Read-only historical collection (sealed output)
+        env:
+          MXM_WAVE2_PLAN: ${{ needs.gate.outputs.plan }}
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
+        run: python -m research.mxm_wave2_readonly_collect --recipient wave2-recipient --out wave2-collection
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wave2-readonly-collection
+          path: wave2-collection/
+          retention-days: 90
+          if-no-files-found: error
