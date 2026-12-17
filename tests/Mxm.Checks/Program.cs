@@ -138,6 +138,9 @@ ConditionalDiscoveryChecks.Run(Check);
 ResearchSpecialistAdmissionChecks.Run(Check);
 PortfolioObservationChecks.Run(Check);
 NativeContinuationDecisionChecks.Run(Check);
+var wave2ChecksBefore = passed;
+CleanSlateMhTsrChecks.Run(Check);
+var wave2Checks = passed - wave2ChecksBefore;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked
 // into the observation-only Cloud cBot. Synthetic discriminants are NOT P&L.
@@ -874,5 +877,13 @@ Check(Rejects(()=>OpportunityOrchestrator.Estimate(rcpConditional with {CommonHo
 Check(OpportunityOrchestrator.Estimate(estimatedRequest with {LedgerReconciled=false}).Allocations.Length==0,
     "conditional research still refuses unreconciled capital");
 NativeCompleteCycleCalibrationChecks.Run();
+// MAI-9 P00: pin the minimum number of checks so that removing the Wave 2 clean-slate suite
+// (or any other suite) makes Mxm.Checks FAIL instead of printing a smaller PASS count.
+const int MinimumWave2CleanSlateChecks = 89;
+const int MinimumTotalChecks = 5319;
+Check(wave2Checks >= MinimumWave2CleanSlateChecks,
+    $"P00 pinned Wave 2 clean-slate check count: {wave2Checks} >= {MinimumWave2CleanSlateChecks}");
+Check(passed >= MinimumTotalChecks,
+    $"P00 pinned total check count: {passed} >= {MinimumTotalChecks}");
 Console.WriteLine($"PASS {passed} recovery/accounting/portfolio/causal-H1/dynamic-risk/source-calendar/causal-score checks; synthetic, no economic qualification.");
 
