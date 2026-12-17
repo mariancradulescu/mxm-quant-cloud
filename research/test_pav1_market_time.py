@@ -19,6 +19,9 @@ class PavMarketTime(unittest.TestCase):
         def row(id,score,net=1):return dict(Id=id,Monetary=dict(Score=score,GrossEur=1,NetEur=net),Result=dict(Hard21AllFullRegisteredWeeks=True,SampledDrawdown=0,MaxSampledHeldPendingMarginFraction=0))
         data=[row('A',2),row('A',1),row('A',None),row('B',1),row('B',1),row('B',1)]
         self.assertEqual(select(data)['Decision'],'B')
+        self.assertEqual(select(data)['ContinuousAuthorityDecision'],'WAIT')
+        self.assertFalse(select(data)['ContinuousAuthorityCertified'])
+        self.assertEqual(select(data)['ConditionalResearchDecision'],'B')
         self.assertEqual(select([row('A',3),row('A',2),row('A',1,-1)])['Decision'],'WAIT')
         self.assertEqual(select([row('A',3),row('A',2)])['Decision'],'WAIT')
 

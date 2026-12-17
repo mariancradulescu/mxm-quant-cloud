@@ -280,7 +280,13 @@ def select(rows):
         candidates.append(dict(Id=id,Score=score,OwnerSampledConstraintsMet=support,Eligible=support and score is not None and score>0 and
             all(r['Monetary']['GrossEur']>0 and r['Monetary']['NetEur']>0 for r in selected)))
     eligible=sorted((c for c in candidates if c['Eligible']),key=lambda c:(-c['Score'],c['Id']))
-    return dict(Decision=eligible[0]['Id'] if eligible else 'WAIT',Candidates=candidates,
+    # Frozen comparator selection is still reproducible, but it does not
+    # grant authority to a successor or to any monetary execution.
+    legacy = eligible[0]['Id'] if eligible else 'WAIT'
+    return dict(Decision=legacy,ConditionalResearchDecision=legacy,
+        DecisionAuthority='CONDITIONAL_RESEARCH_ONLY',
+        ContinuousAuthorityDecision='WAIT',ContinuousAuthorityCertified=False,
+        Candidates=candidates,
         Basis='ONLY_SELECTION_SNAPSHOTS_TAKEN_BEFORE_LATER_PERIOD; SAME_CONFIG_ALL_COST_STRESSES',PromotionCertified=False)
 
 
