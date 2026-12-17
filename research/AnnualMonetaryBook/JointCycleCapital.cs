@@ -484,7 +484,14 @@ internal static partial class Program
         decimal? RemainingForUnits(Offer next,LedgerQuote q,LedgerPosition position,decimal units,long at)
         {
             if(units==0)return 0m;
-            if(env.PathMode>0&&held.TryGetValue(position.Id,out var prior))
+            return ContinuationForUnits(next,q,position,units,at)?.LowerMeanEur;
+        }
+        NativeEconomicUtility? ContinuationForUnits(Offer next,LedgerQuote q,LedgerPosition position,decimal units,long at)
+        {
+            // Symmetric policy: the same entry geometry on the joint and the
+            // single-position path (MAI-3 B3). Legacy: unchanged path-mode stop.
+            if(DecisionSymmetric&&held.TryGetValue(position.Id,out var entry))next=ContinuationGeometry(entry,position,next);
+            else if(env.PathMode>0&&held.TryGetValue(position.Id,out var prior))
             {
                 decimal stop=position.Side>0?Math.Max(prior.Source.Stop,next.Stop):Math.Min(prior.Source.Stop,next.Stop);
                 next=next with{Stop=stop,ReserveStop=null};
@@ -493,14 +500,23 @@ internal static partial class Program
                 EntryConversionRemaining=position.EntryConversionRemaining*units/position.Units,FinancingRemaining=position.FinancingRemaining*units/position.Units}:position with{Units=units};
             var d=env.MonetaryDistribution(next,q,units,at,residual);if(d is null)return null;
             var s=ledger.Summary(at);if(s.LiquidationEquityEur is not decimal equity)return null;
-            return NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true).LowerMeanEur;
+            lastJointTailScenarios=(d.Value.Nets,d.Value.Weights);
+            return NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,true);
         }
         void ManageJointCapital(long at,LedgerPosition p,Offer? next,Offer[] offers,LedgerQuote q)
         {
             var now=ledger.Summary(at);
-            decimal? hold=next is null?null:RemainingForUnits(next,q,p,p.Units,at);
-            if(hold is null){Close(at,p,p.Units,"REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE");return;}
-            if(hold<=0){Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next);return;}
+            lastJointTailScenarios=null;
+            var continuation=next is null?null:ContinuationForUnits(next,q,p,p.Units,at);
+            var tailOperands=SymmetricTailOperands(at,lastJointTailScenarios);
+            decimal? hold=continuation?.LowerMeanEur;
+            bool economicClose=continuation is {} cu&&NativeContinuationDecision.EconomicCloseRequired(cu,DecisionSymmetric,
+                tailOperands.Tail,tailOperands.Budget,DecisionSymmetric,tailOperands.Material);
+            RecordContinuationDiagnostic(at,p,next,next is not null&&DecisionSymmetric&&held.TryGetValue(p.Id,out var geometryHeld)?
+                ContinuationGeometry(geometryHeld,p,next):next,q,continuation,"JOINT_CAPITAL",continuation is null?
+                "CLOSE_REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE":economicClose?"CLOSE_ECONOMIC_CONTINUATION":"HOLD_OR_COMPARE_RELEASE",null);
+            if(continuation is null){Close(at,p,p.Units,"REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE");return;}
+            if(economicClose){Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next);return;}
             if(now.LiquidationEquityEur is not decimal equity||now.FreeMarginEur is not decimal free)return;
             var c=env.TermsBy[p.Symbol].Terms.Contract;var h=held[p.Id];
             var releases=new HashSet<decimal>{p.Units};
@@ -516,7 +532,10 @@ internal static partial class Program
             if(!FundingAllowsOpen)return;
             var alternatives=offers.Where(o=>o.Symbol!=p.Symbol&&OpeningSymbolAvailable(o.Symbol)).ToArray();
             decimal withoutRelease=alternatives.Select(o=>JointChoice(o,now,at)?.LowerMeanEur??0m).DefaultIfEmpty(0m).Max();
-            decimal holdWithAvailableCapital=hold.Value+Math.Max(0m,withoutRelease);
+            // Legacy: hold lower bound. Symmetric: a release must strictly dominate
+            // the hold UPPER bound (conservative alternative vs optimistic hold).
+            decimal holdWithAvailableCapital=NativeContinuationDecision.HoldComparisonValueEur(continuation,DecisionSymmetric,
+                tailOperands.Tail,tailOperands.Budget,DecisionSymmetric,tailOperands.Material)+Math.Max(0m,withoutRelease);
             decimal bestValue=holdWithAvailableCapital,bestRelease=0;JointAllocation? best=null;
             foreach(decimal release in releases.OrderBy(x=>x))
             {

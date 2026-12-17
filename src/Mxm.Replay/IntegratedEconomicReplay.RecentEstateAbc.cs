@@ -202,6 +202,7 @@ internal static partial class IntegratedEconomicReplay
                 Details=EconomicStudyDetails(c.Book,sources[c.Id],armStreams[c.Id])}).ToArray(),ElapsedMilliseconds=timer.ElapsedMilliseconds};
         File.WriteAllBytes(Path.Combine(output,"result.json"),JsonSerializer.SerializeToUtf8Bytes(result,Json));
         File.WriteAllBytes(Path.Combine(output,"holding-valuation-gaps.json"),JsonSerializer.SerializeToUtf8Bytes(sources.Select(x=>new{Arm=x.Key,Gaps=x.Value.HoldingValuationGapReport()}).ToArray(),Json));
+        File.WriteAllBytes(Path.Combine(output,"holding-valuation-lane-provenance.json"),JsonSerializer.SerializeToUtf8Bytes(sources.Select(x=>new{Arm=x.Key,Lanes=x.Value.HoldingValuationLaneProvenance()}).ToArray(),Json));
         return 0;
     }
 }

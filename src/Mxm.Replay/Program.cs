@@ -78,6 +78,8 @@ if(args is ["--owner-exact-clock-index-parity"])
     return IntegratedEconomicReplay.RunExactClockIndexParity();
 if(args is ["--owner-protection-storage-parity"])
     return IntegratedEconomicReplay.RunProtectionStorageParity();
+if(args is ["--owner-protection-lane-provenance-check"])
+    return IntegratedEconomicReplay.RunProtectionLaneProvenanceCheck();
 if(args is ["--owner-frozen-held-terminal",var ftSource,var ftTape,var ftRegistry,var ftCheckpoint,var ftReport,var ftId,var ftOutput])
     return IntegratedEconomicReplay.RunFrozenHeldTerminal(ftSource,ftTape,ftRegistry,ftCheckpoint,ftReport,ftId,ftOutput);
 if(args is ["--owner-frozen-held-equity",var feSource,var feTape,var feRegistry,var feCheckpoint,var feReport,var feId,var feOutput])

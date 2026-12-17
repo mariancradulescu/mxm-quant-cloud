@@ -13,7 +13,8 @@ internal static partial class Program
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool AvailabilityAwareObservation=false,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] long? ObservationStart=null,
         [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool HorizonAwareObservation=false,
-        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ObservationEqWitnessReadback=false);
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool ObservationEqWitnessReadback=false,
+        [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingDefault)] bool DecisionSymmetricContinuation=false);
     record Input(NativeSourceSeries[] Series);
     record Forecast(long At,long LatestTrainingAt,decimal Mean,decimal PositiveProbability);
     record Frozen(string Symbol,int H,string Target,long At,Forecast? Adaptive,long LatestFeedbackAt,
@@ -32,7 +33,14 @@ internal static partial class Program
         [JsonIgnore] public decimal MonetaryRiskStop=>ReserveStop??Stop;
         [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public NativeCompleteCycleSample[]? PathCalibration {get;init;}
     }
-    record Held(Offer Source,long FundingLast,decimal? InitialRiskEur=null,decimal? InitialUnits=null,long? InitialOrigin=null,long? OpenedAt=null);
+    record Held(Offer Source,long FundingLast,decimal? InitialRiskEur=null,decimal? InitialUnits=null,long? InitialOrigin=null,long? OpenedAt=null)
+    {
+        // XIX-A diagnostics: the forecast geometry admitted at the confirmed fill.
+        // Absent (null) for positions restored from older resumes; never inferred.
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public decimal? EntryTarget {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public long? EntryEnd {get;init;}
+        [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public int? EntryH {get;init;}
+    }
     record Intent(string Id,Offer Source,long RequestedAt,decimal Units,bool Close,string Reason);
     record FundingGap(string PositionId,string Symbol,long FromExclusive,long ThroughInclusive,long ObservedAt,decimal Units,string Authority);
     record BookResume(string Schema,string Name,bool Complete,string LedgerSha256,Dictionary<string,Held> Held,
@@ -401,6 +409,74 @@ internal static partial class Program
             return c.MinimumUnits+Math.Floor((max-c.MinimumUnits)/c.VolumeStepUnits)*c.VolumeStepUnits;
         }
         static object? PublicOffer(Offer? o)=>o is null?null:new{o.Symbol,o.H,o.At,o.End,o.Side,o.NetPerUnit,o.RiskPerUnit,o.UnitMargin,o.MatureOrigins,o.MatureDays,o.LatestMaturity};
+        // One hourly management step for one held position (extracted from Clock
+        // without behaviour change so the witnesses exercise the same code).
+        void ManageHeldPosition(long at,LedgerPosition p,Held h,Offer? next,Offer[] offers)
+        {
+            // XIX-A symmetric policy (MAI-3 B3): the entry horizon is enforced on
+            // EVERY path. A successor forecast does not extend it.
+            if(DecisionSymmetric&&at>=(h.EntryEnd??h.Source.End))
+            {
+                RecordEntryHorizonClose(at,p,h,next);
+                Close(at,p,p.Units,"FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR",next);
+                return;
+            }
+            if(ExecutableManagementCompetition&&ManagementEnabled&&env.Quote(p.Symbol,at) is {} jointQuote)
+                ManageJointCapital(at,p,next,offers,jointQuote);
+            else if(ManagementEnabled&&env.Quote(p.Symbol,at) is {} q)
+            {
+                Offer? alternative=FundingAllowsOpen?offers.FirstOrDefault(x=>x.Symbol!=p.Symbol&&OpeningSymbolAvailable(x.Symbol)):null;
+                decimal? remaining=null;
+                if(next is not null)
+                {
+                    decimal mid=next.Anchor+next.Scale*next.Mean,spread=q.Ask-q.Bid;
+                    var expected=ProjectBid(q,mid);
+                    decimal? futureFunding=env.ProjectedFinance(p.Symbol,at,next.End,p.Side,p.Units,p.EntryAt,q);
+                    if(env.RobustPolicy)remaining=RobustRemaining(DecisionSymmetric?ContinuationGeometry(h,p,next):next,q,p,at);
+                    else if(futureFunding is not null)remaining=NativeExecutableEconomics.LiquidationIncremental(expected,p.Side,p.Units,p.EntryPrice!.Value)
+                        +futureFunding.Value-NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
+                }
+                var now=ledger.Summary(at);
+                // Legacy: remaining is the lower bound (robust) or the point
+                // estimate and the position closes at <=0. The opt-in
+                // decision-symmetric rule (robust distribution only) closes
+                // only on a proven negative expectation (upper bound < 0) and
+                // compares alternatives against the hold upper bound.
+                var continuation=env.RobustPolicy&&next is not null&&remaining is not null?lastRobustContinuation:null;
+                var tailOperands=SymmetricTailOperands(at,continuation is null?null:lastRobustTailScenarios);
+                bool economicClose=remaining is decimal remainingBound&&(continuation is {} cu?
+                    NativeContinuationDecision.EconomicCloseRequired(cu,DecisionSymmetric,tailOperands.Tail,tailOperands.Budget,DecisionSymmetric,tailOperands.Material):remainingBound<=0m);
+                decimal? holdComparison=continuation is {} cc?NativeContinuationDecision.HoldComparisonValueEur(cc,DecisionSymmetric,
+                    tailOperands.Tail,tailOperands.Budget,DecisionSymmetric,tailOperands.Material):remaining;
+                RecordContinuationDiagnostic(at,p,next,next is not null&&DecisionSymmetric?ContinuationGeometry(h,p,next):next,q,continuation,"SINGLE_POSITION",
+                    next is null||remaining is null?"CLOSE_REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE":
+                    economicClose?"CLOSE_ECONOMIC_CONTINUATION":"HOLD_OR_COMPARE_ALTERNATIVE",remaining);
+                if(next is null||remaining is null)Close(at,p,p.Units,"REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE",next,alternative);
+                else if(economicClose)Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
+                else if(next is not null&&holdComparison is decimal remainingValue&&alternative is not null&&now.FreeMarginEur is decimal free&&
+                    ProductivityExceeds(()=>alternative.NetPerUnit/alternative.UnitMargin/alternative.H,()=>remainingValue/(p.Units*q.MarginPerUnit*next.H)))
+                {
+                    var ac=env.TermsBy[alternative.Symbol].Terms.Contract;var pc=env.TermsBy[p.Symbol].Terms.Contract;
+                    decimal marginNeed=Math.Max(0,ac.MinimumUnits*alternative.UnitMargin-(free-PendingMargin())*.70m);
+                    decimal riskAvailable=now.LiquidationEquityEur is decimal equity&&RiskPeak(now) is decimal riskPeak?
+                        .299m*riskPeak-(riskPeak-equity)-ReservedRisk():0m;
+                    decimal riskNeed=Math.Max(0,ac.MinimumUnits*alternative.RiskPerUnit-riskAvailable);
+                    decimal required=Math.Max(marginNeed/q.MarginPerUnit,riskNeed/h.Source.RiskPerUnit);
+                    decimal release=required>0?Math.Ceiling(required/pc.VolumeStepUnits)*pc.VolumeStepUnits:0;
+                    if(release>=pc.MinimumUnits&&p.Units-release>=pc.MinimumUnits)
+                        Close(at,p,release,"ALTERNATIVE_CAPITAL_PRODUCTIVITY",next,alternative);
+                    else if(env.RobustPolicy&&required>0&&alternative.NetPerUnit*ac.MinimumUnits>remainingValue&&
+                        UnitsAfterFullClose(alternative,p,now)>0)
+                        Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
+                }
+                management.Add(new{At=at,p.Id,p.Symbol,Action=pending.ContainsKey(p.Id)?"REQUESTED":"HOLD",
+                    RemainingAdvantageEur=remaining,AlternativeProductivity=alternative?.NetPerUnit/alternative?.UnitMargin,
+                    AlternativeAuthority=alternative is null?"NO_ELIGIBLE_COMPETING_OFFER_AT_THIS_CLOCK":"DECLARED_CURRENT_TERMS_MODEL",
+                    CapitalReleasedAtRequest=0m});
+            }
+            if(next is not null&&!pending.ContainsKey(p.Id))held[p.Id]=RollHeld(held[p.Id],h.Source,p,next);
+            else if(at>=h.Source.End&&!pending.ContainsKey(p.Id))Close(at,p,p.Units,"FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR");
+        }
         void Close(long at,LedgerPosition p,decimal units,string reason,Offer? successor=null,Offer? competitor=null)
         {
             if(pending.ContainsKey(p.Id))
@@ -488,48 +564,7 @@ internal static partial class Program
                 if(pending.ContainsKey(p.Id))continue;
                 var h=held[p.Id];var next=ManagementEnabled?env.Build(p.Symbol,h.Source.H,at,p.Side):
                     offers.FirstOrDefault(x=>x.Symbol==p.Symbol&&x.Side==p.Side);
-                if(ExecutableManagementCompetition&&ManagementEnabled&&env.Quote(p.Symbol,at) is {} jointQuote)
-                    ManageJointCapital(at,p,next,offers,jointQuote);
-                else if(ManagementEnabled&&env.Quote(p.Symbol,at) is {} q)
-                {
-                    Offer? alternative=FundingAllowsOpen?offers.FirstOrDefault(x=>x.Symbol!=p.Symbol&&OpeningSymbolAvailable(x.Symbol)):null;
-                    decimal? remaining=null;
-                    if(next is not null)
-                    {
-                        decimal mid=next.Anchor+next.Scale*next.Mean,spread=q.Ask-q.Bid;
-                        var expected=ProjectBid(q,mid);
-                        decimal? futureFunding=env.ProjectedFinance(p.Symbol,at,next.End,p.Side,p.Units,p.EntryAt,q);
-                        if(env.RobustPolicy)remaining=RobustRemaining(next,q,p,at);
-                        else if(futureFunding is not null)remaining=NativeExecutableEconomics.LiquidationIncremental(expected,p.Side,p.Units,p.EntryPrice!.Value)
-                            +futureFunding.Value-NativeExecutableEconomics.LiquidationIncremental(q,p.Side,p.Units,p.EntryPrice.Value);
-                    }
-                    var now=ledger.Summary(at);
-                    if(next is null||remaining is null)Close(at,p,p.Units,"REMAINING_DISTRIBUTION_OR_FINANCING_UNAVAILABLE",next,alternative);
-                    else if(remaining<=0m)Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
-                    else if(next is not null&&remaining is decimal remainingValue&&alternative is not null&&now.FreeMarginEur is decimal free&&
-                        alternative.NetPerUnit/alternative.UnitMargin/alternative.H>remainingValue/(p.Units*q.MarginPerUnit*next.H))
-                    {
-                        var ac=env.TermsBy[alternative.Symbol].Terms.Contract;var pc=env.TermsBy[p.Symbol].Terms.Contract;
-                        decimal marginNeed=Math.Max(0,ac.MinimumUnits*alternative.UnitMargin-(free-PendingMargin())*.70m);
-                        decimal riskAvailable=now.LiquidationEquityEur is decimal equity&&RiskPeak(now) is decimal riskPeak?
-                            .299m*riskPeak-(riskPeak-equity)-ReservedRisk():0m;
-                        decimal riskNeed=Math.Max(0,ac.MinimumUnits*alternative.RiskPerUnit-riskAvailable);
-                        decimal required=Math.Max(marginNeed/q.MarginPerUnit,riskNeed/h.Source.RiskPerUnit);
-                        decimal release=required>0?Math.Ceiling(required/pc.VolumeStepUnits)*pc.VolumeStepUnits:0;
-                        if(release>=pc.MinimumUnits&&p.Units-release>=pc.MinimumUnits)
-                            Close(at,p,release,"ALTERNATIVE_CAPITAL_PRODUCTIVITY",next,alternative);
-                        else if(env.RobustPolicy&&required>0&&alternative.NetPerUnit*ac.MinimumUnits>remainingValue&&
-                            UnitsAfterFullClose(alternative,p,now)>0)
-                            Close(at,p,p.Units,"ECONOMIC_CONTINUATION",next,alternative);
-                    }
-                    management.Add(new{At=at,p.Id,p.Symbol,Action=pending.ContainsKey(p.Id)?"REQUESTED":"HOLD",
-                        RemainingAdvantageEur=remaining,AlternativeProductivity=alternative?.NetPerUnit/alternative?.UnitMargin,
-                        AlternativeAuthority=alternative is null?"NO_ELIGIBLE_COMPETING_OFFER_AT_THIS_CLOCK":"DECLARED_CURRENT_TERMS_MODEL",
-                        CapitalReleasedAtRequest=0m});
-                }
-                if(next is not null&&!pending.ContainsKey(p.Id))held[p.Id]=held[p.Id] with{Source=next with{Stop=p.Side>0?Math.Max(h.Source.Stop,next.Stop):Math.Min(h.Source.Stop,next.Stop),
-                    RiskPerUnit=Math.Max(h.Source.RiskPerUnit,next.RiskPerUnit)}};
-                else if(at>=h.Source.End&&!pending.ContainsKey(p.Id))Close(at,p,p.Units,"FORECAST_AUTHORITY_ENDED_WITHOUT_SUCCESSOR");
+                ManageHeldPosition(at,p,h,next,offers);
             }
             if(IsIndependentObservation)return; // Only the separate scheduled observer may initiate an episode.
             if(env.M.NativeAnnualJointOpening)RecordAnnualDecisionAuthority(at,offers.Length);
@@ -603,12 +638,13 @@ internal static partial class Program
                     if(env.M.DirectionalHeldAuthority)
                     {
                         RecordHeldSourceAuthority(at,p,tradeSide,stopReached);
+                        RecordSourceUnknownDiagnostic(at,p,stopReached);
                         // A witnessed stop must not be hidden by a missing opposite
                         // side or monetary route. All other unknown composite
                         // authorities retain the existing protective response.
                         Close(at,p,p.Units,stopReached?"OBSERVED_TRADE_SIDE_STOP_TRIGGER":"CURRENT_MONETARY_SOURCE_UNKNOWN");
                     }
-                    else Close(at,p,p.Units,"CURRENT_MONETARY_SOURCE_UNKNOWN");
+                    else{RecordSourceUnknownDiagnostic(at,p,stopReached);Close(at,p,p.Units,"CURRENT_MONETARY_SOURCE_UNKNOWN");}
                 }
                 else if(known&&currentlyUnknown.Remove(p.Symbol))Event(at,"MARK");
             }
@@ -698,7 +734,7 @@ internal static partial class Program
                         q.MarginPerUnit,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
                     if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"OPEN_FILL",intent.Id);
                     held[intent.Id]=new(offer with{RiskPerUnit=newRisk},at,intent.Units*newRisk,intent.Units,
-                        offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At,at);pending.Remove(intent.Id);
+                        offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At,at){EntryTarget=offer.Target,EntryEnd=offer.End,EntryH=offer.H};pending.Remove(intent.Id);
                 }
             }
             foreach(var p in ledger.PositionSnapshot())
@@ -912,6 +948,7 @@ internal static partial class Program
 
             Book.VerifyAsOfFundingAndProtectivePreemption();
             Book.VerifyJointChoiceAndConfirmedRelease();
+            Book.VerifyDecisionSymmetricContinuation();
             VerifyClassifiedGapGeometry();
             VerifyFundedRiskPeakFloor();
             VerifyAnnualPeakIntervalSource();

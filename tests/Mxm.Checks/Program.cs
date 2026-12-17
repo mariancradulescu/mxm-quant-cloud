@@ -137,6 +137,7 @@ BrokerOpenReadbackChecks.Run(Check);
 ConditionalDiscoveryChecks.Run(Check);
 ResearchSpecialistAdmissionChecks.Run(Check);
 PortfolioObservationChecks.Run(Check);
+NativeContinuationDecisionChecks.Run(Check);
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked
 // into the observation-only Cloud cBot. Synthetic discriminants are NOT P&L.
