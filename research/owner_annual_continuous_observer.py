@@ -2,13 +2,14 @@
 This adapter is a distinct research entry point. It has no execution scheduler.
 """
 import argparse, os, subprocess
+from decimal import Decimal, localcontext
 from pathlib import Path
 from . import owner_annual_h2_observer_renewal as original
 from .merge_eur_scenarios import read
 from .bounded_exact_json import write
 from .verified_research_cache import sha
 from .decode import need
-from .continuous_observer_semantic_readback import validate_semantics, fixture as check_semantics
+from .continuous_observer_semantic_readback import validate_semantics, strict_read, fixture as check_semantics
 
 REG=Path("ops/annual-continuous-observer-20261216.json")
 OUT=Path("evidence/annual-continuous-observer")
@@ -66,9 +67,9 @@ def validate_journals(root,summary,start,until):
     censored=root/"continuous-observer-censored.json"
     need(censored.is_file()==summary["Censored"],"CONTINUOUS_CENSORED_JOURNAL")
     if summary["Censored"]:paths["censored"]=censored
-    funnel=read(paths["funnel"])
+    funnel=strict_read(paths["funnel"])
     validate_funnel(funnel,summary,start,until)
-    attempts=read(paths["attempts"]);terminals=read(paths["terminals"]);witnesses=read(paths["witnesses"])
+    attempts=strict_read(paths["attempts"]);terminals=strict_read(paths["terminals"]);witnesses=strict_read(paths["witnesses"])
     issued={x["Identity"] for x in attempts if x["Issued"]}
     all_attempts={x["Identity"] for x in attempts}
     terminal_ids={x["Identity"] for x in terminals}
@@ -83,9 +84,9 @@ def validate_journals(root,summary,start,until):
         {x["Identity"]: (x["At"],x["Matured"]) for x in witnesses},
         "CONTINUOUS_OBSERVER_JOURNAL_LIFECYCLE")
     remaining=issued-terminal_ids
-    need(remaining==({read(censored)["Identity"]} if summary["Censored"] else set()),
+    need(remaining==({strict_read(censored)["Identity"]} if summary["Censored"] else set()),
         "CONTINUOUS_OBSERVER_UNACCOUNTED_ISSUE")
-    generated=read(paths["generated"]);provenance=read(paths["provenance"])
+    generated=strict_read(paths["generated"]);provenance=strict_read(paths["provenance"])
     key=lambda x:(x["Symbol"],x["Horizon"],x["Side"],x["OriginAt"])
     need(len(generated)==len(provenance)==summary["Matured"] and
         len({key(x) for x in generated})==len(generated) and
@@ -94,10 +95,24 @@ def validate_journals(root,summary,start,until):
         all(not x["DistinctIndependentOriginCertified"] and
             all(y["AvailableAt"]>x["AvailableAt"] for y in x["LaterHistoricalSources"])
             for x in provenance),"CONTINUOUS_OBSERVER_PROVENANCE_BINDING")
-    authority=read(paths["common-authority"])
+    authority=strict_read(paths["common-authority"])
     need(len(authority)==summary["ActualConsumption"]["NativeSelections"],"CONTINUOUS_NATIVE_SELECTION_COUNT")
-    validate_semantics(funnel,attempts,terminals,witnesses,generated,provenance,read(paths["common-lineage"]),
-        authority,read(paths["common-events"]))
+    lineage=strict_read(paths["common-lineage"])
+    validate_semantics(funnel,attempts,terminals,witnesses,generated,provenance,lineage,
+        authority,strict_read(paths["common-events"]))
+    c=summary["ActualConsumption"]
+    by_stage={k:[x for x in lineage if x["Stage"]==k] for k in ("REQUEST","FILL","SUPPORT_SELECTED")}
+    req,fill,support=(by_stage[k] for k in ("REQUEST","FILL","SUPPORT_SELECTED"))
+    need(c["Requests"]==len(req) and c["Fills"]==len(fill) and c["SupportSelectionOccurrences"]==len(support)
+        and c["DistinctGeneratedSources"]==len({v for x in req+fill for v in x["Sources"]})
+        and c["DistinctSupportSelectedSources"]==len({v for x in support for v in x["Sources"]})
+        and type(c["CompleteCycles"]) is int and 0<=c["CompleteCycles"]<=len(fill)
+        and c["EconomicCausalAttributionCertified"] is False,"CONTINUOUS_CONSUMPTION_COUNT_RECONCILIATION")
+    with localcontext() as ctx:
+        ctx.prec=100
+        for rows,k in ((req,"RequestWeightMass"),(fill,"FillWeightMass")):
+            need(type(c[k]) in (int,Decimal) and abs(sum(Decimal(x["Weight"]) for x in rows)-Decimal(c[k]))<=Decimal("1e-20"),
+                "CONTINUOUS_CONSUMPTION_WEIGHT_RECONCILIATION")
     return {p.name:{"Bytes":p.stat().st_size,"Sha256":sha(p)} for p in paths.values()}
 
 def check_funnel():
@@ -123,6 +138,8 @@ def check_funnel():
 def check():
     check_funnel()
     check_semantics()
+    from .continuous_observer_public_shards import selftest as check_shards
+    check_shards()
     expected=dict(original.check(),Study=STUDY,OriginalResultRun=49775492110,
         OriginalResultReadbackBlob="6476421e2b57f6714ee5a185b33430ce1011b1ce",
         ContinuousObservation=True,ObserverFundsTransferred=False,ObserverProfitIncluded=False)
@@ -166,7 +183,7 @@ def evaluate(work):
     subprocess.run(["dotnet","research/AnnualMonetaryBook/bin/Release/net10.0/Mxm.Replay.dll",
                     "--annual-continuous-observer",str(work),str(OUT)],check=True)
     s=read(OUT/"summary.json");r=read(OUT/"continuous-observer-summary.json")
-    rows=read(root/"protected/continuous-observer-generated.json")
+    rows=strict_read(root/"protected/continuous-observer-generated.json")
     need(s["Study"]==STUDY and len(s["Books"])==1 and s["RawTickRecords"]==p["OriginalTickRecords"] and
         s["InitialCapitalEurPerAlternative"]==300 and s["CapitalResets"]==s["Orders"]==0 and
         not s["AnnualQualification"] and r["Complete"] and r["Scheduled"]==8760 and

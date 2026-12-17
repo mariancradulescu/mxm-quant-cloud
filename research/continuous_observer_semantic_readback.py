@@ -1,11 +1,26 @@
 """Offline semantic joins for continuous observer journals; no economic certification."""
 from collections import Counter
+import json
+import re
 from decimal import Decimal, localcontext
 
 
 def require(ok, reason):
     if not ok:
         raise ValueError(reason)
+
+
+def strict_read(path):
+    def pairs(items):
+        result = {}
+        for k, v in items:
+            require(k not in result, "OBSERVER_DUPLICATE_JSON_MEMBER")
+            result[k] = v
+        return result
+    def reject(s):
+        raise ValueError("OBSERVER_NONFINITE_JSON:" + s)
+    return json.loads(path.read_text(encoding="utf-8"), parse_float=Decimal,
+                      object_pairs_hook=pairs, parse_constant=reject)
 
 
 def origin(row, outcome=False):
@@ -64,6 +79,9 @@ def validate_semantics(funnel, attempts, terminals, witnesses, generated, proven
                 and origin(o, True) == origin(a) and o["Id"].startswith(a["Identity"] + "-P")
                 and a["At"] <= o["OpenedAt"] < o["ClosedAt"] <= o["AvailableAt"] <= w["At"]
                 and o["MonetaryComplete"] is True and o["CurrentPolicy"] is False
+                and o["BookDomain"] == "DECLARED_CURRENT_TERMS_MODEL_REPLAY"
+                and o["PolicySource"] == "ANNUAL_INDEPENDENT_EXECUTABLE_OBSERVER"
+                and type(o["EvidenceSha256"]) is str and re.fullmatch(r"[a-fA-F0-9]{64}", o["EvidenceSha256"]) is not None
                 and o["Id"] not in accepted, "OBSERVER_MATURE_WITNESS_KEY")
         path = w["Path"]
         require(len(path["Requests"]) == len(path["Fills"]) == 1 and bool(path["Closures"]),
@@ -98,6 +116,10 @@ def validate_semantics(funnel, attempts, terminals, witnesses, generated, proven
                     all(semantic_equal(x, y["Original"]) for x, y in zip(closed, reconciled)),
                     "OBSERVER_RECONCILED_FRAGMENT_IDENTITY")
             tolerance = Decimal("1e-20")
+            for x in closed:
+                require(abs(number(x["GrossEur"]) - sum(number(x[k]) for k in
+                    ("SpreadEur", "SlippageEur", "CommissionsEur", "ConversionEur", "FinancingEur"))
+                    - number(x["NetEur"])) <= tolerance, "OBSERVER_FRAGMENT_NET_IDENTITY")
             for x in reconciled:
                 require(abs(number(x["NetEur"]) - number(x["Original"]["NetEur"])
                             - number(x["SignedLateFundingEur"])) <= tolerance,
@@ -128,8 +150,20 @@ def validate_semantics(funnel, attempts, terminals, witnesses, generated, proven
     expected_lineage = []
     event_keys = Counter((x["At"], x["PositionId"], x["Symbol"], x["Side"], x["Kind"])
                          for x in common_events)
+    require(all(x["Kind"] in ("REQUEST_OPEN", "OPEN_FILL") for x in common_events)
+            and all(n == 1 for n in event_keys.values()), "OBSERVER_COMMON_EVENT_UNIQUENESS")
+    selected_events = Counter()
     for a in authority:
+        require(a["Stage"] in ("SUPPORT_SELECTED", "REQUEST", "FILL"), "OBSERVER_NATIVE_STAGE")
+        k = origin(a)
+        require(type(a["At"]) is int and k[3] <= a["At"], "OBSERVER_NATIVE_DECISION_TIME")
         samples = a["SourceWeights"]
+        require(all(type(x["OriginAt"]) is int and type(x["AvailableAt"]) is int
+                    and x["OriginAt"] < k[3] and x["OriginAt"] <= x["AvailableAt"] < a["At"]
+                    for x in samples), "OBSERVER_NATIVE_SOURCE_CAUSAL_TIME")
+        if a["Stage"] in ("REQUEST", "FILL"):
+            kind = "REQUEST_OPEN" if a["Stage"] == "REQUEST" else "OPEN_FILL"
+            selected_events[(a["At"], a["Id"], a["Symbol"], a["Side"], kind)] += 1
         require(len({x["Id"] for x in samples}) == len(samples) and
                 all(0 < number(x["Weight"]) <= 1 for x in samples),
                 "OBSERVER_NATIVE_WEIGHT_DOMAIN")
@@ -150,6 +184,7 @@ def validate_semantics(funnel, attempts, terminals, witnesses, generated, proven
                 Weight=sum(number(x["Weight"]) for x in subset),
                 LatestAvailableAt=max(x["AvailableAt"] for x in subset),
                 OldestAvailableAt=min(x["AvailableAt"] for x in subset)))
+    require(selected_events == event_keys, "OBSERVER_COMMON_STAGE_BIJECTION")
     require(len(lineage) == len(expected_lineage), "OBSERVER_LINEAGE_POPULATION")
     for row, expected_row in zip(lineage, expected_lineage):
         require(row.keys() == expected_row.keys() and
@@ -181,7 +216,7 @@ def fixture():
     a = dict(Identity="CONTINUOUS_SHADOW_10_1", At=10, Symbol="X", H=1, Side=1, Origin=9, Issued=True)
     f = [dict(At=10, OpportunityIdentities=[dict(Symbol="X", H=1, Side=1, Origin=9, Classification="ISSUED")])]
     o = dict(Id=a["Identity"]+"-P1", Symbol="X", Horizon=1, Side=1, OriginAt=9, OpenedAt=11,
-             ClosedAt=12, AvailableAt=13, MonetaryComplete=True, CurrentPolicy=False, Units=1, InitialRiskEur=1, SignedFinancingEur=0, BookDomain="fixture", PolicySource="ANNUAL_INDEPENDENT_EXECUTABLE_OBSERVER", EvidenceSha256="a"*64, NetEur=Decimal("0.1"))
+             ClosedAt=12, AvailableAt=13, MonetaryComplete=True, CurrentPolicy=False, Units=1, InitialRiskEur=1, SignedFinancingEur=0, BookDomain="DECLARED_CURRENT_TERMS_MODEL_REPLAY", PolicySource="ANNUAL_INDEPENDENT_EXECUTABLE_OBSERVER", EvidenceSha256="a"*64, NetEur=Decimal("0.1"))
     costs = dict(GrossEur=1, SpreadEur=Decimal("0.2"), SlippageEur=Decimal("0.1"),
                  CommissionsEur=Decimal("0.6"), ConversionEur=0)
     o.update(costs)
@@ -246,7 +281,44 @@ def fixture():
         except (ValueError, KeyError):
             continue
         raise AssertionError("Coordinated mutation accepted: " + mode)
-    print("Continuous observer semantic fixtures passed: 1 positive, 17 negative")
+    for mode in ("relabel", "duplicate_request", "future_reference", "policy_domain", "missing_request", "cancelled_fragment_net"):
+        bad = deepcopy(args)
+        if mode == "relabel":
+            bad[6][0]["Stage"] = bad[7][0]["Stage"] = "SUPPORT_SELECTED"
+        elif mode == "duplicate_request":
+            bad[7].append(dict(deepcopy(bad[7][0]), Sequence=2))
+            bad[6].append(dict(deepcopy(bad[6][0]), Sequence=2))
+        elif mode == "future_reference":
+            bad[7][0]["SourceWeights"][1]["AvailableAt"] = 16
+        elif mode == "policy_domain":
+            bad[3][0]["Outcome"]["BookDomain"] = bad[4][0]["BookDomain"] = "INVENTED"
+        elif mode == "missing_request":
+            bad[6].clear(); bad[7].clear()
+        else:
+            c = bad[3][0]["Path"]["Closures"][0]
+            other = deepcopy(c)
+            for x in (c, other):
+                for key in ("Units","GrossEur","SpreadEur","SlippageEur","CommissionsEur","ConversionEur","FinancingEur","NetEur"):
+                    x[key] = number(x[key]) / 2
+            c["CompletesRoundTrip"] = False
+            c["NetEur"] += Decimal("0.01"); other["NetEur"] -= Decimal("0.01")
+            bad[3][0]["Path"]["Closures"].append(other)
+            bad[3][0]["Path"]["Reconciled"] = [dict(Original=deepcopy(x), SignedLateFundingEur=0, NetEur=x["NetEur"]) for x in (c,other)]
+        try:
+            validate_semantics(*bad)
+        except (ValueError, KeyError):
+            continue
+        raise AssertionError("Additional coordinated witness accepted: " + mode)
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    with TemporaryDirectory() as d:
+        p = Path(d)/"duplicate.json"
+        for raw in ('{"NetEur": 1, "NetEur": 2}', '{"NetEur": NaN}'):
+            p.write_text(raw)
+            try: strict_read(p)
+            except ValueError: continue
+            raise AssertionError("Invalid JSON accepted")
+    print("Continuous observer semantic fixtures passed: 1 positive, 25 negative")
 
 
 if __name__ == "__main__":

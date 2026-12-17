@@ -558,6 +558,7 @@ internal static partial class Program
                 if(units<=0){Reject("COMMON_CAPITAL_OR_PROJECTED_RISK");continue;}
                 string id=name+"-P"+(++sequence);
                 Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,units,reason:"NATIVE_CONDITIONAL_SELECTION");
+                TrackContinuousConsumption(at,id,offer,"REQUEST");
                 pending[id]=new(id,offer,at,units,false,"NATIVE_CONDITIONAL_SELECTION");
             }
         }

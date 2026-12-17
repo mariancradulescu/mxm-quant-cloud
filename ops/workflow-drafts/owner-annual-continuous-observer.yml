@@ -100,7 +100,6 @@ jobs:
           PY
           if [ -f evidence/annual-continuous-observer/registration.json ]; then
             git rev-parse HEAD > evidence/annual-continuous-observer/revision.txt
-            (cd evidence/annual-continuous-observer && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           fi
           exit "$status"
       - name: Preserve bounded protected ledgers independently of public reporting
@@ -111,6 +110,8 @@ jobs:
       - name: Seal manifest even when a later stage fails
         if: always() && hashFiles('evidence/annual-continuous-observer/registration.json') != ''
         run: |
+          set -euo pipefail
+          python -m research.continuous_observer_public_shards split --root evidence/annual-continuous-observer
           git rev-parse HEAD > evidence/annual-continuous-observer/revision.txt
           (cd evidence/annual-continuous-observer && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
       - id: proof
@@ -138,6 +139,7 @@ jobs:
           set -euo pipefail
           target=evidence/annual-continuous-observer
           (cd "$target" && sha256sum -c SHA256SUMS)
+          python -m research.continuous_observer_public_shards verify --root "$target"
           test "$(cat "$target/revision.txt")" = "$GITHUB_SHA"
           (cd "$target" && find . -type f ! -name DURABLE_SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > DURABLE_SHA256SUMS)
           git config user.name 'github-actions[bot]'
