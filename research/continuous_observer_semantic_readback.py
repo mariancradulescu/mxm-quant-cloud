@@ -55,6 +55,10 @@ def validate_semantics(funnel, attempts, terminals, witnesses, generated, proven
         if not w["Matured"]:
             continue
         o = w["Outcome"]
+        require(o is not None and set(o) == {"Id","Symbol","Side","Horizon","OriginAt","OpenedAt",
+            "ClosedAt","AvailableAt","Units","InitialRiskEur","GrossEur","SpreadEur","SlippageEur",
+            "CommissionsEur","ConversionEur","SignedFinancingEur","NetEur","BookDomain","PolicySource",
+            "EvidenceSha256","MonetaryComplete","CurrentPolicy"}, "OBSERVER_NATIVE_OUTCOME_SCHEMA")
         require(o is not None and w["Disposition"] == "NEW_MATURE_ORIGIN"
                 and not w["PriorHistoricalSources"] and not w["CommonOriginFills"]
                 and origin(o, True) == origin(a) and o["Id"].startswith(a["Identity"] + "-P")
@@ -177,7 +181,7 @@ def fixture():
     a = dict(Identity="CONTINUOUS_SHADOW_10_1", At=10, Symbol="X", H=1, Side=1, Origin=9, Issued=True)
     f = [dict(At=10, OpportunityIdentities=[dict(Symbol="X", H=1, Side=1, Origin=9, Classification="ISSUED")])]
     o = dict(Id=a["Identity"]+"-P1", Symbol="X", Horizon=1, Side=1, OriginAt=9, OpenedAt=11,
-             ClosedAt=12, AvailableAt=13, MonetaryComplete=True, CurrentPolicy=False, Units=1, InitialRiskEur=1, SignedFinancingEur=0, NetEur=Decimal("0.1"))
+             ClosedAt=12, AvailableAt=13, MonetaryComplete=True, CurrentPolicy=False, Units=1, InitialRiskEur=1, SignedFinancingEur=0, BookDomain="fixture", PolicySource="ANNUAL_INDEPENDENT_EXECUTABLE_OBSERVER", EvidenceSha256="a"*64, NetEur=Decimal("0.1"))
     costs = dict(GrossEur=1, SpreadEur=Decimal("0.2"), SlippageEur=Decimal("0.1"),
                  CommissionsEur=Decimal("0.6"), ConversionEur=0)
     o.update(costs)
@@ -215,12 +219,14 @@ def fixture():
         except (ValueError, KeyError):
             continue
         raise AssertionError("Equal-count semantic mutation accepted")
-    for mode in ("net", "funding", "weight", "duplicate", "omission", "stage", "negative"):
+    for mode in ("net", "funding", "extra_funding", "weight", "duplicate", "omission", "stage", "negative"):
         bad = deepcopy(args)
         if mode == "net":
             bad[3][0]["Outcome"]["NetEur"] = bad[4][0]["NetEur"] = 999
         elif mode == "funding":
             bad[3][0]["Outcome"]["SignedFinancingEur"] = bad[4][0]["SignedFinancingEur"] = 8
+        elif mode == "extra_funding":
+            bad[3][0]["Outcome"]["FinancingEur"] = bad[4][0]["FinancingEur"] = 8
         elif mode == "weight":
             bad[6][0]["SourceWeights"][0]["Weight"] = bad[6][0]["Weight"] = Decimal("0.5")
         elif mode == "duplicate":
@@ -240,7 +246,7 @@ def fixture():
         except (ValueError, KeyError):
             continue
         raise AssertionError("Coordinated mutation accepted: " + mode)
-    print("Continuous observer semantic fixtures passed: 1 positive, 16 negative")
+    print("Continuous observer semantic fixtures passed: 1 positive, 17 negative")
 
 
 if __name__ == "__main__":
