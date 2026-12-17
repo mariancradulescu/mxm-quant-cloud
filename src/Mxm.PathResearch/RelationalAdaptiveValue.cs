@@ -8,7 +8,7 @@ internal static class RelationalAdaptiveValue
     const string Study="OWNER_CAUSAL_INFORMATION_VALUE_1";
     sealed record Series(string Symbol,string Timeframe,NativeClosedMarketBar[] Bars);
     sealed record Input(string Study,long From,long End,Series[] Series);
-    public static int Run(string path,string output)
+    public static int Run(string path,string output,bool stableMarginal=false)
     {
         byte[] raw=File.ReadAllBytes(path);
         var input=JsonSerializer.Deserialize<Input>(raw,new JsonSerializerOptions{NumberHandling=JsonNumberHandling.AllowReadingFromString})!;
@@ -83,7 +83,8 @@ internal static class RelationalAdaptiveValue
                 var daily=new Dictionary<long,(int Count,decimal Selected,decimal Baseline)>();
                 foreach(var row in observations)
                 {
-                    var choice=NativeCausalInformationValue.Select(observations,new(domain,regime?row.Context:null,row.At,candidates,LookbackDays:lookback));
+                    var query=new NativeInformationValueQuery(domain,regime?row.Context:null,row.At,candidates,LookbackDays:lookback);
+                    var choice=stableMarginal?NativeCausalInformationValue.SelectStableMarginal(observations,query).Choice:NativeCausalInformationValue.Select(observations,query);
                     if(choice.LatestAvailableAt>=row.At)throw new InvalidDataException("ADAPTIVE_INFORMATION_SELECTION_FUTURE");
                     var selected=row.Predictions.Single(p=>p.Id==choice.Selected);var control=row.Predictions.Single(p=>p.Id=="LOCAL");
                     decimal value=Math.Sign(selected.Mean)*row.PriceReward,baseValue=Math.Sign(control.Mean)*row.PriceReward;
@@ -116,7 +117,7 @@ internal static class RelationalAdaptiveValue
                     EntryDelayBars=1,MonetaryFeasibilityVerified=false,ExecutedFillCertified=false});
             }
         }
-        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study,SourceSha256=Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),
+        File.WriteAllBytes(output,JsonSerializer.SerializeToUtf8Bytes(new{Study=stableMarginal?"OWNER_CAUSAL_INFORMATION_STABLE_MARGINAL_1":Study,SourceSha256=Convert.ToHexString(SHA256.HashData(raw)).ToLowerInvariant(),
             input.From,input.End,Results=results,WaitingPairs=waiting,HistoricalAsPresent=true,SelectionFromMatureMatchedOrigins=true,
             ModelReconstructibleFromClosedSources=true,PriceInformationOnly=true,PortfolioEvaluated=false,GeneralEtfAdmission=false,
             IndependentConfirmationCertified=false,EconomicPromotionCertified=false,Orders=0,CloudActivated=false}));

@@ -10,9 +10,14 @@ public sealed record NativeInformationCandidateValue(string Id,decimal DailyMean
 public sealed record NativeInformationValueChoice(string Selected,int Labels,int Days,long? LatestAvailableAt,
     NativeInformationCandidateValue[] Values,bool PriceInformationOnly=true,bool ExecutableRewardCertified=false);
 
+public sealed record NativeInformationMarginalSensitivity(string Id,decimal DailyMeanPairedGain,
+    decimal? WorstLeaveOneDayOutGain,bool StablePositive);
+public sealed record NativeInformationMarginalChoice(NativeInformationValueChoice Choice,NativeInformationMarginalSensitivity[] Sensitivities);
+
+// Leave-one-origin-day-out sensitivity is deliberately not a confidence interval or monetary authority.
 public static class NativeCausalInformationValue
 {
-    public static NativeInformationValueChoice Select(IEnumerable<NativeMatchedInformationObservation> history,NativeInformationValueQuery q)
+    static NativeMatchedInformationObservation[] MatureRows(IEnumerable<NativeMatchedInformationObservation> history,NativeInformationValueQuery q)
     {
         if(q.At<=0||q.LookbackDays<0||q.MinimumDays<1||q.MinimumLabels<1||q.Candidates.Length==0||
             q.Candidates.Distinct(StringComparer.Ordinal).Count()!=q.Candidates.Length||!q.Candidates.Contains(q.Baseline)||
@@ -24,6 +29,13 @@ public static class NativeCausalInformationValue
         if(rows.Any(r=>r.At<=0||r.AvailableAt<=r.At||r.Predictions.Select(p=>p.Id).Distinct().Count()!=r.Predictions.Length||
             !q.Candidates.All(id=>r.Predictions.Any(p=>p.Id==id)))||rows.Select(r=>r.Id).Distinct().Count()!=rows.Length)
             throw new ArgumentException("INFORMATION_MATCHED_ORIGIN_IDENTITY");
+        return rows;
+    }
+    public static NativeInformationValueChoice Select(IEnumerable<NativeMatchedInformationObservation> history,NativeInformationValueQuery q)
+        => SelectRows(MatureRows(history,q),q);
+
+    static NativeInformationValueChoice SelectRows(NativeMatchedInformationObservation[] rows,NativeInformationValueQuery q)
+    {
         var days=rows.GroupBy(r=>r.At/86_400_000L).ToArray();
         if(rows.Length<q.MinimumLabels||days.Length<q.MinimumDays)
             return new(q.Baseline,rows.Length,days.Length,rows.Length==0?null:rows.Max(r=>r.AvailableAt),Array.Empty<NativeInformationCandidateValue>());
@@ -36,5 +48,30 @@ public static class NativeCausalInformationValue
             values.OrderBy(v=>v.DailyMeanAbsoluteError);
         string selected=ranked.ThenBy(v=>v.Id==q.Baseline?0:1).ThenBy(v=>v.Id,StringComparer.Ordinal).First().Id;
         return new(selected,rows.Length,days.Length,rows.Max(r=>r.AvailableAt),values);
+    }
+
+    public static NativeInformationMarginalChoice SelectStableMarginal(IEnumerable<NativeMatchedInformationObservation> history,
+        NativeInformationValueQuery q)
+    {
+        var rows=MatureRows(history,q);
+        var choice=SelectRows(rows,q);
+        if(choice.Values.Length==0)return new(choice,Array.Empty<NativeInformationMarginalSensitivity>());
+        var days=rows.GroupBy(r=>r.At/86_400_000L).ToArray();
+        decimal Utility(NativeMatchedInformationObservation r,string id)
+        {
+            decimal mean=r.Predictions.Single(p=>p.Id==id).Mean;
+            return q.Objective=="PRICE_REWARD"?Math.Sign(mean)*r.PriceReward:-Math.Abs(mean-r.PriceReward);
+        }
+        var sensitivity=q.Candidates.Select(id=>{
+            var gains=days.Select(day=>day.Average(r=>Utility(r,id)-Utility(r,q.Baseline))).ToArray();
+            decimal total=gains.Sum(),mean=total/gains.Length;
+            decimal? worst=gains.Length<2?null:gains.Min(g=>(total-g)/(gains.Length-1));
+            return new NativeInformationMarginalSensitivity(id,mean,worst,
+                id!=q.Baseline&&mean>0m&&worst is >0m);
+        }).ToArray();
+        string selected=sensitivity.Where(v=>v.StablePositive)
+            .OrderByDescending(v=>v.WorstLeaveOneDayOutGain).ThenByDescending(v=>v.DailyMeanPairedGain)
+            .ThenBy(v=>v.Id,StringComparer.Ordinal).FirstOrDefault()?.Id??q.Baseline;
+        return new(choice with {Selected=selected},sensitivity);
     }
 }

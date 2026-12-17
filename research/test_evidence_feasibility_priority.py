@@ -4,6 +4,9 @@ from .owner_evidence_feasibility_priority import weekly_schedule,classify
 from .test_owner_eur_checkpoint import fixture,START,FIT,END
 from .merge_eur_scenarios import read,exact_json
 class FeasibilityPriority(unittest.TestCase):
+ def test_global_frontier_invariants(self):
+    from .owner_global_adaptive_evidence_frontier import selftest
+    selftest()
  def test_weekly_duration_no_overlap_double_count(self):
     s=weekly_schedule(dict(schedule=[dict(startSecond=0,endSecond=10),dict(startSecond=5,endSecond=20),dict(startSecond=604790,endSecond=604800)],scheduleTimeZone='UTC'))
     self.assertEqual(s['WeeklyOpenSeconds'],30);self.assertEqual(s['LongestSessionSeconds'],30);self.assertEqual(s['ContinuousSessions'],1)

@@ -22,6 +22,17 @@ internal static class NativeCausalInformationValueChecks
             "instrument horizon and regime evidence cannot leak into an unsupported selection domain");
         var redundant=history.Select(r=>r with {Predictions=new[]{new NativeInformationPrediction("LOCAL",1m),new NativeInformationPrediction("LEADER",1m)}});
         check(NativeCausalInformationValue.Select(redundant,q).Selected=="LOCAL","identical redundant forecasts preserve the original baseline");
+        var robust=NativeCausalInformationValue.SelectStableMarginal(history,q);
+        check(robust.Choice.Selected=="LEADER"&&robust.Sensitivities.Single(x=>x.Id=="LEADER").StablePositive,
+            "stable marginal price advantage survives removal of any mature origin day");
+        var oneDay=history.Select(r=>r with {PriceReward=r.At/day==16?-100m:1m});
+        check(NativeCausalInformationValue.Select(oneDay,q).Selected=="LEADER"&&
+            NativeCausalInformationValue.SelectStableMarginal(oneDay,q).Choice.Selected=="LOCAL",
+            "one dominant day cannot masquerade as stable marginal information");
+        check(JsonSerializer.Serialize(robust)==JsonSerializer.Serialize(NativeCausalInformationValue.SelectStableMarginal(history.Concat(future).Reverse(),q)),
+            "stable marginal research rebuilds under order permutation and ignores unavailable outcomes");
+        check(NativeCausalInformationValue.SelectStableMarginal(redundant,q).Choice.Selected=="LOCAL",
+            "redundant sources cannot win stable marginal research");
         bool rejected=false;try{NativeCausalInformationValue.Select(history.Concat(history),q);}catch(ArgumentException){rejected=true;}
         check(rejected,"duplicate origins cannot manufacture extra support or policy-selected information value");
     }
