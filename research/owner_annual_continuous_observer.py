@@ -183,11 +183,27 @@ def evaluate(work):
         GeneratedSha256=sha(root/"protected/continuous-observer-generated.json"),
         Qualification=False,Orders=0,CapitalResets=0))
 
+def seal(work):
+    # Preserve even failed native evaluation, but never mark it complete
+    # until the distinct semantic result binding has been written.
+    from .verified_research_cache import seal_files
+    from .custody_new import derive_recipient
+    root=work/"model-input/protected"
+    if not root.is_dir() or not (OUT/"input-binding.json").is_file():return
+    paths=sorted(root.glob("*.json"))
+    if not paths:return
+    public,_=derive_recipient(os.environ["R3_CUSTODY_PRIVATE_KEY_PEM"].encode())
+    complete=(OUT/"continuous-observer-result-binding.json").is_file()
+    seal_files([(f,f.name) for f in paths],OUT/"protected-cipher",public,os.environ["GITHUB_RUN_ID"],STUDY,
+        sha(OUT/"input-binding.json"),complete=complete,protocol_sha=sha(REG))
+    write(OUT/"protected-preservation.json",dict(Complete=complete,Files=len(paths),ProtectedOriginalsPreserved=True,Orders=0))
+
 if __name__=="__main__":
     a=argparse.ArgumentParser()
-    a.add_argument("stage",choices=["check","prepare","evaluate"])
+    a.add_argument("stage",choices=["check","prepare","evaluate","seal"])
     a.add_argument("--work",type=Path)
     v=a.parse_args()
     if v.stage=="check":check()
     elif v.stage=="prepare":prepare(v.work)
-    else:evaluate(v.work)
+    elif v.stage=="evaluate":evaluate(v.work)
+    else:seal(v.work)
