@@ -98,9 +98,73 @@ internal static partial class IntegratedEconomicReplay
                 if(!holdingValuationGaps.Add((row.Symbol,row.At,row.Reason)))
                     throw new InvalidDataException("FACTORIAL_CHECKPOINT_DUPLICATE_GAP");
         }
-        public object HoldingValuationGapReport()=>holdingValuationGaps.GroupBy(x=>new{x.Symbol,x.Reason})
+        public object HoldingValuationGapReport()=>HoldingValuationGapReport(holdingValuationGaps);
+        internal static object HoldingValuationGapReport(IEnumerable<(string Symbol,long At,string Reason)> gaps)=>gaps.GroupBy(x=>new{x.Symbol,x.Reason})
             .OrderBy(g=>g.Key.Symbol,StringComparer.Ordinal).ThenBy(g=>g.Key.Reason,StringComparer.Ordinal)
             .Select(g=>new{g.Key.Symbol,g.Key.Reason,Clocks=g.Select(x=>x.At).OrderBy(x=>x).ToArray()}).ToArray();
+        // MAI-3 B5: the persisted gap Reason is the pre-PR-5 vocabulary, byte for
+        // byte; downstream research keys on it (owner_common_valuation_recovery.py
+        // startswith, owner_ordinal_readback_repair.py ==, reusable_valuation_evidence.py
+        // tuple key). Lane provenance lives only in this separate additive report.
+        internal static string HoldingGapReason(bool between,string reason)=>between?"BETWEEN_DECISIONS/"+reason:reason;
+        public object HoldingValuationLaneProvenance()=>HoldingValuationLaneProvenance(ValuationTape,holdingValuationGaps,Input.Routes);
+        internal static readonly string[] TapeRelatedGapReasons={"NO_EXECUTABLE_FRAME_AND_NOT_VERIFIED_CLOSED",
+            "MISSING_CLOSED_BID_WITNESS","MISSING_CLOSED_ASK_WITNESS","INCONSISTENT_CLOSED_MARK"};
+        public const string NotTapeRelatedState="NOT_APPLICABLE_REASON_NOT_PROTECTION_TAPE";
+        public const string NoValuationTapeState="NO_VALUATION_TAPE_BOUND";
+        // MAI-4 B4: quote conversion reads the protection tape of the route
+        // symbols (SourceConversionAt), so MISSING_QUOTE_CONVERSION:* is tape
+        // related. Its route lanes are classified when the route is resolvable,
+        // otherwise the honest state below is emitted; never NOT_APPLICABLE.
+        public const string ConversionRouteNotClassifiedState="CONVERSION_ROUTE_LANES_NOT_CLASSIFIED";
+        public const string QuoteConversionReasonPrefix="MISSING_QUOTE_CONVERSION:";
+        public sealed record GapLaneProvenanceRow(string Symbol,long At,string Reason,string LaneProvenanceState,
+            string BidState,string AskState,string BidCollectedLanes,string BidUncollectedLanes,string AskCollectedLanes,
+            string AskUncollectedLanes,int BidSourceTicks,int AskSourceTicks);
+        // B4: provenance is classified per gap clock from the bound tape (actual
+        // ticks + coverage at that clock), computed lazily at report time so a
+        // restored checkpoint yields the same rows. Clocks sharing an identical
+        // classification are grouped only for size.
+        internal static GapLaneProvenanceRow[] HoldingValuationLaneProvenanceRows(EerProtectionTape? tape,IEnumerable<(string Symbol,long At,string Reason)> gaps,
+            IReadOnlyDictionary<string,EerHop[]>? routes=null)
+            =>gaps.OrderBy(x=>x.Symbol,StringComparer.Ordinal).ThenBy(x=>x.At).ThenBy(x=>x.Reason,StringComparer.Ordinal).Select(g=>
+            {
+                string baseReason=g.Reason.StartsWith("BETWEEN_DECISIONS/",StringComparison.Ordinal)?g.Reason["BETWEEN_DECISIONS/".Length..]:g.Reason;
+                if(baseReason.StartsWith(QuoteConversionReasonPrefix,StringComparison.Ordinal))
+                {
+                    string asset=baseReason[QuoteConversionReasonPrefix.Length..];
+                    if(tape is null||routes is null||!routes.TryGetValue(asset,out var route)||route.Length is <1 or >4)
+                        return new GapLaneProvenanceRow(g.Symbol,g.At,g.Reason,ConversionRouteNotClassifiedState,"","","","","","",0,0);
+                    var hopStates=route.Select(h=>(h.Symbol,P:tape.ProvenanceAt(h.Symbol,g.At))).ToArray();
+                    // Worst (most severe) route hop decides the combined state.
+                    var worst=hopStates.OrderBy(x=>RouteSeverity(x.P.State)).First();
+                    return new GapLaneProvenanceRow(g.Symbol,g.At,g.Reason,worst.P.State,worst.P.Bid.State,worst.P.Ask.State,
+                        string.Join(",",hopStates.Select(x=>x.Symbol+":"+string.Join("|",x.P.Bid.CollectedLanes))),
+                        string.Join(",",hopStates.Select(x=>x.Symbol+":"+string.Join("|",x.P.Bid.UncollectedLanes))),
+                        string.Join(",",hopStates.Select(x=>x.Symbol+":"+string.Join("|",x.P.Ask.CollectedLanes))),
+                        string.Join(",",hopStates.Select(x=>x.Symbol+":"+string.Join("|",x.P.Ask.UncollectedLanes))),
+                        worst.P.Bid.SourceTicks,worst.P.Ask.SourceTicks);
+                }
+                if(!TapeRelatedGapReasons.Contains(baseReason))
+                    return new GapLaneProvenanceRow(g.Symbol,g.At,g.Reason,NotTapeRelatedState,"","","","","","",0,0);
+                if(tape is null)
+                    return new GapLaneProvenanceRow(g.Symbol,g.At,g.Reason,NoValuationTapeState,"","","","","","",0,0);
+                var p=tape.ProvenanceAt(g.Symbol,g.At);
+                return new GapLaneProvenanceRow(g.Symbol,g.At,g.Reason,p.State,p.Bid.State,p.Ask.State,
+                    string.Join(",",p.Bid.CollectedLanes),string.Join(",",p.Bid.UncollectedLanes),
+                    string.Join(",",p.Ask.CollectedLanes),string.Join(",",p.Ask.UncollectedLanes),p.Bid.SourceTicks,p.Ask.SourceTicks);
+            }).ToArray();
+        static int RouteSeverity(string state)=>state switch
+        {
+            EerProtectionTape.UncollectedLaneState=>0,EerProtectionTape.EmptyLaneFileState=>1,EerProtectionTape.OutOfCoverageState=>2,
+            EerProtectionTape.OneSideMissingState=>3,EerProtectionTape.PartialUncollectedLaneState=>4,_=>5,
+        };
+        internal static object[] HoldingValuationLaneProvenance(EerProtectionTape? tape,IEnumerable<(string Symbol,long At,string Reason)> gaps,
+            IReadOnlyDictionary<string,EerHop[]>? routes=null)
+            =>HoldingValuationLaneProvenanceRows(tape,gaps,routes).GroupBy(x=>x with{At=0})
+            .Select(g=>(object)new{g.Key.Symbol,g.Key.Reason,g.Key.LaneProvenanceState,g.Key.BidState,g.Key.AskState,
+                g.Key.BidCollectedLanes,g.Key.BidUncollectedLanes,g.Key.AskCollectedLanes,g.Key.AskUncollectedLanes,
+                g.Key.BidSourceTicks,g.Key.AskSourceTicks,Clocks=g.Select(x=>x.At).ToArray(),ProviderUnavailabilityProven=false}).ToArray();
         public EerInput Input;
         readonly Dictionary<string,ExactClockIndex<SourceQuote>> tape;
         readonly Dictionary<string,ExactClockIndex<DatedRolloverQuote>> funding;
@@ -377,7 +441,7 @@ internal static partial class IntegratedEconomicReplay
                 {
                     bool between=frame.Protection?.BetweenDecisions==true;
                     if(CaptureHoldingValuationGaps&&(!between||CaptureBetweenDecisionValuationGaps))
-                        holdingValuationGaps.Add((name,frame.At,between?"BETWEEN_DECISIONS/"+reason:reason));
+                        holdingValuationGaps.Add((name,frame.At,HoldingGapReason(between,reason)));
                 }
                 if(observed.Contains(name))continue;
                 // Only the new registered experiment enables this path. An

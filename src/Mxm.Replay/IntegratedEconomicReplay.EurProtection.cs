@@ -189,13 +189,68 @@ internal static partial class IntegratedEconomicReplay
                 OriginalMultiplicitiesNotCertifiedAsDuplicates=true,ExactParity=true};
         }
 
-        static void ReadPairs(string path,Action<long,long> read)
+        // Returns false when the lane file was never collected. An absent file is
+        // NOT provider unavailability and NOT zero data: callers record it as an
+        // explicit UNCOLLECTED_LANE provenance state (PR-5, code-only).
+        static bool ReadPairs(string path,Action<long,long> read)
         {
-            if(!File.Exists(path))return;
+            if(!File.Exists(path))return false;
             using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,256*1024,FileOptions.SequentialScan);
             if(file.Length%16!=0)throw new InvalidDataException("EER_PROTECTION_TAPE_RECORD_LENGTH");
             using var reader=new BinaryReader(file);
             for(long i=0;i<file.Length;i+=16)read(reader.ReadInt64(),reader.ReadInt64());
+            return true;
+        }
+
+        // MAI-3 B4: lane provenance is computed per clock from the loaded side
+        // (actual tick records and coverage spans), never from file existence
+        // alone. None of these states is provider unavailability: that can only
+        // be proven by an attempted collection receipt, which this code never has.
+        public const string UncollectedLaneState="UNCOLLECTED_LANE";
+        public const string PartialUncollectedLaneState="PARTIAL_UNCOLLECTED_LANE";
+        public const string EmptyLaneFileState="EMPTY_LANE_FILE";
+        public const string OutOfCoverageState="OUT_OF_COVERAGE";
+        public const string OneSideMissingState="ONE_SIDE_MISSING";
+        public const string CollectedCoveredState="COLLECTED_COVERED";
+        static readonly string[] ProtectionLanes={"full-session","eer1"};
+        // Severity order used to combine two sides that are both uncovered.
+        static readonly string[] SideStateSeverity={UncollectedLaneState,EmptyLaneFileState,OutOfCoverageState,
+            PartialUncollectedLaneState,CollectedCoveredState};
+        public sealed record LaneLoad(string Symbol,string Side,string[] CollectedLanes,string[] UncollectedLanes,
+            int SourceTicks,int CoverageSpans);
+        public sealed record SideClockProvenance(string Side,string State,bool CoveredAtClock,string[] CollectedLanes,
+            string[] UncollectedLanes,int SourceTicks,int CoverageSpans);
+        public sealed record ClockLaneProvenance(string Symbol,long At,string State,SideClockProvenance Bid,
+            SideClockProvenance Ask,bool ProviderUnavailabilityProven);
+        readonly Dictionary<(string Symbol,bool Bid),LaneLoad> loads=new();
+        static bool Covered(string state)=>state is CollectedCoveredState or PartialUncollectedLaneState;
+        public SideClockProvenance SideProvenanceAt(string symbol,bool bid,long at)
+        {
+            var side=Side(symbol,bid);var load=loads[(symbol,bid)];
+            bool covered=side.Covers(at,at);
+            string state=load.CollectedLanes.Length==0?UncollectedLaneState:
+                load.SourceTicks==0?EmptyLaneFileState:
+                !covered?OutOfCoverageState:
+                load.UncollectedLanes.Length>0?PartialUncollectedLaneState:CollectedCoveredState;
+            return new(load.Side,state,covered,load.CollectedLanes,load.UncollectedLanes,load.SourceTicks,load.CoverageSpans);
+        }
+        public ClockLaneProvenance ProvenanceAt(string symbol,long at)
+        {
+            var b=SideProvenanceAt(symbol,true,at);var a=SideProvenanceAt(symbol,false,at);
+            string state=b.State==a.State?b.State:
+                Covered(b.State)!=Covered(a.State)?OneSideMissingState:
+                SideStateSeverity[Math.Min(Array.IndexOf(SideStateSeverity,b.State),Array.IndexOf(SideStateSeverity,a.State))];
+            return new(symbol,at,state,b,a,false);
+        }
+        // Drops cached sides and their load provenance so files collected after the
+        // first query are re-read; the next query recomputes from actual content.
+        public void InvalidateLanes(string symbol)
+        {
+            foreach(bool bid in new[]{true,false})
+            {
+                if(sides.Remove((symbol,bid),out var side))side.Dispose();
+                loads.Remove((symbol,bid));
+            }
         }
 
         SideTape Side(string symbol,bool bid)
@@ -205,20 +260,23 @@ internal static partial class IntegratedEconomicReplay
             string prefix=GeneralSha(Encoding.UTF8.GetBytes(symbol))+(bid?"-bid-":"-ask-");
             var ticks=new List<Tick>();
             var spans=new List<Span>();
-            foreach(var lane in new[]{"full-session","eer1"})
+            var collected=new List<string>();var uncollected=new List<string>();
+            foreach(var lane in ProtectionLanes)
             {
                 string file=Path.Combine(directory,prefix+lane);
-                ReadPairs(file+".ticks",(at,raw)=>
+                bool tickFile=ReadPairs(file+".ticks",(at,raw)=>
                 {
                     if(at<=0 || raw<=0)throw new InvalidDataException("EER_PROTECTION_TICK");
                     ticks.Add(new Tick(at,raw));
                 });
-                ReadPairs(file+".coverage",(from,to)=>
+                bool coverageFile=ReadPairs(file+".coverage",(from,to)=>
                 {
                     if(from<=0 || to<from)throw new InvalidDataException("EER_PROTECTION_COVERAGE");
                     spans.Add(new Span(from,to));
                 });
+                (tickFile||coverageFile?collected:uncollected).Add(lane);
             }
+            loads[key]=new(symbol,bid?"BID":"ASK",collected.ToArray(),uncollected.ToArray(),ticks.Count,spans.Count);
             var merged=new List<Span>();
             foreach(var span in spans.OrderBy(x=>x.Start))
             {

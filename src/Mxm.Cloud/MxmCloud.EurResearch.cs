@@ -33,11 +33,14 @@ public partial class MxmCloud
 
     const long EurNativeStep=300_000L;
     const long EurNativeOffset=15_000L;
-    const string EurRuntimeStorage="mxm-eur-runtime-v1";
     NativeUnifiedCloudParityAdapter? _eurPolicy;
     long _eurFirstClock,_eurLastSlot;
     string _eurEpoch="";
-    string? _eurUnsaved;
+    // ZERO STORAGE LOCAL: no research checkpoint is persisted or retained.
+    // Restart recovery comes only from the explicit EurResearchRecovery
+    // parameter (an externally supplied, binding-checked snapshot); without it a
+    // restart after the first clock fails closed with
+    // EUR_RUNTIME_CHECKPOINT_REQUIRED_NO_CASH_RESET (no fabricated state).
     int _eurLastClosed=-1;
     EurNoChargeInterval[] _eurFunding=Array.Empty<EurNoChargeInterval>();
     readonly Dictionary<string,string> _eurClasses=new(StringComparer.Ordinal);
@@ -64,14 +67,6 @@ public partial class MxmCloud
         =>EurHashFormat(digest)&&string.Equals(EurHash(json),digest,StringComparison.OrdinalIgnoreCase)
            ?JsonSerializer.Deserialize<T>(json)??throw new ArgumentException("EUR_CHECKED_JSON_EMPTY")
            :throw new ArgumentException("EUR_CHECKED_JSON_DIGEST");
-
-    static string PackEurRecovery(EurRecovery state)
-    {
-        using var output=new MemoryStream();
-        using(var zip=new GZipStream(output,CompressionLevel.Fastest,leaveOpen:true))
-            JsonSerializer.Serialize(zip,state);
-        return Convert.ToBase64String(output.ToArray());
-    }
 
     static EurRecovery UnpackEurRecovery(string data)
     {
@@ -124,13 +119,10 @@ public partial class MxmCloud
 
             _eurEpoch=EurHash(_accountBinding+"|"+mode+"|"+_eurFirstClock+"|"+EurCalibrationSha256.Trim().ToLowerInvariant()+
                 (AdaptiveEurSurvey?"|ADAPTIVE_OFFICIAL_SURVEY_V1":""));
-            // cTrader Cloud keeps LocalStorage only for the current run.
-            // Preserve the epoch requirement if there is no recoverable snapshot.
-            string? storage=null;
-            try {storage=LocalStorage.GetString(EurRuntimeStorage,LocalStorageScope.Instance);}
-            catch(LocalStorageException) { }
+            // ZERO STORAGE LOCAL: no LocalStorage read. The only recovery input is
+            // the explicit parameter; the epoch requirement is preserved.
             var adapter=new NativeUnifiedCloudParityAdapter(mode,_accountBinding);
-            var recoveries=new[]{storage,EurResearchRecovery}.Where(x=>!string.IsNullOrWhiteSpace(x))
+            var recoveries=new[]{EurResearchRecovery}.Where(x=>!string.IsNullOrWhiteSpace(x))
                 .Distinct(StringComparer.Ordinal).Select(x=>
                 {
                     var saved=UnpackEurRecovery(x!);
@@ -278,17 +270,8 @@ public partial class MxmCloud
                 NativeUnifiedPortfolioEngine.EurGeneralCash ? (decimal)symbol.TickSize : null};
     }
 
-    void SaveEurCheckpoint()
-    {
-        if(_eurUnsaved is null)return;
-        LocalStorage.SetString(EurRuntimeStorage,_eurUnsaved,LocalStorageScope.Instance);
-        LocalStorage.Flush(LocalStorageScope.Instance);
-        _eurUnsaved=null;
-    }
-
     void ObserveEurPolicy(string[] researched,Ucp1BrokerFrame broker)
     {
-        SaveEurCheckpoint();
         var adapter=_eurPolicy!;
         long begin=Stamp(Server.TimeInUtc);
         long slot=NativeClosedMarketContext.LatestClock(begin,EurNativeStep,EurNativeOffset);
@@ -371,8 +354,6 @@ public partial class MxmCloud
                 Stamp(Server.TimeInUtc)-begin,survey.MaximumAttemptAgeMs);
         }
         _eurLastSlot=slot;
-        _eurUnsaved=PackEurRecovery(new(_eurEpoch,adapter.Checkpoint()));
-        SaveEurCheckpoint();
         if(result.ModelBook.CompleteRoundTrips!=_eurLastClosed)
         {
             _eurLastClosed=result.ModelBook.CompleteRoundTrips;

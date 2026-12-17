@@ -240,11 +240,13 @@ internal static partial class Program
         }
         decimal? RobustRemaining(Offer offer,LedgerQuote q,LedgerPosition position,long at)
         {
+            lastRobustContinuation=null;lastRobustTailScenarios=null;
             var d=env.MonetaryDistribution(offer,q,position.Units,at,position);
             if(d is null)return null;
             var s=ledger.Summary(at);
             if(s.LiquidationEquityEur is not decimal equity)return null;
             var u=NativeRobustEconomicUtility.Evaluate(d.Value.Nets,d.Value.Weights,d.Value.Days,equity,calendarDistances:env.JointPolicy);
+            lastRobustContinuation=u;lastRobustTailScenarios=(d.Value.Nets,d.Value.Weights);
             management.Add(new{At=at,position.Id,position.Symbol,Decision="REMAINING_DISTRIBUTION_OPERANDS",
                 SunkEntryFeeEur=position.EntryFeeRemaining,BookedFinancingEur=position.FinancingRemaining,
                 ScenarioIncrementalNetEur=d.Value.Nets,ScenarioWeights=d.Value.Weights,ScenarioDays=d.Value.Days,
