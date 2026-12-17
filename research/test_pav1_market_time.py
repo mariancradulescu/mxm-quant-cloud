@@ -25,6 +25,18 @@ class PavMarketTime(unittest.TestCase):
         self.assertEqual(select([row('A',3),row('A',2),row('A',1,-1)])['Decision'],'WAIT')
         self.assertEqual(select([row('A',3),row('A',2)])['Decision'],'WAIT')
 
+    def test_unknown_margin_cannot_promote_conditional_research(self):
+        def row(margin):
+            return dict(Id='A',Monetary=dict(Score=1,GrossEur=1,NetEur=1),
+                Result=dict(Hard21AllFullRegisteredWeeks=True,SampledDrawdown=0,MaxSampledHeldPendingMarginFraction=margin))
+        result=select([row(0),row(0),row(None)])
+        self.assertEqual(result['LegacyDecision'],'A')
+        self.assertEqual(result['Decision'],'WAIT')
+        self.assertEqual(result['ConditionalResearchDecision'],'WAIT')
+        self.assertEqual(result['ContinuousAuthorityDecision'],'WAIT')
+        self.assertFalse(result['Candidates'][0]['OwnerSampledConstraintsMet'])
+        self.assertEqual(select([row(0),row(0),row(0)])['Decision'],'A')
+
     def test_archive_download_creates_nested_parent_before_archive_helper(self):
         p,_=registered();previous=Path.cwd()
         with tempfile.TemporaryDirectory() as tmp:

@@ -271,19 +271,27 @@ def partition(p,work,stress):
 
 def select(rows):
     candidates=[]
+    def measured(value, maximum, strict=False):
+        return type(value) in (int, Decimal) and Decimal(value).is_finite() and 0<=value and (
+            value<maximum if strict else value<=maximum)
     for id in sorted(set(r['Id'] for r in rows)-{'CASH_STRICT','CASH_MARKET_TIME'}):
         selected=[r for r in rows if r['Id']==id];scores=[r['Monetary']['Score'] for r in selected]
         score=min(scores) if len(selected)==3 and all(s is not None for s in scores) else None
-        support=len(selected)==3 and all(r['Result']['Hard21AllFullRegisteredWeeks'] and
+        # The frozen comparator remains readable, but new decisions must not turn a missing margin into zero.
+        legacy_support=len(selected)==3 and all(r['Result']['Hard21AllFullRegisteredWeeks'] and
             r['Result']['SampledDrawdown'] is not None and r['Result']['SampledDrawdown']<Decimal('.30') and
             (r['Result']['MaxSampledHeldPendingMarginFraction'] or 0)<=Decimal('.70') for r in selected)
-        candidates.append(dict(Id=id,Score=score,OwnerSampledConstraintsMet=support,Eligible=support and score is not None and score>0 and
-            all(r['Monetary']['GrossEur']>0 and r['Monetary']['NetEur']>0 for r in selected)))
-    eligible=sorted((c for c in candidates if c['Eligible']),key=lambda c:(-c['Score'],c['Id']))
-    # Frozen comparator selection is still reproducible, but it does not
-    # grant authority to a successor or to any monetary execution.
-    legacy = eligible[0]['Id'] if eligible else 'WAIT'
-    return dict(Decision=legacy,ConditionalResearchDecision=legacy,
+        support=len(selected)==3 and all(r['Result']['Hard21AllFullRegisteredWeeks'] is True and
+            measured(r['Result']['SampledDrawdown'],Decimal('.30'),True) and
+            measured(r['Result']['MaxSampledHeldPendingMarginFraction'],Decimal('.70')) for r in selected)
+        positive=score is not None and score>0 and all(r['Monetary']['GrossEur']>0 and r['Monetary']['NetEur']>0 for r in selected)
+        candidates.append(dict(Id=id,Score=score,OwnerSampledConstraintsMet=support,Eligible=support and positive,
+            LegacyOwnerSampledConstraintsMet=legacy_support,LegacyEligible=legacy_support and positive))
+    def choose(key):
+        eligible=sorted((c for c in candidates if c[key]),key=lambda c:(-c['Score'],c['Id']))
+        return eligible[0]['Id'] if eligible else 'WAIT'
+    conditional=choose('Eligible')
+    return dict(Decision=conditional,ConditionalResearchDecision=conditional,LegacyDecision=choose('LegacyEligible'),
         DecisionAuthority='CONDITIONAL_RESEARCH_ONLY',
         ContinuousAuthorityDecision='WAIT',ContinuousAuthorityCertified=False,
         Candidates=candidates,

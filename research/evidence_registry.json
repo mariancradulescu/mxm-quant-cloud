@@ -4481,5 +4481,23 @@
     "Qualification": false,
     "Orders": 0,
     "CapitalResets": 0
-  }
+  },
+  "director_20261217_global_evidence_and_observer_custody_candidate": {
+  "Status": "CANDIDATE_NOT_INTEGRATED",
+  "IndependentBlob": "7c203fe98c235e8dea3cf73171d980e79ad7b99d",
+  "GlobalPR": 1237,
+  "GlobalHead": "9f317c43152a06893afd191c529f34b041ff34f7",
+  "ObserverHead": "292bae9f8cf45bb13e3f9d422d4dca7df2d63856",
+  "Scope": "FIVE_PINNED_PUBLIC_ARCHIVES_RESEARCH_ONLY",
+  "Inventory": 5343,
+  "NonannualProbeMarkets": 12,
+  "ExposedPositiveMarkets": 5,
+  "DatedMargins": 44,
+  "NativeCIConfirmed": false,
+  "ProtectedExecution": false,
+  "ActualPortfolioEvaluation": false,
+  "Qualification": false,
+  "Orders": 0,
+  "CapitalResets": 0
+}
 }
