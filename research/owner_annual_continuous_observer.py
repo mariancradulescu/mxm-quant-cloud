@@ -62,7 +62,7 @@ def validate_funnel(funnel,summary,start,until):
 
 def validate_journals(root,summary,start,until):
     paths={name:root/("continuous-observer-"+name+".json") for name in
-        ("generated","attempts","funnel","terminals","witnesses","common-lineage","provenance")}
+        ("generated","attempts","funnel","terminals","witnesses","common-lineage","provenance","common-authority","common-events")}
     censored=root/"continuous-observer-censored.json"
     need(censored.is_file()==summary["Censored"],"CONTINUOUS_CENSORED_JOURNAL")
     if summary["Censored"]:paths["censored"]=censored
@@ -94,7 +94,10 @@ def validate_journals(root,summary,start,until):
         all(not x["DistinctIndependentOriginCertified"] and
             all(y["AvailableAt"]>x["AvailableAt"] for y in x["LaterHistoricalSources"])
             for x in provenance),"CONTINUOUS_OBSERVER_PROVENANCE_BINDING")
-    validate_semantics(funnel,attempts,terminals,witnesses,generated,provenance,read(paths["common-lineage"]))
+    authority=read(paths["common-authority"])
+    need(len(authority)==summary["ActualConsumption"]["NativeSelections"],"CONTINUOUS_NATIVE_SELECTION_COUNT")
+    validate_semantics(funnel,attempts,terminals,witnesses,generated,provenance,read(paths["common-lineage"]),
+        authority,read(paths["common-events"]))
     return {p.name:{"Bytes":p.stat().st_size,"Sha256":sha(p)} for p in paths.values()}
 
 def check_funnel():
