@@ -28,6 +28,37 @@ def number(value):
         raise ValueError("Nonfinite monetary field")
     return result
 
+def typed_key(value):
+    """Hashable, recursively typed JSON identity; no string coercion."""
+    if type(value) is dict:
+        return ("object", tuple(sorted((k, typed_key(v)) for k, v in value.items())))
+    if type(value) is list:
+        return ("array", tuple(typed_key(v) for v in value))
+    if type(value) is Decimal:
+        return ("decimal", number(value))
+    if type(value) in (str, int, bool, type(None)):
+        return (type(value).__name__, value)
+    raise ValueError("Unsupported JSON value type")
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON member: " + key)
+        result[key] = value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError("Invalid JSON numeric constant: " + value)
+
+
+def decode_rows(data):
+    return json.loads(data, parse_float=Decimal, object_pairs_hook=unique_object,
+                      parse_constant=reject_constant)
+
+
 def analyze(closed, reconciled, expected_fragments, expected_complete):
     if len(closed) != expected_fragments or len(reconciled) != expected_fragments:
         raise ValueError("Unexpected fragment count")
@@ -35,9 +66,7 @@ def analyze(closed, reconciled, expected_fragments, expected_complete):
         raise ValueError("Invalid completion flag")
     if sum(x["CompletesRoundTrip"] for x in closed) != expected_complete:
         raise ValueError("Unexpected complete count")
-    def key(row):
-        return json.dumps(row, sort_keys=True, default=str)
-    if Counter(key(x) for x in closed) != Counter(key(x["Original"]) for x in reconciled):
+    if Counter(typed_key(x) for x in closed) != Counter(typed_key(x["Original"]) for x in reconciled):
         raise ValueError("Original/reconciled fragment multiset mismatch")
     with localcontext() as ctx:
         ctx.prec = 100
@@ -106,7 +135,7 @@ def read_archive(path):
             data = archive.read(entries[0])
             if len(data) != size or hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("Member SHA256 mismatch")
-            rows.append(json.loads(data, parse_float=Decimal))
+            rows.append(decode_rows(data))
     result = analyze(*rows, expected_fragments=364, expected_complete=358)
     # Frozen annual lineage at six-decimal reporting precision, not a
     # tolerance for fragment identity or proof of component completeness.
@@ -164,6 +193,34 @@ def fixture():
         pass
     else:
         raise AssertionError("Mismatched originals accepted")
+
+    # A consistent textual representation is not identical to a monetary number.
+    from copy import deepcopy
+    decimal_row = dict(x, GrossEur=Decimal("10.00"))
+    for replacement in ("10.00", 10, True, None):
+        other = dict(decimal_row, GrossEur=replacement)
+        try:
+            analyze([decimal_row], [dict(Original=other, SignedLateFundingEur=0, NetEur=5)], 1, 1)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Typed substitution accepted")
+    nested = dict(decimal_row, Extra=[{"Value": Decimal("1.0")}])
+    other = deepcopy(nested)
+    other["Extra"][0]["Value"] = "1.0"
+    try:
+        analyze([nested], [dict(Original=other, SignedLateFundingEur=0, NetEur=5)], 1, 1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Nested type substitution accepted")
+    for raw in ('[{"GrossEur":10,"GrossEur":10}]', '[{"x":{"a":1,"a":2}}]', '[NaN]', '[Infinity]'):
+        try:
+            decode_rows(raw)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid JSON accepted")
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
