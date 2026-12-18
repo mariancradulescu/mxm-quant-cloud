@@ -336,6 +336,123 @@ internal static partial class Program
         }
         finally{active?.DisposeObservationJournals();}
     }
+    /// <summary>
+    /// MAI-22: Full-window no-offer discovery funnel census aggregated per ISO week over [ObservationStart ?? From, Until).
+    /// Pure read-only discovery observation using the canonical EnvironmentData.BuildAll pre-offer gate funnel;
+    /// zero orders, zero portfolio evaluation, strictly EconomicStatus = UNDEMONSTRATED.
+    /// </summary>
+    static int EvaluateNoOfferCensus(string root,string output)
+    {
+        string work=Path.Combine(root,"model-input");
+        if(!File.Exists(Path.Combine(work,"manifest.json"))) work=root;
+        var m=Read<Manifest>(Path.Combine(work,"manifest.json"));
+        Check(m.From<m.Until,"NO_OFFER_CENSUS_WINDOW_INVALID");
+        long obsStart=m.ObservationStart is long os&&os>=m.From&&os<m.Until?os:m.From;
+        long until=m.Until;
+        EnvironmentData env;
+        var obsForecastsPath=Path.Combine(work,"observation-forecasts.json");
+        var obsOriginsPath=Path.Combine(work,"observation-origins.json");
+        if(File.Exists(obsForecastsPath)&&File.Exists(obsOriginsPath))
+        {
+            var forecasts=Read<Frozen[]>(obsForecastsPath);
+            var receipts=Read<NativeRealizationOrigin[]>(obsOriginsPath);
+            var maturity=receipts.Where(x=>x.AvailableAt.HasValue).ToDictionary(x=>(x.Symbol,x.At),x=>x.AvailableAt!.Value);
+            env=new EnvironmentData(work,forecasts,maturity,null);
+        }
+        else env=new EnvironmentData(work);
+
+        Directory.CreateDirectory(output);
+        static string IsoWeekKey(long ms)
+        {
+            var dt=DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime;
+            return string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $"{System.Globalization.ISOWeek.GetYear(dt):D4}-W{System.Globalization.ISOWeek.GetWeekOfYear(dt):D2}");
+        }
+
+        var overall=new Dictionary<(string Symbol,int H,int Side,string Reason),long>();
+        var overallReasons=new Dictionary<string,long>(StringComparer.Ordinal);
+        var weekClocks=new Dictionary<string,long>(StringComparer.Ordinal);
+        var weekAvailable=new Dictionary<string,long>(StringComparer.Ordinal);
+        var weekNoOffer=new Dictionary<string,long>(StringComparer.Ordinal);
+        var weekOffers=new Dictionary<string,long>(StringComparer.Ordinal);
+        var weekReasons=new Dictionary<string,Dictionary<string,long>>(StringComparer.Ordinal);
+        var weekSymbols=new Dictionary<string,Dictionary<string,long>>(StringComparer.Ordinal);
+        long scheduledClocks=0,availableClocks=0,noOfferClocks=0,totalOffers=0,quoteRows=0;
+
+        long firstClock=(obsStart/Hour)*Hour+15000L;
+        if(firstClock<obsStart) firstClock+=Hour;
+        var clockList=new List<long>();
+        for(long c=firstClock;c<until;c+=Hour) clockList.Add(c);
+        var clocks=clockList.ToArray();
+        int cursor=0;
+
+        void RunClock(long at)
+        {
+            scheduledClocks++;
+            var wk=IsoWeekKey(at);
+            weekClocks[wk]=weekClocks.GetValueOrDefault(wk)+1;
+            if(!weekReasons.TryGetValue(wk,out var wr)) weekReasons[wk]=wr=new Dictionary<string,long>(StringComparer.Ordinal);
+            if(!weekSymbols.TryGetValue(wk,out var ws)) weekSymbols[wk]=ws=new Dictionary<string,long>(StringComparer.Ordinal);
+            var offers=m.Symbols.SelectMany(s=>new[]{1,2}.SelectMany(h=>env.BuildAll(s,h,at,(side,reason)=>
+            {
+                var k=(s,h,side,reason);
+                overall[k]=overall.GetValueOrDefault(k)+1;
+                overallReasons[reason]=overallReasons.GetValueOrDefault(reason)+1;
+                wr[reason]=wr.GetValueOrDefault(reason)+1;
+                ws[s]=ws.GetValueOrDefault(s)+1;
+            }))).ToArray();
+            if(offers.Length>0){availableClocks++;weekAvailable[wk]=weekAvailable.GetValueOrDefault(wk)+1;totalOffers+=offers.Length;weekOffers[wk]=weekOffers.GetValueOrDefault(wk)+offers.Length;}
+            else{noOfferClocks++;weekNoOffer[wk]=weekNoOffer.GetValueOrDefault(wk)+1;}
+        }
+
+        var ticksPath=Path.Combine(work,m.Ticks);
+        Check(File.Exists(ticksPath),"NO_OFFER_CENSUS_TICKS_FILE_MISSING");
+        {
+            using var raw=File.OpenRead(ticksPath);
+            using Stream tickStream=m.Ticks.EndsWith(".gz",StringComparison.Ordinal)?new GZipStream(raw,CompressionMode.Decompress,true):raw;
+            using var reader=new BinaryReader(tickStream);
+            Tick? next=Next(reader);
+            while(next is not null&&next.At<until)
+            {
+                long at=next.At;
+                while(cursor<clocks.Length&&clocks[cursor]<at) RunClock(clocks[cursor++]);
+                do{env.Update(next);quoteRows++;next=Next(reader);}while(next is not null&&next.At==at);
+                if(cursor<clocks.Length&&clocks[cursor]==at) RunClock(clocks[cursor++]);
+            }
+        }
+        while(cursor<clocks.Length) RunClock(clocks[cursor++]);
+
+        long expected=scheduledClocks*m.Symbols.Length*4L;
+        var perIsoWeek=weekClocks.Keys.OrderBy(k=>k,StringComparer.Ordinal).ToDictionary(
+            wk=>wk,
+            wk=>new{
+                ScheduledClocks=weekClocks.GetValueOrDefault(wk),
+                AvailableClocks=weekAvailable.GetValueOrDefault(wk),
+                NoOfferClocks=weekNoOffer.GetValueOrDefault(wk),
+                TotalOffers=weekOffers.GetValueOrDefault(wk),
+                Reasons=weekReasons[wk].OrderBy(x=>x.Key,StringComparer.Ordinal).ToDictionary(x=>x.Key,x=>x.Value),
+                EvaluatedBySymbol=weekSymbols[wk].OrderBy(x=>x.Key,StringComparer.Ordinal).ToDictionary(x=>x.Key,x=>x.Value),
+            });
+        Write(Path.Combine(output,"discovery-funnel.json"),new{
+            Schema="mxm.annual_monetary_book.no_offer_census.v1",
+            From=m.From,ObservationStart=obsStart,Until=until,
+            ScheduledClocks=scheduledClocks,AvailableClocks=availableClocks,NoOfferClocks=noOfferClocks,
+            TotalOffers=totalOffers,ExpectedCombinations=expected,ActualCombinations=overall.Values.Sum(),
+            OverallReasons=overallReasons.OrderBy(x=>x.Key,StringComparer.Ordinal).ToDictionary(x=>x.Key,x=>x.Value),
+            Rows=overall.OrderBy(x=>x.Key.Symbol,StringComparer.Ordinal).ThenBy(x=>x.Key.H).ThenBy(x=>x.Key.Side).ThenBy(x=>x.Key.Reason,StringComparer.Ordinal)
+                .Select(x=>new{x.Key.Symbol,x.Key.H,x.Key.Side,x.Key.Reason,Count=x.Value}).ToArray(),
+            PerIsoWeek=perIsoWeek,
+            EconomicStatus="UNDEMONSTRATED",PortfolioEvaluated=false,Orders=0,AnnualQualification=false,
+        });
+        Write(Path.Combine(output,"census-summary.json"),new{
+            From=m.From,ObservationStart=obsStart,Until=until,QuoteRows=quoteRows,
+            ScheduledClocks=scheduledClocks,AvailableClocks=availableClocks,NoOfferClocks=noOfferClocks,
+            TotalOffers=totalOffers,IsoWeeksCovered=perIsoWeek.Count,
+            OverallReasons=overallReasons.OrderBy(x=>x.Key,StringComparer.Ordinal).ToDictionary(x=>x.Key,x=>x.Value),
+            EconomicStatus="UNDEMONSTRATED",PortfolioEvaluated=false,Orders=0,AnnualQualification=false,CloudActivated=false,
+        });
+        return 0;
+    }
     sealed class ObservationProbe:IDisposable
     {
         public Book Book {get;}

@@ -312,8 +312,6 @@ public sealed record ContinuousRiskConfig
             throw new ArgumentException("MaxReferencePriceDeviationFraction must be in (0, 0.05] (never weaker).");
     }
 
-    private static readonly HashSet<string> FxFactors = new(StringComparer.OrdinalIgnoreCase)
-        { "FX", "USD", "JPY", "EUR", "GBP", "CHF", "AUD", "CAD", "NZD", "SEK", "NOK", "DKK", "SGD", "HKD", "MXN", "ZAR", "PLN", "CNH" };
     private static readonly HashSet<string> FxCurrencies = new(StringComparer.OrdinalIgnoreCase)
         { "USD", "EUR", "JPY", "GBP", "CHF", "AUD", "CAD", "NZD", "SEK", "NOK", "DKK", "SGD", "HKD", "MXN", "ZAR", "PLN", "CNH", "CZK", "HUF", "TRY" };
     private static readonly string[] IndexTokens =
@@ -351,7 +349,7 @@ public sealed record ContinuousRiskConfig
         else if (f.Contains("INDEX", StringComparison.OrdinalIgnoreCase) || ContainsAny(s, IndexTokens)) floor = IndexGapReserveFloor;
         else if (f.Contains("EQUITY", StringComparison.OrdinalIgnoreCase) || f.Contains("STOCK", StringComparison.OrdinalIgnoreCase) ||
                  s.Contains('.', StringComparison.Ordinal)) floor = EquityGapReserveFloor;
-        else if (FxFactors.Contains(f) || IsFxPair(s)) floor = FxGapReserveFloor;
+        else if (IsFxPair(s)) floor = FxGapReserveFloor; // MAI-21 R2-m1: require an actual 6-char ISO FX pair (non-FX symbols with currency factor get 3% fail-closed floor)
         else floor = UnknownGapReserveFloor;
         return floor > MinGapReserveFraction ? floor : MinGapReserveFraction;
     }
@@ -534,7 +532,6 @@ public sealed class NativeContinuousRiskAllocator
     private bool ReferencePriceDeviationInvalid(decimal referencePrice, decimal? observedMarketPrice)
     {
         if (observedMarketPrice is not decimal obs) return true; // MAI-20 R1-M2: missing observed quote is never trusted
-        if (obs <= 0m || referencePrice <= 0m) return true;
         if (obs <= 0m || referencePrice <= 0m) return true;
         try { return Math.Abs(referencePrice - obs) / obs > Config.MaxReferencePriceDeviationFraction; }
         catch (OverflowException) { return true; }
