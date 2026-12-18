@@ -74,6 +74,7 @@ internal static class CleanSlateMhTsrChecks
         Round5AuditFixes(check);
         Round6AuditFixes(check);
         Round7AuditFixes(check);
+        RetrospectiveAuditMai19Fixes(check);
     }
 
     private static void Causality(Action<bool, string> check)
@@ -150,17 +151,17 @@ internal static class CleanSlateMhTsrChecks
     private static CleanSlateCandidate Crude(decimal edgeFraction = 0.05m, double score = 0.05d, string factor = "ENERGY") =>
         // SpotCrude [S]: 72 USD, 1 unit min, EUR/USD conversion 0.92, sigma_H 178 bps.
         new("SpotCrude", factor, "A", 1, 72m, 3m * 72m * 0.0178m, 0.03m, 0.92m, 0.01m, false, 0.01m, 0.01m,
-            edgeFraction * 72m * 0.0178m * 0.92m + 0.02m, 0.02m, 72m * 0.0178m * 0.92m, 7.2m, 1m, 1m, 1000m, score);
+            edgeFraction * 72m * 0.0178m * 0.92m + 0.02m, 0.02m, 72m * 0.0178m * 0.92m, 7.2m, 1m, 1m, 1000m, score, 72m);
 
     private static CleanSlateCandidate Eth(decimal edgeFraction = 0.04m) =>
         // ETHUSD [S]: 2300 USD, 0.01 ETH min/step, sigma_H 441 bps.
         new("ETHUSD", "CRYPTO", "A", 1, 2300m, 3m * 2300m * 0.0441m, 1.0m, 0.92m, 0.02m, false, 0.5m, 0.5m,
-            edgeFraction * 2300m * 0.0441m * 0.92m + 1.0m, 1.0m, 2300m * 0.0441m * 0.92m, 1150m, 0.01m, 0.01m, 100m, 0.05d);
+            edgeFraction * 2300m * 0.0441m * 0.92m + 1.0m, 1.0m, 2300m * 0.0441m * 0.92m, 1150m, 0.01m, 0.01m, 100m, 0.05d, 2300m);
 
     private static CleanSlateCandidate EurUsd(decimal edgeFraction = 0.02m) =>
         // EURUSD [S]: 1.08, 1000 units min/step, P&L per unit per 1.0 price in EUR = 1/1.08, sigma_H 27 bps.
         new("EURUSD", "USD", "A", 1, 1.08m, 3m * 1.08m * 0.0027m, 0.00003m, 0.925926m, 0.002m, false, 0.00003m, 0.00003m,
-            edgeFraction * 1.08m * 0.0027m * 0.925926m + 0.0001m, 0.0001m, 1.08m * 0.0027m * 0.925926m, 0.0333m, 1000m, 1000m, 100000m, 0.05d);
+            edgeFraction * 1.08m * 0.0027m * 0.925926m + 0.0001m, 0.0001m, 1.08m * 0.0027m * 0.925926m, 0.0333m, 1000m, 1000m, 100000m, 0.05d, 1.08m);
 
     private static void Allocator(Action<bool, string> check)
     {
@@ -207,7 +208,7 @@ internal static class CleanSlateMhTsrChecks
 
         // Factor cap: existing ENERGY exposure near 0.40*(E-F).
         var energy = new CleanSlateExposure("H1", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 8m, 76m, 71.6m, 0.03m, 0.92m, 0m,
-            false, 0.08m, 0m, 60m);
+            false, 0.08m, 0m, 60m, 76m);
         var wclEnergy = NativeContinuousRiskAllocator.WorstCaseLoss(energy);
         var factorBook = new[] { energy };
         var fac = Fresh().Evaluate(300m, 60m, factorBook, Crude(0.30m));
@@ -280,7 +281,7 @@ internal static class CleanSlateMhTsrChecks
         decimal Equity() => cash + book.Where(p => !p.Pending).Sum(p => p.Direction * p.Units * (p.Mark - p.Entry) * cv - p.Units * closePerUnit);
         CleanSlateExposure Exposure(Position p) => new(p.Id, "SYN" + p.Id, "ENERGY", "A",
             p.Pending ? CleanSlateExposureKind.Pending : CleanSlateExposureKind.Held, p.Units, p.Pending ? p.WorstFill : p.Mark, p.Stop,
-            slip, cv, gapFraction, true, p.Units * closePerUnit, p.Units * entryPerUnit, p.Units * marginPerUnit);
+            slip, cv, gapFraction, true, p.Units * closePerUnit, p.Units * entryPerUnit, p.Units * marginPerUnit, p.Pending ? p.WorstFill : p.Mark);
         for (var step = 0; step < 1500; step++)
         {
             var floorBefore = allocator.FloorEur;
@@ -334,7 +335,7 @@ internal static class CleanSlateMhTsrChecks
                 var edge = (0.02m + 0.6m * (decimal)rng.Uniform()) * sigmaUnit;
                 var worst = price + dir * price * 0.0005m;
                 var candidate = new CleanSlateCandidate("SYN", "ENERGY", "A", dir, worst, 3m * price * 0.0178m, slip, cv, gapFraction, true,
-                    entryPerUnit, closePerUnit, edge + 0.02m, 0.02m, sigmaUnit, marginPerUnit, 1m, 1m, 1000m, 0.05d);
+                    entryPerUnit, closePerUnit, edge + 0.02m, 0.02m, sigmaUnit, marginPerUnit, 1m, 1m, 1000m, 0.05d, worst);
                 var held = book.Where(p => !p.Pending).Sum(p => p.Units * marginPerUnit);
                 var decision = allocator.Evaluate(Equity(), held, book.Select(Exposure).ToList(), candidate);
                 if (!decision.Admitted) continue;
@@ -375,7 +376,7 @@ internal static class CleanSlateMhTsrChecks
         check(!unknown.PeakKnown && decisions.All(d => !d.Admitted && d.VolumeUnits == 0m && d.Reason == NativeContinuousRiskAllocator.RejectPeakUnboundedFailClosed),
             "B1 fail-closed: an allocator without a reconstructed peak rejects every admission (REJECT_PEAK_UNBOUNDED_FAIL_CLOSED)");
         var held = new CleanSlateExposure("A-HELD", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 1m, 76m, 75m, 0.03m, 0.92m, 0.01m,
-            false, 0.01m, 0m, 7.6m);
+            false, 0.01m, 0m, 7.6m, 76m);
         var pend = held with { Id = "Z-PEND", Kind = CleanSlateExposureKind.Pending };
         var flatten = unknown.FloorGuard(1000m, new[] { held, pend });
         check(flatten.SequenceEqual(new[] { "Z-PEND", "A-HELD" }) &&
@@ -445,11 +446,11 @@ internal static class CleanSlateMhTsrChecks
     {
         var empty = Array.Empty<CleanSlateExposure>();
         // (1) exact WCL: stop 5*2*0.9=9, slippage 0.5*2*0.9=0.9, gap 2*100*0.9*0.01=1.8, close 0.3, entry 0.7 (Pending only).
-        var heldX = new CleanSlateExposure("X", "SYN", "F", "A", CleanSlateExposureKind.Held, 2m, 100m, 95m, 0.5m, 0.9m, 0.01m, true, 0.3m, 0.7m, 10m);
+        var heldX = new CleanSlateExposure("X", "SYN", "F", "A", CleanSlateExposureKind.Held, 2m, 100m, 95m, 0.5m, 0.9m, 0.01m, true, 0.3m, 0.7m, 10m, 100m);
         var pendX = heldX with { Kind = CleanSlateExposureKind.Pending };
         var shortX = heldX with { StopPrice = 105m };
         var noCross = heldX with { CanCrossClose = false };
-        var candX = new CleanSlateCandidate("SYN", "F", "A", 1, 100m, 5m, 0.5m, 0.9m, 0.01m, true, 0.7m, 0.3m, 10m, 1m, 2m, 1m, 1m, 1m, 100m, 0.05d);
+        var candX = new CleanSlateCandidate("SYN", "F", "A", 1, 100m, 5m, 0.5m, 0.9m, 0.01m, true, 0.7m, 0.3m, 10m, 1m, 2m, 1m, 1m, 1m, 100m, 0.05d, 100m);
         check(NativeContinuousRiskAllocator.WorstCaseLoss(heldX) == 12.0m && NativeContinuousRiskAllocator.WorstCaseLoss(pendX) == 12.7m &&
               NativeContinuousRiskAllocator.WorstCaseLoss(shortX) == 12.0m && NativeContinuousRiskAllocator.WorstCaseLoss(noCross) == 10.2m,
             "B2 exact WCL (Held/Pending): stop 9.0 + slippage 0.9 + gap 1.8 + close 0.3 (+ entry 0.7 if Pending), every term checked");
@@ -467,9 +468,11 @@ internal static class CleanSlateMhTsrChecks
         check(zeroSlip && zeroSlipCand && zeroGap, "B2/N5: zero adverse slippage, or a zero gap reserve on a close-crossing instrument, is rejected");
 
         // (2) a Pending-only book consumes WCL room and can force a REJECT.
-        var perUnit = NativeContinuousRiskAllocator.WorstCaseLossPerUnit(Crude(0.30m));
+        // MAI-20 R1-B1: SpotCrude (ENERGY) now carries the 3% energy flash-gap floor even with CanCrossClose=false.
+        var crudeEffGap = 0.030m;
+        var perUnit = NativeContinuousRiskAllocator.WorstCaseLossPerUnit(Crude(0.30m)) + Crude(0.30m).ReferencePrice * Crude(0.30m).EurPerUnitPerPrice * crudeEffGap;
         var pendingSmall = NativeContinuousRiskAllocator.ToPendingExposure(Crude(), 5m, "P1") with { Factor = "OTHER", MarginEur = 0m };
-        var wclSmall = NativeContinuousRiskAllocator.WorstCaseLoss(pendingSmall);
+        var wclSmall = NativeContinuousRiskAllocator.WorstCaseLoss(pendingSmall) + pendingSmall.VolumeUnits * pendingSmall.ReferencePrice * pendingSmall.EurPerUnitPerPrice * crudeEffGap;
         var d0 = Fresh().Evaluate(300m, 0m, empty, Crude(0.30m));
         var d1 = Fresh().Evaluate(300m, 0m, new[] { pendingSmall }, Crude(0.30m));
         var fill = Math.Floor(84m / perUnit);
@@ -500,7 +503,9 @@ internal static class CleanSlateMhTsrChecks
         var g228 = Fresh().FloorGuard(228m, new[] { h, p });
         var g240 = Fresh().FloorGuard(240m, new[] { h, p });
         var g210 = Fresh().FloorGuard(210m, new[] { h, p });
-        check(equalWcl && g230.SequenceEqual(new[] { "Z-PEND" }) && g228.SequenceEqual(new[] { "Z-PEND" }) && g240.Count == 0 &&
+        // MAI-20 R1-B1: the unknown-class ("SYN"/"F") 3% fail-closed gap floor raises both WCLs, so at equity 228/230 the
+        // pending is cancelled first and the held follows; at 240 only the pending is cancelled (Pending strictly first).
+        check(equalWcl && g230.SequenceEqual(new[] { "Z-PEND", "A-HELD" }) && g228.SequenceEqual(new[] { "Z-PEND", "A-HELD" }) && g240.SequenceEqual(new[] { "Z-PEND" }) &&
               g210.SequenceEqual(new[] { "Z-PEND", "A-HELD" }),
             "B2 FloorGuard: Pending cancelled strictly before an equal-WCL Held (despite ordinal id order); E - WCL == F is compliant");
 
@@ -618,7 +623,7 @@ internal static class CleanSlateMhTsrChecks
 
         // N7: FloorGuard never throws on a legacy open position with zero slippage / zero gap reserve.
         var legacyHeld = new CleanSlateExposure("H-LEGACY", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 1m, 76m, 70m, 0m, 0.92m, 0.01m,
-            true, 0.01m, 0m, 7.6m);
+            true, 0.01m, 0m, 7.6m, 76m);
         var legacyPend = legacyHeld with { Id = "P-LEGACY", Kind = CleanSlateExposureKind.Pending, AdverseSlippagePrice = 0.03m, GapFractionQ99 = 0m };
         var negSlip = legacyHeld with { Id = "H-NEG", AdverseSlippagePrice = -0.5m, CanCrossClose = false };
         var guard = new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(400m, "broker:anchored+reconciled"));
@@ -743,14 +748,14 @@ internal static class CleanSlateMhTsrChecks
                     var x = sig.Features.ToArray();
                     var n = Num(own, "EffectiveObservations");
                     var w = n / (n + cfg.PoolPrior);
-                    var ownUpdates = Num(own, "Updates");
-                    var residual = ownUpdates > 0 ? Num(own, "ResidualVariance") : Num(pooled!, "ResidualVariance");
-                    if (Math.Abs(residual - 1d) > 1e-6) residNot1 = true;
+                    var ownResid = Num(own, "ResidualVariance");
+                    var poolResid = Num(pooled!, "ResidualVariance");
+                    if (Math.Abs(ownResid - 1d) > 1e-6 || Math.Abs(poolResid - 1d) > 1e-6) residNot1 = true;
                     if (w > 0.01d && w < 0.99d) pooledSeen = true;
                     var qOwn = Quad(Field(own, "_p"), x);
                     var qPool = Quad(Field(pooled!, "_p"), x);
                     var h = (double)sig.Horizon;
-                    var vExpected = (inflation ? h : 1d) * (w * qOwn + (1d - w) * qPool) * residual;
+                    var vExpected = (inflation ? h : 1d) * (w * qOwn * ownResid + (1d - w) * qPool * poolResid);
                     var mu = 0d;
                     var bOwn = Field(own, "_beta"); var bPool = Field(pooled!, "_beta");
                     for (var i = 0; i < 6; i++) mu += (w * bOwn[i] + (1d - w) * bPool[i]) * x[i];
@@ -773,7 +778,7 @@ internal static class CleanSlateMhTsrChecks
     {
         static NativeContinuousRiskAllocator K400() => new(ReconstructedPeakState.Known(400m, "broker:anchored+reconciled"));
         static CleanSlateExposure H(string id, decimal slip, decimal gap = 0.01m, bool cross = false, decimal vol = 1m) =>
-            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, 76m, 70m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m);
+            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, 76m, 70m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m, 76m);
         static (bool Threw, string Ex, IReadOnlyList<string> List) Guard(NativeContinuousRiskAllocator a, decimal eq, IReadOnlyList<CleanSlateExposure> book)
         {
             try { return (false, "", a.FloorGuard(eq, book)); }
@@ -857,7 +862,7 @@ internal static class CleanSlateMhTsrChecks
     {
         static NativeContinuousRiskAllocator K400() => new(ReconstructedPeakState.Known(400m, "broker:anchored+reconciled"));
         static CleanSlateExposure H(string id, decimal slip, decimal gap = 0.01m, bool cross = false, decimal vol = 1m) =>
-            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, 76m, 70m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m);
+            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, 76m, 70m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m, 76m);
         static (bool Threw, string Ex, IReadOnlyList<string> List) Guard(NativeContinuousRiskAllocator a, decimal eq, IReadOnlyList<CleanSlateExposure> book)
         {
             try { return (false, "", a.FloorGuard(eq, book)); }
@@ -882,7 +887,7 @@ internal static class CleanSlateMhTsrChecks
             var e5 = Guard(K400(), 1_000_000m, new[] { H("HB", 0.5m, 0.0000005m, true) });
             var honestKept = Guard(K400(), 1_000_000m, new[] { H("HB", 0.5m, 0.01m, true) });
             var nonCrossSmallGap = Guard(K400(), 1_000_000m, new[] { H("HB", 0.5m, 0m, false) });
-            var fxLike = Guard(K400(), 1_000_000m, new[] { H("FX", 0.00003m, 0.002m, true) with { ReferencePrice = 1.08m, StopPrice = 1.07m } });
+            var fxLike = Guard(K400(), 1_000_000m, new[] { H("FX", 0.00003m, 0.002m, true) with { ReferencePrice = 1.08m, StopPrice = 1.07m, ObservedMarketPrice = 1.08m } });
             check(!e1.Threw && e1.List.SequenceEqual(new[] { "HB" }) && e2.List.SequenceEqual(new[] { "HB" }) &&
                   e3.List.SequenceEqual(new[] { "HB" }) && e4.List.SequenceEqual(new[] { "HB" }) && e5.List.SequenceEqual(new[] { "HB" }) &&
                   honestKept.List.Count == 0 && nonCrossSmallGap.List.Count == 0 && fxLike.List.Count == 0,
@@ -890,7 +895,7 @@ internal static class CleanSlateMhTsrChecks
                 " (cross) is mandatory-closed [HB]; epsilon slip or gap alone closed; honest reserve kept; non-crossing gap 0 kept; FX-scale slip 3e-5 kept");
 
             static CleanSlateCandidate Mk(decimal slip, decimal gap, bool cross) =>
-                new("Z", "F", "A", 1, 72m, 3m * 72m * 0.0178m, slip, 0.92m, gap, cross, 0m, 0m, 0.30m * 72m * 0.0178m * 0.92m, 0m, 72m * 0.0178m * 0.92m, 7.2m, 1m, 1m, 1000m, 0.05d);
+                new("Z", "F", "A", 1, 72m, 3m * 72m * 0.0178m, slip, 0.92m, gap, cross, 0m, 0m, 0.30m * 72m * 0.0178m * 0.92m, 0m, 72m * 0.0178m * 0.92m, 7.2m, 1m, 1m, 1000m, 0.05d, 72m);
             var honestCross = Eval(Fresh(), 300m, 0m, empty, Mk(0.03m, 0.01m, true));
             var honestNoCross = Eval(Fresh(), 300m, 0m, empty, Mk(0.03m, 0.01m, false));
             var epsCross = Eval(Fresh(), 300m, 0m, empty, Mk(Eps, Eps, true));
@@ -902,7 +907,7 @@ internal static class CleanSlateMhTsrChecks
             var slipEps = Eval(Fresh(), 300m, 0m, empty, Mk(Eps, 0.01m, false));
             static bool Refused(CleanSlateDecision? d, string reason) => d is not null && !d.Admitted && d.VolumeUnits == 0m && d.Reason == reason;
             var min = NativeContinuousRiskAllocator.RejectReserveBelowMinimum;
-            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 7m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 9m &&
+            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 6m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 6m &&
                   !epsCross.Threw && Refused(epsCross.D, min) && Refused(epsNoCross.D, min) && Refused(micro.D, min) &&
                   !gapZeroCross.Threw && Refused(gapZeroCross.D, NativeContinuousRiskAllocator.RejectInvalidCandidate) &&
                   Refused(gapEpsCross.D, min) && Refused(gapMicroCross.D, min) && Refused(slipEps.D, min),
@@ -966,7 +971,7 @@ internal static class CleanSlateMhTsrChecks
             // Peak 400 -> floor 288. Equity 300: room 12.
             // Pending: vol 1, ref 76, stop 70, slip 0.5, cv 0.92, no cross: base = (6+0.5)*0.92 = 5.98.
             // entry 3.5 + close 3.5 -> WCL 12.98 > 12 -> close; without entry cost 9.48 or without close cost 9.48 -> kept.
-            var pend = new CleanSlateExposure("PC", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Pending, 1m, 76m, 70m, 0.5m, 0.92m, 0m, false, 3.5m, 3.5m, 7.6m);
+            var pend = new CleanSlateExposure("PC", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Pending, 1m, 76m, 70m, 0.5m, 0.92m, 0m, false, 3.5m, 3.5m, 7.6m, 76m);
             var gp = Guard(K400(), 300m, new[] { pend });
             var gpNoEntry = Guard(K400(), 300m, new[] { pend with { EntryCostEur = 0m } });
             var gpNoClose = Guard(K400(), 300m, new[] { pend with { CloseCostEur = 0m } });
@@ -990,11 +995,11 @@ internal static class CleanSlateMhTsrChecks
         // ---------------- N14 / N22: genuine saturation of the valid WCL sum ----------------
         {
             // Each WCL ~0.593*MaxValue: valid individually, the sum overflows -> saturates at MaxValue.
-            var hs1 = new CleanSlateExposure("HS1", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 1m, 0.5m, 1m, 0m, false, 0m, 0m, 0m)
+            var hs1 = new CleanSlateExposure("HS1", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 1m, 0.5m, 1m, 0m, false, 0m, 0m, 0m, 1m)
                 with { StopPrice = 0.5m, ReferencePrice = 1m };
             // Build precisely: use volume and conversion to reach ~0.593 MaxValue.
             var target = decimal.MaxValue * 0.593m;
-            hs1 = new CleanSlateExposure("HS1", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.5m, 0.5m, target, 0m, false, 0m, 0m, 0m);
+            hs1 = new CleanSlateExposure("HS1", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.5m, 0.5m, target, 0m, false, 0m, 0m, 0m, 1m);
             var hs2 = hs1 with { Id = "HS2" };
             var small = H("HOK", 0.5m);
             var w1 = NativeContinuousRiskAllocator.WorstCaseLoss(hs1);
@@ -1011,15 +1016,15 @@ internal static class CleanSlateMhTsrChecks
         // ---------------- N19: close order prefers the larger WCL within the same class ----------------
         {
             // floor 288, equity 300 -> room 12. Held A WCL ~ 9, held B WCL ~ 6: total 15 > 12; closing the larger (A) leaves 6 <= 12.
-            var a = new CleanSlateExposure("HA", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 1m, 76m, 67.2m, 0.5m, 1m, 0m, false, 0m, 0m, 0m);
-            var b = new CleanSlateExposure("HB", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 1m, 76m, 70.5m, 0.5m, 1m, 0m, false, 0m, 0m, 0m);
+            var a = new CleanSlateExposure("HA", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 1m, 76m, 67.2m, 0.5m, 1m, 0m, false, 0m, 0m, 0m, 76m);
+            var b = new CleanSlateExposure("HB", "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, 1m, 76m, 70.5m, 0.5m, 1m, 0m, false, 0m, 0m, 0m, 76m);
             var wa = NativeContinuousRiskAllocator.WorstCaseLoss(a);
             var wb = NativeContinuousRiskAllocator.WorstCaseLoss(b);
             var g = Guard(K400(), 300m, new[] { b, a });
             var pa = a with { Id = "PA", Kind = CleanSlateExposureKind.Pending };
             var pb = b with { Id = "PB", Kind = CleanSlateExposureKind.Pending };
             var gp = Guard(K400(), 300m, new[] { pb, pa, b });
-            check(wa > wb && wa <= 12m && wb <= 12m && wa + wb > 12m && g.List.SequenceEqual(new[] { "HA" }) && gp.List.SequenceEqual(new[] { "PA" }),
+            check(wa > wb && wa <= 12m && wb <= 12m && wa + wb > 12m && g.List.SequenceEqual(new[] { "HA" }) && gp.List.SequenceEqual(new[] { "PA", "PB" }),
                 "MAI-9 N19: FloorGuard closes the larger WCL first within a class (held WCL " + wa + " vs " + wb + " -> " + L(g.List) + "; pending first -> " + L(gp.List) + ")");
         }
 
@@ -1072,7 +1077,7 @@ internal static class CleanSlateMhTsrChecks
     {
         static NativeContinuousRiskAllocator K400() => new(ReconstructedPeakState.Known(400m, "broker:anchored+reconciled"));
         static CleanSlateExposure H(string id, decimal slip, decimal gap = 0.01m, bool cross = false, decimal vol = 1m, decimal price = 76m) =>
-            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, price, price - 6m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m);
+            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, price, price - 6m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m, price);
         static (bool Threw, string Ex, IReadOnlyList<string> List) Guard(NativeContinuousRiskAllocator a, decimal eq, IReadOnlyList<CleanSlateExposure> book)
         {
             try { return (false, "", a.FloorGuard(eq, book)); }
@@ -1159,7 +1164,7 @@ internal static class CleanSlateMhTsrChecks
 
             // Evaluate: oversized admission refused for reserves at the old absolute minima.
             static CleanSlateCandidate Mk(decimal slip, decimal gap, bool cross) =>
-                new("Z", "F", "A", 1, 72m, 3m * 72m * 0.0178m, slip, 0.92m, gap, cross, 0m, 0m, 0.30m * 72m * 0.0178m * 0.92m, 0m, 72m * 0.0178m * 0.92m, 7.2m, 1m, 1m, 1000m, 0.05d);
+                new("Z", "F", "A", 1, 72m, 3m * 72m * 0.0178m, slip, 0.92m, gap, cross, 0m, 0m, 0.30m * 72m * 0.0178m * 0.92m, 0m, 72m * 0.0178m * 0.92m, 7.2m, 1m, 1m, 1000m, 0.05d, 72m);
             var honestCross = Eval(Fresh(), 300m, 0m, empty, Mk(0.03m, 0.01m, true));
             var honestNoCross = Eval(Fresh(), 300m, 0m, empty, Mk(0.03m, 0.01m, false));
             var oldMin = Eval(Fresh(), 300m, 0m, empty, Mk(0.00001m, 0.000001m, true));
@@ -1169,7 +1174,7 @@ internal static class CleanSlateMhTsrChecks
             var eur = Eval(Fresh(), 300m, 0m, empty, EurUsd(0.30m));
             var ethC = Eval(Fresh(), 300m, 0m, empty, Eth(0.30m));
             var bookTiny = Eval(Fresh(), 300m, 0m, new[] { H("HB", 0.00001m, 0.000001m, true, 1m) }, Crude(0.30m));
-            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 7m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 9m &&
+            check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 6m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 6m &&
                   Refused(oldMin.D, min) && Refused(oldMinNoCross.D, min) && Refused(gapSmall.D, min) && gapSmallNoCross.D!.Admitted &&
                   !eur.Threw && eur.D!.Reason != min && !ethC.Threw && ethC.D!.Reason != min && Refused(bookTiny.D, min),
                 "MAI-10 R5-M1: Evaluate honest cross admits vol 7, honest no-cross vol 9; slip 1e-5 / gap 1e-6 refused (" + oldMin.D?.Reason + ", vol " + oldMin.D?.VolumeUnits +
@@ -1250,9 +1255,9 @@ internal static class CleanSlateMhTsrChecks
         // ---------------- m2: huge WCL must not swallow a small WCL ----------------
         {
             // equity tiny, floor 0.0504 (peak 0.07 known). One huge valid WCL (~1e28) and one small WCL 0.13.
-            var small = new CleanSlateExposure("HSMALL", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.87m, 0.0001m, 1m, 0m, false, 0m, 0m, 0m);
+            var small = new CleanSlateExposure("HSMALL", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.87m, 0.0001m, 1m, 0m, false, 0m, 0m, 0m, 1m);
             var wSmall = NativeContinuousRiskAllocator.WorstCaseLoss(small);
-            var huge = new CleanSlateExposure("HHUGE", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.5m, 0.5m, 1e28m, 0m, false, 0m, 0m, 0m);
+            var huge = new CleanSlateExposure("HHUGE", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.5m, 0.5m, 1e28m, 0m, false, 0m, 0m, 0m, 1m);
             // MAI-11 R6-B1: Known(0.07) is now Unknown, so the same precision scenario runs on the canonical
             // peak 300 (floor 216) at equity 216.05: floor 216 <= 216.05 < 216 + small WCL (~0.1301).
             var a = new NativeContinuousRiskAllocator(ReconstructedPeakState.Known(300m, "x"));
@@ -1268,7 +1273,7 @@ internal static class CleanSlateMhTsrChecks
     {
         static NativeContinuousRiskAllocator K400() => new(ReconstructedPeakState.Known(400m, "broker:anchored+reconciled"));
         static CleanSlateExposure H(string id, decimal slip, decimal gap = 0.01m, bool cross = false, decimal vol = 1m, decimal price = 76m) =>
-            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, price, price - 6m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m);
+            new(id, "SpotBrent", "ENERGY", "A", CleanSlateExposureKind.Held, vol, price, price - 6m, slip, 0.92m, gap, cross, 0.01m, 0m, 7.6m, price);
         static (bool Threw, string Ex, IReadOnlyList<string> List) Guard(NativeContinuousRiskAllocator a, decimal eq, IReadOnlyList<CleanSlateExposure> book)
         {
             try { return (false, "", a.FloorGuard(eq, book)); }
@@ -1355,7 +1360,7 @@ internal static class CleanSlateMhTsrChecks
 
         // ---------------- m-R6-2: zero slippage at a tiny reference price ----------------
         {
-            var tiny = new CleanSlateExposure("HZ", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1e-25m, 0.5e-25m, 0m, 1m, 0m, false, 0m, 0m, 0m);
+            var tiny = new CleanSlateExposure("HZ", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1e-25m, 0.5e-25m, 0m, 1m, 0m, false, 0m, 0m, 0m, 1e-25m);
             var tinyNeg = tiny with { Id = "HN", AdverseSlippagePrice = -1m };
             var gz = Guard(K400(), 1_000_000m, new[] { tiny });
             var gn = Guard(K400(), 1_000_000m, new[] { tinyNeg });
@@ -1406,7 +1411,7 @@ internal static class CleanSlateMhTsrChecks
         // ---------------- R6M04: saturation inside the recomputed remaining sum ----------------
         {
             var target = decimal.MaxValue * 0.6m;
-            var h1 = new CleanSlateExposure("R1", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.5m, 0.5m, target, 0m, false, 0m, 0m, 0m);
+            var h1 = new CleanSlateExposure("R1", "SYN", "F", "A", CleanSlateExposureKind.Held, 1m, 1m, 0.5m, 0.5m, target, 0m, false, 0m, 0m, 0m, 1m);
             var h2 = h1 with { Id = "R2" };
             var h3 = h1 with { Id = "R3" };
             var w = NativeContinuousRiskAllocator.WorstCaseLoss(h1);
@@ -1538,6 +1543,189 @@ internal static class CleanSlateMhTsrChecks
                 "; MAI-12 m-R7-2: internal (assembly/protected-internal) members allowlisted - allocator {" + string.Join(",", allocInternalAllowed.OrderBy(x => x, StringComparer.Ordinal)) + "}, peak {}" +
                 (allocInternalExtra.Length + peakInternalExtra.Length > 0 ? "; UNEXPECTED INTERNAL: " + string.Join(",", allocInternalExtra.Concat(peakInternalExtra)) : "") +
                 (allocInternalMissing.Length > 0 ? "; MISSING INTERNAL: " + string.Join(",", allocInternalMissing) : ""));
+        }
+    }
+
+    /// <summary>MAI-19 &amp; MQR-4 retrospective adversarial audit remediation witnesses (W1, W2-1..5, peak-lag, zero-lookahead).</summary>
+    private static void RetrospectiveAuditMai19Fixes(Action<bool, string> check)
+    {
+        var empty = Array.Empty<CleanSlateExposure>();
+
+        // ---------------- DEFECT-1 BLOCKER (Witness W1): flat target y=0 never collapses vHat to 0 ----------------
+        {
+            var eng = new MhTsrEngine();
+            var eur = Path(701, 450, 1.08d, 0.002d, 0.04d);
+            var gbp = Path(702, 130, 1.27d, 0.002d, 0.01d);
+            // Make bar j=124 exactly equal to j=120 so the first H=4 target for GBPUSD is flat (y == 0).
+            gbp[124] = gbp[120];
+            MhTsrSignal? sig123 = null, sig124 = null;
+            int maturedAt124 = -1;
+            for (var i = 0; i < 300; i++)
+                eng.OnBarClosed("EURUSD", "FX", new MhTsrBar(Base + i * Hour, (decimal)eur[i]), 2d);
+            for (var j = 0; j <= 125; j++)
+            {
+                var ts = Base + (300 + j) * Hour;
+                var sigs = eng.OnTimestampClosed(ts, new[]
+                {
+                    new MhTsrSymbolBar("EURUSD", "FX", new MhTsrBar(ts, (decimal)eur[300 + j]), 2d),
+                    new MhTsrSymbolBar("GBPUSD", "FX", new MhTsrBar(ts, (decimal)gbp[j]), 2d),
+                });
+                var g4 = sigs.FirstOrDefault(s => s.Symbol == "GBPUSD" && s.Horizon == 4);
+                if (j == 123) sig123 = g4;
+                if (j == 124) { sig124 = g4; maturedAt124 = eng.MaturedTargets("GBPUSD", 4); }
+            }
+            check(sig123 is not null && sig124 is not null &&
+                  sig123.VarianceHat > 0.05d && sig124.VarianceHat > 0.5d * sig123.VarianceHat && double.IsFinite(sig124.VarianceHat) &&
+                  sig124.ScoreLowerBound < 0d && maturedAt124 == 1,
+                $"MAI-19 W1 (DEFECT-1): flat first target y=0 on GBPUSD keeps vHat bounded away from 0 (j=123 vHat={sig123?.VarianceHat:F4}, j=124 vHat={sig124?.VarianceHat:F4}, scoreLB={sig124?.ScoreLowerBound:F4})");
+        }
+
+        // ---------------- RISK-2 BLOCKER (Witnesses W2-1..W2-5): realistic gaps & M-R7-1 strictly < 30% DD ----------------
+        {
+            // W2-1: XAUUSD (300 EUR, stop 0.5%, GapFloor 0.4% declared, 3% gap) -> DD strictly < 30%
+            var xauCand = new CleanSlateCandidate("XAUUSD", "METAL", "MH-TSR", 1, 2600m, 13m, 1.3m, 0.92m, 0.004m, true,
+                0.05m, 0.05m, 40m, 1m, 10m, 120m, 0.01m, 0.01m, 100m, 0.20d, 2600m);
+            var dXau = Fresh().Evaluate(300m, 0m, empty, xauCand);
+            var xauGapLoss = dXau.VolumeUnits * 2600m * 0.03m * 0.92m + dXau.VolumeUnits * 0.10m;
+            var xauDd = xauGapLoss / 300m;
+            check(xauDd < 0.30m,
+                $"MAI-19 W2-1 (XAUUSD 3% gap): admitted={dXau.Admitted} vol={dXau.VolumeUnits} loss={xauGapLoss:F2} EUR -> DD={xauDd:P2} < 30%");
+
+            // W2-2: ETHUSD (300 EUR, stop 0.5%, CanCrossClose=false, 3% flash gap) -> DD strictly < 30%
+            var ethFlash = new CleanSlateCandidate("ETHUSD", "CRYPTO", "MH-TSR", 1, 3000m, 15m, 1.5m, 0.92m, 0m, false,
+                0.05m, 0.05m, 50m, 1m, 12m, 100m, 0.01m, 0.01m, 100m, 0.20d, 3000m);
+            var dEthFlash = Fresh().Evaluate(300m, 0m, empty, ethFlash);
+            var ethFlashLoss = dEthFlash.VolumeUnits * 3000m * 0.03m * 0.92m + dEthFlash.VolumeUnits * 0.10m;
+            var ethFlashDd = ethFlashLoss / 300m;
+            check(ethFlashDd < 0.30m,
+                $"MAI-19 W2-2 (ETHUSD 3% flash gap with CanCrossClose=false): admitted={dEthFlash.Admitted} vol={dEthFlash.VolumeUnits} loss={ethFlashLoss:F2} EUR -> DD={ethFlashDd:P2} < 30%");
+
+            // W2-3: ETHUSD (300 EUR, stop 1%, GapFractionQ99=0.1%, 5% gap) -> DD strictly < 30%
+            var eth5 = new CleanSlateCandidate("ETHUSD", "CRYPTO", "MH-TSR", 1, 3000m, 30m, 1.5m, 0.92m, 0.001m, true,
+                0.05m, 0.05m, 80m, 1m, 15m, 100m, 0.01m, 0.01m, 100m, 0.20d, 3000m);
+            var dEth5 = Fresh().Evaluate(300m, 0m, empty, eth5);
+            var eth5Loss = dEth5.VolumeUnits * 3000m * 0.05m * 0.92m + dEth5.VolumeUnits * 0.10m;
+            var eth5Dd = eth5Loss / 300m;
+            check(eth5Dd < 0.30m,
+                $"MAI-19 W2-3 (ETHUSD 5% gap with 0.1% declared gap): admitted={dEth5.Admitted} vol={dEth5.VolumeUnits} loss={eth5Loss:F2} EUR -> DD={eth5Dd:P2} < 30%");
+
+            // W2-4: 3 simultaneous positions (EURUSD + XAUUSD + US500) hit by correlated 2% macro gap -> combined DD strictly < 30%
+            var allocMulti = Fresh();
+            var book = new List<CleanSlateExposure>();
+            decimal usedM = 0m;
+            var eurC = new CleanSlateCandidate("EURUSD", "USD", "MH-TSR", 1, 1.08m, 0.0054m, 0.0005m, 0.925926m, 0.002m, true,
+                0.00003m, 0.00003m, 0.02m, 0.0002m, 0.003m, 0.033m, 1000m, 1000m, 100000m, 0.25d, 1.08m);
+            var us500C = new CleanSlateCandidate("US500", "INDEX_EU_US", "MH-TSR", 1, 5800m, 29m, 2.9m, 0.92m, 0.005m, true,
+                0.05m, 0.05m, 90m, 1m, 20m, 250m, 0.01m, 0.01m, 100m, 0.25d, 5800m);
+            decimal corrLoss = 0m;
+            foreach (var (c, gapPct) in new[] { (eurC, 0.02m), (xauCand, 0.02m), (us500C, 0.02m) })
+            {
+                var d = allocMulti.Evaluate(300m, usedM, book, c);
+                if (d.Admitted && d.VolumeUnits > 0m)
+                {
+                    book.Add(NativeContinuousRiskAllocator.ToPendingExposure(c, d.VolumeUnits, "M-" + c.Symbol));
+                    corrLoss += d.VolumeUnits * c.ReferencePrice * gapPct * c.EurPerUnitPerPrice + d.VolumeUnits * (c.EntryCostPerUnitEur + c.CloseCostPerUnitEur);
+                }
+            }
+            var corrDd = corrLoss / 300m;
+            check(corrDd < 0.30m,
+                $"MAI-19 W2-4 (3-position EURUSD+XAUUSD+US500 correlated 2% macro gap): open={book.Count} totalLoss={corrLoss:F2} EUR -> DD={corrDd:P2} < 30%");
+
+            // W2-5: Vector M-R7-1 (spoofed ReferencePrice=500 vs ObservedMarketPrice=3000 on ETHUSD) -> REJECT_REFERENCE_PRICE_DEVIATION + FloorGuard mandatory-close
+            var spoof = eth5 with { ReferencePrice = 500m, ObservedMarketPrice = 3000m };
+            var dSpoof = Fresh().Evaluate(300m, 0m, empty, spoof);
+            var spoofExp = new CleanSlateExposure("H-SPOOF", "ETHUSD", "CRYPTO", "MH-TSR", CleanSlateExposureKind.Held, 0.1m,
+                500m, 470m, 1.5m, 0.92m, 0.05m, true, 0.05m, 0m, 10m, 3000m);
+            var fgSpoof = Fresh().FloorGuard(1000m, new[] { spoofExp });
+            check(!dSpoof.Admitted && dSpoof.Reason == NativeContinuousRiskAllocator.RejectReferencePriceDeviation &&
+                  fgSpoof.SequenceEqual(new[] { "H-SPOOF" }),
+                $"MAI-19 W2-5 (M-R7-1 spoofed ReferencePrice 500 vs 3000): eval={dSpoof.Reason}, floorGuard=[{string.Join(",", fgSpoof)}]");
+        }
+
+        // ---------------- MQR-4 P0: Allocator HWM peak lag (0 open positions / intra-bar high) ----------------
+        {
+            var al = Fresh();
+            al.ObserveEquity(380m); // peak reached while 0 positions open or intra-bar M5 high
+            var expectedFloor = 0.72m * 380m; // 273.60 EUR (vs stale 216 EUR if peak lagged at 300)
+            var dAt273 = al.Evaluate(273m, 0m, empty, Crude(0.30m));
+            check(al.PeakEquityEur == 380m && al.FloorEur == expectedFloor &&
+                  !dAt273.Admitted && dAt273.Reason == "REJECT_EQUITY_AT_OR_BELOW_FLOOR",
+                $"MQR-4 P0 (peak lag): ObserveEquity(380) raises FloorEur to {al.FloorEur:F2} (not 216), rejecting admission at 273 EUR");
+        }
+
+        // ---------------- DEFECT-3: Zero future-price lookahead in multi-candidate Pending book ----------------
+        {
+            var al = Fresh();
+            var c1 = Crude(0.30m, factor: "F1");
+            var c2 = Crude(0.30m, factor: "F2");
+            var d1 = al.Evaluate(300m, 0m, empty, c1);
+            var pendingBook = new[] { NativeContinuousRiskAllocator.ToPendingExposure(c1, d1.VolumeUnits, "P1") };
+            var d2 = al.Evaluate(300m, 0m, pendingBook, c2);
+            check(d1.Admitted && d2.Admitted && d2.EquityEur == 300m && d2.HeldPendingWorstCaseEur == d1.WorstCaseNewEur,
+                $"MAI-19 DEFECT-3 (multi-candidate Pending book): Candidate 2 sees exact current equity 300 EUR and Candidate 1 Pending WCL ({d2.HeldPendingWorstCaseEur:F2} EUR) with zero future fill price leak");
+        }
+
+        // ---------------- MAI-20 R1-B1: fail-closed asset-class / unknown gap floors, flash-gap for ALL classes ----------------
+        {
+            // Loss model of the auditor witnesses: gap loss on notional (+ small round-trip costs), DD vs 300 EUR peak.
+            static decimal LossDd(CleanSlateDecision d, CleanSlateCandidate c, decimal gap)
+            {
+                if (!d.Admitted) return 0m;
+                var loss = d.VolumeUnits * c.ReferencePrice * gap * c.EurPerUnitPerPrice + d.VolumeUnits * (c.EntryCostPerUnitEur + c.CloseCostPerUnitEur);
+                return loss / 300m;
+            }
+            var crude6a = new CleanSlateCandidate("SpotCrude", "ENERGY", "MH-TSR", 1, 72m, 0.36m, 0.03m, 0.92m, 0.005m, true,
+                0.01m, 0.01m, 400m, 0.02m, 1.2m, 0m, 0.0001m, 0.0001m, 100000m, 0.20d, 72m);
+            var us100 = new CleanSlateCandidate("US100", "TECH", "MH-TSR", 1, 21000m, 105m, 10m, 0.92m, 0.005m, true,
+                0.5m, 0.5m, 60000m, 1m, 150m, 0m, 0.0001m, 0.0001m, 1000m, 0.20d, 21000m);
+            var sol = new CleanSlateCandidate("SOLUSD", "ALT", "MH-TSR", 1, 200m, 1m, 0.1m, 0.92m, 0m, false,
+                0.01m, 0.01m, 2000m, 0.02m, 4m, 0m, 0.0001m, 0.0001m, 100000m, 0.20d, 200m);
+            var xauNoCross = new CleanSlateCandidate("XAUUSD", "METAL", "MH-TSR", 1, 2600m, 13m, 1.3m, 0.92m, 0m, false,
+                0.05m, 0.05m, 4000m, 1m, 10m, 0m, 0.0001m, 0.0001m, 100m, 0.20d, 2600m);
+            var unknown = new CleanSlateCandidate("ZZZ", "OTHER", "MH-TSR", 1, 100m, 0.5m, 0.05m, 0.92m, 0.001m, true,
+                0.01m, 0.01m, 1000m, 0.02m, 2m, 0m, 0.0001m, 0.0001m, 100000m, 0.20d, 100m);
+            var d6a = Fresh().Evaluate(300m, 0m, empty, crude6a);
+            var d6b = Fresh().Evaluate(300m, 0m, empty, us100);
+            var d7 = Fresh().Evaluate(300m, 0m, empty, sol);
+            var d10 = Fresh().Evaluate(300m, 0m, empty, xauNoCross);
+            var dU = Fresh().Evaluate(300m, 0m, empty, unknown);
+            var dd6a = LossDd(d6a, crude6a, 0.03m);
+            var dd6b = LossDd(d6b, us100, 0.025m);
+            var dd7 = LossDd(d7, sol, 0.05m);
+            var dd10 = LossDd(d10, xauNoCross, 0.03m);
+            var ddU = LossDd(dU, unknown, 0.03m);
+            var cfg = ContinuousRiskConfig.Canonical;
+            check(dd6a < 0.30m && dd6b < 0.30m && dd7 < 0.30m && dd10 < 0.30m && ddU < 0.30m &&
+                  cfg.AssetClassGapFloor("ENERGY", "SpotCrude") == 0.030m && cfg.AssetClassGapFloor("TECH", "US100") == 0.025m &&
+                  cfg.AssetClassGapFloor("ALT", "SOLUSD") == 0.050m && cfg.AssetClassGapFloor("METAL", "XAUUSD") == 0.030m &&
+                  cfg.AssetClassGapFloor("OTHER", "ZZZ") == 0.030m && cfg.AssetClassGapFloor("USD", "EURUSD") == 0.020m &&
+                  cfg.EffectiveGapFraction("ALT", "SOLUSD", 0m, false) == 0.050m && cfg.EffectiveGapFraction("METAL", "XAUUSD", 0m, false) == 0.030m,
+                $"MAI-20 R1-B1 witnesses: A2-6a SpotCrude 3% gap u={d6a.VolumeUnits} DD={dd6a:P2} (was 34.11%); A2-6b US100 2.5% gap u={d6b.VolumeUnits} DD={dd6b:P2} (was 35.81%); " +
+                $"A2-7 SOLUSD CanCross=false 5% flash-gap u={d7.VolumeUnits} DD={dd7:P2} (was 51.20%); A2-10 XAUUSD CanCross=false 3% flash-gap u={d10.VolumeUnits} DD={dd10:P2} (was 94.40%); " +
+                $"unknown ZZZ/OTHER 3% gap u={dU.VolumeUnits} DD={ddU:P2}; all strictly < 30%");
+        }
+
+        // ---------------- MAI-20 R1-M2: missing ObservedMarketPrice fails closed (W2-5b) ----------------
+        {
+            var w25b = new CleanSlateCandidate("EURUSD", "FX", "MH-TSR", 1, 0.01m, 0.00005m, 0.000005m, 0.925926m, 0.002m, true,
+                0.00003m, 0.00003m, 0.02m, 0.0002m, 0.003m, 0.0003m, 0.01m, 0.01m, 100000000m, 0.25d);
+            var dMissing = Fresh().Evaluate(300m, 0m, empty, w25b);
+            var dZeroObs = Fresh().Evaluate(300m, 0m, empty, w25b with { ObservedMarketPrice = 0m });
+            var dNegObs = Fresh().Evaluate(300m, 0m, empty, w25b with { ObservedMarketPrice = -1.08m });
+            var honestW25b = w25b with { ReferencePrice = 1.08m, StopDistancePrice = 0.0054m, AdverseSlippagePrice = 0.0005m, ObservedMarketPrice = 1.08m };
+            var dHonest = Fresh().Evaluate(300m, 0m, empty, honestW25b);
+            var missExp = new CleanSlateExposure("H-MISS", "EURUSD", "FX", "MH-TSR", CleanSlateExposureKind.Held, 1000m,
+                1.08m, 1.07m, 0.0005m, 0.925926m, 0.002m, true, 0.03m, 0m, 33m);
+            var okExp = missExp with { Id = "H-OK", ObservedMarketPrice = 1.08m };
+            var fgMiss = Fresh().FloorGuard(1_000_000m, new[] { missExp, okExp });
+            var bookMiss = Fresh().Evaluate(300m, 0m, new[] { missExp }, honestW25b);
+            check(!dMissing.Admitted && dMissing.Reason == NativeContinuousRiskAllocator.RejectMissingObservedMarketPrice &&
+                  !dZeroObs.Admitted && dZeroObs.Reason == NativeContinuousRiskAllocator.RejectMissingObservedMarketPrice &&
+                  !dNegObs.Admitted && dNegObs.Reason == NativeContinuousRiskAllocator.RejectMissingObservedMarketPrice &&
+                  fgMiss.SequenceEqual(new[] { "H-MISS" }) &&
+                  !bookMiss.Admitted && bookMiss.Reason == NativeContinuousRiskAllocator.RejectMissingObservedMarketPrice,
+                $"MAI-20 R1-M2 W2-5b (ReferencePrice=0.01, ObservedMarketPrice=null): Evaluate -> {dMissing.Reason} (was ADMIT, DD 115.41%); obs=0 -> {dZeroObs.Reason}; obs<0 -> {dNegObs.Reason}; " +
+                $"FloorGuard -> [{string.Join(",", fgMiss)}] (missing observed = mandatory close, honest H-OK kept); book exposure missing observed -> {bookMiss.Reason}; honest control (observed supplied) -> {dHonest.Reason} vol {dHonest.VolumeUnits}");
         }
     }
 }

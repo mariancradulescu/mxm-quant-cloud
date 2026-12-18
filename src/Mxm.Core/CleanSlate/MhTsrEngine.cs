@@ -84,8 +84,12 @@ internal sealed class MhTsrRls
     internal const int D = 6;
     private readonly double[] _beta = new double[D];
     private readonly double[] _p = new double[D * D];
+    internal const double PriorResidualVariance = 1d;
+    internal const double ResidualVariancePriorStrength = 1d;
+    internal const double MinResidualVariance = 1e-4d;
+    private double _residualSumSq;
     internal double EffectiveObservations { get; private set; }
-    internal double ResidualVariance { get; private set; } = 1d; // standardized target prior
+    internal double ResidualVariance { get; private set; } = PriorResidualVariance; // standardized target prior
     internal int Updates { get; private set; }
 
     private readonly double _maxTrace;
@@ -135,9 +139,11 @@ internal sealed class MhTsrRls
         if (!(denom > 0d) || !double.IsFinite(denom) || !double.IsFinite(error)) return; // fail-safe: no non-finite update
         var previous = EffectiveObservations;
         EffectiveObservations = rho * previous + 1d;
-        ResidualVariance = previous == 0d
-            ? error * error
-            : (rho * previous * ResidualVariance + error * error) / EffectiveObservations;
+        _residualSumSq = rho * _residualSumSq + error * error;
+        // Bayesian prior-anchored variance shrinkage (MAI-19 DEFECT-1): never collapse to 0 on flat targets.
+        var posteriorVariance = (ResidualVariancePriorStrength * PriorResidualVariance + _residualSumSq)
+            / (ResidualVariancePriorStrength + EffectiveObservations);
+        ResidualVariance = posteriorVariance > MinResidualVariance ? posteriorVariance : MinResidualVariance;
         for (var i = 0; i < D; i++) _beta[i] += px[i] / denom * error;
         // P <- (P - K x'P)/rho with K = Px/denom and x'P = (Px)' (P symmetric).
         // Wind-up guard: if dividing by rho would push trace(P) above the prior
@@ -365,8 +371,11 @@ public sealed class MhTsrEngine
             var yHat = 0d;
             for (var i = 0; i < MhTsrRls.D; i++) yHat += (w * own.Coefficient(i) + (1d - w) * pooled.Coefficient(i)) * x[i];
             // Var(w a + (1-w) b) <= w Var(a) + (1-w) Var(b) (convexity): conservative.
-            var residual = own.Updates > 0 ? own.ResidualVariance : pooled.ResidualVariance;
-            var vHat = (w * own.Quadratic(x) + (1d - w) * pooled.Quadratic(x)) * residual;
+            // Combine own and pooled predictive variances separately so own.ResidualVariance
+            // never scales (or collapses) the pooled component (MAI-19 DEFECT-1).
+            var vOwn = own.Quadratic(x) * own.ResidualVariance;
+            var vPooled = pooled.Quadratic(x) * pooled.ResidualVariance;
+            var vHat = w * vOwn + (1d - w) * vPooled;
             if (_config.OverlapVarianceInflation) vHat *= h;
             var sigmaH = sigma * Math.Sqrt(h);
             var muBps = yHat * sigmaH * 10_000d;
