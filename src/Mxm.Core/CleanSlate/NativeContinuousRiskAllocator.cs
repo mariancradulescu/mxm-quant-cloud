@@ -46,7 +46,8 @@ public sealed record CleanSlateExposure(
     bool CanCrossClose,
     decimal CloseCostEur,
     decimal EntryCostEur,
-    decimal MarginEur);
+    decimal MarginEur,
+    decimal? ObservedMarketPrice = null);
 
 public sealed record CleanSlateCandidate(
     string Symbol,
@@ -68,7 +69,8 @@ public sealed record CleanSlateCandidate(
     decimal MinVolumeUnits,
     decimal VolumeStepUnits,
     decimal MaxVolumeUnits,
-    double ScoreLowerBound);
+    double ScoreLowerBound,
+    decimal? ObservedMarketPrice = null);
 
 public sealed record CleanSlateBreakerState(bool Tripped, double HacLowerBound, int Cycles);
 
@@ -244,11 +246,30 @@ public sealed record ContinuousRiskConfig
 {
     public decimal MinAdverseSlippageFractionOfPrice { get; init; } = DefaultMinAdverseSlippageFractionOfPrice;
     public decimal MinGapReserveFraction { get; init; } = DefaultMinGapReserveFraction;
+    public decimal FxGapReserveFloor { get; init; } = DefaultFxGapReserveFloor;
+    public decimal MetalGapReserveFloor { get; init; } = DefaultMetalGapReserveFloor;
+    public decimal IndexGapReserveFloor { get; init; } = DefaultIndexGapReserveFloor;
+    public decimal CryptoFlashGapReserveFloor { get; init; } = DefaultCryptoFlashGapReserveFloor;
+    public decimal EquityGapReserveFloor { get; init; } = DefaultEquityGapReserveFloor;
+    public decimal EnergyGapReserveFloor { get; init; } = DefaultEnergyGapReserveFloor;
+    public decimal UnknownGapReserveFloor { get; init; } = DefaultUnknownGapReserveFloor;
+    public decimal MaxReferencePriceDeviationFraction { get; init; } = DefaultMaxReferencePriceDeviationFraction;
 
     /// <summary>0.2 bp of the reference price (EURUSD 1.08 -> 0.0000216, so the legitimate 0.00003 passes; SpotCrude 72 -> 0.00144; ETHUSD 2300 -> 0.046).</summary>
     public const decimal DefaultMinAdverseSlippageFractionOfPrice = 0.00002m;
     /// <summary>10 bp of notional: a q99 gap reserve below 0.1% on a close-crossing instrument is treated as missing (engineering threshold).</summary>
     public const decimal DefaultMinGapReserveFraction = 0.001m;
+    /// <summary>Asset-class effective gap floors (MAI-19 RISK-2) keeping continuous DD strictly &lt; 30% under realistic 1.5%-5% single and correlated gaps.</summary>
+    public const decimal DefaultFxGapReserveFloor = 0.020m;
+    public const decimal DefaultMetalGapReserveFloor = 0.030m;
+    public const decimal DefaultIndexGapReserveFloor = 0.025m;
+    public const decimal DefaultCryptoFlashGapReserveFloor = 0.050m;
+    public const decimal DefaultEquityGapReserveFloor = 0.030m;
+    public const decimal DefaultEnergyGapReserveFloor = 0.030m;
+    /// <summary>Fail-closed default for an unknown/unlisted factor or symbol (MAI-20 R1-B1): never falls back to 0.1% or 0%.</summary>
+    public const decimal DefaultUnknownGapReserveFloor = 0.030m;
+    /// <summary>Maximum allowed relative deviation between caller-supplied ReferencePrice and ObservedMarketPrice (MAI-19 M-R7-1 mitigation).</summary>
+    public const decimal DefaultMaxReferencePriceDeviationFraction = 0.05m;
 
     public ContinuousRiskConfig()
     {
@@ -273,6 +294,78 @@ public sealed record ContinuousRiskConfig
             throw new ArgumentException("MinAdverseSlippageFractionOfPrice must be at least the default 0.00002 (never weaker).");
         if (!(MinGapReserveFraction >= DefaultMinGapReserveFraction))
             throw new ArgumentException("MinGapReserveFraction must be at least the default 0.001 (never weaker).");
+        if (!(FxGapReserveFloor >= DefaultFxGapReserveFloor))
+            throw new ArgumentException("FxGapReserveFloor must be at least the default 0.020 (never weaker).");
+        if (!(MetalGapReserveFloor >= DefaultMetalGapReserveFloor))
+            throw new ArgumentException("MetalGapReserveFloor must be at least the default 0.030 (never weaker).");
+        if (!(IndexGapReserveFloor >= DefaultIndexGapReserveFloor))
+            throw new ArgumentException("IndexGapReserveFloor must be at least the default 0.025 (never weaker).");
+        if (!(CryptoFlashGapReserveFloor >= DefaultCryptoFlashGapReserveFloor))
+            throw new ArgumentException("CryptoFlashGapReserveFloor must be at least the default 0.050 (never weaker).");
+        if (!(EquityGapReserveFloor >= DefaultEquityGapReserveFloor))
+            throw new ArgumentException("EquityGapReserveFloor must be at least the default 0.030 (never weaker).");
+        if (!(EnergyGapReserveFloor >= DefaultEnergyGapReserveFloor))
+            throw new ArgumentException("EnergyGapReserveFloor must be at least the default 0.030 (never weaker).");
+        if (!(UnknownGapReserveFloor >= DefaultUnknownGapReserveFloor))
+            throw new ArgumentException("UnknownGapReserveFloor must be at least the default 0.030 (never weaker).");
+        if (!(MaxReferencePriceDeviationFraction > 0m && MaxReferencePriceDeviationFraction <= DefaultMaxReferencePriceDeviationFraction))
+            throw new ArgumentException("MaxReferencePriceDeviationFraction must be in (0, 0.05] (never weaker).");
+    }
+
+    private static readonly HashSet<string> FxFactors = new(StringComparer.OrdinalIgnoreCase)
+        { "FX", "USD", "JPY", "EUR", "GBP", "CHF", "AUD", "CAD", "NZD", "SEK", "NOK", "DKK", "SGD", "HKD", "MXN", "ZAR", "PLN", "CNH" };
+    private static readonly HashSet<string> FxCurrencies = new(StringComparer.OrdinalIgnoreCase)
+        { "USD", "EUR", "JPY", "GBP", "CHF", "AUD", "CAD", "NZD", "SEK", "NOK", "DKK", "SGD", "HKD", "MXN", "ZAR", "PLN", "CNH", "CZK", "HUF", "TRY" };
+    private static readonly string[] IndexTokens =
+        { "US500", "US100", "US30", "US2000", "UK100", "GER40", "GER30", "DE40", "FRA40", "EU50", "STOXX", "JPN225", "JP225", "HK50", "AUS200", "SPA35", "SWI20", "NAS100", "SPX500", "NDX" };
+    private static readonly string[] EnergyTokens = { "CRUDE", "BRENT", "WTI", "NGAS", "NATGAS", "OIL", "GASOLINE", "HEATING" };
+    private static readonly string[] CryptoTokens =
+        { "BTC", "ETH", "SOL", "XRP", "ADA", "DOGE", "LTC", "BCH", "DOT", "LINK", "BNB", "AVAX", "MATIC", "POL", "XLM", "TRX", "UNI", "ATOM", "ETC", "SHIB", "CRYPTO", "ALT" };
+
+    private static bool ContainsAny(string s, string[] tokens)
+    {
+        foreach (var t in tokens) if (s.Contains(t, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
+    private static bool IsFxPair(string s)
+    {
+        if (s.Length != 6) return false;
+        return FxCurrencies.Contains(s[..3]) && FxCurrencies.Contains(s[3..]);
+    }
+
+    /// <summary>
+    /// Asset-class gap floor (MAI-19 RISK-2, MAI-20 R1-B1): crypto/altcoins 5%, metals/energy/equities 3%,
+    /// indices 2.5%, FX 2%, and any unknown/unlisted factor or symbol the fail-closed 3% default.
+    /// </summary>
+    internal decimal AssetClassGapFloor(string? factor, string? symbol)
+    {
+        var f = factor ?? string.Empty;
+        var s = symbol ?? string.Empty;
+        decimal floor;
+        if (ContainsAny(f, CryptoTokens) || ContainsAny(s, CryptoTokens)) floor = CryptoFlashGapReserveFloor;
+        else if (f.Contains("METAL", StringComparison.OrdinalIgnoreCase) || s.StartsWith("XAU", StringComparison.OrdinalIgnoreCase) ||
+                 s.StartsWith("XAG", StringComparison.OrdinalIgnoreCase) || s.StartsWith("XPT", StringComparison.OrdinalIgnoreCase) ||
+                 s.StartsWith("XPD", StringComparison.OrdinalIgnoreCase)) floor = MetalGapReserveFloor;
+        else if (f.Contains("ENERGY", StringComparison.OrdinalIgnoreCase) || ContainsAny(s, EnergyTokens)) floor = EnergyGapReserveFloor;
+        else if (f.Contains("INDEX", StringComparison.OrdinalIgnoreCase) || ContainsAny(s, IndexTokens)) floor = IndexGapReserveFloor;
+        else if (f.Contains("EQUITY", StringComparison.OrdinalIgnoreCase) || f.Contains("STOCK", StringComparison.OrdinalIgnoreCase) ||
+                 s.Contains('.', StringComparison.Ordinal)) floor = EquityGapReserveFloor;
+        else if (FxFactors.Contains(f) || IsFxPair(s)) floor = FxGapReserveFloor;
+        else floor = UnknownGapReserveFloor;
+        return floor > MinGapReserveFraction ? floor : MinGapReserveFraction;
+    }
+
+    /// <summary>
+    /// Effective gap reserve fraction. MAI-20 R1-B1 / A2-7 / A2-10: a non-zero asset-class flash-gap floor is
+    /// enforced across ALL asset classes even when CanCrossClose == false (flash/halt/liquidity gaps are not
+    /// limited to session closes).
+    /// </summary>
+    internal decimal EffectiveGapFraction(string factor, string symbol, decimal declaredGap, bool canCrossClose)
+    {
+        _ = canCrossClose;
+        var floor = AssetClassGapFloor(factor, symbol);
+        return declaredGap > floor ? declaredGap : floor;
     }
 
     public static ContinuousRiskConfig Canonical { get; } = new();
@@ -294,6 +387,8 @@ public sealed class NativeContinuousRiskAllocator
     public const string RejectInvalidCandidate = "REJECT_INVALID_CANDIDATE";
     public const string RejectReserveBelowMinimum = "REJECT_RESERVE_BELOW_MINIMUM";
     public const string RejectNegativeCost = "REJECT_NEGATIVE_COST";
+    public const string RejectReferencePriceDeviation = "REJECT_REFERENCE_PRICE_DEVIATION";
+    public const string RejectMissingObservedMarketPrice = "REJECT_MISSING_OBSERVED_MARKET_PRICE";
 
     /// <summary>
     /// The peak is mandatory: there is no default (a silent 300 EUR default after a
@@ -413,12 +508,15 @@ public sealed class NativeContinuousRiskAllocator
         decimal stopDistance;
         try { stopDistance = Math.Abs(e.ReferencePrice - e.StopPrice); }
         catch (OverflowException) { return false; }
+        if (ObservedMarketPriceMissing(e.ObservedMarketPrice) || ReferencePriceDeviationInvalid(e.ReferencePrice, e.ObservedMarketPrice))
+            return false;
         if (ReserveBelowMinimum(e.AdverseSlippagePrice, e.ReferencePrice, stopDistance, e.GapFractionQ99, e.CanCrossClose))
             return false;
         try
         {
             var stop = Math.Abs(e.ReferencePrice - e.StopPrice) + e.AdverseSlippagePrice;
-            var gap = e.CanCrossClose ? e.VolumeUnits * e.ReferencePrice * e.EurPerUnitPerPrice * e.GapFractionQ99 : 0m;
+            var effGap = Config.EffectiveGapFraction(e.Factor, e.Symbol, e.GapFractionQ99, e.CanCrossClose);
+            var gap = effGap > 0m ? e.VolumeUnits * e.ReferencePrice * e.EurPerUnitPerPrice * effGap : 0m;
             var entry = e.Kind == CleanSlateExposureKind.Pending ? e.EntryCostEur : 0m;
             wcl = e.VolumeUnits * stop * e.EurPerUnitPerPrice + gap + e.CloseCostEur + entry;
             return true;
@@ -433,13 +531,44 @@ public sealed class NativeContinuousRiskAllocator
         return (c.StopDistancePrice + c.AdverseSlippagePrice) * c.EurPerUnitPerPrice + gap + c.CloseCostPerUnitEur + c.EntryCostPerUnitEur;
     }
 
+    private bool ReferencePriceDeviationInvalid(decimal referencePrice, decimal? observedMarketPrice)
+    {
+        if (observedMarketPrice is not decimal obs) return true; // MAI-20 R1-M2: missing observed quote is never trusted
+        if (obs <= 0m || referencePrice <= 0m) return true;
+        if (obs <= 0m || referencePrice <= 0m) return true;
+        try { return Math.Abs(referencePrice - obs) / obs > Config.MaxReferencePriceDeviationFraction; }
+        catch (OverflowException) { return true; }
+    }
+
+    private static bool ObservedMarketPriceMissing(decimal? observedMarketPrice) =>
+        observedMarketPrice is not decimal obs || obs <= 0m;
+
+    private decimal EffectiveWorstCaseLoss(CleanSlateExposure e)
+    {
+        // Validate base invariants via WorstCaseLoss, then apply asset-class/flash-gap floor.
+        var baseWcl = WorstCaseLoss(e);
+        var effGap = Config.EffectiveGapFraction(e.Factor, e.Symbol, e.GapFractionQ99, e.CanCrossClose);
+        var baseGap = e.CanCrossClose ? e.GapFractionQ99 : 0m;
+        if (effGap <= baseGap) return baseWcl;
+        var extraGap = e.VolumeUnits * e.ReferencePrice * e.EurPerUnitPerPrice * (effGap - baseGap);
+        return checked(baseWcl + extraGap);
+    }
+
+    private decimal EffectiveWorstCaseLossPerUnit(CleanSlateCandidate c)
+    {
+        var effGap = Config.EffectiveGapFraction(c.Factor, c.Symbol, c.GapFractionQ99, c.CanCrossClose);
+        var gap = effGap > 0m ? c.ReferencePrice * c.EurPerUnitPerPrice * effGap : 0m;
+        return (c.StopDistancePrice + c.AdverseSlippagePrice) * c.EurPerUnitPerPrice + gap + c.CloseCostPerUnitEur + c.EntryCostPerUnitEur;
+    }
+
     /// <summary>Converts an admitted candidate into a Pending exposure at its worst admissible price.</summary>
     public static CleanSlateExposure ToPendingExposure(CleanSlateCandidate c, decimal volumeUnits, string id)
     {
         var stop = c.Direction > 0 ? c.ReferencePrice - c.StopDistancePrice : c.ReferencePrice + c.StopDistancePrice;
         return new CleanSlateExposure(id, c.Symbol, c.Factor, c.Family, CleanSlateExposureKind.Pending, volumeUnits,
             c.ReferencePrice, stop, c.AdverseSlippagePrice, c.EurPerUnitPerPrice, c.GapFractionQ99, c.CanCrossClose,
-            c.CloseCostPerUnitEur * volumeUnits, c.EntryCostPerUnitEur * volumeUnits, c.MarginPerUnitEur * volumeUnits);
+            c.CloseCostPerUnitEur * volumeUnits, c.EntryCostPerUnitEur * volumeUnits, c.MarginPerUnitEur * volumeUnits,
+            c.ObservedMarketPrice);
     }
 
     /// <summary>
@@ -465,6 +594,9 @@ public sealed class NativeContinuousRiskAllocator
         if (c.VolumeStepUnits < MinVolumeStepUnits) return RefuseEarly(RejectInvalidCandidate);
         // MAI-11 M-R6-1: caller-supplied reference price inconsistent with the stop distance is refused.
         if (StopGeometryInvalid(c.StopDistancePrice, c.ReferencePrice)) return RefuseEarly(RejectInvalidCandidate);
+        // MAI-19 M-R7-1 mitigation: reject caller-supplied ReferencePrice diverging from observed market quote.
+        if (ObservedMarketPriceMissing(c.ObservedMarketPrice)) return RefuseEarly(RejectMissingObservedMarketPrice);
+        if (ReferencePriceDeviationInvalid(c.ReferencePrice, c.ObservedMarketPrice)) return RefuseEarly(RejectReferencePriceDeviation);
         // MAI-9 R4-M1 / S04: an epsilon reserve is a missing reserve.
         if (ReserveBelowMinimum(c.AdverseSlippagePrice, c.ReferencePrice, c.StopDistancePrice, c.GapFractionQ99, c.CanCrossClose))
             return RefuseEarly(RejectReserveBelowMinimum);
@@ -479,13 +611,17 @@ public sealed class NativeContinuousRiskAllocator
         {
             if (e is null) return Reject(RejectDegradedBook);
             if (e.CloseCostEur < 0m || e.EntryCostEur < 0m || e.MarginEur < 0m) return Reject(RejectNegativeCost);
+            if (ObservedMarketPriceMissing(e.ObservedMarketPrice))
+                return Reject(RejectMissingObservedMarketPrice);
+            if (ReferencePriceDeviationInvalid(e.ReferencePrice, e.ObservedMarketPrice))
+                return Reject(RejectReferencePriceDeviation);
             if (e.VolumeUnits >= 0m && e.ReferencePrice > 0m && e.StopPrice > 0m && e.EurPerUnitPerPrice > 0m && e.GapFractionQ99 >= 0m &&
                 ReserveBelowMinimum(e.AdverseSlippagePrice, e.ReferencePrice, Math.Abs(e.ReferencePrice - e.StopPrice), e.GapFractionQ99, e.CanCrossClose))
                 return Reject(RejectReserveBelowMinimum);
             decimal wcl;
             try
             {
-                wcl = WorstCaseLoss(e);
+                wcl = EffectiveWorstCaseLoss(e);
                 held = checked(held + wcl);
                 if (string.Equals(e.Factor, c.Factor, StringComparison.Ordinal)) factorUsed = checked(factorUsed + wcl);
                 if (e.Kind == CleanSlateExposureKind.Pending) pendingMargin = checked(pendingMargin + e.MarginEur);
@@ -512,7 +648,7 @@ public sealed class NativeContinuousRiskAllocator
             if (edge <= 0m) return Reject("REJECT_NO_NET_EDGE");
             var k = Ln20 / (2m * room);
             uFrontier = FrontierShrink * edge / (k * c.SigmaCyclePerUnitEur * c.SigmaCyclePerUnitEur);
-            var perUnit = WorstCaseLossPerUnit(c);
+            var perUnit = EffectiveWorstCaseLossPerUnit(c);
             uWcl = (equityEur - held - floor) / perUnit;
             uFactor = (FactorCapFraction * room - factorUsed) / perUnit;
             uMargin = c.MarginPerUnitEur == 0m

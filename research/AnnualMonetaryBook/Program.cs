@@ -427,6 +427,8 @@ internal static partial class Program
             {
                 Offer? alternative=FundingAllowsOpen?offers.FirstOrDefault(x=>x.Symbol!=p.Symbol&&OpeningSymbolAvailable(x.Symbol)):null;
                 decimal? remaining=null;
+                lastRobustContinuation=null;
+                lastRobustTailScenarios=null;
                 if(next is not null)
                 {
                     decimal mid=next.Anchor+next.Scale*next.Mean,spread=q.Ask-q.Bid;

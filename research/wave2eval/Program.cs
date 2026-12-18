@@ -132,10 +132,10 @@ internal static class Program
     // (ContinuousRiskConfig.DefaultMinGapReserveFraction). Research thresholds, tunable on evidence.
     internal static readonly Dictionary<string, decimal> GapFloor = new(StringComparer.Ordinal)
     {
-        ["fx"] = 0.002m, ["metal"] = 0.004m, ["energy"] = 0.006m, ["index_eu_us"] = 0.005m,
-        ["index_asia"] = 0.006m, ["equity"] = 0.01m, ["crypto"] = 0.01m,
+        ["fx"] = 0.020m, ["metal"] = 0.030m, ["energy"] = 0.030m, ["index_eu_us"] = 0.025m,
+        ["index_asia"] = 0.025m, ["equity"] = 0.030m, ["crypto"] = 0.050m,
     };
-    internal const decimal UnknownGapFloor = 0.01m;
+    internal const decimal UnknownGapFloor = 0.030m;
     internal const long CanCrossHistoryMs = 14 * Day;
     internal const long SessionCloseMinMs = 2 * Hour;
 
@@ -158,6 +158,43 @@ internal static class Program
     internal static decimal FloorGuardFill(int dir, M5Bar bar) => dir > 0 ? bar.BidL : bar.AskH;
     /// <summary>M6: entries and horizon exits fill at the OPEN of the first M5 bar after the decision.</summary>
     internal static decimal NextOpenFill(int dir, M5Bar bar, bool entry) => entry ? (dir > 0 ? bar.AskO : bar.BidO) : (dir > 0 ? bar.BidO : bar.AskO);
+
+    internal const int MinCommissionMaxIterations = 16;
+    internal const string RejectMinCommissionNotConverged = "REJECT_MIN_COMMISSION_NOT_CONVERGED";
+    internal const string RejectMinCommissionFinalEdge = "REJECT_MIN_COMMISSION_FINAL_EDGE_OR_WCL";
+
+    /// <summary>
+    /// MAI-20 R1-M1: fixed-point iteration of the volume at which per-unit commission is quoted. Accepts ONLY when the
+    /// final admitted volume u equals the volume its costs were quoted at AND a mandatory final re-evaluation with costs
+    /// quoted exactly at u still admits exactly u. Otherwise the candidate is rejected (fail-closed).
+    /// </summary>
+    internal static (bool Ok, CleanSlateCandidate Cand, CleanSlateDecision Decision, string Why) ConvergeMinimumCommission(
+        decimal probeUnits, CleanSlateDecision first, Func<decimal, CleanSlateCandidate> build, Func<CleanSlateCandidate, CleanSlateDecision> evaluate)
+    {
+        var quotedAt = probeUnits;
+        var decision = first;
+        var cand = build(quotedAt);
+        var converged = false;
+        for (var k = 0; k < MinCommissionMaxIterations; k++)
+        {
+            if (!decision.Admitted || decision.VolumeUnits <= 0m)
+                return (false, cand, decision, decision.Reason);
+            if (decision.VolumeUnits == quotedAt) { converged = true; break; }
+            quotedAt = decision.VolumeUnits;
+            cand = build(quotedAt);
+            decision = evaluate(cand);
+        }
+        if (!converged || !decision.Admitted || decision.VolumeUnits <= 0m)
+            return (false, cand, decision, RejectMinCommissionNotConverged);
+        var u = decision.VolumeUnits;
+        var finalCand = build(u);
+        if (finalCand.ExpectedGrossPerUnitEur - finalCand.ExpectedCostPerUnitEur <= 0m)
+            return (false, finalCand, decision, RejectMinCommissionFinalEdge);
+        var verify = evaluate(finalCand);
+        if (!verify.Admitted || verify.VolumeUnits != u)
+            return (false, finalCand, verify, RejectMinCommissionFinalEdge);
+        return (true, finalCand, verify, verify.Reason);
+    }
 
     private static int SelfTest()
     {
@@ -187,17 +224,45 @@ internal static class Program
         Check(NextOpenFill(1, nb, true) == 1.1002m && NextOpenFill(-1, nb, true) == 1.1000m && NextOpenFill(1, nb, false) == 1.1000m, "M6_FILLS_AT_NEXT_M5_OPEN_SIDE_CORRECT");
         // B3 causal gap reserve
         var g = new GapState();
-        Check(GapQ99(g, "fx") == 0.002m && GapQ99(g, "nonexistent") == 0.01m, "B3_EMPTY_HISTORY_USES_ASSET_CLASS_FLOOR");
+        Check(GapQ99(g, "fx") == 0.020m && GapQ99(g, "nonexistent") == 0.030m, "B3_EMPTY_HISTORY_USES_ASSET_CLASS_FLOOR");
         foreach (var x in new[] { 0.0001m, 0.0002m }) AddGap(g, (long)(x * 1e7m), x, 3 * Hour);
-        Check(GapQ99(g, "fx") == 0.002m, "B3_SMALL_GAPS_FLOORED_AT_GE_0_001");
+        Check(GapQ99(g, "fx") == 0.020m, "B3_SMALL_GAPS_FLOORED_AT_GE_0_001");
         AddGap(g, 99, 0.05m, 60 * Hour);
         Check(GapQ99(g, "fx") == 0.05m, "B3_LARGE_OBSERVED_GAP_RAISES_Q99");
         AddGap(g, 99, 0.9m, 60 * Hour);
         Check(GapQ99(g, "fx") == 0.05m, "B3_DUPLICATE_GAP_EVENT_IGNORED");
         Check(GapFloor.Values.All(v => v >= ContinuousRiskConfig.DefaultMinGapReserveFraction) && UnknownGapFloor >= ContinuousRiskConfig.DefaultMinGapReserveFraction, "B3_ALL_FLOORS_GE_0_001");
         var crypto = new GapState { FirstSeenMs = 0 };
-        Check(CanCross(crypto, 13 * Day) && !CanCross(crypto, 15 * Day), "B3_CANCROSS_FALSE_ONLY_AFTER_14D_WITHOUT_SESSION_CLOSE");
-        Check(CanCross(g, 400 * Day), "B3_CANCROSS_TRUE_WITH_OBSERVED_SESSION_CLOSE");
+        Check(CanCross(crypto, 13 * Day, "crypto") && CanCross(crypto, 15 * Day, "crypto"), "RISK2_CRYPTO_ALWAYS_FLASH_GAP_PROTECTED");
+        Check(CanCross(crypto, 13 * Day, "other") && !CanCross(crypto, 15 * Day, "other"), "B3_CANCROSS_FALSE_ONLY_AFTER_14D_WITHOUT_SESSION_CLOSE");
+        Check(CanCross(g, 400 * Day, "fx"), "B3_CANCROSS_TRUE_WITH_OBSERVED_SESSION_CLOSE");
+        // MAI-20 R1-M1 / A2-11: minU=1, probe=10, minComm=1.00 EUR/side, gross=1.50, spread=0.01, sigma=4.066.
+        {
+            static CleanSlateCandidate A211(decimal quotedAt)
+            {
+                var cpu = 1.00m / quotedAt; // minimum commission dominates: 1.00 EUR per side / quoted volume
+                return new CleanSlateCandidate("SYN", "OTHER", "MH-TSR", 1, 100m, 5m, 0.05m, 1m, 0.01m, true,
+                    cpu, cpu, 1.50m, 0.01m + 2m * cpu, 4.066m, 0m, 1m, 1m, 1000m, 0.20d, 100m);
+            }
+            var al = new NativeContinuousRiskAllocator(ReconstructedPeakState.FreshAccount(0, 0, "selftest-fresh"));
+            var emptyBook = Array.Empty<CleanSlateExposure>();
+            var first = al.Evaluate(300m, 0m, emptyBook, A211(10m));
+            var (ok, fc, fd, why) = ConvergeMinimumCommission(10m, first, A211, c => al.Evaluate(300m, 0m, emptyBook, c));
+            var realEdgeAt1 = A211(1m).ExpectedGrossPerUnitEur - A211(1m).ExpectedCostPerUnitEur;
+            Check(first.Admitted && first.VolumeUnits == 3m && !ok && realEdgeAt1 == -0.51m,
+                $"R1_M1_A2_11_MIN_COMMISSION_U1_NEGATIVE_REAL_EDGE_REJECTED first={first.Reason}/{first.VolumeUnits} final={why}/{fd.VolumeUnits} ok={ok} realEdge(u=1)={realEdgeAt1}");
+            // Control: when the fixed point exists with positive edge at the final volume, it is admitted at exactly that volume.
+            static CleanSlateCandidate Ctl(decimal quotedAt)
+            {
+                var cpu = 1.00m / quotedAt;
+                return new CleanSlateCandidate("SYN", "OTHER", "MH-TSR", 1, 100m, 5m, 0.05m, 1m, 0.01m, true,
+                    cpu, cpu, 6.00m, 0.01m + 2m * cpu, 4.066m, 0m, 1m, 1m, 1000m, 0.20d, 100m);
+            }
+            var firstC = al.Evaluate(300m, 0m, emptyBook, Ctl(10m));
+            var (okC, fcC, fdC, whyC) = ConvergeMinimumCommission(10m, firstC, Ctl, c => al.Evaluate(300m, 0m, emptyBook, c));
+            Check(!firstC.Admitted || (okC && fdC.VolumeUnits > 0m && fcC.ExpectedGrossPerUnitEur - fcC.ExpectedCostPerUnitEur > 0m),
+                $"R1_M1_CONTROL_FIXED_POINT_ADMITTED first={firstC.Reason}/{firstC.VolumeUnits} final={whyC}/{fdC.VolumeUnits} ok={okC}");
+        }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -241,11 +306,13 @@ internal static class Program
         return Math.Max(floor, g.Sorted[Math.Min(rank, g.Sorted.Count - 1)]);
     }
 
-    internal static bool CanCross(GapState g, long nowMs)
+    internal static bool CanCross(GapState g, long nowMs, string assetClass = "")
     {
+        // MAI-19 RISK-2: 24/7 crypto markets remain exposed to flash/halt/liquidity gaps and never drop gap reserves.
+        if (string.Equals(assetClass, "crypto", StringComparison.OrdinalIgnoreCase)) return true;
         if (g.SessionCloses > 0) return true;
         if (g.FirstSeenMs == long.MaxValue) return true;
-        return nowMs - g.FirstSeenMs < CanCrossHistoryMs; // 24/7 market only after 14 days without any session close
+        return nowMs - g.FirstSeenMs < CanCrossHistoryMs; // 24/7 non-crypto market only after 14 days without any session close
     }
 
     internal static void AddGap(GapState g, long key, decimal fraction, long closedMs)
@@ -410,6 +477,8 @@ internal static class Program
         {
             if (close > peakEquity) peakEquity = close;
             if (adverse > peakEquity) peakEquity = adverse;
+            // MQR-4 P0: keep allocator internal HWM peak synchronized with continuous observed equity peak (even at 0 open positions).
+            allocator.ObserveEquity(close > adverse ? close : adverse);
             var dd = peakEquity > 0m ? (peakEquity - adverse) / peakEquity : 1m;
             if (dd > maxDdFraction) { maxDdFraction = dd; maxDdAt = at; maxDdEquity = adverse; maxDdPeak = peakEquity; }
             if (dd >= 0.30m) { if (!inBreach) { ddBreachEvents++; inBreach = true; } } else inBreach = false;
@@ -459,7 +528,7 @@ internal static class Program
             var fx = FxOrFail(t.Contract.QuoteAsset);
             return new CleanSlateExposure(p.Id, p.Symbol, t.Factor, "MH-TSR", CleanSlateExposureKind.Held, p.Units,
                 refPx, p.StopPrice, p.SlipReserve, fx.DebitToEur, p.GapQ99, p.CanCross,
-                Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur);
+                Commission(t, p.Units, refPx, refPx, p.Direction < 0, at), 0m, p.MarginEur, refPx);
         }
 
         void ProcessM5Window(long fromExclusive, long toInclusive)
@@ -494,8 +563,9 @@ internal static class Program
                 foreach (var p in positions)
                 {
                     var t = terms[p.Symbol];
-                    if (c - M5 < p.EntryMs) continue;
-                    var swap = NativeBrokerContractCosts.ObservedDailySwapEur(t.Contract, c - M5, c, p.Direction, p.Units,
+                    if (c <= p.EntryMs) continue;
+                    var swapFrom = Math.Max(c - M5, p.EntryMs);
+                    var swap = NativeBrokerContractCosts.ObservedDailySwapEur(t.Contract, swapFrom, c, p.Direction, p.Units,
                         t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
                         _ => new NativeObservedRolloverQuote(latest.TryGetValue(p.Symbol, out var q) ? q.Bid : null, Fx(t.Contract.QuoteAsset)),
                         p.EntryMs) ?? throw new Wave2Failure("INPUT_SWAP_UNPRICEABLE_AT_RUNTIME");
@@ -627,20 +697,29 @@ internal static class Program
             signalsSeen += signals.Count;
             signalsPositive += signals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0);
             signalsMature += signals.Count(s => s.Mature);
+            // DEFECT-3 fix: Phase A evaluates all candidates strictly causally against the current H1 close state
+            // (with newly admitted entries represented as Pending exposures at refExec); Phase B commits next-M5 fills
+            // only AFTER every candidate at closeTime has been decided (zero future-price lookahead into equity).
+            var equityAtClose = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
+            allocator.ObserveEquity(equityAtClose);
+            var usedMarginAtClose = positions.Sum(p => p.MarginEur);
+            var decisionBook = positions.Select(p => Exposure(p, p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC, closeTime)).ToList();
+            var pendingSymbolHorizons = new HashSet<(string Symbol, int Horizon)>();
+            var pendingFills = new List<(MhTsrSignal Signal, SymbolTerms Terms, decimal Units, decimal Cv, decimal StopDistance, decimal SlipReserve, decimal GapQ, bool CanCross)>();
+            var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(closeTime, closedIr);
+
             foreach (var s in candidates)
             {
                 void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
                 var t = terms[s.Symbol];
                 if (t.Exclusion is not null) { Count("SKIP_SYMBOL_EXCLUDED_" + t.Exclusion); continue; }
-                if (positions.Any(p => p.Symbol == s.Symbol && p.Horizon == s.Horizon)) { Count("SKIP_ALREADY_OPEN_SYMBOL_HORIZON"); continue; }
+                if (positions.Any(p => p.Symbol == s.Symbol && p.Horizon == s.Horizon) || pendingSymbolHorizons.Contains((s.Symbol, s.Horizon)))
+                { Count("SKIP_ALREADY_OPEN_SYMBOL_HORIZON"); continue; }
                 var bar = lastH1[s.Symbol];
                 if (bar.OpenMs + Hour != closeTime) { Count("SKIP_NO_FRESH_QUOTE"); continue; }
                 if (bar.AskC < bar.BidC || bar.BidC <= 0m) { Count("SKIP_CROSSED_DECISION_QUOTE"); continue; }
                 var fxd = Fx(t.Contract.QuoteAsset);
                 if (fxd is null) { Count("SKIP_FX_CONVERSION_UNKNOWN"); continue; }
-                var next = NextExecutableBar(s.Symbol, closeTime);
-                if (next is null) { Count("SKIP_NO_NEXT_EXECUTABLE_QUOTE"); continue; }
-                if (next.AskO < next.BidO || next.BidO <= 0m) { Count("SKIP_CROSSED_FILL_QUOTE"); continue; }
                 var cv = fxd.DebitToEur;
                 var refExec = s.Direction > 0 ? bar.AskC : bar.BidC;
                 var spread = bar.AskC - bar.BidC;
@@ -649,39 +728,79 @@ internal static class Program
                 var slipReserve = Math.Max(spread, Math.Max(slippageBps / 10_000m * bar.MidC, 0.00001m));
                 var g = gaps[s.Symbol];
                 var gapQ = GapQ99(g, t.AssetClass);
-                var canCross = CanCross(g, closeTime);
-                var equity = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
-                var usedMargin = positions.Sum(p => p.MarginEur);
-                var book = positions.Select(p => Exposure(p, p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC, closeTime)).ToList();
+                var canCross = CanCross(g, closeTime, t.AssetClass);
                 var minU = t.Contract.MinimumUnits;
-                var entryCostPerUnit = Commission(t, minU, bar.BidC, bar.AskC, s.Direction > 0, closeTime) / minU;
-                var exitCostPerUnit = Commission(t, minU, bar.BidC, bar.AskC, s.Direction < 0, closeTime) / minU;
                 var grossPerUnit = (decimal)Math.Abs(s.MuHatBps) / 10_000m * bar.MidC * cv;
-                var expectedCostPerUnit = spread * cv + entryCostPerUnit + exitCostPerUnit + 2m * slippageBps / 10_000m * bar.MidC * cv;
+                // MQR-4 P1: include expected adverse swap cost over the declared horizon [closeTime, closeTime + H] in edge gate.
+                // MAI-20 R1-m1: an unpriceable expected swap (null) rejects the candidate fail-closed, never treated as 0.
+                var expectedSwapMinU = NativeBrokerContractCosts.ObservedDailySwapEur(t.Contract, closeTime, closeTime + s.Horizon * Hour, s.Direction, minU,
+                    t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
+                    _ => new NativeObservedRolloverQuote(bar.BidC, fxd), closeTime);
+                if (expectedSwapMinU is not decimal expectedSwapValue) { Count("SKIP_SWAP_UNPRICEABLE"); continue; }
+                var expectedSwapCostPerUnit = expectedSwapValue < 0m ? -expectedSwapValue / minU : 0m;
                 var sigmaCycle = (decimal)s.SigmaHorizon * bar.MidC * cv;
                 if (sigmaCycle <= 0m) { Count("SKIP_ZERO_SIGMA"); continue; }
-                var cand = new CleanSlateCandidate(s.Symbol, t.Factor, "MH-TSR", s.Direction, refExec, stopDistance, slipReserve, cv,
-                    gapQ, canCross, entryCostPerUnit, exitCostPerUnit, grossPerUnit, expectedCostPerUnit, sigmaCycle,
-                    t.MarginPerUnitEur, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits, s.ScoreLowerBound);
-                var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(closeTime, closedIr);
-                var decision = allocator.Evaluate(equity, usedMargin, book, cand, breaker);
+
+                CleanSlateCandidate BuildCandidate(decimal quoteUnits)
+                {
+                    var uq = quoteUnits >= minU ? quoteUnits : minU;
+                    var entryCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction > 0, closeTime) / uq;
+                    var exitCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction < 0, closeTime) / uq;
+                    var expCost = spread * cv + entryCpu + exitCpu + expectedSwapCostPerUnit + 2m * slippageBps / 10_000m * bar.MidC * cv;
+                    return new CleanSlateCandidate(s.Symbol, t.Factor, "MH-TSR", s.Direction, refExec, stopDistance, slipReserve, cv,
+                        gapQ, canCross, entryCpu, exitCpu, grossPerUnit, expCost, sigmaCycle,
+                        t.MarginPerUnitEur, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits, s.ScoreLowerBound, bar.MidC);
+                }
+
+                // DEFECT-6 + MAI-20 R1-M1: with a non-linear MinimumCommission the per-unit cost depends on the volume the
+                // commission is quoted at. Iterate the quote volume to an exact fixed point (u == quotedAt) within a tight
+                // bound, then ALWAYS re-verify the final u with costs quoted exactly at u (edge > 0 and admission).
+                // Any non-convergence or failed final verification rejects the candidate (fail-closed).
+                var hasMinComm = t.Contract.PreciseMinimumWire is > 0L;
+                var probeUnits = hasMinComm ? Math.Min(t.Contract.MaximumUnits, Math.Max(minU, minU * 10m)) : minU;
+                var cand = BuildCandidate(probeUnits);
+                var decision = allocator.Evaluate(equityAtClose, usedMarginAtClose, decisionBook, cand, breaker);
+                if (hasMinComm && decision.Admitted && decision.VolumeUnits > 0m)
+                {
+                    var (ok, finalCand, finalDecision, why) = ConvergeMinimumCommission(probeUnits, decision, BuildCandidate,
+                        c => allocator.Evaluate(equityAtClose, usedMarginAtClose, decisionBook, c, breaker));
+                    cand = finalCand;
+                    decision = finalDecision;
+                    if (!ok)
+                        decision = decision with { Admitted = false, VolumeUnits = 0m, Reason = why };
+                }
                 Count(decision.Reason);
                 if (!decision.Admitted || decision.VolumeUnits <= 0m) continue;
+                pendingSymbolHorizons.Add((s.Symbol, s.Horizon));
+                decisionBook.Add(NativeContinuousRiskAllocator.ToPendingExposure(cand, decision.VolumeUnits,
+                    "P-" + s.Symbol + "-" + s.Horizon.ToString(Inv)));
+                pendingFills.Add((s, t, decision.VolumeUnits, cv, stopDistance, slipReserve, gapQ, canCross));
+            }
+
+            // Phase B: execute admitted entries at the open of each symbol's next executable M5 bar.
+            foreach (var pf in pendingFills)
+            {
+                void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
+                var s = pf.Signal;
+                var t = pf.Terms;
+                var next = NextExecutableBar(s.Symbol, closeTime);
+                if (next is null) { Count("SKIP_NO_NEXT_EXECUTABLE_QUOTE"); continue; }
+                if (next.AskO < next.BidO || next.BidO <= 0m) { Count("SKIP_CROSSED_FILL_QUOTE"); continue; }
                 admitted++;
                 seq++;
-                var units = decision.VolumeUnits;
+                var units = pf.Units;
                 var fill = NextOpenFill(s.Direction, next, entry: true);
                 var entryComm = Commission(t, units, next.BidO, next.AskO, s.Direction > 0, next.OpenMs);
-                var entrySlip = slippageBps / 10_000m * fill * units * cv;
+                var entrySlip = slippageBps / 10_000m * fill * units * pf.Cv;
                 cash -= entryComm + entrySlip;
                 positions.Add(new Position
                 {
                     Id = "C" + seq.ToString(Inv), Symbol = s.Symbol, Horizon = s.Horizon, Direction = s.Direction, Units = units,
                     EntryMs = next.OpenMs, EntryExec = fill, EntryMid = (next.BidO + next.AskO) / 2m,
-                    StopDistance = stopDistance, StopPrice = s.Direction > 0 ? fill - stopDistance : fill + stopDistance,
-                    SlipReserve = slipReserve, GapQ99 = gapQ, CanCross = canCross,
+                    StopDistance = pf.StopDistance, StopPrice = s.Direction > 0 ? fill - pf.StopDistance : fill + pf.StopDistance,
+                    SlipReserve = pf.SlipReserve, GapQ99 = pf.GapQ, CanCross = pf.CanCross,
                     MarginEur = t.MarginPerUnitEur * units, EntryCommissionEur = entryComm, EntrySlippageEur = entrySlip,
-                    SigmaEurAtEntry = stopDistance / 3m * units * cv, ScoreLb = (decimal)s.ScoreLowerBound,
+                    SigmaEurAtEntry = pf.StopDistance / 3m * units * pf.Cv, ScoreLb = (decimal)s.ScoreLowerBound,
                 });
             }
         }
@@ -690,9 +809,15 @@ internal static class Program
         foreach (var p in positions.ToList())
         {
             var bar = lastM5.GetValueOrDefault(p.Symbol);
-            if (p.FloorGuardPending && bar is not null)
-            {   // N4: never reopened before the window end; pessimistic last adverse extreme, declared reason
-                Close(p, FloorGuardFill(p.Direction, bar), Math.Max(bar.AskO - bar.BidO, bar.AskC - bar.BidC), bar.OpenMs + M5, "FLOOR_GUARD_PENDING_AT_END");
+            if (p.FloorGuardPending)
+            {   // DEFECT-4 / N4: never reopened before window end; pessimistic last adverse extreme, declared reason even when lastM5 is missing
+                if (bar is not null)
+                    Close(p, FloorGuardFill(p.Direction, bar), Math.Max(bar.AskO - bar.BidO, bar.AskC - bar.BidC), bar.OpenMs + M5, "FLOOR_GUARD_PENDING_AT_END");
+                else
+                {
+                    var q = lastH1[p.Symbol];
+                    Close(p, p.Direction > 0 ? q.BidL : q.AskH, Math.Max(q.AskO - q.BidO, q.AskC - q.BidC), q.OpenMs + Hour, "FLOOR_GUARD_PENDING_AT_END");
+                }
                 continue;
             }
             if (bar is not null) Close(p, p.Direction > 0 ? bar.BidC : bar.AskC, bar.AskC - bar.BidC, bar.OpenMs + M5, "END_OF_WINDOW");
@@ -751,7 +876,7 @@ internal static class Program
             ["excludedSymbols"] = terms.Values.Where(t => t.Exclusion is not null && symbols.Contains(t.Symbol)).ToDictionary(t => t.Symbol, t => t.Exclusion),
             ["gapReserveFinal"] = symbols.ToDictionary(s => s, s => new Dictionary<string, object> {
                 ["q99"] = GapQ99(gaps[s], terms[s].AssetClass), ["observedGaps"] = gaps[s].Sorted.Count,
-                ["sessionCloses"] = gaps[s].SessionCloses, ["canCrossCloseAtEnd"] = CanCross(gaps[s], prevClose) }),
+                ["sessionCloses"] = gaps[s].SessionCloses, ["canCrossCloseAtEnd"] = CanCross(gaps[s], prevClose, terms[s].AssetClass) }),
             ["execution"] = "ENTRY_AND_HORIZON_EXIT_AT_NEXT_M5_OPEN; STOP_FILL=min(stop-reserve, adverse extreme); FLOOR_GUARD_FILL=adverse extreme",
             ["costModel"] = "Mxm.Core.NativeBrokerContractCosts.Quote/QuoteCurrentAlgo + ObservedDailySwapEur",
             ["tariffProjection"] = projectTariff ? "CURRENT_CAPTURE_PROJECTED_BACKWARD_CONDITIONAL_NOT_HISTORICAL" : "NONE",

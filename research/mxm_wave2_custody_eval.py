@@ -95,7 +95,7 @@ PREFIX_TICKS_SHA = "94c7f02255a6d179b5d2edd58883b72960871d869a77da47b040e67c1bee
 COLLECTION_WORKFLOW = ".github/workflows/mxm-wave2-readonly-data-collection.yml"
 COLLECTION_ARTIFACT = "wave2-readonly-collection"
 
-CANONICAL = {"initial_capital": "300", "slippage_bps": "0.5", "warmup_days": 30, "require_mature": False,
+CANONICAL = {"initial_capital": "300", "slippage_bps": "0.5", "warmup_days": 30, "require_mature": True,
              "terms": None, "terms_override": None, "from_utc": None, "until_utc": None, "max_records": None}
 # Coverage (engineering thresholds): every roster symbol must start/end within 5 days of the
 # window edges and never be silent for more than 5 days (weekend + exchange holiday).
@@ -501,8 +501,10 @@ def check_oos_contract(plan: dict, coll_plan: dict, h1_symbols=None, m5_symbols=
         c_start, c_end = int(coll_plan.get("startMs")), int(coll_plan.get("endMs"))
     except (TypeError, ValueError):
         raise SystemExit("MXM_WAVE2_OOS_COLLECTION_WINDOW_MISSING")
-    if c_start < max(OOS_START_MS, p_start):
+    if c_start < OOS_START_MS or c_start < p_start:
         raise SystemExit("MXM_WAVE2_OOS_COLLECTION_STARTS_BEFORE_OOS_WINDOW")
+    if c_start != p_start:
+        raise SystemExit("MXM_WAVE2_OOS_COLLECTION_START_DOES_NOT_MATCH_PLAN")
     if c_start >= c_end:
         raise SystemExit("MXM_WAVE2_OOS_COLLECTION_WINDOW_INVALID")
     if c_end != p_end:
@@ -1017,6 +1019,17 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
     net = Decimal(str(summ["netEur"]))
     costs_total = (Decimal(str(summ["spreadCostEur"])) + Decimal(str(summ["commissionEur"]))
                    - Decimal(str(summ["swapEur"])) + Decimal(str(summ["slippageEur"])))
+    # DEFECT-6 / W4b: include ALL calendar months in the evaluated window (including 0-cycle months); never hide inactive periods.
+    if w_end > w_start:
+        dt_s = datetime.fromtimestamp(w_start / 1000, timezone.utc)
+        dt_e = datetime.fromtimestamp((w_end - 1) / 1000, timezone.utc)
+        yy, mm = dt_s.year, dt_s.month
+        while (yy, mm) <= (dt_e.year, dt_e.month):
+            _ = months[f"{yy:04d}-{mm:02d}"]
+            mm += 1
+            if mm > 12:
+                mm = 1
+                yy += 1
     month_list = sorted(months.items())
     pos_months = sum(1 for _, v in month_list if v["net"] > 0)
     streak = worst = 0
@@ -1211,9 +1224,8 @@ def evaluate(args) -> int:
         elif (plain / "bars").exists():
             kind = "d1"
             roster, h1rows = load_d1_bars(plain, "H1")
-            _, m5rows = load_d1_bars(plain, "M5")
+            m5_syms, m5rows = load_d1_bars(plain, "M5")
             comp = d1_completeness(plain, roster)
-            m5_syms, _ = load_d1_bars(plain, "M5")
             cov_syms = sorted(q.name[: -len("-coverage.json")] for q in (plain / "bars").glob("*-coverage.json"))
             oos_contract = check_oos_contract(plan, comp.get("plan") or {}, roster, m5_syms, cov_syms)  # N2
             roster = sorted(set((comp.get("plan") or {}).get("symbols") or []))
@@ -1290,7 +1302,7 @@ def evaluate(args) -> int:
         if (native_out / "native_status.json").exists():
             code = json.loads((native_out / "native_status.json").read_text()).get("code", code)
         fail(code, out, {"nativeExit": rc}, rc if rc in (2, 4, 5) else 2)
-    summ = json.loads((native_out / "native_summary.json").read_text())
+    summ = json.loads((native_out / "native_summary.json").read_text(), parse_float=Decimal)
     for n in ("cycles.csv", "equity_daily.csv"):
         shutil.move(str(native_out / n), str(priv / n))  # B5: private only, sealed by 'seal'
     with open(priv / "cycles.csv", newline="") as f:
@@ -1391,7 +1403,7 @@ def main(argv=None) -> int:
     e.add_argument("--initial-capital", default=CANONICAL["initial_capital"])
     e.add_argument("--slippage-bps", default=CANONICAL["slippage_bps"])
     e.add_argument("--warmup-days", type=int, default=CANONICAL["warmup_days"])
-    e.add_argument("--require-mature", action="store_true")
+    e.add_argument("--require-mature", action=argparse.BooleanOptionalAction, default=CANONICAL["require_mature"])
     e.add_argument("--max-records", type=int)
     e.add_argument("--from-utc")
     e.add_argument("--until-utc")

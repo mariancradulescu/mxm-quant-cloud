@@ -197,7 +197,7 @@ class Wave2HookWitnesses(unittest.TestCase):
         for s, g in self.base_sum["gapReserveFinal"].items():
             self.assertGreaterEqual(Decimal(str(g["q99"])), Decimal("0.001"), s)
         self.assertTrue(self.base_sum["gapReserveFinal"]["EURUSD"]["canCrossCloseAtEnd"])
-        self.assertFalse(self.base_sum["gapReserveFinal"]["BTCUSD"]["canCrossCloseAtEnd"])
+        self.assertTrue(self.base_sum["gapReserveFinal"]["BTCUSD"]["canCrossCloseAtEnd"])  # MAI-19 RISK-2: crypto always flash-gap protected
         # crypto 4h/22:00 swap schedule is outside the Core model -> declared exclusion, never silent
         self.assertEqual(self.base_sum["excludedSymbols"].get("BTCUSD"), "SWAP_MODEL_UNSUPPORTED_BY_CORE")
         self.assertFalse(any(c["symbol"] in ("BTCUSD", "ETHUSD") for c in self.base_cyc))
@@ -946,6 +946,74 @@ class Wave2HookWitnesses(unittest.TestCase):
         self.assertNotRegex(src, r"ProtoOA(New|Amend|Cancel|Close)[A-Za-z]*Req")
         self.assertIn("self.guard(q)", src)
         self.assertNotIn("LocalStorage", src + (ROOT / "research" / "wave2eval" / "Program.cs").read_text())
+
+    # ---------------------------------------------------------------- MAI-19 retrospective audit witnesses (W4a, W4b, W4c, require_mature)
+    def test_mai19_w4a_oos_contract_rejects_silent_start_truncation(self):
+        """DEFECT-2 BLOCKER (Witness W4a): plan 2025-10-01..2026-12-18 vs collection 2026-12-01..2026-12-18 must fail closed."""
+        plan = {
+            "engine": "clean_slate_mhtsr",
+            "window": "oos_2025_2026_present",
+            "source": {"kind": "NEW_D1_D4_COLLECTION", "startUtc": "2025-10-01", "endUtc": "2026-12-18"},
+        }
+        truncated = {
+            "startMs": ev.parse_utc("2026-12-01T00:00:00Z"),
+            "endMs": ev.parse_utc("2026-12-18T00:00:00Z"),
+            "symbols": list(SY),
+        }
+        with self.assertRaises(SystemExit) as cm:
+            ev.check_oos_contract(plan, truncated, SY, SY, SY)
+        self.assertEqual(str(cm.exception), "MXM_WAVE2_OOS_COLLECTION_START_DOES_NOT_MATCH_PLAN")
+
+    def test_mai19_w4b_compute_report_includes_all_zero_cycle_months(self):
+        """DEFECT-6 MINOR (Witness W4b): 6-month window Jan-Jun 2025 with 4 inactive months Feb-May reports all 6 months."""
+        w_start = ev.parse_utc("2025-01-01T00:00:00Z")
+        w_end = ev.parse_utc("2025-07-01T00:00:00Z")
+        cycles = [
+            {"id": "C1", "symbol": "EURUSD", "horizon": "4", "direction": "1", "units": "1000",
+             "entry_utc": "2025-01-10T00:00:00Z", "exit_utc": "2025-01-10T04:00:00Z",
+             "entry_exec": "1.08", "exit_exec": "1.09", "entry_mid": "1.08", "exit_mid": "1.09",
+             "exit_reason": "HORIZON", "gross_mid_eur": "10", "spread_cost_eur": "1",
+             "commission_eur": "0.5", "swap_eur": "0", "slippage_eur": "0.5", "net_eur": "8",
+             "score_lb": "0.1", "entry_ms": str(ev.parse_utc("2025-01-10T00:00:00Z")),
+             "exit_ms": str(ev.parse_utc("2025-01-10T04:00:00Z"))},
+            {"id": "C2", "symbol": "EURUSD", "horizon": "4", "direction": "1", "units": "1000",
+             "entry_utc": "2025-06-10T00:00:00Z", "exit_utc": "2025-06-10T04:00:00Z",
+             "entry_exec": "1.08", "exit_exec": "1.09", "entry_mid": "1.08", "exit_mid": "1.09",
+             "exit_reason": "HORIZON", "gross_mid_eur": "10", "spread_cost_eur": "1",
+             "commission_eur": "0.5", "swap_eur": "0", "slippage_eur": "0.5", "net_eur": "8",
+             "score_lb": "0.1", "entry_ms": str(ev.parse_utc("2025-06-10T00:00:00Z")),
+             "exit_ms": str(ev.parse_utc("2025-06-10T04:00:00Z"))},
+        ]
+        summ = {
+            "status": "EVALUATED", "initialCapitalEur": Decimal("300"), "finalBalanceEur": Decimal("316"),
+            "grossMidEur": Decimal("20"), "spreadCostEur": Decimal("2"), "commissionEur": Decimal("1"),
+            "swapEur": Decimal("0"), "slippageEur": Decimal("1"), "netEur": Decimal("16"),
+            "closedCycles": 2, "admittedEntries": 2, "fxReconversionDeltaEur": Decimal("0"),
+            "maxContinuousDrawdownFraction": Decimal("0.01"), "maxContinuousDrawdownAbsEur": Decimal("3"),
+            "maxContinuousDrawdownPeakEur": Decimal("300"), "maxContinuousDrawdownEquityEur": Decimal("297"),
+            "maxContinuousDrawdownAtUtc": "2025-01-10T02:00:00Z", "drawdownBreachEventsAtOrAbove30Pct": 0,
+            "minAdverseEquityEur": Decimal("297"), "maxCloseEquityEur": Decimal("316"), "monthEndEquityEur": {},
+            "floorGuardEvents": 0, "floorGuardClosed": 0, "floorGuardDeferred": 0,
+            "floorGuardDeferredClosed": 0, "floorGuardPendingAtEnd": 0,
+            "stopFillBeyondStopEur": Decimal("0"), "signalsEmitted": 10, "signalsPositiveScore": 2,
+            "signalsMature": 2, "decisions": {"ADMIT": 2}, "excludedSymbols": {}, "gapStates": {},
+        }
+        cov = {"complete": True, "perSymbol": {"EURUSD": {"firstUtc": "2025-01-01T00:00:00Z", "lastUtc": "2025-07-01T00:00:00Z"}}}
+        rep, _ = ev.compute_report(summ, cycles, "SYN", {}, {}, {}, w_start, w_end, cov, {"canonical": True, "overrides": {}})
+        expected_months = ["2025-01", "2025-02", "2025-03", "2025-04", "2025-05", "2025-06"]
+        self.assertEqual(sorted(rep["monthly"].keys()), expected_months)
+        self.assertEqual(rep["consistency"]["months"], 6)
+        for inactive in ("2025-02", "2025-03", "2025-04", "2025-05"):
+            self.assertEqual(rep["monthly"][inactive]["cycles"], 0)
+            self.assertEqual(rep["monthly"][inactive]["netEur"], "0")
+
+    def test_mai19_w4c_parse_float_decimal_and_canonical_require_mature(self):
+        """DEFECT-6 (Witness W4c) + DEFECT-1: parse_float=Decimal preserves exact monetary decimals and CANONICAL require_mature is True."""
+        raw = '{"netEur": 123.45678901234567890123456789}'
+        parsed = json.loads(raw, parse_float=Decimal)
+        self.assertEqual(parsed["netEur"], Decimal("123.45678901234567890123456789"))
+        self.assertEqual(parsed["netEur"] - Decimal("123.45678901234567890123456789"), Decimal("0"))
+        self.assertTrue(ev.CANONICAL["require_mature"])
 
 
 class FakeBroker:
