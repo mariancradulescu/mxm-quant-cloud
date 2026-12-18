@@ -338,6 +338,13 @@ def collect_contract_specs(b: ReadOnlyBroker, plan, ids, out: Path) -> dict:
     return {"symbols": len(specs["symbols"])}
 
 
+def split_collection_chunks(start_ms: int, end_ms: int, max_days: int = 60) -> list[tuple[int, int]]:
+    """MAI-22: split a long OOS window into exact contiguous [lo, hi) chunks fitting the 300-min single-run budget."""
+    if start_ms >= end_ms or max_days < 1:
+        raise ValueError("INVALID_CHUNK_WINDOW")
+    return list(day_chunks(start_ms, end_ms, max_days))
+
+
 def day_chunks(start, end, days=1):
     t = start
     while t < end:

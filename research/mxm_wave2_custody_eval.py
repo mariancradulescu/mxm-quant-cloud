@@ -36,7 +36,7 @@ anything else is UNVERIFIED_*.
 Nothing in this file places orders, contacts a broker or writes to GitHub.
 
 Known limits (MC-18 R3, N5; full text in research/WAVE2_HOOKS_DISCLOSURES.md):
-  * OOS evaluation supports D1 bars only (D2 tick mode is not evaluated in OOS);
+  * OOS evaluation supports both D1 (h1_m5_bid_ask) and D2 (full_session_ticks), single or multi-chunk;
   * BTCUSD/ETHUSD 4-hour swap schedule -> declared exclusion, always in excludedSymbols;
   * current tariff projected backward (historicalTermsCertified: false);
   * 300-minute collection timeout; tick windows split into <= 400-day chunks;
@@ -49,11 +49,13 @@ from __future__ import annotations
 
 import argparse
 import base64
+import calendar
 import csv
 import gzip
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import shutil
@@ -78,6 +80,9 @@ M5 = 300_000
 DAY = 86_400_000
 PRICE_SCALE = Decimal(100_000)
 TICK = struct.Struct("<qiBq")
+D2_TICK = struct.Struct("<qq")  # (unix_ms, price * 1e5) per-side D2 full_session_ticks
+ACCEPTED_D2_LEAVES = frozenset({"VERIFIED_COMPLETE_PAGE", "PROVIDER_NO_QUOTES"})
+NON_HARD21_TERMINAL_EXIT_REASONS = frozenset({"END_OF_WINDOW", "FLOOR_GUARD_PENDING_AT_END"})
 
 ANNUAL_SYMBOLS = ["AAPL.US", "BTCUSD", "ETHUSD", "EURJPY", "EURUSD", "GBPUSD", "GER40-F",
                   "SpotBrent", "SpotCrude", "US500", "USDJPY", "XAGUSD", "XAUUSD"]
@@ -347,7 +352,7 @@ def prepare_annual(work: Path, repo: Path) -> dict:
     shared_out = work / "shared-restored"
     bounded_restore(sdir / "cipher", shared_out, key, CACHE_RUN, CACHE_STUDY,
                     sha256_file(sdir / "shared-binding.json"), protocol_sha)
-    for n in ("h1/source.json", "m15.json", "terms.json", "currency-graph.json"):
+    for n in ("h1/source.json", "m15.json", "terms.json", "currency-graph.json", "frozen.json", "coverage.json", "cycle-bank.json"):
         if (shared_out / n).exists():
             dst = plain / "shared" / n
             dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -367,9 +372,10 @@ def prepare_annual(work: Path, repo: Path) -> dict:
                     receipt["SourceSha256"], receipt["ProtocolSha256"])
     if sha256_file(prefix_out / "ticks.bin.gz") != PREFIX_TICKS_SHA:
         raise SystemExit("MXM_WAVE2_PREFIX_TICKS_SHA_MISMATCH")
-    if (prefix_out / "terms.json").exists():
-        shutil.copyfile(prefix_out / "terms.json", plain / "terms.json")
-        prov["files"]["terms.json"] = sha256_file(plain / "terms.json")
+    for pn in ("terms.json", "frozen.json", "coverage.json", "cycle-bank.json"):
+        if (prefix_out / pn).exists():
+            shutil.copyfile(prefix_out / pn, plain / pn)
+            prov["files"][pn] = sha256_file(plain / pn)
 
     annual = plain / "annual-ticks.bin.gz"
     with annual.open("wb") as out:
@@ -438,18 +444,15 @@ def download_unauthenticated(url: str, dest: Path) -> None:
         raise SystemExit("MXM_WAVE2_ARTIFACT_DOWNLOAD_FAILED")
 
 
-def prepare_oos(work: Path, plan: dict) -> dict:
-    from research.custody import unseal_new  # type: ignore
-    key = custody_key()
-    token = os.environ.get("GH_TOKEN", "")
-    if not token:
-        raise SystemExit("MXM_WAVE2_GH_TOKEN_MISSING")
-    repo_name = os.environ.get("GITHUB_REPOSITORY", "")
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_name):
-        raise SystemExit("MXM_WAVE2_GITHUB_REPOSITORY_INVALID")
-    rid = str(plan.get("source", {}).get("collectionRunId", ""))
-    if not re.fullmatch(r"[0-9]{6,20}", rid):
+def parse_collection_run_ids(raw: str) -> list[str]:
+    """MAI-22: accept either a single run id or comma-separated multi-chunk run ids."""
+    parts = [p.strip() for p in str(raw or "").split(",") if p.strip()]
+    if not parts or any(not re.fullmatch(r"[0-9]{6,20}", p) for p in parts) or len(set(parts)) != len(parts):
         raise SystemExit("MXM_WAVE2_COLLECTION_RUN_ID_INVALID")
+    return parts
+
+
+def _download_collection_run(repo_name: str, token: str, rid: str, dest_dir: Path) -> tuple[Path, str | None]:
     _, _, body = gh_api("/repos/%s/actions/runs/%s" % (repo_name, rid), token)
     run = json.loads(body)
     if run.get("path") != COLLECTION_WORKFLOW or run.get("status") != "completed" \
@@ -461,13 +464,13 @@ def prepare_oos(work: Path, plan: dict) -> dict:
         raise SystemExit("MXM_WAVE2_COLLECTION_ARTIFACT_MISSING_OR_AMBIGUOUS")
     dl = urllib.parse.urlsplit(arts[0]["archive_download_url"])
     code, headers, body = gh_api(dl.path + (("?" + dl.query) if dl.query else ""), token)
-    oos = private_dir(work / "oos")
-    zpath = oos / "artifact.zip"
+    private_dir(dest_dir)
+    zpath = dest_dir / "artifact.zip"
     if code in (301, 302, 303, 307, 308):
         download_unauthenticated(headers.get("Location") or headers.get("location") or "", zpath)
     else:
         zpath.write_bytes(body)
-    art = private_dir(oos / "artifact")
+    art = private_dir(dest_dir / "artifact")
     with zipfile.ZipFile(zpath) as z:
         for info in z.infolist():
             rel = safe_rel(info.filename.rstrip("/") or "x")
@@ -477,7 +480,25 @@ def prepare_oos(work: Path, plan: dict) -> dict:
             dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             with z.open(info) as src, open(dst, "wb") as f:
                 shutil.copyfileobj(src, f)
-    return stage_collection(art, work, rid, unseal_new, key, run.get("head_sha"), plan)
+    return art, run.get("head_sha")
+
+
+def prepare_oos(work: Path, plan: dict) -> dict:
+    from research.custody import unseal_new  # type: ignore
+    key = custody_key()
+    token = os.environ.get("GH_TOKEN", "")
+    if not token:
+        raise SystemExit("MXM_WAVE2_GH_TOKEN_MISSING")
+    repo_name = os.environ.get("GITHUB_REPOSITORY", "")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo_name):
+        raise SystemExit("MXM_WAVE2_GITHUB_REPOSITORY_INVALID")
+    rids = parse_collection_run_ids(str(plan.get("source", {}).get("collectionRunId", "")))
+    oos = private_dir(work / "oos")
+    chunks = []
+    for rid in rids:
+        art, head_sha = _download_collection_run(repo_name, token, rid, oos / ("chunk-" + rid))
+        chunks.append((art, rid, head_sha))
+    return stage_collections(chunks, work, unseal_new, key, plan)
 
 
 OOS_START_MS = ANNUAL_UNTIL  # 2025-10-01T00:00:00Z
@@ -520,7 +541,7 @@ def check_oos_contract(plan: dict, coll_plan: dict, h1_symbols=None, m5_symbols=
     return {"plannedSymbols": sorted(planned), "collectionWindowMs": [c_start, c_end], "planWindowMs": [p_start, p_end]}
 
 
-def stage_collection(art: Path, work: Path, rid: str, unseal_new, key: bytes, head_sha=None, plan: dict | None = None) -> dict:
+def _verify_chunk_manifest(art: Path, rid: str) -> tuple[dict, dict, dict]:
     sums = {}
     for line in (art / "SHA256SUMS").read_text().splitlines():
         if line.strip():
@@ -533,46 +554,372 @@ def stage_collection(art: Path, work: Path, rid: str, unseal_new, key: bytes, he
     if manifest.get("sealed") is not True or str(manifest.get("runId")) != rid:
         raise SystemExit("MXM_WAVE2_COLLECTION_MANIFEST_NOT_SEALED_FOR_RUN")
     st = manifest.get("status") or {}
-    if st.get("complete") is not True or (st.get("plan") or {}).get("mode") != "h1_m5_bid_ask":
-        raise SystemExit("MXM_WAVE2_COLLECTION_NOT_COMPLETE_D1")
+    mode = (st.get("plan") or {}).get("mode")
+    if st.get("complete") is not True or mode not in ("h1_m5_bid_ask", "full_session_ticks"):
+        raise SystemExit("MXM_WAVE2_COLLECTION_NOT_COMPLETE_D1_OR_D2")
+    return sums, manifest, st
+
+
+def _merge_csv_bar_files(src_with_bounds: list[tuple[Path, int, int]], dst_path: Path) -> None:
+    """MAI-23 M1: merge CSV bar chunks with strict per-chunk [startMs, endMs) bounds & zero duplicate open_ms."""
+    header = None
+    seen_ms = set()
+    rows = []
+    for p, c_start, c_end in src_with_bounds:
+        with open(p, newline="") as f:
+            r = csv.reader(f)
+            h = next(r, None)
+            if h is None:
+                continue
+            if header is None:
+                header = h
+            for row in r:
+                if not row:
+                    continue
+                oms = int(row[0])
+                if not (c_start <= oms < c_end):
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_BAR_OUT_OF_BOUNDS")
+                if oms in seen_ms:
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_DUPLICATE_BAR")
+                seen_ms.add(oms)
+                rows.append((oms, row))
+    rows.sort(key=lambda x: x[0])
+    dst_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with open(dst_path, "w", newline="") as f:
+        w = csv.writer(f)
+        if header is not None:
+            w.writerow(header)
+        for _, row in rows:
+            w.writerow(row)
+
+
+def _cov_counter(v) -> int:
+    """MAI-25 R3-m3: coverage counters must be genuine non-bool integers (or integral finite floats)."""
+    if isinstance(v, bool):
+        raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float) and math.isfinite(v) and v == int(v):
+        return int(v)
+    raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+
+
+def _merge_coverage_json_files(src_paths: list[Path], dst_path: Path) -> None:
+    """MAI-23/24 B3 + R2-M2: merge D1/D2 coverage files with strict schema homogeneity across ALL chunks 1..N (never silently drop chunks)."""
+    objs = [json.loads(p.read_text()) for p in src_paths]
+    if not objs:
+        raise SystemExit("MXM_WAVE2_OOS_CHUNK_EMPTY_COVERAGE")
+    if all(isinstance(o, list) for o in objs):
+        merged = []
+        for o in objs:
+            if len(o) == 0:
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_EMPTY_COVERAGE")
+            merged.extend(o)
+    elif all(isinstance(o, dict) for o in objs):
+        base_keys = set(objs[0].keys())
+        for o in objs[1:]:
+            if set(o.keys()) != base_keys:
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+            for k in base_keys:
+                if type(o[k]) is not type(objs[0][k]):
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+        merged = dict(objs[0])
+        top_counters = ("incompleteLeaves", "providerNoQuotesLeaves", "h1Bars", "m5Bars", "ticks")
+        side_counters = ("ticks", "incompleteLeaves", "providerNoQuotesLeaves")
+        for k in sorted(base_keys, key=str):
+            v0 = objs[0][k]
+            kl = k.lower() if isinstance(k, str) else k
+            if kl in ("bid", "ask") or k == "leaves":
+                # MAI-25 R3-B1: case-insensitive side merge (collector writes UPPERCASE "BID"/"ASK"); original casing preserved
+                if isinstance(v0, list):
+                    merged_side = []
+                    for o in objs:
+                        if len(o[k]) == 0:
+                            raise SystemExit("MXM_WAVE2_OOS_CHUNK_EMPTY_COVERAGE")
+                        merged_side.extend(o[k])
+                    merged[k] = merged_side
+                elif isinstance(v0, dict) and k != "leaves":
+                    sub_keys = set(v0.keys())
+                    for o in objs[1:]:
+                        if set(o[k].keys()) != sub_keys:
+                            raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+                        for sk in sub_keys:
+                            if type(o[k][sk]) is not type(v0[sk]):
+                                raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+                    m_side = dict(v0)
+                    for sk in sub_keys:
+                        if sk in side_counters:
+                            # MAI-25 R3-m3: strict numeric counters
+                            m_side[sk] = sum(_cov_counter(o[k][sk]) for o in objs)
+                        elif isinstance(v0[sk], list):
+                            # MAI-25 R3-m3: concatenate nested lists across ALL chunks
+                            m_side[sk] = [x for o in objs for x in o[k][sk]]
+                        elif isinstance(v0[sk], dict):
+                            if any(o[k][sk] != v0[sk] for o in objs[1:]):
+                                raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+                    merged[k] = m_side
+                else:
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+            elif k in top_counters:
+                merged[k] = sum(_cov_counter(o[k]) for o in objs)
+            elif isinstance(v0, (list, dict)):
+                # MAI-25 R3-B1: never silently keep only objs[0] for unknown list/dict keys
+                if any(o[k] != v0 for o in objs[1:]):
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+    else:
+        raise SystemExit("MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+    dst_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    write_json(dst_path, merged)
+
+
+def _merge_gap_json_files(src_paths: list[Path], dst_path: Path) -> None:
+    objs = [json.loads(p.read_text()) for p in src_paths]
+    if all(isinstance(o, dict) and isinstance(o.get("gaps"), list) for o in objs):
+        merged = dict(objs[0])
+        gaps_all = [g for o in objs for g in o["gaps"]]
+        gaps_all.sort(key=lambda e: int(e.get("nextBarOpenMs", 0)))
+        merged["gaps"] = gaps_all
+        dst_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        write_json(dst_path, merged)
+        return
+    events = []
+    for obj in objs:
+        if isinstance(obj, list):
+            events.extend(obj)
+        elif isinstance(obj, dict) and isinstance(obj.get("events"), list):
+            events.extend(obj["events"])
+    events.sort(key=lambda e: int(e.get("nextOpenMs", 0)))
+    dst_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    write_json(dst_path, events)
+
+
+def _d2_symbols_present(plain: Path, planned_symbols: list[str]) -> tuple[set[str], set[str]]:
+    ticks_dir = plain / "ticks"
+    if not ticks_dir.exists():
+        return set(), set()
+    tick_syms, cov_syms = set(), set()
+    for sym in planned_symbols:
+        dig = hashlib.sha256(sym.encode()).hexdigest()
+        bid_t = ticks_dir / (dig + "-bid-full-session.ticks")
+        ask_t = ticks_dir / (dig + "-ask-full-session.ticks")
+        bid_c = ticks_dir / (dig + "-bid-full-session.coverage")
+        ask_c = ticks_dir / (dig + "-ask-full-session.coverage")
+        if bid_t.is_file() and ask_t.is_file():
+            tick_syms.add(sym)
+        if bid_c.is_file() and ask_c.is_file():
+            cov_syms.add(sym)
+    return tick_syms, cov_syms
+
+
+def _validate_csv_bar_bounds(path: Path, c_start: int, c_end: int) -> None:
+    """MAI-24 R2-m2: enforce [c_start, c_end) open_ms bounds and unique timestamps on every D1 bar CSV (single-chunk and multi-chunk)."""
+    seen_ms = set()
+    with open(path, newline="") as f:
+        r = csv.reader(f)
+        _ = next(r, None)
+        n_rows = 0
+        for row in r:
+            if not row:
+                continue
+            try:
+                oms = int(row[0])
+            except (ValueError, TypeError, IndexError):
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_BAR_TIMESTAMP_INVALID:" + path.name)
+            n_rows += 1
+            if not (c_start <= oms < c_end):
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_BAR_OUT_OF_BOUNDS")
+            if oms in seen_ms:
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_DUPLICATE_BAR")
+            seen_ms.add(oms)
+    if n_rows == 0:
+        raise SystemExit("MXM_WAVE2_OOS_CHUNK_BAR_CSV_EMPTY:" + path.name)
+
+
+def _validate_d2_chunk_ticks(tpath: Path, c_start: int, c_end: int) -> None:
+    """MAI-23 M1: every D2 chunk tick file must have valid 16-byte records, monotonic timestamps, and strict [c_start, c_end) bounds."""
+    raw = tpath.read_bytes()
+    if len(raw) % 16 != 0:
+        raise SystemExit("MXM_WAVE2_D2_TICKS_CORRUPT_TRAILING_PARTIAL_RECORD")
+    prev_at = None
+    for at, _price in D2_TICK.iter_unpack(raw):
+        if not (c_start <= at < c_end):
+            raise SystemExit("MXM_WAVE2_OOS_CHUNK_TICK_OUT_OF_BOUNDS")
+        if prev_at is not None and at < prev_at:
+            raise SystemExit("MXM_WAVE2_D2_TICKS_UNSORTED")
+        prev_at = at
+
+
+def stage_collections(chunks: list[tuple[Path, str, str | None]], work: Path, unseal_new, key: bytes,
+                      plan: dict | None = None) -> dict:
+    """MAI-22/23: verify SHA-256 + AEAD + per-chunk symbol completeness + strict contiguity across 1 or N sealed chunks (D1 or D2)."""
+    if not chunks:
+        raise SystemExit("MXM_WAVE2_COLLECTION_CHUNKS_EMPTY")
+    verified = []
+    for art, rid, head_sha in chunks:
+        sums, manifest, st = _verify_chunk_manifest(art, rid)
+        cp = st.get("plan") or {}
+        try:
+            c_start, c_end = int(cp.get("startMs")), int(cp.get("endMs"))
+        except (TypeError, ValueError):
+            raise SystemExit("MXM_WAVE2_OOS_COLLECTION_WINDOW_MISSING")
+        if c_start >= c_end:
+            raise SystemExit("MXM_WAVE2_OOS_COLLECTION_WINDOW_INVALID")
+        verified.append({
+            "art": art, "rid": rid, "headSha": head_sha, "sums": sums, "manifest": manifest,
+            "status": st, "plan": cp, "mode": cp.get("mode"),
+            "symbols": sorted(set(cp.get("symbols") or [])), "startMs": c_start, "endMs": c_end,
+        })
+    modes = {c["mode"] for c in verified}
+    if len(modes) != 1:
+        raise SystemExit("MXM_WAVE2_OOS_CHUNK_MODE_MISMATCH")
+    mode = next(iter(modes))
+    sym_sets = {tuple(c["symbols"]) for c in verified}
+    if len(sym_sets) != 1 or not verified[0]["symbols"]:
+        raise SystemExit("MXM_WAVE2_OOS_CHUNK_SYMBOL_MISMATCH")
+    verified.sort(key=lambda c: (c["startMs"], c["endMs"]))
+    for prev, curr in zip(verified, verified[1:]):
+        if prev["endMs"] < curr["startMs"]:
+            raise SystemExit("MXM_WAVE2_OOS_CHUNK_GAP")
+        if prev["endMs"] > curr["startMs"]:
+            raise SystemExit("MXM_WAVE2_OOS_CHUNK_OVERLAP")
+    merged_start = verified[0]["startMs"]
+    merged_end = verified[-1]["endMs"]
+    merged_coll_plan = dict(verified[0]["plan"])
+    merged_coll_plan["startMs"] = merged_start
+    merged_coll_plan["endMs"] = merged_end
     if plan is not None:
-        check_oos_contract(plan, st.get("plan") or {})  # N2: window bound before unsealing
+        check_oos_contract(plan, merged_coll_plan)  # N2: window bound before unsealing
+
     plain = work / "plain"
     if plain.exists():
         shutil.rmtree(plain)
     private_dir(plain)
-    files = {}
-    for rel, meta in sorted(manifest["files"].items()):
-        rel = safe_rel(rel)
-        sealed = art / safe_rel(meta["sealed"])
-        if sums.get(safe_rel(meta["sealed"])) != meta["sealedSha256"] or sha256_file(sealed) != meta["sealedSha256"]:
-            raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
-        data = unseal_new(sealed.read_bytes(), key, rid)
-        if hashlib.sha256(data).hexdigest() != meta["plainSha256"]:
-            raise SystemExit("MXM_WAVE2_COLLECTION_PLAIN_HASH")
-        dst = plain / rel
-        dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-        dst.write_bytes(data)
-        files[rel] = meta["plainSha256"]
+
+    planned_set = set(verified[0]["symbols"])
+    chunk_dirs = []
+    files_prov = {}
+    for idx, ch in enumerate(verified):
+        cdir = plain if len(verified) == 1 else private_dir(work / ("chunk-plain-" + str(idx) + "-" + ch["rid"]))
+        for rel, meta in sorted(ch["manifest"]["files"].items()):
+            rel = safe_rel(rel)
+            sealed = ch["art"] / safe_rel(meta["sealed"])
+            if ch["sums"].get(safe_rel(meta["sealed"])) != meta["sealedSha256"] or sha256_file(sealed) != meta["sealedSha256"]:
+                raise SystemExit("MXM_WAVE2_COLLECTION_SEALED_HASH")
+            data = unseal_new(sealed.read_bytes(), key, ch["rid"])
+            if hashlib.sha256(data).hexdigest() != meta["plainSha256"]:
+                raise SystemExit("MXM_WAVE2_COLLECTION_PLAIN_HASH")
+            dst = cdir / rel
+            dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            dst.write_bytes(data)
+            if len(verified) == 1:
+                files_prov[rel] = meta["plainSha256"]
+        # MAI-23 M1: validate EVERY chunk has ALL planned symbol files and valid per-chunk timestamp bounds
+        if mode == "h1_m5_bid_ask":
+            ch_h1 = {q.name[: -len("-H1.csv")] for q in (cdir / "bars").glob("*-H1.csv")} if (cdir / "bars").is_dir() else set()
+            ch_m5 = {q.name[: -len("-M5.csv")] for q in (cdir / "bars").glob("*-M5.csv")} if (cdir / "bars").is_dir() else set()
+            ch_cov = {q.name[: -len("-coverage.json")] for q in (cdir / "bars").glob("*-coverage.json")} if (cdir / "bars").is_dir() else set()
+            if ch_h1 != planned_set:
+                raise SystemExit("MXM_WAVE2_OOS_SYMBOL_SET_MISMATCH_H1_BARS")
+            if ch_m5 != planned_set:
+                raise SystemExit("MXM_WAVE2_OOS_SYMBOL_SET_MISMATCH_M5_BARS")
+            if ch_cov != planned_set:
+                raise SystemExit("MXM_WAVE2_OOS_SYMBOL_SET_MISMATCH_COVERAGE")
+            for bp in sorted((cdir / "bars").glob("*-H1.csv")) + sorted((cdir / "bars").glob("*-M5.csv")):
+                _validate_csv_bar_bounds(bp, ch["startMs"], ch["endMs"])
+        else:
+            ch_ts, ch_cs = _d2_symbols_present(cdir, verified[0]["symbols"])
+            if ch_ts != planned_set or ch_cs != planned_set:
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_SYMBOL_FILES_MISSING")
+            for tp in sorted((cdir / "ticks").glob("*-full-session.ticks")):
+                _validate_d2_chunk_ticks(tp, ch["startMs"], ch["endMs"])
+        chunk_dirs.append(cdir)
+
+    if len(verified) > 1:
+        all_rels = sorted({p.relative_to(cd).as_posix() for cd in chunk_dirs for p in cd.rglob("*") if p.is_file()})
+        for rel in all_rels:
+            if rel in ("collection-status.json", "status.json"):
+                continue
+            srcs_with_ch = [(cd / rel, ch["startMs"], ch["endMs"]) for cd, ch in zip(chunk_dirs, verified) if (cd / rel).is_file()]
+            srcs = [x[0] for x in srcs_with_ch]
+            dst = plain / rel
+            dst.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if rel.startswith("bars/") and (rel.endswith("-H1.csv") or rel.endswith("-M5.csv")):
+                if len(srcs_with_ch) != len(chunk_dirs):
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_SYMBOL_FILES_MISSING")
+                _merge_csv_bar_files(srcs_with_ch, dst)
+            elif rel.startswith("bars/") and rel.endswith("-coverage.json"):
+                if len(srcs) != len(chunk_dirs):
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_SYMBOL_FILES_MISSING")
+                _merge_coverage_json_files(srcs, dst)
+            elif rel.startswith("gaps/") and (rel.endswith("-gaps.json") or rel.endswith("-D4.json")):
+                _merge_gap_json_files(srcs, dst)
+            elif rel.startswith("ticks/") and rel.endswith("-full-session.ticks"):
+                if len(srcs) != len(chunk_dirs):
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_SYMBOL_FILES_MISSING")
+                with open(dst, "wb") as out_f:
+                    for sp in srcs:
+                        with open(sp, "rb") as in_f:
+                            shutil.copyfileobj(in_f, out_f, 1 << 20)
+            elif rel.startswith("ticks/") and rel.endswith("-full-session.coverage"):
+                if len(srcs) != len(chunk_dirs):
+                    raise SystemExit("MXM_WAVE2_OOS_CHUNK_SYMBOL_FILES_MISSING")
+                _merge_coverage_json_files(srcs, dst)
+            else:
+                shutil.copyfile(srcs[0], dst)
+            files_prov[rel] = sha256_file(dst)
+        # MAI-23 B2: unify on collection-status.json (matching mxm_wave2_readonly_collect.py)
+        merged_status = {
+            "complete": True,
+            "plan": merged_coll_plan,
+            "windowUtc": [iso(merged_start), iso(merged_end)],
+            "chunkRunIds": [c["rid"] for c in verified],
+            "chunkCount": len(verified),
+            "symbolsNotInBrokerRoster": verified[0]["status"].get("symbolsNotInBrokerRoster"),
+        }
+        write_json(plain / "collection-status.json", merged_status)
+        files_prov["collection-status.json"] = sha256_file(plain / "collection-status.json")
+        for cd in chunk_dirs:
+            if cd != plain and cd.exists():
+                shutil.rmtree(cd)
+
     if plan is not None:
-        h1s = {q.name[: -len("-H1.csv")] for q in (plain / "bars").glob("*-H1.csv")}
-        m5s = {q.name[: -len("-M5.csv")] for q in (plain / "bars").glob("*-M5.csv")}
-        covs = {q.name[: -len("-coverage.json")] for q in (plain / "bars").glob("*-coverage.json")}
-        check_oos_contract(plan, st.get("plan") or {}, h1s, m5s, covs)
-    prov = {"kind": "OOS_COLLECTION", "collectionRunId": rid, "headSha": head_sha, "files": files,
-            "symbols": (st.get("plan") or {}).get("symbols"), "window": st.get("windowUtc"),
-            "verified": True}
+        if mode == "h1_m5_bid_ask":
+            h1s = {q.name[: -len("-H1.csv")] for q in (plain / "bars").glob("*-H1.csv")}
+            m5s = {q.name[: -len("-M5.csv")] for q in (plain / "bars").glob("*-M5.csv")}
+            covs = {q.name[: -len("-coverage.json")] for q in (plain / "bars").glob("*-coverage.json")}
+            check_oos_contract(plan, merged_coll_plan, h1s, m5s, covs)
+        else:
+            tick_syms, cov_syms = _d2_symbols_present(plain, verified[0]["symbols"])
+            check_oos_contract(plan, merged_coll_plan, tick_syms, tick_syms, cov_syms)
+
+    rids_list = [c["rid"] for c in verified]
+    prov = {
+        "kind": "OOS_COLLECTION",
+        "mode": mode,
+        "collectionRunId": ",".join(rids_list),
+        "collectionRunIds": rids_list,
+        "chunkCount": len(verified),
+        "headSha": verified[0]["headSha"] if len(verified) == 1 else [c["headSha"] for c in verified],
+        "files": files_prov,
+        "symbols": verified[0]["symbols"],
+        "window": [iso(merged_start), iso(merged_end)],
+        "verified": True,
+    }
     write_json(work / "prepare-provenance.json", prov)
     return prov
+
+
+def stage_collection(art: Path, work: Path, rid: str, unseal_new, key: bytes, head_sha=None, plan: dict | None = None) -> dict:
+    return stage_collections([(art, rid, head_sha)], work, unseal_new, key, plan)
 
 
 def prepare(args) -> int:
     plan = load_plan()
     work = private_dir(Path(args.work))
     write_json(work / "plan.json", plan)
-    if plan.get("engine") != "clean_slate_mhtsr":
-        write_json(work / "prepare-status.json", {"status": "ENGINE_NOT_IMPLEMENTED_IN_THIS_HOOK"})
-        raise SystemExit("MXM_WAVE2_ENGINE_NOT_IMPLEMENTED_IN_THIS_HOOK")
+    if plan.get("engine") not in ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census"):
+        write_json(work / "prepare-status.json", {"status": "ENGINE_UNKNOWN"})
+        raise SystemExit("MXM_WAVE2_PLAN_ENGINE_INVALID")
     if plan.get("source", {}).get("kind") == "NEW_D1_D4_COLLECTION":
         prov = prepare_oos(work, plan)
         write_json(work / "prepare-status.json", {"status": "OOS_COLLECTION_VERIFIED_AND_UNSEALED",
@@ -717,6 +1064,94 @@ def coverage_check(h1_csv: Path, m5_csv: Path, roster, from_ms: int, end_ms: int
     return {"complete": not problems, "problems": problems, "perSymbol": report}
 
 
+def aggregate_d2_ticks(ticks_dir: Path, symbols: list[str], h1_path: Path, m5_path: Path) -> dict:
+    """MAI-22: strict causal aggregation of D2 full_session_ticks (<qq per symbol & side) into H1/M5 BID/ASK bars."""
+    h1, m5 = {}, {}
+    stats = defaultdict(int)
+    per_symbol = {s: defaultdict(int) for s in symbols}
+    first_ms = last_ms = None
+    total = 0
+
+    def upd(store, key, side, px):
+        slot = store.get(key)
+        if slot is None:
+            slot = store[key] = [None, None]
+        a = slot[side]
+        if a is None:
+            slot[side] = [px, px, px, px, 1]
+        else:
+            if px > a[1]:
+                a[1] = px
+            if px < a[2]:
+                a[2] = px
+            a[3] = px
+            a[4] += 1
+
+    for ordinal, sym in enumerate(symbols):
+        dig = hashlib.sha256(sym.encode()).hexdigest()
+        for side_idx, side_label in ((0, "bid"), (1, "ask")):
+            tpath = ticks_dir / (dig + "-" + side_label + "-full-session.ticks")
+            cpath = ticks_dir / (dig + "-" + side_label + "-full-session.coverage")
+            if not tpath.is_file() or not cpath.is_file():
+                raise SystemExit("MXM_WAVE2_D2_SYMBOL_FILES_MISSING:" + sym)
+            leaves = json.loads(cpath.read_text())
+            if not isinstance(leaves, list) or len(leaves) == 0:
+                raise SystemExit("MXM_WAVE2_D2_EMPTY_COVERAGE_LEAVES:" + sym)
+            if any(lv[2] not in ACCEPTED_D2_LEAVES for lv in leaves):
+                raise SystemExit("MXM_WAVE2_D2_INCOMPLETE_COVERAGE_LEAVES:" + sym)
+            raw = tpath.read_bytes()
+            if len(raw) % 16 != 0:
+                raise SystemExit("MXM_WAVE2_D2_TICKS_CORRUPT_TRAILING_PARTIAL_RECORD")
+            prev_at = None
+            for at, price in D2_TICK.iter_unpack(raw):
+                if prev_at is not None and at < prev_at:
+                    raise SystemExit("MXM_WAVE2_D2_TICKS_UNSORTED:" + sym)
+                prev_at = at
+                total += 1
+                if price <= 0:
+                    stats["conflict_or_zero_price_records"] += 1
+                    continue
+                if first_ms is None or at < first_ms:
+                    first_ms = at
+                if last_ms is None or at > last_ms:
+                    last_ms = at
+                upd(h1, (at // HOUR, ordinal), side_idx, price)
+                upd(m5, (at // M5, ordinal), side_idx, price)
+                per_symbol[sym]["ticks"] += 1
+
+    def px(v):
+        return Decimal(v) / PRICE_SCALE
+
+    def dump(store, path, period):
+        one_sided = rows = 0
+        with open(path, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["symbol", "open_ms", "bid_o", "bid_h", "bid_l", "bid_c",
+                        "ask_o", "ask_h", "ask_l", "ask_c", "bid_ticks", "ask_ticks"])
+            for (bucket, ordinal) in sorted(store, key=lambda k: (k[0], symbols[k[1]])):
+                bid, ask = store[(bucket, ordinal)]
+                if bid is None or ask is None:
+                    one_sided += 1
+                    continue
+                if ask[3] < bid[3]:
+                    stats["crossed_close_bars"] += 1
+                w.writerow([symbols[ordinal], bucket * period, px(bid[0]), px(bid[1]), px(bid[2]), px(bid[3]),
+                            px(ask[0]), px(ask[1]), px(ask[2]), px(ask[3]), bid[4], ask[4]])
+                rows += 1
+                per_symbol[symbols[ordinal]]["h1" if period == HOUR else "m5"] += 1
+        return rows, one_sided
+
+    h1_rows, h1_one = dump(h1, h1_path, HOUR)
+    m5_rows, m5_one = dump(m5, m5_path, M5)
+    if total == 0 or h1_rows == 0 or m5_rows == 0:
+        raise SystemExit("MXM_WAVE2_D2_NO_TICKS_OR_BARS")
+    return {"source": "WAVE2_D2_FULL_SESSION_TICKS", "symbols": list(symbols),
+            "tickRecordsRead": total, "firstTickUtc": iso(first_ms) if first_ms else None,
+            "lastTickUtc": iso(last_ms) if last_ms else None, "h1BarsBothSides": h1_rows,
+            "h1BucketsOneSided": h1_one, "m5BarsBothSides": m5_rows, "m5BucketsOneSided": m5_one,
+            "stats": dict(stats), "perSymbol": {k: dict(v) for k, v in per_symbol.items()}}
+
+
 def load_d1_bars(plain: Path, period: str):
     rows = []
     symbols = set()
@@ -746,7 +1181,15 @@ def d1_completeness(plain: Path, symbols) -> dict:
         if not cov.exists():
             raise SystemExit("MXM_WAVE2_D1_COVERAGE_MISSING")
         leaves = json.loads(cov.read_text())
-        n = sum(1 for side in leaves.values() for l in side if l[2] not in ("VERIFIED_COMPLETE_PAGE", "PROVIDER_NO_QUOTES"))
+        # MAI-25 R3-B1: accept BID/ASK in any casing, but require both sides as non-empty leaf lists
+        if not isinstance(leaves, dict):
+            raise SystemExit("MXM_WAVE2_D1_COVERAGE_SCHEMA_INVALID:" + s)
+        sides = {k.lower(): v for k, v in leaves.items() if isinstance(k, str) and k.lower() in ("bid", "ask")}
+        if set(sides) != {"bid", "ask"} or any(not isinstance(v, list) or not v for v in sides.values()):
+            raise SystemExit("MXM_WAVE2_D1_COVERAGE_SCHEMA_INVALID:" + s)
+        if any(not isinstance(l, list) or len(l) < 3 for v in sides.values() for l in v):
+            raise SystemExit("MXM_WAVE2_D1_COVERAGE_SCHEMA_INVALID:" + s)
+        n = sum(1 for side in sides.values() for l in side if l[2] not in ("VERIFIED_COMPLETE_PAGE", "PROVIDER_NO_QUOTES"))
         if n:
             bad[s] = n
     if bad:
@@ -942,6 +1385,513 @@ def build_native(build_dir: Path):
     return dotnet, dlls[0], env
 
 
+KNOWN_LIMITS = (
+    "OOS evaluation supports both D1 bars (H1/M5 BID/ASK) and D2 full-session ticks (single or multi-chunk).",
+    "BTCUSD and ETHUSD use a 4-hour swap schedule outside the canonical Core swap model and are excluded; exclusions are always listed in excludedSymbols.",
+    "Current contract terms are projected backward onto historical windows (projectCurrentTariffBackward); historicalTermsCertified=false.",
+    "The EUR margin per unit is the currently captured margin, not rescaled with historical prices.",
+    "The collection workflow has a 300-minute timeout; long OOS windows can be split into contiguous chunks and aggregated via comma-separated collection_run_id.",
+    "Economic value remains UNDEMONSTRATED until real custody runs and an independent audit are complete.",
+)
+
+UNAUDITED_DISCLOSURE = ("CONDITIONAL_UNAUDITED: raw single-window check (REAL label, canonical parameters, complete coverage, "
+                        "NET > 0, continuous DD < 0.30, every eligible week >= 21 closed cycles). It is conditional on the "
+                        "disclosed tariff projection and exclusions, has not been independently audited, and does NOT "
+                        "demonstrate economic profitability.")
+DISCLOSURES_DOC = "research/WAVE2_HOOKS_DISCLOSURES.md"
+
+
+# --------------------------------------------------------------------------- evaluate
+
+
+def build_amb(build_dir: Path):
+    """Locate prebuilt AnnualMonetaryBook Mxm.Replay.dll or build it offline into build_dir."""
+    env = dotnet_env(build_dir)
+    dotnet = find_dotnet(env)
+    prebuilt = HERE.parent / "research" / "AnnualMonetaryBook" / "bin" / "Release" / "net10.0" / "Mxm.Replay.dll"
+    if prebuilt.is_file():
+        return dotnet, prebuilt, env
+    proj = HERE.parent / "research" / "AnnualMonetaryBook" / "AnnualMonetaryBook.csproj"
+    if not proj.is_file():
+        raise SystemExit("MXM_WAVE2_AMB_PROJECT_MISSING")
+    p = subprocess.run([dotnet, "build", str(proj), "-c", "Release", "-p:MxmTargetFramework=net10.0", "--nologo",
+                        "--artifacts-path", str(build_dir / "amb-artifacts")],
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
+    if p.returncode != 0:
+        raise SystemExit("MXM_WAVE2_AMB_BUILD_FAILED")
+    dlls = sorted((build_dir / "amb-artifacts").rglob("Mxm.Replay.dll"))
+    if not dlls:
+        raise SystemExit("MXM_WAVE2_AMB_DLL_MISSING")
+    return dotnet, dlls[0], env
+
+
+def _convert_d2_to_amb_ticks_gz(ticks_dir: Path, symbols: list[str], dst_gz: Path) -> int:
+    """Convert D2 per-symbol <qq tick files into AnnualMonetaryBook 21-byte <qiBq ticks.bin.gz."""
+    recs = []
+    for ordinal, sym in enumerate(symbols):
+        dig = hashlib.sha256(sym.encode()).hexdigest()
+        for side_idx, side_label in ((0, "bid"), (1, "ask")):
+            tpath = ticks_dir / (dig + "-" + side_label + "-full-session.ticks")
+            raw = tpath.read_bytes()
+            if len(raw) % 16 != 0:
+                raise SystemExit("MXM_WAVE2_D2_TICKS_CORRUPT_TRAILING_PARTIAL_RECORD")
+            for at, price in D2_TICK.iter_unpack(raw):
+                recs.append((at, ordinal, side_idx, price))
+    recs.sort(key=lambda r: (r[0], r[1], r[2]))
+    with gzip.open(dst_gz, "wb", compresslevel=1) as gz:
+        for at, ordinal, side_idx, price in recs:
+            gz.write(TICK.pack(at, ordinal, side_idx, price))
+    return len(recs)
+
+
+def _ensure_amb_terms(plain: Path, dst_terms: Path, symbols: list[str], from_ms: int) -> str:
+    """Ensure terms.json is in AnnualMonetaryBook Captured[] schema."""
+    for cand in (plain / "shared" / "terms.json", plain / "terms.json"):
+        if cand.is_file():
+            raw = json.loads(cand.read_text())
+            if isinstance(raw, list) and raw and isinstance(raw[0], dict) and "Terms" in raw[0]:
+                shutil.copyfile(cand, dst_terms)
+                return cand.name
+    # Fallback: synthesize Captured[] from normalized collector contract_specs.json
+    spec_path = plain / "contract_specs.json"
+    if not spec_path.is_file():
+        raise SystemExit("MXM_WAVE2_AMB_TERMS_MISSING")
+    rows, _ = normalize_terms(json.loads(spec_path.read_text()), symbols)
+    captured = []
+    for r in rows:
+        c = r["contract"]
+        captured.append({
+            "Symbol": r["symbol"],
+            "SourceProjectedAt": from_ms,
+            "SourceAcquiredAt": int(c.get("ObservedAtUtcMs") or from_ms),
+            "Terms": {
+                "Contract": c,
+                "Margin": [{"Units": 1, "BuyMargin": float(r["marginPerUnitEur"]), "SellMargin": float(r["marginPerUnitEur"])}],
+                "ShortAllowed": True,
+                "TradingMode": 0,
+                "AccountSwapFree": r.get("accountSwapFree", False),
+                "AccountType": r.get("accountType", 0),
+                "MoneyDigits": r.get("moneyDigits", 2),
+                "PriceDigits": r.get("priceDigits", 5),
+                "Digest": hashlib.sha256(r["symbol"].encode()).hexdigest(),
+                "SourceRun": "WAVE2_NORMALIZED",
+            },
+        })
+    write_json(dst_terms, captured)
+    return spec_path.name
+
+
+def prepare_amb_work_dir(plain: Path, work_dir: Path, from_ms: int, until_ms: int, symbols: list[str],
+                         symmetric: bool = False, obs_start_ms: int | None = None,
+                         engine_name: str = "legacy_paired_symmetric") -> dict:
+    """MAI-23 B4: materialize an AnnualMonetaryBook model-input directory strictly from REAL decrypted inputs (fail-closed if any required input is missing; NEVER fabricate empty ticks/H1/forecasts/coverage)."""
+    private_dir(work_dir)
+    # 1. Ticks (mandatory)
+    ticks_dst = work_dir / "ticks.bin.gz"
+    tick_src_label = None
+    for cand in (plain / "annual-ticks.bin.gz", plain / "ticks.bin.gz"):
+        if cand.is_file() and cand.stat().st_size > 0:
+            shutil.copyfile(cand, ticks_dst)
+            tick_src_label = cand.name
+            break
+    if tick_src_label is None and (plain / "ticks").is_dir():
+        n_recs = _convert_d2_to_amb_ticks_gz(plain / "ticks", symbols, ticks_dst)
+        if n_recs <= 0:
+            raise SystemExit("MXM_WAVE2_AMB_INPUT_MISSING_TICKS")
+        tick_src_label = "d2-converted-ticks.bin.gz"
+    if tick_src_label is None:
+        raise SystemExit("MXM_WAVE2_AMB_INPUT_MISSING_TICKS")
+
+    # 2. Terms (mandatory)
+    terms_origin = _ensure_amb_terms(plain, work_dir / "terms.json", symbols, from_ms)
+
+    # 3. H1 source (mandatory — never fabricate {"Series": []})
+    h1_dir = private_dir(work_dir / "h1")
+    h1_dst = h1_dir / "source.json"
+    h1_copied = False
+    for cand in (plain / "shared" / "h1" / "source.json", plain / "h1" / "source.json", plain / "h1.json"):
+        if cand.is_file():
+            shutil.copyfile(cand, h1_dst)
+            h1_copied = True
+            break
+    if not h1_copied:
+        raise SystemExit("MXM_WAVE2_AMB_INPUT_MISSING_H1_SOURCE")
+
+    # 4. Frozen forecasts (mandatory — or observation-forecasts.json + observation-origins.json for no_offer_census)
+    has_obs_pair = False
+    for opt_name in ("observation-forecasts.json", "observation-origins.json"):
+        for cand in (plain / opt_name, plain / "shared" / opt_name):
+            if cand.is_file():
+                shutil.copyfile(cand, work_dir / opt_name)
+                break
+    if (work_dir / "observation-forecasts.json").is_file() and (work_dir / "observation-origins.json").is_file():
+        has_obs_pair = True
+
+    frozen_copied = False
+    for cand in (plain / "frozen.json", plain / "shared" / "frozen.json"):
+        if cand.is_file():
+            shutil.copyfile(cand, work_dir / "frozen.json")
+            frozen_copied = True
+            break
+    if not frozen_copied:
+        if engine_name == "no_offer_census" and has_obs_pair:
+            write_json(work_dir / "frozen.json", [])
+        else:
+            raise SystemExit("MXM_WAVE2_AMB_INPUT_MISSING_FORECASTS")
+
+    # Optional cycle-bank.json (copied if present; AnnualMonetaryBook only reads it when NativeCompleteCycleLearning=true)
+    for cand in (plain / "cycle-bank.json", plain / "shared" / "cycle-bank.json"):
+        if cand.is_file():
+            shutil.copyfile(cand, work_dir / "cycle-bank.json")
+            break
+
+    # 5. Coverage (mandatory — from custody coverage.json or truthful verified D2 .coverage leaves; NEVER fabricate)
+    cov_dst = work_dir / "coverage.json"
+    cov_copied = False
+    for cand in (plain / "coverage.json", plain / "shared" / "coverage.json"):
+        if cand.is_file():
+            shutil.copyfile(cand, cov_dst)
+            cov_copied = True
+            break
+    if not cov_copied and (plain / "ticks").is_dir():
+        cov_rows = []
+        for s in symbols:
+            dig = hashlib.sha256(s.encode()).hexdigest()
+            for side_l, side_u in (("bid", "BID"), ("ask", "ASK")):
+                cp = plain / "ticks" / (dig + "-" + side_l + "-full-session.coverage")
+                if not cp.is_file():
+                    raise SystemExit("MXM_WAVE2_AMB_INPUT_MISSING_COVERAGE")
+                leaves = json.loads(cp.read_text())
+                if not isinstance(leaves, list) or len(leaves) == 0:
+                    raise SystemExit("MXM_WAVE2_D2_EMPTY_COVERAGE_LEAVES:" + s)
+                if any((not isinstance(lv, list) or len(lv) < 3 or lv[2] not in ACCEPTED_D2_LEAVES) for lv in leaves):
+                    raise SystemExit("MXM_WAVE2_D2_INCOMPLETE_COVERAGE_LEAVES:" + s)
+                try:
+                    if any(isinstance(lv[0], bool) or isinstance(lv[1], bool) for lv in leaves):
+                        raise TypeError("bool")
+                    intervals = [[int(lv[0]), int(lv[1])] for lv in leaves]
+                except (ValueError, TypeError, OverflowError):
+                    raise SystemExit("MXM_WAVE2_D2_COVERAGE_TIMESTAMP_INVALID:" + s)
+                cov_rows.append({"Symbol": s, "Side": side_u, "Day": from_ms, "Intervals": intervals})
+        write_json(cov_dst, cov_rows)
+        cov_copied = True
+    if not cov_copied:
+        raise SystemExit("MXM_WAVE2_AMB_INPUT_MISSING_COVERAGE")
+
+    manifest = {
+        "Study": "OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1",
+        "From": from_ms,
+        "Until": until_ms,
+        "DeclaredAt": until_ms,
+        "SourceSha256": sha256_file(work_dir / "terms.json"),
+        "RegistrationSha256": sha256_file(work_dir / "ticks.bin.gz"),
+        "H1": "h1/source.json",
+        "H1Sha256": sha256_file(h1_dst),
+        "Symbols": list(symbols),
+        "Ticks": "ticks.bin.gz",
+        "DecisionSymmetricContinuation": bool(symmetric),
+    }
+    if obs_start_ms is not None:
+        manifest["ObservationStart"] = int(obs_start_ms)
+    write_json(work_dir / "manifest.json", manifest)
+    return {"ticksOrigin": tick_src_label, "termsOrigin": terms_origin, "manifestSha256": sha256_file(work_dir / "manifest.json")}
+
+
+def _extract_amb_book_metrics(summary_obj: dict) -> dict:
+    books = summary_obj.get("Books")
+    if not isinstance(books, list) or len(books) == 0:
+        raise SystemExit("MXM_WAVE2_AMB_SUMMARY_BOOKS_MISSING")
+    by_name = {}
+    for b in books:
+        name = b.get("Name")
+        if not name or not isinstance(name, str):
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_BOOK_NAME_MISSING")
+        by_name[name] = b
+    return by_name
+
+
+def compare_amb_paired_summaries(asym_summary: dict, sym_summary: dict) -> dict:
+    """MAI-23 B1: parse exact AnnualMonetaryBook Book.Finish JSON schema (fail-closed if required keys are missing; never default to 0)."""
+    asym_books = _extract_amb_book_metrics(asym_summary)
+    sym_books = _extract_amb_book_metrics(sym_summary)
+    if set(asym_books) != set(sym_books):
+        raise SystemExit("MXM_WAVE2_AMB_PAIRED_BOOK_SET_MISMATCH")
+
+    def _req_dec(obj: dict, key: str, bn: str) -> Decimal:
+        if key not in obj or obj[key] is None:
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_MISSING:%s:%s" % (bn, key))
+        v = obj[key]
+        if isinstance(v, bool):
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        try:
+            d = Decimal(str(v))
+        except Exception:
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        if not d.is_finite():
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        return d
+
+    def _req_int(obj: dict, key: str, bn: str) -> int:
+        if key not in obj or obj[key] is None:
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_MISSING:%s:%s" % (bn, key))
+        v = obj[key]
+        if isinstance(v, bool):
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        if isinstance(v, (float, Decimal)):
+            if (isinstance(v, float) and not math.isfinite(v)) or (isinstance(v, Decimal) and not v.is_finite()):
+                raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+            if v != int(v):
+                raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+            return int(v)
+        if not isinstance(v, int):
+            try:
+                if isinstance(v, str) and not re.fullmatch(r"[+-]?[0-9]+", v.strip()):
+                    raise ValueError("non-int")
+                return int(v)
+            except (ValueError, TypeError):
+                raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        return v
+
+    def _opt_dec_str(obj: dict, key: str, bn: str = "") -> str | None:
+        v = obj.get(key)
+        if v is None:
+            return None
+        if isinstance(v, bool):
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        try:
+            d = Decimal(str(v))
+        except Exception:
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        if not d.is_finite():
+            raise SystemExit("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID:%s:%s" % (bn, key))
+        return str(d)
+
+    paired_diff = {}
+    for bn in sorted(asym_books):
+        ab = asym_books[bn]
+        sb = sym_books[bn]
+        a_ep = _req_int(ab, "CompleteEpisodes", bn)
+        s_ep = _req_int(sb, "CompleteEpisodes", bn)
+        a_net = _req_dec(ab, "ModelClosedNetEur", bn)
+        s_net = _req_dec(sb, "ModelClosedNetEur", bn)
+        a_dd = _req_dec(ab, "MaximumSampledDrawdown", bn)
+        s_dd = _req_dec(sb, "MaximumSampledDrawdown", bn)
+        a_cash = _req_dec(ab, "ModelCashEur", bn)
+        s_cash = _req_dec(sb, "ModelCashEur", bn)
+        a_pf = _req_int(ab, "PartialCloseFills", bn)
+        s_pf = _req_int(sb, "PartialCloseFills", bn)
+        a_open = _req_int(ab, "OpenPositions", bn)
+        s_open = _req_int(sb, "OpenPositions", bn)
+        a_pend = _req_int(ab, "PendingIntents", bn)
+        s_pend = _req_int(sb, "PendingIntents", bn)
+
+        a_by_inst = {r["Symbol"]: r for r in (ab.get("ByInstrument") or []) if isinstance(r, dict) and r.get("Symbol")}
+        s_by_inst = {r["Symbol"]: r for r in (sb.get("ByInstrument") or []) if isinstance(r, dict) and r.get("Symbol")}
+        inst_diff = {}
+        for sym in sorted(set(a_by_inst) | set(s_by_inst)):
+            ai, si = a_by_inst.get(sym), s_by_inst.get(sym)
+            an = Decimal(str(ai["NetEur"])) if ai and ai.get("NetEur") is not None else Decimal(0)
+            sn = Decimal(str(si["NetEur"])) if si and si.get("NetEur") is not None else Decimal(0)
+            ae = int(ai["Episodes"]) if ai and ai.get("Episodes") is not None else 0
+            se = int(si["Episodes"]) if si and si.get("Episodes") is not None else 0
+            inst_diff[sym] = {
+                "asymmetric": {"episodes": ae, "netEur": str(an)},
+                "symmetric": {"episodes": se, "netEur": str(sn)},
+                "deltaSymmetricMinusAsymmetric": {"episodes": se - ae, "netEur": str(sn - an)},
+            }
+
+        paired_diff[bn] = {
+            "asymmetric": {
+                "completeEpisodes": a_ep,
+                "modelClosedNetEur": str(a_net),
+                "maximumSampledDrawdown": str(a_dd),
+                "modelCashEur": str(a_cash),
+                "modelLiquidationEquityEur": _opt_dec_str(ab, "ModelLiquidationEquityEur", bn),
+                "grossMidEur": None,  # Not exported by AnnualMonetaryBook Book.Finish (explicitly null, never 0)
+                "partialCloseFills": a_pf,
+                "openPositions": a_open,
+                "pendingIntents": a_pend,
+            },
+            "symmetric": {
+                "completeEpisodes": s_ep,
+                "modelClosedNetEur": str(s_net),
+                "maximumSampledDrawdown": str(s_dd),
+                "modelCashEur": str(s_cash),
+                "modelLiquidationEquityEur": _opt_dec_str(sb, "ModelLiquidationEquityEur", bn),
+                "grossMidEur": None,
+                "partialCloseFills": s_pf,
+                "openPositions": s_open,
+                "pendingIntents": s_pend,
+            },
+            "deltaSymmetricMinusAsymmetric": {
+                "completeEpisodes": s_ep - a_ep,
+                "modelClosedNetEur": str(s_net - a_net),
+                "maximumSampledDrawdown": str(s_dd - a_dd),
+                "modelCashEur": str(s_cash - a_cash),
+                "partialCloseFills": s_pf - a_pf,
+                "openPositions": s_open - a_open,
+                "pendingIntents": s_pend - a_pend,
+            },
+            "byInstrument": inst_diff,
+        }
+    return paired_diff
+
+
+def evaluate_legacy_paired_symmetric(args, plan: dict, work: Path, plain: Path, out: Path, priv: Path,
+                                     scratch: Path, data_label: str, provenance: dict, canonical: dict,
+                                     symbols: list[str], from_ms: int, end_ms: int, t0: float) -> int:
+    """MAI-22/23: run AnnualMonetaryBook with DecisionSymmetricContinuation false vs true on identical custody."""
+    dotnet, dll, env = build_amb(scratch / "amb-build")
+    results = {}
+    for tag, sym_flag in (("asymmetric", False), ("symmetric", True)):
+        wdir = scratch / ("amb-" + tag + "-work")
+        odir = scratch / ("amb-" + tag + "-out")
+        if wdir.exists():
+            shutil.rmtree(wdir)
+        if odir.exists():
+            shutil.rmtree(odir)
+        private_dir(odir)
+        prep_meta = prepare_amb_work_dir(plain, wdir, from_ms, end_ms, symbols, symmetric=sym_flag,
+                                         engine_name="legacy_paired_symmetric")
+        p = subprocess.run([dotnet, str(dll), str(wdir), str(odir)], env=env,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        if p.returncode != 0 or not (odir / "summary.json").is_file():
+            fail("AMB_PAIRED_SYMMETRIC_FAILED_" + tag.upper(), out,
+                 {"exitCode": p.returncode, "tail": p.stdout.decode(errors="replace")[-400:]})
+        summ = json.loads((odir / "summary.json").read_text(), parse_float=Decimal)
+        prot = wdir / "protected"
+        if prot.is_dir():
+            for pf in sorted(prot.iterdir()):
+                if pf.is_file():
+                    shutil.copyfile(pf, priv / (tag + "__" + pf.name))
+        results[tag] = {"prep": prep_meta, "summary": summ}
+
+    paired_diff = compare_amb_paired_summaries(results["asymmetric"]["summary"], results["symmetric"]["summary"])
+    all_book_names = sorted(paired_diff)
+
+    report = {
+        "schema": "mxm.wave2.custody-evaluation.v2",
+        "engine": "legacy_paired_symmetric",
+        "status": "EVALUATED",
+        "dataLabel": data_label,
+        "economicStatus": "UNDEMONSTRATED",
+        "unauditedConditionalWindowChecksPassed": False,
+        "unauditedConditionalWindowChecksDisclosure": UNAUDITED_DISCLOSURE,
+        "knownLimits": list(KNOWN_LIMITS),
+        "disclosuresDocument": DISCLOSURES_DOC,
+        "canonical": canonical,
+        "provenance": provenance,
+        "window": {"fromUtc": iso(from_ms), "endUtc": iso(end_ms)},
+        "symbols": symbols,
+        "pairedComparison": {
+            "asymmetricDecisionSymmetricContinuation": False,
+            "symmetricDecisionSymmetricContinuation": True,
+            "byBook": paired_diff,
+            "rawTimestampGroupsAsymmetric": results["asymmetric"]["summary"].get("RawTimestampGroups"),
+            "rawTimestampGroupsSymmetric": results["symmetric"]["summary"].get("RawTimestampGroups"),
+            "identicalInputProvenance": results["asymmetric"]["prep"]["ticksOrigin"] == results["symmetric"]["prep"]["ticksOrigin"],
+        },
+        "elapsedSeconds": round(time.time() - t0, 1),
+    }
+    md = "\n".join([
+        "# MXM Wave 2 Custody Evaluation - legacy_paired_symmetric (%s)" % data_label,
+        "",
+        "| Field | Value |",
+        "| --- | --- |",
+        "| Engine | legacy_paired_symmetric (AnnualMonetaryBook) |",
+        "| Status | EVALUATED |",
+        "| Economic status | **UNDEMONSTRATED** |",
+        "| Window | %s -> %s |" % (iso(from_ms), iso(end_ms)),
+        "| Books compared | %d |" % len(all_book_names),
+    ]) + "\n"
+    write_json(out / "wave2_custody_evaluation.json", report)
+    (out / "wave2_custody_evaluation.md").write_text(md)
+    write_json(out / "status.json", {"status": "EVALUATED", "engine": "legacy_paired_symmetric",
+                                     "economicStatus": "UNDEMONSTRATED", "dataLabel": data_label})
+    with open(out / "SHA256SUMS", "w") as f:
+        for p in sorted(out.iterdir()):
+            if p.is_file() and p.name != "SHA256SUMS":
+                f.write("%s  ./%s\n" % (sha256_file(p), p.name))
+    print(json.dumps({"status": "EVALUATED", "engine": "legacy_paired_symmetric", "out": str(out),
+                      "books": len(all_book_names), "dataLabel": data_label}, indent=1))
+    return 0
+
+
+def evaluate_no_offer_census(args, plan: dict, work: Path, plain: Path, out: Path, priv: Path,
+                             scratch: Path, data_label: str, provenance: dict, canonical: dict,
+                             symbols: list[str], from_ms: int, end_ms: int, t0: float) -> int:
+    """MAI-22: run AnnualMonetaryBook --no-offer-census over the full window aggregated per ISO week."""
+    dotnet, dll, env = build_amb(scratch / "amb-build")
+    croot = scratch / "amb-census-root"
+    cwork = croot / "model-input"
+    cout = scratch / "amb-census-out"
+    if croot.exists():
+        shutil.rmtree(croot)
+    if cout.exists():
+        shutil.rmtree(cout)
+    private_dir(cout)
+    obs_start = from_ms + args.warmup_days * DAY if (from_ms + args.warmup_days * DAY) < end_ms else from_ms
+    prep_meta = prepare_amb_work_dir(plain, cwork, from_ms, end_ms, symbols, symmetric=False, obs_start_ms=obs_start, engine_name="no_offer_census")
+    p = subprocess.run([dotnet, str(dll), "--no-offer-census", str(croot), str(cout)], env=env,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    if p.returncode != 0 or not (cout / "discovery-funnel.json").is_file():
+        fail("AMB_NO_OFFER_CENSUS_FAILED", out,
+             {"exitCode": p.returncode, "tail": p.stdout.decode(errors="replace")[-400:]})
+    funnel = json.loads((cout / "discovery-funnel.json").read_text())
+    csumm = json.loads((cout / "census-summary.json").read_text())
+    report = {
+        "schema": "mxm.wave2.custody-evaluation.v2",
+        "engine": "no_offer_census",
+        "status": "EVALUATED",
+        "dataLabel": data_label,
+        "economicStatus": "UNDEMONSTRATED",
+        "unauditedConditionalWindowChecksPassed": False,
+        "unauditedConditionalWindowChecksDisclosure": UNAUDITED_DISCLOSURE,
+        "knownLimits": list(KNOWN_LIMITS),
+        "disclosuresDocument": DISCLOSURES_DOC,
+        "canonical": canonical,
+        "provenance": provenance,
+        "window": {"fromUtc": iso(from_ms), "observationStartUtc": iso(obs_start), "endUtc": iso(end_ms)},
+        "symbols": symbols,
+        "census": {
+            "scheduledClocks": csumm.get("ScheduledClocks", 0),
+            "availableClocks": csumm.get("AvailableClocks", 0),
+            "noOfferClocks": csumm.get("NoOfferClocks", 0),
+            "totalOffers": csumm.get("TotalOffers", 0),
+            "isoWeeksCovered": csumm.get("IsoWeeksCovered", 0),
+            "overallReasons": funnel.get("OverallReasons", {}),
+            "perIsoWeek": funnel.get("PerIsoWeek", {}),
+            "prep": prep_meta,
+        },
+        "elapsedSeconds": round(time.time() - t0, 1),
+    }
+    md = "\n".join([
+        "# MXM Wave 2 Custody Evaluation - no_offer_census (%s)" % data_label,
+        "",
+        "| Field | Value |",
+        "| --- | --- |",
+        "| Engine | no_offer_census (AnnualMonetaryBook IndependentObservation funnel) |",
+        "| Status | EVALUATED |",
+        "| Economic status | **UNDEMONSTRATED** |",
+        "| Window | %s -> %s |" % (iso(obs_start), iso(end_ms)),
+        "| Scheduled hourly clocks | %s |" % csumm.get("ScheduledClocks", 0),
+        "| Available / No-offer clocks | %s / %s |" % (csumm.get("AvailableClocks", 0), csumm.get("NoOfferClocks", 0)),
+        "| ISO weeks covered | %s |" % csumm.get("IsoWeeksCovered", 0),
+    ]) + "\n"
+    write_json(out / "wave2_custody_evaluation.json", report)
+    (out / "wave2_custody_evaluation.md").write_text(md)
+    shutil.copyfile(cout / "discovery-funnel.json", out / "discovery-funnel.json")
+    write_json(out / "status.json", {"status": "EVALUATED", "engine": "no_offer_census",
+                                     "economicStatus": "UNDEMONSTRATED", "dataLabel": data_label})
+    with open(out / "SHA256SUMS", "w") as f:
+        for p in sorted(out.iterdir()):
+            if p.is_file() and p.name != "SHA256SUMS":
+                f.write("%s  ./%s\n" % (sha256_file(p), p.name))
+    print(json.dumps({"status": "EVALUATED", "engine": "no_offer_census", "out": str(out),
+                      "isoWeeks": csumm.get("IsoWeeksCovered", 0), "dataLabel": data_label}, indent=1))
+    return 0
+
+
 # --------------------------------------------------------------------------- metrics
 def iso_week(ms: int) -> str:
     d = datetime.fromtimestamp(ms / 1000, timezone.utc).isocalendar()
@@ -965,29 +1915,129 @@ def eligible_weeks(start: int, end: int):
     return out
 
 
+def _intersecting_iso_weeks(start_ms: int, end_ms: int, active_days: set[str] | None = None) -> list[dict]:
+    """MAI-23 m1: exact millisecond window clipping per ISO week (consistent with eligible_weeks)."""
+    if end_ms <= start_ms:
+        return []
+    first_day = (start_ms // DAY) * DAY
+    last_day = ((end_ms - 1) // DAY) * DAY
+    by_week: dict[str, dict] = {}
+    t = first_day
+    while t <= last_day:
+        dt = datetime.fromtimestamp(t / 1000, timezone.utc)
+        w = iso_week(t)
+        slot = by_week.get(w)
+        if slot is None:
+            slot = by_week[w] = {"week": w, "overlapMs": 0, "inWindowCalendarDays": 0, "weekdaysInWindow": 0,
+                                 "observedActiveTradingDays": 0 if active_days is not None else None}
+        day_lo = max(t, start_ms)
+        day_hi = min(t + DAY, end_ms)
+        if day_hi > day_lo:
+            slot["overlapMs"] += (day_hi - day_lo)
+            if day_hi - day_lo == DAY:
+                slot["inWindowCalendarDays"] += 1
+            if dt.weekday() < 5:
+                slot["weekdaysInWindow"] += 1
+                if active_days is not None and dt.strftime("%Y-%m-%d") in active_days:
+                    slot["observedActiveTradingDays"] += 1
+        t += DAY
+    out = []
+    for w in sorted(by_week):
+        slot = by_week[w]
+        is_partial = slot["overlapMs"] < 7 * DAY
+        obs = slot["observedActiveTradingDays"]
+        is_holiday = (not is_partial) and (obs is not None) and (obs < 5)
+        slot["isPartialWeek"] = is_partial
+        slot["isHolidayOrShortenedWeek"] = is_holiday
+        out.append(slot)
+    return out
+
+
+def _month_calendar_attestation(month_key: str, start_ms: int, end_ms: int, active_days: set[str] | None = None) -> dict:
+    """MAI-23 m1: exact millisecond window clipping per calendar month."""
+    yy, mm = int(month_key[:4]), int(month_key[5:7])
+    cal_days = calendar.monthrange(yy, mm)[1]
+    m_start = int(datetime(yy, mm, 1, tzinfo=timezone.utc).timestamp() * 1000)
+    m_end = m_start + cal_days * DAY
+    lo, hi = max(m_start, start_ms), min(m_end, end_ms)
+    overlap_ms = max(0, hi - lo)
+    days_in_win = 0
+    weekdays_in_win = 0
+    obs_days = 0 if active_days is not None else None
+    if hi > lo:
+        t = (lo // DAY) * DAY
+        last_d = ((hi - 1) // DAY) * DAY
+        while t <= last_d:
+            dt = datetime.fromtimestamp(t / 1000, timezone.utc)
+            d_lo, d_hi = max(t, lo), min(t + DAY, hi)
+            if d_hi - d_lo == DAY:
+                days_in_win += 1
+            if dt.weekday() < 5:
+                weekdays_in_win += 1
+                if active_days is not None and dt.strftime("%Y-%m-%d") in active_days:
+                    obs_days += 1
+            t += DAY
+    return {
+        "calendarDaysInMonth": cal_days,
+        "daysInWindow": days_in_win,
+        "weekdaysInWindow": weekdays_in_win,
+        "observedActiveTradingDays": obs_days,
+        "isPartialMonth": overlap_ms < (m_end - m_start),
+    }
+
+
 def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_used: dict, provenance: dict,
-                   trade_from: int, end: int, coverage: dict, canonical: dict):
-    weeks = defaultdict(int)
+                   trade_from: int, end: int, coverage: dict, canonical: dict, active_days: set[str] | None = None):
+    weeks = defaultdict(int)          # HARD21-eligible closed cycles only
+    terminal_weeks = defaultdict(int) # END_OF_WINDOW / FLOOR_GUARD_PENDING_AT_END reconciled positions
+    week_gross = defaultdict(Decimal)
+    week_costs = defaultdict(Decimal)
     week_net = defaultdict(Decimal)
-    months = defaultdict(lambda: {"cycles": 0, "gross": Decimal(0), "costs": Decimal(0), "net": Decimal(0)})
-    per_symbol = defaultdict(lambda: {"cycles": 0, "gross": Decimal(0), "spread": Decimal(0), "commission": Decimal(0),
+    months = defaultdict(lambda: {"cycles": 0, "hard21_cycles": 0, "terminal_positions": 0,
+                                  "gross": Decimal(0), "costs": Decimal(0), "net": Decimal(0)})
+    per_symbol = defaultdict(lambda: {"cycles": 0, "hard21_cycles": 0, "terminal_positions": 0,
+                                      "gross": Decimal(0), "spread": Decimal(0), "commission": Decimal(0),
                                       "swap": Decimal(0), "slippage": Decimal(0), "net": Decimal(0), "nets": [], "wins": 0})
-    per_h = defaultdict(lambda: {"cycles": 0, "net": Decimal(0)})
+    per_h = defaultdict(lambda: {"cycles": 0, "hard21_cycles": 0, "net": Decimal(0)})
     reasons = defaultdict(int)
+    hard21_total = 0
+    terminal_total = 0
     for c in cycles:
         net = Decimal(c["net_eur"])
         gross = Decimal(c["gross_mid_eur"])
         costs = Decimal(c["spread_cost_eur"]) + Decimal(c["commission_eur"]) - Decimal(c["swap_eur"]) + Decimal(c["slippage_eur"])
         exit_ms = int(c["exit_ms"])
-        weeks[iso_week(exit_ms)] += 1
-        week_net[iso_week(exit_ms)] += net
+        reason = (c.get("exit_reason") or "").strip()
+        is_hard21 = bool(reason) and (reason not in NON_HARD21_TERMINAL_EXIT_REASONS)
+        if "hard21_eligible" in c and str(c["hard21_eligible"]).strip() != "":
+            col_ok = str(c["hard21_eligible"]).strip() == "1"
+            if col_ok != is_hard21:
+                raise SystemExit("MXM_WAVE2_HARD21_COLUMN_MISMATCH")
+        wk = iso_week(exit_ms)
+        if is_hard21:
+            weeks[wk] += 1
+            hard21_total += 1
+        else:
+            terminal_weeks[wk] += 1
+            terminal_total += 1
+        week_gross[wk] += gross
+        week_costs[wk] += costs
+        week_net[wk] += net
         m = c["exit_utc"][:7]
         months[m]["cycles"] += 1
+        if is_hard21:
+            months[m]["hard21_cycles"] += 1
+        else:
+            months[m]["terminal_positions"] += 1
         months[m]["gross"] += gross
         months[m]["costs"] += costs
         months[m]["net"] += net
         s = per_symbol[c["symbol"]]
         s["cycles"] += 1
+        if is_hard21:
+            s["hard21_cycles"] += 1
+        else:
+            s["terminal_positions"] += 1
         s["gross"] += gross
         for k, col in (("spread", "spread_cost_eur"), ("commission", "commission_eur"), ("swap", "swap_eur"), ("slippage", "slippage_eur")):
             s[k] += Decimal(c[col])
@@ -995,15 +2045,44 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
         s["nets"].append(float(net))
         s["wins"] += 1 if net > 0 else 0
         per_h[c["horizon"]]["cycles"] += 1
+        if is_hard21:
+            per_h[c["horizon"]]["hard21_cycles"] += 1
         per_h[c["horizon"]]["net"] += net
-        reasons[c["exit_reason"]] += 1
+        reasons[reason] += 1
 
     first_data = min(parse_utc(v["firstUtc"]) for v in coverage["perSymbol"].values() if v.get("firstUtc")) if coverage["perSymbol"] else trade_from
     last_data = max(parse_utc(v["lastUtc"]) for v in coverage["perSymbol"].values() if v.get("lastUtc")) if coverage["perSymbol"] else end
     w_start, w_end = max(trade_from, first_data), min(end, last_data)
     eligible = eligible_weeks(w_start, w_end)
+    eligible_set = set(eligible)
+    all_weeks_meta = _intersecting_iso_weeks(w_start, w_end, active_days)
     counts = [weeks.get(w, 0) for w in eligible]
     hard_ok = [w for w in eligible if weeks.get(w, 0) >= 21]
+
+    weekly_report = {}
+    for wm in all_weeks_meta:
+        w = wm["week"]
+        weekly_report[w] = {
+            "hard21EligibleCycles": weeks.get(w, 0),
+            "terminalReconciledPositions": terminal_weeks.get(w, 0),
+            "totalCycles": weeks.get(w, 0) + terminal_weeks.get(w, 0),
+            "grossMidEur": str(week_gross.get(w, Decimal(0))),
+            "costsEur": str(week_costs.get(w, Decimal(0))),
+            "netEur": str(week_net.get(w, Decimal(0))),
+            "eligibleForHard21": w in eligible_set,
+            "isPartialWeek": wm["isPartialWeek"],
+            "inWindowCalendarDays": wm["inWindowCalendarDays"],
+            "weekdaysInWindow": wm["weekdaysInWindow"],
+            "observedActiveTradingDays": wm["observedActiveTradingDays"],
+            "isHolidayOrShortenedWeek": wm["isHolidayOrShortenedWeek"],
+        }
+
+    cal_attest = {
+        "full5TradingDayWeeks": sum(1 for wm in all_weeks_meta if wm["week"] in eligible_set and not wm["isHolidayOrShortenedWeek"]),
+        "holidayOrShortenedFullWeeks": sum(1 for wm in all_weeks_meta if wm["week"] in eligible_set and wm["isHolidayOrShortenedWeek"]),
+        "partialBoundaryWeeks": sum(1 for wm in all_weeks_meta if wm["isPartialWeek"]),
+        "attestationBasis": "OBSERVED_H1_TRADING_DAYS" if active_days is not None else "CALENDAR_WEEKDAYS_ONLY_NO_HOLIDAY_FEED",
+    }
 
     sym_report = {}
     for sym, s in sorted(per_symbol.items()):
@@ -1011,7 +2090,9 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
         n = len(nets)
         mean = sum(nets) / n if n else 0.0
         sd = (sum((x - mean) ** 2 for x in nets) / (n - 1)) ** 0.5 if n > 1 else 0.0
-        sym_report[sym] = {"cycles": n, "grossMidEur": str(s["gross"]), "spreadCostEur": str(s["spread"]),
+        sym_report[sym] = {"cycles": n, "hard21EligibleCycles": s["hard21_cycles"],
+                           "terminalReconciledPositions": s["terminal_positions"],
+                           "grossMidEur": str(s["gross"]), "spreadCostEur": str(s["spread"]),
                            "commissionEur": str(s["commission"]), "swapEur": str(s["swap"]), "slippageEur": str(s["slippage"]),
                            "netEur": str(s["net"]), "winRate": (s["wins"] / n) if n else None,
                            "irPerCycle": (mean / sd) if sd > 0 else None, "meanNetEurPerCycle": mean}
@@ -1032,10 +2113,16 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
                 yy += 1
     month_list = sorted(months.items())
     pos_months = sum(1 for _, v in month_list if v["net"] > 0)
-    streak = worst = 0
+    neg_months = sum(1 for _, v in month_list if v["net"] < 0)
+    nonpos_months = sum(1 for _, v in month_list if v["net"] <= 0)
+    inactive_months = sum(1 for _, v in month_list if v["cycles"] == 0)
+    neg_streak = worst_neg = 0
+    nonpos_streak = worst_nonpos = 0
     for _, v in month_list:
-        streak = streak + 1 if v["net"] < 0 else 0
-        worst = max(worst, streak)
+        neg_streak = neg_streak + 1 if v["net"] < 0 else 0
+        worst_neg = max(worst_neg, neg_streak)
+        nonpos_streak = nonpos_streak + 1 if v["net"] <= 0 else 0
+        worst_nonpos = max(worst_nonpos, nonpos_streak)
     half = len(month_list) // 2
     first_half = sum((v["net"] for _, v in month_list[:half]), Decimal(0))
     second_half = sum((v["net"] for _, v in month_list[half:]), Decimal(0))
@@ -1046,8 +2133,22 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
     unaudited_window_checks = bool(status == "EVALUATED" and data_label.startswith("REAL_") and canonical["canonical"]
                     and coverage["complete"] and net > 0 and Decimal(str(summ["maxContinuousDrawdownFraction"])) < Decimal("0.30")
                     and bool(eligible) and len(hard_ok) == len(eligible))
+    monthly_report = {}
+    for m, v in month_list:
+        mattest = _month_calendar_attestation(m, w_start, w_end, active_days)
+        monthly_report[m] = {
+            "cycles": v["cycles"],
+            "hard21EligibleCycles": v["hard21_cycles"],
+            "terminalReconciledPositions": v["terminal_positions"],
+            "grossMidEur": str(v["gross"]),
+            "costsEur": str(v["costs"]),
+            "netEur": str(v["net"]),
+            "monthEndEquityEur": summ["monthEndEquityEur"].get(m),
+            **mattest,
+        }
     report = {
         "schema": "mxm.wave2.custody-evaluation.v2",
+        "engine": "clean_slate_mhtsr",
         "status": status,
         "dataLabel": data_label,
         "economicStatus": "UNDEMONSTRATED",
@@ -1082,72 +2183,68 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
                    "all_eligible_weeks_ge_21": bool(eligible) and len(hard_ok) == len(eligible),
                    "eligibleWindowUtc": [iso(w_start), iso(w_end)],
                    "eligibleWindowBasis": "trade window intersected with actual data coverage",
+                   "excludedTerminalExitReasons": sorted(NON_HARD21_TERMINAL_EXIT_REASONS),
+                   "excludedTerminalPositionsCount": terminal_total,
+                   "calendarAttestation": cal_attest,
                    "minClosedCyclesPerEligibleWeek": min(counts) if counts else None,
                    "medianClosedCyclesPerEligibleWeek": sorted(counts)[len(counts) // 2] if counts else None,
                    "maxClosedCyclesPerEligibleWeek": max(counts) if counts else None,
                    "perWeek": {w: weeks.get(w, 0) for w in eligible}},
         "consistency": {"months": len(month_list), "positiveMonths": pos_months,
-                        "longestNegativeMonthStreak": worst,
+                        "negativeMonths": neg_months, "nonPositiveMonths": nonpos_months,
+                        "inactiveMonths": inactive_months,
+                        "longestNegativeMonthStreak": worst_neg,
+                        "longestNonPositiveMonthStreak": worst_nonpos,
                         "weeksPositiveNet": sum(1 for w in eligible if week_net.get(w, 0) > 0),
                         "firstHalfNetEur": str(first_half), "secondHalfNetEur": str(second_half)},
-        "cycles": {"closed": summ["closedCycles"], "admittedEntries": summ["admittedEntries"], "exitReasons": dict(reasons),
-                   "byHorizon": {h: {"cycles": v["cycles"], "netEur": str(v["net"])} for h, v in sorted(per_h.items())}},
-        "monthly": {m: {"cycles": v["cycles"], "grossMidEur": str(v["gross"]), "costsEur": str(v["costs"]),
-                        "netEur": str(v["net"]), "monthEndEquityEur": summ["monthEndEquityEur"].get(m)} for m, v in month_list},
+        "cycles": {"closed": hard21_total, "hard21EligibleClosed": hard21_total,
+                   "terminalReconciledPositions": terminal_total, "totalReconciled": len(cycles),
+                   "admittedEntries": summ["admittedEntries"], "exitReasons": dict(reasons),
+                   "byHorizon": {h: {"cycles": v["cycles"], "hard21EligibleCycles": v["hard21_cycles"], "netEur": str(v["net"])}
+                                 for h, v in sorted(per_h.items())}},
+        "weekly": weekly_report,
+        "monthly": monthly_report,
         "perSymbol": sym_report,
         "excludedSymbols": summ.get("excludedSymbols"),
         "gapReserveFinal": summ.get("gapReserveFinal"),
-        "signals": {"emitted": summ["signalsEmitted"], "positiveScore": summ["signalsPositiveScore"],
-                    "mature": summ["signalsMature"], "decisions": summ["decisions"]},
-        "floorGuard": {"events": summ["floorGuardEvents"], "closed": summ["floorGuardClosed"]},
-        "execution": summ.get("execution"), "costModel": summ.get("costModel"), "tariffProjection": summ.get("tariffProjection"),
+        "decisions": summ.get("decisions"),
+        "signals": {"emitted": summ["signalsEmitted"], "positiveScore": summ["signalsPositiveScore"], "mature": summ["signalsMature"]},
+        "floorGuard": {"events": summ["floorGuardEvents"], "closed": summ["floorGuardClosed"],
+                       "deferredClosedMarket": summ.get("floorGuardDeferredClosedMarket", 0),
+                       "deferredClosedAtReopen": summ.get("floorGuardDeferredClosedAtReopen", 0),
+                       "pendingUnresolvedAtEnd": summ.get("floorGuardPendingUnresolvedAtEnd", 0)},
+        "execution": summ.get("execution"),
+        "costModel": summ.get("costModel"),
+        "orders": 0, "liveOrDemoActivated": False, "cloudActivated": False,
     }
-    md = ["# MXM Wave 2 custody evaluation - " + data_label, "",
-          "- Status: **%s**; economic status: **%s**" % (status, report["economicStatus"]),
-          "- Unaudited conditional window checks passed: %s (%s)" % (unaudited_window_checks, UNAUDITED_DISCLOSURE),
-          "- Known limits: see %s" % DISCLOSURES_DOC,
-          "- Canonical parameters: %s %s" % (canonical["canonical"], canonical["overrides"] or ""),
-          "- Window (trading): %s .. %s" % (report["window"]["tradeFromUtc"], report["window"]["endUtc"]),
-          "- Coverage complete: %s" % coverage["complete"],
-          "- Initial capital: %s EUR; final balance: %s EUR" % (initial, summ["finalBalanceEur"]), "",
-          "| Metric | Value |", "|---|---|",
-          "| BRUT (mid-to-mid) EUR | %s |" % gross,
-          "| Spread cost EUR | %s |" % summ["spreadCostEur"],
-          "| Commission EUR | %s |" % summ["commissionEur"],
-          "| Swap EUR (signed) | %s |" % summ["swapEur"],
-          "| Slippage EUR | %s |" % summ["slippageEur"],
-          "| NET EUR | %s |" % net,
-          "| Closed cycles | %s |" % summ["closedCycles"],
-          "| Max continuous DD | %.2f%% |" % (float(summ["maxContinuousDrawdownFraction"]) * 100),
-          "| HARD21 weeks >= 21 | %d / %d (all: %s) |" % (len(hard_ok), len(eligible), report["hard21"]["all_eligible_weeks_ge_21"]),
-          "| FX reconversion delta EUR | %s |" % summ["fxReconversionDeltaEur"], "",
-          "## Monthly distribution", "", "| Month | Cycles | BRUT | Costs | NET |", "|---|---|---|---|---|"]
-    for m, v in report["monthly"].items():
-        md.append("| %s | %d | %s | %s | %s |" % (m, v["cycles"], v["grossMidEur"], v["costsEur"], v["netEur"]))
-    md += ["", "## Per symbol", "", "| Symbol | Cycles | BRUT | NET | Win rate |", "|---|---|---|---|---|"]
-    for sym, v in sym_report.items():
-        wr = "" if v["winRate"] is None else "%.3f" % v["winRate"]
-        md.append("| %s | %d | %s | %s | %s |" % (sym, v["cycles"], v["grossMidEur"], v["netEur"], wr))
-    md += ["", "## Admission decisions", ""] + ["- %s: %s" % (k, v) for k, v in sorted(summ["decisions"].items())]
-    return report, "\n".join(md) + "\n"
+    md = "\n".join([
+        "# MXM Wave 2 Custody Evaluation (%s)" % data_label,
+        "",
+        "| Metric | Value |",
+        "| --- | --- |",
+        "| Status | %s (canonical=%s) |" % (status, canonical["canonical"]),
+        "| Economic status | **UNDEMONSTRATED** |",
+        "| Unaudited conditional window checks | %s (NOT an economic demonstration) |" % unaudited_window_checks,
+        "| Capital | %s EUR -> %s EUR (%s%%) |" % (initial, summ["finalBalanceEur"], report["capital"]["netPct"]),
+        "| BRUT (mid-to-mid) | %s EUR |" % gross,
+        "| Costs (spread / comm / swap / slip) | %s / %s / %s / %s EUR (total %s EUR) |" % (
+            summ["spreadCostEur"], summ["commissionEur"], summ["swapEur"], summ["slippageEur"], costs_total),
+        "| NET | %s EUR |" % net,
+        "| Max continuous DD (M5 adverse) | %.4f%% (%s EUR at %s) |" % (
+            float(summ["maxContinuousDrawdownFraction"]) * 100, summ["maxContinuousDrawdownAbsEur"], summ["maxContinuousDrawdownAtUtc"]),
+        "| HARD21 | %d/%d eligible weeks >= 21 (min=%s, med=%s, max=%s; excluded terminal=%d) |" % (
+            len(hard_ok), len(eligible), report["hard21"]["minClosedCyclesPerEligibleWeek"],
+            report["hard21"]["medianClosedCyclesPerEligibleWeek"], report["hard21"]["maxClosedCyclesPerEligibleWeek"],
+            terminal_total),
+        "| Closed cycles (HARD21-eligible / terminal) | %s / %s |" % (hard21_total, terminal_total),
+        "| Positive months / longest neg / non-pos streak | %d/%d / %d / %d |" % (
+            pos_months, len(month_list), worst_neg, worst_nonpos),
+        "| First half / second half NET | %s / %s EUR |" % (first_half, second_half),
+        "| Tariff projection | %s (historicalTermsCertified=false) |" % terms_used.get("tariffProjection", "NONE"),
+    ]) + "\n"
+    return report, md
 
 
-KNOWN_LIMITS = (
-    "OOS evaluation supports D1 bars (H1/M5 BID/ASK aggregated from ticks) only; D2 raw tick mode is not evaluated in OOS.",
-    "BTCUSD and ETHUSD use a 4-hour swap schedule outside the canonical Core swap model and are excluded; exclusions are always listed in excludedSymbols.",
-    "Current contract terms are projected backward onto historical windows (projectCurrentTariffBackward); historicalTermsCertified=false.",
-    "The EUR margin per unit is the currently captured margin, not rescaled with historical prices.",
-    "The collection workflow has a 300-minute timeout; long tick windows must be split into <= 400-day chunks, while OOS evaluation accepts a single D1 collection run.",
-    "Economic value remains UNDEMONSTRATED until real custody runs and an independent audit are complete.",
-)
-UNAUDITED_DISCLOSURE = ("CONDITIONAL_UNAUDITED: raw single-window check (REAL label, canonical parameters, complete coverage, "
-                        "NET > 0, continuous DD < 0.30, every eligible week >= 21 closed cycles). It is conditional on the "
-                        "disclosed tariff projection and exclusions, has not been independently audited, and does NOT "
-                        "demonstrate economic profitability.")
-DISCLOSURES_DOC = "research/WAVE2_HOOKS_DISCLOSURES.md"
-
-
-# --------------------------------------------------------------------------- evaluate
 def canonical_check(args) -> dict:
     overrides = {}
     for k, v in CANONICAL.items():
@@ -1171,12 +2268,15 @@ def determine_label(kind: str, plain: Path, work, inputs: dict, cli_label) -> st
             files = prov.get("files") or {}
             if prov.get("verified") is True and inputs and all(files.get(k) == v for k, v in inputs.items()):
                 label = ("REAL_CUSTODIED_BID_ASK_TICKS_VERIFIED" if kind == "ticks"
+                         else "REAL_BROKER_D2_TICKS_COLLECTION_%s_VERIFIED" % prov.get("collectionRunId") if kind == "d2"
                          else "REAL_BROKER_D1_BARS_COLLECTION_%s_VERIFIED" % prov.get("collectionRunId"))
     if cli_label:
         if not (cli_label.startswith("SYNTHETIC_") or cli_label.startswith("UNVERIFIED_")):
             raise SystemExit("MXM_WAVE2_REAL_LABEL_CANNOT_BE_ASSERTED_FROM_CLI")
         label = cli_label
     return label
+
+
 
 
 def evaluate(args) -> int:
@@ -1187,8 +2287,9 @@ def evaluate(args) -> int:
     for stale in ("cycles.csv", "equity_daily.csv", "terms.normalized.json"):
         if (out / stale).exists():
             (out / stale).unlink()
-    if plan.get("engine") != "clean_slate_mhtsr":  # m4: before any aggregation
-        fail("ENGINE_NOT_IMPLEMENTED_IN_THIS_HOOK", out, {"engine": plan.get("engine")})
+    engine_name = (plan or {}).get("engine") or "clean_slate_mhtsr"
+    if engine_name not in ("clean_slate_mhtsr", "legacy_paired_symmetric", "no_offer_census"):
+        fail("ENGINE_UNKNOWN", out, {"engine": engine_name})
     canonical = canonical_check(args)
     if not canonical["canonical"] and not args.non_canonical:
         fail("NON_CANONICAL_PARAMETERS_REFUSED", out, {"overrides": canonical["overrides"]}, 4)
@@ -1210,15 +2311,19 @@ def evaluate(args) -> int:
 
     h1_csv, m5_csv, gaps_csv = scratch / "h1_bid_ask.csv", scratch / "m5_bid_ask.csv", scratch / "gap_events.csv"
     tick_files = [plain / n for n in ("annual-ticks.bin.gz", "ticks.bin.gz") if (plain / n).exists()]
+    needs_bar_aggregation = (engine_name == "clean_slate_mhtsr")
     try:
         if tick_files:
             kind = "ticks"
             roster = ANNUAL_SYMBOLS
             inputs = {tick_files[0].name: sha256_file(tick_files[0])}
             from_ms, end_ms = ANNUAL_FROM, ANNUAL_UNTIL
-            log("aggregating " + tick_files[0].name + " ...")
-            agg = aggregate_ticks(tick_files[:1], roster, h1_csv, m5_csv, args.max_records)
-            agg["source"] = "CUSTODY_TICKS_" + tick_files[0].name
+            if needs_bar_aggregation:
+                log("aggregating " + tick_files[0].name + " ...")
+                agg = aggregate_ticks(tick_files[:1], roster, h1_csv, m5_csv, args.max_records)
+                agg["source"] = "CUSTODY_TICKS_" + tick_files[0].name
+            else:
+                agg = {"source": "CUSTODY_TICKS_DIRECT_" + tick_files[0].name}
             gaps_arg = None
             terms_cands = [plain / "shared" / "terms.json", plain / "terms.json"]
         elif (plain / "bars").exists():
@@ -1231,19 +2336,53 @@ def evaluate(args) -> int:
             roster = sorted(set((comp.get("plan") or {}).get("symbols") or []))
             inputs = {p.relative_to(plain).as_posix(): sha256_file(p) for p in sorted(plain.rglob("*"))
                       if p.is_file() and (p.parent.name in ("bars", "gaps") or p.name == "contract_specs.json")}
-            for path, rows in ((h1_csv, h1rows), (m5_csv, m5rows)):
-                with open(path, "w", newline="") as f:
-                    w = csv.writer(f)
-                    w.writerow(["symbol", "open_ms", "bid_o", "bid_h", "bid_l", "bid_c", "ask_o", "ask_h", "ask_l", "ask_c"])
-                    for r in sorted(rows, key=lambda r: (int(r[1]), r[0])):
-                        w.writerow(r)
+            if needs_bar_aggregation:
+                for path, rows in ((h1_csv, h1rows), (m5_csv, m5rows)):
+                    with open(path, "w", newline="") as f:
+                        w = csv.writer(f)
+                        w.writerow(["symbol", "open_ms", "bid_o", "bid_h", "bid_l", "bid_c", "ask_o", "ask_h", "ask_l", "ask_c"])
+                        for r in sorted(rows, key=lambda r: (int(r[1]), r[0])):
+                            w.writerow(r)
             pl = comp.get("plan") or {}
             from_ms = int(pl.get("startMs") or min(int(r[1]) for r in h1rows))
             end_ms = int(pl.get("endMs") or max(int(r[1]) for r in h1rows) + HOUR)
             agg = {"source": "WAVE2_D1_COLLECTION_BARS", "symbols": roster, "oosContract": oos_contract, "h1BarsBothSides": len(h1rows),
                    "m5BarsBothSides": len(m5rows), "completeness": comp,
-                   "gapEventsFromD4": gap_events_from_d4(plain, gaps_csv)}
+                   "gapEventsFromD4": gap_events_from_d4(plain, gaps_csv) if needs_bar_aggregation else 0}
             gaps_arg = gaps_csv
+            terms_cands = [plain / "contract_specs.json"]
+        elif (plain / "ticks").exists():
+            kind = "d2"
+            st_path = plain / "collection-status.json"
+            if not st_path.is_file():
+                fail("D2_STATUS_MISSING", out)
+            comp = json.loads(st_path.read_text())
+            pl = comp.get("plan") or {}
+            if comp.get("complete") is not True or pl.get("mode") != "full_session_ticks":
+                fail("D2_COLLECTION_INCOMPLETE", out)
+            roster = sorted(set(pl.get("symbols") or []))
+            tick_syms, cov_syms = _d2_symbols_present(plain, roster)
+            oos_contract = check_oos_contract(plan, pl, tick_syms, tick_syms, cov_syms)
+            inputs = {p.relative_to(plain).as_posix(): sha256_file(p) for p in sorted(plain.rglob("*"))
+                      if p.is_file() and (p.parent.name == "ticks" or p.name in ("contract_specs.json", "collection-status.json"))}
+            if needs_bar_aggregation:
+                agg = aggregate_d2_ticks(plain / "ticks", roster, h1_csv, m5_csv)
+            else:
+                for _sym in roster:
+                    _dig = hashlib.sha256(_sym.encode()).hexdigest()
+                    for _sl in ("bid", "ask"):
+                        _cp = plain / "ticks" / (_dig + "-" + _sl + "-full-session.coverage")
+                        _lvs = json.loads(_cp.read_text())
+                        if not isinstance(_lvs, list) or len(_lvs) == 0:
+                            raise SystemExit("MXM_WAVE2_D2_EMPTY_COVERAGE_LEAVES:" + _sym)
+                        if any((not isinstance(lv, list) or len(lv) < 3 or lv[2] not in ACCEPTED_D2_LEAVES) for lv in _lvs):
+                            raise SystemExit("MXM_WAVE2_D2_INCOMPLETE_COVERAGE_LEAVES:" + _sym)
+                agg = {"source": "WAVE2_D2_FULL_SESSION_TICKS_DIRECT", "symbols": roster}
+            agg["oosContract"] = oos_contract
+            agg["completeness"] = comp
+            from_ms = int(pl.get("startMs"))
+            end_ms = int(pl.get("endMs"))
+            gaps_arg = None
             terms_cands = [plain / "contract_specs.json"]
         else:
             fail("NO_PLAIN_MARKET_DATA", out)
@@ -1259,6 +2398,20 @@ def evaluate(args) -> int:
     data_label = determine_label(kind, plain, work, inputs, args.data_label)
     if args.max_records and data_label.startswith("REAL_"):
         data_label = "UNVERIFIED_TRUNCATED_" + data_label
+    if engine_name in ("legacy_paired_symmetric", "no_offer_census"):
+        provenance["sources"] = source_provenance(repo)
+        provenance["plan"] = plan
+        try:
+            if engine_name == "legacy_paired_symmetric":
+                return evaluate_legacy_paired_symmetric(args, plan, work, plain, out, priv, scratch,
+                                                        data_label, provenance, canonical, roster, from_ms, end_ms, t0)
+            return evaluate_no_offer_census(args, plan, work, plain, out, priv, scratch,
+                                            data_label, provenance, canonical, roster, from_ms, end_ms, t0)
+        except SystemExit as e:
+            if isinstance(e.code, str):
+                fail(e.code.replace("MXM_WAVE2_", ""), out)
+            raise
+
     coverage = coverage_check(h1_csv, m5_csv, roster, from_ms, end_ms)
     if not coverage["complete"]:
         fail("INCOMPLETE_COVERAGE", out, {"problems": coverage["problems"]}, 5)
@@ -1309,7 +2462,12 @@ def evaluate(args) -> int:
         cycles = list(csv.DictReader(f))
     provenance["sources"] = source_provenance(repo)
     provenance["plan"] = plan
-    report, md = compute_report(summ, cycles, data_label, agg, terms_used, provenance, trade_from, end_ms, coverage, canonical)
+    active_days = set()
+    with open(h1_csv, newline="") as f_h1:
+        r_h1 = csv.DictReader(f_h1)
+        for row_h1 in r_h1:
+            active_days.add(datetime.fromtimestamp(int(row_h1["open_ms"]) / 1000, timezone.utc).strftime("%Y-%m-%d"))
+    report, md = compute_report(summ, cycles, data_label, agg, terms_used, provenance, trade_from, end_ms, coverage, canonical, active_days=active_days)
     report["elapsedSeconds"] = round(time.time() - t0, 1)
     report["privateLedgers"] = {n: sha256_file(priv / n) for n in ("cycles.csv", "equity_daily.csv", "terms.normalized.json")}
     write_json(out / "wave2_custody_evaluation.json", report)

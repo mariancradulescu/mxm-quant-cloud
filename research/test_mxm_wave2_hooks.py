@@ -429,7 +429,7 @@ class Wave2HookWitnesses(unittest.TestCase):
         from research.custody import unseal_new
         blob = (out / "sealed" / "cycles.csv.sealed").read_bytes()
         import hashlib
-        self.assertEqual(hashlib.sha256(unseal_new(blob, key, "4242424242")).hexdigest(), plain_sha)
+        self.assertEqual(ev.hashlib.sha256(unseal_new(blob, key, "4242424242")).hexdigest(), plain_sha)
         self.assertEqual(man["files"]["cycles.csv"]["plainSha256"], plain_sha)
 
     def test_m2_labels_require_verified_provenance(self):
@@ -1014,6 +1014,671 @@ class Wave2HookWitnesses(unittest.TestCase):
         self.assertEqual(parsed["netEur"], Decimal("123.45678901234567890123456789"))
         self.assertEqual(parsed["netEur"] - Decimal("123.45678901234567890123456789"), Decimal("0"))
         self.assertTrue(ev.CANONICAL["require_mature"])
+
+    def test_mai22_hard21_excludes_synthetic_terminal_exits(self):
+        """MAI-22: END_OF_WINDOW and FLOOR_GUARD_PENDING_AT_END must NOT count toward HARD21 closed cycles."""
+        w_start = ev.parse_utc("2025-01-06T00:00:00Z")  # Monday 2025-W02
+        w_end = ev.parse_utc("2025-01-20T00:00:00Z")    # Monday 2025-W04 (2 full weeks: W02, W03)
+
+        def mk_cycle(cid, exit_utc, reason, net="1"):
+            ems = ev.parse_utc(exit_utc)
+            return {
+                "id": cid, "symbol": "EURUSD", "horizon": "4", "direction": "1", "units": "1000",
+                "entry_utc": "2025-01-06T00:00:00Z", "exit_utc": exit_utc,
+                "entry_exec": "1.08", "exit_exec": "1.09", "entry_mid": "1.08", "exit_mid": "1.09",
+                "exit_reason": reason, "gross_mid_eur": "2", "spread_cost_eur": "0.5",
+                "commission_eur": "0.5", "swap_eur": "0", "slippage_eur": "0", "net_eur": net,
+                "score_lb": "0.1", "entry_ms": str(w_start), "exit_ms": str(ems),
+            }
+
+        cycles = [mk_cycle(f"W2-{i}", "2025-01-08T12:00:00Z", "HORIZON") for i in range(21)]
+        cycles += [mk_cycle(f"W3-{i}", "2025-01-15T12:00:00Z", "HORIZON") for i in range(20)]
+        cycles += [
+            mk_cycle("T1", "2025-01-19T23:55:00Z", "END_OF_WINDOW"),
+            mk_cycle("T2", "2025-01-19T23:55:00Z", "END_OF_WINDOW"),
+            mk_cycle("T3", "2025-01-19T23:55:00Z", "FLOOR_GUARD_PENDING_AT_END"),
+        ]
+        summ = {
+            "status": "EVALUATED", "initialCapitalEur": Decimal("300"), "finalBalanceEur": Decimal("344"),
+            "grossMidEur": Decimal("88"), "spreadCostEur": Decimal("22"), "commissionEur": Decimal("22"),
+            "swapEur": Decimal("0"), "slippageEur": Decimal("0"), "netEur": Decimal("44"),
+            "closedCycles": 41, "admittedEntries": 44, "fxReconversionDeltaEur": Decimal("0"),
+            "maxContinuousDrawdownFraction": Decimal("0.01"), "maxContinuousDrawdownAbsEur": Decimal("3"),
+            "maxContinuousDrawdownPeakEur": Decimal("300"), "maxContinuousDrawdownEquityEur": Decimal("297"),
+            "maxContinuousDrawdownAtUtc": "2025-01-08T12:00:00Z", "drawdownBreachEventsAtOrAbove30Pct": 0,
+            "minAdverseEquityEur": Decimal("297"), "maxCloseEquityEur": Decimal("344"), "monthEndEquityEur": {},
+            "floorGuardEvents": 1, "floorGuardClosed": 0, "floorGuardDeferredClosedMarket": 1,
+            "floorGuardDeferredClosedAtReopen": 0, "floorGuardPendingUnresolvedAtEnd": 1,
+            "stopFillBeyondStopEur": Decimal("0"), "signalsEmitted": 50, "signalsPositiveScore": 44,
+            "signalsMature": 44, "decisions": {"ADMIT": 44}, "excludedSymbols": {}, "gapReserveFinal": {},
+        }
+        cov = {"complete": True, "perSymbol": {"EURUSD": {"firstUtc": "2025-01-06T00:00:00Z", "lastUtc": "2025-01-20T00:00:00Z"}}}
+        rep, _ = ev.compute_report(summ, cycles, "SYN", {}, {}, {}, w_start, w_end, cov, {"canonical": True, "overrides": {}})
+        self.assertEqual(rep["hard21"]["perWeek"]["2025-W02"], 21)
+        self.assertEqual(rep["hard21"]["perWeek"]["2025-W03"], 20)
+        self.assertFalse(rep["hard21"]["all_eligible_weeks_ge_21"])
+        self.assertEqual(rep["hard21"]["excludedTerminalPositionsCount"], 3)
+        self.assertEqual(rep["cycles"]["hard21EligibleClosed"], 41)
+        self.assertEqual(rep["cycles"]["terminalReconciledPositions"], 3)
+        self.assertEqual(rep["cycles"]["totalReconciled"], 44)
+        self.assertEqual(rep["weekly"]["2025-W03"]["hard21EligibleCycles"], 20)
+        self.assertEqual(rep["weekly"]["2025-W03"]["terminalReconciledPositions"], 3)
+
+    def test_mai22_partial_month_weekly_pnl_and_non_positive_streak(self):
+        """MAI-22: partial warm-up month flagged, weekly PnL exported incl. 0-cycle weeks, and inactive month does not hide negative streak."""
+        w_start = ev.parse_utc("2024-10-15T00:00:00Z")
+        w_end = ev.parse_utc("2025-01-15T00:00:00Z")
+
+        def mk_c(cid, exit_utc, net):
+            ems = ev.parse_utc(exit_utc)
+            return {
+                "id": cid, "symbol": "EURUSD", "horizon": "4", "direction": "1", "units": "1000",
+                "entry_utc": exit_utc, "exit_utc": exit_utc,
+                "entry_exec": "1.08", "exit_exec": "1.08", "entry_mid": "1.08", "exit_mid": "1.08",
+                "exit_reason": "HORIZON", "gross_mid_eur": net, "spread_cost_eur": "0",
+                "commission_eur": "0", "swap_eur": "0", "slippage_eur": "0", "net_eur": net,
+                "score_lb": "0.1", "entry_ms": str(ems), "exit_ms": str(ems),
+            }
+
+        # 2024-10: -10, 2024-11: inactive (0 cycles, net 0), 2024-12: -5, 2025-01: +20
+        cycles = [
+            mk_c("C1", "2024-10-20T12:00:00Z", "-10"),
+            mk_c("C2", "2024-12-10T12:00:00Z", "-5"),
+            mk_c("C3", "2025-01-05T12:00:00Z", "20"),
+        ]
+        summ = {
+            "status": "EVALUATED", "initialCapitalEur": Decimal("300"), "finalBalanceEur": Decimal("305"),
+            "grossMidEur": Decimal("5"), "spreadCostEur": Decimal("0"), "commissionEur": Decimal("0"),
+            "swapEur": Decimal("0"), "slippageEur": Decimal("0"), "netEur": Decimal("5"),
+            "closedCycles": 3, "admittedEntries": 3, "fxReconversionDeltaEur": Decimal("0"),
+            "maxContinuousDrawdownFraction": Decimal("0.05"), "maxContinuousDrawdownAbsEur": Decimal("15"),
+            "maxContinuousDrawdownPeakEur": Decimal("300"), "maxContinuousDrawdownEquityEur": Decimal("285"),
+            "maxContinuousDrawdownAtUtc": "2024-12-10T12:00:00Z", "drawdownBreachEventsAtOrAbove30Pct": 0,
+            "minAdverseEquityEur": Decimal("285"), "maxCloseEquityEur": Decimal("305"), "monthEndEquityEur": {},
+            "floorGuardEvents": 0, "floorGuardClosed": 0, "floorGuardDeferredClosedMarket": 0,
+            "floorGuardDeferredClosedAtReopen": 0, "floorGuardPendingUnresolvedAtEnd": 0,
+            "stopFillBeyondStopEur": Decimal("0"), "signalsEmitted": 10, "signalsPositiveScore": 3,
+            "signalsMature": 3, "decisions": {"ADMIT": 3}, "excludedSymbols": {}, "gapReserveFinal": {},
+        }
+        cov = {"complete": True, "perSymbol": {"EURUSD": {"firstUtc": "2024-10-15T00:00:00Z", "lastUtc": "2025-01-15T00:00:00Z"}}}
+        # Supply observed active trading days missing 2024-12-25 (Christmas holiday)
+        active = set()
+        t = w_start
+        while t < w_end:
+            ds = ev.datetime.fromtimestamp(t / 1000, ev.timezone.utc).strftime("%Y-%m-%d")
+            if ds != "2024-12-25":
+                active.add(ds)
+            t += ev.DAY
+        rep, _ = ev.compute_report(summ, cycles, "SYN", {}, {}, {}, w_start, w_end, cov,
+                                   {"canonical": True, "overrides": {}}, active_days=active)
+        self.assertTrue(rep["monthly"]["2024-10"]["isPartialMonth"])
+        self.assertEqual(rep["monthly"]["2024-10"]["daysInWindow"], 17)
+        self.assertFalse(rep["monthly"]["2024-11"]["isPartialMonth"])
+        self.assertTrue(rep["monthly"]["2025-01"]["isPartialMonth"])
+        self.assertEqual(rep["consistency"]["longestNegativeMonthStreak"], 1)
+        self.assertEqual(rep["consistency"]["longestNonPositiveMonthStreak"], 3)
+        self.assertEqual(rep["consistency"]["inactiveMonths"], 1)
+        self.assertIn("2024-W42", rep["weekly"])
+        self.assertTrue(rep["weekly"]["2024-W42"]["isPartialWeek"])
+        self.assertIn("2024-W46", rep["weekly"])
+        self.assertEqual(rep["weekly"]["2024-W46"]["totalCycles"], 0)
+        self.assertTrue(rep["weekly"]["2024-W52"]["isHolidayOrShortenedWeek"])
+        self.assertEqual(rep["hard21"]["calendarAttestation"]["holidayOrShortenedFullWeeks"], 1)
+
+    def test_mai22_legacy_paired_symmetric_and_no_offer_census_end_to_end(self):
+        """MAI-22: declared engines legacy_paired_symmetric and no_offer_census execute end-to-end without ENGINE_NOT_IMPLEMENTED."""
+        d = Path(tempfile.mkdtemp(prefix="mxm-mai22-")); self.addCleanup(shutil.rmtree, d, True)
+        plain = d / "plain"
+        plain.mkdir()
+        start_ms = ev.parse_utc("2025-01-06T00:00:00Z")
+        end_ms = start_ms + 3 * ev.DAY
+        # Write minimal valid ticks.bin.gz (2 days of 13-symbol ticks) + Captured[] terms.json
+        with gzip.open(plain / "annual-ticks.bin.gz", "wb") as gz:
+            for h in range(72):
+                at = start_ms + h * ev.HOUR + 1000
+                for idx, s in enumerate(SY):
+                    px = int(Decimal(SPEC[s][0]) * ev.PRICE_SCALE)
+                    gz.write(ev.TICK.pack(at, idx, 0, px))
+                    gz.write(ev.TICK.pack(at, idx, 1, px + 10))
+        (plain / "terms.json").write_text(json.dumps(custody_terms()))
+        (plain / "h1").mkdir(exist_ok=True)
+        (plain / "h1" / "source.json").write_text(json.dumps({"Series": []}))
+        (plain / "frozen.json").write_text(json.dumps([]))
+        (plain / "coverage.json").write_text(json.dumps(
+            [{"Symbol": s, "Side": side, "Day": start_ms, "Intervals": [[start_ms, end_ms - 1]]}
+             for s in SY for side in ("BID", "ASK")]))
+        for engine in ("legacy_paired_symmetric", "no_offer_census"):
+            out = d / ("out-" + engine)
+            work = d / ("work-" + engine)
+            work.mkdir()
+            plan = {"engine": engine, "window": "annual_2024_2025", "source": {"kind": "EXISTING_CUSTODY"}}
+            (work / "plan.json").write_text(json.dumps(plan))
+            old = os.environ.get("MXM_WAVE2_PLAN")
+            os.environ["MXM_WAVE2_PLAN"] = json.dumps(plan)
+            try:
+                rc = ev.main(["evaluate", "--work", str(work), "--plain-root", str(plain),
+                              "--out", str(out), "--data-label", "SYNTHETIC_MAI22",
+                              "--from-utc", "2025-01-06T00:00:00Z", "--until-utc", "2025-01-09T00:00:00Z",
+                              "--warmup-days", "0", "--non-canonical"])
+            finally:
+                if old is None:
+                    os.environ.pop("MXM_WAVE2_PLAN", None)
+                else:
+                    os.environ["MXM_WAVE2_PLAN"] = old
+            self.assertEqual(rc, 0, f"{engine} failed with rc={rc}")
+            rep = json.loads((out / "wave2_custody_evaluation.json").read_text())
+            self.assertEqual(rep["engine"], engine)
+            self.assertEqual(rep["status"], "EVALUATED")
+            self.assertEqual(rep["economicStatus"], "UNDEMONSTRATED")
+            if engine == "legacy_paired_symmetric":
+                self.assertIn("byBook", rep["pairedComparison"])
+                self.assertTrue(rep["pairedComparison"]["identicalInputProvenance"])
+            else:
+                self.assertGreater(rep["census"]["scheduledClocks"], 0)
+                self.assertGreater(rep["census"]["isoWeeksCovered"], 0)
+                self.assertIn("2025-W02", rep["census"]["perIsoWeek"])
+
+    def test_mai22_multichunk_oos_aggregation_and_d2_lane(self):
+        """MAI-22: multi-chunk comma-separated collection_run_id (contiguous PASS, gap FAIL, overlap FAIL) + D2 full_session_ticks lane."""
+        from research.custody import seal_new, unseal_new
+        from research.custody_new import derive_recipient
+        self.assertEqual(ev.parse_collection_run_ids("11111111, 22222222 ,33333333"), ["11111111", "22222222", "33333333"])
+        with self.assertRaises(SystemExit):
+            ev.parse_collection_run_ids("11111111,11111111")
+        chunks_442 = col.split_collection_chunks(ev.OOS_START_MS, ev.OOS_START_MS + 442 * ev.DAY, 60)
+        self.assertEqual(chunks_442[0][0], ev.OOS_START_MS)
+        self.assertEqual(chunks_442[-1][1], ev.OOS_START_MS + 442 * ev.DAY)
+        self.assertTrue(all(a[1] == b[0] for a, b in zip(chunks_442, chunks_442[1:])))
+
+        key = test_key()
+        pub, _ = derive_recipient(key)
+        d = Path(tempfile.mkdtemp(prefix="mxm-mai22-")); self.addCleanup(shutil.rmtree, d, True)
+        s0 = ev.OOS_START_MS
+        s1 = s0 + 5 * ev.DAY
+        s2 = s0 + 10 * ev.DAY
+        oos_plan = {"engine": "clean_slate_mhtsr", "window": "oos_2025_2026_present",
+                    "source": {"kind": "NEW_D1_D4_COLLECTION", "startUtc": "2025-10-01", "endUtc": "2025-10-11"}}
+
+        def make_sealed_chunk(name, rid, mode, c_start, c_end):
+            art = d / name
+            sealed_dir = art / "sealed"
+            sealed_dir.mkdir(parents=True)
+            files_meta = {}
+            def add_file(rel, data: bytes):
+                blob = seal_new(data, pub, rid)
+                sname = rel.replace("/", "__") + ".sealed"
+                (sealed_dir / sname).write_bytes(blob)
+                files_meta[rel] = {"plainSha256": ev.hashlib.sha256(data).hexdigest(), "plainBytes": len(data),
+                                   "sealed": "sealed/" + sname, "sealedSha256": ev.hashlib.sha256(blob).hexdigest()}
+            cplan = {"mode": mode, "symbols": list(SY), "startMs": c_start, "endMs": c_end, "readOnly": True}
+            st = {"complete": True, "plan": cplan, "windowUtc": [ev.iso(c_start), ev.iso(c_end)]}
+            add_file("collection-status.json", json.dumps(st).encode())
+            add_file("contract_specs.json", json.dumps({"schema": "mxm.wave2.contract-specs.v1", "symbols": []}).encode())
+            for sym in SY:
+                px = Decimal(SPEC[sym][0])
+                if mode == "h1_m5_bid_ask":
+                    h1_txt = f"open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c,bid_ticks,ask_ticks\n{c_start},{px},{px},{px},{px},{px},{px},{px},{px},1,1\n"
+                    add_file(f"bars/{sym}-H1.csv", h1_txt.encode())
+                    add_file(f"bars/{sym}-M5.csv", h1_txt.encode())
+                    add_file(f"bars/{sym}-coverage.json", json.dumps({"bid": [[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]], "ask": [[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]]}).encode())
+                else:
+                    dig = ev.hashlib.sha256(sym.encode()).hexdigest()
+                    pxi = int(px * ev.PRICE_SCALE)
+                    add_file(f"ticks/{dig}-bid-full-session.ticks", ev.D2_TICK.pack(c_start + 1000, pxi))
+                    add_file(f"ticks/{dig}-ask-full-session.ticks", ev.D2_TICK.pack(c_start + 1000, pxi + 10))
+                    add_file(f"ticks/{dig}-bid-full-session.coverage", json.dumps([[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]]).encode())
+                    add_file(f"ticks/{dig}-ask-full-session.coverage", json.dumps([[c_start, c_end - 1, "VERIFIED_COMPLETE_PAGE"]]).encode())
+            (art / "manifest.json").write_text(json.dumps({"sealed": True, "runId": rid, "files": files_meta, "status": st}))
+            with open(art / "SHA256SUMS", "w") as f:
+                for p in sorted(art.rglob("*")):
+                    if p.is_file() and p.name != "SHA256SUMS":
+                        f.write(f"{ev.sha256_file(p)}  ./{p.relative_to(art).as_posix()}\n")
+            return art
+
+        # 1) D1 contiguous 2-chunk PASS
+        a1 = make_sealed_chunk("d1-c1", "20000001", "h1_m5_bid_ask", s0, s1)
+        a2 = make_sealed_chunk("d1-c2", "20000002", "h1_m5_bid_ask", s1, s2)
+        w_ok = d / "w-d1-ok"
+        w_ok.mkdir()
+        prov = ev.stage_collections([(a2, "20000002", None), (a1, "20000001", None)], w_ok, unseal_new, key, oos_plan)
+        self.assertEqual(prov["chunkCount"], 2)
+        self.assertEqual(prov["collectionRunIds"], ["20000001", "20000002"])
+        # Verify merged H1 CSV has 2 data rows per symbol
+        eur_lines = (w_ok / "plain" / "bars" / "EURUSD-H1.csv").read_text().strip().splitlines()
+        self.assertEqual(len(eur_lines), 3)
+
+        # 2) Gap FAIL
+        a_gap = make_sealed_chunk("d1-gap", "20000003", "h1_m5_bid_ask", s0, s1 - ev.DAY)
+        with self.assertRaises(SystemExit) as cm_gap:
+            ev.stage_collections([(a_gap, "20000003", None), (a2, "20000002", None)], d / "w-gap", unseal_new, key, oos_plan)
+        self.assertEqual(str(cm_gap.exception), "MXM_WAVE2_OOS_CHUNK_GAP")
+
+        # 3) Overlap FAIL
+        a_ov = make_sealed_chunk("d1-ov", "20000004", "h1_m5_bid_ask", s0, s1 + ev.DAY)
+        with self.assertRaises(SystemExit) as cm_ov:
+            ev.stage_collections([(a_ov, "20000004", None), (a2, "20000002", None)], d / "w-ov", unseal_new, key, oos_plan)
+        self.assertEqual(str(cm_ov.exception), "MXM_WAVE2_OOS_CHUNK_OVERLAP")
+
+        # 4) D2 full_session_ticks 2-chunk PASS + causal aggregation
+        d2_1 = make_sealed_chunk("d2-c1", "30000001", "full_session_ticks", s0, s1)
+        d2_2 = make_sealed_chunk("d2-c2", "30000002", "full_session_ticks", s1, s2)
+        w_d2 = d / "w-d2-ok"
+        w_d2.mkdir()
+        prov_d2 = ev.stage_collections([(d2_1, "30000001", None), (d2_2, "30000002", None)], w_d2, unseal_new, key, oos_plan)
+        self.assertEqual(prov_d2["mode"], "full_session_ticks")
+        self.assertEqual(prov_d2["chunkCount"], 2)
+        agg_d2 = ev.aggregate_d2_ticks(w_d2 / "plain" / "ticks", list(SY), d / "d2-h1.csv", d / "d2-m5.csv")
+        self.assertEqual(agg_d2["h1BarsBothSides"], 2 * len(SY))
+        self.assertEqual(agg_d2["m5BarsBothSides"], 2 * len(SY))
+
+    def test_mai23_b1_w_a1_legacy_paired_symmetric_exact_amb_schema(self):
+        """MAI-23 B1 (W-A1): compare_amb_paired_summaries reads exact AnnualMonetaryBook Book.Finish schema and fails closed on missing fields."""
+        asym = {"Books": [{
+            "Name": "ECONOMIC_MANAGEMENT", "CompleteEpisodes": 150, "ModelClosedNetEur": Decimal("-42.50"),
+            "MaximumSampledDrawdown": Decimal("0.2415"), "ModelCashEur": Decimal("257.50"),
+            "ModelLiquidationEquityEur": Decimal("257.50"), "PartialCloseFills": 12,
+            "OpenPositions": 1, "PendingIntents": 0,
+            "ByInstrument": [{"Symbol": "EURUSD", "NetEur": Decimal("-12.50"), "Episodes": 50, "PartialFragments": 2}],
+        }]}
+        sym = {"Books": [{
+            "Name": "ECONOMIC_MANAGEMENT", "CompleteEpisodes": 210, "ModelClosedNetEur": Decimal("118.75"),
+            "MaximumSampledDrawdown": Decimal("0.1930"), "ModelCashEur": Decimal("418.75"),
+            "ModelLiquidationEquityEur": Decimal("418.75"), "PartialCloseFills": 15,
+            "OpenPositions": 0, "PendingIntents": 0,
+            "ByInstrument": [{"Symbol": "EURUSD", "NetEur": Decimal("40.00"), "Episodes": 70, "PartialFragments": 1}],
+        }]}
+        diff = ev.compare_amb_paired_summaries(asym, sym)
+        em = diff["ECONOMIC_MANAGEMENT"]
+        self.assertEqual(em["asymmetric"]["completeEpisodes"], 150)
+        self.assertEqual(em["symmetric"]["completeEpisodes"], 210)
+        self.assertEqual(em["deltaSymmetricMinusAsymmetric"]["completeEpisodes"], 60)
+        self.assertEqual(em["deltaSymmetricMinusAsymmetric"]["modelClosedNetEur"], "161.25")
+        self.assertEqual(em["deltaSymmetricMinusAsymmetric"]["maximumSampledDrawdown"], "-0.0485")
+        self.assertIsNone(em["asymmetric"]["grossMidEur"])
+        self.assertEqual(em["byInstrument"]["EURUSD"]["deltaSymmetricMinusAsymmetric"]["netEur"], "52.50")
+        # Fail closed when a required schema key is absent
+        bad = {"Books": [{"Name": "ECONOMIC_MANAGEMENT", "CompleteEpisodes": 10}]}
+        with self.assertRaises(SystemExit) as cm:
+            ev.compare_amb_paired_summaries(bad, sym)
+        self.assertIn("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_MISSING", str(cm.exception))
+
+    def test_mai23_b4_w_a2_amb_engines_refuse_d1_without_ticks_or_inputs(self):
+        """MAI-23 B4 (W-A2): legacy_paired_symmetric and no_offer_census must fail closed on D1-only OOS input (never fabricate empty ticks or REAL_* EVALUATED)."""
+        d = Path(tempfile.mkdtemp(prefix="mxm-mai23-wa2-")); self.addCleanup(shutil.rmtree, d, True)
+        plain = d / "plain"
+        (plain / "bars").mkdir(parents=True)
+        s0 = ev.OOS_START_MS
+        s1 = s0 + 2 * ev.DAY
+        cplan = {"mode": "h1_m5_bid_ask", "symbols": list(SY), "startMs": s0, "endMs": s1, "readOnly": True}
+        (plain / "collection-status.json").write_text(json.dumps({"complete": True, "plan": cplan}))
+        (plain / "contract_specs.json").write_text(json.dumps({"schema": "mxm.wave2.contract-specs.v1", "symbols": []}))
+        for sym in SY:
+            px = Decimal(SPEC[sym][0])
+            row = f"open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c,bid_ticks,ask_ticks\n{s0},{px},{px},{px},{px},{px},{px},{px},{px},1,1\n"
+            (plain / "bars" / f"{sym}-H1.csv").write_text(row)
+            (plain / "bars" / f"{sym}-M5.csv").write_text(row)
+            (plain / "bars" / f"{sym}-coverage.json").write_text(json.dumps({"bid": [[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]], "ask": [[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]]}))
+        for engine in ("legacy_paired_symmetric", "no_offer_census"):
+            out = d / ("out-" + engine)
+            work = d / ("work-" + engine); work.mkdir()
+            plan = {"engine": engine, "window": "oos_2025_2026_present",
+                    "source": {"kind": "NEW_D1_D4_COLLECTION", "startUtc": "2025-10-01", "endUtc": "2025-10-03"}}
+            old = os.environ.get("MXM_WAVE2_PLAN")
+            os.environ["MXM_WAVE2_PLAN"] = json.dumps(plan)
+            try:
+                with self.assertRaises(SystemExit) as cm:
+                    ev.main(["evaluate", "--work", str(work), "--plain-root", str(plain),
+                             "--out", str(out), "--non-canonical"])
+                self.assertNotEqual(cm.exception.code, 0)
+            finally:
+                if old is None: os.environ.pop("MXM_WAVE2_PLAN", None)
+                else: os.environ["MXM_WAVE2_PLAN"] = old
+            st = json.loads((out / "status.json").read_text())
+            self.assertEqual(st["status"], "FAILED_CLOSED")
+            self.assertEqual(st["code"], "AMB_INPUT_MISSING_TICKS")
+
+    def test_mai23_b2_b3_m1_m2_witnesses_w_a3_a4_a7(self):
+        """MAI-23 B2/B3/M1/M2 (W-A3a/b/f, W-A4b/c, W-A7a/b/c): collection-status unification, D1 list coverage merge, per-chunk symbol/bounds & D2 unsorted/empty-leaves fail-closed."""
+        from research.custody import seal_new, unseal_new
+        from research.custody_new import derive_recipient
+        key = test_key()
+        pub, _ = derive_recipient(key)
+        d = Path(tempfile.mkdtemp(prefix="mxm-mai23-chk-")); self.addCleanup(shutil.rmtree, d, True)
+        s0, s1, s2 = ev.OOS_START_MS, ev.OOS_START_MS + 5 * ev.DAY, ev.OOS_START_MS + 10 * ev.DAY
+        oos_plan = {"engine": "clean_slate_mhtsr", "window": "oos_2025_2026_present",
+                    "source": {"kind": "NEW_D1_D4_COLLECTION", "startUtc": "2025-10-01", "endUtc": "2025-10-11"}}
+
+        def mk_chunk(name, rid, mode, cs, ce, omit_sym=None, leaf_status="VERIFIED_COMPLETE_PAGE",
+                     bar_ms=None, tick_pairs=None):
+            art = d / name
+            sdir = art / "sealed"; sdir.mkdir(parents=True)
+            fmeta = {}
+            def add(rel, data: bytes):
+                blob = seal_new(data, pub, rid)
+                sn = rel.replace("/", "__") + ".sealed"
+                (sdir / sn).write_bytes(blob)
+                fmeta[rel] = {"plainSha256": ev.hashlib.sha256(data).hexdigest(), "plainBytes": len(data),
+                              "sealed": "sealed/" + sn, "sealedSha256": ev.hashlib.sha256(blob).hexdigest()}
+            cplan = {"mode": mode, "symbols": list(SY), "startMs": cs, "endMs": ce, "readOnly": True}
+            st = {"complete": True, "plan": cplan, "windowUtc": [ev.iso(cs), ev.iso(ce)]}
+            add("collection-status.json", json.dumps(st).encode())
+            add("contract_specs.json", json.dumps({"schema": "mxm.wave2.contract-specs.v1", "symbols": []}).encode())
+            for sym in SY:
+                if sym == omit_sym:
+                    continue
+                px = Decimal(SPEC[sym][0])
+                if mode == "h1_m5_bid_ask":
+                    bms = cs if bar_ms is None else bar_ms
+                    txt = f"open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c,bid_ticks,ask_ticks\n{bms},{px},{px},{px},{px},{px},{px},{px},{px},1,1\n"
+                    add(f"bars/{sym}-H1.csv", txt.encode())
+                    add(f"bars/{sym}-M5.csv", txt.encode())
+                    add(f"bars/{sym}-coverage.json", json.dumps({"bid": [[cs, ce - 1, leaf_status]], "ask": [[cs, ce - 1, leaf_status]]}).encode())
+                else:
+                    dig = ev.hashlib.sha256(sym.encode()).hexdigest()
+                    pxi = int(px * ev.PRICE_SCALE)
+                    pairs = [(cs + 1000, pxi)] if tick_pairs is None else tick_pairs
+                    b_raw = b"".join(ev.D2_TICK.pack(t, p) for t, p in pairs)
+                    a_raw = b"".join(ev.D2_TICK.pack(t, p + 10) for t, p in pairs)
+                    add(f"ticks/{dig}-bid-full-session.ticks", b_raw)
+                    add(f"ticks/{dig}-ask-full-session.ticks", a_raw)
+                    cov_l = [] if leaf_status is None else [[cs, ce - 1, leaf_status]]
+                    add(f"ticks/{dig}-bid-full-session.coverage", json.dumps(cov_l).encode())
+                    add(f"ticks/{dig}-ask-full-session.coverage", json.dumps(cov_l).encode())
+            (art / "manifest.json").write_text(json.dumps({"sealed": True, "runId": rid, "files": fmeta, "status": st}))
+            with open(art / "SHA256SUMS", "w") as f:
+                for p in sorted(art.rglob("*")):
+                    if p.is_file() and p.name != "SHA256SUMS":
+                        f.write(f"{ev.sha256_file(p)}  ./{p.relative_to(art).as_posix()}\n")
+            return art
+
+        # W-A7a: D1 2-chunk writes merged collection-status.json -> d1_completeness + check_oos_contract PASS
+        c1 = mk_chunk("wa7a-1", "40000001", "h1_m5_bid_ask", s0, s1)
+        c2 = mk_chunk("wa7a-2", "40000002", "h1_m5_bid_ask", s1, s2)
+        w7a = d / "w-7a"; w7a.mkdir()
+        ev.stage_collections([(c1, "40000001", None), (c2, "40000002", None)], w7a, unseal_new, key, oos_plan)
+        self.assertTrue((w7a / "plain" / "collection-status.json").is_file())
+        comp = ev.d1_completeness(w7a / "plain", list(SY))
+        self.assertEqual(comp["plan"]["endMs"], s2)
+
+        # W-A7b (B3): chunk 2 INCOMPLETE_BUDGET_EXHAUSTED MUST be preserved and fail d1_completeness
+        c2_bad = mk_chunk("wa7b-2", "40000003", "h1_m5_bid_ask", s1, s2, leaf_status="INCOMPLETE_BUDGET_EXHAUSTED")
+        w7b = d / "w-7b"; w7b.mkdir()
+        ev.stage_collections([(c1, "40000001", None), (c2_bad, "40000003", None)], w7b, unseal_new, key, oos_plan)
+        with self.assertRaises(SystemExit) as cm_7b:
+            ev.d1_completeness(w7b / "plain", list(SY))
+        self.assertEqual(str(cm_7b.exception), "MXM_WAVE2_D1_UNVERIFIED_LEAVES")
+
+        # W-A7c (B2): D2 single-chunk with collection-status.json stages cleanly (no D2_STATUS_MISSING)
+        d2_1 = mk_chunk("wa7c-1", "40000004", "full_session_ticks", s0, s2)
+        w7c = d / "w-7c"; w7c.mkdir()
+        ev.stage_collections([(d2_1, "40000004", None)], w7c, unseal_new, key, oos_plan)
+        self.assertTrue((w7c / "plain" / "collection-status.json").is_file())
+
+        # W-A3a (M1a): symbol omitted from chunk 2 fails closed
+        c2_omit = mk_chunk("wa3a-2", "40000005", "h1_m5_bid_ask", s1, s2, omit_sym="EURUSD")
+        with self.assertRaises(SystemExit) as cm_3a:
+            ev.stage_collections([(c1, "40000001", None), (c2_omit, "40000005", None)], d / "w-3a", unseal_new, key, oos_plan)
+        self.assertEqual(str(cm_3a.exception), "MXM_WAVE2_OOS_SYMBOL_SET_MISMATCH_H1_BARS")
+
+        # W-A3b/f (M1b): D2 tick outside chunk [startMs, endMs) fails closed
+        d2_oob = mk_chunk("wa3b-1", "40000006", "full_session_ticks", s0, s1, tick_pairs=[(s1 + 5000, 108000)])
+        d2_ok2 = mk_chunk("wa3b-2", "40000007", "full_session_ticks", s1, s2)
+        with self.assertRaises(SystemExit) as cm_3b:
+            ev.stage_collections([(d2_oob, "40000006", None), (d2_ok2, "40000007", None)], d / "w-3b", unseal_new, key, oos_plan)
+        self.assertEqual(str(cm_3b.exception), "MXM_WAVE2_OOS_CHUNK_TICK_OUT_OF_BOUNDS")
+
+        # W-A4b (M2a): unsorted ticks in aggregate_d2_ticks fail closed
+        tdir_u = d / "d2-unsorted"; tdir_u.mkdir()
+        dig = ev.hashlib.sha256(b"EURUSD").hexdigest()
+        (tdir_u / f"{dig}-bid-full-session.ticks").write_bytes(ev.D2_TICK.pack(s0 + 5000, 120000) + ev.D2_TICK.pack(s0 + 1000, 110000))
+        (tdir_u / f"{dig}-ask-full-session.ticks").write_bytes(ev.D2_TICK.pack(s0 + 1000, 110010))
+        (tdir_u / f"{dig}-bid-full-session.coverage").write_text(json.dumps([[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]]))
+        (tdir_u / f"{dig}-ask-full-session.coverage").write_text(json.dumps([[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]]))
+        with self.assertRaises(SystemExit) as cm_4b:
+            ev.aggregate_d2_ticks(tdir_u, ["EURUSD"], d / "u-h1.csv", d / "u-m5.csv")
+        self.assertIn("MXM_WAVE2_D2_TICKS_UNSORTED", str(cm_4b.exception))
+
+        # W-A4c (M2b): empty leaves [] in aggregate_d2_ticks fail closed
+        (tdir_u / f"{dig}-bid-full-session.ticks").write_bytes(ev.D2_TICK.pack(s0 + 1000, 110000))
+        (tdir_u / f"{dig}-bid-full-session.coverage").write_text(json.dumps([]))
+        with self.assertRaises(SystemExit) as cm_4c:
+            ev.aggregate_d2_ticks(tdir_u, ["EURUSD"], d / "e-h1.csv", d / "e-m5.csv")
+        self.assertIn("MXM_WAVE2_D2_EMPTY_COVERAGE_LEAVES", str(cm_4c.exception))
+
+    def test_mai23_m1_m2_m3_witnesses_w_a5_a6b(self):
+        """MAI-23 m1/m2/m3 (W-A5b/c/d, W-A6b): exact ms clipping for partial week/month, empty exit_reason excluded from HARD21, and EvaluateNoOfferCensus fails closed on missing ticks."""
+        # W-A5b: Monday 01:00:00Z -> eligibleForHard21=False AND isPartialWeek=True
+        w_s = ev.parse_utc("2025-01-06T01:00:00Z")
+        w_e = ev.parse_utc("2025-01-13T00:00:00Z")
+        wk_meta = ev._intersecting_iso_weeks(w_s, w_e)
+        self.assertEqual(len(wk_meta), 1)
+        self.assertTrue(wk_meta[0]["isPartialWeek"])
+        self.assertEqual(ev.eligible_weeks(w_s, w_e), [])
+
+        # W-A5c: month starting day 1 at 12:00:00Z -> isPartialMonth=True
+        m_att = ev._month_calendar_attestation("2025-01", ev.parse_utc("2025-01-01T12:00:00Z"), ev.parse_utc("2025-02-01T00:00:00Z"))
+        self.assertTrue(m_att["isPartialMonth"])
+
+        # W-A5d: empty exit_reason == "" excluded from HARD21 (matching Wave2Eval C#)
+        c_empty = [{
+            "id": "E1", "symbol": "EURUSD", "horizon": "4", "direction": "1", "units": "1000",
+            "entry_utc": "2025-01-06T00:00:00Z", "exit_utc": "2025-01-07T00:00:00Z",
+            "entry_exec": "1.08", "exit_exec": "1.09", "entry_mid": "1.08", "exit_mid": "1.09",
+            "exit_reason": "", "gross_mid_eur": "1", "spread_cost_eur": "0",
+            "commission_eur": "0", "swap_eur": "0", "slippage_eur": "0", "net_eur": "1",
+            "score_lb": "0.1", "entry_ms": str(ev.parse_utc("2025-01-06T00:00:00Z")),
+            "exit_ms": str(ev.parse_utc("2025-01-07T00:00:00Z")), "hard21_eligible": "0",
+        }]
+        summ = {
+            "status": "EVALUATED", "initialCapitalEur": Decimal("300"), "finalBalanceEur": Decimal("301"),
+            "grossMidEur": Decimal("1"), "spreadCostEur": Decimal("0"), "commissionEur": Decimal("0"),
+            "swapEur": Decimal("0"), "slippageEur": Decimal("0"), "netEur": Decimal("1"),
+            "closedCycles": 0, "admittedEntries": 1, "fxReconversionDeltaEur": Decimal("0"),
+            "maxContinuousDrawdownFraction": Decimal("0"), "maxContinuousDrawdownAbsEur": Decimal("0"),
+            "maxContinuousDrawdownPeakEur": Decimal("300"), "maxContinuousDrawdownEquityEur": Decimal("300"),
+            "maxContinuousDrawdownAtUtc": None, "drawdownBreachEventsAtOrAbove30Pct": 0,
+            "minAdverseEquityEur": Decimal("300"), "maxCloseEquityEur": Decimal("301"), "monthEndEquityEur": {},
+            "floorGuardEvents": 0, "floorGuardClosed": 0, "floorGuardDeferredClosedMarket": 0,
+            "floorGuardDeferredClosedAtReopen": 0, "floorGuardPendingUnresolvedAtEnd": 0,
+            "stopFillBeyondStopEur": Decimal("0"), "signalsEmitted": 1, "signalsPositiveScore": 1,
+            "signalsMature": 1, "decisions": {"ADMIT": 1}, "excludedSymbols": {}, "gapReserveFinal": {},
+        }
+        cov = {"complete": True, "perSymbol": {"EURUSD": {"firstUtc": "2025-01-06T00:00:00Z", "lastUtc": "2025-01-13T00:00:00Z"}}}
+        rep, _ = ev.compute_report(summ, c_empty, "SYN", {}, {}, {}, ev.parse_utc("2025-01-06T00:00:00Z"),
+                                   ev.parse_utc("2025-01-13T00:00:00Z"), cov, {"canonical": True, "overrides": {}})
+        self.assertEqual(rep["cycles"]["hard21EligibleClosed"], 0)
+        self.assertEqual(rep["cycles"]["terminalReconciledPositions"], 1)
+
+        # W-A6b (m3): AnnualMonetaryBook --no-offer-census fails closed when ticks.bin.gz is missing
+        d = Path(tempfile.mkdtemp(prefix="mxm-mai23-wa6b-")); self.addCleanup(shutil.rmtree, d, True)
+        mwork = d / "model-input"; (mwork / "h1").mkdir(parents=True)
+        (mwork / "terms.json").write_text(json.dumps(custody_terms()))
+        (mwork / "h1" / "source.json").write_text(json.dumps({"Series": []}))
+        (mwork / "frozen.json").write_text(json.dumps([]))
+        (mwork / "coverage.json").write_text(json.dumps([]))
+        t0_ms = ev.parse_utc("2025-01-06T00:00:00Z")
+        (mwork / "manifest.json").write_text(json.dumps({
+            "Study": "OWNER_ANNUAL_CONDITIONAL_MONETARY_PREFIX_1",
+            "From": t0_ms, "Until": t0_ms + ev.DAY, "DeclaredAt": t0_ms + ev.DAY,
+            "SourceSha256": "a" * 64, "RegistrationSha256": "b" * 64,
+            "H1": "h1/source.json", "H1Sha256": ev.sha256_file(mwork / "h1" / "source.json"),
+            "Symbols": list(SY), "Ticks": "missing-ticks.bin.gz",
+        }))
+        dotnet, dll, env = ev.build_amb(d / "build")
+        p = subprocess.run([dotnet, str(dll), "--no-offer-census", str(d), str(d / "out")],
+                           env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("NO_OFFER_CENSUS_TICKS_FILE_MISSING", p.stdout.decode(errors="replace"))
+
+    def test_mai25_r3_b1_and_minors_witnesses(self):
+        """MAI-25 R3-B1/R3-m1/R3-m2/R3-m3: real UPPERCASE collector coverage schema merged across all chunks, NaN/Inf ints, invalid/empty CSV timestamps, nested list/counters."""
+        d = Path(tempfile.mkdtemp(prefix="mxm-mai25-r3-")); self.addCleanup(shutil.rmtree, d, True)
+        def wj(name, obj):
+            q = d / name; q.parent.mkdir(parents=True, exist_ok=True); q.write_text(json.dumps(obj)); return q
+        # [R3-B1] W-R3-B1: exact collector schema {"BID": [...], "ASK": [...]}
+        ch1 = {"BID": [[1759276800000, 1759363199999, "VERIFIED_COMPLETE_PAGE"]], "ASK": [[1759276800000, 1759363199999, "VERIFIED_COMPLETE_PAGE"]]}
+        ch2 = {"BID": [[1759363200000, 1759449599999, "INCOMPLETE_BUDGET_EXHAUSTED"]], "ASK": [[1759363200000, 1759449599999, "INCOMPLETE_BUDGET_EXHAUSTED"]]}
+        plain = d / "plain"
+        dst = plain / "bars" / "EURUSD-coverage.json"
+        ev._merge_coverage_json_files([wj("c1.json", ch1), wj("c2.json", ch2)], dst)
+        m = json.loads(dst.read_text())
+        self.assertEqual(set(m.keys()), {"BID", "ASK"})
+        self.assertEqual(len(m["BID"]), 2); self.assertEqual(len(m["ASK"]), 2)
+        self.assertEqual(m["BID"][1][2], "INCOMPLETE_BUDGET_EXHAUSTED")
+        (plain / "collection-status.json").write_text(json.dumps({"complete": True}))
+        with self.assertRaises(SystemExit) as cm:
+            ev.d1_completeness(plain, ["EURUSD"])
+        self.assertEqual(str(cm.exception), "MXM_WAVE2_D1_UNVERIFIED_LEAVES")
+        # all-verified UPPERCASE merge passes d1_completeness
+        ch2ok = {"BID": [[1759363200000, 1759449599999, "VERIFIED_COMPLETE_PAGE"]], "ASK": [[1759363200000, 1759449599999, "PROVIDER_NO_QUOTES"]]}
+        ev._merge_coverage_json_files([wj("c1.json", ch1), wj("c2ok.json", ch2ok)], dst)
+        self.assertTrue(ev.d1_completeness(plain, ["EURUSD"])["complete"])
+        # d1_completeness rejects missing side
+        dst.write_text(json.dumps({"BID": ch1["BID"]}))
+        with self.assertRaises(SystemExit) as cm:
+            ev.d1_completeness(plain, ["EURUSD"])
+        self.assertEqual(str(cm.exception), "MXM_WAVE2_D1_COVERAGE_SCHEMA_INVALID:EURUSD")
+        # unknown list key differing across chunks fails closed
+        with self.assertRaises(SystemExit) as cm:
+            ev._merge_coverage_json_files([wj("u1.json", dict(ch1, extra=[1])), wj("u2.json", dict(ch2ok, extra=[2]))], d / "u.json")
+        self.assertEqual(str(cm.exception), "MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+        # [R3-m3] nested side dict: lists concatenated, counters validated
+        n1 = {"BID": {"leaves": [[1, 2, "VERIFIED_COMPLETE_PAGE"]], "ticks": 3}, "ASK": {"leaves": [[1, 2, "VERIFIED_COMPLETE_PAGE"]], "ticks": 4}}
+        n2 = {"BID": {"leaves": [[3, 4, "INCOMPLETE_BUDGET_EXHAUSTED"]], "ticks": 5}, "ASK": {"leaves": [[3, 4, "VERIFIED_COMPLETE_PAGE"]], "ticks": 6}}
+        ev._merge_coverage_json_files([wj("n1.json", n1), wj("n2.json", n2)], d / "n.json")
+        nm = json.loads((d / "n.json").read_text())
+        self.assertEqual(len(nm["BID"]["leaves"]), 2); self.assertEqual(nm["BID"]["ticks"], 8); self.assertEqual(nm["ASK"]["ticks"], 10)
+        for bad in (True, "7"):
+            nb1 = json.loads(json.dumps(n1)); nb2 = json.loads(json.dumps(n2))
+            nb1["BID"]["ticks"] = bad; nb2["BID"]["ticks"] = bad
+            with self.assertRaises(SystemExit) as cm:
+                ev._merge_coverage_json_files([wj("nb1.json", nb1), wj("nb2.json", nb2)], d / "nb.json")
+            self.assertEqual(str(cm.exception), "MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+        with self.assertRaises(SystemExit) as cm:
+            ev._merge_coverage_json_files([wj("t1.json", {"BID": ch1["BID"], "ASK": ch1["ASK"], "ticks": True}), wj("t2.json", {"BID": ch2ok["BID"], "ASK": ch2ok["ASK"], "ticks": True})], d / "t.json")
+        self.assertEqual(str(cm.exception), "MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+        # [R3-m1] _req_int rejects NaN/Inf floats fail-closed
+        base_book = {
+            "Name": "ECONOMIC_MANAGEMENT", "CompleteEpisodes": 10, "ModelClosedNetEur": "5.00",
+            "MaximumSampledDrawdown": "0.05", "ModelCashEur": "305.00",
+            "ModelLiquidationEquityEur": "305.00", "PartialCloseFills": 0,
+            "OpenPositions": 0, "PendingIntents": 0, "ByInstrument": [],
+        }
+        for badv in (float("nan"), float("inf"), float("-inf")):
+            with self.assertRaises(SystemExit) as cm:
+                ev.compare_amb_paired_summaries({"Books": [dict(base_book, CompleteEpisodes=badv)]}, {"Books": [base_book]})
+            self.assertIn("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID", str(cm.exception))
+            self.assertIn("CompleteEpisodes", str(cm.exception))
+        # [R3-m2] CSV: non-numeric timestamp and empty CSV fail closed
+        c = d / "bad.csv"
+        c.write_text("open_ms,o\nabc,1\n")
+        with self.assertRaises(SystemExit) as cm:
+            ev._validate_csv_bar_bounds(c, 0, 10**15)
+        self.assertTrue(str(cm.exception).startswith("MXM_WAVE2_OOS_CHUNK_BAR_TIMESTAMP_INVALID:"))
+        c.write_text("open_ms,o\n")
+        with self.assertRaises(SystemExit) as cm:
+            ev._validate_csv_bar_bounds(c, 0, 10**15)
+        self.assertTrue(str(cm.exception).startswith("MXM_WAVE2_OOS_CHUNK_BAR_CSV_EMPTY:"))
+
+    def test_mai24_r2_m1_m2_and_minors_witnesses(self):
+        """MAI-24 R2-M1/R2-M2/R2-m1/R2-m2: D2 incomplete leaf in AMB fails closed, _merge_coverage_json_files enforces strict schema homogeneity, bool/non-numeric AMB fields fail closed, and single-chunk D1 bar bounds enforced."""
+        from research.custody import seal_new, unseal_new
+        from research.custody_new import derive_recipient
+        d = Path(tempfile.mkdtemp(prefix="mxm-mai24-r2-")); self.addCleanup(shutil.rmtree, d, True)
+        s0, s1 = ev.OOS_START_MS, ev.OOS_START_MS + 5 * ev.DAY
+
+        # [R2-M1] B4-R2-ATTACK-d2-incomplete-leaf-in-amb: D2 collection with 1 valid leaf + 1 INCOMPLETE_BUDGET_EXHAUSTED leaf MUST fail closed in prepare_amb_work_dir
+        plain_d2 = d / "plain-d2"
+        (plain_d2 / "ticks").mkdir(parents=True)
+        (plain_d2 / "h1").mkdir(parents=True)
+        (plain_d2 / "h1" / "source.json").write_text(json.dumps({"Series": []}))
+        (plain_d2 / "frozen.json").write_text(json.dumps([]))
+        (plain_d2 / "terms.json").write_text(json.dumps(custody_terms()))
+        for sym in SY:
+            dig = ev.hashlib.sha256(sym.encode()).hexdigest()
+            pxi = int(Decimal(SPEC[sym][0]) * ev.PRICE_SCALE)
+            (plain_d2 / "ticks" / f"{dig}-bid-full-session.ticks").write_bytes(ev.D2_TICK.pack(s0 + 1000, pxi))
+            (plain_d2 / "ticks" / f"{dig}-ask-full-session.ticks").write_bytes(ev.D2_TICK.pack(s0 + 1000, pxi + 10))
+            leaves = [[s0, s0 + ev.DAY - 1, "VERIFIED_COMPLETE_PAGE"],
+                      [s0 + ev.DAY, s1 - 1, "INCOMPLETE_BUDGET_EXHAUSTED" if sym == "EURUSD" else "VERIFIED_COMPLETE_PAGE"]]
+            (plain_d2 / "ticks" / f"{dig}-bid-full-session.coverage").write_text(json.dumps(leaves))
+            (plain_d2 / "ticks" / f"{dig}-ask-full-session.coverage").write_text(json.dumps([[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]]))
+        with self.assertRaises(SystemExit) as cm_r2m1:
+            ev.prepare_amb_work_dir(plain_d2, d / "amb-w", s0, s1, list(SY))
+        self.assertEqual(str(cm_r2m1.exception), "MXM_WAVE2_D2_INCOMPLETE_COVERAGE_LEAVES:EURUSD")
+
+        # [R2-M2] _merge_coverage_json_files strict schema homogeneity attacks
+        def write_cov(name, obj):
+            p = d / name
+            p.write_text(json.dumps(obj))
+            return p
+        # B3-ATTACK-missing-ask-in-ch2
+        p1 = write_cov("c1.json", {"bid": [[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]], "ask": [[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]]})
+        p2 = write_cov("c2_missing_ask.json", {"bid": [[s1, s1 + ev.DAY - 1, "VERIFIED_COMPLETE_PAGE"]]})
+        with self.assertRaises(SystemExit) as cm_a1:
+            ev._merge_coverage_json_files([p1, p2], d / "m1.json")
+        self.assertEqual(str(cm_a1.exception), "MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+        # B3-ATTACK-mixed-side-type (list vs dict)
+        p3 = write_cov("c2_mixed.json", {"bid": [[s1, s1 + ev.DAY - 1, "VERIFIED_COMPLETE_PAGE"]], "ask": {"ticks": 1}})
+        with self.assertRaises(SystemExit) as cm_a2:
+            ev._merge_coverage_json_files([p1, p3], d / "m2.json")
+        self.assertEqual(str(cm_a2.exception), "MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+        # B3-ATTACK-extra-leaves-in-ch2
+        p4 = write_cov("c2_extra.json", {"bid": [[s1, s1 + ev.DAY - 1, "VERIFIED_COMPLETE_PAGE"]], "ask": [[s1, s1 + ev.DAY - 1, "VERIFIED_COMPLETE_PAGE"]], "leaves": [[s1, s1 + ev.DAY - 1, "INCOMPLETE_BUDGET_EXHAUSTED"]]})
+        with self.assertRaises(SystemExit) as cm_a3:
+            ev._merge_coverage_json_files([p1, p4], d / "m3.json")
+        self.assertEqual(str(cm_a3.exception), "MXM_WAVE2_OOS_CHUNK_COVERAGE_SCHEMA_MISMATCH")
+
+        # [R2-m1] compare_amb_paired_summaries rejects bool & non-numeric values fail-closed (SystemExit)
+        base_book = {
+            "Name": "ECONOMIC_MANAGEMENT", "CompleteEpisodes": 10, "ModelClosedNetEur": "5.00",
+            "MaximumSampledDrawdown": "0.05", "ModelCashEur": "305.00",
+            "ModelLiquidationEquityEur": "305.00", "PartialCloseFills": 0,
+            "OpenPositions": 0, "PendingIntents": 0, "ByInstrument": [],
+        }
+        bool_book = dict(base_book, CompleteEpisodes=True)
+        with self.assertRaises(SystemExit) as cm_b:
+            ev.compare_amb_paired_summaries({"Books": [bool_book]}, {"Books": [base_book]})
+        self.assertIn("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID", str(cm_b.exception))
+        nan_book = dict(base_book, ModelClosedNetEur="not-a-number")
+        with self.assertRaises(SystemExit) as cm_n:
+            ev.compare_amb_paired_summaries({"Books": [nan_book]}, {"Books": [base_book]})
+        self.assertIn("MXM_WAVE2_AMB_SUMMARY_SCHEMA_FIELD_INVALID", str(cm_n.exception))
+
+        # [R2-m2] Single-chunk D1 bar with open_ms == endMs fails closed
+        key = test_key()
+        pub, _ = derive_recipient(key)
+        art = d / "single-d1-oob"
+        sdir = art / "sealed"; sdir.mkdir(parents=True)
+        fmeta = {}
+        rid = "50000001"
+        def add(rel, data: bytes):
+            blob = seal_new(data, pub, rid)
+            sn = rel.replace("/", "__") + ".sealed"
+            (sdir / sn).write_bytes(blob)
+            fmeta[rel] = {"plainSha256": ev.hashlib.sha256(data).hexdigest(), "plainBytes": len(data),
+                          "sealed": "sealed/" + sn, "sealedSha256": ev.hashlib.sha256(blob).hexdigest()}
+        cplan = {"mode": "h1_m5_bid_ask", "symbols": list(SY), "startMs": s0, "endMs": s1, "readOnly": True}
+        st = {"complete": True, "plan": cplan, "windowUtc": [ev.iso(s0), ev.iso(s1)]}
+        add("collection-status.json", json.dumps(st).encode())
+        add("contract_specs.json", json.dumps({"schema": "mxm.wave2.contract-specs.v1", "symbols": []}).encode())
+        for sym in SY:
+            px = Decimal(SPEC[sym][0])
+            bms = s1 if sym == "EURUSD" else s0  # open_ms == endMs (out of [startMs, endMs)!)
+            txt = f"open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c,bid_ticks,ask_ticks\n{bms},{px},{px},{px},{px},{px},{px},{px},{px},1,1\n"
+            add(f"bars/{sym}-H1.csv", txt.encode())
+            add(f"bars/{sym}-M5.csv", txt.encode())
+            add(f"bars/{sym}-coverage.json", json.dumps({"bid": [[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]], "ask": [[s0, s1 - 1, "VERIFIED_COMPLETE_PAGE"]]}).encode())
+        (art / "manifest.json").write_text(json.dumps({"sealed": True, "runId": rid, "files": fmeta, "status": st}))
+        with open(art / "SHA256SUMS", "w") as f:
+            for p in sorted(art.rglob("*")):
+                if p.is_file() and p.name != "SHA256SUMS":
+                    f.write(f"{ev.sha256_file(p)}  ./{p.relative_to(art).as_posix()}\n")
+        oos_plan = {"engine": "clean_slate_mhtsr", "window": "oos_2025_2026_present",
+                    "source": {"kind": "NEW_D1_D4_COLLECTION", "startUtc": "2025-10-01", "endUtc": "2025-10-06"}}
+        with self.assertRaises(SystemExit) as cm_oob:
+            ev.stage_collections([(art, rid, None)], d / "w-oob", unseal_new, key, oos_plan)
+        self.assertEqual(str(cm_oob.exception), "MXM_WAVE2_OOS_CHUNK_BAR_OUT_OF_BOUNDS")
 
 
 class FakeBroker:

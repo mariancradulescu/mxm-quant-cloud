@@ -1177,7 +1177,7 @@ internal static class CleanSlateMhTsrChecks
             check(!honestCross.Threw && honestCross.D!.Admitted && honestCross.D.VolumeUnits == 6m && honestNoCross.D!.Admitted && honestNoCross.D.VolumeUnits == 6m &&
                   Refused(oldMin.D, min) && Refused(oldMinNoCross.D, min) && Refused(gapSmall.D, min) && gapSmallNoCross.D!.Admitted &&
                   !eur.Threw && eur.D!.Reason != min && !ethC.Threw && ethC.D!.Reason != min && Refused(bookTiny.D, min),
-                "MAI-10 R5-M1: Evaluate honest cross admits vol 7, honest no-cross vol 9; slip 1e-5 / gap 1e-6 refused (" + oldMin.D?.Reason + ", vol " + oldMin.D?.VolumeUnits +
+                "MAI-10 R5-M1: Evaluate honest cross admits vol 6, honest no-cross vol 6; slip 1e-5 / gap 1e-6 refused (" + oldMin.D?.Reason + ", vol " + oldMin.D?.VolumeUnits +
                 ") instead of oversized vol 9; cross gap 0.0009 refused; non-cross gap 0.0009 not a gap issue; EURUSD/ETHUSD honest candidates not refused for reserves; book exposure with 1e-5/1e-6 refused");
 
             // T10 / T11: exact boundary is admissible (strict <), just below is refused.
@@ -1703,6 +1703,18 @@ internal static class CleanSlateMhTsrChecks
                 $"MAI-20 R1-B1 witnesses: A2-6a SpotCrude 3% gap u={d6a.VolumeUnits} DD={dd6a:P2} (was 34.11%); A2-6b US100 2.5% gap u={d6b.VolumeUnits} DD={dd6b:P2} (was 35.81%); " +
                 $"A2-7 SOLUSD CanCross=false 5% flash-gap u={d7.VolumeUnits} DD={dd7:P2} (was 51.20%); A2-10 XAUUSD CanCross=false 3% flash-gap u={d10.VolumeUnits} DD={dd10:P2} (was 94.40%); " +
                 $"unknown ZZZ/OTHER 3% gap u={dU.VolumeUnits} DD={ddU:P2}; all strictly < 30%");
+        }
+
+        // ---------------- MAI-21 R2-m1: unlisted non-FX symbols with currency factor get fail-closed 3.0% floor ----------------
+        {
+            var cfg = ContinuousRiskConfig.Canonical;
+            check(cfg.AssetClassGapFloor("USD", "XTIUSD") == 0.030m &&
+                  cfg.AssetClassGapFloor("USD", "USTEC") == 0.030m &&
+                  cfg.AssetClassGapFloor("USD", "AAPL") == 0.030m &&
+                  cfg.AssetClassGapFloor("USD", "SUIUSD") == 0.030m &&
+                  cfg.AssetClassGapFloor("EUR", "EURUSD") == 0.020m &&
+                  cfg.AssetClassGapFloor("UNKNOWN", "EURUSD") == 0.020m,
+                "MAI-21 R2-m1: unlisted non-FX symbols with FX factor receive fail-closed 3.0% UnknownGapReserveFloor, while true 6-char ISO FX pairs receive 2.0% FxGapReserveFloor");
         }
 
         // ---------------- MAI-20 R1-M2: missing ObservedMarketPrice fails closed (W2-5b) ----------------

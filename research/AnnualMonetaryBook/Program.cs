@@ -880,6 +880,7 @@ internal static partial class Program
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
         if(args is ["--annual-streamed-ledger-scale-check"]){VerifyStreamedLedgerScale();return 0;}
         if(args is ["--annual-independent-observation",var observationWork,var observationOutput])return EvaluateIndependentObservation(observationWork,observationOutput);
+        if(args is ["--no-offer-census",var censusWork,var censusOutput])return EvaluateNoOfferCensus(censusWork,censusOutput);
         if(args is ["--annual-capital-frontier",var frontierWork,var frontierOutput])return EvaluateAnnualCapitalFrontier(frontierWork,frontierOutput);
         if(args is ["--annual-marginal-volume-frontier",var marginalWork,var marginalOutput])return EvaluateAnnualCapitalFrontier(marginalWork,marginalOutput,true);
         if(args is ["--joint-path-economic",var pathWork,var pathOutput])return EvaluateAnnualCapitalFrontier(pathWork,pathOutput,observerStudy:true,contextStudy:true,pathStudy:true);

@@ -159,6 +159,16 @@ internal static class Program
     /// <summary>M6: entries and horizon exits fill at the OPEN of the first M5 bar after the decision.</summary>
     internal static decimal NextOpenFill(int dir, M5Bar bar, bool entry) => entry ? (dir > 0 ? bar.AskO : bar.BidO) : (dir > 0 ? bar.BidO : bar.AskO);
 
+    /// <summary>
+    /// MAI-22: synthetic end-of-window forced closures (END_OF_WINDOW, FLOOR_GUARD_PENDING_AT_END) are terminal
+    /// mark-to-market reconciliations of held exposures, NEVER genuine closed trading cycles eligible for HARD21
+    /// (matching OWNER_SPEC.md and NativeCommonBookFitness.cs ReconcileTerminal).
+    /// </summary>
+    internal static readonly HashSet<string> NonHard21TerminalExitReasons = new(StringComparer.Ordinal)
+        { "END_OF_WINDOW", "FLOOR_GUARD_PENDING_AT_END" };
+    internal static bool IsHard21EligibleExitReason(string? reason) =>
+        !string.IsNullOrEmpty(reason) && !NonHard21TerminalExitReasons.Contains(reason);
+
     internal const int MinCommissionMaxIterations = 16;
     internal const string RejectMinCommissionNotConverged = "REJECT_MIN_COMMISSION_NOT_CONVERGED";
     internal const string RejectMinCommissionFinalEdge = "REJECT_MIN_COMMISSION_FINAL_EDGE_OR_WCL";
@@ -263,6 +273,12 @@ internal static class Program
             Check(!firstC.Admitted || (okC && fdC.VolumeUnits > 0m && fcC.ExpectedGrossPerUnitEur - fcC.ExpectedCostPerUnitEur > 0m),
                 $"R1_M1_CONTROL_FIXED_POINT_ADMITTED first={firstC.Reason}/{firstC.VolumeUnits} final={whyC}/{fdC.VolumeUnits} ok={okC}");
         }
+        // MAI-22: END_OF_WINDOW and FLOOR_GUARD_PENDING_AT_END are terminal reconciliations, excluded from HARD21.
+        Check(IsHard21EligibleExitReason("HORIZON") && IsHard21EligibleExitReason("STOP") &&
+              IsHard21EligibleExitReason("STOP_GAP") && IsHard21EligibleExitReason("FLOOR_GUARD") &&
+              !IsHard21EligibleExitReason("END_OF_WINDOW") && !IsHard21EligibleExitReason("FLOOR_GUARD_PENDING_AT_END") &&
+              !IsHard21EligibleExitReason(""),
+            "MAI22_HARD21_EXCLUDES_SYNTHETIC_TERMINAL_EXITS");
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -832,6 +848,9 @@ internal static class Program
             : totalDecisions > 0 && failClosed >= 0.99m * totalDecisions ? "INVALID_FAIL_CLOSED_REJECTION_DOMINANT"
             : "EVALUATED";
         var sumNet = closed.Sum(c => c.NetEur);
+        var hard21EligibleClosed = closed.Count(c => IsHard21EligibleExitReason(c.ExitReason));
+        var terminalEndOfWindow = closed.Count(c => c.ExitReason == "END_OF_WINDOW");
+        var terminalReconciled = closed.Count - hard21EligibleClosed;
         var summary = new Dictionary<string, object?>
         {
             ["status"] = status,
@@ -840,7 +859,11 @@ internal static class Program
             ["initialCapitalEur"] = initialCapital,
             ["finalBalanceEur"] = cash,
             ["fxReconversionDeltaEur"] = cash - initialCapital - sumNet,
-            ["closedCycles"] = closed.Count,
+            ["closedCycles"] = hard21EligibleClosed,
+            ["hard21EligibleClosedCycles"] = hard21EligibleClosed,
+            ["terminalReconciledPositions"] = terminalReconciled,
+            ["terminalEndOfWindowPositions"] = terminalEndOfWindow,
+            ["totalReconciledCycles"] = closed.Count,
             ["admittedEntries"] = admitted,
             ["failClosedRejections"] = failClosed,
             ["totalAdmissionDecisions"] = totalDecisions,
@@ -965,11 +988,11 @@ internal static class Program
     {
         // PRIVATE ledgers: the Python hook moves them into the sealed custody output, never into the public artifact (B5).
         var sb = new StringBuilder();
-        sb.Append("id,symbol,horizon,direction,units,entry_utc,exit_utc,entry_exec,exit_exec,entry_mid,exit_mid,exit_reason,gross_mid_eur,spread_cost_eur,commission_eur,swap_eur,slippage_eur,net_eur,score_lb,entry_ms,exit_ms\n");
+        sb.Append("id,symbol,horizon,direction,units,entry_utc,exit_utc,entry_exec,exit_exec,entry_mid,exit_mid,exit_reason,gross_mid_eur,spread_cost_eur,commission_eur,swap_eur,slippage_eur,net_eur,score_lb,entry_ms,exit_ms,hard21_eligible\n");
         foreach (var c in closed.OrderBy(c => c.ExitMs).ThenBy(c => c.Id, StringComparer.Ordinal))
             sb.Append(string.Join(",", c.Id, c.Symbol, c.Horizon.ToString(Inv), c.Direction.ToString(Inv), F(c.Units), Iso(c.EntryMs), Iso(c.ExitMs),
                 F(c.EntryExec), F(c.ExitExec), F(c.EntryMid), F(c.ExitMid), c.ExitReason, F(c.GrossMidEur), F(c.SpreadCostEur), F(c.CommissionEur),
-                F(c.SwapEur), F(c.SlippageEur), F(c.NetEur), F(c.ScoreLb), c.EntryMs.ToString(Inv), c.ExitMs.ToString(Inv))).Append('\n');
+                F(c.SwapEur), F(c.SlippageEur), F(c.NetEur), F(c.ScoreLb), c.EntryMs.ToString(Inv), c.ExitMs.ToString(Inv), IsHard21EligibleExitReason(c.ExitReason) ? "1" : "0")).Append('\n');
         File.WriteAllText(Path.Combine(outDir, "cycles.csv"), sb.ToString());
         var db = new StringBuilder("day_utc,equity_close_eur,equity_adverse_min_eur\n");
         foreach (var kv in daily)
