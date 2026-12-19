@@ -247,7 +247,7 @@ public static partial class NativeBrokerContractCosts
         decimal spread=(q.Ask-q.Bid)*q.Units*((credit+debit)/2m);
         decimal? funding=null;
         if(holdingOpenedAt is long start && side is int orientation)
-            funding=FinancingCore(c,start,q.AtUtcMs,orientation,q.Units,q.QuoteCreditToEur,q.QuoteDebitToEur,requireOriginalBroker);
+            funding=FinancingCore(c,start,q.AtUtcMs,orientation,q.Units,q.QuoteCreditToEur,q.QuoteDebitToEur,requireOriginalBroker,q.Bid,null);
         return new(ledgerQuote,fee,funding,
             2m*q.SlippagePerSideQuote*q.Units*((credit+debit)/2m),
             spread,false,requireOriginalBroker?
@@ -257,36 +257,45 @@ public static partial class NativeBrokerContractCosts
 
     public static decimal? SignedFinancing(NativeObservedContractTerms c,
         long openedAt,long closedAt,int side,decimal units,
-        decimal quoteCreditToEur,decimal quoteDebitToEur)
-        =>FinancingCore(c,openedAt,closedAt,side,units,quoteCreditToEur,quoteDebitToEur,true);
+        decimal quoteCreditToEur,decimal quoteDebitToEur,
+        decimal? referenceBid = null,int? priceDigits = null)
+        =>FinancingCore(c,openedAt,closedAt,side,units,quoteCreditToEur,quoteDebitToEur,true,referenceBid,priceDigits);
 
     public static decimal? SignedFinancingCurrentAlgo(NativeObservedContractTerms c,
         long openedAt,long closedAt,int side,decimal units,
-        decimal quoteCreditToEur,decimal quoteDebitToEur)
+        decimal quoteCreditToEur,decimal quoteDebitToEur,
+        decimal? referenceBid = null,int? priceDigits = null)
     {
         if(c.OriginalBrokerAuthenticated)
             throw new ArgumentException("ALGO_CURRENT_CONTRACT_PROVENANCE_MISMATCH");
-        return FinancingCore(c,openedAt,closedAt,side,units,quoteCreditToEur,quoteDebitToEur,false);
+        return FinancingCore(c,openedAt,closedAt,side,units,quoteCreditToEur,quoteDebitToEur,false,referenceBid,priceDigits);
     }
 
     private static decimal? FinancingCore(NativeObservedContractTerms c,
         long openedAt,long closedAt,int side,decimal units,
-        decimal quoteCreditToEur,decimal quoteDebitToEur,bool requireOriginalBroker)
+        decimal quoteCreditToEur,decimal quoteDebitToEur,bool requireOriginalBroker,
+        decimal? referenceBid = null,int? priceDigits = null)
     {
         Validate(c,units,requireOriginalBroker);
         if(side is not (-1 or 1) || openedAt<0 || closedAt<openedAt ||
             quoteCreditToEur<=0 || quoteDebitToEur<quoteCreditToEur)
             throw new ArgumentException("NATIVE_COST_FINANCING_INPUT");
         // Any non-zero crossing must use original contract charge time, never
-        // a generic UTC midnight. Only genuine 24h PIPS schedules modeled.
+        // a generic UTC midnight. Supports genuine 24h PIPS (0), PERCENTAGE (1), and POINTS (2) schedules.
         if(c.SwapPeriodHours!=24 || c.SwapTimeUtcMinute is not int minute ||
            minute<0 || minute>=1440 || c.ChargeSwapAtWeekends is not bool weekends)
             return null;
         long first=NextScheduledSwapCharge(c,openedAt)!.Value;
         if(first>closedAt)return 0m;
-        if(c.SwapCalculationType!=0 || c.PipPosition is not (>=0 and <=18) ||
+        if(c.SwapCalculationType is not (0 or 1 or 2) ||
            c.TripleSwapWeekday is not (>=1 and <=7) || c.SkipSwapPeriods is not (>=0) ||
            (side>0?c.LongSwap:c.ShortSwap) is not decimal swap)
+            return null;
+        if(c.SwapCalculationType==0 && c.PipPosition is not (>=0 and <=18))
+            return null;
+        if(c.SwapCalculationType==1 && referenceBid is not >0m)
+            return null;
+        if(c.SwapCalculationType==2 && priceDigits is not (>=0 and <=18))
             return null;
         // Legacy fixed-FX projection has no account precision or dated
         // charge-price route. Keep its narrow conditional scope and horizon;
@@ -299,7 +308,7 @@ public static partial class NativeBrokerContractCosts
         decimal signed=0m;
         foreach(long charge in clocks)
         {
-            decimal? amount=ConditionalRawSwap(c,charge,side,units,null,null);
+            decimal? amount=ConditionalRawSwap(c,charge,side,units,referenceBid,priceDigits);
             if(amount is null)return null;
             signed+=amount.Value*(amount.Value>=0m?quoteCreditToEur:quoteDebitToEur);
         }

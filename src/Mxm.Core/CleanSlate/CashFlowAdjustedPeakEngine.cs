@@ -633,6 +633,40 @@ public sealed class CashFlowAdjustedPeakEngine
         }
     }
 
+    /// <summary>
+    /// Monotonically incorporates a reconstructed historical floating peak NAV/unit (MFE upper bound
+    /// and/or broker Transaction.MaxEquity floor). Never lowers PeakNavPerUnit; fails closed on invalid input.
+    /// </summary>
+    public decimal ObserveHistoricalPeakNavPerUnit(decimal historicalPeakNavPerUnit)
+    {
+        if (!_isValid) return decimal.MaxValue;
+        if (historicalPeakNavPerUnit <= 0m)
+        {
+            _isValid = false;
+            _failureReason = "NON_POSITIVE_HISTORICAL_PEAK_NAV";
+            return decimal.MaxValue;
+        }
+
+        try
+        {
+            if (historicalPeakNavPerUnit > PeakNavPerUnit)
+                PeakNavPerUnit = historicalPeakNavPerUnit;
+            if (ProcessedCashFlowCount == 0)
+            {
+                var impliedPeakEquity = checked(historicalPeakNavPerUnit * Units);
+                if (impliedPeakEquity > _peakEquityNoCashFlow)
+                    _peakEquityNoCashFlow = impliedPeakEquity;
+            }
+            return FloorEur;
+        }
+        catch (OverflowException)
+        {
+            _isValid = false;
+            _failureReason = "OBSERVE_HISTORICAL_PEAK_NUMERIC_OVERFLOW";
+            return decimal.MaxValue;
+        }
+    }
+
     public CashFlowAdjustedPeakSnapshot Snapshot() => new(
         Mode: Mode,
         IsValid: _isValid,

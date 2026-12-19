@@ -1,0 +1,638 @@
+// MXM P0.1: Stateless Historical Floating Peak (MFE) Reconstructor + Fail-Closed Coverage Gate.
+//
+// Reconstructs a mathematically guaranteed conservative upper bound on historical unitized NAV HWM
+// across closed historical trades, currently open positions, broker cash-flow transactions (including
+// Transaction.MaxEquity floors), and bounded M1 historical bars (+ optional tick slices + cross FX->EUR bars).
+//
+// Guarantees:
+//   * Pure decimal arithmetic, ZERO I/O, ZERO LocalStorage, ZERO broker SDK dependencies.
+//   * Long MFE on Bid-only M1 bars uses Bar.High (exact achievable Bid peak).
+//   * Short MFE on Bid-only M1 bars uses Bar.Low (guaranteed conservative upper bound since Bid Low <= Ask Low).
+//   * Optional tick slices refine Long to max(Bid) and Short to min(Ask) when covering the bucket.
+//   * Concurrent overlapping positions are summed on shared M1 sub-segments with exact causal Balance/Units
+//     across intra-minute cash flows and deals (R1-M2: zero phantom NAV peaks).
+//   * Fail-closed coverage gate (R1-B1): emits HISTORICAL_PEAK_COVERAGE_GAP (CanOpenNewRisk = false) on
+//     ServerFirstBarOpenTime > EntryTime, IsTruncated, earliest loaded bar > EntryTime, latest loaded bar < CloseTime,
+//     missing FX bars, or internal weekday M1 bar gaps.
+//   * Transaction.MaxEquity floor uses max(unitsBefore, unitsAfter) to prevent post-deposit phantom NAV (R1-m1).
+//   * Full round-trip commission deduction matches Replay intrabar liquidation equity 100% (R1-m3).
+#nullable enable
+using System;
+using System.Collections.Generic;
+
+namespace Mxm.Core.CleanSlate;
+
+public sealed record HistoricalPositionInterval(
+    string PositionId,
+    string Symbol,
+    int Direction,
+    decimal VolumeUnits,
+    long EntryTimeUtcMs,
+    long? ClosingTimeUtcMs,
+    decimal EntryPrice,
+    decimal? ClosingPrice = null,
+    decimal CommissionsEur = 0m,
+    decimal SwapEur = 0m);
+
+public sealed record HistoricalM1Bar(
+    long OpenTimeUtcMs,
+    decimal High,
+    decimal Low,
+    decimal Close);
+
+public sealed record HistoricalTickPoint(
+    long TimestampUtcMs,
+    decimal Bid,
+    decimal Ask);
+
+public sealed record HistoricalSymbolCoverage(
+    string Symbol,
+    long? ServerFirstBarOpenTimeUtcMs,
+    IReadOnlyList<HistoricalM1Bar> Bars,
+    IReadOnlyList<HistoricalTickPoint>? Ticks = null,
+    string? FxToEurSymbol = null,
+    bool FxInvert = false,
+    bool IsQuoteEur = false,
+    bool IsTruncated = false);
+
+public sealed record HistoricalTransactionFloor(
+    long TransactionId,
+    long TimestampUtcMs,
+    decimal? MaxEquityEur,
+    decimal? MinEquityEur = null);
+
+public sealed record HistoricalFloatingPeakInput(
+    OperationalCapitalMode Mode,
+    decimal InitialBalanceEur,
+    IReadOnlyList<BrokerCashFlowTransaction> OrderedCashFlows,
+    IReadOnlyList<BrokerRealizedDeal> OrderedDeals,
+    IReadOnlyList<HistoricalPositionInterval> Positions,
+    IReadOnlyDictionary<string, HistoricalSymbolCoverage> SymbolCoverage,
+    long AsOfUtcMs,
+    decimal CurrentEquityEur,
+    IReadOnlyList<HistoricalTransactionFloor>? TransactionFloors = null);
+
+public sealed record HistoricalFloatingPeakResult(
+    bool IsValid,
+    bool HasCoverageGap,
+    bool CanOpenNewRisk,
+    string? FailureReason,
+    decimal PeakNavPerUnit,
+    decimal MaxObservedFloatingUpperBoundNavPerUnit,
+    decimal MaxObservedFloatingUpperBoundEquityEur,
+    long? PeakBucketUtcMs,
+    int EvaluatedBuckets,
+    int CoveredPositions,
+    IReadOnlyList<string> CoverageGaps);
+
+public static class HistoricalFloatingPeakReconstructor
+{
+    public const long MinuteMs = 60_000L;
+    public const string CoverageGapPrefix = "HISTORICAL_PEAK_COVERAGE_GAP";
+
+    private sealed record TimelineCheckpoint(
+        long TimestampUtcMs,
+        bool IsDeal,
+        decimal BalanceBeforeEur,
+        decimal UnitsBefore,
+        decimal BalanceAfterEur,
+        decimal UnitsAfter);
+
+    public static HistoricalFloatingPeakResult Reconstruct(HistoricalFloatingPeakInput input)
+    {
+        if (input is null)
+            return Fail("HISTORICAL_PEAK_INPUT_NULL");
+        if (input.InitialBalanceEur <= 0m)
+            return Fail("HISTORICAL_PEAK_NON_POSITIVE_INITIAL_BALANCE");
+        if (input.CurrentEquityEur <= 0m)
+            return Fail("HISTORICAL_PEAK_NON_POSITIVE_CURRENT_EQUITY");
+        if (input.AsOfUtcMs < 0L)
+            return Fail("HISTORICAL_PEAK_NEGATIVE_ASOF");
+        if (input.OrderedCashFlows is null || input.OrderedDeals is null || input.Positions is null || input.SymbolCoverage is null)
+            return Fail("HISTORICAL_PEAK_COLLECTION_NULL");
+
+        // 1. Replay ordered cash flows and deals to build exact unitized NAV timeline checkpoints.
+        CashFlowAdjustedPeakEngine baseEngine;
+        var checkpoints = new List<TimelineCheckpoint>(input.OrderedCashFlows.Count + input.OrderedDeals.Count + 1);
+        var txUnitsBounds = new Dictionary<long, (decimal Before, decimal After)>();
+        try
+        {
+            baseEngine = new CashFlowAdjustedPeakEngine(input.Mode, input.InitialBalanceEur, "HIST_FLOATING_PEAK_BASE");
+            var sortedCfs = new List<BrokerCashFlowTransaction>(input.OrderedCashFlows);
+            sortedCfs.Sort(static (a, b) =>
+            {
+                var cmp = a.TimestampUtcMs.CompareTo(b.TimestampUtcMs);
+                return cmp != 0 ? cmp : a.TransactionId.CompareTo(b.TransactionId);
+            });
+
+            var sortedDeals = new List<BrokerRealizedDeal>(input.OrderedDeals);
+            sortedDeals.Sort(static (a, b) =>
+            {
+                var cmp = a.TimestampUtcMs.CompareTo(b.TimestampUtcMs);
+                if (cmp != 0) return cmp;
+                cmp = a.AfterSameTimestampCashFlows.CompareTo(b.AfterSameTimestampCashFlows);
+                return cmp != 0 ? cmp : a.DealId.CompareTo(b.DealId);
+            });
+
+            var cfIdx = 0;
+            var dealIdx = 0;
+            while (cfIdx < sortedCfs.Count || dealIdx < sortedDeals.Count)
+            {
+                var nextCfTs = cfIdx < sortedCfs.Count ? sortedCfs[cfIdx].TimestampUtcMs : long.MaxValue;
+                var nextDealTs = dealIdx < sortedDeals.Count ? sortedDeals[dealIdx].TimestampUtcMs : long.MaxValue;
+                var nextTs = Math.Min(nextCfTs, nextDealTs);
+
+                while (dealIdx < sortedDeals.Count &&
+                       sortedDeals[dealIdx].TimestampUtcMs == nextTs &&
+                       !sortedDeals[dealIdx].AfterSameTimestampCashFlows)
+                {
+                    var balBefore = baseEngine.RealizedBalanceEur;
+                    var uBefore = baseEngine.Units;
+                    var d = sortedDeals[dealIdx++];
+                    baseEngine.ApplyRealizedDeal(d, 0m);
+                    checkpoints.Add(new TimelineCheckpoint(d.TimestampUtcMs, true, balBefore, uBefore, baseEngine.RealizedBalanceEur, baseEngine.Units));
+                }
+
+                while (cfIdx < sortedCfs.Count && sortedCfs[cfIdx].TimestampUtcMs == nextTs)
+                {
+                    var balBefore = baseEngine.RealizedBalanceEur;
+                    var uBefore = baseEngine.Units;
+                    var cf = sortedCfs[cfIdx++];
+                    baseEngine.ApplyCashFlow(cf, 0m);
+                    txUnitsBounds[cf.TransactionId] = (uBefore, baseEngine.Units);
+                    checkpoints.Add(new TimelineCheckpoint(cf.TimestampUtcMs, false, balBefore, uBefore, baseEngine.RealizedBalanceEur, baseEngine.Units));
+                }
+
+                while (dealIdx < sortedDeals.Count &&
+                       sortedDeals[dealIdx].TimestampUtcMs == nextTs &&
+                       sortedDeals[dealIdx].AfterSameTimestampCashFlows)
+                {
+                    var balBefore = baseEngine.RealizedBalanceEur;
+                    var uBefore = baseEngine.Units;
+                    var d = sortedDeals[dealIdx++];
+                    baseEngine.ApplyRealizedDeal(d, 0m);
+                    checkpoints.Add(new TimelineCheckpoint(d.TimestampUtcMs, true, balBefore, uBefore, baseEngine.RealizedBalanceEur, baseEngine.Units));
+                }
+            }
+
+            baseEngine.ObserveEquity(input.CurrentEquityEur);
+        }
+        catch (Exception ex)
+        {
+            return Fail($"HISTORICAL_PEAK_TIMELINE_FAILED:{ex.Message}");
+        }
+
+        decimal peakNav = baseEngine.PeakNavPerUnit;
+        decimal maxFloatingNav = baseEngine.PeakNavPerUnit;
+        decimal maxFloatingEquity = checked(baseEngine.PeakNavPerUnit * baseEngine.Units);
+        long? peakBucket = null;
+
+        // 2. Incorporate conservative Transaction.MaxEquity floors (R1-m1: use max(unitsBefore, unitsAfter)
+        //    so post-deposit MaxEquity is never divided by pre-deposit unit count).
+        if (input.TransactionFloors is not null)
+        {
+            for (var i = 0; i < input.TransactionFloors.Count; i++)
+            {
+                var floor = input.TransactionFloors[i];
+                if (floor is null || !floor.MaxEquityEur.HasValue || floor.MaxEquityEur.Value <= 0m)
+                    continue;
+
+                decimal unitsForTx;
+                if (txUnitsBounds.TryGetValue(floor.TransactionId, out var bounds))
+                {
+                    unitsForTx = Math.Max(bounds.Before, bounds.After);
+                }
+                else
+                {
+                    (_, var uBefore) = GetStateAtOrBefore(input.InitialBalanceEur, checkpoints, floor.TimestampUtcMs, inclusive: false);
+                    (_, var uAfter) = GetStateAtOrBefore(input.InitialBalanceEur, checkpoints, floor.TimestampUtcMs, inclusive: true);
+                    unitsForTx = Math.Max(uBefore, uAfter);
+                }
+
+                if (unitsForTx > 0m)
+                {
+                    var floorNav = floor.MaxEquityEur.Value / unitsForTx;
+                    if (floorNav > peakNav)
+                    {
+                        peakNav = floorNav;
+                        maxFloatingNav = Math.Max(maxFloatingNav, floorNav);
+                        maxFloatingEquity = Math.Max(maxFloatingEquity, floor.MaxEquityEur.Value);
+                    }
+                }
+            }
+        }
+
+        if (input.Positions.Count == 0)
+        {
+            return new HistoricalFloatingPeakResult(
+                IsValid: true,
+                HasCoverageGap: false,
+                CanOpenNewRisk: true,
+                FailureReason: null,
+                PeakNavPerUnit: peakNav,
+                MaxObservedFloatingUpperBoundNavPerUnit: maxFloatingNav,
+                MaxObservedFloatingUpperBoundEquityEur: maxFloatingEquity,
+                PeakBucketUtcMs: null,
+                EvaluatedBuckets: 0,
+                CoveredPositions: 0,
+                CoverageGaps: Array.Empty<string>());
+        }
+
+        // 3. Index bars per symbol by floored M1 open timestamp and track actual loaded bounds [min, max].
+        var barMapBySymbol = new Dictionary<string, Dictionary<long, HistoricalM1Bar>>(StringComparer.Ordinal);
+        var loadedBoundsBySymbol = new Dictionary<string, (long MinBucket, long MaxBucket)>(StringComparer.Ordinal);
+        foreach (var kv in input.SymbolCoverage)
+        {
+            var cov = kv.Value;
+            if (cov is null || cov.Bars is null)
+                continue;
+            var map = new Dictionary<long, HistoricalM1Bar>(cov.Bars.Count);
+            long minB = long.MaxValue;
+            long maxB = long.MinValue;
+            for (var i = 0; i < cov.Bars.Count; i++)
+            {
+                var b = cov.Bars[i];
+                if (b is null || b.OpenTimeUtcMs < 0L || b.High <= 0m || b.Low <= 0m || b.High < b.Low || b.Close <= 0m)
+                    continue;
+                var bucket = FloorToMinute(b.OpenTimeUtcMs);
+                map[bucket] = b;
+                if (bucket < minB) minB = bucket;
+                if (bucket > maxB) maxB = bucket;
+            }
+            barMapBySymbol[kv.Key] = map;
+            if (map.Count > 0)
+                loadedBoundsBySymbol[kv.Key] = (minB, maxB);
+        }
+
+        var gaps = new List<string>();
+        var bucketSet = new SortedSet<long>();
+        var validatedPositions = new List<(HistoricalPositionInterval Pos, long StartBucket, long EndBucket, HistoricalSymbolCoverage Cov, HistoricalSymbolCoverage? FxCov)>(input.Positions.Count);
+
+        for (var i = 0; i < input.Positions.Count; i++)
+        {
+            var pos = input.Positions[i];
+            if (pos is null || string.IsNullOrWhiteSpace(pos.Symbol) ||
+                (pos.Direction != 1 && pos.Direction != -1) ||
+                pos.VolumeUnits <= 0m || pos.EntryPrice <= 0m || pos.EntryTimeUtcMs < 0L)
+            {
+                gaps.Add($"INVALID_POSITION:{pos?.PositionId ?? i.ToString()}");
+                continue;
+            }
+
+            var endTs = pos.ClosingTimeUtcMs ?? input.AsOfUtcMs;
+            if (endTs < pos.EntryTimeUtcMs)
+            {
+                gaps.Add($"INVALID_POSITION_WINDOW:{pos.PositionId}");
+                continue;
+            }
+
+            var startBucket = FloorToMinute(pos.EntryTimeUtcMs);
+            var endBucket = FloorToMinute(endTs);
+
+            if (!input.SymbolCoverage.TryGetValue(pos.Symbol, out var cov) || cov is null)
+            {
+                gaps.Add($"MISSING_SYMBOL_COVERAGE:{pos.Symbol}:{pos.PositionId}");
+                continue;
+            }
+
+            if (cov.IsTruncated)
+            {
+                gaps.Add($"TRUNCATED_HISTORY:{pos.Symbol}:{pos.PositionId}");
+                continue;
+            }
+
+            if (!cov.ServerFirstBarOpenTimeUtcMs.HasValue || cov.ServerFirstBarOpenTimeUtcMs.Value > pos.EntryTimeUtcMs)
+            {
+                gaps.Add($"SERVER_FIRST_BAR_AFTER_ENTRY:{pos.Symbol}:{pos.PositionId}");
+                continue;
+            }
+
+            if (!barMapBySymbol.TryGetValue(pos.Symbol, out var symBars) || symBars.Count == 0 ||
+                !loadedBoundsBySymbol.TryGetValue(pos.Symbol, out var symBounds))
+            {
+                gaps.Add($"NO_BARS_FOR_SYMBOL:{pos.Symbol}:{pos.PositionId}");
+                continue;
+            }
+
+            // R1-B1: Verify actual loaded bars span [startBucket, endBucket] (eliminates W2 silent truncation bypass).
+            if (symBounds.MinBucket > startBucket)
+            {
+                gaps.Add($"LOADED_FIRST_BAR_AFTER_ENTRY:{pos.Symbol}:{pos.PositionId}");
+                continue;
+            }
+            if (symBounds.MaxBucket < endBucket)
+            {
+                gaps.Add($"LOADED_LAST_BAR_BEFORE_END:{pos.Symbol}:{pos.PositionId}");
+                continue;
+            }
+
+            HistoricalSymbolCoverage? fxCov = null;
+            Dictionary<long, HistoricalM1Bar>? fxBars = null;
+            if (!cov.IsQuoteEur)
+            {
+                if (string.IsNullOrWhiteSpace(cov.FxToEurSymbol) ||
+                    !input.SymbolCoverage.TryGetValue(cov.FxToEurSymbol, out fxCov) ||
+                    fxCov is null)
+                {
+                    gaps.Add($"MISSING_FX_COVERAGE:{cov.FxToEurSymbol ?? "NULL"}:{pos.PositionId}");
+                    continue;
+                }
+                if (fxCov.IsTruncated)
+                {
+                    gaps.Add($"FX_TRUNCATED_HISTORY:{cov.FxToEurSymbol}:{pos.PositionId}");
+                    continue;
+                }
+                if (!fxCov.ServerFirstBarOpenTimeUtcMs.HasValue || fxCov.ServerFirstBarOpenTimeUtcMs.Value > pos.EntryTimeUtcMs)
+                {
+                    gaps.Add($"FX_SERVER_FIRST_BAR_AFTER_ENTRY:{cov.FxToEurSymbol}:{pos.PositionId}");
+                    continue;
+                }
+                if (!barMapBySymbol.TryGetValue(cov.FxToEurSymbol, out fxBars) || fxBars.Count == 0 ||
+                    !loadedBoundsBySymbol.TryGetValue(cov.FxToEurSymbol, out var fxBounds))
+                {
+                    gaps.Add($"NO_FX_BARS:{cov.FxToEurSymbol}:{pos.PositionId}");
+                    continue;
+                }
+                if (fxBounds.MinBucket > startBucket)
+                {
+                    gaps.Add($"FX_LOADED_FIRST_BAR_AFTER_ENTRY:{cov.FxToEurSymbol}:{pos.PositionId}");
+                    continue;
+                }
+                if (fxBounds.MaxBucket < endBucket)
+                {
+                    gaps.Add($"FX_LOADED_LAST_BAR_BEFORE_END:{cov.FxToEurSymbol}:{pos.PositionId}");
+                    continue;
+                }
+            }
+
+            // R1-B1: Verify continuous weekday M1 coverage across [startBucket, endBucket] (eliminates W3 internal gap bypass)
+            // and FX coverage on every active symbol bar.
+            var foundAnyBar = false;
+            var hasGap = false;
+            for (var b = startBucket; b <= endBucket; b += MinuteMs)
+            {
+                if (!symBars.ContainsKey(b))
+                {
+                    if (!IsWeekendCloseMinute(b))
+                    {
+                        gaps.Add($"INTERNAL_BAR_GAP:{pos.Symbol}:{b}:{pos.PositionId}");
+                        hasGap = true;
+                        break;
+                    }
+                    continue;
+                }
+                foundAnyBar = true;
+                if (fxBars is not null && !fxBars.ContainsKey(b))
+                {
+                    gaps.Add($"MISSING_FX_BAR:{cov.FxToEurSymbol}:{b}:{pos.PositionId}");
+                    hasGap = true;
+                    break;
+                }
+                bucketSet.Add(b);
+            }
+
+            if (hasGap)
+                continue;
+
+            if (!foundAnyBar)
+            {
+                gaps.Add($"NO_BARS_IN_POSITION_INTERVAL:{pos.Symbol}:{pos.PositionId}");
+                continue;
+            }
+
+            validatedPositions.Add((pos, startBucket, endBucket, cov, fxCov));
+        }
+
+        if (gaps.Count > 0)
+        {
+            return new HistoricalFloatingPeakResult(
+                IsValid: false,
+                HasCoverageGap: true,
+                CanOpenNewRisk: false,
+                FailureReason: $"{CoverageGapPrefix}:{string.Join(";", gaps)}",
+                PeakNavPerUnit: peakNav,
+                MaxObservedFloatingUpperBoundNavPerUnit: maxFloatingNav,
+                MaxObservedFloatingUpperBoundEquityEur: maxFloatingEquity,
+                PeakBucketUtcMs: peakBucket,
+                EvaluatedBuckets: 0,
+                CoveredPositions: validatedPositions.Count,
+                CoverageGaps: gaps.ToArray());
+        }
+
+        // 4. Evaluate shared M1 buckets with sub-segment splitting on intra-minute cash flows / entries / exits
+        //    so Balance & Units are always causally exact (R1-M2: eliminates W5 phantom NAV peak).
+        var evaluatedBuckets = 0;
+        try
+        {
+            foreach (var bucket in bucketSet)
+            {
+                var bucketEnd = bucket + MinuteMs;
+                var segPoints = new SortedSet<long> { bucket };
+
+                for (var c = 0; c < checkpoints.Count; c++)
+                {
+                    var cpTs = checkpoints[c].TimestampUtcMs;
+                    if (cpTs > bucket && cpTs < bucketEnd)
+                        segPoints.Add(cpTs);
+                }
+                for (var i = 0; i < validatedPositions.Count; i++)
+                {
+                    var pos = validatedPositions[i].Pos;
+                    if (pos.EntryTimeUtcMs > bucket && pos.EntryTimeUtcMs < bucketEnd)
+                        segPoints.Add(pos.EntryTimeUtcMs);
+                    var posEnd = pos.ClosingTimeUtcMs ?? input.AsOfUtcMs;
+                    if (posEnd > bucket && posEnd < bucketEnd)
+                        segPoints.Add(posEnd);
+                }
+
+                var segStarts = new List<long>(segPoints);
+                var bucketEvaluated = false;
+
+                for (var s = 0; s < segStarts.Count; s++)
+                {
+                    var segStart = segStarts[s];
+                    var segEnd = s + 1 < segStarts.Count ? segStarts[s + 1] : bucketEnd;
+
+                    // Determine positions active during sub-segment [segStart, segEnd).
+                    decimal sumFloatingEur = 0m;
+                    var activeCount = 0;
+
+                    for (var i = 0; i < validatedPositions.Count; i++)
+                    {
+                        var (pos, _, _, cov, fxCov) = validatedPositions[i];
+                        var posEnd = pos.ClosingTimeUtcMs ?? input.AsOfUtcMs;
+
+                        // Active if position overlaps [segStart, segEnd) (or zero-duration position exactly at segStart).
+                        var isActive = pos.EntryTimeUtcMs == posEnd
+                            ? (pos.EntryTimeUtcMs == segStart)
+                            : (pos.EntryTimeUtcMs < segEnd && posEnd > segStart);
+                        if (!isActive)
+                            continue;
+
+                        if (!barMapBySymbol[pos.Symbol].TryGetValue(bucket, out var bar))
+                            continue;
+
+                        activeCount++;
+
+                        decimal peakPrice;
+                        if (TryGetTickPeakInWindow(cov.Ticks, Math.Max(segStart, pos.EntryTimeUtcMs), Math.Min(segEnd - 1L, posEnd), pos.Direction, out var tickPeak))
+                        {
+                            peakPrice = tickPeak;
+                        }
+                        else
+                        {
+                            // Bid-only M1 bar: Long -> Bar.High, Short -> Bar.Low (conservative upper bound)
+                            peakPrice = pos.Direction > 0 ? bar.High : bar.Low;
+                        }
+
+                        var grossQuote = checked(pos.Direction * (peakPrice - pos.EntryPrice) * pos.VolumeUnits);
+                        decimal grossEur;
+                        if (cov.IsQuoteEur)
+                        {
+                            grossEur = grossQuote;
+                        }
+                        else
+                        {
+                            var fxBar = barMapBySymbol[fxCov!.Symbol][bucket];
+                            var fxMax = cov.FxInvert ? (1m / fxBar.Low) : fxBar.High;
+                            var fxMin = cov.FxInvert ? (1m / fxBar.High) : fxBar.Low;
+                            grossEur = checked(grossQuote >= 0m ? grossQuote * fxMax : grossQuote * fxMin);
+                        }
+
+                        // R1-m3: Deduct full round-trip commission (matching Replay intrabar liquidation equity 100%).
+                        var roundTripCommEur = pos.CommissionsEur < 0m ? pos.CommissionsEur : 0m;
+                        var positiveSwapEur = pos.SwapEur > 0m ? pos.SwapEur : 0m;
+                        sumFloatingEur = checked(sumFloatingEur + grossEur + roundTripCommEur + positiveSwapEur);
+                    }
+
+                    if (activeCount == 0)
+                        continue;
+
+                    // Take causal Balance & Units at segStart: includes all cash flows <= segStart and
+                    // all deals strictly < segStart (plus deals == segStart for already-closed positions,
+                    // which are excluded from activeCount above -> zero double-counting).
+                    var (balAtSeg, unitsAtSeg) = GetStateAtOrBefore(input.InitialBalanceEur, checkpoints, segStart, inclusive: true);
+                    if (unitsAtSeg <= 0m)
+                        continue;
+
+                    var equityUb = checked(balAtSeg + sumFloatingEur);
+                    bucketEvaluated = true;
+                    if (equityUb > 0m)
+                    {
+                        var navUb = equityUb / unitsAtSeg;
+                        if (navUb > maxFloatingNav)
+                        {
+                            maxFloatingNav = navUb;
+                            maxFloatingEquity = equityUb;
+                            peakBucket = bucket;
+                        }
+                        if (navUb > peakNav)
+                        {
+                            peakNav = navUb;
+                        }
+                    }
+                }
+
+                if (bucketEvaluated)
+                    evaluatedBuckets++;
+            }
+        }
+        catch (OverflowException)
+        {
+            return Fail("HISTORICAL_PEAK_ARITHMETIC_OVERFLOW");
+        }
+
+        return new HistoricalFloatingPeakResult(
+            IsValid: true,
+            HasCoverageGap: false,
+            CanOpenNewRisk: true,
+            FailureReason: null,
+            PeakNavPerUnit: peakNav,
+            MaxObservedFloatingUpperBoundNavPerUnit: maxFloatingNav,
+            MaxObservedFloatingUpperBoundEquityEur: maxFloatingEquity,
+            PeakBucketUtcMs: peakBucket,
+            EvaluatedBuckets: evaluatedBuckets,
+            CoveredPositions: validatedPositions.Count,
+            CoverageGaps: Array.Empty<string>());
+    }
+
+    private static long FloorToMinute(long timestampUtcMs) => (timestampUtcMs / MinuteMs) * MinuteMs;
+
+    private static bool IsWeekendCloseMinute(long minuteUtcMs)
+    {
+        var dto = DateTimeOffset.FromUnixTimeMilliseconds(minuteUtcMs);
+        return dto.DayOfWeek switch
+        {
+            DayOfWeek.Saturday => true,
+            DayOfWeek.Friday => dto.Hour >= 22,
+            DayOfWeek.Sunday => dto.Hour < 22,
+            _ => false,
+        };
+    }
+
+    private static (decimal BalanceEur, decimal Units) GetStateAtOrBefore(
+        decimal initialBalanceEur,
+        List<TimelineCheckpoint> checkpoints,
+        long timestampUtcMs,
+        bool inclusive)
+    {
+        var bal = initialBalanceEur;
+        var units = initialBalanceEur;
+        for (var i = 0; i < checkpoints.Count; i++)
+        {
+            var cp = checkpoints[i];
+            if (inclusive ? cp.TimestampUtcMs > timestampUtcMs : cp.TimestampUtcMs >= timestampUtcMs)
+                break;
+            bal = cp.BalanceAfterEur;
+            units = cp.UnitsAfter;
+        }
+        return (bal, units);
+    }
+
+    private static bool TryGetTickPeakInWindow(
+        IReadOnlyList<HistoricalTickPoint>? ticks,
+        long winStart,
+        long winEnd,
+        int direction,
+        out decimal peakPrice)
+    {
+        peakPrice = 0m;
+        if (ticks is null || ticks.Count == 0 || winEnd < winStart)
+            return false;
+
+        var found = false;
+        for (var i = 0; i < ticks.Count; i++)
+        {
+            var t = ticks[i];
+            if (t is null || t.TimestampUtcMs < winStart || t.TimestampUtcMs > winEnd)
+                continue;
+            if (t.Bid <= 0m || t.Ask < t.Bid)
+                continue;
+            var px = direction > 0 ? t.Bid : t.Ask;
+            if (!found)
+            {
+                peakPrice = px;
+                found = true;
+            }
+            else if (direction > 0 ? px > peakPrice : px < peakPrice)
+            {
+                peakPrice = px;
+            }
+        }
+        return found;
+    }
+
+    private static HistoricalFloatingPeakResult Fail(string reason) =>
+        new(
+            IsValid: false,
+            HasCoverageGap: true,
+            CanOpenNewRisk: false,
+            FailureReason: reason,
+            PeakNavPerUnit: 0m,
+            MaxObservedFloatingUpperBoundNavPerUnit: 0m,
+            MaxObservedFloatingUpperBoundEquityEur: 0m,
+            PeakBucketUtcMs: null,
+            EvaluatedBuckets: 0,
+            CoveredPositions: 0,
+            CoverageGaps: new[] { reason });
+}

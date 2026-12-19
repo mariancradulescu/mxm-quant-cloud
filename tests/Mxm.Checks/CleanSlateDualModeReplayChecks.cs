@@ -549,7 +549,7 @@ public static class CleanSlateDualModeReplayChecks
             {
                 new BrokerCashFlowTransaction(951, 3_000, BrokerCashFlowKind.Deposit, 300m),
             };
-            var w4Cfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "W4_TRAILING_CF");
+            var w4Cfg = CleanSlateReplayConfig.CreateSyntheticLegacyTestConfig(OperationalCapitalMode.LiveOperational, 300m, "W4_TRAILING_CF");
             var w4Res = CleanSlateReplayRunner.Run(w4Cfg, w4Bars, scheduledCashFlows: trailingCf,
                 candidateOverride: (b, _) => b.TimestampUtcMs == 1_000
                     ? MakeCandidate(b.Symbol, b.Ask, 0.0050m, b.ObservedMarketPrice, 1000m, 1000m, 1000m)
@@ -649,7 +649,7 @@ public static class CleanSlateDualModeReplayChecks
                 PreCashFlowEquityEur: 299.84m);
 
             // Step-by-step CoreSession verification at T=1000, T=2000, T=3000.
-            var a4Cfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI28_A4_WITNESS");
+            var a4Cfg = CleanSlateReplayConfig.CreateSyntheticLegacyTestConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI28_A4_WITNESS");
             var a4Session = new CleanSlateCoreSession(a4Cfg, candidateOverride: A4Candidate);
             a4Session.StepTimestamp(1_000, new[] { a4Bar1 });
             check(a4Session.OpenPositionCount == 1, "MC23 R2-B1 (A4): T=1000 opens LONG vol=8 on 300 EUR account");
@@ -723,7 +723,7 @@ public static class CleanSlateDualModeReplayChecks
                 MakeBar(2_000, "EURUSD", 1.1000m, 1.1000m, 1.1005m, 1.0995m, 1.1000m, open: 1.1000m, swapPerDayPerUnitEur: 0.0024m),
                 MakeBar(2_000, "GBPUSD", 1.2460m, 1.2460m, 1.2470m, 1.2450m, 1.2460m, open: 1.2465m, swapPerDayPerUnitEur: 0.0024m) with { Factor = "FX_GBP" },
             };
-            var m1Cfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI28_M1_BARSHELD");
+            var m1Cfg = CleanSlateReplayConfig.CreateSyntheticLegacyTestConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI28_M1_BARSHELD");
             var m1Res = CleanSlateReplayRunner.Run(m1Cfg, m1Bars,
                 candidateOverride: (b, _) => b.TimestampUtcMs == 1_000
                     ? MakeCandidate(b.Symbol, b.Ask, 0.0020m, b.ObservedMarketPrice, 1000m, 1000m, 1000m) with { Factor = b.Factor }
@@ -872,7 +872,7 @@ public static class CleanSlateDualModeReplayChecks
                 TransactionId: 9102, TimestampUtcMs: 2_000, Kind: BrokerCashFlowKind.Withdrawal,
                 AmountEur: 250m, BalanceAfterEur: 50.00m, PreCashFlowEquityEur: 292.00m);
             var c5dSession = new CleanSlateCoreSession(
-                new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_C5D_MINCOMM"),
+                CleanSlateReplayConfig.CreateSyntheticLegacyTestConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_C5D_MINCOMM"),
                 candidateOverride: C5dCandidate);
             c5dSession.StepTimestamp(1_000, new[]
             {
@@ -917,7 +917,7 @@ public static class CleanSlateDualModeReplayChecks
                 TransactionId: 9103, TimestampUtcMs: 2_000, Kind: BrokerCashFlowKind.Withdrawal,
                 AmountEur: 270m, BalanceAfterEur: 30.00m, PreCashFlowEquityEur: 299.76m);
             var c5bSession = new CleanSlateCoreSession(
-                new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_C5B_MISSING_BAR"),
+                CleanSlateReplayConfig.CreateSyntheticLegacyTestConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_C5B_MISSING_BAR"),
                 candidateOverride: C5bCandidate);
             c5bSession.StepTimestamp(1_000, new[]
             {

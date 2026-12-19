@@ -44,7 +44,30 @@ public sealed record CleanSlateReplayBar(
     decimal? ObservedMarketPrice,
     decimal? Open = null,
     decimal MinimumCommissionEur = 0m,
-    decimal SwapPerDayPerUnitEur = 0m);
+    decimal SwapPerDayPerUnitEur = 0m,
+    IReadOnlyList<DynamicLeverageTierSpec>? DynamicLeverageTiers = null,
+    decimal? AccountPreciseLeverage = null,
+    int RolloverUtcMinute = 1320,
+    DayOfWeek TripleSwapWeekday = DayOfWeek.Wednesday,
+    bool ChargeSwapAtWeekends = false);
+
+public sealed record CleanSlateReplayPendingOrder(
+    string OrderId,
+    string Symbol,
+    string Factor,
+    string Family,
+    int Direction,
+    decimal VolumeUnits,
+    decimal TargetPrice,
+    decimal StopPrice,
+    decimal AdverseSlippagePrice,
+    decimal EurPerUnitPerPrice,
+    decimal GapFractionQ99,
+    bool CanCrossClose,
+    decimal EntryCostEur,
+    decimal CloseCostEur,
+    decimal MarginEur,
+    decimal ObservedMarketPrice);
 
 public sealed record CleanSlateReplayConfig(
     OperationalCapitalMode Mode,
@@ -57,7 +80,78 @@ public sealed record CleanSlateReplayConfig(
     bool IncludeCausalSwapInSignalCostBps = true,
     bool UsePortfolioCandidateRanking = false,
     CrossMarketConfig? CrossMarketConfig = null,
-    ShadowReplayConfig? ShadowReplayConfig = null);
+    ShadowReplayConfig? ShadowReplayConfig = null,
+    bool ObserveIntrabarFloatingPeak = true,
+    bool MinimumCommissionPerSide = true,
+    bool UseCalendarRolloverSwap = true)
+{
+    /// <summary>
+    /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
+    ///   * Intrabar MFE HWM observation enabled (Long Bar.High, Short Bar.Low, live FX)
+    ///   * MinimumCommissionEur enforced per side (entry and exit separately)
+    ///   * Live FX conversion at mark/exit + calendar rollover swap accounting
+    /// </summary>
+    public static CleanSlateReplayConfig CreateStrictBrokerParity(
+        OperationalCapitalMode mode,
+        decimal initialBalanceEur,
+        string provenance,
+        MhTsrConfig? mhTsrConfig = null,
+        ContinuousRiskConfig? riskConfig = null,
+        bool requireMatureSignal = false,
+        double minScoreLowerBound = 0d,
+        bool includeCausalSwapInSignalCostBps = true,
+        bool usePortfolioCandidateRanking = false,
+        CrossMarketConfig? crossMarketConfig = null,
+        ShadowReplayConfig? shadowReplayConfig = null) =>
+        new(
+            Mode: mode,
+            InitialBalanceEur: initialBalanceEur,
+            Provenance: provenance,
+            MhTsrConfig: mhTsrConfig,
+            RiskConfig: riskConfig,
+            RequireMatureSignal: requireMatureSignal,
+            MinScoreLowerBound: minScoreLowerBound,
+            IncludeCausalSwapInSignalCostBps: includeCausalSwapInSignalCostBps,
+            UsePortfolioCandidateRanking: usePortfolioCandidateRanking,
+            CrossMarketConfig: crossMarketConfig,
+            ShadowReplayConfig: shadowReplayConfig,
+            ObserveIntrabarFloatingPeak: true,
+            MinimumCommissionPerSide: true,
+            UseCalendarRolloverSwap: true);
+
+    /// <summary>
+    /// Explicitly isolated test-only legacy synthetic configuration for pre-Val3 synthetic regression
+    /// witnesses that assert realized-only Reconstruct parity or 1-second synthetic swap bars (R1-M1).
+    /// NEVER use for operational or broker-parity evaluation.
+    /// </summary>
+    public static CleanSlateReplayConfig CreateSyntheticLegacyTestConfig(
+        OperationalCapitalMode mode,
+        decimal initialBalanceEur,
+        string provenance,
+        MhTsrConfig? mhTsrConfig = null,
+        ContinuousRiskConfig? riskConfig = null,
+        bool requireMatureSignal = false,
+        double minScoreLowerBound = 0d,
+        bool includeCausalSwapInSignalCostBps = true,
+        bool usePortfolioCandidateRanking = false,
+        CrossMarketConfig? crossMarketConfig = null,
+        ShadowReplayConfig? shadowReplayConfig = null) =>
+        new(
+            Mode: mode,
+            InitialBalanceEur: initialBalanceEur,
+            Provenance: provenance,
+            MhTsrConfig: mhTsrConfig,
+            RiskConfig: riskConfig,
+            RequireMatureSignal: requireMatureSignal,
+            MinScoreLowerBound: minScoreLowerBound,
+            IncludeCausalSwapInSignalCostBps: includeCausalSwapInSignalCostBps,
+            UsePortfolioCandidateRanking: usePortfolioCandidateRanking,
+            CrossMarketConfig: crossMarketConfig,
+            ShadowReplayConfig: shadowReplayConfig,
+            ObserveIntrabarFloatingPeak: false,
+            MinimumCommissionPerSide: false,
+            UseCalendarRolloverSwap: false);
+}
 
 public sealed record CleanSlateReplayDecisionRecord(
     long TimestampUtcMs,
@@ -135,6 +229,9 @@ public sealed class CleanSlateCoreSession
         public required decimal MinimumCommissionEur { get; init; }
         public required decimal SwapPerDayPerUnitEur { get; init; }
         public required decimal MarginEur { get; init; }
+        public int RolloverUtcMinute { get; init; } = 1320;
+        public DayOfWeek TripleSwapWeekday { get; init; } = DayOfWeek.Wednesday;
+        public bool ChargeSwapAtWeekends { get; init; }
         public int BarsHeld { get; set; }
     }
 
@@ -257,7 +354,8 @@ public sealed class CleanSlateCoreSession
     public void StepTimestamp(
         long timestampUtcMs,
         IReadOnlyList<CleanSlateReplayBar> barsAtTimestamp,
-        IReadOnlyList<BrokerCashFlowTransaction>? cashFlowsAtStep = null)
+        IReadOnlyList<BrokerCashFlowTransaction>? cashFlowsAtStep = null,
+        IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders = null)
     {
         if (timestampUtcMs < 0L)
             throw new ArgumentOutOfRangeException(nameof(timestampUtcMs), "Timestamp cannot be negative.");
@@ -296,7 +394,7 @@ public sealed class CleanSlateCoreSession
                     sameTimestampCashFlows.Add(cf);
                     continue;
                 }
-                var floatingAtCf = ComputeTotalFloatingPnlEur(barBySymbol);
+                var floatingAtCf = ComputeTotalFloatingPnlEur(barBySymbol, timestampUtcMs);
                 _peakEngine.ApplyCashFlow(cf, floatingAtCf);
                 RecordMaxDrawdown();
             }
@@ -344,14 +442,25 @@ public sealed class CleanSlateCoreSession
             }
         }
 
-        // 3. Mark-to-market equity observation and continuous FloorGuard check (DD strictly < 30%).
-        var currentEquity = ComputeCurrentEquityEur(barBySymbol);
+        // 3. P0.1 Intrabar MFE equity observation (Long Bar.High, Short Bar.Low, live FX) BEFORE close-of-bar
+        //    so Replay HWM/DD matches Cloud continuous HWM semantics and never underestimates drawdown.
+        if (_config.ObserveIntrabarFloatingPeak && _openPositions.Count > 0)
+        {
+            var intrabarPeakEquity = ComputeIntrabarPeakEquityEur(barBySymbol, timestampUtcMs);
+            if (intrabarPeakEquity > 0m)
+            {
+                _allocator.ObserveEquity(intrabarPeakEquity);
+                RecordMaxDrawdown();
+            }
+        }
+
+        var currentEquity = ComputeCurrentEquityEur(barBySymbol, timestampUtcMs);
         _allocator.ObserveEquity(currentEquity);
         RecordMaxDrawdown();
 
-        if (_openPositions.Count > 0)
+        if (_openPositions.Count > 0 || (pendingOrders is not null && pendingOrders.Count > 0))
         {
-            var exposures = BuildOpenExposures(barBySymbol);
+            var exposures = BuildOpenExposures(barBySymbol, pendingOrders);
             var toClose = _allocator.FloorGuard(currentEquity, exposures);
             if (toClose.Count > 0)
             {
@@ -366,7 +475,7 @@ public sealed class CleanSlateCoreSession
                     var exitPrice = Math.Max(0.00000001m, pos.Direction > 0 ? bar.Bid : bar.Ask);
                     ClosePosition(i, timestampUtcMs, exitPrice, ExitReasonFloorGuard, barBySymbol);
                 }
-                currentEquity = ComputeCurrentEquityEur(barBySymbol);
+                currentEquity = ComputeCurrentEquityEur(barBySymbol, timestampUtcMs);
                 _allocator.ObserveEquity(currentEquity);
                 RecordMaxDrawdown();
             }
@@ -390,13 +499,13 @@ public sealed class CleanSlateCoreSession
             for (var i = 0; i < sameTimestampCashFlows.Count; i++)
             {
                 var cf = sameTimestampCashFlows[i];
-                var floatingAtCf = ComputeTotalFloatingPnlEur(barBySymbol);
+                var floatingAtCf = ComputeTotalFloatingPnlEur(barBySymbol, timestampUtcMs);
                 _peakEngine.ApplyCashFlow(cf, floatingAtCf);
                 RecordMaxDrawdown();
             }
         }
 
-        currentEquity = ComputeCurrentEquityEur(barBySymbol);
+        currentEquity = ComputeCurrentEquityEur(barBySymbol, timestampUtcMs);
         _allocator.ObserveEquity(currentEquity);
         RecordMaxDrawdown();
 
@@ -406,7 +515,7 @@ public sealed class CleanSlateCoreSession
         //     exact causal Online == Reconstruct parity without synthetic timestamp shifts.
         if (sameTimestampCashFlows is not null && _openPositions.Count > 0)
         {
-            var postCfExposures = BuildOpenExposures(barBySymbol);
+            var postCfExposures = BuildOpenExposures(barBySymbol, pendingOrders);
             var postCfToClose = _allocator.FloorGuard(currentEquity, postCfExposures);
             if (postCfToClose.Count > 0)
             {
@@ -421,7 +530,7 @@ public sealed class CleanSlateCoreSession
                     var exitPrice = Math.Max(0.00000001m, pos.Direction > 0 ? bar.Bid : bar.Ask);
                     ClosePosition(i, timestampUtcMs, exitPrice, ExitReasonFloorGuard, barBySymbol, afterSameTimestampCashFlows: true);
                 }
-                currentEquity = ComputeCurrentEquityEur(barBySymbol);
+                currentEquity = ComputeCurrentEquityEur(barBySymbol, timestampUtcMs);
                 _allocator.ObserveEquity(currentEquity);
                 RecordMaxDrawdown();
             }
@@ -477,14 +586,14 @@ public sealed class CleanSlateCoreSession
         var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(timestampUtcMs, _cycleReturns);
         if (_config.UsePortfolioCandidateRanking)
         {
-            EvaluateCandidatesWithPortfolioRanking(timestampUtcMs, currentEquity, barBySymbol, signals, breaker);
+            EvaluateCandidatesWithPortfolioRanking(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, signals, breaker);
         }
         else
         {
             for (var i = 0; i < sortedSymbols.Count; i++)
             {
                 var sym = sortedSymbols[i];
-                if (HasOpenPositionForSymbol(sym))
+                if (HasOpenPositionForSymbol(sym) || HasPendingOrderForSymbol(pendingOrders, sym))
                     continue;
 
                 var bar = barBySymbol[sym];
@@ -513,10 +622,9 @@ public sealed class CleanSlateCoreSession
                     continue;
 
                 EnqueueShadowEpisodeIfEnabled(bar, sig, candidate, horizonBars);
-                EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, sym, bar, candidate, horizonBars, breaker);
+                EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, sym, bar, candidate, horizonBars, breaker);
             }
         }
-
         _lastTimestampUtcMs = timestampUtcMs;
     }
 
@@ -527,14 +635,14 @@ public sealed class CleanSlateCoreSession
     public void ApplyTrailingCashFlow(BrokerCashFlowTransaction cashFlow)
     {
         ArgumentNullException.ThrowIfNull(cashFlow);
-        var floatingAtCf = ComputeTotalFloatingPnlEur(_lastBarBySymbol);
+        var floatingAtCf = ComputeTotalFloatingPnlEur(_lastBarBySymbol, cashFlow.TimestampUtcMs);
         _peakEngine.ApplyCashFlow(cashFlow, floatingAtCf);
         RecordMaxDrawdown();
     }
 
     public CleanSlateReplayResult BuildResult()
     {
-        var finalEquity = ComputeCurrentEquityEur(_lastBarBySymbol);
+        var finalEquity = ComputeCurrentEquityEur(_lastBarBySymbol, _lastTimestampUtcMs > 0 ? _lastTimestampUtcMs : 0L);
         if (_peakEngine.IsValid && finalEquity > 0m)
         {
             _peakEngine.ObserveEquity(finalEquity);
@@ -581,17 +689,27 @@ public sealed class CleanSlateCoreSession
         long timestampUtcMs,
         decimal currentEquity,
         IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol,
+        IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders,
         IReadOnlyList<MhTsrSignal> signals,
         CleanSlateBreakerState breaker)
     {
-        var openRiskBook = new List<PortfolioRiskExposure>(_openPositions.Count);
+        var openRiskBook = new List<PortfolioRiskExposure>(_openPositions.Count + (pendingOrders?.Count ?? 0));
         for (var i = 0; i < _openPositions.Count; i++)
         {
             var pos = _openPositions[i];
-            var b = barBySymbol.TryGetValue(pos.Symbol, out var cur) ? cur : _lastBarBySymbol[pos.Symbol];
             var stopDist = Math.Abs(pos.EntryPrice - pos.StopPrice);
             var wcl = (double)((Math.Max(stopDist, pos.EntryPrice * pos.GapFractionQ99) + pos.AdverseSlippagePrice) * pos.VolumeUnits * pos.EurPerUnitPerPrice);
             openRiskBook.Add(new PortfolioRiskExposure(pos.Symbol, pos.Direction, wcl));
+        }
+        if (pendingOrders is not null)
+        {
+            for (var i = 0; i < pendingOrders.Count; i++)
+            {
+                var p = pendingOrders[i];
+                var stopDist = Math.Abs(p.TargetPrice - p.StopPrice);
+                var wcl = (double)((Math.Max(stopDist, p.TargetPrice * p.GapFractionQ99) + p.AdverseSlippagePrice) * p.VolumeUnits * p.EurPerUnitPerPrice);
+                openRiskBook.Add(new PortfolioRiskExposure(p.Symbol, p.Direction, wcl));
+            }
         }
         var activeDirections = PortfolioCandidateRanker.BuildOpenSymbolDirections(openRiskBook);
         var openSymbolHorizons = new HashSet<(string Symbol, int Horizon)>();
@@ -629,6 +747,7 @@ public sealed class CleanSlateCoreSession
                 if (!barBySymbol.TryGetValue(sig.Symbol, out var bar)) continue;
 
                 var cand = BuildCandidateFromSignal(bar, sig);
+                if (cand is null) continue;
                 var estSwap = Math.Max(0m, bar.SwapPerDayPerUnitEur) * (Math.Max(1, sig.Horizon) / 24m);
                 var expNet = (double)((cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur - estSwap) * cand.MinVolumeUnits);
                 var wcl = (double)((Math.Max(cand.StopDistancePrice, cand.ReferencePrice * cand.GapFractionQ99) + cand.AdverseSlippagePrice) * cand.MinVolumeUnits * cand.EurPerUnitPerPrice);
@@ -706,7 +825,7 @@ public sealed class CleanSlateCoreSession
                 continue;
             }
 
-            if (EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, item.Candidate.Symbol, entry.Bar, entry.Candidate, item.Candidate.HorizonHours, breaker))
+            if (EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, item.Candidate.Symbol, entry.Bar, entry.Candidate, item.Candidate.HorizonHours, breaker))
             {
                 activeDirections[item.Candidate.Symbol] = item.Candidate.Direction > 0 ? 1 : -1;
                 openSymbolHorizons.Add((item.Candidate.Symbol, item.Candidate.HorizonHours));
@@ -757,13 +876,14 @@ public sealed class CleanSlateCoreSession
         long timestampUtcMs,
         decimal currentEquity,
         IReadOnlyDictionary<string, CleanSlateReplayBar> barBySymbol,
+        IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders,
         string sym,
         CleanSlateReplayBar bar,
         CleanSlateCandidate candidate,
         int horizonBars,
         CleanSlateBreakerState breaker)
     {
-        var openExposures = BuildOpenExposures(barBySymbol);
+        var openExposures = BuildOpenExposures(barBySymbol, pendingOrders);
         decimal usedMargin = 0m;
         for (var m = 0; m < _openPositions.Count; m++) usedMargin += _openPositions[m].MarginEur;
         var estSwapPerUnit = Math.Max(0m, bar.SwapPerDayPerUnitEur) * (Math.Max(1, horizonBars) / 24m);
@@ -771,6 +891,60 @@ public sealed class CleanSlateCoreSession
             currentEquity, usedMargin, openExposures, candidate, breaker,
             minimumCommissionEur: bar.MinimumCommissionEur,
             estimatedSwapPerUnitEur: estSwapPerUnit);
+
+        decimal? verifiedPostSizingMargin = null;
+        if (decision.Admitted && decision.VolumeUnits > 0m &&
+            bar.DynamicLeverageTiers is { Count: > 0 } &&
+            bar.AccountPreciseLeverage is > 0m)
+        {
+            decimal pendingMargin = 0m;
+            if (pendingOrders is not null)
+            {
+                for (var p = 0; p < pendingOrders.Count; p++)
+                    pendingMargin += pendingOrders[p].MarginEur;
+            }
+            var committedMargin = usedMargin + pendingMargin;
+            var freeMargin = Math.Max(0m, currentEquity - committedMargin);
+            var refPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
+            decimal existingSymNotionalEur = 0m;
+            for (var op = 0; op < _openPositions.Count; op++)
+            {
+                var ep = _openPositions[op];
+                if (string.Equals(ep.Symbol, sym, StringComparison.Ordinal))
+                    existingSymNotionalEur += ep.VolumeUnits * refPrice * bar.EurPerUnitPerPrice;
+            }
+            if (pendingOrders is not null)
+            {
+                for (var po = 0; po < pendingOrders.Count; po++)
+                {
+                    var ep = pendingOrders[po];
+                    if (string.Equals(ep.Symbol, sym, StringComparison.Ordinal))
+                        existingSymNotionalEur += ep.VolumeUnits * ep.TargetPrice * ep.EurPerUnitPerPrice;
+                }
+            }
+            var postCheck = CleanSlateSignalCandidateBuilder.VerifyPostSizingMargin(
+                decision,
+                currentEquity,
+                committedMargin,
+                freeMargin,
+                NativeContinuousRiskAllocator.MarginCapFraction,
+                vol => CleanSlateSignalCandidateBuilder.ComputeTieredDynamicLeverageMarginEur(
+                    vol, refPrice, bar.EurPerUnitPerPrice, bar.DynamicLeverageTiers, bar.AccountPreciseLeverage.Value, existingSymNotionalEur));
+            if (!postCheck.Passed)
+            {
+                decision = decision with
+                {
+                    Admitted = false,
+                    Reason = postCheck.RejectionReason ?? "REJECT_POST_SIZING_DYNAMIC_LEVERAGE_MARGIN",
+                    VolumeUnits = 0m,
+                };
+            }
+            else
+            {
+                verifiedPostSizingMargin = postCheck.VerifiedMarginEur;
+            }
+        }
+
         _decisions.Add(new CleanSlateReplayDecisionRecord(
             TimestampUtcMs: timestampUtcMs,
             Symbol: sym,
@@ -815,47 +989,35 @@ public sealed class CleanSlateCoreSession
             CloseCostEur = decision.VolumeUnits * bar.CloseCostPerUnitEur,
             MinimumCommissionEur = bar.MinimumCommissionEur,
             SwapPerDayPerUnitEur = bar.SwapPerDayPerUnitEur,
-            MarginEur = decision.VolumeUnits * bar.MarginPerUnitEur,
+            MarginEur = verifiedPostSizingMargin ?? (decision.VolumeUnits * bar.MarginPerUnitEur),
+            RolloverUtcMinute = bar.RolloverUtcMinute,
+            TripleSwapWeekday = bar.TripleSwapWeekday,
+            ChargeSwapAtWeekends = bar.ChargeSwapAtWeekends,
             BarsHeld = 0,
         });
         return true;
     }
 
-    private static CleanSlateCandidate BuildCandidateFromSignal(CleanSlateReplayBar bar, MhTsrSignal sig)
+    private static CleanSlateCandidate? BuildCandidateFromSignal(CleanSlateReplayBar bar, MhTsrSignal sig)
     {
-        var entryPrice = sig.Direction > 0 ? bar.Ask : bar.Bid;
-        var stopFrac = double.IsFinite(sig.StopDistanceFraction) && sig.StopDistanceFraction > 0d
-            ? Math.Min(sig.StopDistanceFraction, 0.25d)
-            : 0.01d;
-        var stopDistance = entryPrice * Convert.ToDecimal(stopFrac);
-        var muFrac = double.IsFinite(sig.MuHatBps) ? Math.Abs(sig.MuHatBps) / 10000d : 0d;
-        var expectedGrossPerUnit = entryPrice * Convert.ToDecimal(muFrac) * bar.EurPerUnitPerPrice;
-        var expectedCostPerUnit = bar.EntryCostPerUnitEur + bar.CloseCostPerUnitEur;
-        var sigmaFrac = double.IsFinite(sig.SigmaHorizon) && sig.SigmaHorizon > 0d ? sig.SigmaHorizon : 0.005d;
-        var sigmaPerUnit = entryPrice * Convert.ToDecimal(sigmaFrac) * bar.EurPerUnitPerPrice;
-
-        return new CleanSlateCandidate(
+        var input = new CleanSlateCandidateMarketInput(
             Symbol: bar.Symbol,
             Factor: bar.Factor,
             Family: bar.Family,
-            Direction: sig.Direction,
-            ReferencePrice: entryPrice,
-            StopDistancePrice: stopDistance,
-            AdverseSlippagePrice: bar.AdverseSlippagePrice,
+            Bid: bar.Bid,
+            Ask: bar.Ask,
             EurPerUnitPerPrice: bar.EurPerUnitPerPrice,
-            GapFractionQ99: bar.GapFractionQ99,
-            CanCrossClose: bar.CanCrossClose,
+            MarginPerUnitEur: bar.MarginPerUnitEur,
             EntryCostPerUnitEur: bar.EntryCostPerUnitEur,
             CloseCostPerUnitEur: bar.CloseCostPerUnitEur,
-            ExpectedGrossPerUnitEur: expectedGrossPerUnit,
-            ExpectedCostPerUnitEur: expectedCostPerUnit,
-            SigmaCyclePerUnitEur: sigmaPerUnit,
-            MarginPerUnitEur: bar.MarginPerUnitEur,
+            AdverseSlippagePrice: bar.AdverseSlippagePrice,
+            GapFractionQ99: bar.GapFractionQ99,
+            CanCrossClose: bar.CanCrossClose,
             MinVolumeUnits: bar.MinVolumeUnits,
             VolumeStepUnits: bar.VolumeStepUnits,
             MaxVolumeUnits: bar.MaxVolumeUnits,
-            ScoreLowerBound: sig.ScoreLowerBound,
             ObservedMarketPrice: bar.ObservedMarketPrice);
+        return CleanSlateSignalCandidateBuilder.BuildCandidateFromSignal(input, sig);
     }
 
     private void ClosePosition(
@@ -869,10 +1031,14 @@ public sealed class CleanSlateCoreSession
         var pos = _openPositions[index];
         _openPositions.RemoveAt(index);
 
-        var grossPnl = pos.Direction * (exitPrice - pos.EntryPrice) * pos.VolumeUnits * pos.EurPerUnitPerPrice;
-        var linearComm = pos.EntryCostEur + pos.CloseCostEur;
-        var commission = pos.MinimumCommissionEur > linearComm ? pos.MinimumCommissionEur : linearComm;
-        var swapCost = pos.VolumeUnits * Math.Max(0m, pos.SwapPerDayPerUnitEur) * (pos.BarsHeld / 24m);
+        var liveFx = currentBars.TryGetValue(pos.Symbol, out var exitBar) && exitBar.EurPerUnitPerPrice > 0m
+            ? exitBar.EurPerUnitPerPrice
+            : (_lastBarBySymbol.TryGetValue(pos.Symbol, out var lastExitBar) && lastExitBar.EurPerUnitPerPrice > 0m
+                ? lastExitBar.EurPerUnitPerPrice
+                : pos.EurPerUnitPerPrice);
+        var grossPnl = pos.Direction * (exitPrice - pos.EntryPrice) * pos.VolumeUnits * liveFx;
+        var commission = ComputeRoundTripCommissionEur(pos);
+        var swapCost = ComputeSwapCostEur(pos, exitTimeUtcMs);
         var totalCost = commission + swapCost;
         var netPnl = grossPnl - totalCost;
 
@@ -882,7 +1048,7 @@ public sealed class CleanSlateCoreSession
         var equityBefore = _peakEngine.CurrentEquityEur;
         // MAI-27 R1-B2: pass exact mark-to-market floating PnL of all remaining open positions so
         // ApplyRealizedDeal updates NAV/Peak/DD from true total equity (never realized-only balance).
-        var remainingFloating = ComputeTotalFloatingPnlEur(currentBars);
+        var remainingFloating = ComputeTotalFloatingPnlEur(currentBars, exitTimeUtcMs);
         _peakEngine.ApplyRealizedDeal(deal, remainingFloating);
         RecordMaxDrawdown();
 
@@ -907,7 +1073,81 @@ public sealed class CleanSlateCoreSession
             IsHard21Eligible: true));
     }
 
-    private decimal ComputeTotalFloatingPnlEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars)
+    private decimal ComputeRoundTripCommissionEur(OpenPositionState pos)
+    {
+        if (_config.MinimumCommissionPerSide)
+        {
+            // P0.2 strict broker parity: MinimumCommissionEur enforced per side (entry and exit separately).
+            return Math.Max(pos.EntryCostEur, pos.MinimumCommissionEur) +
+                   Math.Max(pos.CloseCostEur, pos.MinimumCommissionEur);
+        }
+        var linear = pos.EntryCostEur + pos.CloseCostEur;
+        return pos.MinimumCommissionEur > linear ? pos.MinimumCommissionEur : linear;
+    }
+
+    private decimal ComputeSwapCostEur(OpenPositionState pos, long atUtcMs)
+    {
+        var rate = Math.Max(0m, pos.SwapPerDayPerUnitEur);
+        if (rate == 0m) return 0m;
+        if (_config.UseCalendarRolloverSwap)
+        {
+            var rolloverDays = CountRolloverSwapDays(
+                pos.EntryTimeUtcMs, atUtcMs, pos.RolloverUtcMinute, pos.TripleSwapWeekday, pos.ChargeSwapAtWeekends);
+            return pos.VolumeUnits * rate * rolloverDays;
+        }
+        return pos.VolumeUnits * rate * (pos.BarsHeld / 24m);
+    }
+
+    /// <summary>
+    /// Counts actual calendar 24h UTC rollover swap days (including triple-swap weekday and weekend skip)
+    /// between entryTimeUtcMs (exclusive) and currentTimeUtcMs (inclusive).
+    /// </summary>
+    public static int CountRolloverSwapDays(
+        long entryTimeUtcMs,
+        long currentTimeUtcMs,
+        int rolloverUtcMinute = 1320,
+        DayOfWeek tripleSwapWeekday = DayOfWeek.Wednesday,
+        bool chargeWeekends = false)
+    {
+        if (currentTimeUtcMs <= entryTimeUtcMs || rolloverUtcMinute < 0 || rolloverUtcMinute >= 1440)
+            return 0;
+        const long dayMs = 86_400_000L;
+        var rolloverOffsetMs = rolloverUtcMinute * 60_000L;
+        var dayStart = (entryTimeUtcMs / dayMs) * dayMs;
+        var first = dayStart + rolloverOffsetMs;
+        if (first <= entryTimeUtcMs)
+            first += dayMs;
+        var totalDays = 0;
+        for (var charge = first; charge <= currentTimeUtcMs; charge += dayMs)
+        {
+            var dow = DateTimeOffset.FromUnixTimeMilliseconds(charge).DayOfWeek;
+            if (!chargeWeekends && dow is DayOfWeek.Saturday or DayOfWeek.Sunday)
+                continue;
+            totalDays += dow == tripleSwapWeekday ? 3 : 1;
+        }
+        return totalDays;
+    }
+
+    private decimal ComputeIntrabarPeakEquityEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs)
+    {
+        decimal floatingPeak = 0m;
+        for (var i = 0; i < _openPositions.Count; i++)
+        {
+            var pos = _openPositions[i];
+            if (!currentBars.TryGetValue(pos.Symbol, out var bar) &&
+                !_lastBarBySymbol.TryGetValue(pos.Symbol, out bar))
+                continue;
+            var peakPrice = pos.Direction > 0 ? bar.High : bar.Low;
+            var liveFx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : pos.EurPerUnitPerPrice;
+            var gross = pos.Direction * (peakPrice - pos.EntryPrice) * pos.VolumeUnits * liveFx;
+            var commission = ComputeRoundTripCommissionEur(pos);
+            var swapCost = ComputeSwapCostEur(pos, atUtcMs);
+            floatingPeak += gross - (commission + swapCost);
+        }
+        return _peakEngine.RealizedBalanceEur + floatingPeak;
+    }
+
+    private decimal ComputeTotalFloatingPnlEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs)
     {
         decimal floating = 0m;
         for (var i = 0; i < _openPositions.Count; i++)
@@ -917,22 +1157,36 @@ public sealed class CleanSlateCoreSession
                 !_lastBarBySymbol.TryGetValue(pos.Symbol, out bar))
                 continue;
             var exitPrice = pos.Direction > 0 ? bar.Bid : bar.Ask;
-            var gross = pos.Direction * (exitPrice - pos.EntryPrice) * pos.VolumeUnits * pos.EurPerUnitPerPrice;
-            var linearComm = pos.EntryCostEur + pos.CloseCostEur;
-            var commission = pos.MinimumCommissionEur > linearComm ? pos.MinimumCommissionEur : linearComm;
-            var swapCost = pos.VolumeUnits * Math.Max(0m, pos.SwapPerDayPerUnitEur) * (pos.BarsHeld / 24m);
+            var liveFx = bar.EurPerUnitPerPrice > 0m ? bar.EurPerUnitPerPrice : pos.EurPerUnitPerPrice;
+            var gross = pos.Direction * (exitPrice - pos.EntryPrice) * pos.VolumeUnits * liveFx;
+            var commission = ComputeRoundTripCommissionEur(pos);
+            var swapCost = ComputeSwapCostEur(pos, atUtcMs);
             floating += gross - (commission + swapCost);
         }
         return floating;
     }
 
-    private decimal ComputeCurrentEquityEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars) =>
-        _peakEngine.RealizedBalanceEur + ComputeTotalFloatingPnlEur(currentBars);
+    private decimal ComputeCurrentEquityEur(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars, long atUtcMs) =>
+        _peakEngine.RealizedBalanceEur + ComputeTotalFloatingPnlEur(currentBars, atUtcMs);
 
-    private IReadOnlyList<CleanSlateExposure> BuildOpenExposures(IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars)
+    private static bool HasPendingOrderForSymbol(IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders, string symbol)
     {
-        if (_openPositions.Count == 0) return Array.Empty<CleanSlateExposure>();
-        var list = new List<CleanSlateExposure>(_openPositions.Count);
+        if (pendingOrders is null) return false;
+        for (var i = 0; i < pendingOrders.Count; i++)
+        {
+            if (string.Equals(pendingOrders[i].Symbol, symbol, StringComparison.Ordinal))
+                return true;
+        }
+        return false;
+    }
+
+    private IReadOnlyList<CleanSlateExposure> BuildOpenExposures(
+        IReadOnlyDictionary<string, CleanSlateReplayBar> currentBars,
+        IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders = null)
+    {
+        var pendingCount = pendingOrders?.Count ?? 0;
+        if (_openPositions.Count == 0 && pendingCount == 0) return Array.Empty<CleanSlateExposure>();
+        var list = new List<CleanSlateExposure>(_openPositions.Count + pendingCount);
         for (var i = 0; i < _openPositions.Count; i++)
         {
             var pos = _openPositions[i];
@@ -955,6 +1209,30 @@ public sealed class CleanSlateCoreSession
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
                 ObservedMarketPrice: bar.ObservedMarketPrice));
+        }
+        if (pendingOrders is not null)
+        {
+            for (var i = 0; i < pendingOrders.Count; i++)
+            {
+                var p = pendingOrders[i];
+                list.Add(new CleanSlateExposure(
+                    Id: p.OrderId,
+                    Symbol: p.Symbol,
+                    Factor: p.Factor,
+                    Family: p.Family,
+                    Kind: CleanSlateExposureKind.Pending,
+                    VolumeUnits: p.VolumeUnits,
+                    ReferencePrice: p.TargetPrice,
+                    StopPrice: p.StopPrice,
+                    AdverseSlippagePrice: p.AdverseSlippagePrice,
+                    EurPerUnitPerPrice: p.EurPerUnitPerPrice,
+                    GapFractionQ99: p.GapFractionQ99,
+                    CanCrossClose: p.CanCrossClose,
+                    CloseCostEur: p.CloseCostEur,
+                    EntryCostEur: p.EntryCostEur,
+                    MarginEur: p.MarginEur,
+                    ObservedMarketPrice: p.ObservedMarketPrice));
+            }
         }
         return list;
     }

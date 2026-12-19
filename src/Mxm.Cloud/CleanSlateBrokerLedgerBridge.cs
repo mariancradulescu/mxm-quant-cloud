@@ -15,7 +15,9 @@ public sealed record CloudBrokerCashFlowRaw(
     string TransactionType,
     decimal SignedAmountEur,
     decimal? BalanceAfterEur = null,
-    decimal? PreCashFlowEquityEur = null);
+    decimal? PreCashFlowEquityEur = null,
+    decimal? MaxEquityEur = null,
+    decimal? MinEquityEur = null);
 
 public sealed record CloudBrokerDealRaw(
     long DealId,
@@ -23,7 +25,32 @@ public sealed record CloudBrokerDealRaw(
     string Symbol,
     decimal NetProfitEur,
     decimal? BalanceAfterEur = null,
-    bool AfterSameTimestampCashFlows = false);
+    bool AfterSameTimestampCashFlows = false,
+    long? EntryTimeUtcMs = null,
+    decimal? EntryPrice = null,
+    decimal? ClosingPrice = null,
+    int? Direction = null,
+    decimal? VolumeUnits = null,
+    decimal? CommissionsEur = null,
+    decimal? SwapEur = null);
+
+public sealed record CloudBrokerPendingOrderRaw(
+    string OrderId,
+    string Symbol,
+    string Factor,
+    string Family,
+    int Direction,
+    decimal VolumeUnits,
+    decimal TargetPrice,
+    decimal StopPrice,
+    decimal AdverseSlippagePrice,
+    decimal EurPerUnitPerPrice,
+    decimal GapFractionQ99,
+    bool CanCrossClose,
+    decimal EntryCostEur,
+    decimal CloseCostEur,
+    decimal MarginEur,
+    string OrderType = "Limit");
 
 public sealed record CloudBrokerOpenPositionRaw(
     string PositionId,
@@ -57,7 +84,8 @@ public sealed record CloudBrokerLedgerSnapshot(
     decimal FreeMarginEur,
     IReadOnlyList<CloudBrokerCashFlowRaw> CashFlows,
     IReadOnlyList<CloudBrokerDealRaw> ClosedDeals,
-    IReadOnlyList<CloudBrokerOpenPositionRaw> OpenPositions);
+    IReadOnlyList<CloudBrokerOpenPositionRaw> OpenPositions,
+    IReadOnlyList<CloudBrokerPendingOrderRaw>? PendingOrders = null);
 
 public sealed record CloudBarQuote(
     long TimestampUtcMs,
@@ -282,6 +310,11 @@ public static class CleanSlateBrokerLedgerBridge
         if (pos.VolumeUnits <= 0m || pos.EntryPrice <= 0m || pos.MarginEur < 0m)
         {
             error = $"OPEN_POSITION_NUMERIC_INVALID:{pos.PositionId}";
+            return false;
+        }
+        if (pos.EntryCostEur < 0m || pos.CloseCostEur < 0m)
+        {
+            error = $"OPEN_POSITION_NEGATIVE_COST:{pos.PositionId}";
             return false;
         }
         if (pos.StopPrice <= 0m)
@@ -546,6 +579,15 @@ public static class CleanSlateBrokerLedgerBridge
                 return Fail(posErr ?? "OPEN_POSITION_INVALID");
         }
 
+        if (ledger.PendingOrders is not null)
+        {
+            for (var i = 0; i < ledger.PendingOrders.Count; i++)
+            {
+                if (!ValidatePendingOrder(ledger.PendingOrders[i], out var pendErr))
+                    return Fail(pendErr ?? "PENDING_ORDER_INVALID");
+            }
+        }
+
         var parsedCfs = new List<BrokerCashFlowTransaction>(ledger.CashFlows.Count);
         var seenTxIds = new HashSet<long>();
         for (var i = 0; i < ledger.CashFlows.Count; i++)
@@ -781,43 +823,305 @@ public static class CleanSlateBrokerLedgerBridge
         return exposures;
     }
 
-    /// <summary>
-    /// Canonical signal-to-candidate mapping matching CleanSlateCoreSession.BuildCandidateFromSignal bit-exact.
-    /// </summary>
-    public static CleanSlateCandidate BuildCandidateFromSignal(CloudBarQuote bar, MhTsrSignal sig)
+    public static bool ValidatePendingOrder(CloudBrokerPendingOrderRaw? order, out string? error)
     {
-        var entryPrice = sig.Direction > 0 ? bar.Ask : bar.Bid;
-        var stopFrac = double.IsFinite(sig.StopDistanceFraction) && sig.StopDistanceFraction > 0d
-            ? Math.Min(sig.StopDistanceFraction, 0.25d)
-            : 0.01d;
-        var stopDistance = entryPrice * Convert.ToDecimal(stopFrac);
-        var muFrac = double.IsFinite(sig.MuHatBps) ? Math.Abs(sig.MuHatBps) / 10000d : 0d;
-        var expectedGrossPerUnit = entryPrice * Convert.ToDecimal(muFrac) * bar.EurPerUnitPerPrice;
-        var expectedCostPerUnit = bar.EntryCostPerUnitEur + bar.CloseCostPerUnitEur;
-        var sigmaFrac = double.IsFinite(sig.SigmaHorizon) && sig.SigmaHorizon > 0d ? sig.SigmaHorizon : 0.005d;
-        var sigmaPerUnit = entryPrice * Convert.ToDecimal(sigmaFrac) * bar.EurPerUnitPerPrice;
+        error = null;
+        if (order is null || string.IsNullOrWhiteSpace(order.OrderId) || string.IsNullOrWhiteSpace(order.Symbol))
+        {
+            error = "PENDING_ORDER_INVALID";
+            return false;
+        }
+        if (order.Direction != 1 && order.Direction != -1)
+        {
+            error = $"PENDING_ORDER_INVALID_DIRECTION:{order.OrderId}";
+            return false;
+        }
+        if (order.VolumeUnits <= 0m || order.TargetPrice <= 0m || order.MarginEur < 0m)
+        {
+            error = $"PENDING_ORDER_NUMERIC_INVALID:{order.OrderId}";
+            return false;
+        }
+        if (order.StopPrice <= 0m)
+        {
+            error = $"PENDING_ORDER_MISSING_OR_INVALID_STOPLOSS:{order.OrderId}";
+            return false;
+        }
+        if (order.Direction > 0 && order.StopPrice >= order.TargetPrice)
+        {
+            error = $"PENDING_ORDER_INVALID_LONG_STOP_GEOMETRY:{order.OrderId}";
+            return false;
+        }
+        if (order.Direction < 0 && order.StopPrice <= order.TargetPrice)
+        {
+            error = $"PENDING_ORDER_INVALID_SHORT_STOP_GEOMETRY:{order.OrderId}";
+            return false;
+        }
+        if (order.EurPerUnitPerPrice <= 0m)
+        {
+            error = $"PENDING_ORDER_INVALID_QUOTE_TO_EUR:{order.OrderId}";
+            return false;
+        }
+        if (order.AdverseSlippagePrice <= 0m)
+        {
+            error = $"PENDING_ORDER_INVALID_ADVERSE_SLIPPAGE:{order.OrderId}";
+            return false;
+        }
+        return true;
+    }
 
-        return new CleanSlateCandidate(
+    /// <summary>
+    /// Converts Held open positions + Pending orders into canonical CleanSlateExposure book
+    /// (CleanSlateExposureKind.Held + CleanSlateExposureKind.Pending) with strictly fail-closed live quote validation.
+    /// </summary>
+    public static bool TryBuildBookExposures(
+        IReadOnlyList<CloudBrokerOpenPositionRaw> openPositions,
+        IReadOnlyList<CloudBrokerPendingOrderRaw>? pendingOrders,
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars,
+        out IReadOnlyList<CleanSlateExposure> exposures,
+        out string? error)
+    {
+        if (!TryBuildOpenExposures(openPositions, currentBars, out var held, out error))
+        {
+            exposures = Array.Empty<CleanSlateExposure>();
+            return false;
+        }
+
+        if (pendingOrders is null || pendingOrders.Count == 0)
+        {
+            exposures = held;
+            return true;
+        }
+
+        var list = new List<CleanSlateExposure>(held.Count + pendingOrders.Count);
+        for (var i = 0; i < held.Count; i++) list.Add(held[i]);
+
+        for (var i = 0; i < pendingOrders.Count; i++)
+        {
+            var order = pendingOrders[i];
+            if (!ValidatePendingOrder(order, out var pendErr))
+            {
+                exposures = Array.Empty<CleanSlateExposure>();
+                error = pendErr ?? "PENDING_ORDER_INVALID";
+                return false;
+            }
+            if (currentBars is null || !currentBars.TryGetValue(order.Symbol, out var bar) || bar is null)
+            {
+                exposures = Array.Empty<CleanSlateExposure>();
+                error = $"PENDING_ORDER_MISSING_LIVE_QUOTE:{order.OrderId}:{order.Symbol}";
+                return false;
+            }
+            if (bar.ObservedMarketPrice is not decimal observedMarketPrice || observedMarketPrice <= 0m)
+            {
+                exposures = Array.Empty<CleanSlateExposure>();
+                error = $"PENDING_ORDER_MISSING_OBSERVED_MARKET_PRICE:{order.OrderId}:{order.Symbol}";
+                return false;
+            }
+
+            list.Add(new CleanSlateExposure(
+                Id: order.OrderId,
+                Symbol: order.Symbol,
+                Factor: order.Factor,
+                Family: order.Family,
+                Kind: CleanSlateExposureKind.Pending,
+                VolumeUnits: order.VolumeUnits,
+                ReferencePrice: order.TargetPrice,
+                StopPrice: order.StopPrice,
+                AdverseSlippagePrice: order.AdverseSlippagePrice,
+                EurPerUnitPerPrice: order.EurPerUnitPerPrice,
+                GapFractionQ99: order.GapFractionQ99,
+                CanCrossClose: order.CanCrossClose,
+                CloseCostEur: order.CloseCostEur,
+                EntryCostEur: order.EntryCostEur,
+                MarginEur: order.MarginEur,
+                ObservedMarketPrice: observedMarketPrice));
+        }
+
+        exposures = list;
+        return true;
+    }
+
+    /// <summary>
+    /// Extracts HistoricalPositionInterval entries from ClosedDeals (that carry interval fields)
+    /// and OpenPositions for stateless historical floating peak reconstruction (P0.1).
+    /// </summary>
+    public static IReadOnlyList<HistoricalPositionInterval> ExtractHistoricalPositionIntervals(
+        CloudBrokerLedgerSnapshot ledger)
+    {
+        var list = new List<HistoricalPositionInterval>();
+        if (ledger is null) return list;
+
+        if (ledger.ClosedDeals is not null)
+        {
+            for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+            {
+                var d = ledger.ClosedDeals[i];
+                if (d is null || !d.EntryTimeUtcMs.HasValue || !d.EntryPrice.HasValue || !d.Direction.HasValue || !d.VolumeUnits.HasValue)
+                    continue;
+                list.Add(new HistoricalPositionInterval(
+                    PositionId: $"DEAL-{d.DealId}",
+                    Symbol: d.Symbol,
+                    Direction: d.Direction.Value,
+                    VolumeUnits: d.VolumeUnits.Value,
+                    EntryTimeUtcMs: d.EntryTimeUtcMs.Value,
+                    ClosingTimeUtcMs: d.TimestampUtcMs,
+                    EntryPrice: d.EntryPrice.Value,
+                    ClosingPrice: d.ClosingPrice,
+                    CommissionsEur: d.CommissionsEur ?? 0m,
+                    SwapEur: d.SwapEur ?? 0m));
+            }
+        }
+
+        if (ledger.OpenPositions is not null)
+        {
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var p = ledger.OpenPositions[i];
+                if (p is null) continue;
+                list.Add(new HistoricalPositionInterval(
+                    PositionId: p.PositionId,
+                    Symbol: p.Symbol,
+                    Direction: p.Direction,
+                    VolumeUnits: p.VolumeUnits,
+                    EntryTimeUtcMs: p.EntryTimeUtcMs,
+                    ClosingTimeUtcMs: null,
+                    EntryPrice: p.EntryPrice,
+                    ClosingPrice: null,
+                    CommissionsEur: p.EntryCostEur > 0m ? -p.EntryCostEur : 0m,
+                    SwapEur: 0m));
+            }
+        }
+
+        return list;
+    }
+
+    public static IReadOnlyList<HistoricalTransactionFloor> ExtractTransactionFloors(
+        CloudBrokerLedgerSnapshot ledger)
+    {
+        if (ledger?.CashFlows is null || ledger.CashFlows.Count == 0)
+            return Array.Empty<HistoricalTransactionFloor>();
+        var list = new List<HistoricalTransactionFloor>();
+        for (var i = 0; i < ledger.CashFlows.Count; i++)
+        {
+            var cf = ledger.CashFlows[i];
+            if (cf is null || (!cf.MaxEquityEur.HasValue && !cf.MinEquityEur.HasValue))
+                continue;
+            list.Add(new HistoricalTransactionFloor(cf.TransactionId, cf.TimestampUtcMs, cf.MaxEquityEur, cf.MinEquityEur));
+        }
+        return list;
+    }
+
+    /// <summary>
+    /// Canonical signal-to-candidate mapping delegated directly to Mxm.Core CleanSlateSignalCandidateBuilder.
+    /// Strictly fail-closed: returns null instead of fabricating 0.01/0.005 fallbacks.
+    /// </summary>
+    public static CleanSlateCandidate? BuildCandidateFromSignal(CloudBarQuote bar, MhTsrSignal sig)
+    {
+        if (bar is null || sig is null)
+            return null;
+        var input = new CleanSlateCandidateMarketInput(
             Symbol: bar.Symbol,
             Factor: bar.Factor,
             Family: bar.Family,
-            Direction: sig.Direction,
-            ReferencePrice: entryPrice,
-            StopDistancePrice: stopDistance,
-            AdverseSlippagePrice: bar.AdverseSlippagePrice,
+            Bid: bar.Bid,
+            Ask: bar.Ask,
             EurPerUnitPerPrice: bar.EurPerUnitPerPrice,
-            GapFractionQ99: bar.GapFractionQ99,
-            CanCrossClose: bar.CanCrossClose,
+            MarginPerUnitEur: bar.MarginPerUnitEur,
             EntryCostPerUnitEur: bar.EntryCostPerUnitEur,
             CloseCostPerUnitEur: bar.CloseCostPerUnitEur,
-            ExpectedGrossPerUnitEur: expectedGrossPerUnit,
-            ExpectedCostPerUnitEur: expectedCostPerUnit,
-            SigmaCyclePerUnitEur: sigmaPerUnit,
-            MarginPerUnitEur: bar.MarginPerUnitEur,
+            AdverseSlippagePrice: bar.AdverseSlippagePrice,
+            GapFractionQ99: bar.GapFractionQ99,
+            CanCrossClose: bar.CanCrossClose,
             MinVolumeUnits: bar.MinVolumeUnits,
             VolumeStepUnits: bar.VolumeStepUnits,
             MaxVolumeUnits: bar.MaxVolumeUnits,
-            ScoreLowerBound: sig.ScoreLowerBound,
             ObservedMarketPrice: bar.ObservedMarketPrice);
+        return CleanSlateSignalCandidateBuilder.BuildCandidateFromSignal(input, sig);
+    }
+}
+
+public sealed record PlannedSymbolHistoryWindow(
+    string Symbol,
+    long RequiredEarliestUtcMs,
+    bool IsQuoteEur,
+    string? FxToEurSymbol,
+    bool FxInvert);
+
+/// <summary>
+/// Pure deterministic planner for M1 + FX history windows (R1-B2).
+/// Every symbol's (IsQuoteEur, FxToEurSymbol, FxInvert) is ALWAYS resolved strictly from that symbol's OWN
+/// QuoteAsset, NEVER contaminated by being registered as an auxiliary FX cross for another traded symbol.
+/// </summary>
+public static class CleanSlateSymbolHistoryPlanner
+{
+    public static IReadOnlyDictionary<string, PlannedSymbolHistoryWindow> PlanWindows(
+        IReadOnlyList<(string Symbol, long EarliestEntryUtcMs)> tradedSymbolWindows,
+        Func<string, string?> quoteAssetResolver,
+        Func<string, bool> symbolExists,
+        string accountCurrency = "EUR")
+    {
+        var result = new Dictionary<string, PlannedSymbolHistoryWindow>(StringComparer.Ordinal);
+        if (tradedSymbolWindows is null || tradedSymbolWindows.Count == 0)
+            return result;
+
+        var acct = string.IsNullOrWhiteSpace(accountCurrency) ? "EUR" : accountCurrency.Trim().ToUpperInvariant();
+
+        void RegisterOrWiden(string symbol, long earliestUtcMs)
+        {
+            if (string.IsNullOrWhiteSpace(symbol))
+                return;
+
+            if (result.TryGetValue(symbol, out var existing))
+            {
+                // ONLY widen RequiredEarliestUtcMs; NEVER overwrite symbol's own FX metadata!
+                if (earliestUtcMs < existing.RequiredEarliestUtcMs)
+                    result[symbol] = existing with { RequiredEarliestUtcMs = earliestUtcMs };
+                return;
+            }
+
+            var quoteAsset = quoteAssetResolver(symbol)?.Trim().ToUpperInvariant() ?? "";
+            var isQuoteEur = string.Equals(quoteAsset, acct, StringComparison.OrdinalIgnoreCase);
+            string? fxSym = null;
+            bool fxInvert = false;
+
+            if (!isQuoteEur && !string.IsNullOrWhiteSpace(quoteAsset))
+            {
+                var direct = quoteAsset + acct;
+                if (symbolExists(direct))
+                {
+                    fxSym = direct;
+                    fxInvert = false;
+                }
+                else
+                {
+                    var inverse = acct + quoteAsset;
+                    if (symbolExists(inverse))
+                    {
+                        fxSym = inverse;
+                        fxInvert = true;
+                    }
+                }
+            }
+
+            result[symbol] = new PlannedSymbolHistoryWindow(
+                Symbol: symbol,
+                RequiredEarliestUtcMs: earliestUtcMs,
+                IsQuoteEur: isQuoteEur,
+                FxToEurSymbol: fxSym,
+                FxInvert: fxInvert);
+
+            if (!isQuoteEur && !string.IsNullOrWhiteSpace(fxSym) &&
+                !string.Equals(fxSym, symbol, StringComparison.Ordinal))
+            {
+                RegisterOrWiden(fxSym, earliestUtcMs);
+            }
+        }
+
+        for (var i = 0; i < tradedSymbolWindows.Count; i++)
+        {
+            var (sym, earliest) = tradedSymbolWindows[i];
+            RegisterOrWiden(sym, earliest);
+        }
+
+        return result;
     }
 }
