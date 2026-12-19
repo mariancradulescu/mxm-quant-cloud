@@ -96,13 +96,18 @@ public static class Val4W4aRuntimeAndFitnessChecks
         check(!gbpCloseReject.PreFlightPassed && gbpCloseReject.Reason == "PREFLIGHT_MARKET_CLOSED",
             "W4A-R1-m1: Per-symbol pre-flight rejects close on closed target symbol GBPUSD even when chart EURUSD is open");
 
-        // R1-M2: 100% win-rate (LosingTrades == 0, WinningTrades == 10, ProfitFactor == +Infinity) MUST be SearchEligible!
+        // R1-M2: 100% win-rate (LosingTrades == 0, WinningTrades == 21, ProfitFactor == +Infinity) MUST be SearchEligible when HARD21 is met!
+        var allWinWeekStart = new DateTimeOffset(2026, 1, 5, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(); // Monday UTC
+        var allWinTrades = new List<CleanSlateFitnessTradePoint>(21);
+        for (var i = 0; i < 21; i++)
+            allWinTrades.Add(new CleanSlateFitnessTradePoint(allWinWeekStart + ((i + 1) * 3_600_000L), 5m, "EURUSD", $"AW-{i}"));
         var allWin = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
-            NetProfitEur: 100m, InitialEquityEur: 300m,
+            NetProfitEur: 105m, InitialEquityEur: 300m,
             MaxEquityDrawdownFraction: 0.02m, MaxBalanceDrawdownFraction: 0.01m,
-            TotalTrades: 10, WinningTrades: 10, LosingTrades: 0, ProfitFactor: double.PositiveInfinity));
-        check(allWin.SearchEligible && allWin.Score > 0d && double.IsFinite(allWin.Score),
-            $"W4A-R1-M2: 100% win-rate with PF=+Infinity is SearchEligible with finite positive score ({allWin.Score:F2})");
+            TotalTrades: 21, WinningTrades: 21, LosingTrades: 0, ProfitFactor: double.PositiveInfinity,
+            ClosedTrades: allWinTrades));
+        check(allWin.SearchEligible && allWin.Score > 0d && double.IsFinite(allWin.Score) && allWin.Hard21AllEligibleWeeksMet,
+            $"W4A-R1-M2: 100% win-rate with PF=+Infinity and HARD21 met is SearchEligible with finite positive score ({allWin.Score:F2})");
 
         // Inconsistent +Infinity (with losing trades > 0), NaN, and -Infinity MUST still be rejected!
         var badInf = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
@@ -523,65 +528,400 @@ public static class Val4W4aRuntimeAndFitnessChecks
 
     private static void TestCleanSlateFitnessEvaluatorOwnerAlignment(Action<bool, string> check)
     {
-        const long dayMs = 24L * 60L * 60L * 1000L;
-        const long baseTs = 1_760_000_000_000L;
+        const long hourMs = 3_600_000L;
+        const long weekMs = CleanSlateFitnessEvaluator.IsoWeekMs;
+        // Monday 2026-01-05 00:00:00 UTC (canonical ISO week boundary)
+        var week1Start = new DateTimeOffset(2026, 1, 5, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        var week2Start = week1Start + weekMs;
+        var week3Start = week2Start + weekMs;
+        var week4Start = week3Start + weekMs;
 
-        // 1. Disqualifies DD >= 30%
+        static List<CleanSlateFitnessTradePoint> MakeWeekTrades(long weekStartMs, int count, decimal pnlEach, string[] symbols, string idPrefix)
+        {
+            var list = new List<CleanSlateFitnessTradePoint>(count);
+            for (var i = 0; i < count; i++)
+            {
+                var sym = symbols[i % symbols.Length];
+                list.Add(new CleanSlateFitnessTradePoint(
+                    CloseTimeUtcMs: weekStartMs + ((i + 1) * hourMs),
+                    NetProfitEur: pnlEach,
+                    Symbol: sym,
+                    PositionId: $"{idPrefix}-{i}",
+                    IsCompleteRoundTrip: true,
+                    IsLegitimatelyFunded: true,
+                    IsPartialReduction: false,
+                    IsSignalOnly: false,
+                    ExitReason: "HORIZON_EXIT"));
+            }
+            return list;
+        }
+
+        string[] commonPortfolio = ["ETHUSD", "SpotCrude", "US500"];
+
+        // 1. Common portfolio aggregation: 7 ETHUSD + 7 SpotCrude + 7 US500 = 21 complete round trips in eligible week -> PASS
+        var portfolio21 = MakeWeekTrades(week1Start, 21, 5m, commonPortfolio, "PORT21");
+        var pass21 = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 105m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.06m,
+            TotalTrades: 21, WinningTrades: 15, LosingTrades: 6, ProfitFactor: 2.4,
+            ClosedTrades: portfolio21,
+            EvaluationStartUtcMs: week1Start,
+            EvaluationEndUtcMs: week2Start));
+        check(pass21.SearchEligible && pass21.Score > 0d && pass21.Hard21AllEligibleWeeksMet &&
+              pass21.CompleteRoundTrips == 21 && pass21.EligibleWeeksCount == 1 && pass21.MinEligibleWeekRoundTrips == 21,
+            $"HARD21-PASS: 7 ETHUSD + 7 SpotCrude + 7 US500 = 21 complete round trips in eligible week PASSES (Score={pass21.Score:F2})");
+
+        // 2. 20 complete round trips in an eligible week -> HARD FAIL (disqualified, NOT soft penalty!)
+        var trades20 = MakeWeekTrades(week1Start, 20, 5m, commonPortfolio, "PORT20");
+        var fail20 = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 100m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.06m,
+            TotalTrades: 20, WinningTrades: 15, LosingTrades: 5, ProfitFactor: 2.4,
+            ClosedTrades: trades20,
+            EvaluationStartUtcMs: week1Start,
+            EvaluationEndUtcMs: week2Start));
+        check(!fail20.SearchEligible && fail20.Score == CleanSlateFitnessEvaluator.DisqualifiedScore &&
+              !fail20.Hard21AllEligibleWeeksMet && fail20.MinEligibleWeekRoundTrips == 20 &&
+              fail20.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-FAIL-20: 20 complete round trips in an eligible week is strictly disqualified with HARD21_ELIGIBLE_WEEK_BELOW_21");
+
+        // 3. Per-week gate (NOT average): Week 1 = 30 round trips, Week 2 = 20 round trips (avg 25, total 50) -> FAIL
+        var avgTrapTrades = new List<CleanSlateFitnessTradePoint>();
+        avgTrapTrades.AddRange(MakeWeekTrades(week1Start, 30, 4m, commonPortfolio, "AVG-W1"));
+        avgTrapTrades.AddRange(MakeWeekTrades(week2Start, 20, 4m, commonPortfolio, "AVG-W2"));
+        var failAvgTrap = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 200m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.06m,
+            TotalTrades: 50, WinningTrades: 35, LosingTrades: 15, ProfitFactor: 2.5,
+            ClosedTrades: avgTrapTrades,
+            EvaluationStartUtcMs: week1Start,
+            EvaluationEndUtcMs: week3Start));
+        check(!failAvgTrap.SearchEligible && failAvgTrap.Score == CleanSlateFitnessEvaluator.DisqualifiedScore &&
+              failAvgTrap.EligibleWeeksCount == 2 && failAvgTrap.EligibleWeeksMeetingHard21 == 1 &&
+              failAvgTrap.MinEligibleWeekRoundTrips == 20 &&
+              failAvgTrap.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-PER-WEEK: 30 in W1 + 20 in W2 (avg 25) strictly FAILS because W2 < 21");
+
+        // 4. Dead eligible weeks with 0 trades at start & end of EvaluationStartUtcMs..EvaluationEndUtcMs -> FAIL
+        var middleOnlyTrades = MakeWeekTrades(week2Start, 25, 5m, commonPortfolio, "MID-W2");
+        var failDeadStartEnd = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 125m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 25, WinningTrades: 20, LosingTrades: 5, ProfitFactor: 3.0,
+            ClosedTrades: middleOnlyTrades,
+            EvaluationStartUtcMs: week1Start,
+            EvaluationEndUtcMs: week4Start)); // W1 (0 trades), W2 (25 trades), W3 (0 trades)
+        check(!failDeadStartEnd.SearchEligible && failDeadStartEnd.Score == CleanSlateFitnessEvaluator.DisqualifiedScore &&
+              failDeadStartEnd.EligibleWeeksCount == 3 && failDeadStartEnd.EligibleWeeksMeetingHard21 == 1 &&
+              failDeadStartEnd.MinEligibleWeekRoundTrips == 0 &&
+              failDeadStartEnd.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-DEAD-BOUNDARIES: 0-trade eligible weeks at start (W1) and end (W3) of evaluation window strictly FAIL HARD21");
+
+        // 5. Partial reductions & raw signals & unfunded entries do NOT count toward HARD21
+        // 5a. 25 partial closes of ONE PositionId -> collapsed to 1 complete round trip -> FAIL
+        var partialSamePos = new List<CleanSlateFitnessTradePoint>(25);
+        for (var i = 0; i < 25; i++)
+            partialSamePos.Add(new CleanSlateFitnessTradePoint(
+                week1Start + ((i + 1) * hourMs), 4m, "ETHUSD", PositionId: "SINGLE-POS-1",
+                IsCompleteRoundTrip: true, IsLegitimatelyFunded: true, IsPartialReduction: false));
+        var failPartialSamePos = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 100m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 25, WinningTrades: 25, LosingTrades: 0, ProfitFactor: double.PositiveInfinity,
+            ClosedTrades: partialSamePos,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
+        check(!failPartialSamePos.SearchEligible && failPartialSamePos.CompleteRoundTrips == 1 &&
+              failPartialSamePos.ExcludedNonCompleteEntries == 24 &&
+              failPartialSamePos.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-PARTIAL-SAME-POS: 25 partial closes on 1 PositionId collapse to 1 complete round trip and FAIL");
+
+        // 5b. 18 complete + 5 partial reductions + 5 raw signals + 5 unfunded entries -> only 18 count -> FAIL
+        var mixedNonComplete = MakeWeekTrades(week1Start, 18, 5m, commonPortfolio, "COMP");
+        for (var i = 0; i < 5; i++)
+        {
+            mixedNonComplete.Add(new CleanSlateFitnessTradePoint(
+                week1Start + ((20 + i) * hourMs), 2m, "ETHUSD", $"PART-{i}",
+                IsCompleteRoundTrip: false, IsLegitimatelyFunded: true, IsPartialReduction: true));
+            mixedNonComplete.Add(new CleanSlateFitnessTradePoint(
+                week1Start + ((30 + i) * hourMs), 2m, "US500", $"SIG-{i}",
+                IsCompleteRoundTrip: true, IsLegitimatelyFunded: true, IsPartialReduction: false, IsSignalOnly: true));
+            mixedNonComplete.Add(new CleanSlateFitnessTradePoint(
+                week1Start + ((40 + i) * hourMs), 2m, "SpotCrude", $"UNF-{i}",
+                IsCompleteRoundTrip: true, IsLegitimatelyFunded: false, IsPartialReduction: false));
+        }
+        var failMixed = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 120m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 33, WinningTrades: 28, LosingTrades: 5, ProfitFactor: 3.0,
+            ClosedTrades: mixedNonComplete,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
+        check(!failMixed.SearchEligible && failMixed.CompleteRoundTrips == 18 &&
+              failMixed.ExcludedNonCompleteEntries == 15 &&
+              failMixed.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-EXCLUDE-NONCOMPLETE: Partial reductions, signals, and unfunded entries are strictly excluded (18 < 21 -> FAIL)");
+
+        // 5c. Synthetic END_OF_WINDOW and FLOOR_GUARD_PENDING_AT_END exits do NOT count as IsHard21Eligible
+        check(!CleanSlateFitnessEvaluator.IsHard21EligibleExitReason("END_OF_WINDOW", requireNonEmpty: true) &&
+              !CleanSlateFitnessEvaluator.IsHard21EligibleExitReason("FLOOR_GUARD_PENDING_AT_END", requireNonEmpty: true) &&
+              !CleanSlateFitnessEvaluator.IsHard21EligibleExitReason("PARTIAL_REDUCTION", requireNonEmpty: true) &&
+              CleanSlateFitnessEvaluator.IsHard21EligibleExitReason("HORIZON_EXIT", requireNonEmpty: true) &&
+              CleanSlateFitnessEvaluator.IsHard21EligibleExitReason("STOP_LOSS", requireNonEmpty: true),
+            "HARD21-EXIT-REASON: END_OF_WINDOW, FLOOR_GUARD_PENDING_AT_END, and PARTIAL exits are strictly excluded from HARD21");
+
+        var syntheticExitTrades = MakeWeekTrades(week1Start, 19, 5m, commonPortfolio, "REAL");
+        syntheticExitTrades.Add(new CleanSlateFitnessTradePoint(week1Start + (30 * hourMs), 5m, "ETHUSD", "EOW-1", ExitReason: "END_OF_WINDOW"));
+        syntheticExitTrades.Add(new CleanSlateFitnessTradePoint(week1Start + (31 * hourMs), 5m, "US500", "EOW-2", ExitReason: "END_OF_WINDOW"));
+        syntheticExitTrades.Add(new CleanSlateFitnessTradePoint(week1Start + (32 * hourMs), 5m, "SpotCrude", "FGP-1", ExitReason: "FLOOR_GUARD_PENDING_AT_END"));
+        var failSyntheticExits = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 110m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 22, WinningTrades: 22, LosingTrades: 0, ProfitFactor: double.PositiveInfinity,
+            ClosedTrades: syntheticExitTrades,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
+        check(!failSyntheticExits.SearchEligible && failSyntheticExits.CompleteRoundTrips == 19 &&
+              failSyntheticExits.ExcludedNonCompleteEntries == 3 &&
+              failSyntheticExits.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-SYNTHETIC-EXITS: END_OF_WINDOW and FLOOR_GUARD_PENDING_AT_END do NOT count toward HARD21 (19 < 21 -> FAIL)");
+
+        // 5d. Broker raw History + OpenPositionIds parity (mirrors MxmCloud.CommonBookFitness.cs)
+        var rawHistory = new List<CleanSlateRawBrokerTrade>();
+        for (var i = 0; i < 20; i++)
+            rawHistory.Add(new CleanSlateRawBrokerTrade(week1Start + ((i + 1) * hourMs), 5d, commonPortfolio[i % 3], PositionId: $"{100 + i}"));
+        // 5 partial closes of still-open position "999"
+        for (var i = 0; i < 5; i++)
+            rawHistory.Add(new CleanSlateRawBrokerTrade(week1Start + ((25 + i) * hourMs), 2d, "ETHUSD", PositionId: "999"));
+        var failOpenPartialRaw = CleanSlateFitnessEvaluator.EvaluateFromRawDoubles(
+            netProfit: 110d, terminalEquity: 410d, fallbackAccountBalance: 300d,
+            maxEquityDrawdownPct: 5d, maxBalanceDrawdownPct: 4d,
+            totalTrades: 25d, winningTrades: 25d, losingTrades: 0d, profitFactor: double.PositiveInfinity,
+            rawClosedTrades: rawHistory,
+            openPositionIds: new[] { "999" },
+            evaluationStartUtcMs: week1Start, evaluationEndUtcMs: week2Start);
+        check(!failOpenPartialRaw.SearchEligible && failOpenPartialRaw.CompleteRoundTrips == 20 &&
+              failOpenPartialRaw.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-BROKER-OPEN-PARTIAL: History rows belonging to still-open PositionId are excluded (20 < 21 -> FAIL)");
+
+        // 6. Prospectively ineligible weeks (market closed / no coverage) with 0 trades do NOT fail HARD21 and preserve right to abstain!
+        var abstainWeeks = new[]
+        {
+            new CleanSlateEligibleWeek(CleanSlateFitnessEvaluator.FormatIsoWeekKey(week1Start), week1Start, week2Start, IsProspectivelyEligible: true),
+            new CleanSlateEligibleWeek(CleanSlateFitnessEvaluator.FormatIsoWeekKey(week2Start), week2Start, week3Start, IsProspectivelyEligible: false, IneligibilityReason: "MARKET_CLOSED_NO_COVERAGE"),
+            new CleanSlateEligibleWeek(CleanSlateFitnessEvaluator.FormatIsoWeekKey(week3Start), week3Start, week4Start, IsProspectivelyEligible: true),
+        };
+        var abstainTrades = new List<CleanSlateFitnessTradePoint>();
+        abstainTrades.AddRange(MakeWeekTrades(week1Start, 21, 5m, commonPortfolio, "ABS-W1"));
+        abstainTrades.AddRange(MakeWeekTrades(week3Start, 22, 5m, commonPortfolio, "ABS-W3"));
+        var passAbstain = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 215m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.06m,
+            TotalTrades: 43, WinningTrades: 30, LosingTrades: 13, ProfitFactor: 2.3,
+            ClosedTrades: abstainTrades,
+            SystemWeeks: abstainWeeks));
+        check(passAbstain.SearchEligible && passAbstain.Score > 0d && passAbstain.Hard21AllEligibleWeeksMet &&
+              passAbstain.EligibleWeeksCount == 2 && passAbstain.IneligibleWeeksCount == 1 &&
+              passAbstain.MinEligibleWeekRoundTrips == 21,
+            $"HARD21-INELIGIBLE-WEEK-ABSTAIN: 0 trades in prospectively ineligible week does NOT fail HARD21 and preserves right to abstain (Score={passAbstain.Score:F2})");
+
+        // 6b. All weeks ineligible (0 eligible weeks) -> fail-closed NO_PROSPECTIVELY_ELIGIBLE_WEEKS
+        var allIneligible = new[]
+        {
+            new CleanSlateEligibleWeek(CleanSlateFitnessEvaluator.FormatIsoWeekKey(week1Start), week1Start, week2Start, IsProspectivelyEligible: false, IneligibilityReason: "NO_COVERAGE"),
+        };
+        var failNoEligibleWeeks = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 100m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 21, WinningTrades: 21, LosingTrades: 0, ProfitFactor: double.PositiveInfinity,
+            ClosedTrades: portfolio21,
+            SystemWeeks: allIneligible));
+        check(!failNoEligibleWeeks.SearchEligible && failNoEligibleWeeks.Rejections.Contains("NO_PROSPECTIVELY_ELIGIBLE_WEEKS"),
+            "HARD21-ZERO-ELIGIBLE-WEEKS: Zero prospectively eligible weeks fails closed with NO_PROSPECTIVELY_ELIGIBLE_WEEKS");
+
+        // 7. Disqualifies DD >= 30% (strict inequality < 30%)
         var ddBreach = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
             NetProfitEur: 120m, InitialEquityEur: 300m,
             MaxEquityDrawdownFraction: 0.30m, MaxBalanceDrawdownFraction: 0.15m,
-            TotalTrades: 20, WinningTrades: 14, LosingTrades: 6, ProfitFactor: 2.2));
+            TotalTrades: 21, WinningTrades: 15, LosingTrades: 6, ProfitFactor: 2.2,
+            ClosedTrades: portfolio21,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
         check(!ddBreach.SearchEligible && ddBreach.Score == CleanSlateFitnessEvaluator.DisqualifiedScore &&
               ddBreach.Rejections.Contains("DRAWDOWN_CEILING_BREACHED_GE_30PCT"),
             "W4A-P3: GetFitness hard-disqualifies DD >= 30%");
 
-        // 2. Disqualifies non-positive net profit
+        // 8. Disqualifies non-positive net profit
         var negProfit = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
             NetProfitEur: -5m, InitialEquityEur: 300m,
             MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
-            TotalTrades: 20, WinningTrades: 10, LosingTrades: 10, ProfitFactor: 0.95));
+            TotalTrades: 21, WinningTrades: 10, LosingTrades: 11, ProfitFactor: 0.95,
+            ClosedTrades: portfolio21,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
         check(!negProfit.SearchEligible && negProfit.Score == CleanSlateFitnessEvaluator.DisqualifiedScore &&
               negProfit.Rejections.Contains("NON_POSITIVE_NET_PROFIT"),
             "W4A-P3: GetFitness hard-disqualifies non-positive NET profit");
 
-        // 3. Consistent HARD21-cadence multi-window strategy strictly beats lucky single-trade spike with same NetProfit & DD
+        // 9. Steady multi-week HARD21 strategy strictly outperforms lucky single-trade spike with same NetProfit & DD
         var steadyTrades = new List<CleanSlateFitnessTradePoint>();
-        for (var i = 0; i < 12; i++)
-            steadyTrades.Add(new CleanSlateFitnessTradePoint(baseTs + (i * 7L * dayMs), 10m));
+        steadyTrades.AddRange(MakeWeekTrades(week1Start, 21, 3m, commonPortfolio, "ST-W1"));
+        steadyTrades.AddRange(MakeWeekTrades(week2Start, 21, 3m, commonPortfolio, "ST-W2"));
 
-        var spikeTrades = new List<CleanSlateFitnessTradePoint>
-        {
-            new(baseTs, 115m), // Single lucky spike = 95.8% of profit!
-            new(baseTs + (50L * dayMs), 2.5m), // 50-day dead gap > HARD21 (21 days)!
-            new(baseTs + (77L * dayMs), 2.5m),
-        };
+        var spikeTrades = new List<CleanSlateFitnessTradePoint>();
+        spikeTrades.Add(new CleanSlateFitnessTradePoint(week1Start + hourMs, 115m, "ETHUSD", "SPK-BIG"));
+        spikeTrades.AddRange(MakeWeekTrades(week1Start + (2 * hourMs), 20, 0.25m, commonPortfolio, "SPK-W1"));
+        spikeTrades.AddRange(MakeWeekTrades(week2Start, 21, 0.2857m, commonPortfolio, "SPK-W2"));
 
         var steadyReceipt = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
-            NetProfitEur: 120m, InitialEquityEur: 300m,
+            NetProfitEur: 126m, InitialEquityEur: 300m,
             MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.06m,
-            TotalTrades: 12, WinningTrades: 12, LosingTrades: 0, ProfitFactor: 4.0,
-            ClosedTrades: steadyTrades));
+            TotalTrades: 42, WinningTrades: 42, LosingTrades: 0, ProfitFactor: 4.0,
+            ClosedTrades: steadyTrades,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week3Start));
 
         var spikeReceipt = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
-            NetProfitEur: 120m, InitialEquityEur: 300m,
+            NetProfitEur: 126m, InitialEquityEur: 300m,
             MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.06m,
-            TotalTrades: 12, WinningTrades: 12, LosingTrades: 0, ProfitFactor: 4.0,
-            ClosedTrades: spikeTrades));
+            TotalTrades: 42, WinningTrades: 42, LosingTrades: 0, ProfitFactor: 4.0,
+            ClosedTrades: spikeTrades,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week3Start));
 
         check(steadyReceipt.SearchEligible && spikeReceipt.SearchEligible && steadyReceipt.Score > spikeReceipt.Score * 2.0d,
-            $"W4A-P3: Consistent HARD21 strategy ({steadyReceipt.Score:F2}) strictly outperforms lucky spike/dead-gap ({spikeReceipt.Score:F2})");
+            $"W4A-P3: Steady HARD21 strategy ({steadyReceipt.Score:F2}) strictly outperforms single-trade spike ({spikeReceipt.Score:F2})");
 
-        // 4. Scale invariance across 150, 300, 1000 EUR (identical 40% net return & 8% DD -> identical score)
+        // 10. Dynamic capital scale invariance across 150, 300, 1000 EUR (identical 40% net return & 8% DD -> identical score)
+        var trades150 = MakeWeekTrades(week1Start, 21, 60m / 21m, commonPortfolio, "C150");
+        var trades1000 = MakeWeekTrades(week1Start, 21, 400m / 21m, commonPortfolio, "C1000");
         var r150 = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
             NetProfitEur: 60m, InitialEquityEur: 150m,
             MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.08m,
-            TotalTrades: 20, WinningTrades: 14, LosingTrades: 6, ProfitFactor: 2.0));
+            TotalTrades: 21, WinningTrades: 15, LosingTrades: 6, ProfitFactor: 2.0,
+            ClosedTrades: trades150,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
         var r1000 = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
             NetProfitEur: 400m, InitialEquityEur: 1_000m,
             MaxEquityDrawdownFraction: 0.08m, MaxBalanceDrawdownFraction: 0.08m,
-            TotalTrades: 20, WinningTrades: 14, LosingTrades: 6, ProfitFactor: 2.0));
+            TotalTrades: 21, WinningTrades: 15, LosingTrades: 6, ProfitFactor: 2.0,
+            ClosedTrades: trades1000,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
 
         check(r150.SearchEligible && r1000.SearchEligible && Math.Abs(r150.Score - r1000.Score) < 1e-9d,
             $"W4A-P3: Fitness evaluator is strictly scale-invariant across 150 EUR and 1000 EUR ({r150.Score:F6} == {r1000.Score:F6})");
+
+        // === R2 Regression Witnesses (R1-M1/W15, R1-M2/W5, R1-M3/W16, R1-m1/W11, R1-m2/W6) ===
+
+        // 11. R1-M1 (W15): 52-week Cloud backtest with 21 round trips in Week 20 and 51 dead weeks -> HARD FAIL
+        var yStart = new DateTimeOffset(2025, 1, 6, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(); // Mon 2025-01-06
+        var yEnd = new DateTimeOffset(2026, 1, 2, 23, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds() + 1L; // Fri week 52
+        var w20Start = yStart + (19L * weekMs);
+        var w15Raw = new List<CleanSlateRawBrokerTrade>(21);
+        for (var i = 0; i < 21; i++)
+            w15Raw.Add(new CleanSlateRawBrokerTrade(w20Start + ((i + 1) * hourMs), 5d, commonPortfolio[i % 3], PositionId: $"W15-{i}"));
+        var w15Res = CleanSlateFitnessEvaluator.EvaluateFromRawDoubles(
+            netProfit: 105d, terminalEquity: 405d, fallbackAccountBalance: 300d,
+            maxEquityDrawdownPct: 5d, maxBalanceDrawdownPct: 4d,
+            totalTrades: 21d, winningTrades: 18d, losingTrades: 3d, profitFactor: 3.5d,
+            rawClosedTrades: w15Raw,
+            evaluationStartUtcMs: yStart,
+            evaluationEndUtcMs: yEnd);
+        check(!w15Res.SearchEligible && w15Res.Score == CleanSlateFitnessEvaluator.DisqualifiedScore &&
+              w15Res.EligibleWeeksCount == 52 && w15Res.EligibleWeeksMeetingHard21 == 1 &&
+              w15Res.MinEligibleWeekRoundTrips == 0 && w15Res.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            $"HARD21-R1-M1 (W15): 52-week backtest with 51 dead weeks strictly FAILS (EligWeeks={w15Res.EligibleWeeksCount}, Min={w15Res.MinEligibleWeekRoundTrips})");
+
+        // 12. R1-M2 (W5): PositionId with earlier partial leg + terminal END_OF_WINDOW leg -> ENTIRE position excluded!
+        var w5Trades = MakeWeekTrades(week1Start, 20, 5m, commonPortfolio, "W5-LEGIT");
+        w5Trades.Add(new CleanSlateFitnessTradePoint(week1Start + (25 * hourMs), 3m, "ETHUSD", "SYNTH_POS",
+            IsCompleteRoundTrip: true, IsLegitimatelyFunded: true, IsPartialReduction: false, ExitReason: ""));
+        w5Trades.Add(new CleanSlateFitnessTradePoint(week1Start + (30 * hourMs), 2m, "ETHUSD", "SYNTH_POS",
+            IsCompleteRoundTrip: false, IsLegitimatelyFunded: true, IsPartialReduction: false, ExitReason: "END_OF_WINDOW"));
+        var w5Res = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 105m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 22, WinningTrades: 22, LosingTrades: 0, ProfitFactor: double.PositiveInfinity,
+            ClosedTrades: w5Trades,
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
+        check(!w5Res.SearchEligible && w5Res.CompleteRoundTrips == 20 && w5Res.ExcludedNonCompleteEntries == 2 &&
+              w5Res.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            $"HARD21-R1-M2 (W5): Position with partial leg + END_OF_WINDOW terminal leg is fully excluded (Complete={w5Res.CompleteRoundTrips})");
+
+        // 13. R1-M3 (W16): Mon-Fri FX trading weeks are never truncated!
+        // 13a. 1 complete FX week (2025-01-06 00:00 .. 2025-01-10 23:00 UTC) with 21 trades -> PASS (both window & bar timestamps)
+        var fxW1Start = new DateTimeOffset(2025, 1, 6, 0, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        var fxW1End = new DateTimeOffset(2025, 1, 10, 23, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds() + 1L;
+        var fx1WeekTrades = MakeWeekTrades(fxW1Start, 21, 5m, commonPortfolio, "FX1W");
+        var fx1WeekBars = new List<long>();
+        for (var d = 0; d < 5; d++)
+            for (var h = 0; h < 24; h++)
+                fx1WeekBars.Add(fxW1Start + (d * 24L * hourMs) + (h * hourMs));
+        var fx1WeekViaBounds = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 105m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 21, WinningTrades: 16, LosingTrades: 5, ProfitFactor: 2.5,
+            ClosedTrades: fx1WeekTrades,
+            EvaluationStartUtcMs: fxW1Start, EvaluationEndUtcMs: fxW1End));
+        var fx1WeekViaBars = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 105m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 21, WinningTrades: 16, LosingTrades: 5, ProfitFactor: 2.5,
+            ClosedTrades: fx1WeekTrades,
+            SystemWeeks: CleanSlateFitnessEvaluator.BuildSystemWeeksFromBarTimestamps(fx1WeekBars)));
+        check(fx1WeekViaBounds.SearchEligible && fx1WeekViaBounds.EligibleWeeksCount == 1 &&
+              fx1WeekViaBars.SearchEligible && fx1WeekViaBars.EligibleWeeksCount == 1,
+            "HARD21-R1-M3 (W16a): 1 complete Mon-Fri FX week with 21 round trips is eligible and PASSES");
+
+        // 13b. 4 FX weeks (2025-01-06 .. 2025-01-31 23:00 UTC) with 21 trades in W1-W3 and 0 trades in W4 -> HARD FAIL
+        var fxW4End = new DateTimeOffset(2025, 1, 31, 23, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds() + 1L;
+        var fx4WeekTrades = new List<CleanSlateFitnessTradePoint>();
+        var fx4WeekBars = new List<long>();
+        for (var w = 0; w < 4; w++)
+        {
+            var ws = fxW1Start + (w * weekMs);
+            if (w < 3) fx4WeekTrades.AddRange(MakeWeekTrades(ws, 21, 5m, commonPortfolio, $"FX4W-{w}"));
+            for (var d = 0; d < 5; d++)
+                for (var h = 0; h < 24; h++)
+                    fx4WeekBars.Add(ws + (d * 24L * hourMs) + (h * hourMs));
+        }
+        var fx4WeekViaBounds = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 315m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 63, WinningTrades: 48, LosingTrades: 15, ProfitFactor: 2.5,
+            ClosedTrades: fx4WeekTrades,
+            EvaluationStartUtcMs: fxW1Start, EvaluationEndUtcMs: fxW4End));
+        var fx4WeekViaBars = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 315m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 63, WinningTrades: 48, LosingTrades: 15, ProfitFactor: 2.5,
+            ClosedTrades: fx4WeekTrades,
+            SystemWeeks: CleanSlateFitnessEvaluator.BuildSystemWeeksFromBarTimestamps(fx4WeekBars)));
+        check(!fx4WeekViaBounds.SearchEligible && fx4WeekViaBounds.EligibleWeeksCount == 4 &&
+              fx4WeekViaBounds.MinEligibleWeekRoundTrips == 0 && fx4WeekViaBounds.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21") &&
+              !fx4WeekViaBars.SearchEligible && fx4WeekViaBars.EligibleWeeksCount == 4 &&
+              fx4WeekViaBars.MinEligibleWeekRoundTrips == 0 && fx4WeekViaBars.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            "HARD21-R1-M3 (W16b): 4 FX weeks with final dead week W4 strictly FAIL (EligWeeks=4, Min=0)");
+
+        // 14. R1-m1 (W11): Epoch timestamps 1970-01-01..1970-01-04 do NOT throw ArgumentOutOfRangeException
+        var w11Trades = new List<CleanSlateFitnessTradePoint>(21);
+        for (var i = 0; i < 21; i++)
+            w11Trades.Add(new CleanSlateFitnessTradePoint(1_000L + (i * 60_000L), 5m, "EURUSD", $"EP-{i}"));
+        var w11Res = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 105m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 21, WinningTrades: 21, LosingTrades: 0, ProfitFactor: double.PositiveInfinity,
+            ClosedTrades: w11Trades));
+        check(w11Res.SearchEligible && w11Res.EligibleWeekRoundTrips.ContainsKey("1969-12-29") &&
+              w11Res.EligibleWeekRoundTrips["1969-12-29"] == 21,
+            "HARD21-R1-m1 (W11): Epoch 1970-01-01 timestamps map safely to ISO week 1969-12-29 with zero ArgumentOutOfRangeException");
+
+        // 15. R1-m2 (W6): Whitespace-padded OpenPositionIds are trimmed and match PositionId.Trim()
+        var w6Trades = MakeWeekTrades(week1Start, 20, 5m, commonPortfolio, "W6-CLOSED");
+        w6Trades.Add(new CleanSlateFitnessTradePoint(week1Start + (30 * hourMs), 5m, "ETHUSD", "999"));
+        w6Trades.Add(new CleanSlateFitnessTradePoint(week1Start + (31 * hourMs), 5m, "US500", "1000"));
+        var w6Res = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: 110m, InitialEquityEur: 300m,
+            MaxEquityDrawdownFraction: 0.05m, MaxBalanceDrawdownFraction: 0.05m,
+            TotalTrades: 22, WinningTrades: 22, LosingTrades: 0, ProfitFactor: double.PositiveInfinity,
+            ClosedTrades: w6Trades,
+            OpenPositionIds: new[] { " 999 ", "\t1000\n", "   " },
+            EvaluationStartUtcMs: week1Start, EvaluationEndUtcMs: week2Start));
+        check(!w6Res.SearchEligible && w6Res.CompleteRoundTrips == 20 &&
+              w6Res.Rejections.Contains("HARD21_ELIGIBLE_WEEK_BELOW_21"),
+            $"HARD21-R1-m2 (W6): Whitespace-padded OpenPositionIds are trimmed and excluded identically (Complete={w6Res.CompleteRoundTrips})");
     }
 }
