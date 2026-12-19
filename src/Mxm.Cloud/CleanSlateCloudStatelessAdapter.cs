@@ -1,0 +1,743 @@
+// MXM Phase 2: Pure Stateless Core -> Cloud Operational Adapter.
+// Shares 100% of canonical Mxm.Core.CleanSlate math (CashFlowAdjustedPeakEngine,
+// DualModeContinuousRiskAllocator, MhTsrEngine) with ZERO duplicated formulas,
+// ZERO LocalStorage, ZERO disk/network I/O, and strictly fail-closed execution gating.
+#nullable enable
+using System;
+using System.Collections.Generic;
+using Mxm.Core.CleanSlate;
+
+namespace Mxm.Cloud;
+
+public enum CloudStatelessOperationalState
+{
+    Uninitialized = 0,
+    Operational = 1,
+    HaltedFailClosed = 2,
+}
+
+public sealed record CleanSlateCloudConfig(
+    OperationalCapitalMode Mode,
+    ContinuousRiskConfig RiskConfig,
+    MhTsrConfig? MhTsrConfig,
+    string Provenance = "CLOUD_STATELESS_BROKER_LEDGER",
+    bool RequireMatureSignal = true,
+    double MinScoreLowerBound = 0.0)
+{
+    public static CleanSlateCloudConfig CreateLiveOperational(
+        string provenance = "CLOUD_STATELESS_LIVE_OPERATIONAL",
+        bool requireMatureSignal = true,
+        double minScoreLowerBound = 0.0) =>
+        new(
+            Mode: OperationalCapitalMode.LiveOperational,
+            RiskConfig: ContinuousRiskConfig.Canonical,
+            MhTsrConfig: null,
+            Provenance: provenance,
+            RequireMatureSignal: requireMatureSignal,
+            MinScoreLowerBound: minScoreLowerBound);
+
+    public static CleanSlateCloudConfig CreateHistoricalQualification(
+        string provenance = "CLOUD_STATELESS_HIST_QUAL_300EUR",
+        bool requireMatureSignal = true,
+        double minScoreLowerBound = 0.0) =>
+        new(
+            Mode: OperationalCapitalMode.HistoricalQualification,
+            RiskConfig: ContinuousRiskConfig.Canonical,
+            MhTsrConfig: null,
+            Provenance: provenance,
+            RequireMatureSignal: requireMatureSignal,
+            MinScoreLowerBound: minScoreLowerBound);
+}
+
+public sealed record CloudStartupReconstructionResult(
+    CloudStatelessOperationalState State,
+    bool CanOpenNewRisk,
+    string? HaltReason,
+    decimal InferredInitialBalanceEur,
+    CashFlowAdjustedPeakSnapshot PeakSnapshot,
+    IReadOnlyList<string> ImmediateFloorGuardCloseIds);
+
+public sealed record CloudLedgerSyncResult(
+    CloudStatelessOperationalState State,
+    bool CanOpenNewRisk,
+    string? HaltReason,
+    int NewCashFlowsApplied,
+    int NewDealsApplied,
+    CashFlowAdjustedPeakSnapshot PeakSnapshot,
+    IReadOnlyList<string> FloorGuardCloseIds);
+
+public sealed record CloudEvaluatedDecision(
+    long TimestampUtcMs,
+    string Symbol,
+    int HorizonBars,
+    int Direction,
+    bool Admitted,
+    string Reason,
+    decimal VolumeUnits,
+    decimal EntryPrice,
+    decimal StopPrice,
+    decimal EquityEur,
+    decimal EffectivePeakEquityEur,
+    decimal FloorEur,
+    decimal NavPerUnit,
+    decimal PeakNavPerUnit,
+    decimal DrawdownFraction);
+
+public sealed record CloudAdvisoryOrderIntent(
+    long TimestampUtcMs,
+    string Symbol,
+    int Direction,
+    decimal VolumeUnits,
+    decimal EntryPrice,
+    decimal StopPrice,
+    int HorizonBars,
+    string Reason);
+
+public sealed record CloudBarEvaluationResult(
+    CloudStatelessOperationalState State,
+    bool CanOpenNewRisk,
+    string? HaltReason,
+    CashFlowAdjustedPeakSnapshot PeakSnapshot,
+    IReadOnlyList<string> FloorGuardCloseIds,
+    IReadOnlyList<CloudEvaluatedDecision> Decisions,
+    IReadOnlyList<CloudAdvisoryOrderIntent> AdvisoryOrderIntents);
+
+public sealed class CleanSlateCloudStatelessAdapter
+{
+    private readonly CleanSlateCloudConfig _config;
+    private readonly MhTsrEngine _mhTsr;
+    private readonly Dictionary<long, BrokerCashFlowTransaction> _seenCashFlows = new();
+    private readonly Dictionary<long, BrokerRealizedDeal> _seenDeals = new();
+    private readonly Dictionary<string, CloudBarQuote> _lastBarBySymbol = new(StringComparer.Ordinal);
+
+    private CashFlowAdjustedPeakEngine? _peakEngine;
+    private DualModeContinuousRiskAllocator? _allocator;
+    private decimal _inferredInitialBalanceEur;
+    private decimal _maxDrawdownFraction;
+    private long _lastBarTimestampUtcMs = long.MinValue;
+
+    public CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig? config = null)
+    {
+        _config = config ?? CleanSlateCloudConfig.CreateLiveOperational();
+        _config.RiskConfig.Validate();
+        _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
+        State = CloudStatelessOperationalState.Uninitialized;
+    }
+
+    public CleanSlateCloudConfig Config => _config;
+    public CloudStatelessOperationalState State { get; private set; }
+    public string? HaltReason { get; private set; }
+    public bool CanOpenNewRisk => State == CloudStatelessOperationalState.Operational && _peakEngine is { IsValid: true };
+    public CashFlowAdjustedPeakEngine? PeakEngine => _peakEngine;
+    public DualModeContinuousRiskAllocator? Allocator => _allocator;
+    public MhTsrEngine MhTsr => _mhTsr;
+    public decimal InferredInitialBalanceEur => _inferredInitialBalanceEur;
+    public decimal MaxDrawdownFraction => _maxDrawdownFraction;
+
+    /// <summary>
+    /// Stateless startup / restart reconstruction from native broker surfaces (Account, Transactions,
+    /// History, Positions). ZERO LocalStorage. Fail-closed: any invalid ledger halts new risk and
+    /// flags all open positions for immediate FloorGuard protection.
+    /// </summary>
+    public CloudStartupReconstructionResult ReconstructFromBrokerLedger(
+        CloudBrokerLedgerSnapshot ledger,
+        decimal? initialBalanceOverrideEur = null,
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null)
+    {
+        _seenCashFlows.Clear();
+        _seenDeals.Clear();
+        _peakEngine = null;
+        _allocator = null;
+        _inferredInitialBalanceEur = 0m;
+        _maxDrawdownFraction = 0m;
+
+        var outcome = CleanSlateBrokerLedgerBridge.ReconstructEngine(
+            _config.Mode,
+            ledger,
+            initialBalanceOverrideEur,
+            _config.Provenance);
+
+        if (!outcome.IsValid || outcome.Engine is null)
+        {
+            State = CloudStatelessOperationalState.HaltedFailClosed;
+            HaltReason = outcome.FailureReason ?? "STATELESS_RECONSTRUCTION_FAILED";
+            return new CloudStartupReconstructionResult(
+                State: State,
+                CanOpenNewRisk: false,
+                HaltReason: HaltReason,
+                InferredInitialBalanceEur: outcome.InferredInitialBalanceEur,
+                PeakSnapshot: outcome.Snapshot,
+                ImmediateFloorGuardCloseIds: CollectAllOpenPositionIds(ledger));
+        }
+
+        _peakEngine = outcome.Engine;
+        _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
+        _inferredInitialBalanceEur = outcome.InferredInitialBalanceEur;
+
+        // Record immutable broker prefix (including initial funding transaction when present, MC-26 R1-m2).
+        for (var i = 0; i < ledger.CashFlows.Count; i++)
+        {
+            if (CleanSlateBrokerLedgerBridge.TryParseCashFlow(ledger.CashFlows[i], out var parsedCf, out _) && parsedCf is not null)
+                _seenCashFlows[parsedCf.TransactionId] = parsedCf;
+        }
+        for (var i = 0; i < outcome.OrderedDeals.Count; i++)
+            _seenDeals[outcome.OrderedDeals[i].DealId] = outcome.OrderedDeals[i];
+
+        var effectiveBars = currentBars ?? _lastBarBySymbol;
+        if (!CleanSlateBrokerLedgerBridge.TryBuildOpenExposures(ledger.OpenPositions, effectiveBars, out var openExposures, out var expErr))
+        {
+            State = CloudStatelessOperationalState.HaltedFailClosed;
+            HaltReason = expErr ?? "OPEN_EXPOSURES_INVALID";
+            return new CloudStartupReconstructionResult(
+                State: State,
+                CanOpenNewRisk: false,
+                HaltReason: HaltReason,
+                InferredInitialBalanceEur: _inferredInitialBalanceEur,
+                PeakSnapshot: _peakEngine.Snapshot() with { IsValid = false, FailureReason = HaltReason },
+                ImmediateFloorGuardCloseIds: CollectAllOpenPositionIds(ledger));
+        }
+
+        State = CloudStatelessOperationalState.Operational;
+        HaltReason = null;
+        RecordMaxDrawdown();
+
+        var fgCloseIds = _allocator.FloorGuard(ledger.EquityEur, openExposures);
+        RecordMaxDrawdown();
+
+        return new CloudStartupReconstructionResult(
+            State: State,
+            CanOpenNewRisk: true,
+            HaltReason: null,
+            InferredInitialBalanceEur: _inferredInitialBalanceEur,
+            PeakSnapshot: _peakEngine.Snapshot(),
+            ImmediateFloorGuardCloseIds: fgCloseIds);
+    }
+
+    /// <summary>
+    /// Causally warms up MhTsrEngine from historical closed bars during stateless startup/restart.
+    /// Matches CleanSlateCoreSession.WarmupMhTsrFromBarHistory bit-exact.
+    /// </summary>
+    public void WarmupMhTsrFromBars(IReadOnlyList<CloudBarQuote> historicalBars)
+    {
+        ArgumentNullException.ThrowIfNull(historicalBars);
+        if (historicalBars.Count == 0) return;
+
+        long prevTs = long.MinValue;
+        int i = 0;
+        while (i < historicalBars.Count)
+        {
+            var ts = historicalBars[i].TimestampUtcMs;
+            if (ts <= prevTs)
+                throw new ArgumentException($"Historical warmup bars must be strictly ordered by timestamp: {ts} <= {prevTs}.");
+            prevTs = ts;
+
+            var slice = new List<MhTsrSymbolBar>();
+            while (i < historicalBars.Count && historicalBars[i].TimestampUtcMs == ts)
+            {
+                var b = historicalBars[i++];
+                ValidateBarQuote(b);
+                _lastBarBySymbol[b.Symbol] = b;
+                var mid = (b.Bid + b.Ask) / 2m;
+                slice.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(b.TimestampUtcMs, mid), b.CostBps));
+            }
+            _mhTsr.OnTimestampClosed(ts, slice);
+            _lastBarTimestampUtcMs = ts;
+        }
+    }
+
+    /// <summary>
+    /// Synchronizes live broker cash-flow transactions (deposits/withdrawals), newly realized deals,
+    /// and live equity against the live CashFlowAdjustedPeakEngine without misclassifying withdrawals as DD
+    /// or deposits as profit. Never reconstructs from scratch (preserving intraday HWM peaks, MC-26 R1-B1),
+    /// never injects final floating PnL onto intermediate delta events (MC-26 R1-B2), resolves same-timestamp
+    /// causal ordering from BalanceAfterEur (MC-26 R1-B3), enforces live quotes & valid StopLoss (MC-26 R1-B4),
+    /// and verifies immutability of already-seen broker history (MC-26 R1-m2).
+    /// </summary>
+    public CloudLedgerSyncResult SynchronizeLiveLedgerDelta(
+        CloudBrokerLedgerSnapshot currentLedger,
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null)
+    {
+        if (State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
+        {
+            return BuildHaltedSyncResult(currentLedger, HaltReason ?? "ADAPTER_NOT_OPERATIONAL");
+        }
+
+        if (currentLedger is null)
+            return HaltAndBuildSyncResult(null, "LEDGER_NULL");
+        if (!string.Equals(currentLedger.Currency?.Trim(), CleanSlateBrokerLedgerBridge.CanonicalCurrency, StringComparison.OrdinalIgnoreCase))
+            return HaltAndBuildSyncResult(currentLedger, $"NON_EUR_ACCOUNT_CURRENCY:{currentLedger.Currency ?? "NULL"}");
+        if (currentLedger.BalanceEur <= 0m)
+            return HaltAndBuildSyncResult(currentLedger, "NON_POSITIVE_BROKER_BALANCE");
+        if (currentLedger.EquityEur <= 0m)
+            return HaltAndBuildSyncResult(currentLedger, "NON_POSITIVE_BROKER_EQUITY");
+        if (currentLedger.MarginEur < 0m)
+            return HaltAndBuildSyncResult(currentLedger, "NEGATIVE_BROKER_MARGIN");
+        if (currentLedger.CashFlows is null || currentLedger.ClosedDeals is null || currentLedger.OpenPositions is null)
+            return HaltAndBuildSyncResult(currentLedger, "LEDGER_COLLECTION_NULL");
+
+        var newCashFlows = new List<BrokerCashFlowTransaction>();
+        var batchTxIds = new HashSet<long>();
+        var matchedSeenCfs = 0;
+        for (var i = 0; i < currentLedger.CashFlows.Count; i++)
+        {
+            var rawCf = currentLedger.CashFlows[i];
+            if (rawCf is null)
+                return HaltAndBuildSyncResult(currentLedger, "CASHFLOW_NULL");
+            if (!batchTxIds.Add(rawCf.TransactionId))
+                return HaltAndBuildSyncResult(currentLedger, $"DUPLICATE_TRANSACTION_ID:{rawCf.TransactionId}");
+            if (!CleanSlateBrokerLedgerBridge.TryParseCashFlow(rawCf, out var parsedCf, out var err) || parsedCf is null)
+                return HaltAndBuildSyncResult(currentLedger, err ?? "CASHFLOW_PARSE_FAILED");
+
+            if (_seenCashFlows.TryGetValue(parsedCf.TransactionId, out var prevCf))
+            {
+                if (!CashFlowsEqual(prevCf, parsedCf))
+                    return HaltAndBuildSyncResult(currentLedger, $"HISTORICAL_CASHFLOW_MUTATED:{parsedCf.TransactionId}");
+                matchedSeenCfs++;
+                continue;
+            }
+
+            if (parsedCf.PreCashFlowEquityEur.HasValue && parsedCf.PreCashFlowEquityEur.Value <= 0m)
+                return HaltAndBuildSyncResult(currentLedger, "NON_POSITIVE_PRE_CASH_FLOW_EQUITY");
+
+            newCashFlows.Add(parsedCf);
+        }
+        if (matchedSeenCfs != _seenCashFlows.Count)
+            return HaltAndBuildSyncResult(currentLedger, "HISTORICAL_CASHFLOW_MISSING");
+
+        var newDealsRaw = new List<BrokerRealizedDeal>();
+        var batchDealIds = new HashSet<long>();
+        var matchedSeenDeals = 0;
+        for (var i = 0; i < currentLedger.ClosedDeals.Count; i++)
+        {
+            var rawDeal = currentLedger.ClosedDeals[i];
+            if (rawDeal is null)
+                return HaltAndBuildSyncResult(currentLedger, "DEAL_NULL");
+            if (!batchDealIds.Add(rawDeal.DealId))
+                return HaltAndBuildSyncResult(currentLedger, $"DUPLICATE_DEAL_ID:{rawDeal.DealId}");
+            if (!CleanSlateBrokerLedgerBridge.TryParseDeal(rawDeal, out var parsedDeal, out var err) || parsedDeal is null)
+                return HaltAndBuildSyncResult(currentLedger, err ?? "DEAL_PARSE_FAILED");
+
+            if (_seenDeals.TryGetValue(parsedDeal.DealId, out var prevDeal))
+            {
+                if (!DealsImmutableFieldsEqual(prevDeal, parsedDeal))
+                    return HaltAndBuildSyncResult(currentLedger, $"HISTORICAL_DEAL_MUTATED:{parsedDeal.DealId}");
+                matchedSeenDeals++;
+                continue;
+            }
+
+            newDealsRaw.Add(parsedDeal);
+        }
+        if (matchedSeenDeals != _seenDeals.Count)
+            return HaltAndBuildSyncResult(currentLedger, "HISTORICAL_DEAL_MISSING");
+
+        newCashFlows.Sort(static (a, b) =>
+        {
+            var cmp = a.TimestampUtcMs.CompareTo(b.TimestampUtcMs);
+            return cmp != 0 ? cmp : a.TransactionId.CompareTo(b.TransactionId);
+        });
+
+        // Resolve same-timestamp causal ordering deterministically from BalanceAfterEur (MC-26 R1-B3).
+        if (!CleanSlateBrokerLedgerBridge.ResolveSameTimestampCausalOrder(
+                _peakEngine.RealizedBalanceEur,
+                newCashFlows,
+                newDealsRaw,
+                out var newDeals,
+                out var orderErr))
+        {
+            return HaltAndBuildSyncResult(currentLedger, orderErr ?? "SAME_TIMESTAMP_CAUSAL_ORDER_FAILED");
+        }
+
+        try
+        {
+            // Apply all delta events directly onto the live _peakEngine (MC-26 R1-B1 & R1-B2):
+            // - Simultaneous multi-deal batches settle atomically via ApplyRealizedDealBatch with 0m floating PnL.
+            // - Single realized deals settle via ApplyRealizedDeal with 0m floating PnL.
+            // - Cash flows settle via ApplyCashFlow with their broker-verified PreCashFlowEquityEur (or 0m floating PnL).
+            // - Live mark-to-market equity is observed ONCE after all delta events settle.
+            int cfIdx = 0;
+            int dealIdx = 0;
+            while (cfIdx < newCashFlows.Count || dealIdx < newDeals.Count)
+            {
+                bool takeDeal;
+                if (dealIdx >= newDeals.Count)
+                    takeDeal = false;
+                else if (cfIdx >= newCashFlows.Count)
+                    takeDeal = true;
+                else
+                {
+                    var d = newDeals[dealIdx];
+                    var cf = newCashFlows[cfIdx];
+                    if (d.TimestampUtcMs < cf.TimestampUtcMs)
+                        takeDeal = true;
+                    else if (d.TimestampUtcMs > cf.TimestampUtcMs)
+                        takeDeal = false;
+                    else
+                        takeDeal = !d.AfterSameTimestampCashFlows;
+                }
+
+                if (takeDeal)
+                {
+                    var batchTs = newDeals[dealIdx].TimestampUtcMs;
+                    var batchAfterCf = newDeals[dealIdx].AfterSameTimestampCashFlows;
+                    var batchEnd = dealIdx + 1;
+                    while (batchEnd < newDeals.Count &&
+                           newDeals[batchEnd].TimestampUtcMs == batchTs &&
+                           newDeals[batchEnd].AfterSameTimestampCashFlows == batchAfterCf)
+                    {
+                        batchEnd++;
+                    }
+
+                    if (batchEnd - dealIdx == 1)
+                    {
+                        var deal = newDeals[dealIdx];
+                        _peakEngine.ApplyRealizedDeal(deal, remainingOpenFloatingPnlEur: 0m);
+                        _seenDeals[deal.DealId] = deal;
+                    }
+                    else
+                    {
+                        var batch = newDeals.GetRange(dealIdx, batchEnd - dealIdx);
+                        _peakEngine.ApplyRealizedDealBatch(batch, remainingOpenFloatingPnlEur: 0m);
+                        for (var b = 0; b < batch.Count; b++)
+                            _seenDeals[batch[b].DealId] = batch[b];
+                    }
+
+                    dealIdx = batchEnd;
+                    RecordMaxDrawdown();
+                }
+                else
+                {
+                    var cf = newCashFlows[cfIdx++];
+                    _peakEngine.ApplyCashFlow(cf, floatingPnlEur: 0m);
+                    _seenCashFlows[cf.TransactionId] = cf;
+                    RecordMaxDrawdown();
+                }
+            }
+
+            var balanceDrift = Math.Abs(_peakEngine.RealizedBalanceEur - currentLedger.BalanceEur);
+            if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+                return HaltAndBuildSyncResult(currentLedger, "LIVE_BROKER_BALANCE_MISMATCH");
+
+            _peakEngine.ObserveEquity(currentLedger.EquityEur);
+            RecordMaxDrawdown();
+
+            var effectiveBars = currentBars ?? _lastBarBySymbol;
+            if (!CleanSlateBrokerLedgerBridge.TryBuildOpenExposures(currentLedger.OpenPositions, effectiveBars, out var openExposures, out var expErr))
+                return HaltAndBuildSyncResult(currentLedger, expErr ?? "OPEN_EXPOSURES_INVALID");
+
+            var fgCloseIds = _allocator.FloorGuard(currentLedger.EquityEur, openExposures);
+            RecordMaxDrawdown();
+
+            return new CloudLedgerSyncResult(
+                State: State,
+                CanOpenNewRisk: true,
+                HaltReason: null,
+                NewCashFlowsApplied: newCashFlows.Count,
+                NewDealsApplied: newDeals.Count,
+                PeakSnapshot: _peakEngine.Snapshot(),
+                FloorGuardCloseIds: fgCloseIds);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            return HaltAndBuildSyncResult(currentLedger, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Evaluates a closed-bar timestamp using the EXACT same MhTsrEngine + DualModeContinuousRiskAllocator
+    /// math as CleanSlateCoreSession.StepTimestamp, ensuring bit-exact Core == Replay == Cloud parity.
+    /// Emits pure advisory order intents (ZERO direct broker order transmission).
+    /// </summary>
+    public CloudBarEvaluationResult EvaluateClosedBarTimestamp(
+        long timestampUtcMs,
+        IReadOnlyList<CloudBarQuote> barsAtTimestamp,
+        CloudBrokerLedgerSnapshot currentLedger,
+        CleanSlateBreakerState? breaker = null,
+        Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?>? candidateOverride = null)
+    {
+        ArgumentNullException.ThrowIfNull(barsAtTimestamp);
+        if (barsAtTimestamp.Count == 0)
+            throw new ArgumentException("At least one bar is required for a timestamp step.", nameof(barsAtTimestamp));
+        if (timestampUtcMs <= _lastBarTimestampUtcMs)
+            throw new ArgumentException($"Timestamps must be strictly increasing: {timestampUtcMs} <= {_lastBarTimestampUtcMs}.");
+
+        var barBySymbol = new Dictionary<string, CloudBarQuote>(barsAtTimestamp.Count, StringComparer.Ordinal);
+        for (var i = 0; i < barsAtTimestamp.Count; i++)
+        {
+            var b = barsAtTimestamp[i];
+            if (b.TimestampUtcMs != timestampUtcMs)
+                throw new ArgumentException($"Bar timestamp {b.TimestampUtcMs} != step timestamp {timestampUtcMs}.");
+            ValidateBarQuote(b);
+            if (!barBySymbol.TryAdd(b.Symbol, b))
+                throw new ArgumentException($"Duplicate symbol {b.Symbol} at timestamp {timestampUtcMs}.");
+            _lastBarBySymbol[b.Symbol] = b;
+        }
+
+        var sync = SynchronizeLiveLedgerDelta(currentLedger, _lastBarBySymbol);
+        if (sync.State != CloudStatelessOperationalState.Operational || _peakEngine is null || !_peakEngine.IsValid || _allocator is null)
+        {
+            return new CloudBarEvaluationResult(
+                State: sync.State,
+                CanOpenNewRisk: false,
+                HaltReason: sync.HaltReason,
+                PeakSnapshot: sync.PeakSnapshot,
+                FloorGuardCloseIds: sync.FloorGuardCloseIds,
+                Decisions: Array.Empty<CloudEvaluatedDecision>(),
+                AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
+        }
+
+        // Advance MhTsrEngine strictly causally.
+        var mhBars = new List<MhTsrSymbolBar>(barsAtTimestamp.Count);
+        for (var i = 0; i < barsAtTimestamp.Count; i++)
+        {
+            var b = barsAtTimestamp[i];
+            var mid = (b.Bid + b.Ask) / 2m;
+            mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(b.TimestampUtcMs, mid), b.CostBps));
+        }
+        var signals = _mhTsr.OnTimestampClosed(timestampUtcMs, mhBars);
+        _lastBarTimestampUtcMs = timestampUtcMs;
+
+        // If FloorGuard requires immediate liquidation, block all new risk admissions until flat/settled.
+        if (sync.FloorGuardCloseIds.Count > 0)
+        {
+            return new CloudBarEvaluationResult(
+                State: State,
+                CanOpenNewRisk: false,
+                HaltReason: "FLOOR_GUARD_LIQUIDATION_PENDING",
+                PeakSnapshot: _peakEngine.Snapshot(),
+                FloorGuardCloseIds: sync.FloorGuardCloseIds,
+                Decisions: Array.Empty<CloudEvaluatedDecision>(),
+                AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
+        }
+
+        var bestSignalBySymbol = new Dictionary<string, MhTsrSignal>(StringComparer.Ordinal);
+        for (var i = 0; i < signals.Count; i++)
+        {
+            var s = signals[i];
+            if (!bestSignalBySymbol.TryGetValue(s.Symbol, out var existing) ||
+                s.ScoreLowerBound > existing.ScoreLowerBound ||
+                (s.ScoreLowerBound == existing.ScoreLowerBound && s.Horizon < existing.Horizon))
+            {
+                bestSignalBySymbol[s.Symbol] = s;
+            }
+        }
+
+        var sortedSymbols = new List<string>(barBySymbol.Keys);
+        sortedSymbols.Sort(StringComparer.Ordinal);
+
+        var openSymbols = new HashSet<string>(StringComparer.Ordinal);
+        decimal usedMargin = 0m;
+        for (var i = 0; i < currentLedger.OpenPositions.Count; i++)
+        {
+            openSymbols.Add(currentLedger.OpenPositions[i].Symbol);
+            usedMargin += currentLedger.OpenPositions[i].MarginEur;
+        }
+
+        if (!CleanSlateBrokerLedgerBridge.TryBuildOpenExposures(currentLedger.OpenPositions, _lastBarBySymbol, out var builtExposures, out var expErr))
+        {
+            var halted = HaltAndBuildSyncResult(currentLedger, expErr ?? "OPEN_EXPOSURES_INVALID");
+            return new CloudBarEvaluationResult(
+                State: halted.State,
+                CanOpenNewRisk: false,
+                HaltReason: halted.HaltReason,
+                PeakSnapshot: halted.PeakSnapshot,
+                FloorGuardCloseIds: halted.FloorGuardCloseIds,
+                Decisions: Array.Empty<CloudEvaluatedDecision>(),
+                AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
+        }
+
+        var openExposures = new List<CleanSlateExposure>(builtExposures);
+        var decisions = new List<CloudEvaluatedDecision>();
+        var intents = new List<CloudAdvisoryOrderIntent>();
+
+        for (var i = 0; i < sortedSymbols.Count; i++)
+        {
+            var sym = sortedSymbols[i];
+            if (openSymbols.Contains(sym))
+                continue;
+
+            var bar = barBySymbol[sym];
+            bestSignalBySymbol.TryGetValue(sym, out var sig);
+
+            CleanSlateCandidate? candidate;
+            int horizonBars;
+            if (candidateOverride is not null)
+            {
+                candidate = candidateOverride(bar, sig);
+                horizonBars = sig?.Horizon ?? 4;
+            }
+            else
+            {
+                if (sig is null || sig.Direction == 0)
+                    continue;
+                if (_config.RequireMatureSignal && !sig.Mature)
+                    continue;
+                if (sig.ScoreLowerBound < _config.MinScoreLowerBound)
+                    continue;
+                candidate = CleanSlateBrokerLedgerBridge.BuildCandidateFromSignal(bar, sig);
+                horizonBars = sig.Horizon;
+            }
+
+            if (candidate is null)
+                continue;
+
+            var estSwapPerUnit = Math.Max(0m, bar.SwapPerDayPerUnitEur) * (Math.Max(1, horizonBars) / 24m);
+            var decision = _allocator.Evaluate(
+                currentLedger.EquityEur,
+                usedMargin,
+                openExposures,
+                candidate,
+                breaker,
+                minimumCommissionEur: bar.MinimumCommissionEur,
+                estimatedSwapPerUnitEur: estSwapPerUnit);
+
+            var entryPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
+            var stopPrice = candidate.Direction > 0
+                ? entryPrice - candidate.StopDistancePrice
+                : entryPrice + candidate.StopDistancePrice;
+
+            decisions.Add(new CloudEvaluatedDecision(
+                TimestampUtcMs: timestampUtcMs,
+                Symbol: sym,
+                HorizonBars: horizonBars,
+                Direction: candidate.Direction,
+                Admitted: decision.Admitted,
+                Reason: decision.Reason,
+                VolumeUnits: decision.VolumeUnits,
+                EntryPrice: entryPrice,
+                StopPrice: stopPrice,
+                EquityEur: currentLedger.EquityEur,
+                EffectivePeakEquityEur: _peakEngine.EffectivePeakEquityEur,
+                FloorEur: decision.FloorEur,
+                NavPerUnit: _peakEngine.NavPerUnit,
+                PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
+                DrawdownFraction: _peakEngine.DrawdownFraction));
+
+            if (decision.Admitted && decision.VolumeUnits > 0m)
+            {
+                intents.Add(new CloudAdvisoryOrderIntent(
+                    TimestampUtcMs: timestampUtcMs,
+                    Symbol: sym,
+                    Direction: candidate.Direction,
+                    VolumeUnits: decision.VolumeUnits,
+                    EntryPrice: entryPrice,
+                    StopPrice: stopPrice,
+                    HorizonBars: Math.Max(1, horizonBars),
+                    Reason: decision.Reason));
+
+                // Mirror CleanSlateCoreSession.StepTimestamp: accumulate newly admitted exposure
+                // and margin immediately so subsequent symbols at the same timestamp see exact portfolio risk.
+                var addedMargin = decision.VolumeUnits * bar.MarginPerUnitEur;
+                usedMargin += addedMargin;
+                openSymbols.Add(sym);
+                openExposures.Add(new CleanSlateExposure(
+                    Id: $"CS-INTENT-{intents.Count}",
+                    Symbol: sym,
+                    Factor: bar.Factor,
+                    Family: bar.Family,
+                    Kind: CleanSlateExposureKind.Held,
+                    VolumeUnits: decision.VolumeUnits,
+                    ReferencePrice: candidate.Direction > 0 ? bar.Bid : bar.Ask,
+                    StopPrice: stopPrice,
+                    AdverseSlippagePrice: bar.AdverseSlippagePrice,
+                    EurPerUnitPerPrice: bar.EurPerUnitPerPrice,
+                    GapFractionQ99: bar.GapFractionQ99,
+                    CanCrossClose: bar.CanCrossClose,
+                    CloseCostEur: decision.VolumeUnits * bar.CloseCostPerUnitEur,
+                    EntryCostEur: 0m,
+                    MarginEur: addedMargin,
+                    ObservedMarketPrice: bar.ObservedMarketPrice));
+            }
+        }
+
+        return new CloudBarEvaluationResult(
+            State: State,
+            CanOpenNewRisk: true,
+            HaltReason: null,
+            PeakSnapshot: _peakEngine.Snapshot(),
+            FloorGuardCloseIds: Array.Empty<string>(),
+            Decisions: decisions,
+            AdvisoryOrderIntents: intents);
+    }
+
+    private static bool CashFlowsEqual(BrokerCashFlowTransaction a, BrokerCashFlowTransaction b) =>
+        a.TransactionId == b.TransactionId &&
+        a.TimestampUtcMs == b.TimestampUtcMs &&
+        a.Kind == b.Kind &&
+        a.AmountEur == b.AmountEur &&
+        a.BalanceAfterEur == b.BalanceAfterEur &&
+        a.PreCashFlowEquityEur == b.PreCashFlowEquityEur;
+
+    private static bool DealsImmutableFieldsEqual(BrokerRealizedDeal a, BrokerRealizedDeal b) =>
+        a.DealId == b.DealId &&
+        a.TimestampUtcMs == b.TimestampUtcMs &&
+        string.Equals(a.Symbol, b.Symbol, StringComparison.Ordinal) &&
+        a.NetProfitEur == b.NetProfitEur &&
+        a.BalanceAfterEur == b.BalanceAfterEur;
+
+    private CloudLedgerSyncResult HaltAndBuildSyncResult(CloudBrokerLedgerSnapshot? ledger, string reason)
+    {
+        State = CloudStatelessOperationalState.HaltedFailClosed;
+        HaltReason = reason;
+        return BuildHaltedSyncResult(ledger, reason);
+    }
+
+    private CloudLedgerSyncResult BuildHaltedSyncResult(CloudBrokerLedgerSnapshot? ledger, string reason)
+    {
+        var snap = _peakEngine is not null
+            ? _peakEngine.Snapshot() with { IsValid = false, FailureReason = reason }
+            : CashFlowAdjustedPeakEngine.TryReconstructSnapshot(_config.Mode, -1m, null, null, -1m, _config.Provenance) with
+            {
+                IsValid = false,
+                FailureReason = reason,
+            };
+
+        return new CloudLedgerSyncResult(
+            State: CloudStatelessOperationalState.HaltedFailClosed,
+            CanOpenNewRisk: false,
+            HaltReason: reason,
+            NewCashFlowsApplied: 0,
+            NewDealsApplied: 0,
+            PeakSnapshot: snap,
+            FloorGuardCloseIds: CollectAllOpenPositionIds(ledger));
+    }
+
+    private static IReadOnlyList<string> CollectAllOpenPositionIds(CloudBrokerLedgerSnapshot? ledger)
+    {
+        if (ledger?.OpenPositions is null || ledger.OpenPositions.Count == 0)
+            return Array.Empty<string>();
+        var ids = new List<string>(ledger.OpenPositions.Count);
+        for (var i = 0; i < ledger.OpenPositions.Count; i++)
+        {
+            var pos = ledger.OpenPositions[i];
+            if (pos is not null && !string.IsNullOrWhiteSpace(pos.PositionId))
+                ids.Add(pos.PositionId);
+        }
+        return ids;
+    }
+
+    private void RecordMaxDrawdown()
+    {
+        if (_peakEngine is null) return;
+        var dd = _peakEngine.DrawdownFraction;
+        if (dd > _maxDrawdownFraction)
+            _maxDrawdownFraction = dd;
+    }
+
+    private static void ValidateBarQuote(CloudBarQuote bar)
+    {
+        if (string.IsNullOrWhiteSpace(bar.Symbol))
+            throw new ArgumentException("Bar symbol cannot be blank.");
+        if (bar.Bid <= 0m || bar.Ask <= 0m || bar.Ask < bar.Bid)
+            throw new ArgumentException($"Invalid Bid/Ask quotes for {bar.Symbol}: Bid={bar.Bid}, Ask={bar.Ask}.");
+        if (bar.Low <= 0m || bar.High < bar.Low)
+            throw new ArgumentException($"Invalid High/Low quotes for {bar.Symbol}: Low={bar.Low}, High={bar.High}.");
+        if (bar.EurPerUnitPerPrice <= 0m)
+            throw new ArgumentException($"Invalid EurPerUnitPerPrice for {bar.Symbol}.");
+        if (bar.Open.HasValue && (bar.Open.Value < bar.Low || bar.Open.Value > bar.High))
+            throw new ArgumentException($"Invalid Open {bar.Open.Value} outside [{bar.Low}, {bar.High}] for {bar.Symbol}.");
+        if (bar.MinimumCommissionEur < 0m)
+            throw new ArgumentException($"MinimumCommissionEur cannot be negative for {bar.Symbol}.");
+        if (bar.SwapPerDayPerUnitEur < 0m)
+            throw new ArgumentException($"SwapPerDayPerUnitEur cannot be negative for {bar.Symbol}.");
+    }
+}

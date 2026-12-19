@@ -1,0 +1,823 @@
+// MXM Phase 2: Pure Stateless Broker Ledger Bridge (Core -> Cloud).
+// Converts cTrader-native broker surfaces (Account, Transactions, History, Positions, MarketData)
+// into canonical Mxm.Core.CleanSlate inputs with ZERO LocalStorage, ZERO I/O, and strictly fail-closed validation.
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Mxm.Core.CleanSlate;
+
+namespace Mxm.Cloud;
+
+public sealed record CloudBrokerCashFlowRaw(
+    long TransactionId,
+    long TimestampUtcMs,
+    string TransactionType,
+    decimal SignedAmountEur,
+    decimal? BalanceAfterEur = null,
+    decimal? PreCashFlowEquityEur = null);
+
+public sealed record CloudBrokerDealRaw(
+    long DealId,
+    long TimestampUtcMs,
+    string Symbol,
+    decimal NetProfitEur,
+    decimal? BalanceAfterEur = null,
+    bool AfterSameTimestampCashFlows = false);
+
+public sealed record CloudBrokerOpenPositionRaw(
+    string PositionId,
+    string Symbol,
+    string Factor,
+    string Family,
+    int Direction,
+    decimal VolumeUnits,
+    long EntryTimeUtcMs,
+    decimal EntryPrice,
+    decimal StopPrice,
+    decimal AdverseSlippagePrice,
+    decimal EurPerUnitPerPrice,
+    decimal GapFractionQ99,
+    bool CanCrossClose,
+    decimal EntryCostEur,
+    decimal CloseCostEur,
+    decimal MinimumCommissionEur,
+    decimal SwapPerDayPerUnitEur,
+    decimal MarginEur,
+    decimal FloatingNetProfitEur,
+    int BarsHeld = 0);
+
+public sealed record CloudBrokerLedgerSnapshot(
+    string AccountBinding,
+    string Currency,
+    long CapturedAtUtcMs,
+    decimal BalanceEur,
+    decimal EquityEur,
+    decimal MarginEur,
+    decimal FreeMarginEur,
+    IReadOnlyList<CloudBrokerCashFlowRaw> CashFlows,
+    IReadOnlyList<CloudBrokerDealRaw> ClosedDeals,
+    IReadOnlyList<CloudBrokerOpenPositionRaw> OpenPositions);
+
+public sealed record CloudBarQuote(
+    long TimestampUtcMs,
+    string Symbol,
+    string AssetClass,
+    string Factor,
+    string Family,
+    decimal Bid,
+    decimal Ask,
+    decimal High,
+    decimal Low,
+    decimal EurPerUnitPerPrice,
+    decimal MarginPerUnitEur,
+    decimal EntryCostPerUnitEur,
+    decimal CloseCostPerUnitEur,
+    decimal AdverseSlippagePrice,
+    decimal GapFractionQ99,
+    bool CanCrossClose,
+    decimal MinVolumeUnits,
+    decimal VolumeStepUnits,
+    decimal MaxVolumeUnits,
+    double CostBps,
+    decimal? ObservedMarketPrice,
+    decimal MinimumCommissionEur = 0m,
+    decimal SwapPerDayPerUnitEur = 0m,
+    decimal? Open = null);
+
+public sealed record CloudLedgerReconstructionOutcome(
+    bool IsValid,
+    string? FailureReason,
+    CashFlowAdjustedPeakEngine? Engine,
+    CashFlowAdjustedPeakSnapshot Snapshot,
+    decimal InferredInitialBalanceEur,
+    long? InitialFundingTransactionId,
+    IReadOnlyList<BrokerCashFlowTransaction> OrderedCashFlows,
+    IReadOnlyList<BrokerRealizedDeal> OrderedDeals);
+
+public static class CleanSlateBrokerLedgerBridge
+{
+    public const string CanonicalCurrency = "EUR";
+    public const string CloudProvenancePrefix = "CLOUD_STATELESS_BROKER_LEDGER";
+
+    /// <summary>
+    /// Strict explicit allowlist for canonical cTrader cash-flow transaction types (MC-26 R1-m1).
+    /// Rejects bonuses, credits, dividends, transfers, and non-canonical prefixes such as "DepositBonus".
+    /// </summary>
+    public static bool TryClassifyTransactionType(
+        string? transactionType,
+        out BrokerCashFlowKind kind,
+        out string? error)
+    {
+        kind = default;
+        error = null;
+        if (string.IsNullOrWhiteSpace(transactionType))
+        {
+            error = "CASHFLOW_BLANK_TYPE";
+            return false;
+        }
+
+        var normalized = transactionType.Trim().ToUpperInvariant();
+        switch (normalized)
+        {
+            case "DEPOSIT":
+                kind = BrokerCashFlowKind.Deposit;
+                return true;
+            case "WITHDRAW":
+            case "WITHDRAWAL":
+                kind = BrokerCashFlowKind.Withdrawal;
+                return true;
+            default:
+                error = $"CASHFLOW_UNSUPPORTED_TYPE:{normalized}";
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// Computes pre-cash-flow equity from cTrader's Transaction.Equity (post-transaction equity)
+    /// without silently falling back to null when inferred pre-equity is non-positive (MC-26 R1-M1).
+    /// Initial funding deposits yield ~0m (validated and extracted during reconstruction), whereas
+    /// post-initial transactions with non-positive pre-equity fail closed.
+    /// </summary>
+    public static decimal? InferPreCashFlowEquityEur(
+        string? transactionType,
+        decimal signedAmountEur,
+        double? postCashFlowEquity)
+    {
+        if (!postCashFlowEquity.HasValue)
+            return null;
+        if (!double.IsFinite(postCashFlowEquity.Value))
+            return -1m;
+        if (!TryClassifyTransactionType(transactionType, out var kind, out _))
+            return null;
+
+        try
+        {
+            var eqAfter = (decimal)postCashFlowEquity.Value;
+            var mag = Math.Abs(signedAmountEur);
+            var signedDelta = kind == BrokerCashFlowKind.Withdrawal ? -mag : mag;
+            return checked(eqAfter - signedDelta);
+        }
+        catch (OverflowException)
+        {
+            return -1m;
+        }
+    }
+
+    public static bool TryParseCashFlow(
+        CloudBrokerCashFlowRaw raw,
+        out BrokerCashFlowTransaction? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (raw is null)
+        {
+            error = "CASHFLOW_NULL";
+            return false;
+        }
+        if (raw.TransactionId < 0L)
+        {
+            error = "CASHFLOW_NEGATIVE_ID";
+            return false;
+        }
+        if (raw.TimestampUtcMs < 0L)
+        {
+            error = "CASHFLOW_NEGATIVE_TIMESTAMP";
+            return false;
+        }
+        if (!TryClassifyTransactionType(raw.TransactionType, out var kind, out var typeErr))
+        {
+            error = typeErr;
+            return false;
+        }
+        if (raw.SignedAmountEur == 0m)
+        {
+            error = "CASHFLOW_ZERO_AMOUNT";
+            return false;
+        }
+
+        decimal magnitude;
+        if (kind == BrokerCashFlowKind.Deposit)
+        {
+            if (raw.SignedAmountEur <= 0m)
+            {
+                error = "CASHFLOW_DEPOSIT_NON_POSITIVE";
+                return false;
+            }
+            magnitude = raw.SignedAmountEur;
+        }
+        else
+        {
+            // cTrader Transaction.Amount may be reported as positive magnitude or signed negative.
+            magnitude = raw.SignedAmountEur < 0m ? -raw.SignedAmountEur : raw.SignedAmountEur;
+            if (magnitude <= 0m)
+            {
+                error = "CASHFLOW_WITHDRAWAL_NON_POSITIVE";
+                return false;
+            }
+        }
+
+        parsed = new BrokerCashFlowTransaction(
+            TransactionId: raw.TransactionId,
+            TimestampUtcMs: raw.TimestampUtcMs,
+            Kind: kind,
+            AmountEur: magnitude,
+            BalanceAfterEur: raw.BalanceAfterEur,
+            PreCashFlowEquityEur: raw.PreCashFlowEquityEur);
+        return true;
+    }
+
+    public static bool TryParseDeal(
+        CloudBrokerDealRaw raw,
+        out BrokerRealizedDeal? parsed,
+        out string? error)
+    {
+        parsed = null;
+        error = null;
+        if (raw is null)
+        {
+            error = "DEAL_NULL";
+            return false;
+        }
+        if (raw.DealId < 0L)
+        {
+            error = "DEAL_NEGATIVE_ID";
+            return false;
+        }
+        if (raw.TimestampUtcMs < 0L)
+        {
+            error = "DEAL_NEGATIVE_TIMESTAMP";
+            return false;
+        }
+        if (string.IsNullOrWhiteSpace(raw.Symbol))
+        {
+            error = "DEAL_BLANK_SYMBOL";
+            return false;
+        }
+
+        parsed = new BrokerRealizedDeal(
+            DealId: raw.DealId,
+            TimestampUtcMs: raw.TimestampUtcMs,
+            Symbol: raw.Symbol.Trim(),
+            NetProfitEur: raw.NetProfitEur,
+            BalanceAfterEur: raw.BalanceAfterEur,
+            AfterSameTimestampCashFlows: raw.AfterSameTimestampCashFlows);
+        return true;
+    }
+
+    public static bool ValidateOpenPosition(CloudBrokerOpenPositionRaw? pos, out string? error)
+    {
+        error = null;
+        if (pos is null || string.IsNullOrWhiteSpace(pos.PositionId) || string.IsNullOrWhiteSpace(pos.Symbol))
+        {
+            error = "OPEN_POSITION_INVALID";
+            return false;
+        }
+        if (pos.Direction != 1 && pos.Direction != -1)
+        {
+            error = $"OPEN_POSITION_INVALID_DIRECTION:{pos.PositionId}";
+            return false;
+        }
+        if (pos.VolumeUnits <= 0m || pos.EntryPrice <= 0m || pos.MarginEur < 0m)
+        {
+            error = $"OPEN_POSITION_NUMERIC_INVALID:{pos.PositionId}";
+            return false;
+        }
+        if (pos.StopPrice <= 0m)
+        {
+            error = $"OPEN_POSITION_MISSING_OR_INVALID_STOPLOSS:{pos.PositionId}";
+            return false;
+        }
+        if (pos.EurPerUnitPerPrice <= 0m)
+        {
+            error = $"OPEN_POSITION_INVALID_QUOTE_TO_EUR:{pos.PositionId}";
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Deterministically infers AfterSameTimestampCashFlows for deals sharing a timestamp with
+    /// cash-flow transactions by enforcing exact running BalanceAfterEur continuity (MC-26 R1-B3).
+    /// Fails closed when no causal phase split matches BalanceAfterEur or when the split is ambiguous.
+    /// When no event at an equal timestamp carries BalanceAfterEur, preserves caller-supplied phases.
+    /// </summary>
+    public static bool ResolveSameTimestampCausalOrder(
+        decimal startingBalanceEur,
+        IReadOnlyList<BrokerCashFlowTransaction> sortedCashFlows,
+        IReadOnlyList<BrokerRealizedDeal> deals,
+        out List<BrokerRealizedDeal> resolvedDeals,
+        out string? error)
+    {
+        resolvedDeals = new List<BrokerRealizedDeal>(deals.Count);
+        error = null;
+
+        if (deals.Count == 0)
+            return true;
+
+        var dealsByTime = new List<BrokerRealizedDeal>(deals);
+        dealsByTime.Sort(static (a, b) =>
+        {
+            var cmp = a.TimestampUtcMs.CompareTo(b.TimestampUtcMs);
+            if (cmp != 0) return cmp;
+            cmp = a.DealId.CompareTo(b.DealId);
+            return cmp;
+        });
+
+        var runningBalance = startingBalanceEur;
+        var cfIdx = 0;
+        var dealIdx = 0;
+        const decimal tol = CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur;
+
+        try
+        {
+            while (cfIdx < sortedCashFlows.Count || dealIdx < dealsByTime.Count)
+            {
+                long nextTs;
+                if (cfIdx >= sortedCashFlows.Count)
+                    nextTs = dealsByTime[dealIdx].TimestampUtcMs;
+                else if (dealIdx >= dealsByTime.Count)
+                    nextTs = sortedCashFlows[cfIdx].TimestampUtcMs;
+                else
+                    nextTs = Math.Min(sortedCashFlows[cfIdx].TimestampUtcMs, dealsByTime[dealIdx].TimestampUtcMs);
+
+                var cfStart = cfIdx;
+                while (cfIdx < sortedCashFlows.Count && sortedCashFlows[cfIdx].TimestampUtcMs == nextTs)
+                    cfIdx++;
+                var cfCount = cfIdx - cfStart;
+
+                var dealStart = dealIdx;
+                while (dealIdx < dealsByTime.Count && dealsByTime[dealIdx].TimestampUtcMs == nextTs)
+                    dealIdx++;
+                var dealCount = dealIdx - dealStart;
+
+                if (dealCount == 0)
+                {
+                    for (var c = cfStart; c < cfIdx; c++)
+                        runningBalance = checked(runningBalance + sortedCashFlows[c].SignedDeltaEur);
+                    continue;
+                }
+
+                if (cfCount == 0)
+                {
+                    var group = dealsByTime.GetRange(dealStart, dealCount);
+                    group.Sort(static (a, b) =>
+                    {
+                        var cmp = a.AfterSameTimestampCashFlows.CompareTo(b.AfterSameTimestampCashFlows);
+                        return cmp != 0 ? cmp : a.DealId.CompareTo(b.DealId);
+                    });
+                    for (var j = 0; j < group.Count; j++)
+                    {
+                        runningBalance = checked(runningBalance + group[j].NetProfitEur);
+                        resolvedDeals.Add(group[j]);
+                    }
+                    continue;
+                }
+
+                // Both cash flows and deals occur at nextTs.
+                bool anyBalanceAfter = false;
+                for (var c = cfStart; c < cfIdx; c++)
+                {
+                    if (sortedCashFlows[c].BalanceAfterEur.HasValue)
+                    {
+                        anyBalanceAfter = true;
+                        break;
+                    }
+                }
+                if (!anyBalanceAfter)
+                {
+                    for (var d = dealStart; d < dealIdx; d++)
+                    {
+                        if (dealsByTime[d].BalanceAfterEur.HasValue)
+                        {
+                            anyBalanceAfter = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!anyBalanceAfter)
+                {
+                    var group = dealsByTime.GetRange(dealStart, dealCount);
+                    group.Sort(static (a, b) =>
+                    {
+                        var cmp = a.AfterSameTimestampCashFlows.CompareTo(b.AfterSameTimestampCashFlows);
+                        return cmp != 0 ? cmp : a.DealId.CompareTo(b.DealId);
+                    });
+                    for (var j = 0; j < group.Count; j++)
+                    {
+                        runningBalance = checked(runningBalance + group[j].NetProfitEur);
+                        resolvedDeals.Add(group[j]);
+                    }
+                    for (var c = cfStart; c < cfIdx; c++)
+                        runningBalance = checked(runningBalance + sortedCashFlows[c].SignedDeltaEur);
+                    continue;
+                }
+
+                // Test every prefix/suffix causal split s in [0..dealCount]:
+                // deals[0..s-1] settle before cash flows (false), deals[s..dealCount-1] settle after cash flows (true).
+                int validSplitCount = 0;
+                int winningSplit = -1;
+                decimal winningPostBalance = runningBalance;
+
+                for (var split = 0; split <= dealCount; split++)
+                {
+                    var b = runningBalance;
+                    var ok = true;
+
+                    for (var j = 0; j < split && ok; j++)
+                    {
+                        var d = dealsByTime[dealStart + j];
+                        b = checked(b + d.NetProfitEur);
+                        if (b <= 0m) { ok = false; break; }
+                        if (d.BalanceAfterEur.HasValue && Math.Abs(b - d.BalanceAfterEur.Value) > tol)
+                            ok = false;
+                    }
+
+                    for (var c = cfStart; c < cfIdx && ok; c++)
+                    {
+                        var cf = sortedCashFlows[c];
+                        b = checked(b + cf.SignedDeltaEur);
+                        if (b <= 0m) { ok = false; break; }
+                        if (cf.BalanceAfterEur.HasValue && Math.Abs(b - cf.BalanceAfterEur.Value) > tol)
+                            ok = false;
+                    }
+
+                    for (var j = split; j < dealCount && ok; j++)
+                    {
+                        var d = dealsByTime[dealStart + j];
+                        b = checked(b + d.NetProfitEur);
+                        if (b <= 0m) { ok = false; break; }
+                        if (d.BalanceAfterEur.HasValue && Math.Abs(b - d.BalanceAfterEur.Value) > tol)
+                            ok = false;
+                    }
+
+                    if (ok)
+                    {
+                        validSplitCount++;
+                        winningSplit = split;
+                        winningPostBalance = b;
+                    }
+                }
+
+                if (validSplitCount == 0)
+                {
+                    error = $"SAME_TIMESTAMP_BALANCE_CONTINUITY_FAILED:{nextTs}";
+                    return false;
+                }
+                if (validSplitCount > 1)
+                {
+                    error = $"AMBIGUOUS_SAME_TIMESTAMP_CAUSAL_ORDER:{nextTs}";
+                    return false;
+                }
+
+                for (var j = 0; j < dealCount; j++)
+                {
+                    var d = dealsByTime[dealStart + j];
+                    resolvedDeals.Add(d with { AfterSameTimestampCashFlows = j >= winningSplit });
+                }
+                runningBalance = winningPostBalance;
+            }
+        }
+        catch (OverflowException)
+        {
+            error = "SAME_TIMESTAMP_CAUSAL_ORDER_OVERFLOW";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Statelessly reconstructs CashFlowAdjustedPeakEngine from a raw broker ledger snapshot.
+    /// Never uses LocalStorage, disk, or external services. Strictly fail-closed on any inconsistency.
+    /// </summary>
+    public static CloudLedgerReconstructionOutcome ReconstructEngine(
+        OperationalCapitalMode mode,
+        CloudBrokerLedgerSnapshot ledger,
+        decimal? initialBalanceOverrideEur = null,
+        string? provenance = null)
+    {
+        var resolvedProvenance = string.IsNullOrWhiteSpace(provenance)
+            ? $"{CloudProvenancePrefix}:{mode}"
+            : provenance.Trim();
+
+        CloudLedgerReconstructionOutcome Fail(string reason, decimal initBal = 0m)
+        {
+            var invalidSnap = CashFlowAdjustedPeakEngine.TryReconstructSnapshot(
+                mode,
+                initBal > 0m ? initBal : -1m,
+                null,
+                null,
+                -1m,
+                resolvedProvenance);
+            return new CloudLedgerReconstructionOutcome(
+                IsValid: false,
+                FailureReason: reason,
+                Engine: null,
+                Snapshot: invalidSnap with { IsValid = false, FailureReason = reason },
+                InferredInitialBalanceEur: initBal,
+                InitialFundingTransactionId: null,
+                OrderedCashFlows: Array.Empty<BrokerCashFlowTransaction>(),
+                OrderedDeals: Array.Empty<BrokerRealizedDeal>());
+        }
+
+        if (ledger is null)
+            return Fail("LEDGER_NULL");
+        if (string.IsNullOrWhiteSpace(ledger.AccountBinding))
+            return Fail("ACCOUNT_BINDING_BLANK");
+        if (!string.Equals(ledger.Currency?.Trim(), CanonicalCurrency, StringComparison.OrdinalIgnoreCase))
+            return Fail($"NON_EUR_ACCOUNT_CURRENCY:{ledger.Currency ?? "NULL"}");
+        if (ledger.CapturedAtUtcMs < 0L)
+            return Fail("NEGATIVE_CAPTURED_TIMESTAMP");
+        if (ledger.BalanceEur <= 0m)
+            return Fail("NON_POSITIVE_BROKER_BALANCE");
+        if (ledger.EquityEur <= 0m)
+            return Fail("NON_POSITIVE_BROKER_EQUITY");
+        if (ledger.MarginEur < 0m)
+            return Fail("NEGATIVE_BROKER_MARGIN");
+        if (ledger.CashFlows is null || ledger.ClosedDeals is null || ledger.OpenPositions is null)
+            return Fail("LEDGER_COLLECTION_NULL");
+
+        for (var i = 0; i < ledger.OpenPositions.Count; i++)
+        {
+            if (!ValidateOpenPosition(ledger.OpenPositions[i], out var posErr))
+                return Fail(posErr ?? "OPEN_POSITION_INVALID");
+        }
+
+        var parsedCfs = new List<BrokerCashFlowTransaction>(ledger.CashFlows.Count);
+        var seenTxIds = new HashSet<long>();
+        for (var i = 0; i < ledger.CashFlows.Count; i++)
+        {
+            if (!TryParseCashFlow(ledger.CashFlows[i], out var cf, out var err) || cf is null)
+                return Fail(err ?? "CASHFLOW_PARSE_FAILED");
+            if (!seenTxIds.Add(cf.TransactionId))
+                return Fail($"DUPLICATE_TRANSACTION_ID:{cf.TransactionId}");
+            parsedCfs.Add(cf);
+        }
+
+        var parsedDeals = new List<BrokerRealizedDeal>(ledger.ClosedDeals.Count);
+        var seenDealIds = new HashSet<long>();
+        for (var i = 0; i < ledger.ClosedDeals.Count; i++)
+        {
+            if (!TryParseDeal(ledger.ClosedDeals[i], out var deal, out var err) || deal is null)
+                return Fail(err ?? "DEAL_PARSE_FAILED");
+            if (!seenDealIds.Add(deal.DealId))
+                return Fail($"DUPLICATE_DEAL_ID:{deal.DealId}");
+            parsedDeals.Add(deal);
+        }
+
+        parsedCfs.Sort(static (a, b) =>
+        {
+            var cmp = a.TimestampUtcMs.CompareTo(b.TimestampUtcMs);
+            return cmp != 0 ? cmp : a.TransactionId.CompareTo(b.TransactionId);
+        });
+
+        decimal initialBalanceEur;
+        long initialTimestampUtcMs = 0L;
+        long? initialFundingTxId = null;
+        List<BrokerCashFlowTransaction> effectiveCfs = parsedCfs;
+
+        if (initialBalanceOverrideEur.HasValue)
+        {
+            if (initialBalanceOverrideEur.Value <= 0m)
+                return Fail("NON_POSITIVE_INITIAL_BALANCE_OVERRIDE");
+            initialBalanceEur = initialBalanceOverrideEur.Value;
+        }
+        else if (parsedCfs.Count == 0 && parsedDeals.Count == 0)
+        {
+            // Empty account at ANY strictly positive balance (<300, =300, >300 EUR).
+            initialBalanceEur = ledger.BalanceEur;
+            initialTimestampUtcMs = ledger.CapturedAtUtcMs;
+        }
+        else
+        {
+            decimal sumCf = 0m;
+            decimal sumDeals = 0m;
+            try
+            {
+                for (var i = 0; i < parsedCfs.Count; i++)
+                    sumCf = checked(sumCf + parsedCfs[i].SignedDeltaEur);
+                for (var i = 0; i < parsedDeals.Count; i++)
+                    sumDeals = checked(sumDeals + parsedDeals[i].NetProfitEur);
+                initialBalanceEur = checked(ledger.BalanceEur - sumCf - sumDeals);
+            }
+            catch (OverflowException)
+            {
+                return Fail("INITIAL_BALANCE_INFERENCE_OVERFLOW");
+            }
+
+            if (Math.Abs(initialBalanceEur) <= CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+            {
+                // Real broker account whose very first chronological event is the initial funding Deposit.
+                if (parsedCfs.Count > 0 &&
+                    parsedCfs[0].Kind == BrokerCashFlowKind.Deposit &&
+                    (parsedDeals.Count == 0 || parsedCfs[0].TimestampUtcMs <= parsedDeals[0].TimestampUtcMs))
+                {
+                    var funding = parsedCfs[0];
+                    if (funding.BalanceAfterEur.HasValue &&
+                        Math.Abs(funding.BalanceAfterEur.Value - funding.AmountEur) > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+                    {
+                        return Fail("INITIAL_FUNDING_DEPOSIT_BALANCE_MISMATCH");
+                    }
+                    if (funding.PreCashFlowEquityEur.HasValue &&
+                        Math.Abs(funding.PreCashFlowEquityEur.Value) > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+                    {
+                        return Fail("INITIAL_FUNDING_PRE_EQUITY_INVALID");
+                    }
+
+                    initialBalanceEur = funding.AmountEur;
+                    initialTimestampUtcMs = funding.TimestampUtcMs;
+                    initialFundingTxId = funding.TransactionId;
+                    effectiveCfs = parsedCfs.GetRange(1, parsedCfs.Count - 1);
+                }
+                else
+                {
+                    return Fail("INVALID_ZERO_INITIAL_BALANCE");
+                }
+            }
+            else if (initialBalanceEur < 0m)
+            {
+                return Fail("NEGATIVE_INFERRED_INITIAL_BALANCE");
+            }
+        }
+
+        // Enforce MC-26 R1-M1: post-initial cash flows with non-positive PreCashFlowEquityEur fail closed.
+        for (var i = 0; i < effectiveCfs.Count; i++)
+        {
+            if (effectiveCfs[i].PreCashFlowEquityEur is <= 0m)
+                return Fail("NON_POSITIVE_PRE_CASH_FLOW_EQUITY", initialBalanceEur);
+        }
+
+        // Enforce MC-26 R1-B3: deterministic causal phase inference for same-timestamp deals & cash flows.
+        if (!ResolveSameTimestampCausalOrder(initialBalanceEur, effectiveCfs, parsedDeals, out var resolvedDeals, out var orderErr))
+            return Fail(orderErr ?? "SAME_TIMESTAMP_CAUSAL_ORDER_FAILED", initialBalanceEur);
+
+        // First run non-throwing TryReconstructSnapshot to enforce fail-closed verification.
+        var verifiedSnapshot = CashFlowAdjustedPeakEngine.TryReconstructSnapshot(
+            mode,
+            initialBalanceEur,
+            effectiveCfs,
+            resolvedDeals,
+            ledger.EquityEur,
+            resolvedProvenance,
+            initialTimestampUtcMs);
+
+        if (!verifiedSnapshot.IsValid)
+            return Fail(verifiedSnapshot.FailureReason ?? "PEAK_RECONSTRUCTION_INVALID", initialBalanceEur);
+
+        try
+        {
+            var engine = CashFlowAdjustedPeakEngine.Reconstruct(
+                mode,
+                initialBalanceEur,
+                effectiveCfs,
+                resolvedDeals,
+                ledger.EquityEur,
+                resolvedProvenance,
+                initialTimestampUtcMs);
+
+            var balanceDrift = Math.Abs(engine.RealizedBalanceEur - ledger.BalanceEur);
+            if (balanceDrift > CashFlowAdjustedPeakEngine.BalanceContinuityToleranceEur)
+            {
+                return Fail(
+                    $"BROKER_BALANCE_MISMATCH:expected={engine.RealizedBalanceEur.ToString(CultureInfo.InvariantCulture)},broker={ledger.BalanceEur.ToString(CultureInfo.InvariantCulture)}",
+                    initialBalanceEur);
+            }
+
+            return new CloudLedgerReconstructionOutcome(
+                IsValid: true,
+                FailureReason: null,
+                Engine: engine,
+                Snapshot: engine.Snapshot(),
+                InferredInitialBalanceEur: initialBalanceEur,
+                InitialFundingTransactionId: initialFundingTxId,
+                OrderedCashFlows: effectiveCfs,
+                OrderedDeals: resolvedDeals);
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            return Fail(ex.Message, initialBalanceEur);
+        }
+    }
+
+    /// <summary>
+    /// Converts broker open positions into canonical CleanSlateExposure records using live Bid/Ask quotes.
+    /// Strictly fail-closed (MC-26 R1-B4): never fabricates StopLoss, never falls back to EntryPrice,
+    /// and never accepts non-positive quoteToEur or missing live market quotes.
+    /// </summary>
+    public static bool TryBuildOpenExposures(
+        IReadOnlyList<CloudBrokerOpenPositionRaw>? openPositions,
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars,
+        out IReadOnlyList<CleanSlateExposure> exposures,
+        out string? error)
+    {
+        exposures = Array.Empty<CleanSlateExposure>();
+        error = null;
+        if (openPositions is null || openPositions.Count == 0)
+            return true;
+
+        var list = new List<CleanSlateExposure>(openPositions.Count);
+        for (var i = 0; i < openPositions.Count; i++)
+        {
+            var pos = openPositions[i];
+            if (!ValidateOpenPosition(pos, out var posErr))
+            {
+                error = posErr ?? "OPEN_POSITION_INVALID";
+                return false;
+            }
+
+            if (currentBars is null || !currentBars.TryGetValue(pos.Symbol, out var bar) || bar is null)
+            {
+                error = $"OPEN_POSITION_MISSING_LIVE_QUOTE:{pos.PositionId}:{pos.Symbol}";
+                return false;
+            }
+            if (bar.Bid <= 0m || bar.Ask <= 0m || bar.Ask < bar.Bid)
+            {
+                error = $"OPEN_POSITION_INVALID_LIVE_QUOTE:{pos.PositionId}:{pos.Symbol}";
+                return false;
+            }
+            if (bar.ObservedMarketPrice is not decimal observedMarketPrice || observedMarketPrice <= 0m)
+            {
+                error = $"OPEN_POSITION_MISSING_OBSERVED_MARKET_PRICE:{pos.PositionId}:{pos.Symbol}";
+                return false;
+            }
+
+            var refPrice = pos.Direction > 0 ? bar.Bid : bar.Ask;
+
+            list.Add(new CleanSlateExposure(
+                Id: pos.PositionId,
+                Symbol: pos.Symbol,
+                Factor: pos.Factor,
+                Family: pos.Family,
+                Kind: CleanSlateExposureKind.Held,
+                VolumeUnits: pos.VolumeUnits,
+                ReferencePrice: refPrice,
+                StopPrice: pos.StopPrice,
+                AdverseSlippagePrice: pos.AdverseSlippagePrice,
+                EurPerUnitPerPrice: pos.EurPerUnitPerPrice,
+                GapFractionQ99: pos.GapFractionQ99,
+                CanCrossClose: pos.CanCrossClose,
+                CloseCostEur: pos.CloseCostEur,
+                EntryCostEur: 0m,
+                MarginEur: pos.MarginEur,
+                ObservedMarketPrice: observedMarketPrice));
+        }
+
+        exposures = list;
+        return true;
+    }
+
+    /// <summary>
+    /// Throwing wrapper over TryBuildOpenExposures; never falls back to pos.EntryPrice (MC-26 R1-B4).
+    /// </summary>
+    public static IReadOnlyList<CleanSlateExposure> BuildOpenExposures(
+        IReadOnlyList<CloudBrokerOpenPositionRaw> openPositions,
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null)
+    {
+        if (!TryBuildOpenExposures(openPositions, currentBars, out var exposures, out var error))
+            throw new InvalidOperationException(error ?? "OPEN_EXPOSURES_INVALID");
+        return exposures;
+    }
+
+    /// <summary>
+    /// Canonical signal-to-candidate mapping matching CleanSlateCoreSession.BuildCandidateFromSignal bit-exact.
+    /// </summary>
+    public static CleanSlateCandidate BuildCandidateFromSignal(CloudBarQuote bar, MhTsrSignal sig)
+    {
+        var entryPrice = sig.Direction > 0 ? bar.Ask : bar.Bid;
+        var stopFrac = double.IsFinite(sig.StopDistanceFraction) && sig.StopDistanceFraction > 0d
+            ? Math.Min(sig.StopDistanceFraction, 0.25d)
+            : 0.01d;
+        var stopDistance = entryPrice * Convert.ToDecimal(stopFrac);
+        var muFrac = double.IsFinite(sig.MuHatBps) ? Math.Abs(sig.MuHatBps) / 10000d : 0d;
+        var expectedGrossPerUnit = entryPrice * Convert.ToDecimal(muFrac) * bar.EurPerUnitPerPrice;
+        var expectedCostPerUnit = bar.EntryCostPerUnitEur + bar.CloseCostPerUnitEur;
+        var sigmaFrac = double.IsFinite(sig.SigmaHorizon) && sig.SigmaHorizon > 0d ? sig.SigmaHorizon : 0.005d;
+        var sigmaPerUnit = entryPrice * Convert.ToDecimal(sigmaFrac) * bar.EurPerUnitPerPrice;
+
+        return new CleanSlateCandidate(
+            Symbol: bar.Symbol,
+            Factor: bar.Factor,
+            Family: bar.Family,
+            Direction: sig.Direction,
+            ReferencePrice: entryPrice,
+            StopDistancePrice: stopDistance,
+            AdverseSlippagePrice: bar.AdverseSlippagePrice,
+            EurPerUnitPerPrice: bar.EurPerUnitPerPrice,
+            GapFractionQ99: bar.GapFractionQ99,
+            CanCrossClose: bar.CanCrossClose,
+            EntryCostPerUnitEur: bar.EntryCostPerUnitEur,
+            CloseCostPerUnitEur: bar.CloseCostPerUnitEur,
+            ExpectedGrossPerUnitEur: expectedGrossPerUnit,
+            ExpectedCostPerUnitEur: expectedCostPerUnit,
+            SigmaCyclePerUnitEur: sigmaPerUnit,
+            MarginPerUnitEur: bar.MarginPerUnitEur,
+            MinVolumeUnits: bar.MinVolumeUnits,
+            VolumeStepUnits: bar.VolumeStepUnits,
+            MaxVolumeUnits: bar.MaxVolumeUnits,
+            ScoreLowerBound: sig.ScoreLowerBound,
+            ObservedMarketPrice: bar.ObservedMarketPrice);
+    }
+}
