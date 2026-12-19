@@ -1777,6 +1777,129 @@ class Wave2HookWitnesses(unittest.TestCase):
         self.assertEqual(str(cm_gap.exception), "MXM_WAVE2_OOS_CHUNK_GAP")
 
 
+    def test_val5_custody_eval_emits_full_mc30_mc31_w4a_w4b_telemetry(self):
+        """Val 5 R2: verify Wave2Eval + mxm_wave2_custody_eval emit MFE DD, R1-B1 CleanSlateFitness, R1-M2 honest gates, R1-M3 DynamicUniverse, ShadowReplay, CrossMarket, R1-m2 MD/horizon."""
+        out = self.tmp / "out-val5"
+        work = self.tmp / "work-val5"
+        work.mkdir(exist_ok=True)
+        rc = self._evaluate(out, ["--until-utc", "2024-12-10T00:00:00Z", "--non-canonical"], work=work)
+        self.assertEqual(rc, 0)
+        rep = json.loads((out / "wave2_custody_evaluation.json").read_text())
+        md = (out / "wave2_custody_evaluation.md").read_text()
+        self.assertEqual(rep["status"], "EVALUATED")
+        self.assertEqual(rep["economicStatus"], "UNDEMONSTRATED")
+        # MC-30 ObserveIntrabarFloatingPeak + R1-m2 MD label & effective horizon
+        self.assertTrue(rep["drawdown"]["intrabarMfePeakObserved"])
+        self.assertIsNotNone(rep["drawdown"]["maxFavorableEquityEur"])
+        self.assertGreaterEqual(Decimal(str(rep["drawdown"]["maxFavorableEquityEur"])),
+                                Decimal(str(rep["capital"]["maxCloseEquityEur"])))
+        self.assertIn("ObserveIntrabarFloatingPeak=true", rep["drawdown"]["basis"])
+        self.assertIn("Max continuous DD (M5 intrabar MFE+MAE)", md)
+        self.assertIn("Effective horizon (trading days / meets >=12m OWNER)", md)
+        self.assertIn("effectiveTradingDays", rep["window"])
+        self.assertIn("meets12MonthEffectiveHorizon", rep["window"])
+        self.assertFalse(rep["window"]["meets12MonthEffectiveHorizon"])  # short synthetic window < 12m
+        # R1-B1 CleanSlateFitnessEvaluator excludes synthetic terminal exits & aligns with OWNER weekly HARD21 gate
+        fit = rep["cleanSlateFitness"]
+        self.assertIsInstance(fit, dict)
+        self.assertTrue(fit["excludesSyntheticTerminalExits"])
+        self.assertEqual(fit["hard21EligibleTrades"], rep["cycles"]["hard21EligibleClosed"])
+        self.assertEqual(fit["ownerHard21WeeklyGatePassed"], rep["hard21"]["all_eligible_weeks_ge_21"])
+        self.assertEqual(fit["effectiveSearchEligible"], bool(fit["searchEligible"]) and bool(rep["hard21"]["all_eligible_weeks_ge_21"]))
+        # SEM-B2: canonical CleanSlateFitnessReceipt weekly HARD21 fields present, obsolete gap/window fields removed
+        for k in ("completeRoundTrips", "excludedNonCompleteEntries", "eligibleWeeksCount",
+                  "ineligibleWeeksCount", "eligibleWeeksMeetingHard21", "minEligibleWeekRoundTrips",
+                  "hard21AllEligibleWeeksMet", "positiveWeekRecurrence"):
+            self.assertIn(k, fit)
+        for obsolete in ("maxInterTradeGapDays", "activeWindowRecurrence", "positiveWindowRecurrence"):
+            self.assertNotIn(obsolete, fit)
+        md_txt = (out / "wave2_custody_evaluation.md").read_text()
+        self.assertIn("hard21Weeks / minWeekTrips / posWeekRec", md_txt)
+        # R1-M3 DynamicUniverseEligibilityEngine
+        dyn = rep["dynamicUniverse"]
+        self.assertIsInstance(dyn, dict)
+        self.assertIsInstance(dyn["atTradeStart"], dict)
+        self.assertIsInstance(dyn["atEndOfWindow"], dict)
+        self.assertTrue(dyn["atTradeStart"]["accountStateValid"])
+        self.assertGreater(dyn["atTradeStart"]["totalAssessed"], 0)
+        self.assertGreater(dyn["atEndOfWindow"]["totalAssessed"], 0)
+        # MC-31 ShadowCounterfactualReplay & CrossMarketIntelligenceEngine
+        sh = rep["shadowReplay"]
+        self.assertIsInstance(sh, dict)
+        self.assertGreater(sh["enqueuedEpisodes"], 0)
+        self.assertGreater(sh["maturedEpisodes"], 0)
+        self.assertLessEqual(sh["pendingEpisodes"], sh["maxPendingEpisodes"])
+        self.assertTrue(sh["weightsFinite"])
+        cm = rep["crossMarket"]
+        self.assertIsInstance(cm, dict)
+        self.assertTrue(cm["isActive"])
+        self.assertGreater(cm["activeSymbols"], 0)
+        # R1-M2: honest separation activeDecisionGates vs passiveTelemetryObservers (no misleading coreFeaturesActive)
+        self.assertNotIn("coreFeaturesActive", rep)
+        adg = rep["activeDecisionGates"]
+        pto = rep["passiveTelemetryObservers"]
+        self.assertIsInstance(adg, dict)
+        self.assertIsInstance(pto, dict)
+        for k in ("observeIntrabarFloatingPeak", "minimumCommissionPerSide", "useCalendarRolloverSwap",
+                  "includeCausalSwapInSignalCostBps", "usePortfolioCandidateRanking", "crossMarketCorrelationInRanking"):
+            self.assertTrue(adg[k], f"activeDecisionGates[{k}] must be True")
+        self.assertEqual(pto["dynamicUniverseEligibilityEngine"], "DIAGNOSTIC_SNAPSHOT_ONLY")
+        self.assertEqual(pto["shadowCounterfactualReplay"], "PASSIVE_COUNTERFACTUAL_TELEMETRY")
+
+    def test_val5_r1_m1_no_pre_entry_or_stale_bar_mfe_phantom_peak(self):
+        """R1-M1 (Witness W-M1): a position entered at +15m must NEVER be marked on a pre-entry/stale M5 bar."""
+        d = self.tmp / "r1-m1-wm1"
+        d.mkdir(exist_ok=True)
+        h1_p, m5_p, terms_p, cfg_p, out_p = d / "h1.csv", d / "m5.csv", d / "terms.json", d / "cfg.json", d / "out"
+        # Minimal 2-symbol fixture (EURUSD + USDJPY) with 150 H1 bars trending smoothly up on EURUSD,
+        # a huge pre-entry spike on EURUSD's 05:55 M5 bar before EURUSD's first post-decision M5 bar at 06:15,
+        # while USDJPY ticks at 06:05 (triggering ProcessM5Window at c=06:05 <= EntryMs=06:15).
+        base = 1_735_689_600_000  # 2025-01-01T00:00:00Z
+        H, M5 = 3_600_000, 300_000
+        trade_from = base + 140 * H
+        end_ms = base + 145 * H
+        h1_rows = ["symbol,open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c"]
+        m5_rows = ["symbol,open_ms,bid_o,bid_h,bid_l,bid_c,ask_o,ask_h,ask_l,ask_c"]
+        for i in range(145):
+            t = base + i * H
+            px = Decimal("1.1000") + Decimal("0.0002") * i
+            h1_rows.append(f"EURUSD,{t},{px},{px+Decimal('0.0002')},{px-Decimal('0.0001')},{px},{px+Decimal('0.0001')},{px+Decimal('0.0003')},{px},{px+Decimal('0.0001')}")
+            h1_rows.append(f"USDJPY,{t},150.00,150.02,149.98,150.00,150.01,150.03,149.99,150.01")
+            if i == 139:
+                # 05:55 pre-entry M5 bar on EURUSD with huge BidH spike (1.4000)
+                t5 = t + 11 * M5
+                m5_rows.append(f"EURUSD,{t5},{px},1.4000,{px-Decimal('0.0001')},{px},{px+Decimal('0.0001')},1.4001,{px},{px+Decimal('0.0001')}")
+                m5_rows.append(f"USDJPY,{t5},150.00,150.01,149.99,150.00,150.01,150.02,150.00,150.01")
+            elif i == 140:
+                # USDJPY ticks at 06:00 (c=06:05) while EURUSD doesn't open until 06:15 (EntryMs=06:15)
+                m5_rows.append(f"USDJPY,{t},150.00,150.01,149.99,150.00,150.01,150.02,150.00,150.01")
+                t_eur = t + 3 * M5  # 06:15
+                m5_rows.append(f"EURUSD,{t_eur},{px},{px+Decimal('0.0001')},{px-Decimal('0.0001')},{px},{px+Decimal('0.0001')},{px+Decimal('0.0002')},{px},{px+Decimal('0.0001')}")
+                m5_rows.append(f"EURUSD,{t_eur+M5},{px},{px+Decimal('0.0001')},{px-Decimal('0.0001')},{px},{px+Decimal('0.0001')},{px+Decimal('0.0002')},{px},{px+Decimal('0.0001')}")
+            elif i > 140:
+                m5_rows.append(f"EURUSD,{t},{px},{px+Decimal('0.0001')},{px-Decimal('0.0001')},{px},{px+Decimal('0.0001')},{px+Decimal('0.0002')},{px},{px+Decimal('0.0001')}")
+                m5_rows.append(f"USDJPY,{t},150.00,150.01,149.99,150.00,150.01,150.02,150.00,150.01")
+        h1_p.write_text("\n".join(h1_rows) + "\n")
+        m5_p.write_text("\n".join(m5_rows) + "\n")
+        # Reuse normalized terms from setUpClass self.terms for EURUSD and USDJPY
+        base_terms = json.loads(self.terms.read_text())
+        sub_terms = {"schema": base_terms["schema"], "symbols": [s for s in base_terms["symbols"] if s["symbol"] in ("EURUSD", "USDJPY")]}
+        terms_p.write_text(json.dumps(sub_terms))
+        cfg_p.write_text(json.dumps({
+            "initialCapitalEur": 300.0, "nonCanonical": True, "slippageBpsPerSide": 0.5,
+            "requireMature": False, "tradeFromMs": trade_from, "endMs": end_ms,
+            "dataLabel": "SYNTHETIC_WM1_WITNESS", "projectCurrentTariffBackward": True,
+        }))
+        p = subprocess.run([self.dotnet, str(self.dll), "--h1", str(h1_p), "--m5", str(m5_p),
+                            "--terms", str(terms_p), "--config", str(cfg_p), "--out", str(out_p)],
+                           env=self.env, capture_output=True, text=True)
+        self.assertIn(p.returncode, (0, 3), p.stdout + p.stderr)
+        summ = json.loads((out_p / "native_summary.json").read_text())
+        # Witness W-M1 assertion: ZERO phantom 561 EUR peak from 05:55 stale bar, ZERO false FloorGuard!
+        self.assertLess(Decimal(str(summ["maxFavorableEquityEur"])), Decimal("350"))
+        self.assertEqual(summ["floorGuardEvents"], 0)
+        self.assertLess(Decimal(str(summ["maxContinuousDrawdownFraction"])), Decimal("0.10"))
+
 class FakeBroker:
     """In-memory stand-in for ReadOnlyBroker (no network). Symbol id = roster index + 1."""
     RECS: list = []

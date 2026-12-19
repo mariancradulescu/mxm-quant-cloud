@@ -69,6 +69,7 @@ internal sealed class SymbolTerms
     public int? MoneyDigits;
     public string Schema = "";
     public string? Exclusion;
+    public IReadOnlyList<DynamicLeverageTierSpec>? DynamicLeverageTiers;
 }
 
 internal sealed class GapState
@@ -164,10 +165,194 @@ internal static class Program
     /// mark-to-market reconciliations of held exposures, NEVER genuine closed trading cycles eligible for HARD21
     /// (matching OWNER_SPEC.md and NativeCommonBookFitness.cs ReconcileTerminal).
     /// </summary>
-    internal static readonly HashSet<string> NonHard21TerminalExitReasons = new(StringComparer.Ordinal)
-        { "END_OF_WINDOW", "FLOOR_GUARD_PENDING_AT_END" };
+    // SEM-B2: delegate directly to canonical Core CleanSlateFitnessEvaluator.IsHard21EligibleExitReason
+    // (requireNonEmpty: true) so there is ZERO semantic divergence across Core, Replay, Cloud, and Wave2Eval.
     internal static bool IsHard21EligibleExitReason(string? reason) =>
-        !string.IsNullOrEmpty(reason) && !NonHard21TerminalExitReasons.Contains(reason);
+        CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(reason, requireNonEmpty: true);
+
+    internal static double FiniteOrZero(double v) => double.IsFinite(v) ? v : 0d;
+
+    // R1-B1 + SEM-B2: wire directly into canonical CleanSlateFitnessEvaluator with explicit evaluation window
+    // (EvaluationStartUtcMs / EvaluationEndUtcMs), bar-derived SystemWeeks (BuildSystemWeeksFromBarTimestamps),
+    // OpenPositionIds, and full per-cycle ExitReason/PositionId metadata so HARD21 weekly >=21 complete round-trip
+    // qualification is strictly identical across Core, Replay, Cloud, and Wave2Eval.
+    internal static Dictionary<string, object?> BuildCleanSlateFitnessSummary(
+        IReadOnlyList<ClosedCycle> allClosed,
+        decimal initialCapital,
+        decimal maxEquityDdFraction,
+        decimal maxBalanceDdFraction,
+        long? evaluationStartUtcMs = null,
+        long? evaluationEndUtcMs = null,
+        IReadOnlyList<long>? observedBarTimestampsUtcMs = null,
+        IReadOnlyCollection<string>? openPositionIds = null)
+    {
+        HashSet<string>? openIdSet = null;
+        if (openPositionIds is not null)
+        {
+            openIdSet = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var rawId in openPositionIds)
+            {
+                if (!string.IsNullOrWhiteSpace(rawId))
+                    openIdSet.Add(rawId.Trim());
+            }
+        }
+
+        var eligibleCycles = allClosed
+            .Where(c => IsHard21EligibleExitReason(c.ExitReason) &&
+                        (openIdSet is null || string.IsNullOrWhiteSpace(c.Id) || !openIdSet.Contains(c.Id.Trim())))
+            .ToList();
+        var eligibleNet = eligibleCycles.Sum(c => c.NetEur);
+        var winningTrades = eligibleCycles.Count(c => c.NetEur > 0m);
+        var losingTrades = eligibleCycles.Count(c => c.NetEur < 0m);
+        var grossWins = eligibleCycles.Where(c => c.NetEur > 0m).Sum(c => c.NetEur);
+        var grossLosses = eligibleCycles.Where(c => c.NetEur < 0m).Sum(c => -c.NetEur);
+        // R2-M1 (fail-closed): terminal non-HARD21 exits (END_OF_WINDOW / FLOOR_GUARD_PENDING_AT_END / open-dropped)
+        // are excluded from HARD21 trip counts, but their LOSSES must never be hidden from NET or ProfitFactor.
+        // Terminal GAINS are never credited (neither to grossWins nor winningTrades), and NET is the minimum of the
+        // all-closed NET and the eligible NET so unrealized terminal gains cannot rescue a non-positive eligible NET.
+        var eligibleSet = new HashSet<ClosedCycle>(eligibleCycles, ReferenceEqualityComparer.Instance);
+        var terminalLossCycles = allClosed.Where(c => !eligibleSet.Contains(c) && c.NetEur < 0m).ToList();
+        foreach (var tc in terminalLossCycles)
+        {
+            grossLosses += Math.Abs(tc.NetEur);
+            losingTrades++;
+        }
+        var allClosedNet = allClosed.Sum(c => c.NetEur);
+        var conservativeNetEur = Math.Min(allClosedNet, eligibleNet);
+        var profitFactor = grossLosses > 0m
+            ? (double)(grossWins / grossLosses)
+            : (winningTrades > 0 ? double.PositiveInfinity : 0d);
+
+        var tradePoints = allClosed.Select(c => new CleanSlateFitnessTradePoint(
+            CloseTimeUtcMs: c.ExitMs,
+            NetProfitEur: c.NetEur,
+            Symbol: c.Symbol,
+            PositionId: c.Id,
+            IsCompleteRoundTrip: IsHard21EligibleExitReason(c.ExitReason),
+            IsLegitimatelyFunded: true,
+            IsPartialReduction: !string.IsNullOrWhiteSpace(c.ExitReason) &&
+                                c.ExitReason.Contains("PARTIAL", StringComparison.OrdinalIgnoreCase),
+            IsSignalOnly: false,
+            ExitReason: c.ExitReason ?? string.Empty)).ToList();
+
+        IReadOnlyList<CleanSlateEligibleWeek>? systemWeeks =
+            observedBarTimestampsUtcMs is { Count: > 0 }
+                ? CleanSlateFitnessEvaluator.BuildSystemWeeksFromBarTimestamps(observedBarTimestampsUtcMs)
+                : null;
+
+        var receipt = CleanSlateFitnessEvaluator.Evaluate(new CleanSlateFitnessInput(
+            NetProfitEur: conservativeNetEur,
+            InitialEquityEur: initialCapital,
+            MaxEquityDrawdownFraction: maxEquityDdFraction,
+            MaxBalanceDrawdownFraction: maxBalanceDdFraction,
+            TotalTrades: eligibleCycles.Count,
+            WinningTrades: winningTrades,
+            LosingTrades: losingTrades,
+            ProfitFactor: profitFactor,
+            ClosedTrades: tradePoints,
+            SystemWeeks: systemWeeks,
+            OpenPositionIds: openPositionIds,
+            EvaluationStartUtcMs: evaluationStartUtcMs,
+            EvaluationEndUtcMs: evaluationEndUtcMs));
+
+        return new Dictionary<string, object?>
+        {
+            ["score"] = FiniteOrZero(receipt.Score),
+            ["searchEligible"] = receipt.SearchEligible,
+            ["rejections"] = receipt.Rejections,
+            ["netProfitEur"] = receipt.NetProfitEur,
+            ["eligibleNetProfitEur"] = eligibleNet,
+            ["allClosedNetProfitEur"] = allClosedNet,
+            ["conservativeNetProfitEur"] = conservativeNetEur,
+            ["terminalLossTradesIncludedInProfitFactor"] = terminalLossCycles.Count,
+            ["netProfitBasis"] = "MIN(ALL_CLOSED_NET, HARD21_ELIGIBLE_NET)",
+            ["initialEquityEur"] = receipt.InitialEquityEur,
+            ["effectiveMaxDrawdownFraction"] = receipt.EffectiveMaxDrawdownFraction,
+            ["maxBalanceDrawdownFraction"] = maxBalanceDdFraction,
+            ["totalTrades"] = receipt.TotalTrades,
+            ["completeRoundTrips"] = receipt.CompleteRoundTrips,
+            ["excludedNonCompleteEntries"] = receipt.ExcludedNonCompleteEntries,
+            ["hard21EligibleTrades"] = receipt.CompleteRoundTrips,
+            ["excludedTerminalTrades"] = allClosed.Count - eligibleCycles.Count,
+            ["excludesSyntheticTerminalExits"] = true,
+            ["winningTrades"] = winningTrades,
+            ["losingTrades"] = losingTrades,
+            ["profitFactor"] = double.IsFinite(profitFactor) ? profitFactor : (winningTrades > 0 ? CleanSlateFitnessEvaluator.MaxEffectiveProfitFactorCap : 0d),
+            ["eligibleWeeksCount"] = receipt.EligibleWeeksCount,
+            ["ineligibleWeeksCount"] = receipt.IneligibleWeeksCount,
+            ["eligibleWeeksMeetingHard21"] = receipt.EligibleWeeksMeetingHard21,
+            ["minEligibleWeekRoundTrips"] = receipt.MinEligibleWeekRoundTrips,
+            ["hard21AllEligibleWeeksMet"] = receipt.Hard21AllEligibleWeeksMet,
+            ["eligibleWeekRoundTrips"] = receipt.EligibleWeekRoundTrips,
+            ["positiveWeekRecurrence"] = FiniteOrZero(receipt.PositiveWeekRecurrence),
+            ["maxSingleTradeProfitShare"] = FiniteOrZero(receipt.MaxSingleTradeProfitShare),
+        };
+    }
+
+    internal static PepperstoneAssetClass MapPepperstoneAssetClass(string symbol, string assetClass)
+    {
+        var ac = (assetClass ?? string.Empty).Trim().ToLowerInvariant();
+        var sym = (symbol ?? string.Empty).Trim().ToUpperInvariant();
+        if (ac.Contains("crypto", StringComparison.Ordinal) || sym is "BTCUSD" or "ETHUSD" or "LTCUSD" or "XRPUSD" or "SOLUSD")
+            return PepperstoneAssetClass.CryptoCfd;
+        if (ac.Contains("metal", StringComparison.Ordinal) || sym.StartsWith("XAU", StringComparison.Ordinal) || sym.StartsWith("XAG", StringComparison.Ordinal))
+            return PepperstoneAssetClass.MetalCfd;
+        if (ac.Contains("energy", StringComparison.Ordinal) || ac.Contains("oil", StringComparison.Ordinal) ||
+            sym.Contains("CRUDE", StringComparison.Ordinal) || sym.Contains("BRENT", StringComparison.Ordinal) || sym.StartsWith("XNG", StringComparison.Ordinal))
+            return PepperstoneAssetClass.EnergyCfd;
+        if (ac.Contains("index", StringComparison.Ordinal) || ac.Contains("indices", StringComparison.Ordinal) ||
+            sym.StartsWith("US500", StringComparison.Ordinal) || sym.StartsWith("US30", StringComparison.Ordinal) ||
+            sym.StartsWith("NAS100", StringComparison.Ordinal) || sym.StartsWith("GER40", StringComparison.Ordinal) ||
+            sym.StartsWith("UK100", StringComparison.Ordinal) || sym.StartsWith("JPN225", StringComparison.Ordinal))
+            return PepperstoneAssetClass.IndexCfd;
+        if (ac.Contains("equity", StringComparison.Ordinal) || ac.Contains("stock", StringComparison.Ordinal) || ac.Contains("share", StringComparison.Ordinal) ||
+            sym.Contains(".US", StringComparison.Ordinal) || sym.Contains(".DE", StringComparison.Ordinal) || sym.Contains(".UK", StringComparison.Ordinal))
+            return PepperstoneAssetClass.EquityCfd;
+        if (ac.Contains("fx", StringComparison.Ordinal) || ac.Contains("forex", StringComparison.Ordinal) || sym.Length == 6)
+        {
+            return sym is "EURUSD" or "GBPUSD" or "USDJPY" or "USDCHF" or "USDCAD" or "AUDUSD" or "NZDUSD"
+                ? PepperstoneAssetClass.FxMajor
+                : PepperstoneAssetClass.FxMinorOrCross;
+        }
+        return PepperstoneAssetClass.Unknown;
+    }
+
+    internal static Dictionary<string, object?> SerializeDynamicUniverseResult(DynamicUniverseSelectionResult res) =>
+        new()
+        {
+            ["accountStateValid"] = res.AccountStateValid,
+            ["accountFailureReason"] = res.AccountFailureReason,
+            ["asOfUtc"] = res.AsOfUtcMs > 0 ? Iso(res.AsOfUtcMs) : null,
+            ["equityEur"] = res.EquityEur,
+            ["peakEquityEur"] = res.PeakEquityEur,
+            ["continuousFloorEur"] = res.ContinuousFloorEur,
+            ["totalAssessed"] = res.AllAssessments.Count,
+            ["selectedCount"] = res.SelectedSymbols.Count,
+            ["selectedSymbols"] = res.SelectedSymbols.Select(a => a.Symbol).ToList(),
+            ["rejectionCounts"] = res.AllAssessments
+                .Where(a => !a.Eligible && a.RejectionReason is not null)
+                .GroupBy(a => a.RejectionReason!, StringComparer.Ordinal)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal),
+            ["assessments"] = res.AllAssessments.Select(a => new Dictionary<string, object?>
+            {
+                ["symbol"] = a.Symbol,
+                ["assetClass"] = a.AssetClass.ToString(),
+                ["eligible"] = a.Eligible,
+                ["rejectionReason"] = a.RejectionReason,
+                ["minLotNotionalEur"] = a.MinLotNotionalEur,
+                ["minLotMarginEur"] = a.MinLotMarginEur,
+                ["effectiveLeverage"] = a.EffectiveLeverage,
+                ["minLotWclEur"] = a.MinLotWclEur,
+                ["spreadBps"] = FiniteOrZero(a.SpreadBps),
+                ["roundTripCommissionBps"] = FiniteOrZero(a.RoundTripCommissionBps),
+                ["causalAdverseSwapBps"] = FiniteOrZero(a.CausalAdverseSwapBps),
+                ["adverseSlippageBps"] = FiniteOrZero(a.AdverseSlippageBps),
+                ["totalCostBps"] = FiniteOrZero(a.TotalCostBps),
+                ["averageAbsoluteCorrelation"] = FiniteOrZero(a.AverageAbsoluteCorrelation),
+                ["diversificationMultiplier"] = FiniteOrZero(a.DiversificationMultiplier),
+            }).ToList(),
+        };
 
     internal const int MinCommissionMaxIterations = 16;
     internal const string RejectMinCommissionNotConverged = "REJECT_MIN_COMMISSION_NOT_CONVERGED";
@@ -273,12 +458,105 @@ internal static class Program
             Check(!firstC.Admitted || (okC && fdC.VolumeUnits > 0m && fcC.ExpectedGrossPerUnitEur - fcC.ExpectedCostPerUnitEur > 0m),
                 $"R1_M1_CONTROL_FIXED_POINT_ADMITTED first={firstC.Reason}/{firstC.VolumeUnits} final={whyC}/{fdC.VolumeUnits} ok={okC}");
         }
-        // MAI-22: END_OF_WINDOW and FLOOR_GUARD_PENDING_AT_END are terminal reconciliations, excluded from HARD21.
+        // MAI-22 + SEM-B2: delegate directly to CleanSlateFitnessEvaluator.IsHard21EligibleExitReason.
         Check(IsHard21EligibleExitReason("HORIZON") && IsHard21EligibleExitReason("STOP") &&
               IsHard21EligibleExitReason("STOP_GAP") && IsHard21EligibleExitReason("FLOOR_GUARD") &&
               !IsHard21EligibleExitReason("END_OF_WINDOW") && !IsHard21EligibleExitReason("FLOOR_GUARD_PENDING_AT_END") &&
-              !IsHard21EligibleExitReason(""),
+              !IsHard21EligibleExitReason("PARTIAL_CLOSE") && !IsHard21EligibleExitReason(""),
             "MAI22_HARD21_EXCLUDES_SYNTHETIC_TERMINAL_EXITS");
+        // R1-B1 + SEM-B2 selftest: BuildCleanSlateFitnessSummary excludes END_OF_WINDOW / FLOOR_GUARD_PENDING_AT_END,
+        // enforces explicit window dead-week detection, bar-derived SystemWeeks, and OpenPositionIds.
+        {
+            const long mon1 = 1_736_121_600_000L; // 2025-01-06T00:00:00Z (Monday)
+            const long mon3 = mon1 + 14 * Day;    // 2025-01-20T00:00:00Z (2 full ISO weeks)
+            var mix = new List<ClosedCycle>();
+            for (var i = 0; i < 21; i++)
+                mix.Add(new ClosedCycle { Id = $"W1_{i}", Symbol = "EURUSD", ExitMs = mon1 + (i + 1) * Hour, ExitReason = "HORIZON", NetEur = 1m });
+            mix.Add(new ClosedCycle { Id = "T_EOW", Symbol = "EURUSD", ExitMs = mon1 + 2 * Day, ExitReason = "END_OF_WINDOW", NetEur = 99m });
+            mix.Add(new ClosedCycle { Id = "T_FGP", Symbol = "EURUSD", ExitMs = mon1 + 3 * Day, ExitReason = "FLOOR_GUARD_PENDING_AT_END", NetEur = 88m });
+
+            // Explicit 2-week window: week 1 has 21 eligible trades, week 2 has 0 trades -> dead week MUST disqualify!
+            var deadWeekSum = BuildCleanSlateFitnessSummary(mix, 300m, 0.05m, 0.05m,
+                evaluationStartUtcMs: mon1, evaluationEndUtcMs: mon3);
+            Check((int)deadWeekSum["hard21EligibleTrades"]! == 21 &&
+                  (int)deadWeekSum["completeRoundTrips"]! == 21 &&
+                  (int)deadWeekSum["excludedTerminalTrades"]! == 2 &&
+                  (int)deadWeekSum["excludedNonCompleteEntries"]! == 2 &&
+                  (decimal)deadWeekSum["netProfitEur"]! == 21m &&
+                  (int)deadWeekSum["eligibleWeeksCount"]! == 2 &&
+                  (int)deadWeekSum["eligibleWeeksMeetingHard21"]! == 1 &&
+                  (int)deadWeekSum["minEligibleWeekRoundTrips"]! == 0 &&
+                  !(bool)deadWeekSum["hard21AllEligibleWeeksMet"]! &&
+                  !(bool)deadWeekSum["searchEligible"]! &&
+                  (bool)deadWeekSum["excludesSyntheticTerminalExits"]!,
+                "SEM_B2_FITNESS_SUMMARY_WINDOW_DEAD_WEEK_AND_TERMINAL_EXCLUSION");
+
+            // Bar-derived SystemWeeks (1 full Mon-Fri week) + 21 eligible trades -> PASS; with 1 ID in OpenPositionIds -> FAIL!
+            var w1Bars = new List<long>();
+            for (var d = 0; d < 5; d++) w1Bars.Add(mon1 + d * Day + 12 * Hour);
+            var passSum = BuildCleanSlateFitnessSummary(mix, 300m, 0.05m, 0.05m,
+                evaluationStartUtcMs: mon1, evaluationEndUtcMs: mon1 + 7 * Day,
+                observedBarTimestampsUtcMs: w1Bars);
+            Check((int)passSum["eligibleWeeksCount"]! == 1 &&
+                  (int)passSum["eligibleWeeksMeetingHard21"]! == 1 &&
+                  (bool)passSum["hard21AllEligibleWeeksMet"]! &&
+                  (bool)passSum["searchEligible"]!,
+                "SEM_B2_FITNESS_SUMMARY_BAR_SYSTEM_WEEKS_PASSES_21_ROUND_TRIPS");
+
+            var openDropSum = BuildCleanSlateFitnessSummary(mix, 300m, 0.05m, 0.05m,
+                evaluationStartUtcMs: mon1, evaluationEndUtcMs: mon1 + 7 * Day,
+                observedBarTimestampsUtcMs: w1Bars,
+                openPositionIds: new[] { " W1_0 " });
+            Check((int)openDropSum["completeRoundTrips"]! == 20 &&
+                  (int)openDropSum["excludedNonCompleteEntries"]! == 3 &&
+                  !(bool)openDropSum["hard21AllEligibleWeeksMet"]! &&
+                  !(bool)openDropSum["searchEligible"]!,
+                "SEM_B2_FITNESS_SUMMARY_OPEN_POSITION_IDS_EXCLUDES_INCOMPLETE_POSITION");
+        }
+        // R2-M1 selftest (W-B1-NET): terminal END_OF_WINDOW losses cannot be hidden from NET / ProfitFactor,
+        // and terminal gains cannot rescue a non-positive eligible NET.
+        {
+            const long mon1 = 1_736_121_600_000L;
+            var w1Bars = new List<long>();
+            for (var d = 0; d < 5; d++) w1Bars.Add(mon1 + d * Day + 12 * Hour);
+            var lossMix = new List<ClosedCycle>();
+            for (var i = 0; i < 21; i++)
+                lossMix.Add(new ClosedCycle { Id = $"N_{i}", Symbol = "EURUSD", ExitMs = mon1 + (i + 1) * Hour, ExitReason = "HORIZON", NetEur = 1m });
+            lossMix.Add(new ClosedCycle { Id = "N_EOW", Symbol = "EURUSD", ExitMs = mon1 + 4 * Day, ExitReason = "END_OF_WINDOW", NetEur = -50m });
+            var netSum = BuildCleanSlateFitnessSummary(lossMix, 300m, 0.05m, 0.05m,
+                evaluationStartUtcMs: mon1, evaluationEndUtcMs: mon1 + 7 * Day, observedBarTimestampsUtcMs: w1Bars);
+            var rej = (IEnumerable<string>)netSum["rejections"]!;
+            Check(!(bool)netSum["searchEligible"]! &&
+                  (decimal)netSum["netProfitEur"]! == -29m &&
+                  (decimal)netSum["eligibleNetProfitEur"]! == 21m &&
+                  (decimal)netSum["allClosedNetProfitEur"]! == -29m &&
+                  rej.Contains("NON_POSITIVE_NET_PROFIT") &&
+                  (int)netSum["losingTrades"]! == 1 &&
+                  (int)netSum["winningTrades"]! == 21 &&
+                  Math.Abs((double)netSum["profitFactor"]! - 21d / 50d) < 1e-12 &&
+                  (int)netSum["hard21EligibleTrades"]! == 21,
+                "R2_M1_W_B1_NET_TERMINAL_LOSS_NOT_HIDDEN");
+
+            var rescueMix = new List<ClosedCycle>();
+            for (var i = 0; i < 21; i++)
+                rescueMix.Add(new ClosedCycle { Id = $"R_{i}", Symbol = "EURUSD", ExitMs = mon1 + (i + 1) * Hour, ExitReason = "HORIZON", NetEur = i < 11 ? -1m : 1m });
+            rescueMix.Add(new ClosedCycle { Id = "R_EOW", Symbol = "EURUSD", ExitMs = mon1 + 4 * Day, ExitReason = "END_OF_WINDOW", NetEur = 500m });
+            var rescueSum = BuildCleanSlateFitnessSummary(rescueMix, 300m, 0.05m, 0.05m,
+                evaluationStartUtcMs: mon1, evaluationEndUtcMs: mon1 + 7 * Day, observedBarTimestampsUtcMs: w1Bars);
+            var rej2 = (IEnumerable<string>)rescueSum["rejections"]!;
+            Check(!(bool)rescueSum["searchEligible"]! &&
+                  (decimal)rescueSum["netProfitEur"]! == -1m &&
+                  rej2.Contains("NON_POSITIVE_NET_PROFIT") &&
+                  (int)rescueSum["winningTrades"]! == 10 &&
+                  Math.Abs((double)rescueSum["profitFactor"]! - 10d / 11d) < 1e-12,
+                "R2_M1_W_B1_NET_TERMINAL_GAIN_CANNOT_RESCUE_NON_POSITIVE_ELIGIBLE_NET");
+        }
+        // R1-M3 selftest: MapPepperstoneAssetClass maps multi-class symbols deterministically.
+        Check(MapPepperstoneAssetClass("EURUSD", "fx") == PepperstoneAssetClass.FxMajor &&
+              MapPepperstoneAssetClass("BTCUSD", "crypto") == PepperstoneAssetClass.CryptoCfd &&
+              MapPepperstoneAssetClass("XAUUSD", "metal") == PepperstoneAssetClass.MetalCfd &&
+              MapPepperstoneAssetClass("US500", "index") == PepperstoneAssetClass.IndexCfd,
+            "R1_M3_MAP_PEPPERSTONE_ASSET_CLASS_DETERMINISTIC");
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -416,7 +694,8 @@ internal static class Program
         int signalsSeen = 0, signalsPositive = 0, signalsMature = 0, admitted = 0;
         long seq = 0;
         decimal peakEquity = initialCapital, maxDdFraction = 0m, maxDdEquity = initialCapital, maxDdPeak = initialCapital;
-        decimal minEquity = initialCapital, maxEquity = initialCapital, maxDdAbs = 0m;
+        decimal minEquity = initialCapital, maxEquity = initialCapital, maxFavorableEquity = initialCapital, maxDdAbs = 0m;
+        decimal balancePeak = initialCapital, maxBalanceDdFraction = 0m;
         long maxDdAt = 0;
         int ddBreachEvents = 0; bool inBreach = false;
         var monthlyEquity = new SortedDictionary<string, decimal>(StringComparer.Ordinal);
@@ -489,18 +768,19 @@ internal static class Program
             return gross - comm - slip; // swap already settled into cash at each charge clock
         }
 
-        void MarkEquity(long at, decimal adverse, decimal close)
+        void MarkEquity(long at, decimal adverse, decimal close, decimal favorable)
         {
-            if (close > peakEquity) peakEquity = close;
-            if (adverse > peakEquity) peakEquity = adverse;
-            // MQR-4 P0: keep allocator internal HWM peak synchronized with continuous observed equity peak (even at 0 open positions).
-            allocator.ObserveEquity(close > adverse ? close : adverse);
+            var observedPeak = Math.Max(close, Math.Max(adverse, favorable));
+            if (observedPeak > peakEquity) peakEquity = observedPeak;
+            // MC-30 ObserveIntrabarFloatingPeak=true: synchronize continuous HWM peak with intrabar MFE peak.
+            allocator.ObserveEquity(observedPeak);
             var dd = peakEquity > 0m ? (peakEquity - adverse) / peakEquity : 1m;
             if (dd > maxDdFraction) { maxDdFraction = dd; maxDdAt = at; maxDdEquity = adverse; maxDdPeak = peakEquity; }
             if (dd >= 0.30m) { if (!inBreach) { ddBreachEvents++; inBreach = true; } } else inBreach = false;
             if (peakEquity - adverse > maxDdAbs) maxDdAbs = peakEquity - adverse;
             if (adverse < minEquity) minEquity = adverse;
             if (close > maxEquity) maxEquity = close;
+            if (favorable > maxFavorableEquity) maxFavorableEquity = favorable;
             var dayKey = at / Day;
             equityDaily[dayKey] = equityDaily.TryGetValue(dayKey, out var prev) ? (close, Math.Min(prev.AdverseMin, adverse)) : (close, adverse);
             monthlyEquity[DateTimeOffset.FromUnixTimeMilliseconds(at).UtcDateTime.ToString("yyyy-MM", Inv)] = close;
@@ -522,6 +802,9 @@ internal static class Program
             var exitComm = Commission(t, p.Units, bid, ask, p.Direction < 0, at);
             var exitSlip = slippageBps / 10_000m * exitExec * p.Units * FxOrFail(t.Contract.QuoteAsset).DebitToEur;
             cash += execGross - exitComm - exitSlip;
+            if (cash > balancePeak) balancePeak = cash;
+            var balDd = balancePeak > 0m ? (balancePeak - cash) / balancePeak : 1m;
+            if (balDd > maxBalanceDdFraction) maxBalanceDdFraction = balDd;
             var net = execGross - exitComm - exitSlip + p.SwapEur - p.EntryCommissionEur - p.EntrySlippageEur;
             closed.Add(new ClosedCycle
             {
@@ -587,6 +870,53 @@ internal static class Program
                         p.EntryMs) ?? throw new Wave2Failure("INPUT_SWAP_UNPRICEABLE_AT_RUNTIME");
                     if (swap != 0m) { p.SwapEur += swap; cash += swap; }
                 }
+                // 2.5) R1-m1: conservatively observe intrabar MFE peak for non-gap stopped positions BEFORE Step 3 removes them.
+                //      Strictly guarded by c > p.EntryMs and fresh bar with bar.OpenMs >= p.EntryMs (R1-M1).
+                var hasNonGapStopThisBar = false;
+                foreach (var p in positions)
+                {
+                    if (c <= p.EntryMs) continue;
+                    if (fresh.TryGetValue(p.Symbol, out var sbar) && sbar.OpenMs >= p.EntryMs && StopTriggered(p.Direction, p.StopPrice, sbar))
+                    {
+                        var isGapStop = sbar.OpenMs > p.EntryMs && StopIsGap(p.Direction, p.StopPrice, sbar);
+                        if (!isGapStop) { hasNonGapStopThisBar = true; break; }
+                    }
+                }
+                if (hasNonGapStopThisBar)
+                {
+                    decimal preStopFavSum = 0m, pendingCostsPre = 0m;
+                    foreach (var p in positions)
+                    {
+                        if (c <= p.EntryMs) { pendingCostsPre += p.EntryCommissionEur + p.EntrySlippageEur; continue; }
+                        if (fresh.TryGetValue(p.Symbol, out var fbar) && fbar.OpenMs >= p.EntryMs)
+                        {
+                            var isGap = fbar.OpenMs > p.EntryMs && StopIsGap(p.Direction, p.StopPrice, fbar);
+                            if (isGap && StopTriggered(p.Direction, p.StopPrice, fbar))
+                            {
+                                var gfill = StopFill(p.Direction, p.StopPrice, p.SlipReserve, fbar);
+                                preStopFavSum += p.Direction > 0
+                                    ? Liquidation(p, gfill, Math.Max(gfill, fbar.AskO), c)
+                                    : Liquidation(p, Math.Min(fbar.BidO, gfill), gfill, c);
+                            }
+                            else
+                            {
+                                preStopFavSum += p.Direction > 0
+                                    ? Liquidation(p, fbar.BidH, Math.Max(fbar.BidH, fbar.AskH), c)
+                                    : Liquidation(p, Math.Min(fbar.BidL, fbar.AskL), fbar.AskL, c);
+                            }
+                        }
+                        else if (lastM5.TryGetValue(p.Symbol, out var lbar))
+                            preStopFavSum += Liquidation(p, lbar.BidC, lbar.AskC, c);
+                        else
+                        {
+                            var q = lastH1[p.Symbol];
+                            preStopFavSum += Liquidation(p, q.BidC, q.AskC, c);
+                        }
+                    }
+                    var preStopEqFav = cash + pendingCostsPre + preStopFavSum;
+                    if (preStopEqFav > peakEquity) { peakEquity = preStopEqFav; allocator.ObserveEquity(preStopEqFav); }
+                    if (preStopEqFav > maxFavorableEquity) maxFavorableEquity = preStopEqFav;
+                }
                 // 3) pessimistic stops (M1)
                 foreach (var p in positions.ToList())
                 {
@@ -601,20 +931,47 @@ internal static class Program
                 }
                 // 4) the bar is now closed and known: update causal quotes, then mark
                 foreach (var kv in fresh) { lastM5[kv.Key] = kv.Value; Observe(kv.Key, c, kv.Value.BidC, kv.Value.AskC); }
-                decimal adverseSum = 0m, closeSum = 0m;
+                decimal adverseSum = 0m, closeSum = 0m, favorableSum = 0m, pendingEntryCosts = 0m;
                 foreach (var p in positions)
                 {
-                    if (!lastM5.TryGetValue(p.Symbol, out var bar)) { var q = lastH1[p.Symbol]; adverseSum += Liquidation(p, q.BidC, q.AskC, c); closeSum += Liquidation(p, q.BidC, q.AskC, c); continue; }
-                    adverseSum += p.Direction > 0 ? Liquidation(p, bar.BidL, Math.Max(bar.BidL, bar.AskL), c) : Liquidation(p, Math.Min(bar.BidH, bar.AskH), bar.AskH, c);
-                    closeSum += Liquidation(p, bar.BidC, bar.AskC, c);
+                    // R1-M1 (W-M1): NEVER mark a position before its EntryMs (c <= p.EntryMs).
+                    // Add back its Phase-B deducted entry commission/slippage so cash is not dipped pre-entry.
+                    if (c <= p.EntryMs)
+                    {
+                        pendingEntryCosts += p.EntryCommissionEur + p.EntrySlippageEur;
+                        continue;
+                    }
+                    // R1-M1: use intrabar extremes (BidH/BidL/AskH/AskL) ONLY on a FRESH bar with bar.OpenMs >= p.EntryMs.
+                    // For closed/non-fresh symbols, mark all three (adverse, close, favorable) at last known BidC/AskC.
+                    if (fresh.TryGetValue(p.Symbol, out var fbar) && fbar.OpenMs >= p.EntryMs)
+                    {
+                        adverseSum += p.Direction > 0 ? Liquidation(p, fbar.BidL, Math.Max(fbar.BidL, fbar.AskL), c) : Liquidation(p, Math.Min(fbar.BidH, fbar.AskH), fbar.AskH, c);
+                        closeSum += Liquidation(p, fbar.BidC, fbar.AskC, c);
+                        // MC-30 ObserveIntrabarFloatingPeak=true: Long MFE at BidH, Short MFE at AskL (liquidation mark incl. exit costs).
+                        favorableSum += p.Direction > 0 ? Liquidation(p, fbar.BidH, Math.Max(fbar.BidH, fbar.AskH), c) : Liquidation(p, Math.Min(fbar.BidL, fbar.AskL), fbar.AskL, c);
+                    }
+                    else if (lastM5.TryGetValue(p.Symbol, out var lbar))
+                    {
+                        var liq = Liquidation(p, lbar.BidC, lbar.AskC, c);
+                        adverseSum += liq; closeSum += liq; favorableSum += liq;
+                    }
+                    else
+                    {
+                        var q = lastH1[p.Symbol];
+                        var liq = Liquidation(p, q.BidC, q.AskC, c);
+                        adverseSum += liq; closeSum += liq; favorableSum += liq;
+                    }
                 }
-                var eqClose = cash + closeSum;
-                var eqAdverse = Math.Min(eqClose, cash + adverseSum);
-                MarkEquity(c, eqAdverse, eqClose);
-                // 5) continuous floor guard on the adverse mark; fills at the adverse extreme (M7)
-                if (positions.Count > 0)
+                var effectiveCash = cash + pendingEntryCosts;
+                var eqClose = effectiveCash + closeSum;
+                var eqAdverse = Math.Min(eqClose, effectiveCash + adverseSum);
+                var eqFavorable = Math.Max(eqClose, effectiveCash + favorableSum);
+                MarkEquity(c, eqAdverse, eqClose, eqFavorable);
+                // 5) continuous floor guard on the adverse mark; only positions already open at c (c > p.EntryMs)
+                var activePositions = positions.Where(p => c > p.EntryMs).ToList();
+                if (activePositions.Count > 0)
                 {
-                    var book = positions.Select(p =>
+                    var book = activePositions.Select(p =>
                     {
                         var bar = lastM5.GetValueOrDefault(p.Symbol);
                         var refPx = bar is null ? (p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC) : (p.Direction > 0 ? bar.BidC : bar.AskC);
@@ -654,7 +1011,110 @@ internal static class Program
         }
 
         var crossMarket = new CrossMarketIntelligenceEngine();
+        var shadowReplay = new ShadowCounterfactualReplay();
+        long h1StepIndex = 0;
+        int shadowEnqueuedCount = 0;
+        int shadowMaturedCount = 0;
+        int shadowPositiveNetCount = 0;
+        double shadowNetBpsSum = 0d;
+        var h1BarCountBySymbol = symbols.ToDictionary(s => s, _ => 0, StringComparer.Ordinal);
+        var lastFinancingBySymbol = new Dictionary<string, CausalFinancingProfile>(StringComparer.Ordinal);
+        var lastStopDistBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
+        var ewmaRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
+        DynamicUniverseSelectionResult? dynamicUniverseAtTradeStart = null;
+
+        decimal ResolveMinCommissionPerSideEur(SymbolTerms st, NativeOriginalFxRate fxq)
+        {
+            var c = st.Contract;
+            if (c.PreciseMinimumWire <= 0L) return 0m;
+            var rawMin = c.PreciseMinimumWire / 100_000_000m;
+            if (c.MinimumCommissionType == 1)
+            {
+                var asset = string.IsNullOrWhiteSpace(c.MinimumCommissionAsset) ? "USD" : c.MinimumCommissionAsset;
+                var fxm = asset == "EUR" ? 1m : (Fx(asset)?.DebitToEur ?? fxq.DebitToEur);
+                return rawMin * fxm;
+            }
+            if (c.MinimumCommissionType == 2) return rawMin * fxq.DebitToEur;
+            return 0m;
+        }
+
+        DynamicUniverseSelectionResult EvaluateDynamicUniverseAt(long asOfMs, decimal eqEur, decimal pkEur, decimal usedMarginEur)
+        {
+            var freeMarginEur = Math.Max(0m, Math.Min(eqEur, eqEur - usedMarginEur));
+            var accountState = new DynamicUniverseAccountState(eqEur, Math.Max(pkEur, eqEur), Math.Max(0m, usedMarginEur), freeMarginEur, asOfMs);
+            var specs = new List<DynamicUniverseSymbolSpec>(symbols.Count);
+            foreach (var sym in symbols)
+            {
+                if (!lastH1.TryGetValue(sym, out var hb)) continue;
+                var st = terms[sym];
+                var fxq = Fx(st.Contract.QuoteAsset);
+                if (fxq is null || hb.MidC <= 0m || hb.AskC < hb.BidC || hb.BidC <= 0m) continue;
+                var eurPerUnitPerPrice = fxq.DebitToEur;
+                var minU = st.Contract.MinimumUnits;
+                var notionalMinU = minU * hb.MidC * eurPerUnitPerPrice;
+                var marginMinU = st.MarginPerUnitEur * minU;
+                var effLev = marginMinU > 0m ? Math.Max(1m, notionalMinU / marginMinU) : 1m;
+                // R1-M3: derive real MinimumCommissionPerSideEur from contract terms and proportional CommissionPerSidePerUnitEur.
+                var minCommPerSide = ResolveMinCommissionPerSideEur(st, fxq);
+                var propUnits = minCommPerSide > 0m ? Math.Min(st.Contract.MaximumUnits, Math.Max(minU, minU * 100m)) : minU;
+                var commPerUnit = propUnits > 0m ? Commission(st, propUnits, hb.BidC, hb.AskC, true, asOfMs) / propUnits : 0m;
+                var fin = lastFinancingBySymbol.TryGetValue(sym, out var lf)
+                    ? lf
+                    : new CausalFinancingProfile(0d, 0d, DayOfWeek.Wednesday, 21, false, asOfMs);
+                // R1-M3 (W-M3a): real market-open check (quote within 1h of asOfMs) prevents false REJECT_STALE_QUOTE on closed FX while Crypto trades 24/7.
+                var quoteCloseMs = hb.OpenMs + Hour;
+                var quoteAgeMs = asOfMs - quoteCloseMs;
+                var isMarketOpen = quoteAgeMs >= 0L && quoteAgeMs <= Hour;
+                // R1-M3 (W-M3b): causal realized stop distance from MhTsr signal or EWMA H1 bar range (never hardcoded 0.01d).
+                var causalStopFrac = lastStopDistBySymbol.TryGetValue(sym, out var sigStop) && double.IsFinite(sigStop) && sigStop > 0d
+                    ? Math.Clamp(sigStop, 0.0005d, 0.05d)
+                    : (ewmaRangeFracBySymbol.TryGetValue(sym, out var er) && double.IsFinite(er) && er > 0d
+                        ? Math.Clamp(3.0d * er, 0.0005d, 0.02d)
+                        : 0.002d);
+                var canCross = CanCross(gaps[sym], asOfMs, st.AssetClass);
+                var effectiveGapQ99 = canCross ? GapQ99(gaps[sym], st.AssetClass) : 0m;
+                specs.Add(new DynamicUniverseSymbolSpec(
+                    Symbol: sym,
+                    AssetClass: MapPepperstoneAssetClass(sym, st.AssetClass),
+                    Factor: st.Factor,
+                    Bid: hb.BidC,
+                    Ask: hb.AskC,
+                    EurPerUnitPerPrice: eurPerUnitPerPrice,
+                    MinVolumeUnits: minU,
+                    VolumeStepUnits: st.Contract.VolumeStepUnits,
+                    MaxVolumeUnits: st.Contract.MaximumUnits,
+                    CommissionPerSidePerUnitEur: commPerUnit,
+                    MinimumCommissionPerSideEur: minCommPerSide,
+                    PnlConversionFeeRate: Math.Max(0m, Math.Min(0.99m, st.Contract.PnlConversionFeeBps / 10_000m)),
+                    AccountPreciseLeverage: effLev,
+                    DynamicLeverageTiers: st.DynamicLeverageTiers,
+                    FinancingProfile: fin,
+                    UsesCanonicalDailySwapSchedule: st.Exclusion is null,
+                    CanCrossClose: canCross,
+                    MarketIsOpened: isMarketOpen,
+                    ValidHistoryBars: h1BarCountBySymbol.GetValueOrDefault(sym),
+                    LastQuoteTimestampUtcMs: quoteCloseMs,
+                    StopDistanceFraction: causalStopFrac,
+                    AdverseSlippageBps: (double)slippageBps,
+                    GapFractionQ99: effectiveGapQ99,
+                    ExpectedGrossEdgeBps: 0d,
+                    CandidateDirection: 0,
+                    HorizonHours: 24));
+            }
+            // R1-M3 (W-M3b): align MaxRiskPerPositionFraction (0.14m = 50% of 28% DD headroom) with NativeContinuousRiskAllocator.
+            var dynCfg = new DynamicUniverseEligibilityConfig
+            {
+                MaxRiskPerPositionFraction = 0.14m,
+                RequirePositiveExpectedNetEdge = false,
+                RequireCanCrossClose = false,
+                RequireCanonicalDailySwapSchedule = true,
+                MinValidHistoryBars = 120,
+            };
+            return DynamicUniverseEligibilityEngine.Evaluate(accountState, specs, dynCfg, crossMarket);
+        }
+
         long prevClose = long.MinValue;
+        var evalBarTimestamps = new List<long>();
         foreach (var kv in byClose)
         {
             var closeTime = kv.Key;
@@ -662,8 +1122,11 @@ internal static class Program
             if (prevClose != long.MinValue) ProcessM5Window(prevClose, closeTime);
             prevClose = closeTime;
 
+            h1StepIndex++;
             var batch = new List<MhTsrSymbolBar>();
             var cmBatch = new List<CrossMarketBar>();
+            var shadowQuotes = new Dictionary<string, ShadowClosedQuote>(StringComparer.Ordinal);
+            var barCostBpsBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (var b in kv.Value.OrderBy(b => b.Symbol, StringComparer.Ordinal))
             {
                 var g = gaps[b.Symbol];
@@ -727,12 +1190,40 @@ internal static class Program
                         }
                     }
                 }
+                h1BarCountBySymbol[b.Symbol] = h1BarCountBySymbol.GetValueOrDefault(b.Symbol) + 1;
+                if (mid > 0m && b.BidH >= b.BidL)
+                {
+                    var rngFrac = (double)((b.BidH - b.BidL) / mid);
+                    ewmaRangeFracBySymbol[b.Symbol] = ewmaRangeFracBySymbol.TryGetValue(b.Symbol, out var prevRng)
+                        ? 0.1d * rngFrac + 0.9d * prevRng
+                        : rngFrac;
+                }
+                if (financing.HasValue) lastFinancingBySymbol[b.Symbol] = financing.Value;
                 var cost = Math.Max(0d, spreadBps) + Math.Max(0d, commBps) + (double)(2m * slippageBps);
+                barCostBpsBySymbol[b.Symbol] = cost;
                 batch.Add(new MhTsrSymbolBar(b.Symbol, t.AssetClass, new MhTsrBar(b.OpenMs, mid), cost, financing));
-                if (mid > 0m) cmBatch.Add(new CrossMarketBar(b.Symbol, t.AssetClass, closeTime, mid));
+                if (mid > 0m)
+                {
+                    cmBatch.Add(new CrossMarketBar(b.Symbol, t.AssetClass, closeTime, mid));
+                    shadowQuotes[b.Symbol] = new ShadowClosedQuote(
+                        b.Symbol, mid, Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(commBps)),
+                        RealizedSwapBps: 0d,
+                        RealizedSlippageBps: Math.Max(0d, (double)slippageBps),
+                        RealizedSwapBpsPerDay: 0d);
+                }
             }
             crossMarket.OnTimestampClosed(closeTime, cmBatch);
+            var maturedShadow = shadowReplay.OnBarClosed(h1StepIndex, shadowQuotes);
+            for (var mi = 0; mi < maturedShadow.Count; mi++)
+            {
+                shadowMaturedCount++;
+                shadowNetBpsSum += maturedShadow[mi].NetShadowBps;
+                if (maturedShadow[mi].NetShadowBps > 0d) shadowPositiveNetCount++;
+            }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
+            foreach (var sigVol in signals)
+                if (sigVol.StopDistanceFraction > 0d && double.IsFinite(sigVol.StopDistanceFraction))
+                    lastStopDistBySymbol[sigVol.Symbol] = sigVol.StopDistanceFraction;
 
             foreach (var b in kv.Value)
                 foreach (var p in positions.Where(x => x.Symbol == b.Symbol).ToList())
@@ -743,6 +1234,43 @@ internal static class Program
                 }
 
             if (closeTime < tradeFromMs) continue;
+            evalBarTimestamps.Add(closeTime);
+            if (dynamicUniverseAtTradeStart is null)
+            {
+                var eqStart = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
+                dynamicUniverseAtTradeStart = EvaluateDynamicUniverseAt(closeTime, eqStart, peakEquity, positions.Sum(p => p.MarginEur));
+            }
+            // MC-31 Shadow Counterfactual Experience Replay: enqueue bounded causal episodes on closed H1 signals.
+            foreach (var sigShadow in signals.OrderBy(s => s.Symbol, StringComparer.Ordinal).ThenBy(s => s.Horizon))
+            {
+                if (sigShadow.Direction == 0 || !lastH1.TryGetValue(sigShadow.Symbol, out var shBar) || shBar.MidC <= 0m) continue;
+                var cmCtx = crossMarket.GetSymbolContext(sigShadow.Symbol);
+                var feat = new[]
+                {
+                    FiniteOrZero(sigShadow.MuHatBps),
+                    FiniteOrZero(sigShadow.ScoreLowerBound),
+                    FiniteOrZero(sigShadow.SigmaHorizon * 10_000d),
+                    FiniteOrZero(cmCtx.FactorUsd),
+                    FiniteOrZero(cmCtx.FactorRisk),
+                    FiniteOrZero(cmCtx.FactorEnergy),
+                    FiniteOrZero(cmCtx.GlobalVolatility * 10_000d),
+                    FiniteOrZero(cmCtx.AverageAbsoluteCorrelation),
+                };
+                var experts = new[]
+                {
+                    FiniteOrZero(sigShadow.MuHatBps),
+                    FiniteOrZero(sigShadow.ScoreLowerBound),
+                    FiniteOrZero(sigShadow.MuHatBps * (1d - 0.5d * FiniteOrZero(cmCtx.AverageAbsoluteCorrelation))),
+                };
+                var expCostBps = barCostBpsBySymbol.GetValueOrDefault(sigShadow.Symbol);
+                CausalFinancingProfile? shFin = lastFinancingBySymbol.TryGetValue(sigShadow.Symbol, out var lsf) ? lsf : null;
+                if (shadowReplay.EnqueueEpisode(new ShadowEpisodeCandidate(
+                    sigShadow.Symbol, sigShadow.Direction, sigShadow.Horizon, shBar.MidC, expCostBps,
+                    feat, experts, h1StepIndex, h1StepIndex + sigShadow.Horizon, closeTime, shFin)))
+                {
+                    shadowEnqueuedCount++;
+                }
+            }
             var rawCandidates = signals.Where(s => s.ScoreLowerBound > 0d && s.Direction != 0 && (!requireMature || s.Mature)).ToList();
             signalsSeen += signals.Count;
             signalsPositive += signals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0);
@@ -914,6 +1442,10 @@ internal static class Program
         }
         if (prevClose != long.MinValue) ProcessM5Window(prevClose, Math.Min(endMs, prevClose + Hour));
         floorGuardPendingAtEnd = positions.Count(x => x.FloorGuardPending);
+        var terminalOpenPositionIds = positions
+            .Select(x => x.Id)
+            .Where(id => !string.IsNullOrWhiteSpace(id))
+            .ToList();
         foreach (var p in positions.ToList())
         {
             var bar = lastM5.GetValueOrDefault(p.Symbol);
@@ -943,6 +1475,25 @@ internal static class Program
         var hard21EligibleClosed = closed.Count(c => IsHard21EligibleExitReason(c.ExitReason));
         var terminalEndOfWindow = closed.Count(c => c.ExitReason == "END_OF_WINDOW");
         var terminalReconciled = closed.Count - hard21EligibleClosed;
+
+        // R1-B1 + SEM-B2: W4-A CleanSlateFitnessEvaluator receives explicit window [tradeFromMs, endMs],
+        // bar-derived SystemWeeks (BuildSystemWeeksFromBarTimestamps), terminal OpenPositionIds, and full ExitReason metadata.
+        var cleanSlateFitnessSummary = BuildCleanSlateFitnessSummary(
+            closed,
+            initialCapital,
+            maxDdFraction,
+            maxBalanceDdFraction,
+            evaluationStartUtcMs: tradeFromMs,
+            evaluationEndUtcMs: endMs,
+            observedBarTimestampsUtcMs: evalBarTimestamps,
+            openPositionIds: terminalOpenPositionIds);
+
+        // W4-B DynamicUniverseEligibilityEngine end-of-window causal assessment
+        var dynamicUniverseAtEnd = prevClose != long.MinValue
+            ? EvaluateDynamicUniverseAt(prevClose, cash, peakEquity, 0m)
+            : null;
+        var cmLatest = crossMarket.LatestState;
+
         var summary = new Dictionary<string, object?>
         {
             ["status"] = status,
@@ -974,6 +1525,9 @@ internal static class Program
             ["drawdownBreachEventsAtOrAbove30Pct"] = ddBreachEvents,
             ["minAdverseEquityEur"] = minEquity,
             ["maxCloseEquityEur"] = maxEquity,
+            ["maxFavorableEquityEur"] = maxFavorableEquity,
+            ["maxBalanceDrawdownFraction"] = maxBalanceDdFraction,
+            ["intrabarMfePeakObserved"] = true,
             ["monthEndEquityEur"] = monthlyEquity.ToDictionary(k => k.Key, v => v.Value),
             ["decisions"] = decisions.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, v => v.Value),
             ["signalsEmitted"] = signalsSeen,
@@ -992,7 +1546,54 @@ internal static class Program
             ["gapReserveFinal"] = symbols.ToDictionary(s => s, s => new Dictionary<string, object> {
                 ["q99"] = GapQ99(gaps[s], terms[s].AssetClass), ["observedGaps"] = gaps[s].Sorted.Count,
                 ["sessionCloses"] = gaps[s].SessionCloses, ["canCrossCloseAtEnd"] = CanCross(gaps[s], prevClose, terms[s].AssetClass) }),
-            ["execution"] = "ENTRY_AND_HORIZON_EXIT_AT_NEXT_M5_OPEN; STOP_FILL=min(stop-reserve, adverse extreme); FLOOR_GUARD_FILL=adverse extreme",
+            ["cleanSlateFitness"] = cleanSlateFitnessSummary,
+            ["dynamicUniverse"] = new Dictionary<string, object?>
+            {
+                ["atTradeStart"] = dynamicUniverseAtTradeStart is not null ? SerializeDynamicUniverseResult(dynamicUniverseAtTradeStart) : null,
+                ["atEndOfWindow"] = dynamicUniverseAtEnd is not null ? SerializeDynamicUniverseResult(dynamicUniverseAtEnd) : null,
+            },
+            ["shadowReplay"] = new Dictionary<string, object?>
+            {
+                ["enqueuedEpisodes"] = shadowEnqueuedCount,
+                ["pendingEpisodes"] = shadowReplay.PendingCount,
+                ["maxPendingEpisodes"] = shadowReplay.MaxPendingEpisodes,
+                ["maturedEpisodes"] = shadowReplay.MaturedCount,
+                ["evictedEpisodes"] = shadowReplay.EvictedCount,
+                ["effectiveObservations"] = FiniteOrZero(shadowReplay.EffectiveObservations),
+                ["residualVarianceBps2"] = FiniteOrZero(shadowReplay.ResidualVarianceBps2),
+                ["meanNetShadowBps"] = shadowMaturedCount > 0 ? FiniteOrZero(shadowNetBpsSum / shadowMaturedCount) : 0d,
+                ["positiveNetShadowRate"] = shadowMaturedCount > 0 ? FiniteOrZero((double)shadowPositiveNetCount / shadowMaturedCount) : 0d,
+                ["weightsFinite"] = shadowReplay.AreWeightsFinite(),
+            },
+            ["crossMarket"] = new Dictionary<string, object?>
+            {
+                ["isActive"] = true,
+                ["timestampUtc"] = cmLatest.TimestampUtcMs > 0 ? Iso(cmLatest.TimestampUtcMs) : null,
+                ["factorUsd"] = FiniteOrZero(cmLatest.FactorUsd),
+                ["factorRisk"] = FiniteOrZero(cmLatest.FactorRisk),
+                ["factorEnergy"] = FiniteOrZero(cmLatest.FactorEnergy),
+                ["globalVolatility"] = FiniteOrZero(cmLatest.GlobalVolatility),
+                ["globalDispersion"] = FiniteOrZero(cmLatest.GlobalDispersion),
+                ["activeSymbols"] = cmLatest.ActiveSymbols,
+            },
+            // R1-M2: honest separation between active decision/execution/DD gates vs passive diagnostic telemetry observers.
+            ["activeDecisionGates"] = new Dictionary<string, bool>
+            {
+                ["observeIntrabarFloatingPeak"] = true,
+                ["minimumCommissionPerSide"] = true,
+                ["useCalendarRolloverSwap"] = true,
+                ["includeCausalSwapInSignalCostBps"] = true,
+                ["usePortfolioCandidateRanking"] = true,
+                ["crossMarketCorrelationInRanking"] = true,
+            },
+            ["passiveTelemetryObservers"] = new Dictionary<string, string>
+            {
+                ["dynamicUniverseEligibilityEngine"] = "DIAGNOSTIC_SNAPSHOT_ONLY",
+                ["shadowCounterfactualReplay"] = "PASSIVE_COUNTERFACTUAL_TELEMETRY",
+                ["cleanSlateFitnessEvaluator"] = "POST_RUN_FITNESS_DIAGNOSTIC",
+                ["crossMarketGlobalFactorTelemetry"] = "PASSIVE_STATE_REPORTING",
+            },
+            ["execution"] = "ENTRY_AND_HORIZON_EXIT_AT_NEXT_M5_OPEN; STOP_FILL=min(stop-reserve, adverse extreme); FLOOR_GUARD_FILL=adverse extreme; MFE_INTRABAR_PEAK=true",
             ["costModel"] = "Mxm.Core.NativeBrokerContractCosts.Quote/QuoteCurrentAlgo + ObservedDailySwapEur",
             ["tariffProjection"] = projectTariff ? "CURRENT_CAPTURE_PROJECTED_BACKWARD_CONDITIONAL_NOT_HISTORICAL" : "NONE",
             ["slippageBpsPerSide"] = slippageBps,
@@ -1009,6 +1610,25 @@ internal static class Program
     }
 
     private static readonly JsonSerializerOptions TermsJson = new() { NumberHandling = JsonNumberHandling.AllowReadingFromString };
+
+    private static IReadOnlyList<DynamicLeverageTierSpec>? ParseDynamicLeverageTiers(JsonElement el)
+    {
+        if (!el.TryGetProperty("dynamicLeverageTiers", out var arr) && !el.TryGetProperty("dynamicLeverage", out arr))
+            return null;
+        if (arr.ValueKind != JsonValueKind.Array) return null;
+        var list = new List<DynamicLeverageTierSpec>();
+        foreach (var item in arr.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            decimal vol = 0m, lev = 0m;
+            if (item.TryGetProperty("notionalThresholdEur", out var nv) || item.TryGetProperty("volume", out nv))
+                vol = nv.ValueKind == JsonValueKind.String ? D(nv.GetString()!) : nv.GetDecimal();
+            if (item.TryGetProperty("leverage", out var lv))
+                lev = lv.ValueKind == JsonValueKind.String ? D(lv.GetString()!) : lv.GetDecimal();
+            if (vol > 0m && lev > 0m) list.Add(new DynamicLeverageTierSpec(vol, lev));
+        }
+        return list.Count > 0 ? list : null;
+    }
 
     internal static Dictionary<string, SymbolTerms> LoadTerms(string path, bool projectTariff, long firstMs)
     {
@@ -1039,6 +1659,7 @@ internal static class Program
                 AccountType = I("accountType"),
                 MoneyDigits = I("moneyDigits"),
                 Schema = el.GetProperty("termsSchema").GetString() ?? "",
+                DynamicLeverageTiers = ParseDynamicLeverageTiers(el),
             };
             if (el.GetProperty("symbol").GetString() != t.Symbol) throw new Wave2Failure("INPUT_TERMS_SYMBOL_MISMATCH");
             result[t.Symbol] = t;
