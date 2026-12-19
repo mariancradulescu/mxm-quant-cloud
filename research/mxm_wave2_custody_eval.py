@@ -2088,7 +2088,7 @@ def compute_report(summ: dict, cycles: list, data_label: str, agg: dict, terms_u
         costs = Decimal(c["spread_cost_eur"]) + Decimal(c["commission_eur"]) - Decimal(c["swap_eur"]) + Decimal(c["slippage_eur"])
         exit_ms = int(c["exit_ms"])
         reason = (c.get("exit_reason") or "").strip()
-        is_hard21 = bool(reason) and (reason not in NON_HARD21_TERMINAL_EXIT_REASONS)
+        is_hard21 = bool(reason) and (reason not in NON_HARD21_TERMINAL_EXIT_REASONS) and ("PARTIAL" not in reason.upper())
         if "hard21_eligible" in c and str(c["hard21_eligible"]).strip() != "":
             col_ok = str(c["hard21_eligible"]).strip() == "1"
             if col_ok != is_hard21:

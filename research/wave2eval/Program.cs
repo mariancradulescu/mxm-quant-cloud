@@ -103,6 +103,12 @@ internal sealed class Position
     public decimal SwapEur;
     public decimal SigmaEurAtEntry;
     public decimal ScoreLb;
+    public string FamilyId = "MH-TSR";
+    public string Timeframe = "H1";
+    public double EntryVolatilityBps;
+    public decimal InitialExpectedEdgeEur;
+    public decimal BestUnrealizedNetEur;
+    public decimal RealizedSoFarEur;
 }
 
 internal sealed class ClosedCycle
@@ -391,6 +397,42 @@ internal static class Program
         return (true, finalCand, verify, verify.Reason);
     }
 
+    // ---- Val 6 (SEM-M1 + SEM-M6) active-in-loop helpers ----
+    internal static CausalOhlcvBar? TryConvertM5Bar(M5Bar b)
+    {
+        const long m5Ms = 300_000L;
+        var o = (b.BidO + b.AskO) / 2m;
+        var h = (b.BidH + b.AskH) / 2m;
+        var l = (b.BidL + b.AskL) / 2m;
+        var c = (b.BidC + b.AskC) / 2m;
+        if (o <= 0m || h <= 0m || l <= 0m || c <= 0m || h < l || h < Math.Max(o, c) || l > Math.Min(o, c))
+            return null;
+        return new CausalOhlcvBar(b.OpenMs, b.OpenMs + m5Ms, o, h, l, c, 1m);
+    }
+
+    internal static IReadOnlyList<CausalOhlcvBar> ConvertM5ToCausalOhlcv(IReadOnlyList<M5Bar> m5Bars)
+    {
+        if (m5Bars is null || m5Bars.Count == 0) return Array.Empty<CausalOhlcvBar>();
+        var list = new List<CausalOhlcvBar>(m5Bars.Count);
+        for (var i = 0; i < m5Bars.Count; i++)
+        {
+            var converted = TryConvertM5Bar(m5Bars[i]);
+            if (converted.HasValue) list.Add(converted.Value);
+        }
+        return list;
+    }
+
+    private sealed record UnifiedEvalCandidate(
+        string Symbol,
+        string FamilyId,
+        string Timeframe,
+        int Horizon,
+        int Direction,
+        double MuHatBps,
+        double StopDistanceFraction,
+        double SigmaHorizon,
+        double ScoreLowerBound);
+
     private static int SelfTest()
     {
         var fails = new List<string>();
@@ -557,6 +599,133 @@ internal static class Program
               MapPepperstoneAssetClass("XAUUSD", "metal") == PepperstoneAssetClass.MetalCfd &&
               MapPepperstoneAssetClass("US500", "index") == PepperstoneAssetClass.IndexCfd,
             "R1_M3_MAP_PEPPERSTONE_ASSET_CLASS_DETERMINISTIC");
+        // Val 6 SEM-M1 selftest: Active Position Manager (HOLD / REDUCE / CLOSE + opportunity cost + HARD21 partial exclusion).
+        {
+            var basePos = new OpenPositionSnapshot(
+                PositionId: "POS-W6-1",
+                Symbol: "EURUSD",
+                Side: 1,
+                CurrentVolume: 2000m,
+                MinVolume: 1000m,
+                VolumeStep: 1000m,
+                EntryPrice: 1.1000m,
+                CurrentPrice: 1.1020m,
+                UnrealizedNetEur: 0.40m,
+                RealizedSoFarEur: 0m,
+                CurrentExpectedResidualEdgeBps: 15d,
+                ExpectedResidualEdgeEur: 1.20m,
+                CurrentSignalDirection: 1,
+                SignalConfidence: 0.70d,
+                CloseCostBps: 2d,
+                CloseCostEur: 0.10m,
+                CurrentVolatilityBps: 40d,
+                EntryVolatilityBps: 40d,
+                MarginUsedEur: 60m,
+                RiskBudgetUsedEur: 15m,
+                HoldingBars: 3,
+                BestUnrealizedNetEur: 0.45m,
+                InitialExpectedEdgeEur: 1.60m);
+
+            var revDec = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                basePos with { CurrentSignalDirection = -1, SignalConfidence = 0.60d }));
+            Check(revDec.InputValid && revDec.Action == ActivePositionAction.Close &&
+                  !revDec.IsPartialReduction && revDec.ExitReason == CleanSlateActivePositionManager.ExitReasonSignalReversal &&
+                  revDec.CloseVolume == 2000m && revDec.RemainingVolume == 0m,
+                "W6_SEM_M1_CLOSE_ON_SIGNAL_REVERSAL");
+
+            var degDec = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                basePos with { ExpectedResidualEdgeEur = 0.05m, CloseCostEur = 0.10m }));
+            Check(degDec.InputValid && degDec.Action == ActivePositionAction.Close &&
+                  !degDec.IsPartialReduction && degDec.ExitReason == CleanSlateActivePositionManager.ExitReasonEdgeDegradation,
+                "W6_SEM_M1_CLOSE_ON_EDGE_DEGRADATION");
+
+            var redDec = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                basePos with { CurrentVolatilityBps = 70d, EntryVolatilityBps = 40d }));
+            Check(redDec.InputValid && redDec.Action == ActivePositionAction.Reduce &&
+                  redDec.IsPartialReduction && redDec.ExitReason == CleanSlateActivePositionManager.ExitReasonPartialActiveReduce &&
+                  redDec.CloseVolume == 1000m && redDec.RemainingVolume == 1000m &&
+                  !CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(redDec.ExitReason),
+                "W6_SEM_M1_REDUCE_PARTIAL_EXCLUDED_FROM_HARD21");
+
+            var dustBlocked = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                basePos with { CurrentVolume = 1000m, CurrentVolatilityBps = 70d, EntryVolatilityBps = 40d }));
+            Check(dustBlocked.InputValid && dustBlocked.Action == ActivePositionAction.Hold &&
+                  dustBlocked.CloseVolume == 0m && dustBlocked.RemainingVolume == 1000m,
+                "W6_SEM_M1_MIN_VOLUME_NO_DUST_REDUCE");
+
+            var superior = new CompetingCandidateSnapshot("XAUUSD", MultiFamilyCausalSignalEngine.FamilyBreakoutVolCompression, "H1", 1,
+                ExpectedNetEdgeBps: 45d, ExpectedNetEdgeEur: 2.50m, RequiredMarginEur: 50m, RequiredRiskBudgetEur: 12m,
+                RotationRoundTripCostEur: 0.25m, EntryCostBps: 3d);
+            var rotClose = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                basePos, new[] { superior }, FreeMarginEur: 10m, FreeRiskBudgetEur: 5m));
+            var rotHoldNotCovered = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                basePos, new[] { superior with { ExpectedNetEdgeEur = 1.40m, ExpectedNetEdgeBps = 18d } }, FreeMarginEur: 10m, FreeRiskBudgetEur: 5m));
+            var rotHoldFreeMargin = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                basePos, new[] { superior }, FreeMarginEur: 100m, FreeRiskBudgetEur: 50m));
+            Check(rotClose.Action == ActivePositionAction.Close && rotClose.ExitReason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation &&
+                  rotClose.RotatedToSymbol == "XAUUSD" &&
+                  rotHoldNotCovered.Action == ActivePositionAction.Hold &&
+                  rotHoldFreeMargin.Action == ActivePositionAction.Hold,
+                "W6_SEM_M1_OPPORTUNITY_ROTATION_VS_HOLD");
+        }
+        // Val 6 SEM-M6 selftest: Causal multi-timeframe aggregator anti-lookahead + 3 orthogonal families + ranker compatibility.
+        {
+            const long t0 = 1_736_121_600_000L; // 2025-01-06T00:00:00Z
+            const long m5Ms = 300_000L;
+            var trendM5 = new List<CausalOhlcvBar>();
+            var px = 100m;
+            for (var i = 0; i < 600; i++)
+            {
+                var open = px;
+                px = px + 0.08m + ((i % 3 == 0) ? 0.02m : -0.01m);
+                var high = Math.Max(open, px) + 0.03m;
+                var low = Math.Min(open, px) - 0.03m;
+                trendM5.Add(new CausalOhlcvBar(t0 + i * m5Ms, t0 + (i + 1) * m5Ms, open, high, low, px, 10m));
+            }
+            var decisionMs = t0 + 480 * m5Ms; // 40 H1 bars closed; last 120 M5 bars are strictly in the future
+            var aggA = CausalMultiTimeframeAggregator.Aggregate(trendM5, CausalTimeframe.M5, CausalTimeframe.H1, decisionMs);
+            var mutatedFuture = trendM5.Select(b => b.CloseTimeUtcMs > decisionMs
+                ? new CausalOhlcvBar(b.OpenTimeUtcMs, b.CloseTimeUtcMs, b.Open * 1000m, b.High * 1000m, b.Low * 1000m, b.Close * 1000m, b.Volume * 1000m)
+                : b).ToList();
+            var aggB = CausalMultiTimeframeAggregator.Aggregate(mutatedFuture, CausalTimeframe.M5, CausalTimeframe.H1, decisionMs);
+            Check(aggA.Count == 40 && aggB.Count == 40 &&
+                  aggA.SequenceEqual(aggB) &&
+                  aggA.All(b => b.CloseTimeUtcMs <= decisionMs),
+                "W6_SEM_M6_AGGREGATOR_STRICT_ANTI_LOOKAHEAD");
+
+            var evalA = MultiFamilyCausalSignalEngine.EvaluateUniverseCandidates(
+                new[] { new MultiFamilySymbolSeries("TREND", "fx", CausalTimeframe.M5, trendM5, 1.5d) }, decisionMs);
+            var evalB = MultiFamilyCausalSignalEngine.EvaluateUniverseCandidates(
+                new[] { new MultiFamilySymbolSeries("TREND", "fx", CausalTimeframe.M5, mutatedFuture, 1.5d) }, decisionMs);
+            var ranked = MultiFamilyCausalSignalEngine.RankWithPortfolioRanker(evalA.Candidates, Array.Empty<PortfolioRiskExposure>());
+            Check(evalA.Candidates.Count > 0 &&
+                  evalA.Candidates.Any(c => c.FamilyId == MultiFamilyCausalSignalEngine.FamilyMhTsr) &&
+                  evalA.Candidates.Count == evalB.Candidates.Count &&
+                  evalA.Candidates.SequenceEqual(evalB.Candidates) &&
+                  ranked.Any(r => r.Eligible),
+                "W6_SEM_M6_MULTIFAMILY_ANTI_LOOKAHEAD_AND_RANKER_COMPAT");
+
+            // Val 6 R2 regression witnesses in Wave2Eval --selftest (W4, W5, W8, W14, W15, W16, W17)
+            var badOhlc = CausalMultiTimeframeAggregator.Aggregate(
+                new[] { new CausalOhlcvBar(t0, t0 + 300_000L, 100m, 99m, 98m, 100m, 1m) },
+                CausalTimeframe.M5, CausalTimeframe.M5, t0 + 300_000L, 1.0d);
+            Check(badOhlc.Count == 0, "W6_R2_W4_OHLC_INCONSISTENT_REJECTED");
+
+            var dupA = new CausalOhlcvBar(t0, t0 + 300_000L, 100m, 101m, 99m, 100.5m, 1m);
+            var dupB = new CausalOhlcvBar(t0, t0 + 300_000L, 100m, 106m, 99m, 105.5m, 1m);
+            var dupAB = CausalMultiTimeframeAggregator.Aggregate(new[] { dupA, dupB }, CausalTimeframe.M5, CausalTimeframe.M5, t0 + 300_000L, 1.0d);
+            var dupBA = CausalMultiTimeframeAggregator.Aggregate(new[] { dupB, dupA }, CausalTimeframe.M5, CausalTimeframe.M5, t0 + 300_000L, 1.0d);
+            Check(dupAB.Count == 0 && dupBA.Count == 0, "W6_R2_W5_CONFLICTING_DUPLICATES_FAIL_CLOSED");
+
+            var badCfgRes = MultiFamilyCausalSignalEngine.EvaluateUniverseCandidates(
+                new[] { new MultiFamilySymbolSeries("TREND", "fx", CausalTimeframe.M5, trendM5, 1.5d) },
+                decisionMs, new MultiFamilySignalConfig { MhTsrFastLookback = -5 });
+            Check(badCfgRes.Candidates.Count == 0 && badCfgRes.TotalRawSignals == 0, "W6_R2_W8_INVALID_CONFIG_FAIL_CLOSED");
+
+            var subMinCheck = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                new OpenPositionSnapshot("P-SUB", "EURUSD", 1, 500m, 1000m, 100m, 1.1m, 1.1m, 0m, 0m, 10d, 1m, 1, 0.5d, 2d, 0.1m, 40d, 40d, 50m, 10m, 1, 0m, 1m)));
+            Check(!subMinCheck.InputValid, "W6_R2_W17_SUB_MIN_VOLUME_FAIL_CLOSED");
+        }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
     }
@@ -821,6 +990,47 @@ internal static class Program
             if (reason == "HORIZON") horizonExits++;
         }
 
+        void ReducePartial(Position p, decimal closeUnits, decimal exitExec, decimal spread, long at, string reason)
+        {
+            if (closeUnits <= 0m || closeUnits >= p.Units) return;
+            var t = terms[p.Symbol];
+            if (spread < 0m) spread = 0m;
+            var ratio = closeUnits / p.Units;
+            var entryCommPart = p.EntryCommissionEur * ratio;
+            var entrySlipPart = p.EntrySlippageEur * ratio;
+            var swapPart = p.SwapEur * ratio;
+            var exitMid = p.Direction > 0 ? exitExec + spread / 2m : exitExec - spread / 2m;
+            var gq = p.Direction * (exitExec - p.EntryExec) * closeUnits;
+            var rate = PnlRate(t, gq);
+            var execGross = gq * rate;
+            var grossMid = p.Direction * (exitMid - p.EntryMid) * closeUnits * rate;
+            var entrySpread = p.Direction * (p.EntryExec - p.EntryMid) * closeUnits * rate;
+            var exitSpread = p.Direction * (exitMid - exitExec) * closeUnits * rate;
+            decimal bid = p.Direction > 0 ? exitExec : Math.Max(exitExec - spread, exitExec / 2m);
+            decimal ask = p.Direction > 0 ? exitExec + spread : exitExec;
+            var exitComm = Commission(t, closeUnits, bid, ask, p.Direction < 0, at);
+            var exitSlip = slippageBps / 10_000m * exitExec * closeUnits * FxOrFail(t.Contract.QuoteAsset).DebitToEur;
+            cash += execGross - exitComm - exitSlip;
+            if (cash > balancePeak) balancePeak = cash;
+            var balDd = balancePeak > 0m ? (balancePeak - cash) / balancePeak : 1m;
+            if (balDd > maxBalanceDdFraction) maxBalanceDdFraction = balDd;
+            var net = execGross - exitComm - exitSlip + swapPart - entryCommPart - entrySlipPart;
+            closed.Add(new ClosedCycle
+            {
+                Id = p.Id, Symbol = p.Symbol, Horizon = p.Horizon, Direction = p.Direction, Units = closeUnits,
+                EntryMs = p.EntryMs, ExitMs = at, EntryExec = p.EntryExec, ExitExec = exitExec, EntryMid = p.EntryMid, ExitMid = exitMid,
+                ExitReason = reason, GrossMidEur = grossMid, SpreadCostEur = entrySpread + exitSpread,
+                CommissionEur = entryCommPart + exitComm, SwapEur = swapPart, SlippageEur = entrySlipPart + exitSlip,
+                NetEur = net, ScoreLb = p.ScoreLb,
+            });
+            p.Units -= closeUnits;
+            p.MarginEur = t.MarginPerUnitEur * p.Units;
+            p.EntryCommissionEur -= entryCommPart;
+            p.EntrySlippageEur -= entrySlipPart;
+            p.SwapEur -= swapPart;
+            p.RealizedSoFarEur += net;
+        }
+
         CleanSlateExposure Exposure(Position p, decimal refPx, long at)
         {
             var t = terms[p.Symbol];
@@ -1022,6 +1232,17 @@ internal static class Program
         var lastStopDistBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
         var ewmaRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
         DynamicUniverseSelectionResult? dynamicUniverseAtTradeStart = null;
+        // R1-M4: Active in-loop SEM-M6 (MultiFamilyCausalSignalEngine) & SEM-M1 (CleanSlateActivePositionManager) state.
+        const int MfMaxWindowM5Bars = 1440; // ~5 days of M5 bars -> full causal coverage for M15/M30/H1/H4
+        var m5CausalIdxBySymbol = symbols.ToDictionary(s => s, _ => 0, StringComparer.Ordinal);
+        var m5CausalBufBySymbol = symbols.ToDictionary(s => s, _ => new List<CausalOhlcvBar>(MfMaxWindowM5Bars + 32), StringComparer.Ordinal);
+        int mfStepsEvaluated = 0, mfTotalRawSignals = 0, mfAdmittedSignals = 0, mfRejectedCostSignals = 0;
+        var mfCountsByFamily = new Dictionary<string, int>(StringComparer.Ordinal);
+        var mfCountsByTimeframe = new Dictionary<string, int>(StringComparer.Ordinal);
+        var entriesByFamily = new Dictionary<string, int>(StringComparer.Ordinal);
+        var entriesByTimeframe = new Dictionary<string, int>(StringComparer.Ordinal);
+        int apmEvaluations = 0, apmHoldDecisions = 0, apmCloseDecisions = 0, apmReduceDecisions = 0, apmRotationDecisions = 0;
+        int apmExecutedCloses = 0, apmExecutedReduces = 0, apmExecutedRotations = 0;
 
         decimal ResolveMinCommissionPerSideEur(SymbolTerms st, NativeOriginalFxRate fxq)
         {
@@ -1271,18 +1492,242 @@ internal static class Program
                     shadowEnqueuedCount++;
                 }
             }
-            var rawCandidates = signals.Where(s => s.ScoreLowerBound > 0d && s.Direction != 0 && (!requireMature || s.Mature)).ToList();
-            signalsSeen += signals.Count;
-            signalsPositive += signals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0);
-            signalsMature += signals.Count(s => s.Mature);
-            // DEFECT-3 fix: Phase A evaluates all candidates strictly causally against the current H1 close state
-            // (with newly admitted entries represented as Pending exposures at refExec); Phase B commits next-M5 fills
-            // only AFTER every candidate at closeTime has been decided (zero future-price lookahead into equity).
+            // R1-M4 (SEM-M6 active in-loop): incrementally advance strictly closed M5 causal buffers (CloseTimeUtcMs <= closeTime)
+            // and evaluate MultiFamilyCausalSignalEngine across all fresh symbols & configured timeframes.
+            var mfUniverse = new List<MultiFamilySymbolSeries>(kv.Value.Count);
+            foreach (var hbFresh in kv.Value)
+            {
+                var sym = hbFresh.Symbol;
+                if (!terms.TryGetValue(sym, out var stMf) || stMf.Exclusion is not null) continue;
+                if (!m5.TryGetValue(sym, out var rawM5)) continue;
+                var buf = m5CausalBufBySymbol[sym];
+                var idx = m5CausalIdxBySymbol[sym];
+                while (idx < rawM5.Count && rawM5[idx].OpenMs + M5 <= closeTime)
+                {
+                    var converted = TryConvertM5Bar(rawM5[idx]);
+                    if (converted.HasValue) buf.Add(converted.Value);
+                    idx++;
+                }
+                m5CausalIdxBySymbol[sym] = idx;
+                if (buf.Count > MfMaxWindowM5Bars)
+                    buf.RemoveRange(0, buf.Count - MfMaxWindowM5Bars);
+                if (buf.Count == 0) continue;
+                var costBps = barCostBpsBySymbol.GetValueOrDefault(sym);
+                CausalFinancingProfile? mfFin = lastFinancingBySymbol.TryGetValue(sym, out var lmf) ? lmf : null;
+                mfUniverse.Add(new MultiFamilySymbolSeries(sym, stMf.AssetClass, CausalTimeframe.M5, buf, costBps, mfFin));
+            }
+            var mfRes = MultiFamilyCausalSignalEngine.EvaluateUniverseCandidates(mfUniverse, closeTime);
+            mfStepsEvaluated++;
+            mfTotalRawSignals += mfRes.TotalRawSignals;
+            mfAdmittedSignals += mfRes.AdmittedNetPositiveSignals;
+            mfRejectedCostSignals += mfRes.RejectedCostFilteredSignals;
+            foreach (var fc in mfRes.CountsByFamily)
+                mfCountsByFamily[fc.Key] = mfCountsByFamily.GetValueOrDefault(fc.Key) + fc.Value;
+            foreach (var tc in mfRes.CountsByTimeframe)
+                mfCountsByTimeframe[tc.Key] = mfCountsByTimeframe.GetValueOrDefault(tc.Key) + tc.Value;
+
+            var rawMhTsr = signals.Where(s => s.ScoreLowerBound > 0d && s.Direction != 0 && (!requireMature || s.Mature)).ToList();
+            signalsSeen += signals.Count + mfRes.TotalRawSignals;
+            signalsPositive += signals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0) + mfRes.AdmittedNetPositiveSignals;
+            signalsMature += signals.Count(s => s.Mature) + mfRes.AdmittedNetPositiveSignals;
+
+            // Merge MH-TSR (H1) and MultiFamilyCausalSignalEngine (orthogonal families + MTF) into one unified causal candidate set.
+            var unifiedByKey = new Dictionary<(string Symbol, int Horizon, int Direction), UnifiedEvalCandidate>();
+            foreach (var sig in rawMhTsr)
+            {
+                var u = new UnifiedEvalCandidate(sig.Symbol, "MH-TSR", "H1", sig.Horizon, sig.Direction,
+                    sig.MuHatBps, sig.StopDistanceFraction, sig.SigmaHorizon, sig.ScoreLowerBound);
+                unifiedByKey[(sig.Symbol, sig.Horizon, sig.Direction)] = u;
+            }
+            foreach (var mc in mfRes.Candidates)
+            {
+                if (mc.Direction == 0 || mc.ExpectedNetEdgeBps <= 0d || mc.SuggestedStopDistanceFraction <= 0d) continue;
+                var tfLabel = mc.Timeframe.ToString();
+                // Avoid duplicating the H1 MH-TSR signal already generated by MhTsrEngine.
+                if (mc.FamilyId == MultiFamilyCausalSignalEngine.FamilyMhTsr && mc.Timeframe == CausalTimeframe.H1) continue;
+                var horizonHrs = Math.Max(1, mc.SuggestedHorizonHours);
+                var sigmaHoriz = Math.Max(1e-5d, (mc.EstimatedVolatilityBps / 10_000d) * Math.Sqrt(Math.Max(1, mc.SuggestedHorizonBars)));
+                var scoreLb = mc.EstimatedVolatilityBps > 1e-6d ? mc.ExpectedNetEdgeBps / mc.EstimatedVolatilityBps : 0d;
+                if (scoreLb <= 0d || !double.IsFinite(scoreLb)) continue;
+                var u = new UnifiedEvalCandidate(mc.Symbol, mc.FamilyId, tfLabel, horizonHrs, mc.Direction,
+                    mc.ExpectedGrossEdgeBps, mc.SuggestedStopDistanceFraction, sigmaHoriz, scoreLb);
+                var key = (u.Symbol, u.Horizon, u.Direction);
+                if (!unifiedByKey.TryGetValue(key, out var existing) || u.ScoreLowerBound > existing.ScoreLowerBound)
+                    unifiedByKey[key] = u;
+            }
+            var rawCandidates = unifiedByKey.Values
+                .OrderBy(c => c.Symbol, StringComparer.Ordinal)
+                .ThenBy(c => c.Horizon)
+                .ThenBy(c => c.Direction)
+                .ToList();
+
+            // DEFECT-3 fix: Phase A evaluates all active position management decisions AND all new candidates strictly
+            // causally against the current H1 close state (zero future-price lookahead); Phase B commits next-M5 fills
+            // only AFTER every decision at closeTime has been finalized.
             var equityAtClose = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
             allocator.ObserveEquity(equityAtClose);
             var usedMarginAtClose = positions.Sum(p => p.MarginEur);
-            var decisionBook = positions.Select(p => Exposure(p, p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC, closeTime)).ToList();
-            var openRiskBook = positions.Select(p =>
+
+            // Build competing candidate snapshots for SEM-M1 opportunity-cost evaluation.
+            var competingSnapshots = new List<CompetingCandidateSnapshot>(rawCandidates.Count);
+            foreach (var sig in rawCandidates)
+            {
+                var st = terms[sig.Symbol];
+                if (st.Exclusion is not null) continue;
+                if (!lastH1.TryGetValue(sig.Symbol, out var sb) || sb.OpenMs + Hour != closeTime) continue;
+                if (sb.AskC < sb.BidC || sb.BidC <= 0m) continue;
+                if (Fx(st.Contract.QuoteAsset) is not { } sfx) continue;
+                var scv = sfx.DebitToEur;
+                var sMinU = st.Contract.MinimumUnits;
+                var sStop = (decimal)sig.StopDistanceFraction * sb.MidC;
+                var sSpread = sb.AskC - sb.BidC;
+                var sSlip = Math.Max(sSpread, Math.Max(slippageBps / 10_000m * sb.MidC, 0.00001m));
+                var sGap = GapQ99(gaps[sig.Symbol], st.AssetClass);
+                var sGross = (decimal)Math.Abs(sig.MuHatBps) / 10_000m * sb.MidC * scv;
+                var sEntryComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction > 0, closeTime) / sMinU;
+                var sExitComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction < 0, closeTime) / sMinU;
+                var sSwapRaw = NativeBrokerContractCosts.ObservedDailySwapEur(st.Contract, closeTime, closeTime + sig.Horizon * Hour, sig.Direction, sMinU,
+                    st.AccountSwapFree, st.AccountType, st.MoneyDigits, st.PriceDigits,
+                    _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime);
+                if (sSwapRaw is not decimal sv) continue;
+                var sSwapCost = sv < 0m ? -sv / sMinU : 0m;
+                var sExpCost = sSpread * scv + sEntryComm + sExitComm + sSwapCost + 2m * slippageBps / 10_000m * sb.MidC * scv;
+                var expNetEur = (sGross - sExpCost) * sMinU;
+                if (expNetEur <= 0m) continue;
+                var notionalEur = sMinU * sb.MidC * scv;
+                var expNetBps = notionalEur > 0m ? (double)(expNetEur / notionalEur * 10_000m) : 0d;
+                var entryCostBps = notionalEur > 0m ? (double)((sSpread * scv / 2m + sEntryComm + slippageBps / 10_000m * sb.MidC * scv) * sMinU / notionalEur * 10_000m) : 0d;
+                var reqMargin = st.MarginPerUnitEur * sMinU;
+                var reqRisk = (Math.Max(sStop, sb.MidC * sGap) + sSlip) * scv * sMinU + (sEntryComm + sExitComm) * sMinU;
+                var rotCostEur = sExpCost * sMinU;
+                competingSnapshots.Add(new CompetingCandidateSnapshot(
+                    sig.Symbol, sig.FamilyId, sig.Timeframe, sig.Direction,
+                    expNetBps, expNetEur, reqMargin, reqRisk, rotCostEur, Math.Max(0d, entryCostBps)));
+            }
+
+            // R1-M4 (SEM-M1 active in-loop): evaluate every open position with CleanSlateActivePositionManager.
+            var pendingActiveActions = new List<(Position Pos, ActivePositionDecision Decision)>();
+            var activeClosedPositionIds = new HashSet<string>(StringComparer.Ordinal);
+            var usedRiskAtClose = positions.Sum(p =>
+            {
+                var pfx = Fx(terms[p.Symbol].Contract.QuoteAsset);
+                var pcv = pfx?.DebitToEur ?? 0m;
+                return (Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv;
+            });
+            var freeMarginForApm = Math.Max(0m, equityAtClose - usedMarginAtClose);
+            var ddHeadroomEur = Math.Max(0m, equityAtClose - 0.70m * Math.Max(peakEquity, equityAtClose));
+            var freeRiskForApm = Math.Max(0m, ddHeadroomEur - usedRiskAtClose);
+
+            foreach (var p in positions.OrderBy(x => x.Id, StringComparer.Ordinal).ToList())
+            {
+                if (closeTime <= p.EntryMs || p.FloorGuardPending || p.ExitDueMs > 0) continue;
+                var st = terms[p.Symbol];
+                if (st.Exclusion is not null) continue;
+                if (!lastH1.TryGetValue(p.Symbol, out var hb) || hb.OpenMs + Hour != closeTime) continue;
+                if (hb.AskC < hb.BidC || hb.BidC <= 0m) continue;
+                if (Fx(st.Contract.QuoteAsset) is not { } pfx) continue;
+                var pcv = pfx.DebitToEur;
+                var curPx = p.Direction > 0 ? hb.BidC : hb.AskC;
+                var unrealNet = Liquidation(p, hb.BidC, hb.AskC, closeTime) + p.SwapEur - p.EntryCommissionEur - p.EntrySlippageEur;
+                if (unrealNet > p.BestUnrealizedNetEur) p.BestUnrealizedNetEur = unrealNet;
+
+                var exitCommEst = Commission(st, p.Units, hb.BidC, hb.AskC, p.Direction < 0, closeTime);
+                var exitSlipEst = slippageBps / 10_000m * curPx * p.Units * pcv;
+                var closeCostEur = Math.Max(0m, exitCommEst + exitSlipEst);
+                var notionalEur = p.Units * curPx * pcv;
+                var closeCostBps = notionalEur > 0m ? (double)(closeCostEur / notionalEur * 10_000m) : 0d;
+                var riskUsedEur = (Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv;
+                var curVolBps = ewmaRangeFracBySymbol.TryGetValue(p.Symbol, out var rngF) && rngF > 0d ? rngF * 10_000d : Math.Max(1d, p.EntryVolatilityBps);
+                var entryVolBps = p.EntryVolatilityBps > 0d ? p.EntryVolatilityBps : curVolBps;
+
+                // Determine latest strictly causal signal for p.Symbol (MhTsr or MultiFamily).
+                var curSigDir = p.Direction;
+                var curSigConf = 0d;
+                var remFrac = (decimal)Math.Max(0, p.Horizon - p.BarsHeld) / Math.Max(1, p.Horizon);
+                var residualEdgeEur = p.InitialExpectedEdgeEur * remFrac;
+                var residualEdgeBps = notionalEur > 0m ? (double)(residualEdgeEur / notionalEur * 10_000m) : 0d;
+
+                var bestSymSig = signals
+                    .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && (!requireMature || s.Mature))
+                    .OrderByDescending(s => s.ScoreLowerBound)
+                    .FirstOrDefault();
+                var bestMfSig = mfRes.Candidates
+                    .Where(c => c.Symbol == p.Symbol && c.Direction != 0)
+                    .OrderByDescending(c => c.ExpectedNetEdgeBps)
+                    .FirstOrDefault();
+                if (bestSymSig is not null && bestSymSig.ScoreLowerBound > 0d)
+                {
+                    curSigDir = bestSymSig.Direction;
+                    curSigConf = Math.Clamp(bestSymSig.ScoreLowerBound / (1d + bestSymSig.ScoreLowerBound), 0d, 1d);
+                    var dirAlign = curSigDir == p.Direction ? 1d : -1d;
+                    residualEdgeBps = dirAlign * Math.Abs(bestSymSig.MuHatBps);
+                    residualEdgeEur = notionalEur * (decimal)(residualEdgeBps / 10_000d);
+                }
+                else if (bestMfSig is not null)
+                {
+                    curSigDir = bestMfSig.Direction;
+                    curSigConf = Math.Clamp(bestMfSig.Confidence, 0d, 1d);
+                    var dirAlign = curSigDir == p.Direction ? 1d : -1d;
+                    residualEdgeBps = dirAlign * bestMfSig.ExpectedNetEdgeBps;
+                    residualEdgeEur = notionalEur * (decimal)(residualEdgeBps / 10_000d);
+                }
+
+                var posSnap = new OpenPositionSnapshot(
+                    PositionId: p.Id,
+                    Symbol: p.Symbol,
+                    Side: p.Direction,
+                    CurrentVolume: p.Units,
+                    MinVolume: st.Contract.MinimumUnits,
+                    VolumeStep: st.Contract.VolumeStepUnits,
+                    EntryPrice: p.EntryExec,
+                    CurrentPrice: curPx,
+                    UnrealizedNetEur: unrealNet,
+                    RealizedSoFarEur: p.RealizedSoFarEur,
+                    CurrentExpectedResidualEdgeBps: residualEdgeBps,
+                    ExpectedResidualEdgeEur: residualEdgeEur,
+                    CurrentSignalDirection: curSigDir,
+                    SignalConfidence: curSigConf,
+                    CloseCostEur: closeCostEur,
+                    CloseCostBps: closeCostBps,
+                    MarginUsedEur: p.MarginEur,
+                    RiskBudgetUsedEur: riskUsedEur,
+                    CurrentVolatilityBps: curVolBps,
+                    EntryVolatilityBps: entryVolBps,
+                    HoldingBars: p.BarsHeld,
+                    BestUnrealizedNetEur: p.BestUnrealizedNetEur,
+                    InitialExpectedEdgeEur: p.InitialExpectedEdgeEur);
+
+                var apmDec = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                    posSnap, competingSnapshots, freeMarginForApm, freeRiskForApm));
+                apmEvaluations++;
+                if (!apmDec.InputValid) continue;
+
+                if (apmDec.Action == ActivePositionAction.Hold)
+                {
+                    apmHoldDecisions++;
+                    continue;
+                }
+                if (apmDec.Action == ActivePositionAction.Close)
+                {
+                    apmCloseDecisions++;
+                    if (apmDec.ExitReason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation)
+                        apmRotationDecisions++;
+                    pendingActiveActions.Add((p, apmDec));
+                    activeClosedPositionIds.Add(p.Id);
+                    freeMarginForApm = Math.Max(0m, freeMarginForApm + p.MarginEur - closeCostEur);
+                    freeRiskForApm = Math.Max(0m, freeRiskForApm + riskUsedEur - closeCostEur);
+                }
+                else if (apmDec.Action == ActivePositionAction.Reduce)
+                {
+                    apmReduceDecisions++;
+                    pendingActiveActions.Add((p, apmDec));
+                }
+            }
+
+            var remainingPositions = positions.Where(p => !activeClosedPositionIds.Contains(p.Id)).ToList();
+            usedMarginAtClose = remainingPositions.Sum(p => p.MarginEur);
+            var decisionBook = remainingPositions.Select(p => Exposure(p, p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC, closeTime)).ToList();
+            var openRiskBook = remainingPositions.Select(p =>
             {
                 var pfx = Fx(terms[p.Symbol].Contract.QuoteAsset);
                 var pcv = pfx?.DebitToEur ?? 0m;
@@ -1293,8 +1738,8 @@ internal static class Program
             }).ToList();
             var activeDirections = PortfolioCandidateRanker.BuildOpenSymbolDirections(openRiskBook);
 
-            // C4: rank candidates by ExpectedNetEur / MarginalPortfolioWclEur with max 1 net direction per symbol.
-            var signalByKey = new Dictionary<(string Symbol, int Horizon, int Direction), MhTsrSignal>();
+            // C4: rank unified candidates (MH-TSR + MultiFamily/MTF) by ExpectedNetEur / MarginalPortfolioWclEur with max 1 net direction per symbol.
+            var signalByKey = new Dictionary<(string Symbol, int Horizon, int Direction), UnifiedEvalCandidate>();
             var rankInputs = new List<PortfolioCandidateInput>(rawCandidates.Count);
             foreach (var sig in rawCandidates)
             {
@@ -1325,7 +1770,7 @@ internal static class Program
                 rankInputs.Add(new PortfolioCandidateInput(sig.Symbol, sig.Horizon, sig.Direction, expNetEur, standaloneWclEur, sig.ScoreLowerBound));
             }
             var rankedCandidates = PortfolioCandidateRanker.RankCandidates(rankInputs, openRiskBook, crossMarket.GetCorrelation);
-            var candidates = new List<MhTsrSignal>(rankedCandidates.Count);
+            var candidates = new List<UnifiedEvalCandidate>(rankedCandidates.Count);
             foreach (var rc in rankedCandidates)
             {
                 if (!rc.Eligible)
@@ -1338,7 +1783,7 @@ internal static class Program
             }
 
             var pendingSymbolHorizons = new HashSet<(string Symbol, int Horizon)>();
-            var pendingFills = new List<(MhTsrSignal Signal, SymbolTerms Terms, decimal Units, decimal Cv, decimal StopDistance, decimal SlipReserve, decimal GapQ, bool CanCross)>();
+            var pendingFills = new List<(UnifiedEvalCandidate Signal, SymbolTerms Terms, decimal Units, decimal Cv, decimal StopDistance, decimal SlipReserve, decimal GapQ, bool CanCross, decimal ExpectedNetEur)>();
             var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(closeTime, closedIr);
 
             foreach (var s in candidates)
@@ -1348,7 +1793,7 @@ internal static class Program
                 if (t.Exclusion is not null) { Count("SKIP_SYMBOL_EXCLUDED_" + t.Exclusion); continue; }
                 if (!PortfolioCandidateRanker.TryValidateSymbolDirection(s.Symbol, s.Direction, activeDirections, out var dirReject))
                 { Count(dirReject); continue; }
-                if (positions.Any(p => p.Symbol == s.Symbol && p.Horizon == s.Horizon) || pendingSymbolHorizons.Contains((s.Symbol, s.Horizon)))
+                if (remainingPositions.Any(p => p.Symbol == s.Symbol && p.Horizon == s.Horizon) || pendingSymbolHorizons.Contains((s.Symbol, s.Horizon)))
                 { Count("SKIP_ALREADY_OPEN_SYMBOL_HORIZON"); continue; }
                 var bar = lastH1[s.Symbol];
                 if (bar.OpenMs + Hour != closeTime) { Count("SKIP_NO_FRESH_QUOTE"); continue; }
@@ -1382,7 +1827,7 @@ internal static class Program
                     var entryCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction > 0, closeTime) / uq;
                     var exitCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction < 0, closeTime) / uq;
                     var expCost = spread * cv + entryCpu + exitCpu + expectedSwapCostPerUnit + 2m * slippageBps / 10_000m * bar.MidC * cv;
-                    return new CleanSlateCandidate(s.Symbol, t.Factor, "MH-TSR", s.Direction, refExec, stopDistance, slipReserve, cv,
+                    return new CleanSlateCandidate(s.Symbol, t.Factor, s.FamilyId, s.Direction, refExec, stopDistance, slipReserve, cv,
                         gapQ, canCross, entryCpu, exitCpu, grossPerUnit, expCost, sigmaCycle,
                         t.MarginPerUnitEur, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits, s.ScoreLowerBound, bar.MidC);
                 }
@@ -1410,10 +1855,33 @@ internal static class Program
                 activeDirections[s.Symbol] = s.Direction > 0 ? 1 : -1;
                 decisionBook.Add(NativeContinuousRiskAllocator.ToPendingExposure(cand, decision.VolumeUnits,
                     "P-" + s.Symbol + "-" + s.Horizon.ToString(Inv)));
-                pendingFills.Add((s, t, decision.VolumeUnits, cv, stopDistance, slipReserve, gapQ, canCross));
+                var expNetTotalEur = Math.Max(0m, (cand.ExpectedGrossPerUnitEur - cand.ExpectedCostPerUnitEur) * decision.VolumeUnits);
+                pendingFills.Add((s, t, decision.VolumeUnits, cv, stopDistance, slipReserve, gapQ, canCross, expNetTotalEur));
             }
 
-            // Phase B: execute admitted entries at the open of each symbol's next executable M5 bar.
+            // Phase B1: execute active position management exits/partial reductions at next executable M5 open.
+            foreach (var (ap, apDec) in pendingActiveActions)
+            {
+                if (!positions.Contains(ap)) continue;
+                var next = NextExecutableBar(ap.Symbol, closeTime);
+                if (next is null || next.AskO < next.BidO || next.BidO <= 0m) continue;
+                var fill = NextOpenFill(ap.Direction, next, entry: false);
+                var fillSpread = next.AskO - next.BidO;
+                if (apDec.Action == ActivePositionAction.Close)
+                {
+                    Close(ap, fill, fillSpread, next.OpenMs, apDec.ExitReason);
+                    apmExecutedCloses++;
+                    if (apDec.ExitReason == CleanSlateActivePositionManager.ExitReasonOpportunityRotation)
+                        apmExecutedRotations++;
+                }
+                else if (apDec.Action == ActivePositionAction.Reduce && apDec.CloseVolume > 0m && apDec.CloseVolume < ap.Units)
+                {
+                    ReducePartial(ap, apDec.CloseVolume, fill, fillSpread, next.OpenMs, apDec.ExitReason);
+                    apmExecutedReduces++;
+                }
+            }
+
+            // Phase B2: execute admitted entries at the open of each symbol's next executable M5 bar.
             foreach (var pf in pendingFills)
             {
                 void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
@@ -1424,11 +1892,14 @@ internal static class Program
                 if (next.AskO < next.BidO || next.BidO <= 0m) { Count("SKIP_CROSSED_FILL_QUOTE"); continue; }
                 admitted++;
                 seq++;
+                entriesByFamily[s.FamilyId] = entriesByFamily.GetValueOrDefault(s.FamilyId) + 1;
+                entriesByTimeframe[s.Timeframe] = entriesByTimeframe.GetValueOrDefault(s.Timeframe) + 1;
                 var units = pf.Units;
                 var fill = NextOpenFill(s.Direction, next, entry: true);
                 var entryComm = Commission(t, units, next.BidO, next.AskO, s.Direction > 0, next.OpenMs);
                 var entrySlip = slippageBps / 10_000m * fill * units * pf.Cv;
                 cash -= entryComm + entrySlip;
+                var entryVolBps = ewmaRangeFracBySymbol.TryGetValue(s.Symbol, out var ev) && ev > 0d ? ev * 10_000d : 25d;
                 positions.Add(new Position
                 {
                     Id = "C" + seq.ToString(Inv), Symbol = s.Symbol, Horizon = s.Horizon, Direction = s.Direction, Units = units,
@@ -1437,6 +1908,8 @@ internal static class Program
                     SlipReserve = pf.SlipReserve, GapQ99 = pf.GapQ, CanCross = pf.CanCross,
                     MarginEur = t.MarginPerUnitEur * units, EntryCommissionEur = entryComm, EntrySlippageEur = entrySlip,
                     SigmaEurAtEntry = pf.StopDistance / 3m * units * pf.Cv, ScoreLb = (decimal)s.ScoreLowerBound,
+                    FamilyId = s.FamilyId, Timeframe = s.Timeframe, EntryVolatilityBps = entryVolBps,
+                    InitialExpectedEdgeEur = pf.ExpectedNetEur, BestUnrealizedNetEur = 0m,
                 });
             }
         }
@@ -1493,6 +1966,32 @@ internal static class Program
             ? EvaluateDynamicUniverseAt(prevClose, cash, peakEquity, 0m)
             : null;
         var cmLatest = crossMarket.LatestState;
+        var multiFamilyActiveSummary = new Dictionary<string, object?>
+        {
+            ["mode"] = "ACTIVE_IN_LOOP",
+            ["stepsEvaluated"] = mfStepsEvaluated,
+            ["totalRawSignals"] = mfTotalRawSignals,
+            ["admittedNetPositiveSignals"] = mfAdmittedSignals,
+            ["rejectedCostFilteredSignals"] = mfRejectedCostSignals,
+            ["countsByFamily"] = mfCountsByFamily.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, v => v.Value),
+            ["countsByTimeframe"] = mfCountsByTimeframe.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, v => v.Value),
+            ["executedEntriesByFamily"] = entriesByFamily.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, v => v.Value),
+            ["executedEntriesByTimeframe"] = entriesByTimeframe.OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, v => v.Value),
+            ["activeFamilyCount"] = mfCountsByFamily.Count(kvp => kvp.Value > 0),
+        };
+        var activePosMgmtSummary = new Dictionary<string, object?>
+        {
+            ["mode"] = "ACTIVE_IN_LOOP",
+            ["evaluations"] = apmEvaluations,
+            ["holdDecisions"] = apmHoldDecisions,
+            ["closeDecisions"] = apmCloseDecisions,
+            ["reduceDecisions"] = apmReduceDecisions,
+            ["rotationDecisions"] = apmRotationDecisions,
+            ["executedActiveCloses"] = apmExecutedCloses,
+            ["executedPartialReductions"] = apmExecutedReduces,
+            ["executedOpportunityRotations"] = apmExecutedRotations,
+            ["partialReductionsExcludedFromHard21"] = !CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(CleanSlateActivePositionManager.ExitReasonPartialActiveReduce),
+        };
 
         var summary = new Dictionary<string, object?>
         {
@@ -1565,6 +2064,8 @@ internal static class Program
                 ["positiveNetShadowRate"] = shadowMaturedCount > 0 ? FiniteOrZero((double)shadowPositiveNetCount / shadowMaturedCount) : 0d,
                 ["weightsFinite"] = shadowReplay.AreWeightsFinite(),
             },
+            ["multiFamilySignals"] = multiFamilyActiveSummary,
+            ["activePositionManagement"] = activePosMgmtSummary,
             ["crossMarket"] = new Dictionary<string, object?>
             {
                 ["isActive"] = true,
@@ -1585,6 +2086,8 @@ internal static class Program
                 ["includeCausalSwapInSignalCostBps"] = true,
                 ["usePortfolioCandidateRanking"] = true,
                 ["crossMarketCorrelationInRanking"] = true,
+                ["cleanSlateActivePositionManager"] = true,
+                ["multiFamilyCausalSignalEngine"] = true,
             },
             ["passiveTelemetryObservers"] = new Dictionary<string, string>
             {
