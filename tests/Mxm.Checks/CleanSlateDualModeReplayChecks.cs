@@ -520,7 +520,7 @@ public static class CleanSlateDualModeReplayChecks
                 // Gap down: entire bar [88.0, 90.0] is below StopPrice=98.0!
                 MakeBar(2_000, "EURUSD", 89.0m, 89.1m, 90.0m, 88.0m, 89.0m, open: 89.5m, slippage: 0.10m),
             };
-            var gapCfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "W5_GAP_SL");
+            var gapCfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "W5_GAP_SL", EnforceDynamicUniverseGate: false);
             var gapRes = CleanSlateReplayRunner.Run(gapCfg, gapBars,
                 candidateOverride: (b, _) => b.TimestampUtcMs == 1_000
                     ? new CleanSlateCandidate(
@@ -743,7 +743,7 @@ public static class CleanSlateDualModeReplayChecks
                 MakeBar(1_000, "EURUSD", 1.00m, 1.00m, 1.05m, 0.95m, 1.00m, open: 1.00m, slippage: 5.00m),
                 MakeBar(2_000, "EURUSD", 0.50m, 0.51m, 0.60m, 0.40m, 0.50m, open: 0.55m, slippage: 5.00m),
             };
-            var m2Cfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI28_M2_SLIP_CLAMP");
+            var m2Cfg = new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI28_M2_SLIP_CLAMP", EnforceDynamicUniverseGate: false);
             var m2Res = CleanSlateReplayRunner.Run(m2Cfg, m2Bars,
                 candidateOverride: (b, _) => b.TimestampUtcMs == 1_000
                     ? new CleanSlateCandidate(
@@ -792,7 +792,7 @@ public static class CleanSlateDualModeReplayChecks
                 AmountEur: 250m, BalanceAfterEur: 50.00m, PreCashFlowEquityEur: 274.80m);
 
             var pwSession = new CleanSlateCoreSession(
-                new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_PHANTOM_PEAK"),
+                new CleanSlateReplayConfig(OperationalCapitalMode.LiveOperational, 300m, "MAI29_PHANTOM_PEAK", EnforceDynamicUniverseGate: false),
                 candidateOverride: PhantomCandidate);
             pwSession.StepTimestamp(1_000, new[]
             {

@@ -23,7 +23,11 @@ public sealed record CleanSlateCloudConfig(
     MhTsrConfig? MhTsrConfig,
     string Provenance = "CLOUD_STATELESS_BROKER_LEDGER",
     bool RequireMatureSignal = true,
-    double MinScoreLowerBound = 0.0)
+    double MinScoreLowerBound = 0.0,
+    DynamicUniverseEligibilityConfig? DynamicUniverseConfig = null,
+    CrossMarketConfig? CrossMarketConfig = null,
+    ShadowReplayConfig? ShadowReplayConfig = null,
+    bool EnforceDynamicUniverseGate = true)
 {
     public static CleanSlateCloudConfig CreateLiveOperational(
         string provenance = "CLOUD_STATELESS_LIVE_OPERATIONAL",
@@ -107,6 +111,17 @@ public sealed record CloudHorizonExitIntent(
     string Label,
     string Reason);
 
+public sealed record CloudDiagnosticSnapshot(
+    CloudStatelessOperationalState State,
+    bool CanOpenNewRisk,
+    string? HaltReason,
+    long LastBarTimestampUtcMs,
+    CashFlowAdjustedPeakSnapshot? PeakSnapshot,
+    decimal MaxDrawdownFraction,
+    DynamicUniverseTelemetrySummary DynamicUniverse,
+    ShadowCounterfactualTelemetrySummary ShadowCounterfactual,
+    CrossMarketTelemetrySummary CrossMarket);
+
 public sealed record CloudBarEvaluationResult(
     CloudStatelessOperationalState State,
     bool CanOpenNewRisk,
@@ -114,27 +129,39 @@ public sealed record CloudBarEvaluationResult(
     CashFlowAdjustedPeakSnapshot PeakSnapshot,
     IReadOnlyList<string> FloorGuardCloseIds,
     IReadOnlyList<CloudEvaluatedDecision> Decisions,
-    IReadOnlyList<CloudAdvisoryOrderIntent> AdvisoryOrderIntents);
+    IReadOnlyList<CloudAdvisoryOrderIntent> AdvisoryOrderIntents,
+    DynamicUniverseTelemetrySummary? DynamicUniverseTelemetry = null,
+    ShadowCounterfactualTelemetrySummary? ShadowCounterfactualTelemetry = null,
+    CrossMarketTelemetrySummary? CrossMarketTelemetry = null);
 
 public sealed class CleanSlateCloudStatelessAdapter
 {
     private readonly CleanSlateCloudConfig _config;
-    private readonly MhTsrEngine _mhTsr;
+    private MhTsrEngine _mhTsr;
+    private CrossMarketIntelligenceEngine _crossMarket;
+    private ShadowCounterfactualReplay _shadowReplay;
+    private readonly DynamicUniverseEligibilityConfig _dynamicUniverseConfig;
+    private readonly CleanSlateObservabilityTracker _observability = new();
     private readonly Dictionary<long, BrokerCashFlowTransaction> _seenCashFlows = new();
     private readonly Dictionary<long, BrokerRealizedDeal> _seenDeals = new();
     private readonly Dictionary<string, CloudBarQuote> _lastBarBySymbol = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _observedBarCountBySymbol = new(StringComparer.Ordinal);
 
     private CashFlowAdjustedPeakEngine? _peakEngine;
     private DualModeContinuousRiskAllocator? _allocator;
     private decimal _inferredInitialBalanceEur;
     private decimal _maxDrawdownFraction;
     private long _lastBarTimestampUtcMs = long.MinValue;
+    private long _stepBarIndex;
 
     public CleanSlateCloudStatelessAdapter(CleanSlateCloudConfig? config = null)
     {
         _config = config ?? CleanSlateCloudConfig.CreateLiveOperational();
         _config.RiskConfig.Validate();
         _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
+        _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
+        _shadowReplay = new ShadowCounterfactualReplay(_config.ShadowReplayConfig ?? new ShadowReplayConfig());
+        _dynamicUniverseConfig = _config.DynamicUniverseConfig ?? CleanSlateDynamicUniverseGate.CreateRuntimeDefaultConfig();
         State = CloudStatelessOperationalState.Uninitialized;
     }
 
@@ -146,8 +173,22 @@ public sealed class CleanSlateCloudStatelessAdapter
     public CashFlowAdjustedPeakEngine? PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator? Allocator => _allocator;
     public MhTsrEngine MhTsr => _mhTsr;
+    public CrossMarketIntelligenceEngine CrossMarket => _crossMarket;
+    public ShadowCounterfactualReplay ShadowReplay => _shadowReplay;
+    public DynamicUniverseEligibilityConfig DynamicUniverseConfig => _dynamicUniverseConfig;
     public decimal InferredInitialBalanceEur => _inferredInitialBalanceEur;
     public decimal MaxDrawdownFraction => _maxDrawdownFraction;
+
+    public CloudDiagnosticSnapshot BuildDiagnosticSnapshot() => new(
+        State: State,
+        CanOpenNewRisk: CanOpenNewRisk,
+        HaltReason: HaltReason,
+        LastBarTimestampUtcMs: _lastBarTimestampUtcMs,
+        PeakSnapshot: _peakEngine?.Snapshot(),
+        MaxDrawdownFraction: _maxDrawdownFraction,
+        DynamicUniverse: _observability.BuildDynamicUniverseSummary(_config.EnforceDynamicUniverseGate),
+        ShadowCounterfactual: _observability.BuildShadowSummary(_shadowReplay),
+        CrossMarket: _observability.BuildCrossMarketSummary(_crossMarket));
 
     /// <summary>
     /// Stateless startup / restart reconstruction from native broker surfaces (Account, Transactions,
@@ -181,8 +222,19 @@ public sealed class CleanSlateCloudStatelessAdapter
         IReadOnlyDictionary<string, HistoricalSymbolCoverage>? historicalCoverage = null,
         bool requireHistoricalPeakCoverage = false)
     {
+        // R1-M1: Cleanly reset ALL derived per-session state so stop/restart reconstruction
+        // never leaks prior ShadowReplay/CrossMarket/MhTsr state or stale _lastBarTimestampUtcMs.
         _seenCashFlows.Clear();
         _seenDeals.Clear();
+        _lastBarBySymbol.Clear();
+        _observedBarCountBySymbol.Clear();
+        _observability.Reset();
+        _mhTsr = new MhTsrEngine(_config.MhTsrConfig);
+        _crossMarket = new CrossMarketIntelligenceEngine(_config.CrossMarketConfig ?? new CrossMarketConfig());
+        _shadowReplay = new ShadowCounterfactualReplay(_config.ShadowReplayConfig ?? new ShadowReplayConfig());
+        _lastBarTimestampUtcMs = long.MinValue;
+        _stepBarIndex = 0L;
+        IsMhTsrWarmedUp = false;
         _peakEngine = null;
         _allocator = null;
         _inferredInitialBalanceEur = 0m;
@@ -307,13 +359,21 @@ public sealed class CleanSlateCloudStatelessAdapter
             prevTs = ts;
 
             var slice = new List<MhTsrSymbolBar>();
+            var cmSlice = new List<CrossMarketBar>();
             while (i < historicalBars.Count && historicalBars[i].TimestampUtcMs == ts)
             {
                 var b = historicalBars[i++];
                 ValidateBarQuote(b);
                 _lastBarBySymbol[b.Symbol] = b;
+                _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
                 var mid = (b.Bid + b.Ask) / 2m;
                 slice.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(b.TimestampUtcMs, mid), b.CostBps));
+                cmSlice.Add(new CrossMarketBar(b.Symbol, b.AssetClass, b.TimestampUtcMs, mid));
+            }
+            if (cmSlice.Count > 0)
+            {
+                _crossMarket.OnTimestampClosed(ts, cmSlice);
+                _observability.RecordCrossMarketClosedTimestamp();
             }
             _mhTsr.OnTimestampClosed(ts, slice);
             _lastBarTimestampUtcMs = ts;
@@ -537,6 +597,7 @@ public sealed class CleanSlateCloudStatelessAdapter
                 continue;
 
             var mhBars = new List<MhTsrSymbolBar>(bars.Count);
+            var cmBars = new List<CrossMarketBar>(bars.Count);
             for (var i = 0; i < bars.Count; i++)
             {
                 var b = bars[i];
@@ -544,11 +605,15 @@ public sealed class CleanSlateCloudStatelessAdapter
                     continue;
                 var mid = (b.Bid + b.Ask) / 2m;
                 mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(ts, mid), b.CostBps));
+                cmBars.Add(new CrossMarketBar(b.Symbol, b.AssetClass, ts, mid));
                 _lastBarBySymbol[b.Symbol] = b;
+                _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
             }
 
             if (mhBars.Count > 0)
             {
+                _crossMarket.OnTimestampClosed(ts, cmBars);
+                _observability.RecordCrossMarketClosedTimestamp();
                 _mhTsr.OnTimestampClosed(ts, mhBars);
                 _lastBarTimestampUtcMs = ts;
                 fed++;
@@ -687,14 +752,29 @@ public sealed class CleanSlateCloudStatelessAdapter
                 AdvisoryOrderIntents: Array.Empty<CloudAdvisoryOrderIntent>());
         }
 
-        // Advance MhTsrEngine strictly causally.
+        // Advance CrossMarket, ShadowCounterfactualReplay (causal maturity), and MhTsrEngine strictly causally.
+        _stepBarIndex++;
         var mhBars = new List<MhTsrSymbolBar>(barsAtTimestamp.Count);
+        var cmBars = new List<CrossMarketBar>(barsAtTimestamp.Count);
+        var shadowQuotes = new Dictionary<string, ShadowClosedQuote>(barsAtTimestamp.Count, StringComparer.Ordinal);
         for (var i = 0; i < barsAtTimestamp.Count; i++)
         {
             var b = barsAtTimestamp[i];
             var mid = (b.Bid + b.Ask) / 2m;
+            _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
             mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(b.TimestampUtcMs, mid), b.CostBps));
+            cmBars.Add(new CrossMarketBar(b.Symbol, b.AssetClass, b.TimestampUtcMs, mid));
+            var sq = CleanSlateDynamicUniverseGate.BuildShadowClosedQuote(
+                b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits,
+                b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.MinimumCommissionEur,
+                b.SwapPerDayPerUnitEur, b.AdverseSlippagePrice);
+            if (sq.HasValue)
+                shadowQuotes[b.Symbol] = sq.Value;
         }
+        _crossMarket.OnTimestampClosed(timestampUtcMs, cmBars);
+        _observability.RecordCrossMarketClosedTimestamp();
+        var maturedShadow = _shadowReplay.OnBarClosed(_stepBarIndex, shadowQuotes);
+        _observability.RecordShadowMatured(maturedShadow);
         var signals = _mhTsr.OnTimestampClosed(timestampUtcMs, mhBars);
         _lastBarTimestampUtcMs = timestampUtcMs;
 
@@ -790,6 +870,96 @@ public sealed class CleanSlateCloudStatelessAdapter
 
             if (candidate is null)
                 continue;
+
+            // SEM-M5: Active fail-closed DynamicUniverseEligibilityEngine gate BEFORE candidate admission
+            // using real dynamic capital (Account.Equity / EffectivePeak / FreeMargin — ZERO hardcoded 300m).
+            if (_config.EnforceDynamicUniverseGate)
+            {
+                decimal existingSymNotionalEur = 0m;
+                for (var ex = 0; ex < openExposures.Count; ex++)
+                {
+                    if (string.Equals(openExposures[ex].Symbol, sym, StringComparison.Ordinal))
+                        existingSymNotionalEur += openExposures[ex].VolumeUnits * openExposures[ex].ReferencePrice * openExposures[ex].EurPerUnitPerPrice;
+                }
+                var totalCommittedMarginForGate = usedMargin + pendingMargin;
+                var availFreeMarginForGate = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMarginForGate - currentLedger.MarginEur));
+                var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
+                var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
+                    symbol: sym,
+                    factor: bar.Factor,
+                    bid: bar.Bid,
+                    ask: bar.Ask,
+                    eurPerUnitPerPrice: bar.EurPerUnitPerPrice,
+                    minVolumeUnits: bar.MinVolumeUnits,
+                    volumeStepUnits: bar.VolumeStepUnits,
+                    maxVolumeUnits: bar.MaxVolumeUnits,
+                    marginPerUnitEur: bar.MarginPerUnitEur,
+                    entryCostPerUnitEur: bar.EntryCostPerUnitEur,
+                    closeCostPerUnitEur: bar.CloseCostPerUnitEur,
+                    minimumCommissionPerSideEur: bar.MinimumCommissionEur,
+                    pnlConversionFeeRate: bar.PnlConversionFeeRate,
+                    accountPreciseLeverage: bar.AccountPreciseLeverage,
+                    dynamicLeverageTiers: bar.DynamicLeverageTiers,
+                    swapPerDayPerUnitEur: bar.SwapPerDayPerUnitEur,
+                    rolloverUtcMinute: bar.RolloverUtcMinute,
+                    tripleSwapWeekday: bar.TripleSwapWeekday,
+                    chargeSwapAtWeekends: bar.ChargeSwapAtWeekends,
+                    canCrossClose: bar.CanCrossClose,
+                    marketIsOpened: bar.MarketIsOpened,
+                    validHistoryBars: bar.ValidHistoryBars ?? observedBars,
+                    timestampUtcMs: timestampUtcMs,
+                    adverseSlippagePrice: bar.AdverseSlippagePrice,
+                    gapFractionQ99: bar.GapFractionQ99,
+                    quoteAsset: bar.QuoteAsset,
+                    candidate: candidate,
+                    signal: sig,
+                    horizonHours: Math.Max(1, horizonBars),
+                    existingSymbolNotionalEur: existingSymNotionalEur);
+
+                var peakSnapForGate = _peakEngine.Snapshot();
+                var gateOutcome = CleanSlateDynamicUniverseGate.EvaluateCandidateGate(
+                    currentEquityEur: currentLedger.EquityEur,
+                    peakEquityEur: peakSnapForGate.EffectivePeakEquityEur,
+                    usedMarginEur: totalCommittedMarginForGate,
+                    freeMarginEur: availFreeMarginForGate,
+                    asOfUtcMs: timestampUtcMs,
+                    spec: uniSpec,
+                    config: _dynamicUniverseConfig,
+                    crossMarket: _crossMarket);
+                _observability.RecordDynamicUniverseBatch(gateOutcome.Selection);
+
+                if (!gateOutcome.Eligible)
+                {
+                    var rejReason = gateOutcome.RejectionReason ?? (CleanSlateDynamicUniverseGate.RejectionReasonPrefix + "REJECT_UNIVERSE_INELIGIBLE");
+                    var rejEntry = candidate.Direction > 0 ? bar.Ask : bar.Bid;
+                    var rejStop = candidate.Direction > 0
+                        ? rejEntry - candidate.StopDistancePrice
+                        : rejEntry + candidate.StopDistancePrice;
+                    decisions.Add(new CloudEvaluatedDecision(
+                        TimestampUtcMs: timestampUtcMs,
+                        Symbol: sym,
+                        HorizonBars: horizonBars,
+                        Direction: candidate.Direction,
+                        Admitted: false,
+                        Reason: rejReason,
+                        VolumeUnits: 0m,
+                        EntryPrice: rejEntry,
+                        StopPrice: rejStop,
+                        EquityEur: currentLedger.EquityEur,
+                        EffectivePeakEquityEur: peakSnapForGate.EffectivePeakEquityEur,
+                        FloorEur: peakSnapForGate.FloorEur,
+                        NavPerUnit: peakSnapForGate.NavPerUnit,
+                        PeakNavPerUnit: peakSnapForGate.PeakNavPerUnit,
+                        DrawdownFraction: peakSnapForGate.DrawdownFraction));
+
+                    var rejEpisode = CleanSlateDynamicUniverseGate.BuildShadowEpisode(
+                        sym, timestampUtcMs, bar.Bid, bar.Ask, bar.CostBps, sig, candidate,
+                        horizonBars, _stepBarIndex, _crossMarket, uniSpec.FinancingProfile);
+                    if (rejEpisode is not null && _shadowReplay.EnqueueEpisode(rejEpisode))
+                        _observability.RecordShadowEnqueued(rejEpisode, admitted: false, rejReason);
+                    continue;
+                }
+            }
 
             // SEM-M2: Canonical Core causal swap with daily rollover + triple-swap Wednesday (3x Wed).
             var estSwapPerUnit = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
@@ -939,6 +1109,23 @@ public sealed class CleanSlateCloudStatelessAdapter
                 PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
                 DrawdownFraction: _peakEngine.DrawdownFraction));
 
+            {
+                var shadowMid = (effectiveBar.Bid + effectiveBar.Ask) / 2m;
+                CausalFinancingProfile? shadowFin = effectiveBar.SwapPerDayPerUnitEur > 0m && shadowMid > 0m && effectiveBar.EurPerUnitPerPrice > 0m
+                    ? CausalFinancingCostEstimator.FromAdverseDailySwapPerUnitEur(
+                        effectiveBar.SwapPerDayPerUnitEur, shadowMid, effectiveBar.EurPerUnitPerPrice,
+                        tripleSwapDayOfWeek: effectiveBar.TripleSwapWeekday,
+                        rolloverHourUtc: Math.Clamp(effectiveBar.RolloverUtcMinute / 60, 0, 23),
+                        decisionCloseTimeUtcMs: timestampUtcMs,
+                        chargeWeekends: effectiveBar.ChargeSwapAtWeekends)
+                    : null;
+                var shadowEp = CleanSlateDynamicUniverseGate.BuildShadowEpisode(
+                    sym, timestampUtcMs, effectiveBar.Bid, effectiveBar.Ask, effectiveBar.CostBps, sig, candidate,
+                    horizonBars, _stepBarIndex, _crossMarket, shadowFin);
+                if (shadowEp is not null && _shadowReplay.EnqueueEpisode(shadowEp))
+                    _observability.RecordShadowEnqueued(shadowEp, decision.Admitted, decision.Reason);
+            }
+
             if (decision.Admitted && decision.VolumeUnits > 0m)
             {
                 var effectiveHorizon = Math.Max(1, horizonBars);
@@ -987,7 +1174,10 @@ public sealed class CleanSlateCloudStatelessAdapter
             PeakSnapshot: _peakEngine.Snapshot(),
             FloorGuardCloseIds: Array.Empty<string>(),
             Decisions: decisions,
-            AdvisoryOrderIntents: intents);
+            AdvisoryOrderIntents: intents,
+            DynamicUniverseTelemetry: _observability.BuildDynamicUniverseSummary(_config.EnforceDynamicUniverseGate),
+            ShadowCounterfactualTelemetry: _observability.BuildShadowSummary(_shadowReplay),
+            CrossMarketTelemetry: _observability.BuildCrossMarketSummary(_crossMarket));
     }
 
     private static bool CashFlowsEqual(BrokerCashFlowTransaction a, BrokerCashFlowTransaction b) =>

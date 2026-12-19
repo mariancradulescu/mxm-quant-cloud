@@ -54,7 +54,9 @@ public sealed record CleanSlateReplayBar(
     decimal? AskLow = null,
     decimal? AskOpen = null,
     decimal PnlConversionFeeRate = 0m,
-    string? QuoteAsset = null);
+    string? QuoteAsset = null,
+    bool MarketIsOpened = true,
+    int? ValidHistoryBars = null);
 
 public sealed record CleanSlateReplayPendingOrder(
     string OrderId,
@@ -89,7 +91,9 @@ public sealed record CleanSlateReplayConfig(
     bool ObserveIntrabarFloatingPeak = true,
     bool MinimumCommissionPerSide = true,
     bool UseCalendarRolloverSwap = true,
-    Func<CleanSlateReplayBar, CleanSlateCandidate, decimal, CleanSlateReplayBar?>? FillTimeQuoteProvider = null)
+    Func<CleanSlateReplayBar, CleanSlateCandidate, decimal, CleanSlateReplayBar?>? FillTimeQuoteProvider = null,
+    DynamicUniverseEligibilityConfig? DynamicUniverseConfig = null,
+    bool EnforceDynamicUniverseGate = true)
 {
     /// <summary>
     /// Canonical P0.1+P0.2 strict broker-parity Replay configuration (now the DEFAULT):
@@ -156,7 +160,8 @@ public sealed record CleanSlateReplayConfig(
             ShadowReplayConfig: shadowReplayConfig,
             ObserveIntrabarFloatingPeak: false,
             MinimumCommissionPerSide: false,
-            UseCalendarRolloverSwap: false);
+            UseCalendarRolloverSwap: false,
+            EnforceDynamicUniverseGate: false);
 }
 
 public sealed record CleanSlateReplayDecisionRecord(
@@ -203,7 +208,10 @@ public sealed record CleanSlateReplayResult(
     IReadOnlyList<CleanSlateReplayDecisionRecord> Decisions,
     IReadOnlyList<CleanSlateReplayClosedCycle> ClosedCycles,
     IReadOnlyList<BrokerRealizedDeal> BrokerRealizedDeals,
-    string DeterministicDigestSha256);
+    string DeterministicDigestSha256,
+    DynamicUniverseTelemetrySummary? DynamicUniverseTelemetry = null,
+    ShadowCounterfactualTelemetrySummary? ShadowCounterfactualTelemetry = null,
+    CrossMarketTelemetrySummary? CrossMarketTelemetry = null);
 
 /// <summary>
 /// Pure deterministic Core step session shared identically by Core online stepping and Replay archive execution.
@@ -243,8 +251,11 @@ public sealed class CleanSlateCoreSession
 
     private readonly CleanSlateReplayConfig _config;
     private readonly MhTsrEngine _mhTsr;
-    private readonly CrossMarketIntelligenceEngine? _crossMarket;
-    private readonly ShadowCounterfactualReplay? _shadowReplay;
+    private readonly CrossMarketIntelligenceEngine _crossMarket;
+    private readonly ShadowCounterfactualReplay _shadowReplay;
+    private readonly DynamicUniverseEligibilityConfig _dynamicUniverseConfig;
+    private readonly CleanSlateObservabilityTracker _observability = new();
+    private readonly Dictionary<string, int> _observedBarCountBySymbol = new(StringComparer.Ordinal);
     private readonly CashFlowAdjustedPeakEngine _peakEngine;
     private readonly DualModeContinuousRiskAllocator _allocator;
     private readonly Func<CleanSlateReplayBar, MhTsrSignal?, CleanSlateCandidate?>? _candidateOverride;
@@ -273,8 +284,9 @@ public sealed class CleanSlateCoreSession
         ArgumentNullException.ThrowIfNull(config);
         _config = config;
         _mhTsr = new MhTsrEngine(config.MhTsrConfig);
-        _crossMarket = config.CrossMarketConfig is not null ? new CrossMarketIntelligenceEngine(config.CrossMarketConfig) : null;
-        _shadowReplay = config.ShadowReplayConfig is not null ? new ShadowCounterfactualReplay(config.ShadowReplayConfig) : null;
+        _crossMarket = new CrossMarketIntelligenceEngine(config.CrossMarketConfig ?? new CrossMarketConfig());
+        _shadowReplay = new ShadowCounterfactualReplay(config.ShadowReplayConfig ?? new ShadowReplayConfig());
+        _dynamicUniverseConfig = config.DynamicUniverseConfig ?? CleanSlateDynamicUniverseGate.CreateRuntimeDefaultConfig();
         _candidateOverride = candidateOverride;
 
         var hasPriorHistory = (priorCashFlows is { Count: > 0 }) || (priorDeals is { Count: > 0 });
@@ -314,8 +326,9 @@ public sealed class CleanSlateCoreSession
     public CashFlowAdjustedPeakEngine PeakEngine => _peakEngine;
     public DualModeContinuousRiskAllocator Allocator => _allocator;
     public MhTsrEngine MhTsr => _mhTsr;
-    public CrossMarketIntelligenceEngine? CrossMarket => _crossMarket;
-    public ShadowCounterfactualReplay? ShadowReplay => _shadowReplay;
+    public CrossMarketIntelligenceEngine CrossMarket => _crossMarket;
+    public ShadowCounterfactualReplay ShadowReplay => _shadowReplay;
+    public DynamicUniverseEligibilityConfig DynamicUniverseConfig => _dynamicUniverseConfig;
     public int OpenPositionCount => _openPositions.Count;
     public decimal MaxDrawdownFraction => _maxDrawdownFraction;
 
@@ -338,17 +351,22 @@ public sealed class CleanSlateCoreSession
             prevTs = ts;
 
             var slice = new List<MhTsrSymbolBar>();
-            var cmSlice = _crossMarket is not null ? new List<CrossMarketBar>() : null;
+            var cmSlice = new List<CrossMarketBar>();
             while (i < historicalBars.Count && historicalBars[i].TimestampUtcMs == ts)
             {
                 var b = historicalBars[i++];
                 ValidateBarQuotes(b);
                 var mid = (b.Bid + b.Ask) / 2m;
+                _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
                 var financing = BuildFinancingProfile(b, mid);
                 slice.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(b.TimestampUtcMs, mid), b.CostBps, financing));
-                cmSlice?.Add(new CrossMarketBar(b.Symbol, b.AssetClass, b.TimestampUtcMs, mid));
+                cmSlice.Add(new CrossMarketBar(b.Symbol, b.AssetClass, b.TimestampUtcMs, mid));
             }
-            if (cmSlice is not null) _crossMarket!.OnTimestampClosed(ts, cmSlice);
+            if (cmSlice.Count > 0)
+            {
+                _crossMarket.OnTimestampClosed(ts, cmSlice);
+                _observability.RecordCrossMarketClosedTimestamp();
+            }
             _mhTsr.OnTimestampClosed(ts, slice);
         }
     }
@@ -554,31 +572,27 @@ public sealed class CleanSlateCoreSession
         // 5. Feed closed bars to CrossMarket, ShadowReplay (causal maturity), and MhTsrEngine.
         _stepBarIndex++;
         var mhBars = new List<MhTsrSymbolBar>(barsAtTimestamp.Count);
-        var cmBars = _crossMarket is not null ? new List<CrossMarketBar>(barsAtTimestamp.Count) : null;
-        var shadowQuotes = _shadowReplay is not null ? new Dictionary<string, ShadowClosedQuote>(StringComparer.Ordinal) : null;
+        var cmBars = new List<CrossMarketBar>(barsAtTimestamp.Count);
+        var shadowQuotes = new Dictionary<string, ShadowClosedQuote>(barsAtTimestamp.Count, StringComparer.Ordinal);
         for (var i = 0; i < barsAtTimestamp.Count; i++)
         {
             var b = barsAtTimestamp[i];
             var mid = (b.Bid + b.Ask) / 2m;
+            _observedBarCountBySymbol[b.Symbol] = _observedBarCountBySymbol.TryGetValue(b.Symbol, out var cnt) ? cnt + 1 : 1;
             var financing = BuildFinancingProfile(b, mid);
             mhBars.Add(new MhTsrSymbolBar(b.Symbol, b.AssetClass, new MhTsrBar(b.TimestampUtcMs, mid), b.CostBps, financing));
-            cmBars?.Add(new CrossMarketBar(b.Symbol, b.AssetClass, b.TimestampUtcMs, mid));
-            if (shadowQuotes is not null && mid > 0m)
-            {
-                var spreadBps = (double)((b.Ask - b.Bid) / mid * 10_000m);
-                var notionalUnit = mid * b.EurPerUnitPerPrice;
-                var commBps = notionalUnit > 0m ? (double)((b.EntryCostPerUnitEur + b.CloseCostPerUnitEur) / notionalUnit * 10_000m) : 0d;
-                var swapDailyBps = notionalUnit > 0m && b.SwapPerDayPerUnitEur > 0m ? (double)(b.SwapPerDayPerUnitEur / notionalUnit * 10_000m) : 0d;
-                var slippageBps = b.AdverseSlippagePrice > 0m ? (double)(b.AdverseSlippagePrice / mid * 10_000m) : 0d;
-                shadowQuotes[b.Symbol] = new ShadowClosedQuote(
-                    b.Symbol, mid, Math.Max(0d, spreadBps), Math.Max(0d, commBps),
-                    RealizedSwapBps: 0d,
-                    RealizedSlippageBps: Math.Max(0d, slippageBps),
-                    RealizedSwapBpsPerDay: Math.Max(0d, swapDailyBps));
-            }
+            cmBars.Add(new CrossMarketBar(b.Symbol, b.AssetClass, b.TimestampUtcMs, mid));
+            var sq = CleanSlateDynamicUniverseGate.BuildShadowClosedQuote(
+                b.Symbol, b.Bid, b.Ask, b.EurPerUnitPerPrice, b.MinVolumeUnits,
+                b.EntryCostPerUnitEur, b.CloseCostPerUnitEur, b.MinimumCommissionEur,
+                b.SwapPerDayPerUnitEur, b.AdverseSlippagePrice);
+            if (sq.HasValue)
+                shadowQuotes[b.Symbol] = sq.Value;
         }
-        if (cmBars is not null) _crossMarket!.OnTimestampClosed(timestampUtcMs, cmBars);
-        if (shadowQuotes is not null) _shadowReplay!.OnBarClosed(_stepBarIndex, shadowQuotes);
+        _crossMarket.OnTimestampClosed(timestampUtcMs, cmBars);
+        _observability.RecordCrossMarketClosedTimestamp();
+        var maturedShadow = _shadowReplay.OnBarClosed(_stepBarIndex, shadowQuotes);
+        _observability.RecordShadowMatured(maturedShadow);
         var signals = _mhTsr.OnTimestampClosed(timestampUtcMs, mhBars);
 
         // Select strongest signal per symbol (by ScoreLowerBound, deterministic tie-break on Horizon).
@@ -636,8 +650,7 @@ public sealed class CleanSlateCoreSession
                 if (candidate is null)
                     continue;
 
-                EnqueueShadowEpisodeIfEnabled(bar, sig, candidate, horizonBars);
-                EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, sym, bar, candidate, horizonBars, breaker);
+                EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, sym, bar, sig, candidate, horizonBars, breaker);
             }
         }
         _lastTimestampUtcMs = timestampUtcMs;
@@ -688,7 +701,10 @@ public sealed class CleanSlateCoreSession
             Decisions: _decisions.ToArray(),
             ClosedCycles: _closedCycles.ToArray(),
             BrokerRealizedDeals: _realizedDeals.ToArray(),
-            DeterministicDigestSha256: digest);
+            DeterministicDigestSha256: digest,
+            DynamicUniverseTelemetry: _observability.BuildDynamicUniverseSummary(_config.EnforceDynamicUniverseGate),
+            ShadowCounterfactualTelemetry: _observability.BuildShadowSummary(_shadowReplay),
+            CrossMarketTelemetry: _observability.BuildCrossMarketSummary(_crossMarket));
     }
 
     private CausalFinancingProfile? BuildFinancingProfile(CleanSlateReplayBar bar, decimal mid)
@@ -699,7 +715,8 @@ public sealed class CleanSlateCoreSession
             bar.SwapPerDayPerUnitEur, mid, bar.EurPerUnitPerPrice,
             tripleSwapDayOfWeek: bar.TripleSwapWeekday,
             rolloverHourUtc: Math.Clamp(bar.RolloverUtcMinute / 60, 0, 23),
-            decisionCloseTimeUtcMs: bar.TimestampUtcMs);
+            decisionCloseTimeUtcMs: bar.TimestampUtcMs,
+            chargeWeekends: bar.ChargeSwapAtWeekends);
     }
 
     private void EvaluateCandidatesWithPortfolioRanking(
@@ -790,8 +807,6 @@ public sealed class CleanSlateCoreSession
             var key = (item.Candidate.Symbol, item.Candidate.HorizonHours, item.Candidate.Direction);
             if (!candidateMap.TryGetValue(key, out var entry)) continue;
 
-            EnqueueShadowEpisodeIfEnabled(entry.Bar, entry.Sig, entry.Candidate, item.Candidate.HorizonHours);
-
             if (!item.Eligible)
             {
                 _decisions.Add(new CleanSlateReplayDecisionRecord(
@@ -808,6 +823,7 @@ public sealed class CleanSlateCoreSession
                     NavPerUnit: _peakEngine.NavPerUnit,
                     PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
                     DrawdownFraction: _peakEngine.DrawdownFraction));
+                EnqueueShadowEpisode(entry.Bar, entry.Sig, entry.Candidate, item.Candidate.HorizonHours, admitted: false, item.Reason);
                 continue;
             }
 
@@ -827,6 +843,7 @@ public sealed class CleanSlateCoreSession
                     NavPerUnit: _peakEngine.NavPerUnit,
                     PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
                     DrawdownFraction: _peakEngine.DrawdownFraction));
+                EnqueueShadowEpisode(entry.Bar, entry.Sig, entry.Candidate, item.Candidate.HorizonHours, admitted: false, dirReject);
                 continue;
             }
 
@@ -846,10 +863,11 @@ public sealed class CleanSlateCoreSession
                     NavPerUnit: _peakEngine.NavPerUnit,
                     PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
                     DrawdownFraction: _peakEngine.DrawdownFraction));
+                EnqueueShadowEpisode(entry.Bar, entry.Sig, entry.Candidate, item.Candidate.HorizonHours, admitted: false, "SKIP_ALREADY_OPEN_SYMBOL_HORIZON");
                 continue;
             }
 
-            if (EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, item.Candidate.Symbol, entry.Bar, entry.Candidate, item.Candidate.HorizonHours, breaker))
+            if (EvaluateAndAdmitCandidate(timestampUtcMs, currentEquity, barBySymbol, pendingOrders, item.Candidate.Symbol, entry.Bar, entry.Sig, entry.Candidate, item.Candidate.HorizonHours, breaker))
             {
                 activeDirections[item.Candidate.Symbol] = item.Candidate.Direction > 0 ? 1 : -1;
                 openSymbolHorizons.Add((item.Candidate.Symbol, item.Candidate.HorizonHours));
@@ -857,43 +875,20 @@ public sealed class CleanSlateCoreSession
         }
     }
 
-    private void EnqueueShadowEpisodeIfEnabled(CleanSlateReplayBar bar, MhTsrSignal? sig, CleanSlateCandidate candidate, int horizonBars)
+    private void EnqueueShadowEpisode(
+        CleanSlateReplayBar bar,
+        MhTsrSignal? sig,
+        CleanSlateCandidate candidate,
+        int horizonBars,
+        bool admitted,
+        string decisionReason)
     {
-        if (_shadowReplay is null) return;
         var mid = (bar.Bid + bar.Ask) / 2m;
-        if (mid <= 0m) return;
-
-        var cm = _crossMarket?.GetSymbolContext(bar.Symbol);
-        var muBps = sig?.MuHatBps ?? 0d;
-        var costBps = sig?.CostBps ?? bar.CostBps;
-        var scoreLb = sig?.ScoreLowerBound ?? candidate.ScoreLowerBound;
-        var features = new double[]
-        {
-            scoreLb,
-            muBps / 100d,
-            costBps / 100d,
-            cm?.FactorUsd ?? 0d,
-            cm?.FactorRisk ?? 0d,
-            cm?.FactorEnergy ?? 0d,
-            (cm?.GlobalVolatility ?? 0d) * 100d,
-            (cm?.GlobalDispersion ?? 0d) * 100d
-        };
-        var dirNetPred = (muBps < 0d ? -muBps : muBps) - costBps;
-        var cmPred = cm is { IsReady: true } cmVal ? cmVal.SymbolStandardizedReturn * 10d : 0d;
-        var experts = new double[] { dirNetPred, 0d, cmPred };
-
-        _shadowReplay.EnqueueEpisode(new ShadowEpisodeCandidate(
-            Symbol: bar.Symbol,
-            Direction: candidate.Direction,
-            HorizonBars: Math.Max(1, horizonBars),
-            EntryPrice: mid,
-            ExpectedCostBps: Math.Max(0d, costBps),
-            Features: features,
-            ExpertPredictionsBps: experts,
-            CreatedBarIndex: _stepBarIndex,
-            MaturityBarIndex: _stepBarIndex + Math.Max(1, horizonBars),
-            CreatedTimestampUtcMs: bar.TimestampUtcMs,
-            Financing: BuildFinancingProfile(bar, mid)));
+        var ep = CleanSlateDynamicUniverseGate.BuildShadowEpisode(
+            bar.Symbol, bar.TimestampUtcMs, bar.Bid, bar.Ask, bar.CostBps, sig, candidate,
+            horizonBars, _stepBarIndex, _crossMarket, BuildFinancingProfile(bar, mid));
+        if (ep is not null && _shadowReplay.EnqueueEpisode(ep))
+            _observability.RecordShadowEnqueued(ep, admitted, decisionReason);
     }
 
     private bool EvaluateAndAdmitCandidate(
@@ -903,6 +898,7 @@ public sealed class CleanSlateCoreSession
         IReadOnlyList<CleanSlateReplayPendingOrder>? pendingOrders,
         string sym,
         CleanSlateReplayBar bar,
+        MhTsrSignal? sig,
         CleanSlateCandidate candidate,
         int horizonBars,
         CleanSlateBreakerState breaker)
@@ -910,6 +906,96 @@ public sealed class CleanSlateCoreSession
         var openExposures = BuildOpenExposures(barBySymbol, pendingOrders);
         decimal usedMargin = 0m;
         for (var m = 0; m < _openPositions.Count; m++) usedMargin += _openPositions[m].MarginEur;
+
+        // SEM-M5: Active fail-closed DynamicUniverseEligibilityEngine gate BEFORE candidate admission
+        // using real dynamic capital (currentEquity / EffectivePeak — ZERO hardcoded 300m).
+        if (_config.EnforceDynamicUniverseGate)
+        {
+            decimal pendingMarginForGate = 0m;
+            decimal existingSymNotionalEur = 0m;
+            for (var m = 0; m < _openPositions.Count; m++)
+            {
+                var ep = _openPositions[m];
+                if (string.Equals(ep.Symbol, sym, StringComparison.Ordinal))
+                    existingSymNotionalEur += ep.VolumeUnits * ep.EntryPrice * ep.EurPerUnitPerPrice;
+            }
+            if (pendingOrders is not null)
+            {
+                for (var po = 0; po < pendingOrders.Count; po++)
+                {
+                    var p = pendingOrders[po];
+                    pendingMarginForGate += p.MarginEur;
+                    if (string.Equals(p.Symbol, sym, StringComparison.Ordinal))
+                        existingSymNotionalEur += p.VolumeUnits * p.TargetPrice * p.EurPerUnitPerPrice;
+                }
+            }
+            var committedMarginForGate = usedMargin + pendingMarginForGate;
+            var freeMarginForGate = Math.Max(0m, currentEquity - committedMarginForGate);
+            var observedBars = _observedBarCountBySymbol.TryGetValue(sym, out var ob) ? ob : 1;
+            var uniSpec = CleanSlateDynamicUniverseGate.BuildSymbolSpec(
+                symbol: sym,
+                factor: bar.Factor,
+                bid: bar.Bid,
+                ask: bar.Ask,
+                eurPerUnitPerPrice: bar.EurPerUnitPerPrice,
+                minVolumeUnits: bar.MinVolumeUnits,
+                volumeStepUnits: bar.VolumeStepUnits,
+                maxVolumeUnits: bar.MaxVolumeUnits,
+                marginPerUnitEur: bar.MarginPerUnitEur,
+                entryCostPerUnitEur: bar.EntryCostPerUnitEur,
+                closeCostPerUnitEur: bar.CloseCostPerUnitEur,
+                minimumCommissionPerSideEur: bar.MinimumCommissionEur,
+                pnlConversionFeeRate: bar.PnlConversionFeeRate,
+                accountPreciseLeverage: bar.AccountPreciseLeverage,
+                dynamicLeverageTiers: bar.DynamicLeverageTiers,
+                swapPerDayPerUnitEur: bar.SwapPerDayPerUnitEur,
+                rolloverUtcMinute: bar.RolloverUtcMinute,
+                tripleSwapWeekday: bar.TripleSwapWeekday,
+                chargeSwapAtWeekends: bar.ChargeSwapAtWeekends,
+                canCrossClose: bar.CanCrossClose,
+                marketIsOpened: bar.MarketIsOpened,
+                validHistoryBars: bar.ValidHistoryBars ?? observedBars,
+                timestampUtcMs: timestampUtcMs,
+                adverseSlippagePrice: bar.AdverseSlippagePrice,
+                gapFractionQ99: bar.GapFractionQ99,
+                quoteAsset: bar.QuoteAsset,
+                candidate: candidate,
+                signal: sig,
+                horizonHours: Math.Max(1, horizonBars),
+                existingSymbolNotionalEur: existingSymNotionalEur);
+
+            var gateOutcome = CleanSlateDynamicUniverseGate.EvaluateCandidateGate(
+                currentEquityEur: currentEquity,
+                peakEquityEur: _peakEngine.EffectivePeakEquityEur,
+                usedMarginEur: committedMarginForGate,
+                freeMarginEur: freeMarginForGate,
+                asOfUtcMs: timestampUtcMs,
+                spec: uniSpec,
+                config: _dynamicUniverseConfig,
+                crossMarket: _crossMarket);
+            _observability.RecordDynamicUniverseBatch(gateOutcome.Selection);
+
+            if (!gateOutcome.Eligible)
+            {
+                var rejReason = gateOutcome.RejectionReason ?? (CleanSlateDynamicUniverseGate.RejectionReasonPrefix + "REJECT_UNIVERSE_INELIGIBLE");
+                _decisions.Add(new CleanSlateReplayDecisionRecord(
+                    TimestampUtcMs: timestampUtcMs,
+                    Symbol: sym,
+                    Horizon: horizonBars,
+                    Direction: candidate.Direction,
+                    Admitted: false,
+                    Reason: rejReason,
+                    VolumeUnits: 0m,
+                    EquityEur: currentEquity,
+                    EffectivePeakEquityEur: _peakEngine.EffectivePeakEquityEur,
+                    FloorEur: _peakEngine.FloorEur,
+                    NavPerUnit: _peakEngine.NavPerUnit,
+                    PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
+                    DrawdownFraction: _peakEngine.DrawdownFraction));
+                EnqueueShadowEpisode(bar, sig, candidate, horizonBars, admitted: false, rejReason);
+                return false;
+            }
+        }
         // SEM-M3 + P1 swap: Canonical Core causal swap with daily rollover + 3x Wednesday.
         var estSwapPerUnit = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
             bar.SwapPerDayPerUnitEur,
@@ -1081,6 +1167,8 @@ public sealed class CleanSlateCoreSession
             NavPerUnit: _peakEngine.NavPerUnit,
             PeakNavPerUnit: _peakEngine.PeakNavPerUnit,
             DrawdownFraction: _peakEngine.DrawdownFraction));
+
+        EnqueueShadowEpisode(fillBar, sig, candidate, horizonBars, decision.Admitted, decision.Reason);
 
         if (!decision.Admitted || decision.VolumeUnits <= 0m)
             return false;

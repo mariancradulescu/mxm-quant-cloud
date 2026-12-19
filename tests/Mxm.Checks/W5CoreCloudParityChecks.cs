@@ -242,7 +242,7 @@ public static class W5CoreCloudParityChecks
         CloudBarEvaluationResult RunPair(decimal minCommEur)
         {
             var adp = new CleanSlateCloudStatelessAdapter(
-                CleanSlateCloudConfig.CreateLiveOperational());
+                CleanSlateCloudConfig.CreateLiveOperational() with { EnforceDynamicUniverseGate = false });
             var ldg = MakeFreshLedger(t0, 500m);
             adp.ReconstructFromBrokerLedger(ldg);
             var b1 = MakeCloudBar(t0, "EURUSD", 1.1000m, 1.1002m, minCommEur: minCommEur, minVol: 1000m, stepVol: 1000m, maxVol: 1000m, marginPerUnitEur: 0.01m);

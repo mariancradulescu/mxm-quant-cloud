@@ -295,7 +295,10 @@ public partial class MxmCloud
                 SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
                 TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
                 PnlConversionFeeRate: terms.PnlConversionFeeRate,
-                QuoteAsset: terms.QuoteAsset);
+                QuoteAsset: terms.QuoteAsset,
+                MarketIsOpened: terms.MarketIsOpened,
+                DynamicLeverageTiers: terms.DynamicLeverageTiers,
+                AccountPreciseLeverage: terms.AccountPreciseLeverage);
             return terms;
         }
 
@@ -464,7 +467,10 @@ public partial class MxmCloud
                     SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
                     TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
                     PnlConversionFeeRate: terms.PnlConversionFeeRate,
-                    QuoteAsset: terms.QuoteAsset);
+                    QuoteAsset: terms.QuoteAsset,
+                    MarketIsOpened: terms.MarketIsOpened,
+                    DynamicLeverageTiers: terms.DynamicLeverageTiers,
+                    AccountPreciseLeverage: terms.AccountPreciseLeverage);
                 steps.Add((ts, new[] { quote }));
             }
 
@@ -552,7 +558,10 @@ public partial class MxmCloud
                     SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
                     TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
                     PnlConversionFeeRate: terms.PnlConversionFeeRate,
-                    QuoteAsset: terms.QuoteAsset);
+                    QuoteAsset: terms.QuoteAsset,
+                    MarketIsOpened: terms.MarketIsOpened,
+                    DynamicLeverageTiers: terms.DynamicLeverageTiers,
+                    AccountPreciseLeverage: terms.AccountPreciseLeverage);
             }
 
             // Dynamic runtime symbol eligibility strictly from actual live Account.Equity & FreeMargin (ZERO 300m).
@@ -817,6 +826,9 @@ public partial class MxmCloud
             OpenPositionIds: openIds);
     }
 
+    public CloudDiagnosticSnapshot? GetCleanSlateDiagnosticSnapshot() =>
+        _cleanSlateAdapter?.BuildDiagnosticSnapshot();
+
     private void EmitCleanSlateStatus(
         string phase,
         CloudStatelessOperationalState state,
@@ -825,9 +837,10 @@ public partial class MxmCloud
         CashFlowAdjustedPeakSnapshot snap,
         int floorGuardCloseCount)
     {
+        var diag = _cleanSlateAdapter?.BuildDiagnosticSnapshot();
         var status = string.Format(
             CultureInfo.InvariantCulture,
-            "{0}|state={1}|canOpen={2}|valid={3}|nav={4:F6}|peakNav={5:F6}|dd={6:F4}|floor={7:F2}|fg={8}|reason={9}|orders=0",
+            "{0}|state={1}|canOpen={2}|valid={3}|nav={4:F6}|peakNav={5:F6}|dd={6:F4}|floor={7:F2}|fg={8}|duElig={9}|duRej={10}|shMat={11}|cmSym={12}|reason={13}|orders=0",
             phase,
             state,
             canOpenNewRisk,
@@ -837,6 +850,10 @@ public partial class MxmCloud
             snap.DrawdownFraction,
             snap.FloorEur,
             floorGuardCloseCount,
+            diag?.DynamicUniverse.CumulativeEligibleCount ?? 0,
+            diag?.DynamicUniverse.CumulativeRejectedCount ?? 0,
+            diag?.ShadowCounterfactual.MaturedEpisodes ?? 0,
+            diag?.CrossMarket.ActiveSymbols ?? 0,
             haltReason ?? "NONE");
         if (!string.Equals(status, _lastCleanSlateStatus, StringComparison.Ordinal))
         {
