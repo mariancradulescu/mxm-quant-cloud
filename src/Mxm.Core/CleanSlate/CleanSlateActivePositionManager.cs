@@ -70,6 +70,7 @@ public sealed record ActivePositionManagementConfig
     public double SignalReversalMinConfidence { get; init; } = 0.45d;
     public double StrongReversalOverrideConfidence { get; init; } = 0.75d;
     public int MinHoldingBarsBeforeEdgeClose { get; init; } = 0;
+    public int MinHoldingBarsBeforeRotation { get; init; } = 3;
     public bool RequireNegativeResidualForEdgeClose { get; init; } = false;
     public decimal DegradationCloseThresholdEur { get; init; } = 0m;
     public decimal DegradationCloseFrictionMultiple { get; init; } = 0m;
@@ -200,7 +201,8 @@ public static class CleanSlateActivePositionManager
         var bestObservedAdvantageEur = 0m;
         var foundConstrainedCandidate = false;
 
-        if (request.CompetingCandidates is not null && request.CompetingCandidates.Count > 0)
+        if (pos.HoldingBars >= cfg.MinHoldingBarsBeforeRotation &&
+            request.CompetingCandidates is not null && request.CompetingCandidates.Count > 0)
         {
             for (var i = 0; i < request.CompetingCandidates.Count; i++)
             {
@@ -436,6 +438,8 @@ public static class CleanSlateActivePositionManager
             return "INVALID_CONFIG_STRONG_REVERSAL_OVERRIDE_CONFIDENCE";
         if (cfg.MinHoldingBarsBeforeEdgeClose < 0)
             return "INVALID_CONFIG_MIN_HOLDING_BARS";
+        if (cfg.MinHoldingBarsBeforeRotation < 0)
+            return "INVALID_CONFIG_MIN_HOLDING_BARS_ROTATION";
         if (cfg.DegradationCloseThresholdEur < 0m || cfg.DegradationCloseFrictionMultiple < 0m)
             return "INVALID_CONFIG_DEGRADATION_THRESHOLD";
         if (cfg.MinOpportunityAdvantageEur < 0m || cfg.MinOpportunityFrictionMultiple < 0m ||

@@ -51,7 +51,11 @@ public sealed record ShadowEpisodeCandidate(
     long CreatedBarIndex,
     long MaturityBarIndex,
     long CreatedTimestampUtcMs = 0L,
-    CausalFinancingProfile? Financing = null);
+    CausalFinancingProfile? Financing = null,
+    string FamilyId = "LEGACY",
+    string Timeframe = "H1",
+    double PredictedGrossEdgeBps = 0d,
+    double VolatilityRatio = 1.0d);
 
 public readonly record struct ShadowClosedQuote(
     string Symbol,
@@ -70,7 +74,11 @@ public readonly record struct ShadowMaturedOutcome(
     long MaturedBarIndex,
     double GrossBps,
     double TotalRealizedCostBps,
-    double NetShadowBps);
+    double NetShadowBps,
+    string FamilyId = "LEGACY",
+    string Timeframe = "H1",
+    double PredictedGrossEdgeBps = 0d,
+    double VolatilityRatio = 1.0d);
 
 public sealed record ShadowContextEvaluation(
     double RlsPredictedNetBps,
@@ -259,7 +267,8 @@ public sealed class ShadowCounterfactualReplay
                         matured.Add(new ShadowMaturedOutcome(
                             ep.Symbol, ep.Direction, ep.HorizonBars,
                             ep.CreatedBarIndex, currentBarIndex,
-                            grossBps, totalCostBps, netBps));
+                            grossBps, totalCostBps, netBps,
+                            ep.FamilyId, ep.Timeframe, ep.PredictedGrossEdgeBps, ep.VolatilityRatio));
                     }
                 }
             }

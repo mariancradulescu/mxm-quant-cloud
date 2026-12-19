@@ -369,13 +369,21 @@ class Wave2HookWitnesses(unittest.TestCase):
             ev.normalize_terms(bad, SY)
 
     def test_b4_core_minimum_commission_is_applied(self):
-        t = self.tmp / "terms-min5.json"
-        norm_file(t, custody_terms(min_wire=50_000_000, min_asset="EUR", rate_wire=1))
-        rc, summ, cyc = self.run_harness(self.h1, self.m5, t, "min5")
+        t = self.tmp / "terms-min10.json"
+        # Val 8 R2: under strict SinglePositionWclCap = min(0.20*(E-F), 0.04*E) (12 EUR at 300 EUR),
+        # use 0.10 EUR/side min commission (0.20 EUR round-trip, >1000x rate_wire=1) so positions are economically admissible.
+        norm_file(t, custody_terms(min_wire=10_000_000, min_asset="EUR", rate_wire=1))
+        rc, summ, cyc = self.run_harness(self.h1, self.m5, t, "min10")
         self.assertIn(rc, (0, 3))
         self.assertGreater(len(cyc), 0)
+        full_cycles = [c for c in cyc if c["exit_reason"] != "PARTIAL_ACTIVE_REDUCE"]
+        self.assertGreater(len(full_cycles), 0)
         for c in cyc:
-            self.assertEqual(Decimal(c["commission_eur"]), Decimal("1"), c["id"])  # 2 sides x 0.50 EUR floor (Core)
+            if c["exit_reason"] == "PARTIAL_ACTIVE_REDUCE":
+                self.assertGreater(Decimal(c["commission_eur"]), Decimal("0.1"), c["id"])  # proportional entry + 0.10 EUR exit floor
+            else:
+                self.assertGreaterEqual(Decimal(c["commission_eur"]), Decimal("0.1"), c["id"])
+        self.assertTrue(any(Decimal(c["commission_eur"]) == Decimal("0.2") for c in full_cycles))  # 2 sides x 0.10 EUR floor (Core)
 
     def test_b4_reconciliation_identity(self):
         s = self.base_sum
@@ -847,12 +855,14 @@ class Wave2HookWitnesses(unittest.TestCase):
         self.assertTrue((out / "sealed").is_dir())
 
     def test_n4_floorguard_on_closed_market_defers_to_reopen_and_realizes_gap(self):
-        # Synthetic session closure: AAPL.US M5/H1 bars removed for [entry+1h, entry+3h) of a baseline
-        # AAPL cycle; the other symbols crash 20% from entry+1.5h, so FloorGuard fires while AAPL is closed.
+        # Synthetic session closure: a non-crypto baseline cycle has its M5/H1 bars removed for [entry+1h, entry+3h);
+        # the other symbols crash 50% from entry+1.5h, so FloorGuard fires while that symbol is closed.
+        # (Val 8 R2: AAPL.US 1-share allocator WCL > 12 EUR is rightly excluded by strict 0.04*E_t cap at 300 EUR.)
         target = None
         ncand = 0
         for c in self.base_cyc:
-            if c["symbol"] != "AAPL.US":
+            sym = c["symbol"]
+            if sym in ("BTCUSD", "ETHUSD"):
                 continue
             e, x = int(c["entry_ms"]), int(c["exit_ms"])
             if x - e < 3 * HOUR or ((e // DAY) + 3) % 7 in (4, 5):
@@ -865,27 +875,27 @@ class Wave2HookWitnesses(unittest.TestCase):
                 with open(src) as fi, open(self.tmp / ("n4-%s.csv" % nm), "w") as fo:
                     for line in fi:
                         q = line.rstrip("\n").split(",")
-                        if q[0] == "AAPL.US" and q[1] != "open_ms" and g0 <= int(q[1]) < g1:
+                        if q[0] == sym and q[1] != "open_ms" and g0 <= int(q[1]) < g1:
                             continue
-                        if q[0] not in ("symbol", "AAPL.US") and q[1] != "open_ms" and g0 + 30 * 60_000 <= int(q[1]) < g1:
-                            q[2:10] = [str(Decimal(v) * Decimal("0.8")) for v in q[2:10]]
+                        if q[0] not in ("symbol", sym) and q[1] != "open_ms" and g0 + 30 * 60_000 <= int(q[1]) < g1:
+                            q[2:10] = [str(Decimal(v) * Decimal("0.5")) for v in q[2:10]]
                             line = ",".join(q) + "\n"
                         fo.write(line)
             rc, summ, cyc = self.run_harness(self.tmp / "n4-h1.csv", self.tmp / "n4-m5.csv", self.terms, "n4")
-            same = [z for z in cyc if z["symbol"] == "AAPL.US" and int(z["entry_ms"]) == e]
+            same = [z for z in cyc if z["symbol"] == sym and int(z["entry_ms"]) == e]
             if same and same[0]["exit_reason"] == "FLOOR_GUARD_DEFERRED_REOPEN":
-                target = (c, same[0], g0, g1, cyc, summ)
+                target = (sym, c, same[0], g0, g1, cyc, summ)
                 break
         self.assertIsNotNone(target, "no deferred FloorGuard scenario reached")
-        c, z, g0, g1, cyc, summ = target
+        sym, c, z, g0, g1, cyc, summ = target
         self.assertGreaterEqual(summ["floorGuardDeferredClosedMarket"], 1)
         idx = self._m5_index(self.tmp / "n4-m5.csv")
         t = int(z["exit_ms"])
-        reopen = idx.get(("AAPL.US", t - M5))
-        self.assertIsNotNone(reopen, "deferred exit must be at the close of a real AAPL bar")
+        reopen = idx.get((sym, t - M5))
+        self.assertIsNotNone(reopen, "deferred exit must be at the close of a real reopening bar")
         self.assertGreaterEqual(t - M5, g1)  # the reopening bar, never a bar inside the closure
-        # no AAPL bar exists between the closure start and the reopening bar
-        self.assertFalse(any(s == "AAPL.US" and g0 <= o < t - M5 for (s, o) in idx))
+        # no bar of sym exists between the closure start and the reopening bar
+        self.assertFalse(any(s == sym and g0 <= o < t - M5 for (s, o) in idx))
         d = int(z["direction"])
         exp = min(Decimal(reopen["bid_o"]), Decimal(reopen["bid_l"])) if d > 0 else max(Decimal(reopen["ask_o"]), Decimal(reopen["ask_h"]))
         self.assertEqual(Decimal(z["exit_exec"]), exp)

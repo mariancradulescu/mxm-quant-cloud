@@ -433,17 +433,16 @@ internal static class Program
         double SigmaHorizon,
         double ScoreLowerBound);
 
-    // Val 7 XIX-A execution-volume unit-economics hurdle constants (general, symbol/date-agnostic).
-    private const decimal EntryMinGrossToFrictionMultiple = 2.25m;
-    private const decimal EntryMinNetEdgeEur = 0.02m;
-    private const decimal BreakerMinGrossToFrictionMultiple = 3.00m;
-    private const decimal BreakerMinNetEdgeEur = 0.05m;
+    // Val 8 Core parity: delegate execution unit-economics gate to Mxm.Core.CleanSlate.CausalUnitEconomicsGovernance.
+    private static readonly ExecutionUnitEconomicsConfig Wave2ExecutionUnitEconomicsConfig = new();
+    private static readonly ProgressiveDdThrottleConfig Wave2DdThrottleConfig = new();
 
     private static readonly ActivePositionManagementConfig Wave2AntiChurnApmConfig = new()
     {
         SignalReversalMinConfidence = 0.55d,
         StrongReversalOverrideConfidence = 0.80d,
         MinHoldingBarsBeforeEdgeClose = 2,
+        MinHoldingBarsBeforeRotation = 3,
         RequireNegativeResidualForEdgeClose = true,
         DegradationCloseThresholdEur = 0m,
         DegradationCloseFrictionMultiple = 1.50m,
@@ -453,31 +452,32 @@ internal static class Program
     };
 
     /// <summary>
-    /// Val 7 XIX-A pre-admission unit-economics gate evaluated at the actual execution volume (including
-    /// non-linear minimum commission per side, spread, slippage, and causal adverse swap).
-    /// Applies stricter discipline when the circuit breaker restricts sizing to ADMIT_BREAKER_MIN_VOLUME.
+    /// Val 8 Component C helper: prevents weak opposite signals (Confidence &lt; SignalReversalMinConfidence)
+    /// from inverting residual edge sign and triggering spurious ACTIVE_EDGE_DEGRADATION closes.
     /// </summary>
-    private static bool PassesExecutionUnitEconomicsGate(
-        decimal grossTotalEur,
-        decimal frictionTotalEur,
-        bool isBreakerMinVolume,
-        out string rejectReason)
+    private static (double ResidualEdgeBps, decimal ResidualEdgeEur) ComputeCausalResidualEdge(
+        int positionDirection,
+        int signalDirection,
+        double signalConfidence,
+        double signalEdgeBps,
+        double baseResidualEdgeBps,
+        decimal baseResidualEdgeEur,
+        decimal notionalEur,
+        double reversalMinConfidence)
     {
-        if (frictionTotalEur <= 0m || grossTotalEur <= 0m)
+        if (signalDirection == positionDirection)
         {
-            rejectReason = isBreakerMinVolume ? "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE" : "REJECT_XIXA_UNIT_ECONOMICS_HURDLE";
-            return false;
+            var alignedBps = Math.Abs(signalEdgeBps);
+            return (alignedBps, notionalEur * (decimal)(alignedBps / 10_000d));
         }
-        var netTotalEur = grossTotalEur - frictionTotalEur;
-        var minMultiple = isBreakerMinVolume ? BreakerMinGrossToFrictionMultiple : EntryMinGrossToFrictionMultiple;
-        var minNetEur = isBreakerMinVolume ? BreakerMinNetEdgeEur : EntryMinNetEdgeEur;
-        if (grossTotalEur < minMultiple * frictionTotalEur || netTotalEur < minNetEur)
+        if (signalConfidence >= reversalMinConfidence)
         {
-            rejectReason = isBreakerMinVolume ? "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE" : "REJECT_XIXA_UNIT_ECONOMICS_HURDLE";
-            return false;
+            var reversedBps = -Math.Abs(signalEdgeBps);
+            return (reversedBps, notionalEur * (decimal)(reversedBps / 10_000d));
         }
-        rejectReason = string.Empty;
-        return true;
+        // Weak opposite signal -> uncertainty attenuation only, never sign inversion.
+        var atten = Math.Clamp(1d - signalConfidence, 0d, 1d);
+        return (baseResidualEdgeBps * atten, baseResidualEdgeEur * (decimal)atten);
     }
 
     /// <summary>R2-m2: Proportionally rescale remaining expected edge and peak unrealized PnL after a partial reduction.</summary>
@@ -785,19 +785,69 @@ internal static class Program
                 new OpenPositionSnapshot("P-SUB", "EURUSD", 1, 500m, 1000m, 100m, 1.1m, 1.1m, 0m, 0m, 10d, 1m, 1, 0.5d, 2d, 0.1m, 40d, 40d, 50m, 10m, 1, 0m, 1m)));
             Check(!subMinCheck.InputValid, "W6_R2_W17_SUB_MIN_VOLUME_FAIL_CLOSED");
         }
-        // Val 7 selftest: XIX-A hurdle, ADMIT_BREAKER_MIN_VOLUME discipline, APM anti-churn, R2-m1 & R2-m2.
+        // Val 7 & Val 8 selftest: Core scale-invariant XIX-A gate, SinglePositionWclCap, DD-Throttle, Calibrator, Adapter, R1-m1, APM anti-churn.
         {
-            // 1. Execution-volume XIX-A gate: normal & breaker min-volume
-            Check(!PassesExecutionUnitEconomicsGate(0.0177m, 0.0403m, false, out var r1) && r1 == "REJECT_XIXA_UNIT_ECONOMICS_HURDLE",
-                "W7_EXEC_XIXA_REJECTS_SUB_ECONOMIC_NORMAL");
-            Check(!PassesExecutionUnitEconomicsGate(0.08m, 0.04m, false, out var r2) && r2 == "REJECT_XIXA_UNIT_ECONOMICS_HURDLE",
-                "W7_EXEC_XIXA_REJECTS_BELOW_2_25X_MULTIPLE");
-            Check(PassesExecutionUnitEconomicsGate(0.10m, 0.04m, false, out _),
-                "W7_EXEC_XIXA_ADMITS_STRONG_NORMAL");
-            Check(!PassesExecutionUnitEconomicsGate(0.10m, 0.04m, true, out var r3) && r3 == "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE",
-                "W7_EXEC_XIXA_BREAKER_MIN_VOL_REQUIRES_3X_AND_0_05_NET");
-            Check(PassesExecutionUnitEconomicsGate(0.15m, 0.04m, true, out _),
-                "W7_EXEC_XIXA_BREAKER_MIN_VOL_ADMITS_HIGH_EDGE");
+            // 1. Core scale-invariant execution-volume XIX-A gate (300 EUR vs 3,000 EUR parity)
+            var subEcon = new ExecutionUnitEconomicsInput(4.0d, 6.0d, 0.0177m, 0.0403m, 2.0m, 1m, 1m, false);
+            Check(!CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(subEcon, Wave2ExecutionUnitEconomicsConfig, out var r1) &&
+                  r1 == CausalUnitEconomicsGovernance.RejectNormalHurdle,
+                "W8_EXEC_XIXA_REJECTS_SUB_ECONOMIC_NORMAL");
+            var goodSmall = new ExecutionUnitEconomicsInput(15.0d, 5.0d, 0.15m, 0.05m, 5.0m, 1m, 1m, false);
+            var goodLarge = new ExecutionUnitEconomicsInput(15.0d, 5.0d, 1.50m, 0.50m, 50.0m, 10m, 10m, false);
+            Check(CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(goodSmall, Wave2ExecutionUnitEconomicsConfig, out _) &&
+                  CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(goodLarge, Wave2ExecutionUnitEconomicsConfig, out _),
+                "W8_EXEC_XIXA_SCALE_INVARIANT_300_VS_3000");
+            var poorWcl = new ExecutionUnitEconomicsInput(15.0d, 5.0d, 0.15m, 0.05m, 25.0m, 1m, 1m, true); // 0.10 / 25 = 0.004 < 0.015
+            Check(!CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(poorWcl, Wave2ExecutionUnitEconomicsConfig, out var rWcl) &&
+                  rWcl == CausalUnitEconomicsGovernance.RejectNetToWclRatio,
+                "W8_EXEC_XIXA_REJECTS_POOR_NET_TO_WCL_RATIO");
+
+            // 1b. Component C & D: SinglePositionWclCap + Progressive DD-Throttle + ACTIVE_EDGE_DEGRADATION fix
+            var cap300 = CausalUnitEconomicsGovernance.ComputeSinglePositionWclCapEur(300m, 300m);
+            Check(cap300 == 12.0m, "W8_SINGLE_POS_WCL_CAP_DYNAMIC_300");
+            var thrLow = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(280m, 300m);
+            var thrMid = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(258m, 300m); // 14% DD
+            var thrHi = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(240m, 300m);  // 20% DD
+            Check(thrLow.InputValid && !thrLow.IsThrottled && thrLow.WclCapMultiplier == 1.0m &&
+                  thrMid.IsThrottled && thrMid.WclCapMultiplier < 1.0m && thrMid.WclCapMultiplier > 0.35m &&
+                  thrHi.IsRecoveryMode && thrHi.WclCapMultiplier == 0.35m,
+                "W8_PROGRESSIVE_DD_THROTTLE_MONOTONE");
+
+            var (resBpsWeak, resEurWeak) = ComputeCausalResidualEdge(1, -1, 0.30d, 20d, 10d, 0.50m, 500m, 0.55d);
+            Check(resBpsWeak > 0d && resEurWeak > 0m, "W8_WEAK_OPPOSITE_SIGNAL_DOES_NOT_INVERT_RESIDUAL_EDGE");
+
+            // 1c. Component A & B: Calibrator anti-lookahead + Adapter soft-demote/re-admit + R1-m1
+            var w8Cal = new CausalOnlineEdgeCalibrator();
+            Check(w8Cal.CalibrateGrossEdgeBps("MH-TSR", "H1", CausalVolatilityRegime.Mid, 25d).CalibratedGrossEdgeBps == 0d,
+                "W8_CALIBRATOR_ZERO_PRIOR_AT_N0");
+            Check(!w8Cal.ObserveIfMatured(new EdgeCalibrationObservation("MH-TSR", "H1", CausalVolatilityRegime.Mid, 20d, 25d, 2000L), 1000L) &&
+                  w8Cal.TotalObserved == 0,
+                "W8_CALIBRATOR_ANTI_LOOKAHEAD");
+            var w8Adp = new CausalUnitEconomicsAdapter();
+            for (var k = 0; k < 15; k++)
+                w8Adp.ObserveEpisode(new UnitEconomicsObservation("SYNTH", "MH-TSR", "M15", -8d, 2d, 10d, 1000L + k, true), 2000L);
+            Check(w8Adp.EvaluateTuple("SYNTH", "MH-TSR", "M15").IsDemoted, "W8_ADAPTER_SOFT_DEMOTES_NEGATIVE_TUPLE");
+            var badR1m1 = new MultiFamilySignalCandidate("SYNTH", MultiFamilyCausalSignalEngine.FamilyMhTsr, CausalTimeframe.H1,
+                1, 1.0d, ExpectedGrossEdgeBps: 10d, EstimatedCostBps: 5d, ExpectedNetEdgeBps: 20d,
+                EstimatedVolatilityBps: 20d, SuggestedStopDistanceFraction: 0.01d, SuggestedHorizonBars: 6, SuggestedHorizonHours: 6,
+                Confidence: 0.6d, DecisionTimeUtcMs: 1_736_121_600_000L);
+            Check(!MultiFamilyCausalSignalEngine.PassesUnitEconomicsHurdle(badR1m1), "W8_R1M1_INCONSISTENT_NET_REJECTED");
+
+            // 1d. R2 witnesses in Wave2Eval --selftest: R1-M1 multi-lot cap & R1-m1 overflow/poisoned DdThrottle
+            var wclPerUnit = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(
+                ContinuousRiskConfig.Canonical, "fx", "EURUSD", 1.10m, 0.0050m, 0.0005m, 0.90m, 0.020m, true, 0.0001m, 0.0001m);
+            var capUnitsNormal = CausalUnitEconomicsGovernance.ComputeMaxVolumeForWclCap(12.0m, wclPerUnit, 100m, 100m, 100_000m);
+            var capUnitsThrottle = CausalUnitEconomicsGovernance.ComputeMaxVolumeForWclCap(12.0m * 0.35m, wclPerUnit, 100m, 100m, 100_000m);
+            Check(capUnitsNormal >= 100m && capUnitsNormal * wclPerUnit <= 12.0m &&
+                  (capUnitsNormal + 100m) * wclPerUnit > 12.0m &&
+                  capUnitsThrottle <= capUnitsNormal && capUnitsThrottle * wclPerUnit <= 12.0m * 0.35m,
+                "W8_R2_R1M1_MULTILOT_WCL_CAP_AND_DD_THROTTLE");
+            var poisonDd = new ProgressiveDdThrottleResult(0.15d, 0.50m, -100d, -5d, 0d, true, false, InputValid: true);
+            Check(!CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(goodSmall with { DdThrottle = poisonDd }, Wave2ExecutionUnitEconomicsConfig, out var rPoison) &&
+                  rPoison == CausalUnitEconomicsGovernance.RejectInvalidInput &&
+                  !CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(goodSmall, new ExecutionUnitEconomicsConfig { NormalGrossToFrictionMultiple = 1e30d }, out var rOvf) &&
+                  rOvf == CausalUnitEconomicsGovernance.RejectInvalidInput,
+                "W8_R2_R1m1_OVERFLOW_AND_POISON_DD_THROTTLE_FAIL_CLOSED");
 
             // 2. MultiFamily XIX-A hurdle
             var weakCand = new MultiFamilySignalCandidate("ETHUSD", MultiFamilyCausalSignalEngine.FamilyMhTsr, CausalTimeframe.M15,
@@ -1068,6 +1118,11 @@ internal static class Program
             monthlyEquity[DateTimeOffset.FromUnixTimeMilliseconds(at).UtcDateTime.ToString("yyyy-MM", Inv)] = close;
         }
 
+        var edgeCalibrator = new CausalOnlineEdgeCalibrator();
+        var unitEconAdapter = new CausalUnitEconomicsAdapter();
+        var ewmaLongRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
+        var ewmaRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
+
         void Close(Position p, decimal exitExec, decimal spread, long at, string reason)
         {
             var t = terms[p.Symbol];
@@ -1097,6 +1152,25 @@ internal static class Program
                 NetEur = net, ScoreLb = p.ScoreLb,
             });
             closedIr.Add((at, p.SigmaEurAtEntry > 0m ? (double)(net / p.SigmaEurAtEntry) : 0d));
+            if (CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(reason))
+            {
+                var notionalCloseEur = p.Units * p.EntryMid * FxOrFail(t.Contract.QuoteAsset).DebitToEur;
+                if (notionalCloseEur > 0m)
+                {
+                    var realGrossBps = (double)(grossMid / notionalCloseEur * 10_000m);
+                    var realNetBps = (double)(net / notionalCloseEur * 10_000m);
+                    var realCostBps = Math.Max(0d, realGrossBps - realNetBps);
+                    var shortVol = ewmaRangeFracBySymbol.GetValueOrDefault(p.Symbol, 0d);
+                    var longVol = ewmaLongRangeFracBySymbol.GetValueOrDefault(p.Symbol, shortVol);
+                    var volRatio = longVol > 1e-9d ? shortVol / longVol : 1.0d;
+                    var volReg = edgeCalibrator.ClassifyVolatilityRegime(volRatio);
+                    var predGrossBps = p.InitialExpectedEdgeEur > 0m ? (double)(p.InitialExpectedEdgeEur / notionalCloseEur * 10_000m) : 0d;
+                    edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
+                        p.FamilyId, p.Timeframe, volReg, predGrossBps, realGrossBps, at), at);
+                    unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
+                        p.Symbol, p.FamilyId, p.Timeframe, realNetBps, realGrossBps, realCostBps, at, IsShadowEpisode: false), at);
+                }
+            }
             positions.Remove(p);
             if (reason.StartsWith("STOP", StringComparison.Ordinal)) stopExits++;
             if (reason == "STOP_GAP") gapStopExits++;
@@ -1249,7 +1323,14 @@ internal static class Program
                     {
                         var fill = StopFill(p.Direction, p.StopPrice, p.SlipReserve, bar);
                         var gap = bar.OpenMs > p.EntryMs && StopIsGap(p.Direction, p.StopPrice, bar);
-                        stopFillWorseThanStopEur += p.Direction * (p.StopPrice - fill) * p.Units * FxOrFail(terms[p.Symbol].Contract.QuoteAsset).DebitToEur;
+                        var stopBeyondEur = p.Direction * (p.StopPrice - fill) * p.Units * FxOrFail(terms[p.Symbol].Contract.QuoteAsset).DebitToEur;
+                        stopFillWorseThanStopEur += stopBeyondEur;
+                        var stopNotionalEur = p.Units * p.EntryMid * FxOrFail(terms[p.Symbol].Contract.QuoteAsset).DebitToEur;
+                        if (stopBeyondEur > 0m && stopNotionalEur > 0m)
+                        {
+                            var stopTailBps = (double)(stopBeyondEur / stopNotionalEur * 10_000m);
+                            edgeCalibrator.ObserveStopTailIfMatured(p.Symbol, stopTailBps, c, c);
+                        }
                         Close(p, fill, Math.Max(bar.AskO - bar.BidO, bar.AskC - bar.BidC), c, gap ? "STOP_GAP" : "STOP");
                     }
                 }
@@ -1335,7 +1416,10 @@ internal static class Program
         }
 
         var crossMarket = new CrossMarketIntelligenceEngine();
-        var shadowReplay = new ShadowCounterfactualReplay();
+        var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
+        int val8SinglePosWclCapRejects = 0, val8LiquiditySpreadRejects = 0, val8FrictionToVolRejects = 0, val8AdapterSoftDemoteRejects = 0;
+        int val8DdThrottleSteps = 0, val8DdRecoverySteps = 0;
+        decimal val8MinWclCapMultiplierObserved = 1.0m;
         long h1StepIndex = 0;
         int shadowEnqueuedCount = 0;
         int shadowMaturedCount = 0;
@@ -1344,7 +1428,6 @@ internal static class Program
         var h1BarCountBySymbol = symbols.ToDictionary(s => s, _ => 0, StringComparer.Ordinal);
         var lastFinancingBySymbol = new Dictionary<string, CausalFinancingProfile>(StringComparer.Ordinal);
         var lastStopDistBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
-        var ewmaRangeFracBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
         DynamicUniverseSelectionResult? dynamicUniverseAtTradeStart = null;
         // R1-M4: Active in-loop SEM-M6 (MultiFamilyCausalSignalEngine) & SEM-M1 (CleanSlateActivePositionManager) state.
         const int MfMaxWindowM5Bars = 1440; // ~5 days of M5 bars -> full causal coverage for M15/M30/H1/H4
@@ -1488,9 +1571,12 @@ internal static class Program
                 {
                     try
                     {
-                        var notionalEur = t.Contract.MinimumUnits * mid * fx0.DebitToEur;
+                        var refCommUnits = t.Contract.PreciseMinimumWire is > 0L
+                            ? Math.Min(t.Contract.MaximumUnits, Math.Max(t.Contract.MinimumUnits, t.Contract.MinimumUnits * 10m))
+                            : t.Contract.MinimumUnits;
+                        var notionalEur = refCommUnits * mid * fx0.DebitToEur;
                         if (notionalEur > 0m)
-                            commBps = (double)(2m * Commission(t, t.Contract.MinimumUnits, b.BidC, b.AskC, true, closeTime) / notionalEur * 10_000m);
+                            commBps = (double)(2m * Commission(t, refCommUnits, b.BidC, b.AskC, true, closeTime) / notionalEur * 10_000m);
                     }
                     catch (Wave2Failure) { commBps = 0d; }
                 }
@@ -1532,7 +1618,12 @@ internal static class Program
                     ewmaRangeFracBySymbol[b.Symbol] = ewmaRangeFracBySymbol.TryGetValue(b.Symbol, out var prevRng)
                         ? 0.1d * rngFrac + 0.9d * prevRng
                         : rngFrac;
+                    ewmaLongRangeFracBySymbol[b.Symbol] = ewmaLongRangeFracBySymbol.TryGetValue(b.Symbol, out var prevLongRng)
+                        ? (167.0d / 168.0d) * prevLongRng + (1.0d / 168.0d) * rngFrac
+                        : rngFrac;
                 }
+                if (mid > 0m && b.AskC >= b.BidC)
+                    unitEconAdapter.ObserveSpread(b.Symbol, Math.Max(0d, FiniteOrZero(spreadBps)));
                 if (financing.HasValue) lastFinancingBySymbol[b.Symbol] = financing.Value;
                 var cost = Math.Max(0d, spreadBps) + Math.Max(0d, commBps) + (double)(2m * slippageBps);
                 barCostBpsBySymbol[b.Symbol] = cost;
@@ -1551,9 +1642,15 @@ internal static class Program
             var maturedShadow = shadowReplay.OnBarClosed(h1StepIndex, shadowQuotes);
             for (var mi = 0; mi < maturedShadow.Count; mi++)
             {
+                var mo = maturedShadow[mi];
                 shadowMaturedCount++;
-                shadowNetBpsSum += maturedShadow[mi].NetShadowBps;
-                if (maturedShadow[mi].NetShadowBps > 0d) shadowPositiveNetCount++;
+                shadowNetBpsSum += mo.NetShadowBps;
+                if (mo.NetShadowBps > 0d) shadowPositiveNetCount++;
+                var shVolReg = edgeCalibrator.ClassifyVolatilityRegime(mo.VolatilityRatio);
+                edgeCalibrator.ObserveIfMatured(new EdgeCalibrationObservation(
+                    mo.FamilyId, mo.Timeframe, shVolReg, mo.PredictedGrossEdgeBps, mo.GrossBps, closeTime), closeTime);
+                unitEconAdapter.ObserveEpisode(new UnitEconomicsObservation(
+                    mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true), closeTime);
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
             foreach (var sigVol in signals)
@@ -1575,37 +1672,7 @@ internal static class Program
                 var eqStart = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
                 dynamicUniverseAtTradeStart = EvaluateDynamicUniverseAt(closeTime, eqStart, peakEquity, positions.Sum(p => p.MarginEur));
             }
-            // MC-31 Shadow Counterfactual Experience Replay: enqueue bounded causal episodes on closed H1 signals.
-            foreach (var sigShadow in signals.OrderBy(s => s.Symbol, StringComparer.Ordinal).ThenBy(s => s.Horizon))
-            {
-                if (sigShadow.Direction == 0 || !lastH1.TryGetValue(sigShadow.Symbol, out var shBar) || shBar.MidC <= 0m) continue;
-                var cmCtx = crossMarket.GetSymbolContext(sigShadow.Symbol);
-                var feat = new[]
-                {
-                    FiniteOrZero(sigShadow.MuHatBps),
-                    FiniteOrZero(sigShadow.ScoreLowerBound),
-                    FiniteOrZero(sigShadow.SigmaHorizon * 10_000d),
-                    FiniteOrZero(cmCtx.FactorUsd),
-                    FiniteOrZero(cmCtx.FactorRisk),
-                    FiniteOrZero(cmCtx.FactorEnergy),
-                    FiniteOrZero(cmCtx.GlobalVolatility * 10_000d),
-                    FiniteOrZero(cmCtx.AverageAbsoluteCorrelation),
-                };
-                var experts = new[]
-                {
-                    FiniteOrZero(sigShadow.MuHatBps),
-                    FiniteOrZero(sigShadow.ScoreLowerBound),
-                    FiniteOrZero(sigShadow.MuHatBps * (1d - 0.5d * FiniteOrZero(cmCtx.AverageAbsoluteCorrelation))),
-                };
-                var expCostBps = barCostBpsBySymbol.GetValueOrDefault(sigShadow.Symbol);
-                CausalFinancingProfile? shFin = lastFinancingBySymbol.TryGetValue(sigShadow.Symbol, out var lsf) ? lsf : null;
-                if (shadowReplay.EnqueueEpisode(new ShadowEpisodeCandidate(
-                    sigShadow.Symbol, sigShadow.Direction, sigShadow.Horizon, shBar.MidC, expCostBps,
-                    feat, experts, h1StepIndex, h1StepIndex + sigShadow.Horizon, closeTime, shFin)))
-                {
-                    shadowEnqueuedCount++;
-                }
-            }
+            // Val 8 Component E: ShadowCounterfactualReplay enqueue moved after multi-family rawCandidates construction.
             // R1-M4 (SEM-M6 active in-loop): incrementally advance strictly closed M5 causal buffers (CloseTimeUtcMs <= closeTime)
             // and evaluate MultiFamilyCausalSignalEngine across all fresh symbols & configured timeframes.
             var mfUniverse = new List<MultiFamilySymbolSeries>(kv.Value.Count);
@@ -1675,6 +1742,43 @@ internal static class Program
                 .ThenBy(c => c.Direction)
                 .ToList();
 
+            // Val 8 Component E: Enqueue multi-family + MTF rawCandidates into ShadowCounterfactualReplay
+            // (including candidates later soft-demoted by CausalUnitEconomicsAdapter so re-admission is 100% causal).
+            foreach (var sigShadow in rawCandidates)
+            {
+                if (sigShadow.Direction == 0 || !lastH1.TryGetValue(sigShadow.Symbol, out var shBar) || shBar.MidC <= 0m) continue;
+                var cmCtx = crossMarket.GetSymbolContext(sigShadow.Symbol);
+                var feat = new[]
+                {
+                    FiniteOrZero(sigShadow.MuHatBps),
+                    FiniteOrZero(sigShadow.ScoreLowerBound),
+                    FiniteOrZero(sigShadow.SigmaHorizon * 10_000d),
+                    FiniteOrZero(cmCtx.FactorUsd),
+                    FiniteOrZero(cmCtx.FactorRisk),
+                    FiniteOrZero(cmCtx.FactorEnergy),
+                    FiniteOrZero(cmCtx.GlobalVolatility * 10_000d),
+                    FiniteOrZero(cmCtx.AverageAbsoluteCorrelation),
+                };
+                var experts = new[]
+                {
+                    FiniteOrZero(sigShadow.MuHatBps),
+                    FiniteOrZero(sigShadow.ScoreLowerBound),
+                    FiniteOrZero(sigShadow.MuHatBps * (1d - 0.5d * FiniteOrZero(cmCtx.AverageAbsoluteCorrelation))),
+                };
+                var expCostBps = barCostBpsBySymbol.GetValueOrDefault(sigShadow.Symbol);
+                CausalFinancingProfile? shFin = lastFinancingBySymbol.TryGetValue(sigShadow.Symbol, out var lsf) ? lsf : null;
+                var sVol = ewmaRangeFracBySymbol.GetValueOrDefault(sigShadow.Symbol, 0d);
+                var lVol = ewmaLongRangeFracBySymbol.GetValueOrDefault(sigShadow.Symbol, sVol);
+                var shVolRatio = lVol > 1e-9d ? sVol / lVol : 1.0d;
+                if (shadowReplay.EnqueueEpisode(new ShadowEpisodeCandidate(
+                    sigShadow.Symbol, sigShadow.Direction, sigShadow.Horizon, shBar.MidC, expCostBps,
+                    feat, experts, h1StepIndex, h1StepIndex + sigShadow.Horizon, closeTime, shFin,
+                    sigShadow.FamilyId, sigShadow.Timeframe, Math.Abs(sigShadow.MuHatBps), shVolRatio)))
+                {
+                    shadowEnqueuedCount++;
+                }
+            }
+
             // DEFECT-3 fix: Phase A evaluates all active position management decisions AND all new candidates strictly
             // causally against the current H1 close state (zero future-price lookahead); Phase B commits next-M5 fills
             // only AFTER every decision at closeTime has been finalized.
@@ -1695,7 +1799,7 @@ internal static class Program
                 var sMinU = st.Contract.MinimumUnits;
                 var sStop = (decimal)sig.StopDistanceFraction * sb.MidC;
                 var sSpread = sb.AskC - sb.BidC;
-                var sSlip = Math.Max(sSpread, Math.Max(slippageBps / 10_000m * sb.MidC, 0.00001m));
+                var sSlip = Math.Max(sSpread, Math.Max(slippageBps / 10_000m * sb.MidC, Math.Max(0.001m * sStop, 0.00001m)));
                 var sGap = GapQ99(gaps[sig.Symbol], st.AssetClass);
                 var sGross = (decimal)Math.Abs(sig.MuHatBps) / 10_000m * sb.MidC * scv;
                 var sEntryComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction > 0, closeTime) / sMinU;
@@ -1774,17 +1878,17 @@ internal static class Program
                 {
                     curSigDir = bestSymSig.Direction;
                     curSigConf = Math.Clamp(bestSymSig.ScoreLowerBound / (1d + bestSymSig.ScoreLowerBound), 0d, 1d);
-                    var dirAlign = curSigDir == p.Direction ? 1d : -1d;
-                    residualEdgeBps = dirAlign * Math.Abs(bestSymSig.MuHatBps);
-                    residualEdgeEur = notionalEur * (decimal)(residualEdgeBps / 10_000d);
+                    (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
+                        p.Direction, curSigDir, curSigConf, bestSymSig.MuHatBps,
+                        residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
                 }
                 else if (bestMfSig is not null)
                 {
                     curSigDir = bestMfSig.Direction;
                     curSigConf = Math.Clamp(bestMfSig.Confidence, 0d, 1d);
-                    var dirAlign = curSigDir == p.Direction ? 1d : -1d;
-                    residualEdgeBps = dirAlign * bestMfSig.ExpectedNetEdgeBps;
-                    residualEdgeEur = notionalEur * (decimal)(residualEdgeBps / 10_000d);
+                    (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
+                        p.Direction, curSigDir, curSigConf, bestMfSig.ExpectedNetEdgeBps,
+                        residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
                 }
 
                 var posSnap = new OpenPositionSnapshot(
@@ -1869,11 +1973,14 @@ internal static class Program
                 var sMinU = st.Contract.MinimumUnits;
                 var sStop = (decimal)sig.StopDistanceFraction * sb.MidC;
                 var sSpread = sb.AskC - sb.BidC;
-                var sSlip = Math.Max(sSpread, Math.Max(slippageBps / 10_000m * sb.MidC, 0.00001m));
+                var sSlip = Math.Max(sSpread, Math.Max(slippageBps / 10_000m * sb.MidC, Math.Max(0.001m * sStop, 0.00001m)));
                 var sGap = GapQ99(gaps[sig.Symbol], st.AssetClass);
                 var sGross = (decimal)Math.Abs(sig.MuHatBps) / 10_000m * sb.MidC * scv;
-                var sEntryComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction > 0, closeTime) / sMinU;
-                var sExitComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction < 0, closeTime) / sMinU;
+                var sRefCommU = st.Contract.PreciseMinimumWire is > 0L
+                    ? Math.Min(st.Contract.MaximumUnits, Math.Max(sMinU, sMinU * 10m))
+                    : sMinU;
+                var sEntryComm = Commission(st, sRefCommU, sb.BidC, sb.AskC, sig.Direction > 0, closeTime) / sRefCommU;
+                var sExitComm = Commission(st, sRefCommU, sb.BidC, sb.AskC, sig.Direction < 0, closeTime) / sRefCommU;
                 var sSwapRaw = NativeBrokerContractCosts.ObservedDailySwapEur(st.Contract, closeTime, closeTime + sig.Horizon * Hour, sig.Direction, sMinU,
                     st.AccountSwapFree, st.AccountType, st.MoneyDigits, st.PriceDigits,
                     _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime);
@@ -1900,6 +2007,13 @@ internal static class Program
             var pendingSymbolHorizons = new HashSet<(string Symbol, int Horizon)>();
             var pendingFills = new List<(UnifiedEvalCandidate Signal, SymbolTerms Terms, decimal Units, decimal Cv, decimal StopDistance, decimal SlipReserve, decimal GapQ, bool CanCross, decimal ExpectedNetEur)>();
             var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(closeTime, closedIr);
+            var effectivePeakAtClose = Math.Max(peakEquity, equityAtClose);
+            var ddThrottle = CausalUnitEconomicsGovernance.ComputeProgressiveDdThrottle(equityAtClose, effectivePeakAtClose, Wave2DdThrottleConfig);
+            if (ddThrottle.IsThrottled) val8DdThrottleSteps++;
+            if (ddThrottle.IsRecoveryMode) val8DdRecoverySteps++;
+            if (ddThrottle.WclCapMultiplier < val8MinWclCapMultiplierObserved) val8MinWclCapMultiplierObserved = ddThrottle.WclCapMultiplier;
+            var singlePositionWclCapEur = CausalUnitEconomicsGovernance.ComputeSinglePositionWclCapEur(
+                equityAtClose, effectivePeakAtClose, wclCapMultiplier: ddThrottle.WclCapMultiplier);
 
             foreach (var s in candidates)
             {
@@ -1920,12 +2034,11 @@ internal static class Program
                 var spread = bar.AskC - bar.BidC;
                 var stopDistance = (decimal)s.StopDistanceFraction * bar.MidC;
                 if (stopDistance <= 0m) { Count("SKIP_ZERO_STOP"); continue; }
-                var slipReserve = Math.Max(spread, Math.Max(slippageBps / 10_000m * bar.MidC, 0.00001m));
+                var slipReserve = Math.Max(spread, Math.Max(slippageBps / 10_000m * bar.MidC, Math.Max(0.001m * stopDistance, 0.00001m)));
                 var g = gaps[s.Symbol];
                 var gapQ = GapQ99(g, t.AssetClass);
                 var canCross = CanCross(g, closeTime, t.AssetClass);
                 var minU = t.Contract.MinimumUnits;
-                var grossPerUnit = (decimal)Math.Abs(s.MuHatBps) / 10_000m * bar.MidC * cv;
                 // MQR-4 P1: include expected adverse swap cost over the declared horizon [closeTime, closeTime + H] in edge gate.
                 // MAI-20 R1-m1: an unpriceable expected swap (null) rejects the candidate fail-closed, never treated as 0.
                 var expectedSwapMinU = NativeBrokerContractCosts.ObservedDailySwapEur(t.Contract, closeTime, closeTime + s.Horizon * Hour, s.Direction, minU,
@@ -1936,15 +2049,57 @@ internal static class Program
                 var sigmaCycle = (decimal)s.SigmaHorizon * bar.MidC * cv;
                 if (sigmaCycle <= 0m) { Count("SKIP_ZERO_SIGMA"); continue; }
 
+                // Val 8 Component B: Causal liquidity spread spike filter & soft-demote adapter
+                var curSpreadBps = bar.MidC > 0m ? (double)(spread / bar.MidC * 10_000m) : 0d;
+                if (!unitEconAdapter.PassesLiquiditySpreadFilter(s.Symbol, curSpreadBps))
+                { val8LiquiditySpreadRejects++; Count("REJECT_CAUSAL_LIQUIDITY_SPREAD_SPIKE"); continue; }
+
+                var minNotionalEur = minU * bar.MidC * cv;
+                var entryCommMinU = Commission(t, minU, bar.BidC, bar.AskC, s.Direction > 0, closeTime);
+                var exitCommMinU = Commission(t, minU, bar.BidC, bar.AskC, s.Direction < 0, closeTime);
+                var commBpsMinU = minNotionalEur > 0m ? (double)((entryCommMinU + exitCommMinU) / minNotionalEur * 10_000m) : 0d;
+                var swapBpsMinU = minNotionalEur > 0m ? (double)(expectedSwapCostPerUnit * minU / minNotionalEur * 10_000m) : 0d;
+                var trueCostBps = edgeCalibrator.ComputeTrueRoundTripCostBps(curSpreadBps, commBpsMinU, swapBpsMinU, (double)slippageBps, s.Symbol);
+
+                var adapterEval = unitEconAdapter.EvaluateTuple(s.Symbol, s.FamilyId, s.Timeframe, ddThrottle.MinAdapterTrustMultiplier);
+                if (!adapterEval.Admitted)
+                { val8AdapterSoftDemoteRejects++; Count(adapterEval.ReasonCode); continue; }
+
+                // Val 8 R1-M1 (Component C + D): Exact allocator-parity WCL check for min-lot AND multi-lot cap.
+                var minLotWclPerUnitEur = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(
+                    allocator.Config, t.Factor, s.Symbol, refExec, stopDistance, slipReserve, cv, gapQ, canCross,
+                    entryCommMinU / minU, exitCommMinU / minU);
+                var minLotWclEur = minLotWclPerUnitEur > 0m ? minLotWclPerUnitEur * minU : decimal.MaxValue;
+                if (minLotWclEur > singlePositionWclCapEur)
+                { val8SinglePosWclCapRejects++; Count(CausalUnitEconomicsGovernance.RejectSinglePositionWclCap); continue; }
+
+                // Val 8 Component A: Empirical Bayes EWMA calibrated gross edge (strictly causal)
+                var shortVolS = ewmaRangeFracBySymbol.GetValueOrDefault(s.Symbol, 0d);
+                var longVolS = ewmaLongRangeFracBySymbol.GetValueOrDefault(s.Symbol, shortVolS);
+                var volRatioS = longVolS > 1e-9d ? shortVolS / longVolS : 1.0d;
+                var volRegS = edgeCalibrator.ClassifyVolatilityRegime(volRatioS);
+                var rawGrossBps = Math.Abs(s.MuHatBps);
+                var calEst = edgeCalibrator.CalibrateGrossEdgeBps(s.FamilyId, s.Timeframe, volRegS, rawGrossBps);
+                var warmupBlendW = Math.Min(10.0d, calEst.EffectiveObservations) / 10.0d;
+                var calibratedGrossBps = (warmupBlendW * calEst.CalibratedGrossEdgeBps + (1.0d - warmupBlendW) * rawGrossBps) * adapterEval.TrustMultiplier;
+                var grossPerUnit = (decimal)calibratedGrossBps / 10_000m * bar.MidC * cv;
+
                 CleanSlateCandidate BuildCandidate(decimal quoteUnits)
                 {
                     var uq = quoteUnits >= minU ? quoteUnits : minU;
                     var entryCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction > 0, closeTime) / uq;
                     var exitCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction < 0, closeTime) / uq;
                     var expCost = spread * cv + entryCpu + exitCpu + expectedSwapCostPerUnit + 2m * slippageBps / 10_000m * bar.MidC * cv;
+                    // R1-M1: Cap MaxVolumeUnits deterministically to singlePositionWclCapEur (incl. DD-Throttle multiplier)
+                    // using the exact allocator WCL formula so multi-lot allocations can NEVER bypass SinglePositionWclCap.
+                    var perUnitWcl = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(
+                        allocator.Config, t.Factor, s.Symbol, refExec, stopDistance, slipReserve, cv, gapQ, canCross, entryCpu, exitCpu);
+                    var capMaxUnits = CausalUnitEconomicsGovernance.ComputeMaxVolumeForWclCap(
+                        singlePositionWclCapEur, perUnitWcl, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits);
+                    var effectiveMaxUnits = capMaxUnits >= minU ? Math.Min(t.Contract.MaximumUnits, capMaxUnits) : minU;
                     return new CleanSlateCandidate(s.Symbol, t.Factor, s.FamilyId, s.Direction, refExec, stopDistance, slipReserve, cv,
                         gapQ, canCross, entryCpu, exitCpu, grossPerUnit, expCost, sigmaCycle,
-                        t.MarginPerUnitEur, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits, s.ScoreLowerBound, bar.MidC);
+                        t.MarginPerUnitEur, minU, t.Contract.VolumeStepUnits, effectiveMaxUnits, s.ScoreLowerBound, bar.MidC);
                 }
 
                 // DEFECT-6 + MAI-20 R1-M1: with a non-linear MinimumCommission the per-unit cost depends on the volume the
@@ -1966,10 +2121,38 @@ internal static class Program
                 }
                 if (decision.Admitted && decision.VolumeUnits > 0m)
                 {
+                    // R1-M1 post-allocator fail-closed guard: guarantee WorstCaseNewEur <= singlePositionWclCapEur
+                    // across ALL paths (multi-lot ADMIT, ADMIT_BREAKER_MIN_VOLUME, non-linear min commission, DD-Throttle).
+                    if (decision.WorstCaseNewEur > singlePositionWclCapEur)
+                    {
+                        val8SinglePosWclCapRejects++;
+                        Count(CausalUnitEconomicsGovernance.RejectSinglePositionWclCap);
+                        continue;
+                    }
                     var isBreakerMinVol = decision.BreakerTripped || string.Equals(decision.Reason, "ADMIT_BREAKER_MIN_VOLUME", StringComparison.Ordinal);
                     var grossAtExecEur = cand.ExpectedGrossPerUnitEur * decision.VolumeUnits;
-                    var frictionAtExecEur = cand.ExpectedCostPerUnitEur * decision.VolumeUnits;
-                    if (!PassesExecutionUnitEconomicsGate(grossAtExecEur, frictionAtExecEur, isBreakerMinVol, out var xixaReject))
+                    var stopTailBps = edgeCalibrator.GetStopTailCostBps(s.Symbol, curSpreadBps);
+                    var stopTailPerUnitEur = (decimal)(stopTailBps / 10_000d) * bar.MidC * cv;
+                    var trueFrictionAtExecEur = (cand.ExpectedCostPerUnitEur + stopTailPerUnitEur) * decision.VolumeUnits;
+                    var execNotionalEur = decision.VolumeUnits * bar.MidC * cv;
+                    var trueCostAtExecBps = execNotionalEur > 0m ? (double)(trueFrictionAtExecEur / execNotionalEur * 10_000m) : trueCostBps;
+                    if (!CausalUnitEconomicsAdapter.PassesFrictionToVolatilityFilter(trueCostAtExecBps, s.SigmaHorizon))
+                    {
+                        val8FrictionToVolRejects++;
+                        Count("REJECT_CAUSAL_FRICTION_TO_VOLATILITY");
+                        continue;
+                    }
+                    var execGateInput = new ExecutionUnitEconomicsInput(
+                        ExpectedGrossEdgeBps: calibratedGrossBps,
+                        TrueRoundTripCostBps: trueCostAtExecBps,
+                        GrossTotalEur: grossAtExecEur,
+                        TrueFrictionTotalEur: trueFrictionAtExecEur,
+                        MinLotWclEur: minLotWclEur,
+                        ExecutionVolumeUnits: decision.VolumeUnits,
+                        MinVolumeUnits: minU,
+                        IsBreakerMinVolume: isBreakerMinVol,
+                        DdThrottle: ddThrottle);
+                    if (!CausalUnitEconomicsGovernance.PassesExecutionUnitEconomicsGate(execGateInput, Wave2ExecutionUnitEconomicsConfig, out var xixaReject))
                     {
                         Count(xixaReject);
                         continue;
@@ -2219,6 +2402,21 @@ internal static class Program
                 ["activeSymbols"] = cmLatest.ActiveSymbols,
             },
             // R1-M2: honest separation between active decision/execution/DD gates vs passive diagnostic telemetry observers.
+            ["val8Governance"] = new Dictionary<string, object?>
+            {
+                ["calibratorTotalObserved"] = edgeCalibrator.TotalObserved,
+                ["calibratorIgnoredFuture"] = edgeCalibrator.IgnoredFutureObservations,
+                ["adapterTrackedTuples"] = unitEconAdapter.TrackedTupleCount,
+                ["adapterDemotedTuplesAtEnd"] = unitEconAdapter.DemotedTupleCount,
+                ["adapterIgnoredFuture"] = unitEconAdapter.IgnoredFutureObservations,
+                ["singlePositionWclCapRejects"] = val8SinglePosWclCapRejects,
+                ["liquiditySpreadSpikeRejects"] = val8LiquiditySpreadRejects,
+                ["frictionToVolatilityRejects"] = val8FrictionToVolRejects,
+                ["adapterSoftDemoteRejects"] = val8AdapterSoftDemoteRejects,
+                ["ddThrottleActiveSteps"] = val8DdThrottleSteps,
+                ["ddRecoveryActiveSteps"] = val8DdRecoverySteps,
+                ["minWclCapMultiplierObserved"] = val8MinWclCapMultiplierObserved,
+            },
             ["activeDecisionGates"] = new Dictionary<string, bool>
             {
                 ["observeIntrabarFloatingPeak"] = true,
@@ -2229,6 +2427,11 @@ internal static class Program
                 ["crossMarketCorrelationInRanking"] = true,
                 ["cleanSlateActivePositionManager"] = true,
                 ["multiFamilyCausalSignalEngine"] = true,
+                ["causalOnlineEdgeCalibrator"] = true,
+                ["causalUnitEconomicsAdapter"] = true,
+                ["singlePositionWclCap"] = true,
+                ["progressiveDdThrottle"] = true,
+                ["multiFamilyShadowReplayFeedback"] = true,
             },
             ["passiveTelemetryObservers"] = new Dictionary<string, string>
             {
@@ -2340,7 +2543,6 @@ internal static class Program
         foreach (var l in rows.Values) l.Sort((a, b) => a.OpenMs.CompareTo(b.OpenMs));
         return rows;
     }
-
     private static void WriteLedgers(string outDir, List<ClosedCycle> closed, SortedDictionary<long, (decimal Close, decimal AdverseMin)> daily)
     {
         // PRIVATE ledgers: the Python hook moves them into the sealed custody output, never into the public artifact (B5).

@@ -1,0 +1,428 @@
+// MXM Val 8 — Deterministic, Stateless, Dynamic-Capital Unit-Economics & Risk-Cap Governance.
+//
+// Design contract:
+//  * Pure C# .NET 10 computation: zero LocalStorage, zero file I/O, zero DateTime.UtcNow,
+//    zero Random, zero hardcoded symbols/dates/capital (300m never appears here).
+//  * Arithmetic restricted to basic operations (+ - * /), strictly deterministic and fail-closed.
+//  * Components covered:
+//      - Component A (Core parity): Scale-invariant PassesExecutionUnitEconomicsGate (bps + NetEur/MinLotWclEur).
+//      - Component C: Universal pre-allocator SinglePositionWclCap = min(0.20 * (E_t - F_t), 0.04 * E_t).
+//      - Component D: Progressive DD-Throttle pre-allocator (10% -> 18% DD) preventing absorbing DD dead-zone.
+// Synthetic checks only; nothing here is an economic qualification.
+#nullable enable
+using System;
+
+namespace Mxm.Core.CleanSlate;
+
+public sealed record ProgressiveDdThrottleConfig
+{
+    public double ThrottleStartDdFraction { get; init; } = 0.10d;
+    public double ThrottleFullDdFraction { get; init; } = 0.18d;
+    public decimal MinWclCapMultiplier { get; init; } = 0.35m;
+    public double MaxMinNetBpsAdditive { get; init; } = 4.0d;
+    public double MaxGrossToFrictionAdditive { get; init; } = 0.50d;
+    public double RecoveryMinAdapterTrust { get; init; } = 0.70d;
+}
+
+public sealed record ProgressiveDdThrottleResult(
+    double DrawdownFraction,
+    decimal WclCapMultiplier,
+    double MinNetBpsAdditive,
+    double GrossToFrictionAdditive,
+    double MinAdapterTrustMultiplier,
+    bool IsThrottled,
+    bool IsRecoveryMode,
+    bool InputValid);
+
+public sealed record ExecutionUnitEconomicsConfig
+{
+    public double NormalGrossToFrictionMultiple { get; init; } = 1.80d;
+    public double BreakerGrossToFrictionMultiple { get; init; } = 2.25d;
+    public double NormalMinNetEdgeBps { get; init; } = 3.0d;
+    public double BreakerMinNetEdgeBps { get; init; } = 5.0d;
+    public decimal MinNetToWclRatio { get; init; } = 0.015m;
+}
+
+public sealed record ExecutionUnitEconomicsInput(
+    double ExpectedGrossEdgeBps,
+    double TrueRoundTripCostBps,
+    decimal GrossTotalEur,
+    decimal TrueFrictionTotalEur,
+    decimal MinLotWclEur,
+    decimal ExecutionVolumeUnits,
+    decimal MinVolumeUnits,
+    bool IsBreakerMinVolume,
+    ProgressiveDdThrottleResult? DdThrottle = null);
+
+public static class CausalUnitEconomicsGovernance
+{
+    public const string RejectInvalidInput = "REJECT_XIXA_INVALID_INPUT";
+    public const string RejectNormalHurdle = "REJECT_XIXA_UNIT_ECONOMICS_HURDLE";
+    public const string RejectBreakerHurdle = "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE";
+    public const string RejectNetToWclRatio = "REJECT_XIXA_NET_TO_WCL_RATIO";
+    public const string RejectSinglePositionWclCap = "REJECT_SINGLE_POSITION_WCL_CAP";
+
+    public const decimal DefaultFloorFraction = 0.72m;
+    public const decimal DefaultRoomCapFraction = 0.20m;
+    public const decimal DefaultEquityCapFraction = 0.04m;
+    /// <summary>Upper bound for double values converted to decimal (well below decimal.MaxValue ~7.9e28).</summary>
+    public const double MaxSafeDecimalDouble = 1e24d;
+
+    public static bool IsValidConfig(ProgressiveDdThrottleConfig? config)
+    {
+        if (config is null) return false;
+        if (!double.IsFinite(config.ThrottleStartDdFraction) || config.ThrottleStartDdFraction <= 0d || config.ThrottleStartDdFraction >= 0.30d)
+            return false;
+        if (!double.IsFinite(config.ThrottleFullDdFraction) || config.ThrottleFullDdFraction <= config.ThrottleStartDdFraction || config.ThrottleFullDdFraction >= 0.30d)
+            return false;
+        if (config.MinWclCapMultiplier <= 0m || config.MinWclCapMultiplier > 1.0m)
+            return false;
+        if (!double.IsFinite(config.MaxMinNetBpsAdditive) || config.MaxMinNetBpsAdditive < 0d || config.MaxMinNetBpsAdditive > MaxSafeDecimalDouble)
+            return false;
+        if (!double.IsFinite(config.MaxGrossToFrictionAdditive) || config.MaxGrossToFrictionAdditive < 0d || config.MaxGrossToFrictionAdditive > MaxSafeDecimalDouble)
+            return false;
+        if (!double.IsFinite(config.RecoveryMinAdapterTrust) || config.RecoveryMinAdapterTrust < 0d || config.RecoveryMinAdapterTrust > 1d)
+            return false;
+        return true;
+    }
+
+    public static bool IsValidConfig(ExecutionUnitEconomicsConfig? config)
+    {
+        if (config is null) return false;
+        if (!double.IsFinite(config.NormalGrossToFrictionMultiple) ||
+            config.NormalGrossToFrictionMultiple < 1.0d ||
+            config.NormalGrossToFrictionMultiple > MaxSafeDecimalDouble)
+            return false;
+        if (!double.IsFinite(config.BreakerGrossToFrictionMultiple) ||
+            config.BreakerGrossToFrictionMultiple < config.NormalGrossToFrictionMultiple ||
+            config.BreakerGrossToFrictionMultiple > MaxSafeDecimalDouble)
+            return false;
+        if (!double.IsFinite(config.NormalMinNetEdgeBps) ||
+            config.NormalMinNetEdgeBps < 0d ||
+            config.NormalMinNetEdgeBps > MaxSafeDecimalDouble)
+            return false;
+        if (!double.IsFinite(config.BreakerMinNetEdgeBps) ||
+            config.BreakerMinNetEdgeBps < config.NormalMinNetEdgeBps ||
+            config.BreakerMinNetEdgeBps > MaxSafeDecimalDouble)
+            return false;
+        if (config.MinNetToWclRatio < 0m)
+            return false;
+        return true;
+    }
+
+    public static bool IsValidDdThrottle(ProgressiveDdThrottleResult? throttle)
+    {
+        if (throttle is null) return true;
+        if (!throttle.InputValid) return false;
+        if (!double.IsFinite(throttle.DrawdownFraction) || throttle.DrawdownFraction < 0d)
+            return false;
+        if (throttle.WclCapMultiplier <= 0m || throttle.WclCapMultiplier > 1.0m)
+            return false;
+        if (!double.IsFinite(throttle.MinNetBpsAdditive) ||
+            throttle.MinNetBpsAdditive < 0d ||
+            throttle.MinNetBpsAdditive > MaxSafeDecimalDouble)
+            return false;
+        if (!double.IsFinite(throttle.GrossToFrictionAdditive) ||
+            throttle.GrossToFrictionAdditive < 0d ||
+            throttle.GrossToFrictionAdditive > MaxSafeDecimalDouble)
+            return false;
+        if (!double.IsFinite(throttle.MinAdapterTrustMultiplier) ||
+            throttle.MinAdapterTrustMultiplier < 0d ||
+            throttle.MinAdapterTrustMultiplier > 1.0d)
+            return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Component D: Progressive pre-allocator DD-Throttle (10% -> 18% DD) using strictly dynamic equity/peak.
+    /// Monotonically tightens SinglePositionWclCap and raises unit-economics hurdles before reaching the absorbing DD dead-zone.
+    /// </summary>
+    public static ProgressiveDdThrottleResult ComputeProgressiveDdThrottle(
+        decimal currentEquityEur,
+        decimal peakEquityEur,
+        ProgressiveDdThrottleConfig? config = null)
+    {
+        var cfg = config ?? new ProgressiveDdThrottleConfig();
+        if (!IsValidConfig(cfg) || currentEquityEur <= 0m || peakEquityEur <= 0m)
+        {
+            return new ProgressiveDdThrottleResult(
+                DrawdownFraction: 1.0d,
+                WclCapMultiplier: 0m,
+                MinNetBpsAdditive: 0d,
+                GrossToFrictionAdditive: 0d,
+                MinAdapterTrustMultiplier: 1.0d,
+                IsThrottled: true,
+                IsRecoveryMode: true,
+                InputValid: false);
+        }
+
+        var effectivePeak = currentEquityEur > peakEquityEur ? currentEquityEur : peakEquityEur;
+        var dd = (double)((effectivePeak - currentEquityEur) / effectivePeak);
+        if (!double.IsFinite(dd) || dd < 0d) dd = 0d;
+
+        if (dd <= cfg.ThrottleStartDdFraction)
+        {
+            return new ProgressiveDdThrottleResult(
+                DrawdownFraction: dd,
+                WclCapMultiplier: 1.0m,
+                MinNetBpsAdditive: 0d,
+                GrossToFrictionAdditive: 0d,
+                MinAdapterTrustMultiplier: 0d,
+                IsThrottled: false,
+                IsRecoveryMode: false,
+                InputValid: true);
+        }
+
+        var span = cfg.ThrottleFullDdFraction - cfg.ThrottleStartDdFraction;
+        var progress = span > 0d ? (dd - cfg.ThrottleStartDdFraction) / span : 1.0d;
+        if (progress > 1.0d) progress = 1.0d;
+        if (progress < 0.0d) progress = 0.0d;
+
+        var progressDec = (decimal)progress;
+        var wclMult = 1.0m - progressDec * (1.0m - cfg.MinWclCapMultiplier);
+        if (wclMult < cfg.MinWclCapMultiplier) wclMult = cfg.MinWclCapMultiplier;
+        if (wclMult > 1.0m) wclMult = 1.0m;
+
+        var netAdd = progress * cfg.MaxMinNetBpsAdditive;
+        var kAdd = progress * cfg.MaxGrossToFrictionAdditive;
+        var isRecovery = dd >= cfg.ThrottleFullDdFraction;
+
+        return new ProgressiveDdThrottleResult(
+            DrawdownFraction: dd,
+            WclCapMultiplier: wclMult,
+            MinNetBpsAdditive: netAdd,
+            GrossToFrictionAdditive: kAdd,
+            MinAdapterTrustMultiplier: isRecovery ? cfg.RecoveryMinAdapterTrust : 0d,
+            IsThrottled: true,
+            IsRecoveryMode: isRecovery,
+            InputValid: true);
+    }
+
+    /// <summary>
+    /// Component C: Universal pre-allocator risk cap per single position:
+    /// SinglePositionWclCap = min(roomCapFraction * (E_t - F_t), equityCapFraction * E_t) * wclCapMultiplier,
+    /// where F_t = floorFraction * max(PeakEquity, E_t). Strictly dynamic capital (zero hardcoded 300m).
+    /// </summary>
+    public static decimal ComputeSinglePositionWclCapEur(
+        decimal currentEquityEur,
+        decimal peakEquityEur,
+        decimal floorFraction = DefaultFloorFraction,
+        decimal roomCapFraction = DefaultRoomCapFraction,
+        decimal equityCapFraction = DefaultEquityCapFraction,
+        decimal wclCapMultiplier = 1.0m)
+    {
+        if (currentEquityEur <= 0m || peakEquityEur <= 0m) return 0m;
+        if (floorFraction <= 0m || floorFraction >= 1.0m) return 0m;
+        if (roomCapFraction <= 0m || roomCapFraction > 1.0m) return 0m;
+        if (equityCapFraction <= 0m || equityCapFraction > 1.0m) return 0m;
+        if (wclCapMultiplier <= 0m || wclCapMultiplier > 1.0m) return 0m;
+
+        var effectivePeak = currentEquityEur > peakEquityEur ? currentEquityEur : peakEquityEur;
+        var floorEur = floorFraction * effectivePeak;
+        var roomEur = currentEquityEur - floorEur;
+        if (roomEur <= 0m) return 0m;
+
+        try
+        {
+            checked
+            {
+                var byRoom = roomCapFraction * roomEur;
+                var byEquity = equityCapFraction * currentEquityEur;
+                var baseCap = byRoom < byEquity ? byRoom : byEquity;
+                var cap = baseCap * wclCapMultiplier;
+                return cap > 0m ? cap : 0m;
+            }
+        }
+        catch (OverflowException)
+        {
+            return 0m;
+        }
+    }
+
+    /// <summary>
+    /// R1-M1 Core parity helper: computes the exact per-unit Worst-Case Loss (EUR) using the identical
+    /// EffectiveGapFraction and formula as NativeContinuousRiskAllocator.EffectiveWorstCaseLossPerUnit.
+    /// Returns 0m fail-closed on invalid or overflowing inputs.
+    /// </summary>
+    public static decimal ComputeExactAllocatorWclPerUnitEur(
+        ContinuousRiskConfig? riskConfig,
+        string factor,
+        string symbol,
+        decimal referencePrice,
+        decimal stopDistancePrice,
+        decimal adverseSlippagePrice,
+        decimal eurPerUnitPerPrice,
+        decimal gapFractionQ99,
+        bool canCrossClose,
+        decimal entryCostPerUnitEur,
+        decimal closeCostPerUnitEur)
+    {
+        if (riskConfig is null || string.IsNullOrWhiteSpace(factor) || string.IsNullOrWhiteSpace(symbol))
+            return 0m;
+        if (referencePrice <= 0m || stopDistancePrice <= 0m || adverseSlippagePrice < 0m ||
+            eurPerUnitPerPrice <= 0m || gapFractionQ99 < 0m || entryCostPerUnitEur < 0m || closeCostPerUnitEur < 0m)
+            return 0m;
+
+        try
+        {
+            checked
+            {
+                var effGap = riskConfig.EffectiveGapFraction(factor, symbol, gapFractionQ99, canCrossClose);
+                var gap = effGap > 0m ? referencePrice * eurPerUnitPerPrice * effGap : 0m;
+                var perUnit = (stopDistancePrice + adverseSlippagePrice) * eurPerUnitPerPrice + gap + closeCostPerUnitEur + entryCostPerUnitEur;
+                return perUnit > 0m ? perUnit : 0m;
+            }
+        }
+        catch (OverflowException)
+        {
+            return 0m;
+        }
+    }
+
+    /// <summary>
+    /// R1-M1: Computes the maximum volume (quantized down to VolumeStepUnits) whose worst-case loss
+    /// (volume * wclPerUnitEur) is strictly &lt;= singlePositionWclCapEur.
+    /// Returns 0m fail-closed if even minVolumeUnits exceeds singlePositionWclCapEur or on invalid/overflowing inputs.
+    /// </summary>
+    public static decimal ComputeMaxVolumeForWclCap(
+        decimal singlePositionWclCapEur,
+        decimal wclPerUnitEur,
+        decimal minVolumeUnits,
+        decimal volumeStepUnits,
+        decimal maxVolumeUnits)
+    {
+        if (singlePositionWclCapEur <= 0m || wclPerUnitEur <= 0m ||
+            minVolumeUnits <= 0m || volumeStepUnits <= 0m || maxVolumeUnits < minVolumeUnits)
+            return 0m;
+
+        try
+        {
+            checked
+            {
+                if (wclPerUnitEur * minVolumeUnits > singlePositionWclCapEur)
+                    return 0m;
+
+                var rawMax = singlePositionWclCapEur / wclPerUnitEur;
+                if (rawMax < minVolumeUnits)
+                    return 0m;
+
+                var bounded = rawMax < maxVolumeUnits ? rawMax : maxVolumeUnits;
+                var steps = Math.Floor((bounded - minVolumeUnits) / volumeStepUnits);
+                if (steps < 0m)
+                    return 0m;
+
+                var capped = minVolumeUnits + steps * volumeStepUnits;
+                while (capped >= minVolumeUnits && capped * wclPerUnitEur > singlePositionWclCapEur)
+                    capped -= volumeStepUnits;
+
+                return capped >= minVolumeUnits ? capped : 0m;
+            }
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            return 0m;
+        }
+    }
+
+    /// <summary>
+    /// Component A (Core parity): Scale-invariant execution-level XIX-A unit-economics gate.
+    /// Replaces the absolute EUR threshold (0.05 EUR) with dimensionless bps &amp; risk-normalized checks:
+    ///   1. ExpectedGrossEdgeBps >= K * TrueRoundTripCostBps
+    ///   2. ExpectedNetEdgeBps >= MinNetEdgeBps (with progressive DD-throttle additive)
+    ///   3. ExpectedNetPerMinLotEur / MinLotWclEur >= MinNetToWclRatio (scale-invariant across account/notional sizes)
+    /// </summary>
+    public static bool PassesExecutionUnitEconomicsGate(
+        ExecutionUnitEconomicsInput? input,
+        ExecutionUnitEconomicsConfig? config,
+        out string rejectReason)
+    {
+        var cfg = config ?? new ExecutionUnitEconomicsConfig();
+        if (input is null || !IsValidConfig(cfg))
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        // R1-m1: validate all DdThrottle fields fail-closed (even if caller fabricated InputValid = true).
+        if (!IsValidDdThrottle(input.DdThrottle))
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        if (!double.IsFinite(input.ExpectedGrossEdgeBps) ||
+            !double.IsFinite(input.TrueRoundTripCostBps) ||
+            input.ExpectedGrossEdgeBps <= 0d ||
+            input.TrueRoundTripCostBps <= 0d ||
+            input.GrossTotalEur <= 0m ||
+            input.TrueFrictionTotalEur <= 0m ||
+            input.MinLotWclEur <= 0m ||
+            input.ExecutionVolumeUnits <= 0m ||
+            input.MinVolumeUnits <= 0m)
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        var kAdd = input.DdThrottle?.GrossToFrictionAdditive ?? 0d;
+        var netBpsAdd = input.DdThrottle?.MinNetBpsAdditive ?? 0d;
+
+        var requiredK = (input.IsBreakerMinVolume ? cfg.BreakerGrossToFrictionMultiple : cfg.NormalGrossToFrictionMultiple) + kAdd;
+        var requiredMinNetBps = (input.IsBreakerMinVolume ? cfg.BreakerMinNetEdgeBps : cfg.NormalMinNetEdgeBps) + netBpsAdd;
+
+        if (!double.IsFinite(requiredK) || requiredK < 1.0d || requiredK > MaxSafeDecimalDouble ||
+            !double.IsFinite(requiredMinNetBps) || requiredMinNetBps < 0d || requiredMinNetBps > MaxSafeDecimalDouble)
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        var expectedNetBps = input.ExpectedGrossEdgeBps - input.TrueRoundTripCostBps;
+        var requiredGrossBps = requiredK * input.TrueRoundTripCostBps;
+        if (!double.IsFinite(expectedNetBps) || !double.IsFinite(requiredGrossBps))
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        if (input.ExpectedGrossEdgeBps < requiredGrossBps ||
+            expectedNetBps < requiredMinNetBps)
+        {
+            rejectReason = input.IsBreakerMinVolume ? RejectBreakerHurdle : RejectNormalHurdle;
+            return false;
+        }
+
+        // R1-m1: protect all decimal casts & arithmetic against OverflowException / DivideByZeroException (fail-closed).
+        try
+        {
+            checked
+            {
+                var requiredKDec = (decimal)requiredK;
+                var netTotalEur = input.GrossTotalEur - input.TrueFrictionTotalEur;
+                if (netTotalEur <= 0m || input.GrossTotalEur < requiredKDec * input.TrueFrictionTotalEur)
+                {
+                    rejectReason = input.IsBreakerMinVolume ? RejectBreakerHurdle : RejectNormalHurdle;
+                    return false;
+                }
+
+                // Scale-invariant net-edge-to-min-lot-WCL ratio:
+                // Normalize ExpectedNetEur to 1 min-lot so execution volume scaling never masks poor per-lot risk economics.
+                var netPerMinLotEur = netTotalEur * (input.MinVolumeUnits / input.ExecutionVolumeUnits);
+                var netToWclRatio = netPerMinLotEur / input.MinLotWclEur;
+                if (netToWclRatio < cfg.MinNetToWclRatio)
+                {
+                    rejectReason = RejectNetToWclRatio;
+                    return false;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        rejectReason = string.Empty;
+        return true;
+    }
+}

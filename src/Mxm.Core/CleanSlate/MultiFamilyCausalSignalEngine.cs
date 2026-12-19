@@ -208,10 +208,13 @@ public static class MultiFamilyCausalSignalEngine
         if (cand is null) return false;
         var cfg = config ?? new MultiFamilySignalConfig();
         if (!IsValidConfig(cfg)) return false;
+        // Val 8 R1-m1: fail-closed on non-positive gross edge OR inconsistent net > gross - cost.
         if (!double.IsFinite(cand.ExpectedGrossEdgeBps) ||
             !double.IsFinite(cand.EstimatedCostBps) ||
             !double.IsFinite(cand.ExpectedNetEdgeBps) ||
-            cand.EstimatedCostBps < 0d)
+            cand.ExpectedGrossEdgeBps <= 0d ||
+            cand.EstimatedCostBps < 0d ||
+            cand.ExpectedNetEdgeBps > cand.ExpectedGrossEdgeBps - cand.EstimatedCostBps + 1e-9d)
             return false;
 
         var requiredGrossBps = cfg.MinGrossToFrictionMultiple * cand.EstimatedCostBps + cfg.UncertaintyHaircutBps;
@@ -496,7 +499,8 @@ public static class MultiFamilyCausalSignalEngine
         var grossEdgeBps = Math.Min(2.5d, rawStrength) * sigma * 10_000d * cfg.MhTsrGrossEdgeScale * Math.Sqrt(cfg.MhTsrHorizonBars);
         var totalCostBps = ComputeTotalCostBps(spreadCommBps, financing, direction, horizonHours, decisionTimeUtcMs);
         var netEdgeBps = grossEdgeBps - totalCostBps;
-        var stopFrac = Clamp(cfg.StopVolatilityMultiple * sigma * Math.Sqrt(cfg.MhTsrHorizonBars), cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
+        var sigmaStopFrac = cfg.StopVolatilityMultiple * sigma * Math.Sqrt(cfg.MhTsrHorizonBars);
+        var stopFrac = ComputeRealizedTailCalibratedStopFraction(bars, cfg.MhTsrSlowLookback, sigmaStopFrac, cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
         var confidence = Clamp(rawStrength / (rawStrength + 1.5d), 0.05d, 1.0d);
 
         return new MultiFamilySignalCandidate(
@@ -567,7 +571,8 @@ public static class MultiFamilyCausalSignalEngine
         var grossEdgeBps = Math.Min(3.0d, absZ - 0.5d) * (std / lastClose) * 10_000d * cfg.MeanRevGrossEdgeScale;
         var totalCostBps = ComputeTotalCostBps(spreadCommBps, financing, direction, horizonHours, decisionTimeUtcMs);
         var netEdgeBps = grossEdgeBps - totalCostBps;
-        var stopFrac = Clamp(cfg.StopVolatilityMultiple * sigma * Math.Sqrt(cfg.MeanRevHorizonBars), cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
+        var sigmaStopFrac = cfg.StopVolatilityMultiple * sigma * Math.Sqrt(cfg.MeanRevHorizonBars);
+        var stopFrac = ComputeRealizedTailCalibratedStopFraction(bars, cfg.MeanRevLookback, sigmaStopFrac, cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
         var confidence = Clamp((absZ - cfg.MeanRevEntryZScore + 0.5d) / (absZ + 1.0d), 0.10d, 1.0d);
 
         return new MultiFamilySignalCandidate(
@@ -652,7 +657,8 @@ public static class MultiFamilyCausalSignalEngine
         var grossEdgeBps = atrFrac * 10_000d * (cfg.BreakoutGrossEdgeBaseScale + cfg.BreakoutGrossEdgeMagScale * cappedMag) * Math.Sqrt(cfg.BreakoutHorizonBars / 4.0d);
         var totalCostBps = ComputeTotalCostBps(spreadCommBps, financing, direction, horizonHours, decisionTimeUtcMs);
         var netEdgeBps = grossEdgeBps - totalCostBps;
-        var stopFrac = Clamp(cfg.StopVolatilityMultiple * atrFrac * Math.Sqrt(cfg.BreakoutHorizonBars / 2.0d), cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
+        var sigmaStopFrac = cfg.StopVolatilityMultiple * atrFrac * Math.Sqrt(cfg.BreakoutHorizonBars / 2.0d);
+        var stopFrac = ComputeRealizedTailCalibratedStopFraction(bars, cfg.BreakoutLongAtrBars, sigmaStopFrac, cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
         var confidence = Clamp(0.35d + 0.35d * (1.0d - compressionRatio) + 0.15d * cappedMag, 0.10d, 1.0d);
 
         return new MultiFamilySignalCandidate(
@@ -670,6 +676,49 @@ public static class MultiFamilyCausalSignalEngine
             SuggestedHorizonHours: horizonHours,
             Confidence: confidence,
             DecisionTimeUtcMs: decisionTimeUtcMs);
+    }
+
+    /// <summary>
+    /// Val 8 Component C: Calibrates stop distance against realized ATR and q95 intrabar adverse excursion
+    /// over strictly closed causal bars so stops are not narrower than intrabar noise.
+    /// </summary>
+    private static double ComputeRealizedTailCalibratedStopFraction(
+        IReadOnlyList<CausalOhlcvBar> bars,
+        int lookback,
+        double sigmaStopFraction,
+        double minStopFraction,
+        double maxStopFraction)
+    {
+        var n = bars.Count;
+        if (n < 2)
+            return Clamp(sigmaStopFraction, minStopFraction, maxStopFraction);
+
+        var lastClose = (double)bars[n - 1].Close;
+        if (!double.IsFinite(lastClose) || lastClose <= 0d)
+            return Clamp(sigmaStopFraction, minStopFraction, maxStopFraction);
+
+        var startIdx = Math.Max(0, n - Math.Max(2, lookback));
+        var atr = ComputeAverageTrueRange(bars, startIdx, n - 1);
+        var atrStopFloor = atr > 0d ? 1.5d * (atr / lastClose) : 0d;
+
+        var rangeCount = n - startIdx;
+        var intrabarRanges = new double[rangeCount];
+        for (var i = 0; i < rangeCount; i++)
+        {
+            var b = bars[startIdx + i];
+            var refPx = (double)b.Open > 0d ? (double)b.Open : lastClose;
+            var upExc = Math.Max(0d, (double)b.High - refPx) / refPx;
+            var dnExc = Math.Max(0d, refPx - (double)b.Low) / refPx;
+            intrabarRanges[i] = Math.Max(upExc, dnExc);
+        }
+        Array.Sort(intrabarRanges);
+        var q95Idx = (int)Math.Floor(0.95d * (rangeCount - 1));
+        if (q95Idx < 0) q95Idx = 0;
+        if (q95Idx >= rangeCount) q95Idx = rangeCount - 1;
+        var q95Excursion = intrabarRanges[q95Idx];
+
+        var calibrated = Math.Max(sigmaStopFraction, Math.Max(atrStopFloor, q95Excursion));
+        return Clamp(calibrated, minStopFraction, maxStopFraction);
     }
 
     private static double ComputeReturnStdDev(IReadOnlyList<CausalOhlcvBar> bars, int startIdx, int endIdx)
