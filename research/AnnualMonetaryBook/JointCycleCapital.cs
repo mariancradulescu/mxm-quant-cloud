@@ -134,8 +134,12 @@ internal static partial class Program
                         ContextMask=env.CycleContext(s.Outcome.Symbol,s.Outcome.Side,s.Outcome.Horizon,s.Outcome.OriginAt)
                             .Select((v,i)=>v.HasValue?1<<i:0).Sum()}).ToArray():null};
             if(env.PathMode==3)return offer with{PathCalibration=samples};
-            return samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
+            var priced=samples.Length==0?offer:offer with{Cycles=samples,MatureOrigins=samples.Length,
                 MatureDays=samples.Select(x=>x.Day).Distinct().Count(),LatestMaturity=samples.Max(x=>x.Outcome.AvailableAt)};
+            // Support selection is not an admission, a management action or
+            // counterfactual causal attribution. Record exact weights separately.
+            if(samples.Length>0)TrackContinuousConsumption(at,offer.Symbol+":"+offer.H+":"+offer.Side+":"+origin+":"+at,priced,"SUPPORT_SELECTED");
+            return priced;
         }
         JointAllocation? JointChoice(Offer original,LedgerSummary summary,long at,decimal? projectedEquity=null,
             decimal? projectedFreeMargin=null,decimal releasedRisk=0m,bool hypothetical=false,
@@ -262,6 +266,7 @@ internal static partial class Program
             Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,choice.Units,reason:"NATIVE_CONDITIONAL_SELECTION");
             pending[id]=new(id,offer,at,choice.Units,false,"NATIVE_CONDITIONAL_SELECTION");
             if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"REQUEST_OPEN",id);
+            TrackContinuousConsumption(at,id,offer,"REQUEST");
             admissions.Add(new{At=at,Id=id,offer.Symbol,offer.H,offer.Side,Units=choice.Units,Decision="JOINT_REQUEST_OPEN",
                 Reason=reason,choice.RiskEur,choice.LowerMeanEur,choice.LowerLog,OriginalForecastAt=offer.ForecastOrigin,
                 DistributionAuthority=env.PathMode>0?"MATCHED_M15_PATH_CURRENT_TERMS":offer.Cycles is null?"ENDPOINT_RESIDUAL":"MATURE_COMPLETE_CYCLE",

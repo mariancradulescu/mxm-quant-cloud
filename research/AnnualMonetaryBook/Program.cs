@@ -270,13 +270,14 @@ internal static partial class Program
         readonly string? independentObservationSymbol;
         readonly bool jointResourceFrontier;
         bool IsIndependentObservation=>independentObservationSymbol is not null;
-        public Book(string name,EnvironmentData env,string work,string output,string? independentObservationSymbol=null,bool jointResourceFrontier=false)
+        public Book(string name,EnvironmentData env,string work,string output,string? independentObservationSymbol=null,bool jointResourceFrontier=false,bool continuousObservation=false)
         {
             this.name=name;this.env=env;this.work=work;this.output=output;
             this.independentObservationSymbol=independentObservationSymbol;
             this.jointResourceFrontier=jointResourceFrontier;
             Check(!jointResourceFrontier||env.RobustPolicy&&env.JointPolicy&&independentObservationSymbol is null,"ANNUAL_FRONTIER_EXPLICIT_RESEARCH_SCOPE");
-            Check(!IsIndependentObservation||env.M.IndependentCycleObservation&&env.JointPolicy&&env.M.Resume is null&&env.M.ReconcileFundingCharges,
+            Check((!continuousObservation||IsIndependentObservation&&env.M.NativeAnnualJointOpening&&env.M.AnnualContinuitySelection)&&
+                (!IsIndependentObservation||(env.M.IndependentCycleObservation||continuousObservation)&&env.JointPolicy&&env.M.Resume is null&&env.M.ReconcileFundingCharges),
                 "INDEPENDENT_OBSERVATION_SCOPE");
             if(env.RobustPolicy)ledger=new NativeFundedLedger(Age,finalizeClockSampling:true,
                 separateObservedPeakBoundFromMissingSamples:env.M.NativeAnnualJointOpening&&env.M.ReconcileFundingCharges,
@@ -515,6 +516,7 @@ internal static partial class Program
             Event(at,"MODEL_OPEN_INTENT_EXPIRED",intent.Id,intent.Source.Symbol,intent.Source.Side,intent.Units,
                 reason:elapsed?"MODEL_UNTRANSMITTED_OPEN_RESPONSE_WINDOW_EXPIRED":"MODEL_UNTRANSMITTED_OPEN_FUNDED_FILL_REJECTED");
             pending.Remove(intent.Id);
+            TrackContinuousExpiry(at,intent,gate);
             admissions.Add(new{At=at,intent.Id,intent.Source.Symbol,intent.Source.Side,intent.Source.H,intent.Units,
                 Decision="OPEN_INTENT_TERMINAL_REFUSAL",RequestedAt=intent.RequestedAt,
                 ForecastOrigin=intent.Source.ForecastOrigin,AuthorityEnd=intent.Source.End,Gate=gate,
@@ -593,6 +595,7 @@ internal static partial class Program
                 if(units<=0){Reject("COMMON_CAPITAL_OR_PROJECTED_RISK");continue;}
                 string id=name+"-P"+(++sequence);
                 Event(at,"REQUEST_OPEN",id,offer.Symbol,offer.Side,units,reason:"NATIVE_CONDITIONAL_SELECTION");
+                TrackContinuousConsumption(at,id,offer,"REQUEST");
                 pending[id]=new(id,offer,at,units,false,"NATIVE_CONDITIONAL_SELECTION");
             }
         }
@@ -735,6 +738,7 @@ internal static partial class Program
                     Event(at,"OPEN_FILL",intent.Id,offer.Symbol,offer.Side,intent.Units,entry,NativeFundedLedger.Fee(q,intent.Units,offer.Side),
                         q.MarginPerUnit,reason:"LATER_AUTHENTIC_QUOTE_CONDITIONAL_MODEL_FILL");
                     if(env.M.AnnualContinuitySelection)RecordContinuityConsumption(offer,"OPEN_FILL",intent.Id);
+                    TrackContinuousConsumption(at,intent.Id,offer,"FILL");
                     held[intent.Id]=new(offer with{RiskPerUnit=newRisk},at,intent.Units*newRisk,intent.Units,
                         offer.ForecastOrigin>0?offer.ForecastOrigin:offer.At,at){EntryTarget=offer.Target,EntryEnd=offer.End,EntryH=offer.H};pending.Remove(intent.Id);
                 }
@@ -875,6 +879,8 @@ internal static partial class Program
         if(args is ["--native-complementary-economic-check"]){VerifyNativeComplementaryEconomic();return 0;}
         if(args is ["--annual-donor-consolidation",var annualDonorWork,var annualDonorOutput])return EvaluateRecoveredAnnualForecasts(annualDonorWork,annualDonorOutput,true);
         if(args is ["--annual-h2-observer-renewal",var annualH2Work,var annualH2Output])return EvaluateRecoveredAnnualForecasts(annualH2Work,annualH2Output,true,true);
+        if(args is ["--annual-continuous-observer",var continuousWork,var continuousOutput])return EvaluateRecoveredAnnualForecasts(continuousWork,continuousOutput,true,true,true);
+        if(args is ["--annual-continuous-observer-check"]){VerifyContinuousObserver();return 0;}
         if(args is ["--annual-h2-observer-renewal-check"]){VerifyAnnualObserverReleaseCausality();return 0;}
         if(args is ["--annual-donor-consolidation-check"]){NativeJointResidualRidge.SelfTest();NativeJointPathOpportunity.OrderedSelfTest();return 0;}
         if(args is ["--native-annual-recovered-forecasts",var recoveredWork,var recoveredOutput])return EvaluateRecoveredAnnualForecasts(recoveredWork,recoveredOutput);
@@ -895,6 +901,7 @@ internal static partial class Program
         if(args is ["--charge-authority",var chargeWork,var chargeOutput])return DiagnoseChargeAuthority(chargeWork,chargeOutput);
         if(args is ["--check"])
         {
+            VerifyContinuousObserver();
             CheckPrioritySingleSide();
             VerifyPendingMarginHeadroom();
             VerifyAnnualJointFrontier();
