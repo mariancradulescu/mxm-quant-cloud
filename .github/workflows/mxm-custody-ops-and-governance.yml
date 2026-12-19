@@ -19,6 +19,16 @@ on:
           - archive_offsite_aws_kms
           - oauth_pair_and_cli_preflight
           - cloud_cold_ledger_and_isolation_audit
+      custody_archive_dir:
+        description: 'Optional repo-relative directory containing SHA256SUMS / chunk-manifest.json (custody_integrity_verify only)'
+        required: false
+        type: string
+        default: ''
+      custody_manifest_path:
+        description: 'Optional repo-relative manifest JSON path (custody_integrity_verify only)'
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -32,6 +42,8 @@ jobs:
     timeout-minutes: 15
     outputs:
       mode: ${{ steps.validate.outputs.mode }}
+      custody_archive_dir: ${{ steps.validate.outputs.custody_archive_dir }}
+      custody_manifest_path: ${{ steps.validate.outputs.custody_manifest_path }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -43,6 +55,8 @@ jobs:
         name: Validate mode and verify governance hooks exist (env only)
         env:
           IN_MODE: ${{ inputs.mode }}
+          IN_CUSTODY_ARCHIVE_DIR: ${{ inputs.custody_archive_dir }}
+          IN_CUSTODY_MANIFEST_PATH: ${{ inputs.custody_manifest_path }}
         run: |
           python - <<'PY'
           import hashlib, os
@@ -57,6 +71,23 @@ jobs:
           mode = os.environ["IN_MODE"].strip()
           assert mode in ALLOWED, f"invalid mode: {mode}"
 
+          raw_archive_dir = os.environ.get("IN_CUSTODY_ARCHIVE_DIR", "")
+          raw_manifest_path = os.environ.get("IN_CUSTODY_MANIFEST_PATH", "")
+          for label, raw_val in (("custody_archive_dir", raw_archive_dir), ("custody_manifest_path", raw_manifest_path)):
+              if raw_val != raw_val.strip():
+                  raise SystemExit(f"MXM_OPS_WHITESPACE_FORBIDDEN:{label}")
+          archive_dir = raw_archive_dir
+          manifest_path = raw_manifest_path
+          if (archive_dir or manifest_path) and mode != "custody_integrity_verify":
+              raise SystemExit("MXM_OPS_CUSTODY_ARCHIVE_INPUT_ONLY_FOR_INTEGRITY_MODE")
+          if manifest_path and not archive_dir:
+              raise SystemExit("MXM_OPS_MANIFEST_REQUIRES_ARCHIVE_DIR")
+          for label, val in (("custody_archive_dir", archive_dir), ("custody_manifest_path", manifest_path)):
+              if not val:
+                  continue
+              if ".." in val.replace("\\", "/").split("/") or "\\" in val or val.startswith("/"):
+                  raise SystemExit(f"MXM_OPS_UNSAFE_PATH:{label}")
+
           spec = Path("docs/OWNER_SPEC.md")
           assert spec.is_file() and spec.stat().st_size > 0, "docs/OWNER_SPEC.md missing or empty"
           spec_sha = hashlib.sha256(spec.read_bytes()).hexdigest()
@@ -68,6 +99,7 @@ jobs:
               "research/owner_oauth_claim_protection.py",
               "research/owner_openapi_secure_pair_preflight.py",
               "research/cli_authorized_inventory.py",
+              "research/mxm_unified_workflow_helpers.py",
               "research/NativeColdLedgerProof/NativeColdLedgerProof.csproj",
               "research/RuntimeIsolationProbe/RuntimeIsolationProbe.csproj",
               "src/Mxm.Cloud/Mxm.Cloud.csproj",
@@ -77,10 +109,12 @@ jobs:
 
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write(f"mode={mode}\n")
+              f.write(f"custody_archive_dir={archive_dir}\n")
+              f.write(f"custody_manifest_path={manifest_path}\n")
           PY
       - name: Compile governance Python modules
         run: |
-          python -m py_compile research/custody.py research/funded_history_archive_verify.py research/owner_oauth_claim_protection.py research/owner_openapi_secure_pair_preflight.py research/cli_authorized_inventory.py
+          python -m py_compile research/custody.py research/funded_history_archive_verify.py research/owner_oauth_claim_protection.py research/owner_openapi_secure_pair_preflight.py research/cli_authorized_inventory.py research/mxm_unified_workflow_helpers.py
   custody_integrity_verify:
     needs: gate
     if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1 && inputs.mode == 'custody_integrity_verify'
@@ -98,10 +132,21 @@ jobs:
       - name: Verify custody cryptographic seal/unseal roundtrip and archive checks (no key material printed)
         env:
           R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+          IN_CUSTODY_ARCHIVE_DIR: ${{ needs.gate.outputs.custody_archive_dir }}
+          IN_CUSTODY_MANIFEST_PATH: ${{ needs.gate.outputs.custody_manifest_path }}
         run: |
+          set -euo pipefail
           mkdir -p ops-evidence/custody-integrity
           python -m unittest research.test_funded_history_archive_verify -v > ops-evidence/custody-integrity/archive-verify-tests.txt 2>&1
-          python - <<'PY'
+          archive_verified="false"
+          if [ -n "$IN_CUSTODY_ARCHIVE_DIR" ]; then
+            python -m research.mxm_unified_workflow_helpers verify-custody-archive \
+              --archive-dir "$IN_CUSTODY_ARCHIVE_DIR" \
+              --manifest "$IN_CUSTODY_MANIFEST_PATH" \
+              --out ops-evidence/custody-integrity/archive-integrity-receipt.json
+            archive_verified="true"
+          fi
+          ARCHIVE_VERIFIED="$archive_verified" python - <<'PY'
           import json, os
           from cryptography.hazmat.primitives import serialization
           from research.custody import seal, unseal
@@ -118,7 +163,11 @@ jobs:
           env = seal(probe, pub_pem)
           assert unseal(env, pem) == probe, "custody seal/unseal roundtrip failed"
           with open("ops-evidence/custody-integrity/receipt.json", "w", encoding="utf-8") as f:
-              json.dump({"status": "VERIFIED", "roundtrip": "PASS"}, f, indent=2)
+              json.dump({
+                  "status": "VERIFIED",
+                  "roundtrip": "PASS",
+                  "archiveVerificationExecuted": os.environ.get("ARCHIVE_VERIFIED") == "true",
+              }, f, indent=2)
               f.write("\n")
           PY
           git rev-parse HEAD > ops-evidence/custody-integrity/revision.txt
@@ -489,6 +538,7 @@ jobs:
           dotnet build research/NativeColdLedgerProof/NativeColdLedgerProof.csproj -c Release -p:MxmTargetFramework=net10.0
           dotnet research/NativeColdLedgerProof/bin/Release/net10.0/NativeColdLedgerProof.dll > ops-evidence/cloud-cold-ledger-audit/cold-ledger.json
           dotnet build research/RuntimeIsolationProbe/RuntimeIsolationProbe.csproj -c Release
+          python -m research.mxm_unified_workflow_helpers audit-runtime-isolation-probe --repo-root . --out ops-evidence/cloud-cold-ledger-audit/runtime-isolation-probe-audit.json
           dotnet build src/Mxm.Cloud/Mxm.Cloud.csproj -c Release -p:MxmTargetFramework=net10.0 -p:AlgoPublish=false > ops-evidence/cloud-cold-ledger-audit/cloud-build.txt
           git rev-parse HEAD > ops-evidence/cloud-cold-ledger-audit/revision.txt
           (cd ops-evidence/cloud-cold-ledger-audit && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
