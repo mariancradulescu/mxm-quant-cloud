@@ -23,7 +23,8 @@ public readonly record struct CausalFinancingProfile(
     DayOfWeek TripleSwapDayOfWeek = DayOfWeek.Wednesday,
     int RolloverHourUtc = 21,
     bool UseProrataFloorWhenNoRollover = false,
-    long? DecisionCloseTimeUtcMs = null);
+    long? DecisionCloseTimeUtcMs = null,
+    bool ChargeSwapAtWeekends = false);
 
 public static class CausalFinancingCostEstimator
 {
@@ -40,7 +41,8 @@ public static class CausalFinancingCostEstimator
         long decisionCloseTimeUtcMs,
         int horizonHours,
         DayOfWeek tripleSwapDayOfWeek = DayOfWeek.Wednesday,
-        int rolloverHourUtc = 21)
+        int rolloverHourUtc = 21,
+        bool chargeWeekends = false)
     {
         if (horizonHours <= 0) return 0;
         if (rolloverHourUtc < 0 || rolloverHourUtc > 23)
@@ -60,10 +62,15 @@ public static class CausalFinancingCostEstimator
         {
             var rolloverDate = DateTimeOffset.FromUnixTimeMilliseconds(rolloverMs).UtcDateTime;
             var dow = rolloverDate.DayOfWeek;
-            // FX/CFD markets do not charge discrete weekend rollovers on Saturday/Sunday
-            // (weekend days are priced into the triple-swap weekday).
-            if (dow != DayOfWeek.Saturday && dow != DayOfWeek.Sunday)
+            if (chargeWeekends)
             {
+                // 7/7 instruments (e.g. Crypto) charge 1x every calendar day (never 3x Wed + Sat/Sun = 9d/wk).
+                effectiveDays += 1;
+            }
+            else if (dow != DayOfWeek.Saturday && dow != DayOfWeek.Sunday)
+            {
+                // FX/CFD markets do not charge discrete weekend rollovers on Saturday/Sunday
+                // (weekend days are priced into the triple-swap weekday).
                 effectiveDays += dow == tripleSwapDayOfWeek ? 3 : 1;
             }
             rolloverMs += DayMs;
@@ -93,7 +100,8 @@ public static class CausalFinancingCostEstimator
             decisionCloseTimeUtcMs,
             horizonHours,
             profile.TripleSwapDayOfWeek,
-            profile.RolloverHourUtc);
+            profile.RolloverHourUtc,
+            profile.ChargeSwapAtWeekends);
 
         double multiplier = effectiveDays;
         if (effectiveDays == 0 && profile.UseProrataFloorWhenNoRollover)
@@ -224,10 +232,11 @@ public static class CausalFinancingCostEstimator
         DayOfWeek tripleSwapDayOfWeek = DayOfWeek.Wednesday,
         int rolloverHourUtc = 21,
         bool useProrataFloorWhenNoRollover = true,
-        long? decisionCloseTimeUtcMs = null)
+        long? decisionCloseTimeUtcMs = null,
+        bool chargeWeekends = false)
     {
         if (adverseSwapPerDayPerUnitEur <= 0m || referenceMidPrice <= 0m || eurPerUnitPerPrice <= 0m)
-            return new CausalFinancingProfile(0d, 0d, tripleSwapDayOfWeek, rolloverHourUtc, useProrataFloorWhenNoRollover, decisionCloseTimeUtcMs);
+            return new CausalFinancingProfile(0d, 0d, tripleSwapDayOfWeek, rolloverHourUtc, useProrataFloorWhenNoRollover, decisionCloseTimeUtcMs, chargeWeekends);
 
         var notionalPerUnitEur = referenceMidPrice * eurPerUnitPerPrice;
         var adverseBpsPerDay = (double)(adverseSwapPerDayPerUnitEur / notionalPerUnitEur * 10_000m);
@@ -242,6 +251,7 @@ public static class CausalFinancingCostEstimator
             TripleSwapDayOfWeek: tripleSwapDayOfWeek,
             RolloverHourUtc: rolloverHourUtc,
             UseProrataFloorWhenNoRollover: useProrataFloorWhenNoRollover,
-            DecisionCloseTimeUtcMs: decisionCloseTimeUtcMs);
+            DecisionCloseTimeUtcMs: decisionCloseTimeUtcMs,
+            ChargeSwapAtWeekends: chargeWeekends);
     }
 }

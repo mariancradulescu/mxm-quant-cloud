@@ -33,7 +33,10 @@ public sealed record CleanSlateReplayCliSummary(
     int OpenPositionsAtEnd,
     int DecisionsCount,
     string DeterministicDigestSha256,
-    CleanSlateFitnessReceipt Fitness);
+    CleanSlateFitnessReceipt Fitness,
+    DynamicUniverseTelemetrySummary? DynamicUniverseTelemetry = null,
+    ShadowCounterfactualTelemetrySummary? ShadowCounterfactualTelemetry = null,
+    CrossMarketTelemetrySummary? CrossMarketTelemetry = null);
 
 public static class CleanSlateReplayCli
 {
@@ -198,7 +201,10 @@ public static class CleanSlateReplayCli
             OpenPositionsAtEnd: result.OpenPositionsAtEnd,
             DecisionsCount: result.Decisions.Count,
             DeterministicDigestSha256: result.DeterministicDigestSha256,
-            Fitness: fitness);
+            Fitness: fitness,
+            DynamicUniverseTelemetry: result.DynamicUniverseTelemetry,
+            ShadowCounterfactualTelemetry: result.ShadowCounterfactualTelemetry,
+            CrossMarketTelemetry: result.CrossMarketTelemetry);
     }
 
     public static IReadOnlyList<CleanSlateReplayBar> BuildDeterministicSyntheticSmokeBars(int barCount = 48)

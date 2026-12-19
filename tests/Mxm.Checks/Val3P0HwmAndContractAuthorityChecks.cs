@@ -290,7 +290,7 @@ public static class Val3P0HwmAndContractAuthorityChecks
         // Strict broker parity Replay: Long enters @ 100, bar 2 spikes intrabar High=112 then closes Bid=101 ->
         // PeakNavPerUnit reflects intrabar High=112 (never underestimates HWM/DD).
         var cfg = CleanSlateReplayConfig.CreateStrictBrokerParity(
-            OperationalCapitalMode.LiveOperational, 300m, "VAL3_INTRABAR_MFE");
+            OperationalCapitalMode.LiveOperational, 300m, "VAL3_INTRABAR_MFE") with { EnforceDynamicUniverseGate = false };
         var bars = new[]
         {
             new CleanSlateReplayBar(1_000L, "DE40", "INDEX", "DE40", "CS", 100m, 100m, 100m, 100m, 1m, 1m, 1m, 100m, 1m, 0m, 0m, 0.1m, 0.01m, false, 0d, 100m),
@@ -364,7 +364,7 @@ public static class Val3P0HwmAndContractAuthorityChecks
             "Val3 P0.2: CountRolloverSwapDays skips Saturday and Sunday when chargeWeekends=false");
 
         var cfg = CleanSlateReplayConfig.CreateStrictBrokerParity(
-            OperationalCapitalMode.LiveOperational, 300m, "VAL3_LIVEFX_MINCOMM_ROLLOVER");
+            OperationalCapitalMode.LiveOperational, 300m, "VAL3_LIVEFX_MINCOMM_ROLLOVER") with { EnforceDynamicUniverseGate = false };
         var bars = new[]
         {
             new CleanSlateReplayBar(tEntry, "US500", "INDEX", "US500", "CS", 100m, 100m, 100m, 100m,

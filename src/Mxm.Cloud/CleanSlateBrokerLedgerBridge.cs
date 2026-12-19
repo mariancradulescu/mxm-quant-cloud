@@ -119,7 +119,11 @@ public sealed record CloudBarQuote(
     DayOfWeek TripleSwapWeekday = DayOfWeek.Wednesday,
     bool ChargeSwapAtWeekends = false,
     decimal PnlConversionFeeRate = 0m,
-    string? QuoteAsset = null);
+    string? QuoteAsset = null,
+    bool MarketIsOpened = true,
+    IReadOnlyList<DynamicLeverageTierSpec>? DynamicLeverageTiers = null,
+    decimal? AccountPreciseLeverage = null,
+    int? ValidHistoryBars = null);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,
