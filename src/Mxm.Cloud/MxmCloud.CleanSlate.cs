@@ -16,6 +16,8 @@ public partial class MxmCloud
     public bool EnableCleanSlateStatelessObservation { get; set; } = true;
 
     private CleanSlateCloudStatelessAdapter? _cleanSlateAdapter;
+    private CleanSlateHistoryLoader? _cleanSlateHistoryLoader;
+    private IReadOnlyDictionary<string, HistoricalSymbolCoverage>? _cleanSlateHistoricalCoverage;
     private string _lastCleanSlateStatus = "";
 
     private void StartCleanSlateStateless()
@@ -27,10 +29,77 @@ public partial class MxmCloud
         {
             _cleanSlateAdapter = new CleanSlateCloudStatelessAdapter(
                 CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
-            var (ledger, currentBars) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
-            var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(ledger, currentBars: currentBars);
+            _cleanSlateHistoricalCoverage = null;
+
+            var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
+            if (contractFailure is not null)
+            {
+                _cleanSlateAdapter.HaltFailClosed(contractFailure);
+                Print("MXM Clean-Slate contract terms fail-closed at startup: {0}; orders disabled.", contractFailure);
+                return;
+            }
+
+            var intervals = CleanSlateBrokerLedgerBridge.ExtractHistoricalPositionIntervals(ledger);
+            if (intervals.Count == 0)
+            {
+                var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(
+                    ledger,
+                    currentBars: currentBars,
+                    historicalCoverage: new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal),
+                    requireHistoricalPeakCoverage: true);
+                EmitCleanSlateStatus(
+                    "START",
+                    startup.State,
+                    startup.CanOpenNewRisk,
+                    startup.HaltReason,
+                    startup.PeakSnapshot,
+                    startup.ImmediateFloorGuardCloseIds.Count);
+                return;
+            }
+
+            // P0.1: Enter explicit Reconstructing fail-closed state (CanOpenNewRisk = false)
+            // until bounded async M1/FX history acquisition completes.
+            _cleanSlateAdapter.BeginReconstructing("HISTORICAL_PEAK_LOADING_M1_AND_FX");
+            var windows = BuildSymbolHistoryWindows(intervals);
+            _cleanSlateHistoryLoader = new CleanSlateHistoryLoader(
+                MarketData,
+                Symbols,
+                Account.Asset?.Name ?? "EUR");
+            _cleanSlateHistoryLoader.BeginLoad(windows, OnCleanSlateHistoryLoaded);
+        }
+        catch (Exception)
+        {
+            _cleanSlateAdapter = null;
+            Print("MXM Clean-Slate stateless startup reconstruction unavailable; fail-closed, orders disabled.");
+        }
+    }
+
+    private void OnCleanSlateHistoryLoaded(IReadOnlyDictionary<string, HistoricalSymbolCoverage> coverage)
+    {
+        if (!EnableCleanSlateStatelessObservation)
+            return;
+
+        try
+        {
+            _cleanSlateHistoricalCoverage = coverage;
+            _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
+                CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_ONSTART"));
+
+            var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
+            if (contractFailure is not null)
+            {
+                _cleanSlateAdapter.HaltFailClosed(contractFailure);
+                Print("MXM Clean-Slate contract terms fail-closed after history load: {0}; orders disabled.", contractFailure);
+                return;
+            }
+
+            var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(
+                ledger,
+                currentBars: currentBars,
+                historicalCoverage: coverage,
+                requireHistoricalPeakCoverage: true);
             EmitCleanSlateStatus(
-                "START",
+                "START_MFE",
                 startup.State,
                 startup.CanOpenNewRisk,
                 startup.HaltReason,
@@ -40,7 +109,7 @@ public partial class MxmCloud
         catch (Exception)
         {
             _cleanSlateAdapter = null;
-            Print("MXM Clean-Slate stateless startup reconstruction unavailable; fail-closed, orders disabled.");
+            Print("MXM Clean-Slate stateless MFE startup reconstruction exception; fail-closed, orders disabled.");
         }
     }
 
@@ -51,12 +120,32 @@ public partial class MxmCloud
 
         try
         {
-            var (ledger, currentBars) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
+            if (_cleanSlateHistoryLoader is { IsReconstructing: true } ||
+                _cleanSlateAdapter is { State: CloudStatelessOperationalState.Reconstructing })
+            {
+                // Fail-closed while bounded historical peak reconstruction is still loading.
+                return;
+            }
+
+            var (ledger, currentBars, contractFailure) = CaptureCleanSlateBrokerLedger(Stamp(Server.TimeInUtc));
+            if (contractFailure is not null)
+            {
+                _cleanSlateAdapter ??= new CleanSlateCloudStatelessAdapter(
+                    CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_HALT"));
+                _cleanSlateAdapter.HaltFailClosed(contractFailure);
+                Print("MXM Clean-Slate contract terms fail-closed during observation: {0}; state=HaltedFailClosed; orders disabled.", contractFailure);
+                return;
+            }
+
             if (_cleanSlateAdapter is null || _cleanSlateAdapter.State == CloudStatelessOperationalState.Uninitialized)
             {
                 _cleanSlateAdapter = new CleanSlateCloudStatelessAdapter(
                     CleanSlateCloudConfig.CreateLiveOperational("CTRADER_CLOUD_STATELESS_RESYNC"));
-                var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(ledger, currentBars: currentBars);
+                var startup = _cleanSlateAdapter.ReconstructFromBrokerLedger(
+                    ledger,
+                    currentBars: currentBars,
+                    historicalCoverage: _cleanSlateHistoricalCoverage,
+                    requireHistoricalPeakCoverage: true);
                 EmitCleanSlateStatus(
                     "RESYNC",
                     startup.State,
@@ -82,7 +171,26 @@ public partial class MxmCloud
         }
     }
 
-    private (CloudBrokerLedgerSnapshot Ledger, IReadOnlyDictionary<string, CloudBarQuote> CurrentBars) CaptureCleanSlateBrokerLedger(long capturedAtUtcMs)
+    private static IReadOnlyList<(string Symbol, long EarliestEntryUtcMs)> BuildSymbolHistoryWindows(
+        IReadOnlyList<HistoricalPositionInterval> intervals)
+    {
+        var earliestBySymbol = new Dictionary<string, long>(StringComparer.Ordinal);
+        for (var i = 0; i < intervals.Count; i++)
+        {
+            var iv = intervals[i];
+            if (string.IsNullOrWhiteSpace(iv.Symbol))
+                continue;
+            if (!earliestBySymbol.TryGetValue(iv.Symbol, out var cur) || iv.EntryTimeUtcMs < cur)
+                earliestBySymbol[iv.Symbol] = iv.EntryTimeUtcMs;
+        }
+        var result = new List<(string Symbol, long EarliestEntryUtcMs)>(earliestBySymbol.Count);
+        foreach (var kv in earliestBySymbol)
+            result.Add((kv.Key, kv.Value));
+        return result;
+    }
+
+    private (CloudBrokerLedgerSnapshot Ledger, IReadOnlyDictionary<string, CloudBarQuote> CurrentBars, string? ContractFailure)
+        CaptureCleanSlateBrokerLedger(long capturedAtUtcMs)
     {
         var rawTransactions = Transactions.ToArray();
         var cashFlows = new List<CloudBrokerCashFlowRaw>(rawTransactions.Length);
@@ -92,16 +200,22 @@ public partial class MxmCloud
             var typeStr = t.Type.ToString();
             var rawAmt = double.IsFinite(t.Amount) ? (decimal)t.Amount : 0m;
             var balAfter = double.IsFinite(t.Balance) ? (decimal)t.Balance : -1m;
-            // MC-26 R1-M1: preserve non-positive inferred pre-cash-flow equity so post-initial
-            // corrupted transactions fail closed instead of silently falling back to null.
             var preCfEquity = CleanSlateBrokerLedgerBridge.InferPreCashFlowEquityEur(typeStr, rawAmt, t.Equity);
+            decimal? maxEq = t.MaxEquity.HasValue && double.IsFinite(t.MaxEquity.Value) && t.MaxEquity.Value > 0d
+                ? (decimal)t.MaxEquity.Value
+                : null;
+            decimal? minEq = t.MinEquity.HasValue && double.IsFinite(t.MinEquity.Value) && t.MinEquity.Value > 0d
+                ? (decimal)t.MinEquity.Value
+                : null;
             cashFlows.Add(new CloudBrokerCashFlowRaw(
                 TransactionId: t.Id,
                 TimestampUtcMs: Stamp(t.Time),
                 TransactionType: typeStr,
                 SignedAmountEur: rawAmt,
                 BalanceAfterEur: balAfter,
-                PreCashFlowEquityEur: preCfEquity));
+                PreCashFlowEquityEur: preCfEquity,
+                MaxEquityEur: maxEq,
+                MinEquityEur: minEq));
         }
 
         var rawHistory = History.ToArray();
@@ -115,69 +229,76 @@ public partial class MxmCloud
                 Symbol: h.SymbolName,
                 NetProfitEur: double.IsFinite(h.NetProfit) ? (decimal)h.NetProfit : 0m,
                 BalanceAfterEur: double.IsFinite(h.Balance) ? (decimal)h.Balance : -1m,
-                AfterSameTimestampCashFlows: false));
+                AfterSameTimestampCashFlows: false,
+                EntryTimeUtcMs: Stamp(h.EntryTime),
+                EntryPrice: double.IsFinite(h.EntryPrice) && h.EntryPrice > 0d ? (decimal)h.EntryPrice : null,
+                ClosingPrice: double.IsFinite(h.ClosingPrice) && h.ClosingPrice > 0d ? (decimal)h.ClosingPrice : null,
+                Direction: h.TradeType == TradeType.Buy ? 1 : -1,
+                VolumeUnits: double.IsFinite(h.VolumeInUnits) && h.VolumeInUnits > 0d ? (decimal)h.VolumeInUnits : null,
+                CommissionsEur: double.IsFinite(h.Commissions) ? (decimal)h.Commissions : null,
+                SwapEur: double.IsFinite(h.Swap) ? (decimal)h.Swap : null));
+        }
+
+        var canonicalGapReserve = ContinuousRiskConfig.Canonical.MinGapReserveFraction;
+        var resolvedTermsBySymbol = new Dictionary<string, CloudResolvedContractTerms>(StringComparer.Ordinal);
+        var currentBars = new Dictionary<string, CloudBarQuote>(StringComparer.Ordinal);
+        string? contractFailure = null;
+
+        CloudResolvedContractTerms? ResolveSymbolTerms(string symbolName)
+        {
+            if (resolvedTermsBySymbol.TryGetValue(symbolName, out var cached))
+                return cached;
+
+            var sym = Symbols.Exists(symbolName) ? Symbols.GetSymbol(symbolName) : null;
+            if (!CloudContractTermsResolver.TryResolve(sym, Account, AssetConverter, canonicalGapReserve, out var terms, out var err) || terms is null)
+            {
+                contractFailure ??= err ?? $"CONTRACT_TERMS_UNAVAILABLE:{symbolName}";
+                return null;
+            }
+
+            resolvedTermsBySymbol[symbolName] = terms;
+            currentBars[symbolName] = new CloudBarQuote(
+                TimestampUtcMs: capturedAtUtcMs,
+                Symbol: terms.Symbol,
+                AssetClass: "LIVE_BROKER",
+                Factor: terms.Symbol,
+                Family: "CLEAN_SLATE",
+                Bid: terms.Bid,
+                Ask: terms.Ask,
+                High: terms.Ask,
+                Low: terms.Bid,
+                EurPerUnitPerPrice: terms.EurPerUnitPerPrice,
+                MarginPerUnitEur: terms.MarginPerUnitEur,
+                EntryCostPerUnitEur: terms.EntryCostPerUnitEur,
+                CloseCostPerUnitEur: terms.CloseCostPerUnitEur,
+                AdverseSlippagePrice: terms.AdverseSlippagePrice,
+                GapFractionQ99: terms.GapFractionQ99,
+                CanCrossClose: terms.CanCrossClose,
+                MinVolumeUnits: terms.MinVolumeUnits,
+                VolumeStepUnits: terms.VolumeStepUnits,
+                MaxVolumeUnits: terms.MaxVolumeUnits,
+                CostBps: terms.CostBps,
+                ObservedMarketPrice: terms.Mid,
+                MinimumCommissionEur: terms.MinimumCommissionEur,
+                SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur);
+            return terms;
         }
 
         var rawPositions = Positions.ToArray();
         var openPositions = new List<CloudBrokerOpenPositionRaw>(rawPositions.Length);
-        var currentBars = new Dictionary<string, CloudBarQuote>(rawPositions.Length, StringComparer.Ordinal);
         for (var i = 0; i < rawPositions.Length; i++)
         {
             var p = rawPositions[i];
-            var sym = Symbols.GetSymbol(p.SymbolName);
-
-            // MC-26 R1-B4: NEVER fall back to quoteToEur = 1m when symbol or conversion is unavailable.
-            decimal quoteToEur = 0m;
-            if (sym is not null && sym.QuoteAsset is not null && Account.Asset is not null)
-            {
-                var converted = AssetConverter.Convert(1d, sym.QuoteAsset, Account.Asset);
-                if (double.IsFinite(converted) && converted > 0d)
-                    quoteToEur = (decimal)converted;
-            }
-
+            var terms = ResolveSymbolTerms(p.SymbolName);
             var entryPrice = double.IsFinite(p.EntryPrice) && p.EntryPrice > 0d ? (decimal)p.EntryPrice : 0m;
-            // MC-26 R1-B4: NEVER fabricate a 1% StopLoss when p.StopLoss is missing or invalid;
-            // pass 0m so CleanSlateBrokerLedgerBridge fails closed and triggers FloorGuard protection.
             var stopPrice = p.StopLoss.HasValue && double.IsFinite(p.StopLoss.Value) && p.StopLoss.Value > 0d
                 ? (decimal)p.StopLoss.Value
                 : 0m;
-            var tickSize = sym is not null && double.IsFinite(sym.TickSize) && sym.TickSize > 0d ? (decimal)sym.TickSize : 0m;
-
-            // MC-26 R1-B4: capture real live Bid/Ask quotes for FloorGuard; omit invalid quotes so bridge fails closed.
-            if (sym is not null &&
-                quoteToEur > 0m &&
-                double.IsFinite(sym.Bid) &&
-                double.IsFinite(sym.Ask) &&
-                sym.Bid > 0d &&
-                sym.Ask >= sym.Bid &&
-                !currentBars.ContainsKey(p.SymbolName))
-            {
-                var bid = (decimal)sym.Bid;
-                var ask = (decimal)sym.Ask;
-                var mid = (bid + ask) / 2m;
-                currentBars[p.SymbolName] = new CloudBarQuote(
-                    TimestampUtcMs: capturedAtUtcMs,
-                    Symbol: p.SymbolName,
-                    AssetClass: "LIVE_BROKER",
-                    Factor: p.SymbolName,
-                    Family: "CLEAN_SLATE",
-                    Bid: bid,
-                    Ask: ask,
-                    High: ask,
-                    Low: bid,
-                    EurPerUnitPerPrice: quoteToEur,
-                    MarginPerUnitEur: 0m,
-                    EntryCostPerUnitEur: 0m,
-                    CloseCostPerUnitEur: 0m,
-                    AdverseSlippagePrice: tickSize,
-                    GapFractionQ99: 0.005m,
-                    CanCrossClose: false,
-                    MinVolumeUnits: sym.VolumeInUnitsMin > 0d && double.IsFinite(sym.VolumeInUnitsMin) ? (decimal)sym.VolumeInUnitsMin : 1m,
-                    VolumeStepUnits: sym.VolumeInUnitsStep > 0d && double.IsFinite(sym.VolumeInUnitsStep) ? (decimal)sym.VolumeInUnitsStep : 1m,
-                    MaxVolumeUnits: sym.VolumeInUnitsMax > 0d && double.IsFinite(sym.VolumeInUnitsMax) ? (decimal)sym.VolumeInUnitsMax : 1m,
-                    CostBps: 0d,
-                    ObservedMarketPrice: mid);
-            }
+            var vol = double.IsFinite(p.VolumeInUnits) && p.VolumeInUnits > 0d ? (decimal)p.VolumeInUnits : 0m;
+            var entryComm = double.IsFinite(p.Commissions) ? Math.Abs((decimal)p.Commissions) : -1m;
+            var closeComm = terms is not null && vol > 0m
+                ? Math.Max(terms.CloseCostPerUnitEur * vol, terms.MinimumCommissionEur)
+                : -1m;
 
             openPositions.Add(new CloudBrokerOpenPositionRaw(
                 PositionId: p.Id.ToString(CultureInfo.InvariantCulture),
@@ -185,21 +306,59 @@ public partial class MxmCloud
                 Factor: p.SymbolName,
                 Family: "CLEAN_SLATE",
                 Direction: p.TradeType == TradeType.Buy ? 1 : -1,
-                VolumeUnits: double.IsFinite(p.VolumeInUnits) ? (decimal)p.VolumeInUnits : 0m,
+                VolumeUnits: vol,
                 EntryTimeUtcMs: Stamp(p.EntryTime),
                 EntryPrice: entryPrice,
                 StopPrice: stopPrice,
-                AdverseSlippagePrice: tickSize,
-                EurPerUnitPerPrice: quoteToEur,
-                GapFractionQ99: 0.005m,
-                CanCrossClose: false,
-                EntryCostEur: double.IsFinite(p.Commissions) ? Math.Abs((decimal)p.Commissions) : 0m,
-                CloseCostEur: double.IsFinite(p.Commissions) ? Math.Abs((decimal)p.Commissions) : 0m,
-                MinimumCommissionEur: 0m,
-                SwapPerDayPerUnitEur: 0m,
+                AdverseSlippagePrice: terms?.AdverseSlippagePrice ?? 0m,
+                EurPerUnitPerPrice: terms?.EurPerUnitPerPrice ?? 0m,
+                GapFractionQ99: terms?.GapFractionQ99 ?? 0m,
+                CanCrossClose: terms?.CanCrossClose ?? true,
+                EntryCostEur: entryComm,
+                CloseCostEur: closeComm,
+                MinimumCommissionEur: terms?.MinimumCommissionEur ?? 0m,
+                SwapPerDayPerUnitEur: terms?.WorstCaseSwapCostPerDayPerUnitEur ?? 0m,
                 MarginEur: double.IsFinite(p.Margin) ? (decimal)p.Margin : -1m,
                 FloatingNetProfitEur: double.IsFinite(p.NetProfit) ? (decimal)p.NetProfit : 0m,
                 BarsHeld: 0));
+        }
+
+        // P0.3: Capture real PendingOrders into the canonical Held+Pending risk book.
+        var rawPending = PendingOrders.ToArray();
+        var pendingOrders = new List<CloudBrokerPendingOrderRaw>(rawPending.Length);
+        for (var i = 0; i < rawPending.Length; i++)
+        {
+            var o = rawPending[i];
+            var terms = ResolveSymbolTerms(o.SymbolName);
+            var sym = Symbols.Exists(o.SymbolName) ? Symbols.GetSymbol(o.SymbolName) : null;
+            var vol = double.IsFinite(o.VolumeInUnits) && o.VolumeInUnits > 0d ? (decimal)o.VolumeInUnits : 0m;
+            var targetPrice = double.IsFinite(o.TargetPrice) && o.TargetPrice > 0d ? (decimal)o.TargetPrice : 0m;
+            var stopPrice = o.StopLoss.HasValue && double.IsFinite(o.StopLoss.Value) && o.StopLoss.Value > 0d
+                ? (decimal)o.StopLoss.Value
+                : 0m;
+            var dir = o.TradeType == TradeType.Buy ? 1 : -1;
+            var estMargin = CloudContractTermsResolver.TryEstimateMarginEur(sym, dir, vol) ?? -1m;
+            var oneSideComm = terms is not null && vol > 0m
+                ? Math.Max(terms.EntryCostPerUnitEur * vol, terms.MinimumCommissionEur)
+                : 0m;
+
+            pendingOrders.Add(new CloudBrokerPendingOrderRaw(
+                OrderId: $"PEND-{o.Id.ToString(CultureInfo.InvariantCulture)}",
+                Symbol: o.SymbolName,
+                Factor: o.SymbolName,
+                Family: "CLEAN_SLATE",
+                Direction: dir,
+                VolumeUnits: vol,
+                TargetPrice: targetPrice,
+                StopPrice: stopPrice,
+                AdverseSlippagePrice: terms?.AdverseSlippagePrice ?? 0m,
+                EurPerUnitPerPrice: terms?.EurPerUnitPerPrice ?? 0m,
+                GapFractionQ99: terms?.GapFractionQ99 ?? 0m,
+                CanCrossClose: terms?.CanCrossClose ?? true,
+                EntryCostEur: oneSideComm,
+                CloseCostEur: oneSideComm,
+                MarginEur: estMargin,
+                OrderType: o.OrderType.ToString()));
         }
 
         var ledger = new CloudBrokerLedgerSnapshot(
@@ -212,9 +371,10 @@ public partial class MxmCloud
             FreeMarginEur: double.IsFinite(Account.FreeMargin) ? (decimal)Account.FreeMargin : 0m,
             CashFlows: cashFlows,
             ClosedDeals: deals,
-            OpenPositions: openPositions);
+            OpenPositions: openPositions,
+            PendingOrders: pendingOrders);
 
-        return (ledger, currentBars);
+        return (ledger, currentBars, contractFailure);
     }
 
     private void EmitCleanSlateStatus(

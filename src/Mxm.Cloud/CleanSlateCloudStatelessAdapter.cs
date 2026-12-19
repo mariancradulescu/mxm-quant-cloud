@@ -14,6 +14,7 @@ public enum CloudStatelessOperationalState
     Uninitialized = 0,
     Operational = 1,
     HaltedFailClosed = 2,
+    Reconstructing = 3,
 }
 
 public sealed record CleanSlateCloudConfig(
@@ -139,10 +140,32 @@ public sealed class CleanSlateCloudStatelessAdapter
     /// History, Positions). ZERO LocalStorage. Fail-closed: any invalid ledger halts new risk and
     /// flags all open positions for immediate FloorGuard protection.
     /// </summary>
+    /// <summary>
+    /// Transitions adapter into explicit Reconstructing fail-closed state (CanOpenNewRisk = false)
+    /// while bounded async M1/FX history acquisition is in progress (P0.1).
+    /// </summary>
+    public void BeginReconstructing(string reason = "HISTORICAL_PEAK_RECONSTRUCTING")
+    {
+        State = CloudStatelessOperationalState.Reconstructing;
+        HaltReason = reason;
+    }
+
+    /// <summary>
+    /// Explicitly transitions the adapter into HaltedFailClosed (CanOpenNewRisk = false)
+    /// when live broker contract resolution or observation fails closed (R1-B3).
+    /// </summary>
+    public void HaltFailClosed(string reason)
+    {
+        State = CloudStatelessOperationalState.HaltedFailClosed;
+        HaltReason = string.IsNullOrWhiteSpace(reason) ? "FAIL_CLOSED_HALT" : reason;
+    }
+
     public CloudStartupReconstructionResult ReconstructFromBrokerLedger(
         CloudBrokerLedgerSnapshot ledger,
         decimal? initialBalanceOverrideEur = null,
-        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null)
+        IReadOnlyDictionary<string, CloudBarQuote>? currentBars = null,
+        IReadOnlyDictionary<string, HistoricalSymbolCoverage>? historicalCoverage = null,
+        bool requireHistoricalPeakCoverage = false)
     {
         _seenCashFlows.Clear();
         _seenDeals.Clear();
@@ -167,12 +190,50 @@ public sealed class CleanSlateCloudStatelessAdapter
                 HaltReason: HaltReason,
                 InferredInitialBalanceEur: outcome.InferredInitialBalanceEur,
                 PeakSnapshot: outcome.Snapshot,
-                ImmediateFloorGuardCloseIds: CollectAllOpenPositionIds(ledger));
+                ImmediateFloorGuardCloseIds: CollectAllExposureIds(ledger));
         }
 
         _peakEngine = outcome.Engine;
         _allocator = new DualModeContinuousRiskAllocator(_peakEngine, _config.RiskConfig);
         _inferredInitialBalanceEur = outcome.InferredInitialBalanceEur;
+
+        // P0.1: Incorporate historical floating peak MFE upper bounds + Transaction.MaxEquity floors.
+        var intervals = CleanSlateBrokerLedgerBridge.ExtractHistoricalPositionIntervals(ledger);
+        var txFloors = CleanSlateBrokerLedgerBridge.ExtractTransactionFloors(ledger);
+        if (historicalCoverage is not null || requireHistoricalPeakCoverage || txFloors.Count > 0)
+        {
+            var effectivePositions = (historicalCoverage is not null || requireHistoricalPeakCoverage)
+                ? intervals
+                : Array.Empty<HistoricalPositionInterval>();
+            var peakInput = new HistoricalFloatingPeakInput(
+                Mode: _config.Mode,
+                InitialBalanceEur: _inferredInitialBalanceEur,
+                OrderedCashFlows: outcome.OrderedCashFlows,
+                OrderedDeals: outcome.OrderedDeals,
+                Positions: effectivePositions,
+                SymbolCoverage: historicalCoverage ?? new Dictionary<string, HistoricalSymbolCoverage>(StringComparer.Ordinal),
+                AsOfUtcMs: ledger.CapturedAtUtcMs,
+                CurrentEquityEur: ledger.EquityEur,
+                TransactionFloors: txFloors);
+
+            var peakResult = HistoricalFloatingPeakReconstructor.Reconstruct(peakInput);
+            if (peakResult.PeakNavPerUnit > 0m)
+                _peakEngine.ObserveHistoricalPeakNavPerUnit(peakResult.PeakNavPerUnit);
+
+            if (peakResult.HasCoverageGap || !peakResult.CanOpenNewRisk)
+            {
+                State = CloudStatelessOperationalState.HaltedFailClosed;
+                HaltReason = peakResult.FailureReason ?? HistoricalFloatingPeakReconstructor.CoverageGapPrefix;
+                RecordMaxDrawdown();
+                return new CloudStartupReconstructionResult(
+                    State: State,
+                    CanOpenNewRisk: false,
+                    HaltReason: HaltReason,
+                    InferredInitialBalanceEur: _inferredInitialBalanceEur,
+                    PeakSnapshot: _peakEngine.Snapshot() with { IsValid = false, FailureReason = HaltReason },
+                    ImmediateFloorGuardCloseIds: CollectAllExposureIds(ledger));
+            }
+        }
 
         // Record immutable broker prefix (including initial funding transaction when present, MC-26 R1-m2).
         for (var i = 0; i < ledger.CashFlows.Count; i++)
@@ -184,17 +245,17 @@ public sealed class CleanSlateCloudStatelessAdapter
             _seenDeals[outcome.OrderedDeals[i].DealId] = outcome.OrderedDeals[i];
 
         var effectiveBars = currentBars ?? _lastBarBySymbol;
-        if (!CleanSlateBrokerLedgerBridge.TryBuildOpenExposures(ledger.OpenPositions, effectiveBars, out var openExposures, out var expErr))
+        if (!CleanSlateBrokerLedgerBridge.TryBuildBookExposures(ledger.OpenPositions, ledger.PendingOrders, effectiveBars, out var openExposures, out var expErr))
         {
             State = CloudStatelessOperationalState.HaltedFailClosed;
-            HaltReason = expErr ?? "OPEN_EXPOSURES_INVALID";
+            HaltReason = expErr ?? "BOOK_EXPOSURES_INVALID";
             return new CloudStartupReconstructionResult(
                 State: State,
                 CanOpenNewRisk: false,
                 HaltReason: HaltReason,
                 InferredInitialBalanceEur: _inferredInitialBalanceEur,
                 PeakSnapshot: _peakEngine.Snapshot() with { IsValid = false, FailureReason = HaltReason },
-                ImmediateFloorGuardCloseIds: CollectAllOpenPositionIds(ledger));
+                ImmediateFloorGuardCloseIds: CollectAllExposureIds(ledger));
         }
 
         State = CloudStatelessOperationalState.Operational;
@@ -421,8 +482,8 @@ public sealed class CleanSlateCloudStatelessAdapter
             RecordMaxDrawdown();
 
             var effectiveBars = currentBars ?? _lastBarBySymbol;
-            if (!CleanSlateBrokerLedgerBridge.TryBuildOpenExposures(currentLedger.OpenPositions, effectiveBars, out var openExposures, out var expErr))
-                return HaltAndBuildSyncResult(currentLedger, expErr ?? "OPEN_EXPOSURES_INVALID");
+            if (!CleanSlateBrokerLedgerBridge.TryBuildBookExposures(currentLedger.OpenPositions, currentLedger.PendingOrders, effectiveBars, out var openExposures, out var expErr))
+                return HaltAndBuildSyncResult(currentLedger, expErr ?? "BOOK_EXPOSURES_INVALID");
 
             var fgCloseIds = _allocator.FloorGuard(currentLedger.EquityEur, openExposures);
             RecordMaxDrawdown();
@@ -452,7 +513,8 @@ public sealed class CleanSlateCloudStatelessAdapter
         IReadOnlyList<CloudBarQuote> barsAtTimestamp,
         CloudBrokerLedgerSnapshot currentLedger,
         CleanSlateBreakerState? breaker = null,
-        Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?>? candidateOverride = null)
+        Func<CloudBarQuote, MhTsrSignal?, CleanSlateCandidate?>? candidateOverride = null,
+        Func<string, int, decimal, decimal?>? postSizingMarginEstimator = null)
     {
         ArgumentNullException.ThrowIfNull(barsAtTimestamp);
         if (barsAtTimestamp.Count == 0)
@@ -526,15 +588,24 @@ public sealed class CleanSlateCloudStatelessAdapter
 
         var openSymbols = new HashSet<string>(StringComparer.Ordinal);
         decimal usedMargin = 0m;
+        decimal pendingMargin = 0m;
         for (var i = 0; i < currentLedger.OpenPositions.Count; i++)
         {
             openSymbols.Add(currentLedger.OpenPositions[i].Symbol);
             usedMargin += currentLedger.OpenPositions[i].MarginEur;
         }
-
-        if (!CleanSlateBrokerLedgerBridge.TryBuildOpenExposures(currentLedger.OpenPositions, _lastBarBySymbol, out var builtExposures, out var expErr))
+        if (currentLedger.PendingOrders is not null)
         {
-            var halted = HaltAndBuildSyncResult(currentLedger, expErr ?? "OPEN_EXPOSURES_INVALID");
+            for (var i = 0; i < currentLedger.PendingOrders.Count; i++)
+            {
+                openSymbols.Add(currentLedger.PendingOrders[i].Symbol);
+                pendingMargin += currentLedger.PendingOrders[i].MarginEur;
+            }
+        }
+
+        if (!CleanSlateBrokerLedgerBridge.TryBuildBookExposures(currentLedger.OpenPositions, currentLedger.PendingOrders, _lastBarBySymbol, out var builtExposures, out var expErr))
+        {
+            var halted = HaltAndBuildSyncResult(currentLedger, expErr ?? "BOOK_EXPOSURES_INVALID");
             return new CloudBarEvaluationResult(
                 State: halted.State,
                 CanOpenNewRisk: false,
@@ -590,6 +661,33 @@ public sealed class CleanSlateCloudStatelessAdapter
                 minimumCommissionEur: bar.MinimumCommissionEur,
                 estimatedSwapPerUnitEur: estSwapPerUnit);
 
+            decimal? verifiedPostSizingMargin = null;
+            if (decision.Admitted && decision.VolumeUnits > 0m && postSizingMarginEstimator is not null)
+            {
+                var totalCommittedMargin = usedMargin + pendingMargin;
+                var availableFreeMargin = Math.Max(0m, currentLedger.FreeMarginEur - Math.Max(0m, totalCommittedMargin - currentLedger.MarginEur));
+                var postCheck = CleanSlateSignalCandidateBuilder.VerifyPostSizingMargin(
+                    decision,
+                    currentLedger.EquityEur,
+                    totalCommittedMargin,
+                    availableFreeMargin,
+                    NativeContinuousRiskAllocator.MarginCapFraction,
+                    vol => postSizingMarginEstimator(sym, candidate.Direction, vol));
+                if (!postCheck.Passed)
+                {
+                    decision = decision with
+                    {
+                        Admitted = false,
+                        Reason = postCheck.RejectionReason ?? "REJECT_POST_SIZING_DYNAMIC_LEVERAGE_MARGIN",
+                        VolumeUnits = 0m,
+                    };
+                }
+                else
+                {
+                    verifiedPostSizingMargin = postCheck.VerifiedMarginEur;
+                }
+            }
+
             var entryPrice = candidate.Direction > 0 ? bar.Ask : bar.Bid;
             var stopPrice = candidate.Direction > 0
                 ? entryPrice - candidate.StopDistancePrice
@@ -626,7 +724,7 @@ public sealed class CleanSlateCloudStatelessAdapter
 
                 // Mirror CleanSlateCoreSession.StepTimestamp: accumulate newly admitted exposure
                 // and margin immediately so subsequent symbols at the same timestamp see exact portfolio risk.
-                var addedMargin = decision.VolumeUnits * bar.MarginPerUnitEur;
+                var addedMargin = verifiedPostSizingMargin ?? (decision.VolumeUnits * bar.MarginPerUnitEur);
                 usedMargin += addedMargin;
                 openSymbols.Add(sym);
                 openExposures.Add(new CleanSlateExposure(
@@ -701,19 +799,32 @@ public sealed class CleanSlateCloudStatelessAdapter
             FloorGuardCloseIds: CollectAllOpenPositionIds(ledger));
     }
 
-    private static IReadOnlyList<string> CollectAllOpenPositionIds(CloudBrokerLedgerSnapshot? ledger)
+    private static IReadOnlyList<string> CollectAllExposureIds(CloudBrokerLedgerSnapshot? ledger)
     {
-        if (ledger?.OpenPositions is null || ledger.OpenPositions.Count == 0)
-            return Array.Empty<string>();
-        var ids = new List<string>(ledger.OpenPositions.Count);
-        for (var i = 0; i < ledger.OpenPositions.Count; i++)
+        var ids = new List<string>();
+        if (ledger?.PendingOrders is not null)
         {
-            var pos = ledger.OpenPositions[i];
-            if (pos is not null && !string.IsNullOrWhiteSpace(pos.PositionId))
-                ids.Add(pos.PositionId);
+            for (var i = 0; i < ledger.PendingOrders.Count; i++)
+            {
+                var ord = ledger.PendingOrders[i];
+                if (ord is not null && !string.IsNullOrWhiteSpace(ord.OrderId))
+                    ids.Add(ord.OrderId);
+            }
+        }
+        if (ledger?.OpenPositions is not null)
+        {
+            for (var i = 0; i < ledger.OpenPositions.Count; i++)
+            {
+                var pos = ledger.OpenPositions[i];
+                if (pos is not null && !string.IsNullOrWhiteSpace(pos.PositionId))
+                    ids.Add(pos.PositionId);
+            }
         }
         return ids;
     }
+
+    private static IReadOnlyList<string> CollectAllOpenPositionIds(CloudBrokerLedgerSnapshot? ledger) =>
+        CollectAllExposureIds(ledger);
 
     private void RecordMaxDrawdown()
     {
