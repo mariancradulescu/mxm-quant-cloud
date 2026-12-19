@@ -54,6 +54,21 @@ public sealed record ExecutionUnitEconomicsInput(
     bool IsBreakerMinVolume,
     ProgressiveDdThrottleResult? DdThrottle = null);
 
+
+public sealed record TwoTierRiskCapConfig
+{
+    public decimal FloorFraction { get; init; } = CausalUnitEconomicsGovernance.DefaultFloorFraction;
+    public decimal StopRiskRoomCapFraction { get; init; } = CausalUnitEconomicsGovernance.DefaultStopRiskRoomCapFraction;
+    public decimal StopRiskEquityCapFraction { get; init; } = CausalUnitEconomicsGovernance.DefaultStopRiskEquityCapFraction;
+    public decimal StressWclRoomCapFraction { get; init; } = CausalUnitEconomicsGovernance.DefaultStressWclRoomCapFraction;
+    public decimal StressWclEquityCapFraction { get; init; } = CausalUnitEconomicsGovernance.DefaultStressWclEquityCapFraction;
+}
+
+public readonly record struct TwoTierRiskCaps(
+    decimal StopRiskCapEur,
+    decimal StressWclCapEur,
+    bool Valid);
+
 public static class CausalUnitEconomicsGovernance
 {
     public const string RejectInvalidInput = "REJECT_XIXA_INVALID_INPUT";
@@ -61,10 +76,16 @@ public static class CausalUnitEconomicsGovernance
     public const string RejectBreakerHurdle = "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE";
     public const string RejectNetToWclRatio = "REJECT_XIXA_NET_TO_WCL_RATIO";
     public const string RejectSinglePositionWclCap = "REJECT_SINGLE_POSITION_WCL_CAP";
+    public const string RejectTwoTierStopCap = "REJECT_TWO_TIER_STOP_RISK_CAP";
+    public const string RejectTwoTierStressWclCap = "REJECT_TWO_TIER_STRESS_WCL_CAP";
 
     public const decimal DefaultFloorFraction = 0.72m;
     public const decimal DefaultRoomCapFraction = 0.20m;
     public const decimal DefaultEquityCapFraction = 0.04m;
+    public const decimal DefaultStopRiskRoomCapFraction = 0.15m;
+    public const decimal DefaultStopRiskEquityCapFraction = 0.035m;
+    public const decimal DefaultStressWclRoomCapFraction = 0.45m;
+    public const decimal DefaultStressWclEquityCapFraction = 0.125m;
     /// <summary>Upper bound for double values converted to decimal (well below decimal.MaxValue ~7.9e28).</summary>
     public const double MaxSafeDecimalDouble = 1e24d;
 
@@ -417,6 +438,165 @@ public static class CausalUnitEconomicsGovernance
             }
         }
         catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        rejectReason = string.Empty;
+        return true;
+    }
+
+    /// <summary>
+    /// Val 9: Validates Two-Tier Pre-Allocator Risk Cap configuration fail-closed.
+    /// </summary>
+    public static bool IsValidConfig(TwoTierRiskCapConfig? config)
+    {
+        if (config is null) return false;
+        if (config.FloorFraction <= 0m || config.FloorFraction >= 1.0m) return false;
+        if (config.StopRiskRoomCapFraction <= 0m || config.StopRiskRoomCapFraction > 1.0m) return false;
+        if (config.StopRiskEquityCapFraction <= 0m || config.StopRiskEquityCapFraction > 1.0m) return false;
+        if (config.StressWclRoomCapFraction <= 0m || config.StressWclRoomCapFraction > 1.0m) return false;
+        if (config.StressWclEquityCapFraction <= 0m || config.StressWclEquityCapFraction > 1.0m) return false;
+        if (config.StopRiskRoomCapFraction > config.StressWclRoomCapFraction) return false;
+        if (config.StopRiskEquityCapFraction > config.StressWclEquityCapFraction) return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Val 9 Two-Tier Pre-Allocator Risk Caps (strictly dynamic capital, zero hardcoded 300m):
+    ///   Tier 1 (Normal Stop-Loss Risk Cap):  min(0.15 * (E_t - F_t), 0.035 * E_t) * m_DD
+    ///   Tier 2 (Total Stress-WCL Cap):       min(0.45 * (E_t - F_t), 0.125 * E_t) * m_DD
+    /// </summary>
+    public static TwoTierRiskCaps ComputeTwoTierRiskCaps(
+        decimal currentEquityEur,
+        decimal peakEquityEur,
+        decimal wclCapMultiplier = 1.0m,
+        TwoTierRiskCapConfig? config = null)
+    {
+        var cfg = config ?? new TwoTierRiskCapConfig();
+        if (!IsValidConfig(cfg) || currentEquityEur <= 0m || peakEquityEur <= 0m ||
+            wclCapMultiplier <= 0m || wclCapMultiplier > 1.0m)
+        {
+            return new TwoTierRiskCaps(0m, 0m, false);
+        }
+
+        var stopCap = ComputeSinglePositionWclCapEur(
+            currentEquityEur, peakEquityEur, cfg.FloorFraction,
+            cfg.StopRiskRoomCapFraction, cfg.StopRiskEquityCapFraction, wclCapMultiplier);
+        var stressCap = ComputeSinglePositionWclCapEur(
+            currentEquityEur, peakEquityEur, cfg.FloorFraction,
+            cfg.StressWclRoomCapFraction, cfg.StressWclEquityCapFraction, wclCapMultiplier);
+
+        if (stopCap <= 0m || stressCap <= 0m || stopCap > stressCap)
+            return new TwoTierRiskCaps(0m, 0m, false);
+
+        return new TwoTierRiskCaps(stopCap, stressCap, true);
+    }
+
+    /// <summary>
+    /// Val 9 Tier 1 helper: computes exact per-unit Normal Stop-Loss Risk (EUR) without EffectiveGapFraction:
+    /// (stopDistancePrice + adverseSlippagePrice + spreadPrice) * eurPerUnitPerPrice + entryCostPerUnitEur + closeCostPerUnitEur.
+    /// Returns 0m fail-closed on invalid or overflowing inputs.
+    /// </summary>
+    public static decimal ComputeExactStopOnlyWclPerUnitEur(
+        decimal stopDistancePrice,
+        decimal adverseSlippagePrice,
+        decimal eurPerUnitPerPrice,
+        decimal entryCostPerUnitEur,
+        decimal closeCostPerUnitEur,
+        decimal spreadPrice = 0m)
+    {
+        if (stopDistancePrice <= 0m || adverseSlippagePrice < 0m || spreadPrice < 0m ||
+            eurPerUnitPerPrice <= 0m || entryCostPerUnitEur < 0m || closeCostPerUnitEur < 0m)
+            return 0m;
+
+        try
+        {
+            checked
+            {
+                var perUnit = (stopDistancePrice + adverseSlippagePrice + spreadPrice) * eurPerUnitPerPrice
+                              + closeCostPerUnitEur + entryCostPerUnitEur;
+                return perUnit > 0m ? perUnit : 0m;
+            }
+        }
+        catch (OverflowException)
+        {
+            return 0m;
+        }
+    }
+
+    /// <summary>
+    /// Val 9 Two-Tier Volume Capper: computes the maximum volume (quantized down to VolumeStepUnits)
+    /// that simultaneously satisfies Tier 1 (StopRisk &lt;= StopRiskCapEur) AND Tier 2 (TotalStressWCL &lt;= StressWclCapEur).
+    /// Returns (0m, RejectReason) fail-closed if even minVolumeUnits violates either tier.
+    /// </summary>
+    public static (decimal CapMaxUnits, string RejectReason) ComputeMaxVolumeForTwoTierCaps(
+        TwoTierRiskCaps caps,
+        decimal stopOnlyWclPerUnitEur,
+        decimal totalStressWclPerUnitEur,
+        decimal minVolumeUnits,
+        decimal volumeStepUnits,
+        decimal maxVolumeUnits)
+    {
+        if (!caps.Valid || caps.StopRiskCapEur <= 0m || caps.StressWclCapEur <= 0m ||
+            stopOnlyWclPerUnitEur <= 0m || totalStressWclPerUnitEur <= 0m ||
+            minVolumeUnits <= 0m || volumeStepUnits <= 0m || maxVolumeUnits < minVolumeUnits)
+        {
+            return (0m, RejectInvalidInput);
+        }
+
+        var maxByStop = ComputeMaxVolumeForWclCap(
+            caps.StopRiskCapEur, stopOnlyWclPerUnitEur, minVolumeUnits, volumeStepUnits, maxVolumeUnits);
+        if (maxByStop < minVolumeUnits)
+            return (0m, RejectTwoTierStopCap);
+
+        var maxByStress = ComputeMaxVolumeForWclCap(
+            caps.StressWclCapEur, totalStressWclPerUnitEur, minVolumeUnits, volumeStepUnits, maxVolumeUnits);
+        if (maxByStress < minVolumeUnits)
+            return (0m, RejectTwoTierStressWclCap);
+
+        return (maxByStop < maxByStress ? maxByStop : maxByStress, string.Empty);
+    }
+
+    /// <summary>
+    /// Val 9 Post-Allocator Fail-Closed Guard on BOTH tiers:
+    /// guarantees zero multi-lot or non-linear-commission bypass of Tier 1 (StopRiskCap) or Tier 2 (StressWclCap),
+    /// both under normal operation and under DD-Throttle.
+    /// </summary>
+    public static bool PassesPostAllocatorTwoTierGuard(
+        TwoTierRiskCaps caps,
+        decimal executedVolumeUnits,
+        decimal stopOnlyWclPerUnitEur,
+        decimal allocatorWorstCaseNewEur,
+        out string rejectReason)
+    {
+        if (!caps.Valid || caps.StopRiskCapEur <= 0m || caps.StressWclCapEur <= 0m ||
+            executedVolumeUnits <= 0m || stopOnlyWclPerUnitEur <= 0m || allocatorWorstCaseNewEur <= 0m)
+        {
+            rejectReason = RejectInvalidInput;
+            return false;
+        }
+
+        try
+        {
+            checked
+            {
+                var stopRiskTotalEur = stopOnlyWclPerUnitEur * executedVolumeUnits;
+                if (stopRiskTotalEur > caps.StopRiskCapEur)
+                {
+                    rejectReason = RejectTwoTierStopCap;
+                    return false;
+                }
+
+                if (allocatorWorstCaseNewEur > caps.StressWclCapEur)
+                {
+                    rejectReason = RejectTwoTierStressWclCap;
+                    return false;
+                }
+            }
+        }
+        catch (OverflowException)
         {
             rejectReason = RejectInvalidInput;
             return false;
