@@ -1,0 +1,1098 @@
+// MXM Phase 1 Dual-Mode Operational & Cash-Flow Adjusted Unitized NAV HWM Engine.
+//
+//  * HistoricalQualification: canonical 300 EUR OWNER_SPEC baseline, ZERO deposits/withdrawals,
+//    strictly < 30% continuous DD (preserves Wave 2 bit-exact semantics).
+//  * LiveOperational: ANY strictly positive balance (<300, =300, >300 EUR), with or without
+//    prior trades, across stop/restart cycles, using institutional unitized NAV accounting:
+//      - Deposits issue new units at current NAV/unit -> NEVER treated as profit, NEVER erase DD.
+//      - Withdrawals redeem units at current NAV/unit -> NEVER treated as drawdown, NEVER trigger false FloorGuard.
+//      - Real trading gains/losses move NAV/unit cleanly -> continuous DD = 1 - (NavPerUnit / PeakNavPerUnit)
+//        is mathematically invariant to deposits & withdrawals.
+//  * Stateless stop/restart reconstruction from ordered broker cash-flow + deal history + current equity
+//    produces bit-exact identical NavPerUnit, PeakNavPerUnit, DrawdownFraction, FloorEur, and RemainingRiskBudgetEur.
+//  * Pure decimal arithmetic, ZERO I/O, ZERO LocalStorage, AccessRights.None compatible, strictly fail-closed.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace Mxm.Core.CleanSlate;
+
+public enum OperationalCapitalMode
+{
+    /// <summary>
+    /// Canonical OWNER_SPEC.md historical qualification baseline: exact 300 EUR initial capital,
+    /// zero deposits/withdrawals, strictly &lt; 30% continuous drawdown.
+    /// </summary>
+    HistoricalQualification = 0,
+
+    /// <summary>
+    /// Real operational mode: any strictly positive balance (&lt;300, =300, &gt;300 EUR), with or without
+    /// prior trades, across stop/restart cycles, with unitized NAV HWM adjusted for broker cash flows.
+    /// </summary>
+    LiveOperational = 1,
+}
+
+public enum BrokerCashFlowKind
+{
+    Deposit = 1,
+    Withdrawal = -1,
+}
+
+/// <summary>
+/// Broker-verified cash-flow event matching cTrader Algo.Transactions semantics.
+/// AmountEur is always strictly positive; Kind determines sign (+Deposit, -Withdrawal).
+/// </summary>
+public sealed record BrokerCashFlowTransaction(
+    long TransactionId,
+    long TimestampUtcMs,
+    BrokerCashFlowKind Kind,
+    decimal AmountEur,
+    decimal? BalanceAfterEur = null,
+    decimal? PreCashFlowEquityEur = null)
+{
+    public decimal SignedDeltaEur => Kind switch
+    {
+        BrokerCashFlowKind.Deposit => AmountEur,
+        BrokerCashFlowKind.Withdrawal => -AmountEur,
+        _ => throw new ArgumentOutOfRangeException(nameof(Kind), "Cash-flow kind must be Deposit or Withdrawal."),
+    };
+}
+
+/// <summary>
+/// Broker-verified closed trade settlement matching cTrader Algo.History semantics.
+/// </summary>
+public sealed record BrokerRealizedDeal(
+    long DealId,
+    long TimestampUtcMs,
+    string Symbol,
+    decimal NetProfitEur,
+    decimal? BalanceAfterEur = null,
+    bool AfterSameTimestampCashFlows = false);
+
+/// <summary>
+/// Immutable point-in-time snapshot of the unitized NAV HWM and continuous DD state.
+/// </summary>
+public sealed record CashFlowAdjustedPeakSnapshot(
+    OperationalCapitalMode Mode,
+    bool IsValid,
+    string? FailureReason,
+    decimal InitialCapitalEur,
+    decimal CurrentEquityEur,
+    decimal RealizedBalanceEur,
+    decimal Units,
+    decimal NavPerUnit,
+    decimal PeakNavPerUnit,
+    decimal EffectivePeakEquityEur,
+    decimal DrawdownFraction,
+    decimal FloorEur,
+    decimal HardLimitFloorEur,
+    decimal RemainingRiskBudgetEur,
+    decimal CumulativeDepositsEur,
+    decimal CumulativeWithdrawalsEur,
+    decimal CumulativeNetCashFlowEur,
+    decimal CumulativeRealizedPnlEur,
+    long LastEventTimestampUtcMs,
+    int ProcessedCashFlowCount,
+    int ProcessedDealCount,
+    string Provenance);
+
+/// <summary>
+/// Deterministic, zero-I/O, stateless-reconstructible Dual-Mode Cash-Flow Adjusted Unitized NAV HWM engine.
+/// </summary>
+public sealed class CashFlowAdjustedPeakEngine
+{
+    public const decimal CanonicalInitialCapitalEur = NativeContinuousRiskAllocator.InitialCapitalEur;
+    public const decimal HardDrawdownLimitFraction = 0.30m;
+    public const decimal FloorFraction = NativeContinuousRiskAllocator.FloorFraction;
+    public const decimal SafetyBufferFraction = NativeContinuousRiskAllocator.SafetyBufferFraction;
+    public const decimal BalanceContinuityToleranceEur = 0.02m;
+
+    private readonly HashSet<long> _seenCashFlowIds = new();
+    private readonly HashSet<long> _seenDealIds = new();
+    private decimal _peakEquityNoCashFlow;
+    private bool _isValid;
+    private string? _failureReason;
+
+    public CashFlowAdjustedPeakEngine(
+        OperationalCapitalMode mode,
+        decimal initialBalanceEur,
+        string provenance,
+        long initialTimestampUtcMs = 0L)
+    {
+        if (!Enum.IsDefined(mode))
+            throw new ArgumentOutOfRangeException(nameof(mode), "Unsupported operational capital mode.");
+        if (string.IsNullOrWhiteSpace(provenance))
+            throw new ArgumentException("Provenance must be non-empty.", nameof(provenance));
+        if (initialTimestampUtcMs < 0L)
+            throw new ArgumentOutOfRangeException(nameof(initialTimestampUtcMs), "Initial timestamp cannot be negative.");
+        if (initialBalanceEur <= 0m)
+            throw new ArgumentOutOfRangeException(nameof(initialBalanceEur), "Initial balance must be strictly positive.");
+        if (mode == OperationalCapitalMode.HistoricalQualification && initialBalanceEur != CanonicalInitialCapitalEur)
+            throw new ArgumentException(
+                $"HistoricalQualification requires exact canonical initial capital {CanonicalInitialCapitalEur.ToString(CultureInfo.InvariantCulture)} EUR; got {initialBalanceEur.ToString(CultureInfo.InvariantCulture)} EUR.",
+                nameof(initialBalanceEur));
+
+        Mode = mode;
+        Provenance = provenance;
+        InitialCapitalEur = initialBalanceEur;
+        RealizedBalanceEur = initialBalanceEur;
+        CurrentEquityEur = initialBalanceEur;
+        Units = initialBalanceEur;
+        NavPerUnit = 1m;
+        PeakNavPerUnit = 1m;
+        _peakEquityNoCashFlow = initialBalanceEur;
+        LastEventTimestampUtcMs = initialTimestampUtcMs;
+        _isValid = true;
+    }
+
+    private CashFlowAdjustedPeakEngine(
+        OperationalCapitalMode mode,
+        decimal initialBalanceEur,
+        string provenance,
+        string failureReason)
+    {
+        Mode = mode;
+        Provenance = string.IsNullOrWhiteSpace(provenance) ? "INVALID_PROVENANCE" : provenance;
+        InitialCapitalEur = initialBalanceEur;
+        _isValid = false;
+        _failureReason = failureReason;
+    }
+
+    public OperationalCapitalMode Mode { get; }
+    public string Provenance { get; }
+    public bool IsValid => _isValid;
+    public string? FailureReason => _failureReason;
+
+    public decimal InitialCapitalEur { get; }
+    public decimal RealizedBalanceEur { get; private set; }
+    public decimal CurrentEquityEur { get; private set; }
+    public decimal Units { get; private set; }
+    public decimal NavPerUnit { get; private set; }
+    public decimal PeakNavPerUnit { get; private set; }
+    public decimal CumulativeDepositsEur { get; private set; }
+    public decimal CumulativeWithdrawalsEur { get; private set; }
+    public decimal CumulativeNetCashFlowEur => CumulativeDepositsEur - CumulativeWithdrawalsEur;
+    public decimal CumulativeRealizedPnlEur { get; private set; }
+    public long LastEventTimestampUtcMs { get; private set; }
+    public int ProcessedCashFlowCount { get; private set; }
+    public int ProcessedDealCount { get; private set; }
+
+    /// <summary>
+    /// Cash-flow adjusted High-Water Mark in current EUR: PeakNavPerUnit * Units
+    /// (exact _peakEquityNoCashFlow when zero cash flows have occurred for bit-exact HistoricalQualification parity).
+    /// </summary>
+    public decimal EffectivePeakEquityEur
+    {
+        get
+        {
+            if (!_isValid) return 0m;
+            if (ProcessedCashFlowCount == 0) return _peakEquityNoCashFlow;
+            try { return checked(PeakNavPerUnit * Units); }
+            catch (OverflowException) { return decimal.MaxValue; }
+        }
+    }
+
+    /// <summary>
+    /// Continuous drawdown fraction: 1 - (NavPerUnit / PeakNavPerUnit), invariant to deposits &amp; withdrawals.
+    /// Returns 1m (100% DD) if invalid (fail-closed).
+    /// </summary>
+    public decimal DrawdownFraction
+    {
+        get
+        {
+            if (!_isValid || PeakNavPerUnit <= 0m) return 1m;
+            if (ProcessedCashFlowCount == 0 && _peakEquityNoCashFlow > 0m)
+            {
+                var ddNoCf = 1m - (CurrentEquityEur / _peakEquityNoCashFlow);
+                return ddNoCf < 0m ? 0m : ddNoCf;
+            }
+            var dd = 1m - (NavPerUnit / PeakNavPerUnit);
+            return dd < 0m ? 0m : dd;
+        }
+    }
+
+    /// <summary>
+    /// Continuous operational safety floor: (0.70 + 0.02) * EffectivePeakEquityEur.
+    /// Unbounded (decimal.MaxValue) when invalid (fail-closed).
+    /// </summary>
+    public decimal FloorEur
+    {
+        get
+        {
+            if (!_isValid) return decimal.MaxValue;
+            var peak = EffectivePeakEquityEur;
+            if (peak <= 0m || peak == decimal.MaxValue) return decimal.MaxValue;
+            try { return checked(FloorFraction * peak + SafetyBufferFraction * peak); }
+            catch (OverflowException) { return decimal.MaxValue; }
+        }
+    }
+
+    /// <summary>
+    /// Hard OWNER_SPEC 30% drawdown floor: 0.70 * EffectivePeakEquityEur.
+    /// </summary>
+    public decimal HardLimitFloorEur
+    {
+        get
+        {
+            if (!_isValid) return decimal.MaxValue;
+            var peak = EffectivePeakEquityEur;
+            if (peak <= 0m || peak == decimal.MaxValue) return decimal.MaxValue;
+            try { return checked(FloorFraction * peak); }
+            catch (OverflowException) { return decimal.MaxValue; }
+        }
+    }
+
+    /// <summary>
+    /// Remaining EUR risk budget above the operational safety floor (0 when invalid or at/below floor).
+    /// </summary>
+    public decimal RemainingRiskBudgetEur
+    {
+        get
+        {
+            if (!_isValid) return 0m;
+            var floor = FloorEur;
+            if (floor == decimal.MaxValue) return 0m;
+            var rem = CurrentEquityEur - floor;
+            return rem > 0m ? rem : 0m;
+        }
+    }
+
+    /// <summary>
+    /// True strictly when continuous drawdown is below the 30% OWNER_SPEC limit and state is valid.
+    /// </summary>
+    public bool IsWithinHardDrawdownLimit => _isValid && DrawdownFraction < HardDrawdownLimitFraction;
+
+    /// <summary>
+    /// Converts a broker double value to decimal fail-closed (rejecting NaN, +/-Infinity, or decimal overflow).
+    /// </summary>
+    public static decimal ValidateFiniteDoubleToDecimal(double value, string paramName)
+    {
+        if (!double.IsFinite(value))
+            throw new ArgumentException($"Non-finite numeric value for {paramName}.", paramName);
+        try { return Convert.ToDecimal(value); }
+        catch (OverflowException ex)
+        {
+            throw new ArgumentOutOfRangeException($"Numeric overflow converting {paramName} to decimal.", ex);
+        }
+    }
+
+    /// <summary>
+    /// Converts a broker double amount to a strictly positive decimal fail-closed.
+    /// </summary>
+    public static decimal ValidatePositiveDoubleToDecimal(double value, string paramName)
+    {
+        var d = ValidateFiniteDoubleToDecimal(value, paramName);
+        if (d <= 0m)
+            throw new ArgumentOutOfRangeException(paramName, $"{paramName} must be strictly positive.");
+        return d;
+    }
+
+    /// <summary>
+    /// Applies a broker-verified deposit or withdrawal using unitized NAV accounting.
+    /// Deposits issue units at pre-cash-flow NAV; withdrawals redeem units at pre-cash-flow NAV.
+    /// Neither changes NavPerUnit, PeakNavPerUnit, or DrawdownFraction.
+    /// Fails closed (marks state invalid and throws) on any contract violation.
+    /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyCashFlow(BrokerCashFlowTransaction transaction, decimal floatingPnlEur = 0m)
+    {
+        if (!_isValid)
+            throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
+        if (transaction is null)
+            return FailClosedAndThrow("CASH_FLOW_NULL", new ArgumentNullException(nameof(transaction)));
+        if (Mode == OperationalCapitalMode.HistoricalQualification)
+            return FailClosedAndThrow("HISTORICAL_QUALIFICATION_FORBIDS_CASH_FLOWS",
+                new InvalidOperationException("HistoricalQualification mode strictly forbids deposits and withdrawals."));
+        if (!Enum.IsDefined(transaction.Kind))
+            return FailClosedAndThrow("CASH_FLOW_INVALID_KIND",
+                new ArgumentOutOfRangeException(nameof(transaction), "Cash-flow kind must be Deposit or Withdrawal."));
+        if (transaction.TransactionId < 0L)
+            return FailClosedAndThrow("CASH_FLOW_NEGATIVE_ID",
+                new ArgumentOutOfRangeException(nameof(transaction), "TransactionId cannot be negative."));
+        if (transaction.TimestampUtcMs < 0L)
+            return FailClosedAndThrow("CASH_FLOW_NEGATIVE_TIMESTAMP",
+                new ArgumentOutOfRangeException(nameof(transaction), "TimestampUtcMs cannot be negative."));
+        if (transaction.TimestampUtcMs < LastEventTimestampUtcMs)
+            return FailClosedAndThrow("OUT_OF_ORDER_CASH_FLOW_TIMESTAMP",
+                new ArgumentException($"Out-of-order cash-flow timestamp {transaction.TimestampUtcMs} < {LastEventTimestampUtcMs}."));
+        if (!_seenCashFlowIds.Add(transaction.TransactionId))
+            return FailClosedAndThrow("DUPLICATE_CASH_FLOW_ID",
+                new ArgumentException($"Duplicate cash-flow TransactionId {transaction.TransactionId}."));
+        if (transaction.AmountEur <= 0m)
+            return FailClosedAndThrow("NON_POSITIVE_CASH_FLOW_AMOUNT",
+                new ArgumentOutOfRangeException(nameof(transaction), "Cash-flow AmountEur must be strictly positive."));
+
+        decimal preEquity;
+        decimal signedDelta;
+        decimal newRealizedBalance;
+        decimal postEquity;
+        decimal navBefore;
+        decimal newUnits;
+
+        try
+        {
+            preEquity = transaction.PreCashFlowEquityEur ?? checked(RealizedBalanceEur + floatingPnlEur);
+            if (preEquity <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_PRE_CASH_FLOW_EQUITY",
+                    new InvalidOperationException("Pre-cash-flow equity must be strictly positive."));
+
+            signedDelta = transaction.SignedDeltaEur;
+            if (transaction.Kind == BrokerCashFlowKind.Withdrawal && transaction.AmountEur >= preEquity)
+                return FailClosedAndThrow("WITHDRAWAL_EXCEEDS_OR_EXHAUSTS_EQUITY",
+                    new InvalidOperationException(
+                        $"Withdrawal {transaction.AmountEur.ToString(CultureInfo.InvariantCulture)} EUR exceeds or exhausts pre-withdrawal equity {preEquity.ToString(CultureInfo.InvariantCulture)} EUR."));
+
+            newRealizedBalance = checked(RealizedBalanceEur + signedDelta);
+            if (newRealizedBalance <= 0m)
+                return FailClosedAndThrow("WITHDRAWAL_EXHAUSTS_REALIZED_BALANCE",
+                    new InvalidOperationException("Cash flow results in non-positive realized balance."));
+
+            if (transaction.BalanceAfterEur.HasValue)
+            {
+                var diff = Math.Abs(newRealizedBalance - transaction.BalanceAfterEur.Value);
+                if (diff > BalanceContinuityToleranceEur)
+                    return FailClosedAndThrow("BALANCE_CONTINUITY_BROKEN_CASH_FLOW",
+                        new InvalidOperationException(
+                            $"Broker BalanceAfterEur mismatch: expected {newRealizedBalance.ToString(CultureInfo.InvariantCulture)}, broker reported {transaction.BalanceAfterEur.Value.ToString(CultureInfo.InvariantCulture)}."));
+            }
+
+            postEquity = checked(preEquity + signedDelta);
+            if (postEquity <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_POST_CASH_FLOW_EQUITY",
+                    new InvalidOperationException("Post-cash-flow equity must be strictly positive."));
+
+            navBefore = checked(preEquity / Units);
+            if (navBefore <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_NAV_BEFORE_CASH_FLOW",
+                    new InvalidOperationException("NAV per unit must remain strictly positive."));
+
+            if (navBefore > PeakNavPerUnit)
+                PeakNavPerUnit = navBefore;
+
+            // Issue (deposit) or redeem (withdrawal) units at exact pre-cash-flow NAV so that
+            // NavPerUnit = postEquity / newUnits == navBefore (strictly invariant to cash flows).
+            newUnits = checked(postEquity / navBefore);
+            if (newUnits <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_POST_CASH_FLOW_UNITS",
+                    new InvalidOperationException("Post-cash-flow NAV units must be strictly positive."));
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            return FailClosedAndThrow("CASH_FLOW_NUMERIC_OVERFLOW", ex);
+        }
+
+        RealizedBalanceEur = newRealizedBalance;
+        CurrentEquityEur = postEquity;
+        Units = newUnits;
+        NavPerUnit = navBefore;
+        if (transaction.Kind == BrokerCashFlowKind.Deposit)
+            CumulativeDepositsEur += transaction.AmountEur;
+        else
+            CumulativeWithdrawalsEur += transaction.AmountEur;
+        LastEventTimestampUtcMs = transaction.TimestampUtcMs;
+        ProcessedCashFlowCount++;
+        return Snapshot();
+    }
+
+    /// <summary>
+    /// Applies a broker-verified closed trade settlement (realized net PnL).
+    /// When other positions remain open simultaneously, callers MUST pass their mark-to-market
+    /// remainingOpenFloatingPnlEur so CurrentEquityEur, NavPerUnit, PeakNavPerUnit, and DrawdownFraction
+    /// reflect true total equity (realized balance + remaining open floating PnL) without fabricating
+    /// artificial peaks or drawdowns (MAI-27 R1-B2).
+    /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyRealizedDeal(
+        BrokerRealizedDeal deal,
+        decimal remainingOpenFloatingPnlEur = 0m)
+    {
+        if (!_isValid)
+            throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
+        if (deal is null)
+            return FailClosedAndThrow("DEAL_NULL", new ArgumentNullException(nameof(deal)));
+        if (deal.DealId < 0L)
+            return FailClosedAndThrow("DEAL_NEGATIVE_ID",
+                new ArgumentOutOfRangeException(nameof(deal), "DealId cannot be negative."));
+        if (string.IsNullOrWhiteSpace(deal.Symbol))
+            return FailClosedAndThrow("DEAL_BLANK_SYMBOL",
+                new ArgumentException("Deal symbol must be non-empty.", nameof(deal)));
+        if (deal.TimestampUtcMs < 0L)
+            return FailClosedAndThrow("DEAL_NEGATIVE_TIMESTAMP",
+                new ArgumentOutOfRangeException(nameof(deal), "TimestampUtcMs cannot be negative."));
+        if (deal.TimestampUtcMs < LastEventTimestampUtcMs)
+            return FailClosedAndThrow("OUT_OF_ORDER_DEAL_TIMESTAMP",
+                new ArgumentException($"Out-of-order deal timestamp {deal.TimestampUtcMs} < {LastEventTimestampUtcMs}."));
+        if (!_seenDealIds.Add(deal.DealId))
+            return FailClosedAndThrow("DUPLICATE_DEAL_ID",
+                new ArgumentException($"Duplicate DealId {deal.DealId}."));
+
+        decimal newRealizedBalance;
+        decimal postEquity;
+        decimal newNav;
+        try
+        {
+            newRealizedBalance = checked(RealizedBalanceEur + deal.NetProfitEur);
+            if (newRealizedBalance <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_REALIZED_BALANCE",
+                    new InvalidOperationException("Realized deal resulted in non-positive balance."));
+
+            if (deal.BalanceAfterEur.HasValue)
+            {
+                var diff = Math.Abs(newRealizedBalance - deal.BalanceAfterEur.Value);
+                if (diff > BalanceContinuityToleranceEur)
+                    return FailClosedAndThrow("BALANCE_CONTINUITY_BROKEN_DEAL",
+                        new InvalidOperationException(
+                            $"Broker BalanceAfterEur mismatch: expected {newRealizedBalance.ToString(CultureInfo.InvariantCulture)}, broker reported {deal.BalanceAfterEur.Value.ToString(CultureInfo.InvariantCulture)}."));
+            }
+
+            postEquity = checked(newRealizedBalance + remainingOpenFloatingPnlEur);
+            if (postEquity <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_POST_DEAL_EQUITY",
+                    new InvalidOperationException("Post-deal total equity (realized + remaining floating PnL) must be strictly positive."));
+
+            newNav = checked(postEquity / Units);
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            return FailClosedAndThrow("DEAL_NUMERIC_OVERFLOW", ex);
+        }
+
+        RealizedBalanceEur = newRealizedBalance;
+        CurrentEquityEur = postEquity;
+        NavPerUnit = newNav;
+        if (NavPerUnit > PeakNavPerUnit)
+            PeakNavPerUnit = NavPerUnit;
+        if (ProcessedCashFlowCount == 0 && postEquity > _peakEquityNoCashFlow)
+            _peakEquityNoCashFlow = postEquity;
+        CumulativeRealizedPnlEur += deal.NetProfitEur;
+        LastEventTimestampUtcMs = deal.TimestampUtcMs;
+        ProcessedDealCount++;
+        return Snapshot();
+    }
+
+    /// <summary>
+    /// Atomically settles a simultaneous batch of realized deals sharing the same
+    /// (TimestampUtcMs, AfterSameTimestampCashFlows) phase (MAI-29 R3-B1).
+    /// Validates each deal's metadata, DealId uniqueness, positive running balance, and BalanceAfterEur
+    /// continuity sequentially (fail-closed on any mismatch), then updates CurrentEquityEur, NavPerUnit,
+    /// and PeakNavPerUnit once at the end of the simultaneous batch.
+    /// </summary>
+    private CashFlowAdjustedPeakSnapshot ApplyRealizedDealBatch(
+        IReadOnlyList<BrokerRealizedDeal> deals,
+        int startIndex,
+        int count,
+        decimal remainingOpenFloatingPnlEur = 0m)
+    {
+        if (!_isValid)
+            throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
+        if (count <= 0)
+            return Snapshot();
+
+        var batchTimestampUtcMs = deals[startIndex].TimestampUtcMs;
+        var runningRealizedBalance = RealizedBalanceEur;
+        var batchNetProfit = 0m;
+
+        for (var i = 0; i < count; i++)
+        {
+            var deal = deals[startIndex + i];
+            if (deal is null)
+                return FailClosedAndThrow("DEAL_NULL", new ArgumentNullException(nameof(deals)));
+            if (deal.DealId < 0L)
+                return FailClosedAndThrow("DEAL_NEGATIVE_ID",
+                    new ArgumentOutOfRangeException(nameof(deals), "DealId cannot be negative."));
+            if (string.IsNullOrWhiteSpace(deal.Symbol))
+                return FailClosedAndThrow("DEAL_BLANK_SYMBOL",
+                    new ArgumentException("Deal symbol must be non-empty.", nameof(deals)));
+            if (deal.TimestampUtcMs < 0L)
+                return FailClosedAndThrow("DEAL_NEGATIVE_TIMESTAMP",
+                    new ArgumentOutOfRangeException(nameof(deals), "TimestampUtcMs cannot be negative."));
+            if (deal.TimestampUtcMs < LastEventTimestampUtcMs)
+                return FailClosedAndThrow("OUT_OF_ORDER_DEAL_TIMESTAMP",
+                    new ArgumentException($"Out-of-order deal timestamp {deal.TimestampUtcMs} < {LastEventTimestampUtcMs}."));
+            if (!_seenDealIds.Add(deal.DealId))
+                return FailClosedAndThrow("DUPLICATE_DEAL_ID",
+                    new ArgumentException($"Duplicate DealId {deal.DealId}."));
+
+            try
+            {
+                runningRealizedBalance = checked(runningRealizedBalance + deal.NetProfitEur);
+                batchNetProfit = checked(batchNetProfit + deal.NetProfitEur);
+                if (runningRealizedBalance <= 0m)
+                    return FailClosedAndThrow("NON_POSITIVE_REALIZED_BALANCE",
+                        new InvalidOperationException("Realized deal resulted in non-positive balance."));
+
+                if (deal.BalanceAfterEur.HasValue)
+                {
+                    var diff = Math.Abs(runningRealizedBalance - deal.BalanceAfterEur.Value);
+                    if (diff > BalanceContinuityToleranceEur)
+                        return FailClosedAndThrow("BALANCE_CONTINUITY_BROKEN_DEAL",
+                            new InvalidOperationException(
+                                $"Broker BalanceAfterEur mismatch: expected {runningRealizedBalance.ToString(CultureInfo.InvariantCulture)}, broker reported {deal.BalanceAfterEur.Value.ToString(CultureInfo.InvariantCulture)}."));
+                }
+            }
+            catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+            {
+                return FailClosedAndThrow("DEAL_NUMERIC_OVERFLOW", ex);
+            }
+        }
+
+        decimal postEquity;
+        decimal newNav;
+        decimal newCumulativeRealizedPnl;
+        try
+        {
+            postEquity = checked(runningRealizedBalance + remainingOpenFloatingPnlEur);
+            if (postEquity <= 0m)
+                return FailClosedAndThrow("NON_POSITIVE_POST_DEAL_EQUITY",
+                    new InvalidOperationException("Post-deal total equity (realized + remaining floating PnL) must be strictly positive."));
+
+            newNav = checked(postEquity / Units);
+            newCumulativeRealizedPnl = checked(CumulativeRealizedPnlEur + batchNetProfit);
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            return FailClosedAndThrow("DEAL_NUMERIC_OVERFLOW", ex);
+        }
+
+        RealizedBalanceEur = runningRealizedBalance;
+        CurrentEquityEur = postEquity;
+        NavPerUnit = newNav;
+        if (NavPerUnit > PeakNavPerUnit)
+            PeakNavPerUnit = NavPerUnit;
+        if (ProcessedCashFlowCount == 0 && postEquity > _peakEquityNoCashFlow)
+            _peakEquityNoCashFlow = postEquity;
+        CumulativeRealizedPnlEur = newCumulativeRealizedPnl;
+        LastEventTimestampUtcMs = batchTimestampUtcMs;
+        ProcessedDealCount += count;
+        return Snapshot();
+    }
+
+    /// <summary>
+    /// Causal mark-to-market equity observation. Updates NavPerUnit and monotonically updates PeakNavPerUnit.
+    /// Never throws on non-positive equity (marks engine fail-closed and returns decimal.MaxValue floor for FloorGuard).
+    /// </summary>
+    public decimal ObserveEquity(decimal currentEquityEur)
+    {
+        if (!_isValid) return decimal.MaxValue;
+        if (currentEquityEur <= 0m)
+        {
+            _isValid = false;
+            _failureReason = "NON_POSITIVE_OBSERVED_EQUITY";
+            CurrentEquityEur = currentEquityEur;
+            NavPerUnit = 0m;
+            return decimal.MaxValue;
+        }
+
+        try
+        {
+            var nav = checked(currentEquityEur / Units);
+            CurrentEquityEur = currentEquityEur;
+            NavPerUnit = nav;
+            if (nav > PeakNavPerUnit)
+                PeakNavPerUnit = nav;
+            if (ProcessedCashFlowCount == 0 && currentEquityEur > _peakEquityNoCashFlow)
+                _peakEquityNoCashFlow = currentEquityEur;
+            return FloorEur;
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            _isValid = false;
+            _failureReason = "OBSERVE_EQUITY_NUMERIC_OVERFLOW";
+            return decimal.MaxValue;
+        }
+    }
+
+    public CashFlowAdjustedPeakSnapshot Snapshot() => new(
+        Mode: Mode,
+        IsValid: _isValid,
+        FailureReason: _failureReason,
+        InitialCapitalEur: InitialCapitalEur,
+        CurrentEquityEur: CurrentEquityEur,
+        RealizedBalanceEur: RealizedBalanceEur,
+        Units: Units,
+        NavPerUnit: NavPerUnit,
+        PeakNavPerUnit: PeakNavPerUnit,
+        EffectivePeakEquityEur: EffectivePeakEquityEur,
+        DrawdownFraction: DrawdownFraction,
+        FloorEur: FloorEur,
+        HardLimitFloorEur: HardLimitFloorEur,
+        RemainingRiskBudgetEur: RemainingRiskBudgetEur,
+        CumulativeDepositsEur: CumulativeDepositsEur,
+        CumulativeWithdrawalsEur: CumulativeWithdrawalsEur,
+        CumulativeNetCashFlowEur: CumulativeNetCashFlowEur,
+        CumulativeRealizedPnlEur: CumulativeRealizedPnlEur,
+        LastEventTimestampUtcMs: LastEventTimestampUtcMs,
+        ProcessedCashFlowCount: ProcessedCashFlowCount,
+        ProcessedDealCount: ProcessedDealCount,
+        Provenance: Provenance);
+
+    /// <summary>
+    /// Stateless stop/restart reconstruction from ordered broker cash-flow transactions,
+    /// ordered realized deals, and current equity. Throws on any invalid/out-of-order input.
+    /// Canonical tie-breaking rule (identical to CleanSlateCoreSession.StepTimestamp): at equal
+    /// TimestampUtcMs, normal realized deals (AfterSameTimestampCashFlows == false) settle strictly
+    /// BEFORE cash-flow transactions, while post-cash-flow FloorGuard liquidations
+    /// (AfterSameTimestampCashFlows == true) settle strictly AFTER same-timestamp cash flows (MAI-28 R2-B1).
+    /// Recovers the exact realized/cash-flow equity trajectory and current equity; vanished intrabar
+    /// floating peaks prior to restart that were never realized or recorded in broker transaction
+    /// history are inherently non-recoverable without broker intrabar tick history (MAI-27 R1-m1).
+    /// </summary>
+    public static CashFlowAdjustedPeakEngine Reconstruct(
+        OperationalCapitalMode mode,
+        decimal initialBalanceEur,
+        IReadOnlyList<BrokerCashFlowTransaction>? cashFlows,
+        IReadOnlyList<BrokerRealizedDeal>? realizedDeals,
+        decimal currentEquityEur,
+        string provenance,
+        long initialTimestampUtcMs = 0L)
+    {
+        if (currentEquityEur <= 0m)
+            throw new ArgumentOutOfRangeException(nameof(currentEquityEur), "Current equity must be strictly positive.");
+
+        var engine = new CashFlowAdjustedPeakEngine(mode, initialBalanceEur, provenance, initialTimestampUtcMs);
+
+        var cfList = cashFlows ?? Array.Empty<BrokerCashFlowTransaction>();
+        var dealList = realizedDeals ?? Array.Empty<BrokerRealizedDeal>();
+
+        // Enforce strict chronological ordering within each input stream (fail-closed on out-of-order history).
+        long prevCfTs = long.MinValue;
+        HashSet<long>? cfTimestamps = cfList.Count > 0 ? new HashSet<long>() : null;
+        for (var i = 0; i < cfList.Count; i++)
+        {
+            var cf = cfList[i] ?? throw new ArgumentException($"Null cash flow at index {i}.", nameof(cashFlows));
+            if (cf.TimestampUtcMs < prevCfTs)
+                throw new ArgumentException($"Out-of-order cash-flow stream at index {i}: {cf.TimestampUtcMs} < {prevCfTs}.", nameof(cashFlows));
+            prevCfTs = cf.TimestampUtcMs;
+            cfTimestamps!.Add(cf.TimestampUtcMs);
+        }
+
+        long prevDealTs = long.MinValue;
+        bool prevDealAfterCf = false;
+        for (var i = 0; i < dealList.Count; i++)
+        {
+            var d = dealList[i] ?? throw new ArgumentException($"Null realized deal at index {i}.", nameof(realizedDeals));
+            if (d.TimestampUtcMs < prevDealTs)
+                throw new ArgumentException($"Out-of-order realized deal stream at index {i}: {d.TimestampUtcMs} < {prevDealTs}.", nameof(realizedDeals));
+            if (d.TimestampUtcMs == prevDealTs && prevDealAfterCf && !d.AfterSameTimestampCashFlows)
+                throw new ArgumentException(
+                    $"Out-of-order realized deal phase at index {i}: AfterSameTimestampCashFlows false after true at timestamp {d.TimestampUtcMs}.",
+                    nameof(realizedDeals));
+            if (d.AfterSameTimestampCashFlows && (cfTimestamps is null || !cfTimestamps.Contains(d.TimestampUtcMs)))
+                throw new ArgumentException(
+                    $"Orphan post-cash-flow realized deal at index {i}: AfterSameTimestampCashFlows is true at timestamp {d.TimestampUtcMs}, which has no matching cash-flow transaction.",
+                    nameof(realizedDeals));
+            prevDealTs = d.TimestampUtcMs;
+            prevDealAfterCf = d.AfterSameTimestampCashFlows;
+        }
+
+        // Deterministic merge of the two ordered streams: at equal timestamp, normal realized deals
+        // (AfterSameTimestampCashFlows == false) settle strictly before cash flows, while post-cash-flow
+        // FloorGuard liquidations (AfterSameTimestampCashFlows == true) settle strictly after (MAI-28 R2-B1).
+        // MAI-29 R3-B1: Consecutive deals sharing (TimestampUtcMs, AfterSameTimestampCashFlows) form a
+        // simultaneous settlement batch and are settled atomically so intermediate realized-only balances
+        // never fabricate phantom HWM peaks or inflate drawdown on multi-position liquidations.
+        int cfIdx = 0;
+        int dealIdx = 0;
+        while (cfIdx < cfList.Count || dealIdx < dealList.Count)
+        {
+            bool takeDeal;
+            if (dealIdx >= dealList.Count)
+                takeDeal = false;
+            else if (cfIdx >= cfList.Count)
+                takeDeal = true;
+            else
+            {
+                var d = dealList[dealIdx];
+                var cf = cfList[cfIdx];
+                if (d.TimestampUtcMs < cf.TimestampUtcMs)
+                    takeDeal = true;
+                else if (d.TimestampUtcMs > cf.TimestampUtcMs)
+                    takeDeal = false;
+                else
+                    takeDeal = !d.AfterSameTimestampCashFlows;
+            }
+
+            if (takeDeal)
+            {
+                var batchTs = dealList[dealIdx].TimestampUtcMs;
+                var batchAfterCf = dealList[dealIdx].AfterSameTimestampCashFlows;
+                var batchEnd = dealIdx + 1;
+                while (batchEnd < dealList.Count &&
+                       dealList[batchEnd].TimestampUtcMs == batchTs &&
+                       dealList[batchEnd].AfterSameTimestampCashFlows == batchAfterCf)
+                {
+                    batchEnd++;
+                }
+
+                if (batchEnd - dealIdx == 1)
+                    engine.ApplyRealizedDeal(dealList[dealIdx]);
+                else
+                    engine.ApplyRealizedDealBatch(dealList, dealIdx, batchEnd - dealIdx);
+
+                dealIdx = batchEnd;
+            }
+            else
+            {
+                engine.ApplyCashFlow(cfList[cfIdx++]);
+            }
+        }
+
+        engine.ObserveEquity(currentEquityEur);
+        if (!engine.IsValid)
+            throw new InvalidOperationException($"Reconstruction failed closed: {engine.FailureReason}");
+        return engine;
+    }
+
+    /// <summary>
+    /// Non-throwing fail-closed reconstruction wrapper returning an explicit invalid snapshot on any error.
+    /// </summary>
+    public static CashFlowAdjustedPeakSnapshot TryReconstructSnapshot(
+        OperationalCapitalMode mode,
+        decimal initialBalanceEur,
+        IReadOnlyList<BrokerCashFlowTransaction>? cashFlows,
+        IReadOnlyList<BrokerRealizedDeal>? realizedDeals,
+        decimal currentEquityEur,
+        string provenance,
+        long initialTimestampUtcMs = 0L)
+    {
+        try
+        {
+            var engine = Reconstruct(mode, initialBalanceEur, cashFlows, realizedDeals, currentEquityEur, provenance, initialTimestampUtcMs);
+            return engine.Snapshot();
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or OverflowException)
+        {
+            var failed = new CashFlowAdjustedPeakEngine(mode, initialBalanceEur, provenance, ex.Message);
+            return failed.Snapshot();
+        }
+    }
+
+    private CashFlowAdjustedPeakSnapshot FailClosedAndThrow(string reason, Exception ex)
+    {
+        _isValid = false;
+        _failureReason = reason;
+        throw ex;
+    }
+}
+
+/// <summary>
+/// Dual-Mode risk allocator wrapping CashFlowAdjustedPeakEngine and delegating all WCL,
+/// reserve, ObservedMarketPrice, Granularity Law, and FloorGuard math directly to the
+/// audited NativeContinuousRiskAllocator without modifying its canonical Wave 2 surface (MAI-11 R6A02).
+/// </summary>
+public sealed class DualModeContinuousRiskAllocator
+{
+    private readonly CashFlowAdjustedPeakEngine _peakEngine;
+
+    public DualModeContinuousRiskAllocator(CashFlowAdjustedPeakEngine peakEngine, ContinuousRiskConfig? config = null)
+    {
+        ArgumentNullException.ThrowIfNull(peakEngine);
+        _peakEngine = peakEngine;
+        Config = config ?? ContinuousRiskConfig.Canonical;
+        Config.Validate();
+    }
+
+    public CashFlowAdjustedPeakEngine PeakEngine => _peakEngine;
+    public ContinuousRiskConfig Config { get; }
+    public OperationalCapitalMode OperatingMode => _peakEngine.Mode;
+    public bool PeakKnown => _peakEngine.IsValid;
+    public string PeakProvenance => _peakEngine.IsValid
+        ? _peakEngine.Provenance
+        : (_peakEngine.FailureReason ?? "PEAK_ENGINE_INVALID");
+    public decimal PeakEquityEur => _peakEngine.EffectivePeakEquityEur;
+    public decimal FloorEur => _peakEngine.FloorEur;
+
+    public decimal ObserveEquity(decimal equityEur) => _peakEngine.ObserveEquity(equityEur);
+
+    public const string RejectNoNetEdgeAfterMinCommissionAndSwap = "REJECT_NO_NET_EDGE_AFTER_MIN_COMMISSION_AND_SWAP";
+    public const string RejectMinCommissionBreachesFloor = "REJECT_MIN_COMMISSION_BREACHES_FLOOR";
+
+    public CleanSlateDecision Evaluate(
+        decimal equityEur,
+        decimal usedMarginEur,
+        IReadOnlyList<CleanSlateExposure> book,
+        CleanSlateCandidate c,
+        CleanSlateBreakerState? breaker = null,
+        decimal minimumCommissionEur = 0m,
+        decimal estimatedSwapPerUnitEur = 0m)
+    {
+        if (minimumCommissionEur < 0m || estimatedSwapPerUnitEur < 0m)
+        {
+            return new CleanSlateDecision(
+                false, NativeContinuousRiskAllocator.RejectNegativeCost, 0m,
+                equityEur, PeakEquityEur, FloorEur, 0m, 0m, 0m, 0m, 0m, 0m, breaker?.Tripped == true);
+        }
+
+        // MAI-27 R1-m3: call ObserveEquity consistently with FloorGuard (including equityEur <= 0m -> fail-closed).
+        _peakEngine.ObserveEquity(equityEur);
+
+        var effectivePeak = _peakEngine.EffectivePeakEquityEur;
+        if (!_peakEngine.IsValid || effectivePeak <= 0m)
+        {
+            var closedAlloc = new NativeContinuousRiskAllocator(
+                ReconstructedPeakState.Unknown(PeakProvenance), Config);
+            return closedAlloc.Evaluate(equityEur, usedMarginEur, book, c, breaker);
+        }
+
+        // MAI-27 R1-M2: fail-closed on scale overflow instead of throwing an uncaught OverflowException.
+        if (!TryComputeExactIntegerScale(effectivePeak, out var scale))
+        {
+            return new CleanSlateDecision(
+                false, NativeContinuousRiskAllocator.RejectDegradedBook, 0m,
+                equityEur, effectivePeak, _peakEngine.FloorEur, 0m, 0m, 0m, 0m, 0m, 0m, breaker?.Tripped == true);
+        }
+
+        CleanSlateDecision result;
+        if (scale == 1m)
+        {
+            var directAlloc = new NativeContinuousRiskAllocator(
+                ReconstructedPeakState.Known(effectivePeak, _peakEngine.Provenance), Config);
+            result = directAlloc.Evaluate(equityEur, usedMarginEur, book, c, breaker);
+        }
+        else
+        {
+            if (!TryScaleBook(book, scale, out var scaledBook) || !TryScaleCandidate(c, scale, out var scaledCand))
+            {
+                return new CleanSlateDecision(
+                    false, NativeContinuousRiskAllocator.RejectDegradedBook, 0m,
+                    equityEur, effectivePeak, _peakEngine.FloorEur, 0m, 0m, 0m, 0m, 0m, 0m, breaker?.Tripped == true);
+            }
+
+            decimal scaledPeak, scaledEq, scaledMargin;
+            try
+            {
+                scaledPeak = checked(effectivePeak * scale);
+                scaledEq = checked(equityEur * scale);
+                scaledMargin = checked(usedMarginEur * scale);
+                if (minimumCommissionEur > 0m)
+                    _ = checked(minimumCommissionEur * scale);
+            }
+            catch (OverflowException)
+            {
+                return new CleanSlateDecision(
+                    false, NativeContinuousRiskAllocator.RejectDegradedBook, 0m,
+                    equityEur, effectivePeak, _peakEngine.FloorEur, 0m, 0m, 0m, 0m, 0m, 0m, breaker?.Tripped == true);
+            }
+
+            var scaledAlloc = new NativeContinuousRiskAllocator(
+                ReconstructedPeakState.Known(scaledPeak, _peakEngine.Provenance), Config);
+            var d = scaledAlloc.Evaluate(scaledEq, scaledMargin, scaledBook, scaledCand, breaker);
+
+            result = new CleanSlateDecision(
+                Admitted: d.Admitted,
+                Reason: d.Reason,
+                VolumeUnits: d.VolumeUnits,
+                EquityEur: equityEur,
+                PeakEquityEur: effectivePeak,
+                FloorEur: _peakEngine.FloorEur,
+                HeldPendingWorstCaseEur: d.HeldPendingWorstCaseEur / scale,
+                WorstCaseNewEur: d.WorstCaseNewEur / scale,
+                FrontierVolume: d.FrontierVolume,
+                WclVolume: d.WclVolume,
+                FactorVolume: d.FactorVolume,
+                MarginVolume: d.MarginVolume,
+                BreakerTripped: d.BreakerTripped);
+        }
+
+        // MAI-27 R1-M3: enforce fixed per-ticket MinimumCommissionEur and estimated Swap cost so small accounts
+        // (25-120 EUR) never admit negative-NET-edge trades or breach the 30% continuous DD floor via fixed fees.
+        if (result.Admitted && c is not null && (minimumCommissionEur > 0m || estimatedSwapPerUnitEur > 0m))
+        {
+            try
+            {
+                var vol = result.VolumeUnits;
+                var linearRoundTripCost = checked(vol * (c.EntryCostPerUnitEur + c.CloseCostPerUnitEur));
+                var effectiveCommission = minimumCommissionEur > linearRoundTripCost ? minimumCommissionEur : linearRoundTripCost;
+                var swapCost = checked(vol * estimatedSwapPerUnitEur);
+                var totalEffectiveCost = checked(effectiveCommission + swapCost);
+                var expectedGross = checked(vol * c.ExpectedGrossPerUnitEur);
+                if (expectedGross <= totalEffectiveCost)
+                {
+                    return result with
+                    {
+                        Admitted = false,
+                        Reason = RejectNoNetEdgeAfterMinCommissionAndSwap,
+                        VolumeUnits = 0m,
+                        WorstCaseNewEur = 0m,
+                    };
+                }
+
+                var extraFixedCost = checked((effectiveCommission - linearRoundTripCost) + swapCost);
+                if (extraFixedCost > 0m)
+                {
+                    var adjustedWclNew = checked(result.WorstCaseNewEur + extraFixedCost);
+                    if (checked(equityEur - result.HeldPendingWorstCaseEur - adjustedWclNew) < result.FloorEur)
+                    {
+                        return result with
+                        {
+                            Admitted = false,
+                            Reason = RejectMinCommissionBreachesFloor,
+                            VolumeUnits = 0m,
+                            WorstCaseNewEur = 0m,
+                        };
+                    }
+                    result = result with { WorstCaseNewEur = adjustedWclNew };
+                }
+            }
+            catch (OverflowException)
+            {
+                return result with
+                {
+                    Admitted = false,
+                    Reason = NativeContinuousRiskAllocator.RejectDegradedBook,
+                    VolumeUnits = 0m,
+                    WorstCaseNewEur = 0m,
+                };
+            }
+        }
+
+        return result;
+    }
+
+    public IReadOnlyList<string> FloorGuard(decimal equityEur, IReadOnlyList<CleanSlateExposure>? book)
+    {
+        _peakEngine.ObserveEquity(equityEur);
+        var effectivePeak = _peakEngine.EffectivePeakEquityEur;
+        if (!_peakEngine.IsValid || effectivePeak <= 0m)
+        {
+            var closedAlloc = new NativeContinuousRiskAllocator(
+                ReconstructedPeakState.Unknown(PeakProvenance), Config);
+            return closedAlloc.FloorGuard(equityEur, book);
+        }
+
+        // MAI-27 R1-M2: fail-closed liquidating all open positions on scale overflow.
+        if (!TryComputeExactIntegerScale(effectivePeak, out var scale))
+        {
+            var closedAlloc = new NativeContinuousRiskAllocator(
+                ReconstructedPeakState.Unknown("SCALE_OVERFLOW_FAIL_CLOSED"), Config);
+            return closedAlloc.FloorGuard(equityEur, book);
+        }
+
+        if (scale == 1m)
+        {
+            var directAlloc = new NativeContinuousRiskAllocator(
+                ReconstructedPeakState.Known(effectivePeak, _peakEngine.Provenance), Config);
+            return directAlloc.FloorGuard(equityEur, book);
+        }
+
+        if (book is null)
+            return Array.Empty<string>();
+
+        decimal scaledPeak, scaledEq;
+        try
+        {
+            scaledPeak = checked(effectivePeak * scale);
+            scaledEq = checked(equityEur * scale);
+        }
+        catch (OverflowException)
+        {
+            var closedAlloc = new NativeContinuousRiskAllocator(
+                ReconstructedPeakState.Unknown("SCALE_OVERFLOW_FAIL_CLOSED"), Config);
+            return closedAlloc.FloorGuard(equityEur, book);
+        }
+
+        var scaledBook = new CleanSlateExposure[book.Count];
+        for (var i = 0; i < book.Count; i++)
+        {
+            var e = book[i];
+            if (e is null) { scaledBook[i] = null!; continue; }
+            try
+            {
+                scaledBook[i] = e with
+                {
+                    EurPerUnitPerPrice = checked(e.EurPerUnitPerPrice * scale),
+                    CloseCostEur = checked(e.CloseCostEur * scale),
+                    EntryCostEur = checked(e.EntryCostEur * scale),
+                    MarginEur = checked(e.MarginEur * scale),
+                };
+            }
+            catch (OverflowException)
+            {
+                // MAI-27 R1-B1: NEVER fall back to unscaled exposure (which would shrink WCL by factor scale and fail OPEN).
+                // Fail CLOSED immediately: liquidate ALL open positions deterministically via unknown-peak FloorGuard.
+                var closedAlloc = new NativeContinuousRiskAllocator(
+                    ReconstructedPeakState.Unknown("EXPOSURE_SCALE_OVERFLOW_FAIL_CLOSED"), Config);
+                return closedAlloc.FloorGuard(equityEur, book);
+            }
+        }
+
+        var scaledAlloc = new NativeContinuousRiskAllocator(
+            ReconstructedPeakState.Known(scaledPeak, _peakEngine.Provenance), Config);
+        return scaledAlloc.FloorGuard(scaledEq, scaledBook);
+    }
+
+    private static bool TryComputeExactIntegerScale(decimal effectivePeakEur, out decimal scale)
+    {
+        scale = 1m;
+        if (effectivePeakEur <= 0m) return false;
+        if (effectivePeakEur >= NativeContinuousRiskAllocator.InitialCapitalEur) return true;
+        try
+        {
+            scale = Math.Ceiling(checked(NativeContinuousRiskAllocator.InitialCapitalEur / effectivePeakEur));
+            return scale >= 1m;
+        }
+        catch (Exception ex) when (ex is OverflowException or DivideByZeroException)
+        {
+            scale = 0m;
+            return false;
+        }
+    }
+
+    private static bool TryScaleBook(IReadOnlyList<CleanSlateExposure>? book, decimal scale, out IReadOnlyList<CleanSlateExposure> scaled)
+    {
+        if (book is null)
+        {
+            scaled = null!;
+            return true;
+        }
+        var arr = new CleanSlateExposure[book.Count];
+        for (var i = 0; i < book.Count; i++)
+        {
+            var e = book[i];
+            if (e is null) { arr[i] = null!; continue; }
+            try
+            {
+                arr[i] = e with
+                {
+                    EurPerUnitPerPrice = checked(e.EurPerUnitPerPrice * scale),
+                    CloseCostEur = checked(e.CloseCostEur * scale),
+                    EntryCostEur = checked(e.EntryCostEur * scale),
+                    MarginEur = checked(e.MarginEur * scale),
+                };
+            }
+            catch (OverflowException)
+            {
+                scaled = Array.Empty<CleanSlateExposure>();
+                return false;
+            }
+        }
+        scaled = arr;
+        return true;
+    }
+
+    private static bool TryScaleCandidate(CleanSlateCandidate? c, decimal scale, out CleanSlateCandidate scaled)
+    {
+        if (c is null)
+        {
+            scaled = null!;
+            return true;
+        }
+        try
+        {
+            scaled = c with
+            {
+                EurPerUnitPerPrice = checked(c.EurPerUnitPerPrice * scale),
+                EntryCostPerUnitEur = checked(c.EntryCostPerUnitEur * scale),
+                CloseCostPerUnitEur = checked(c.CloseCostPerUnitEur * scale),
+                ExpectedGrossPerUnitEur = checked(c.ExpectedGrossPerUnitEur * scale),
+                ExpectedCostPerUnitEur = checked(c.ExpectedCostPerUnitEur * scale),
+                SigmaCyclePerUnitEur = checked(c.SigmaCyclePerUnitEur * scale),
+                MarginPerUnitEur = checked(c.MarginPerUnitEur * scale),
+            };
+            return true;
+        }
+        catch (OverflowException)
+        {
+            scaled = null!;
+            return false;
+        }
+    }
+}
