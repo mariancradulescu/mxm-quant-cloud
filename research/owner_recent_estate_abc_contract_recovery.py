@@ -44,8 +44,55 @@ def category_rows(symbols,by):
         need(value is None or type(value) is int and 0<=value<2**63,"RECENT_ABC_CATEGORY_TOKEN")
         rows.append(dict(Symbol=s,Category=value))
     return rows
+def protection_files(tape):
+    # Reject symbolic links before hashing or accepting any source entry.
+    need(tape.is_dir() and not tape.is_symlink(),"RECENT_ABC_PROTECTION_ROOT")
+    root=tape.resolve(strict=True)
+    files={}
+    for f in tape.rglob("*"):
+        need(not f.is_symlink() and f.resolve(strict=True).is_relative_to(root),
+            "RECENT_ABC_PROTECTION_PATH")
+        if f.is_dir():continue
+        need(f.is_file(),"RECENT_ABC_PROTECTION_NOT_REGULAR")
+        name=f.relative_to(tape).as_posix()
+        need(name not in files,"RECENT_ABC_DUPLICATE_PROTECTION_PATH")
+        files[name]=f
+    return files
+
+def verify_protection_files(tape,expected):
+    files=protection_files(tape)
+    need(bool(expected) and set(files)==set(expected) and all(
+        sha(f)==expected[n] for n,f in files.items()),"RECENT_ABC_EXACT_PROTECTION_ROSTER")
+
+def verify_protection_fixture():
+    from tempfile import TemporaryDirectory
+    from .guard import CaptureContractError
+    with TemporaryDirectory() as d:
+        root=Path(d);f=root/"x-bid-eer1.ticks";f.write_bytes(b"fixture")
+        expected={f.name:sha(f)}
+        verify_protection_files(root,expected)
+        def rejects(tape=root):
+            try:verify_protection_files(tape,expected)
+            except CaptureContractError:return
+            raise AssertionError("RECENT_ABC_UNBOUND_PROTECTION_ACCEPTED")
+        extra=root/"x-bid-full-session.ticks";extra.write_bytes(b"extra")
+        rejects();extra.unlink()
+        f.write_bytes(b"changed");rejects()
+        f.unlink();rejects()
+        f.write_bytes(b"fixture")
+        with TemporaryDirectory() as external:
+            outside=Path(external)
+            same=outside/f.name;same.write_bytes(b"fixture")
+            f.unlink();f.symlink_to(same);rejects();f.unlink()
+            f.write_bytes(b"fixture")
+            alias=root/"directory-alias";alias.symlink_to(outside,target_is_directory=True)
+            rejects();alias.unlink()
+            alias=outside/"root-alias";alias.symlink_to(root,target_is_directory=True)
+            rejects(alias)
+        verify_protection_files(root,expected)
+
 def fixture(path):
-    check()
+    check();verify_protection_fixture()
     symbols=["EURUSD","GBPUSD","AAPL.US","BTCUSD","UNKNOWN","UNMAPPED","NULL"]
     by={s:{"category":v} for s,v in zip(symbols,[17,17,18,18,17,999999,None])}
     for bad in (True,"17",17.5,{},-1,2**63):
@@ -74,7 +121,7 @@ def prepare(work):
     categories=category_rows(symbols,by)
     write(work/"abc-categories.json",categories)
     registry=estate.risk.restore_registry(work,estate.check())
-    protection={str(f.relative_to(tape)):sha(f) for f in sorted(tape.rglob("*")) if f.is_file()}
+    protection={name:sha(f) for name,f in sorted(protection_files(tape).items())}
     need(bool(protection),"RECENT_ABC_PROTECTION_ROSTER")
     plan=dict(Study=STUDY,SourceSha256=sha(source),ManifestSha256=sha(manifest),CategoriesSha256=sha(work/"abc-categories.json"),
         RegistrySha256=sha(registry),From=p["From"],SelectionFrom=p["SelectionFrom"],EvaluationFrom=p["EvaluationFrom"],Until=p["Until"],
@@ -91,8 +138,9 @@ def evaluate(work):
     need(not any(os.environ.get(k) for k in ("GH_TOKEN","R3_CUSTODY_PRIVATE_KEY_PEM","R3_CTRADER_ACCESS_TOKEN","R3_CTRADER_REFRESH_TOKEN")) and
         sha(REG)==b["RegistrationSha256"] and sha(work/"abc-plan.json")==b["PlanSha256"] and sha(source)==b["SourceSha256"] and
         sha(work/"cross-manifest.json")==b["ManifestSha256"] and sha(work/"abc-categories.json")==b["CategoriesSha256"] and
-        sha(registry)==b["RegistrySha256"] and all(sha(tape/n)==h for n,h in b["ProtectionFiles"].items()) and
+        sha(registry)==b["RegistrySha256"] and
         plan["Profile"]==profile(),"RECENT_ABC_OFFLINE_BINDING")
+    verify_protection_files(tape,b["ProtectionFiles"])
     subprocess.run(["dotnet","src/Mxm.Replay/bin/Release/net10.0/Mxm.Replay.dll","--owner-recent-estate-abc",
         str(work/"abc-plan.json"),str(source),str(work),str(OUT),str(tape),str(registry)],check=True)
     s=read(OUT/"result.json")

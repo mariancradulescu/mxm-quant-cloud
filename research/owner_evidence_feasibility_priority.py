@@ -42,9 +42,12 @@ def classify(row,metrics):
     if mode not in (None,0):reasons.append('DATED_TRADING_MODE_NOT_FULL')
     if margin is False:reasons.append('DATED_MINIMUM_MARGIN_EXCEEDS_CAPACITY')
     if metrics and metrics['Funded']>0 and metrics['Feasible']==0:reasons.append('NO_WITNESSED_MINIMUM_RISK_CAPACITY_IN_PROBED_CLOCKS')
-    if metrics and metrics['Feasible']>0 and metrics['Positive']>0:
-        cls='DIRECT_PROMISING_EXPOSED_CONDITIONAL';reasons.append('OBSERVED_FEASIBLE_POSITIVE_COST_ADJUSTED_PROXY')
-    elif reasons:
+    positive=bool(metrics and metrics['Feasible']>0 and metrics['Positive']>0)
+    if positive:reasons.append('OBSERVED_FEASIBLE_POSITIVE_COST_ADJUSTED_PROXY')
+    dated_block=mode not in (None,0) or margin is False
+    if positive and not dated_block:
+        cls='DIRECT_PROMISING_EXPOSED_CONDITIONAL'
+    elif dated_block or (metrics and metrics['Funded']>0 and metrics['Feasible']==0):
         cls='LOW_CURRENT_DIRECT_FEASIBILITY';reasons.append('REVISABLE_NOT_PERMANENT_EXCLUSION')
     elif r['CollectedHistory']:
         cls='CONTEXT_OR_PRELIMINARY_RESEARCH';reasons.append('HISTORY_EXISTS_CONTEXTUAL_VALUE_NOT_CERTIFIED')
@@ -53,6 +56,7 @@ def classify(row,metrics):
     else:
         cls='INSUFFICIENT_EVIDENCE';reasons.append('NO_DEEP_COLLECTION_REQUIREMENT')
     r.update(EconomicResearchClass=cls,Reasons=reasons,ContextResearchRetained=True,DeepHistoryRequired=False,
+        HistoricalPositiveProxyObserved=positive,DatedDirectConstraintObserved=dated_block,CurrentPortfolioFeasibilityCertified=False,
         HistoricalTermsCertified=False,EconomicQualification=False)
     return r
 

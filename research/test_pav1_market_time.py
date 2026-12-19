@@ -1,3 +1,4 @@
+from decimal import Decimal
 """Causal common-book protocol and existing authentic-prefix reuse."""
 import copy,json,os
 from unittest.mock import patch
@@ -19,8 +20,45 @@ class PavMarketTime(unittest.TestCase):
         def row(id,score,net=1):return dict(Id=id,Monetary=dict(Score=score,GrossEur=1,NetEur=net),Result=dict(Hard21AllFullRegisteredWeeks=True,SampledDrawdown=0,MaxSampledHeldPendingMarginFraction=0))
         data=[row('A',2),row('A',1),row('A',None),row('B',1),row('B',1),row('B',1)]
         self.assertEqual(select(data)['Decision'],'B')
+        self.assertEqual(select(data)['ContinuousAuthorityDecision'],'WAIT')
+        self.assertFalse(select(data)['ContinuousAuthorityCertified'])
+        self.assertFalse(select(data)['ObservedPathInfluencesConditionalDecision'])
+        self.assertEqual(select(data)['ConditionalResearchDecision'],'B')
         self.assertEqual(select([row('A',3),row('A',2),row('A',1,-1)])['Decision'],'WAIT')
         self.assertEqual(select([row('A',3),row('A',2)])['Decision'],'WAIT')
+
+    def test_unknown_margin_cannot_promote_conditional_research(self):
+        def row(margin, dd=0, hard21=True):
+            return dict(Id='A',Monetary=dict(Score=1,GrossEur=1,NetEur=1),
+                Result=dict(Hard21AllFullRegisteredWeeks=hard21,SampledDrawdown=dd,MaxSampledHeldPendingMarginFraction=margin))
+        result=select([row(0),row(0),row(None)])
+        self.assertEqual(result['LegacyDecision'],'A')
+        self.assertEqual(result['Decision'],'WAIT')
+        self.assertEqual(result['ConditionalResearchDecision'],'WAIT')
+        self.assertEqual(result['ContinuousAuthorityDecision'],'WAIT')
+        self.assertFalse(result['Candidates'][0]['OwnerSampledConstraintsMet'])
+        self.assertEqual(select([row(0),row(0),row(Decimal('.70'))])['Decision'],'A')
+        self.assertEqual(select([row(0),row(0),row(Decimal('.7001'))])['Decision'],'WAIT')
+        self.assertEqual(select([row(0),row(0),row(Decimal('-0.01'))])['Decision'],'WAIT')
+        self.assertEqual(select([row(0,dd=Decimal('.30')),row(0),row(0)])['Decision'],'WAIT')
+        self.assertEqual(select([row(0,dd=0.1),row(0),row(0)])['Decision'],'WAIT')
+        self.assertEqual(select([row(0,hard21='true'),row(0),row(0)])['Decision'],'WAIT')
+
+    def test_nonfinite_and_bool_monetary_fields_rejected(self):
+        def row(id='A', score=1, gross=1, net=1):
+            return dict(Id=id,Monetary=dict(Score=score,GrossEur=gross,NetEur=net),
+                Result=dict(Hard21AllFullRegisteredWeeks=True,SampledDrawdown=0,MaxSampledHeldPendingMarginFraction=0))
+        # Audit P1: Infinity score must never outrank finite score
+        inf_vs_fin=[row('INF',Decimal('Infinity')),row('INF',Decimal('Infinity')),row('INF',Decimal('Infinity')),
+            row('FIN',5),row('FIN',5),row('FIN',5)]
+        res=select(inf_vs_fin)
+        self.assertEqual(res['Decision'],'FIN')
+        self.assertEqual(res['LegacyDecision'],'FIN')
+        # Audit P2 & P3: bool, NaN, Infinity, float rejected for Score/GrossEur/NetEur
+        for bad in (True, False, Decimal('NaN'), Decimal('Infinity'), Decimal('-Infinity'), float('inf'), float('nan'), 1.5, '1'):
+            self.assertEqual(select([row(score=bad),row(score=bad),row(score=bad)])['Decision'],'WAIT',f'score={bad!r}')
+            self.assertEqual(select([row(gross=bad),row(gross=bad),row(gross=bad)])['Decision'],'WAIT',f'gross={bad!r}')
+            self.assertEqual(select([row(net=bad),row(net=bad),row(net=bad)])['Decision'],'WAIT',f'net={bad!r}')
 
     def test_archive_download_creates_nested_parent_before_archive_helper(self):
         p,_=registered();previous=Path.cwd()

@@ -10,6 +10,41 @@ internal static partial class IntegratedEconomicReplay
     sealed record PavMarketCase(PavMarketVariant Variant,NativeUnifiedPortfolioEngine Book,EerEvidence Source,
         Dictionary<string,EerStream> Streams,string Scenario);
 
+    // A settled conditional score is not a continuous price-path certificate.
+    sealed record PavObservedPath(int SampledRows,int UnknownEquityRows,int ClosedEpisodes,
+        int ClosedEpisodesCrossedUnknownHistory,bool AllSampledEquityKnown,bool AllClosedEpisodePathsKnown,
+        long? PriorSampleAt,long? EndSampleAt,decimal? PriorConditionalEquityEur,
+        decimal? EndConditionalEquityEur,decimal? ObservedBoundaryConditionalEquityDeltaEur);
+    static PavObservedPath PavPathEvidence(Ucp1CurvePoint[] path,long from,long through,int closed,int crossed)
+    {
+        if(from>=through||crossed<0||crossed>closed)throw new InvalidDataException("PAV_PATH_DOMAIN");
+        var samples=path.Where(x=>x.At>=from&&x.At<through).ToArray();
+        int unknown=samples.Count(x=>x.EquityEur is null);
+        var prior=path.LastOrDefault(x=>x.At<from);
+        var end=samples.LastOrDefault();
+        decimal? a=prior?.FundingCapital?.ConditionalEquityEur,b=end?.FundingCapital?.ConditionalEquityEur;
+        return new(samples.Length,unknown,closed,crossed,samples.Length>0&&unknown==0,
+            closed>0&&crossed==0,prior?.At,end?.At,a,b,b-a);
+    }
+    static void VerifyPavPathEvidence()
+    {
+        Ucp1CurvePoint[] curve={new(10,300m,300m,0m,0,0,0),new(20,300m,null,0m,1,0,0),
+            new(30,310m,310m,0m,0,0,1),new(40,310m,310m,0m,0,0,1)};
+        var broken=PavPathEvidence(curve,20,40,1,1);
+        var sampled=PavPathEvidence(curve,30,40,1,0);
+        var empty=PavPathEvidence(curve,41,50,0,0);
+        if(broken.SampledRows!=2||broken.UnknownEquityRows!=1||broken.AllSampledEquityKnown||
+            broken.AllClosedEpisodePathsKnown||broken.PriorSampleAt!=10||broken.EndSampleAt!=30||
+            !sampled.AllSampledEquityKnown||!sampled.AllClosedEpisodePathsKnown||
+            empty.AllSampledEquityKnown||empty.AllClosedEpisodePathsKnown||
+            broken.ObservedBoundaryConditionalEquityDeltaEur is not null)
+            throw new InvalidDataException("PAV_PATH_EVIDENCE_FIXTURE");
+        bool badDomain=false;try{PavPathEvidence(curve,40,20,0,0);}catch(InvalidDataException){badDomain=true;}
+        if(!badDomain)throw new InvalidDataException("PAV_PATH_BAD_DOMAIN_ACCEPTED");
+        bool badCrossed=false;try{PavPathEvidence(curve,20,40,1,2);}catch(InvalidDataException){badCrossed=true;}
+        if(!badCrossed)throw new InvalidDataException("PAV_PATH_BAD_CROSSED_ACCEPTED");
+    }
+
     static object PavCashScore(NativeUnifiedPortfolioEngine book,long from,long through)
     {
         var trips=book.CompleteModelTrips.Where(t=>t.CloseAt>=from&&t.CloseAt<through).ToArray();
@@ -31,7 +66,9 @@ internal static partial class IntegratedEconomicReplay
         decimal? net=Net(trips),mean=days.Length>0?days.Average():null;
         decimal? lower=days.Length>1?mean!.Value-1.645m*(decimal)Math.Sqrt(days.Sum(d=>Math.Pow((double)(d-mean.Value),2))/
             (days.Length*(days.Length-1d))):null;
-        var terminal=book.CommonBookEquityPath.LastOrDefault()?.FundingCapital;
+        var path=book.CommonBookEquityPath;
+        var observed=PavPathEvidence(path,from,through,trips.Length,trips.Count(t=>t.CrossedUnknownHistory));
+        var terminal=path.LastOrDefault()?.FundingCapital;
         decimal? capitalGain=terminal?.ConditionalEquityEur-300m;
         bool fullyKnown=net.HasValue&&daily.All(d=>d.NetEur.HasValue)&&capitalGain.HasValue&&book.FundingExposureSnapshot().All(w=>w.ExactInLedger);
         decimal? score=fullyKnown&&trips.Length>0&&lower.HasValue?Math.Min(lower.Value,
@@ -40,7 +77,11 @@ internal static partial class IntegratedEconomicReplay
             Days=daily.Length,KnownDays=days.Length,MeanDailyClosedNetEur=mean,DailyClosedNetLowerEur=lower,
             TerminalConditionalEquityGainEur=capitalGain,UnresolvedWindows=book.FundingExposureSnapshot().Count(w=>!w.ExactInLedger),
             Score=score,FullyKnownConditionalMonetaryEvidence=fullyKnown,
-            Limitation="RESEARCH_ONLY_DAY_CLUSTER_STATISTIC; NO_INDEPENDENT_CONFIRMATION; TERMINAL_EQUITY_INCLUDES_OPEN_HOLDINGS"};
+            // Legacy score and field remain unchanged for frozen comparator compatibility.
+            ConditionalScoreScope="CLOSED_SETTLEMENT_AND_WHOLE_BOOK_LAST_CONDITIONAL_EQUITY_AND_FUNDING_ONLY",
+            WholeBookLastConditionalEquityGainFromInitialCapitalEur=capitalGain,
+            ObservedPath=observed,ObservedPathInfluencesConditionalScore=false,ContinuousMonetaryEvidenceCertified=false,
+            Limitation="RESEARCH_ONLY_DAY_CLUSTER_STATISTIC; NO_INDEPENDENT_CONFIRMATION; TERMINAL_EQUITY_INCLUDES_OPEN_HOLDINGS; NOT_PERIOD_INCREMENT_OR_CONTINUOUS_CERTIFICATE"};
     }
 
     public static int RunPavMarketTime(string protocolPath,string sourcePath,string directory,string protectionDirectory,string stressText,bool monetaryReduceStudy=false,bool standaloneEstateStudy=false,string? valuationRegistryPath=null,NativeResearchInterruptionSchedule? interruptions=null)
