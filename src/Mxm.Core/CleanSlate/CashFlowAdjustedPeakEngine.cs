@@ -470,11 +470,44 @@ public sealed class CashFlowAdjustedPeakEngine
 
     /// <summary>
     /// Atomically settles a simultaneous batch of realized deals sharing the same
-    /// (TimestampUtcMs, AfterSameTimestampCashFlows) phase (MAI-29 R3-B1).
-    /// Validates each deal's metadata, DealId uniqueness, positive running balance, and BalanceAfterEur
-    /// continuity sequentially (fail-closed on any mismatch), then updates CurrentEquityEur, NavPerUnit,
-    /// and PeakNavPerUnit once at the end of the simultaneous batch.
+    /// (TimestampUtcMs, AfterSameTimestampCashFlows) phase directly on this live engine (MAI-29 R3-B1 / MC-26 R1-B1).
+    /// Preserves existing intraday PeakNavPerUnit while validating each deal's metadata, DealId uniqueness,
+    /// strictly positive running balance, and BalanceAfterEur continuity sequentially (fail-closed on any mismatch),
+    /// then updates CurrentEquityEur, NavPerUnit, and PeakNavPerUnit once at the end of the batch.
     /// </summary>
+    public CashFlowAdjustedPeakSnapshot ApplyRealizedDealBatch(
+        IReadOnlyList<BrokerRealizedDeal> batch,
+        decimal remainingOpenFloatingPnlEur = 0m)
+    {
+        if (!_isValid)
+            throw new InvalidOperationException($"Engine is in fail-closed invalid state: {_failureReason}");
+        if (batch is null)
+            return FailClosedAndThrow("DEAL_BATCH_NULL", new ArgumentNullException(nameof(batch)));
+        if (batch.Count == 0)
+            return Snapshot();
+
+        var first = batch[0];
+        if (first is null)
+            return FailClosedAndThrow("DEAL_NULL", new ArgumentNullException(nameof(batch)));
+        for (var i = 1; i < batch.Count; i++)
+        {
+            var d = batch[i];
+            if (d is null)
+                return FailClosedAndThrow("DEAL_NULL", new ArgumentNullException(nameof(batch)));
+            if (d.TimestampUtcMs != first.TimestampUtcMs ||
+                d.AfterSameTimestampCashFlows != first.AfterSameTimestampCashFlows)
+            {
+                return FailClosedAndThrow(
+                    "DEAL_BATCH_PHASE_MISMATCH",
+                    new ArgumentException(
+                        $"All deals in an atomic batch must share (TimestampUtcMs, AfterSameTimestampCashFlows). Expected ({first.TimestampUtcMs}, {first.AfterSameTimestampCashFlows}), got ({d.TimestampUtcMs}, {d.AfterSameTimestampCashFlows}) at index {i}.",
+                        nameof(batch)));
+            }
+        }
+
+        return ApplyRealizedDealBatch(batch, 0, batch.Count, remainingOpenFloatingPnlEur);
+    }
+
     private CashFlowAdjustedPeakSnapshot ApplyRealizedDealBatch(
         IReadOnlyList<BrokerRealizedDeal> deals,
         int startIndex,
