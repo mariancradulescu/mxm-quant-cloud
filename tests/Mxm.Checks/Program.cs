@@ -140,6 +140,7 @@ PortfolioObservationChecks.Run(Check);
 NativeContinuationDecisionChecks.Run(Check);
 var wave2ChecksBefore = passed;
 CleanSlateMhTsrChecks.Run(Check);
+CleanSlateDualModeReplayChecks.Run(Check);
 var wave2Checks = passed - wave2ChecksBefore;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); passed++; }
 // Non-legacy symbol features must compile inside the same pure Mxm.Core linked
