@@ -92,7 +92,8 @@ public sealed record DynamicUniverseSymbolSpec(
     double ExpectedGrossEdgeBps,
     int CandidateDirection = 0,
     int? HorizonHours = null,
-    decimal ExistingSymbolNotionalEur = 0m);
+    decimal ExistingSymbolNotionalEur = 0m,
+    string? QuoteAsset = null);
 
 public sealed record DynamicUniverseSymbolAssessment(
     string Symbol,
@@ -114,7 +115,8 @@ public sealed record DynamicUniverseSymbolAssessment(
     double ExpectedNetEurAtMinLot,
     double AverageAbsoluteCorrelation,
     double DiversificationMultiplier,
-    double RiskAdjustedNetScore);
+    double RiskAdjustedNetScore,
+    double PnlConversionCostBps = 0d);
 
 public sealed record DynamicUniverseSelectionResult(
     bool AccountStateValid,
@@ -399,7 +401,8 @@ public static class DynamicUniverseEligibilityEngine
         double totalCostBps = 0d,
         double expectedGrossBps = 0d,
         double expectedNetBps = 0d,
-        double expectedNetEur = 0d) =>
+        double expectedNetEur = 0d,
+        double pnlConversionCostBps = 0d) =>
         new(
             Symbol: symbol,
             AssetClass: assetClass,
@@ -420,7 +423,8 @@ public static class DynamicUniverseEligibilityEngine
             ExpectedNetEurAtMinLot: expectedNetEur,
             AverageAbsoluteCorrelation: 0d,
             DiversificationMultiplier: 1d,
-            RiskAdjustedNetScore: 0d);
+            RiskAdjustedNetScore: 0d,
+            PnlConversionCostBps: pnlConversionCostBps);
 
     private static DynamicUniverseSymbolAssessment EvaluateSingle(
         DynamicUniverseSymbolSpec? spec,
@@ -578,7 +582,14 @@ public static class DynamicUniverseEligibilityEngine
             }
         }
 
-        var totalCostBps = spreadBps + roundTripCommissionBps + causalAdverseSwapBps + spec.AdverseSlippageBps;
+        // P1: Wire PnlConversionFeeRate genuinely on realized/expected PnL for non-EUR quoted symbols
+        // (Pepperstone Europe Razor EUR hedged: EUR-quoted symbols have 0 conversion fee; non-EUR symbols
+        // incur PnlConversionFeeRate on converted PnL, never on 100% of notional).
+        var taxonomy = PepperstoneSymbolTaxonomy.Classify(sym, spec.QuoteAsset);
+        var pnlConversionCostBps = (!taxonomy.IsEurQuoted && spec.PnlConversionFeeRate > 0m && spec.ExpectedGrossEdgeBps > 0d)
+            ? (double)spec.PnlConversionFeeRate * spec.ExpectedGrossEdgeBps
+            : 0d;
+        var totalCostBps = spreadBps + roundTripCommissionBps + causalAdverseSwapBps + spec.AdverseSlippageBps + pnlConversionCostBps;
         if (!double.IsFinite(totalCostBps) || totalCostBps > cfg.MaxTotalCostBps)
         {
             return Reject(sym, spec.AssetClass, factor, "REJECT_COST_EXCEEDS_CAP",
@@ -676,9 +687,12 @@ public static class DynamicUniverseEligibilityEngine
             var slipFracDec = (decimal)(spec.AdverseSlippageBps / 10_000d);
             var swapFracDec = (decimal)(causalAdverseSwapBps / 10_000d);
             var spreadHalfDec = (decimal)(spreadBps / 20_000d);
-            // Conservative adverse loss at MinVolumeUnits: stop + half-spread close + slippage + gap + round-trip commission + causal adverse swap.
+            // R1-m3: Conservative adverse loss at MinVolumeUnits: stop + half-spread close + slippage + gap + causal swap + non-EUR PnL conversion fee + round-trip commission.
             var priceMoveWclEur = checked(minLotNotionalEur * (stopFracDec + spreadHalfDec + slipFracDec + spec.GapFractionQ99 + swapFracDec));
-            minLotWclEur = checked(priceMoveWclEur + roundTripCommissionEur);
+            var pnlConvWclEur = (!taxonomy.IsEurQuoted && spec.PnlConversionFeeRate > 0m)
+                ? checked(priceMoveWclEur * spec.PnlConversionFeeRate)
+                : 0m;
+            minLotWclEur = checked(priceMoveWclEur + pnlConvWclEur + roundTripCommissionEur);
             var capByFraction = checked(account.EquityEur * cfg.MaxRiskPerPositionFraction);
             maxPositionWclEur = capByFraction <= headroomEur ? capByFraction : headroomEur;
         }
@@ -767,7 +781,8 @@ public static class DynamicUniverseEligibilityEngine
             ExpectedNetEurAtMinLot: expectedNetEur,
             AverageAbsoluteCorrelation: 0d,
             DiversificationMultiplier: 1d,
-            RiskAdjustedNetScore: 0d);
+            RiskAdjustedNetScore: 0d,
+            PnlConversionCostBps: pnlConversionCostBps);
     }
 
     private static double ComputeAverageAbsoluteCorrelation(

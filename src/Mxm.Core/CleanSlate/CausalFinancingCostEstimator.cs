@@ -146,6 +146,74 @@ public static class CausalFinancingCostEstimator
     }
 
     /// <summary>
+    /// Canonical Core-Replay-Cloud discrete rollover swap-day counter over the half-open interval
+    /// (entryTimeUtcMs, endTimeUtcMs], respecting rolloverUtcMinute (default 1320 = 22:00 UTC),
+    /// triple-swap weekday (default Wednesday = 3x), and weekend rollover skip.
+    /// </summary>
+    public static int CountRolloverSwapDays(
+        long entryTimeUtcMs,
+        long endTimeUtcMs,
+        int rolloverUtcMinute = 1320,
+        DayOfWeek tripleSwapDayOfWeek = DayOfWeek.Wednesday,
+        bool chargeWeekends = false)
+    {
+        if (endTimeUtcMs <= entryTimeUtcMs || rolloverUtcMinute < 0 || rolloverUtcMinute >= 1440)
+            return 0;
+
+        var startUtc = DateTimeOffset.FromUnixTimeMilliseconds(entryTimeUtcMs).UtcDateTime;
+        var rolloverHour = rolloverUtcMinute / 60;
+        var rolloverMin = rolloverUtcMinute % 60;
+        var dayStart = new DateTime(startUtc.Year, startUtc.Month, startUtc.Day, rolloverHour, rolloverMin, 0, DateTimeKind.Utc);
+        var rolloverMs = new DateTimeOffset(dayStart, TimeSpan.Zero).ToUnixTimeMilliseconds();
+        if (rolloverMs <= entryTimeUtcMs)
+            rolloverMs += DayMs;
+
+        var totalDays = 0;
+        while (rolloverMs <= endTimeUtcMs)
+        {
+            var dow = DateTimeOffset.FromUnixTimeMilliseconds(rolloverMs).UtcDateTime.DayOfWeek;
+            if (chargeWeekends)
+            {
+                // R1-m1: 7/7 instruments (e.g. Crypto) charge 1x every calendar day (never 3x Wed + Sat/Sun = 9d/wk).
+                totalDays += 1;
+            }
+            else if (dow != DayOfWeek.Saturday && dow != DayOfWeek.Sunday)
+            {
+                totalDays += dow == tripleSwapDayOfWeek ? 3 : 1;
+            }
+            rolloverMs += DayMs;
+        }
+
+        return totalDays;
+    }
+
+    /// <summary>
+    /// Canonical Core-Replay-Cloud causal adverse swap cost per unit in EUR over
+    /// (decisionCloseTimeUtcMs, decisionCloseTimeUtcMs + horizonHours * 1h], respecting daily
+    /// rollover and triple-swap Wednesday (3x Wed). Replaces linear horizonHours/24 approximations.
+    /// </summary>
+    public static decimal EstimateCausalAdverseSwapPerUnitEur(
+        decimal adverseSwapPerDayPerUnitEur,
+        long decisionCloseTimeUtcMs,
+        int horizonHours,
+        int rolloverUtcMinute = 1320,
+        DayOfWeek tripleSwapDayOfWeek = DayOfWeek.Wednesday,
+        bool chargeWeekends = false)
+    {
+        if (adverseSwapPerDayPerUnitEur <= 0m || horizonHours <= 0)
+            return 0m;
+
+        var endUtcMs = checked(decisionCloseTimeUtcMs + (long)horizonHours * HourMs);
+        var effectiveDays = CountRolloverSwapDays(
+            decisionCloseTimeUtcMs,
+            endUtcMs,
+            rolloverUtcMinute,
+            tripleSwapDayOfWeek,
+            chargeWeekends);
+        return effectiveDays > 0 ? checked(adverseSwapPerDayPerUnitEur * effectiveDays) : 0m;
+    }
+
+    /// <summary>
     /// Converts a non-negative daily swap cost per unit in EUR into a CausalFinancingProfile
     /// with symmetric adverse daily bps (for replay bars providing a single conservative daily swap cost).
     /// </summary>

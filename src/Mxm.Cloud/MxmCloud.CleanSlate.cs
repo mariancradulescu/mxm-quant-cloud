@@ -268,11 +268,12 @@ public partial class MxmCloud
             }
 
             resolvedTermsBySymbol[symbolName] = terms;
+            var resolvedClass = PepperstoneSymbolTaxonomy.Classify(terms.Symbol, terms.QuoteAsset);
             currentBars[symbolName] = new CloudBarQuote(
                 TimestampUtcMs: capturedAtUtcMs,
                 Symbol: terms.Symbol,
-                AssetClass: "LIVE_BROKER",
-                Factor: terms.Symbol,
+                AssetClass: resolvedClass.AssetClassName,
+                Factor: resolvedClass.Factor,
                 Family: "CLEAN_SLATE",
                 Bid: terms.Bid,
                 Ask: terms.Ask,
@@ -291,7 +292,10 @@ public partial class MxmCloud
                 CostBps: terms.CostBps,
                 ObservedMarketPrice: terms.Mid,
                 MinimumCommissionEur: terms.MinimumCommissionEur,
-                SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur);
+                SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
+                TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
+                PnlConversionFeeRate: terms.PnlConversionFeeRate,
+                QuoteAsset: terms.QuoteAsset);
             return terms;
         }
 
@@ -311,10 +315,11 @@ public partial class MxmCloud
                 ? Math.Max(terms.CloseCostPerUnitEur * vol, terms.MinimumCommissionEur)
                 : -1m;
 
+            var posClass = PepperstoneSymbolTaxonomy.Classify(p.SymbolName, terms?.QuoteAsset);
             openPositions.Add(new CloudBrokerOpenPositionRaw(
                 PositionId: p.Id.ToString(CultureInfo.InvariantCulture),
                 Symbol: p.SymbolName,
-                Factor: p.SymbolName,
+                Factor: posClass.Factor,
                 Family: "CLEAN_SLATE",
                 Direction: p.TradeType == TradeType.Buy ? 1 : -1,
                 VolumeUnits: vol,
@@ -354,10 +359,11 @@ public partial class MxmCloud
                 ? Math.Max(terms.EntryCostPerUnitEur * vol, terms.MinimumCommissionEur)
                 : 0m;
 
+            var ordClass = PepperstoneSymbolTaxonomy.Classify(o.SymbolName, terms?.QuoteAsset);
             pendingOrders.Add(new CloudBrokerPendingOrderRaw(
                 OrderId: $"PEND-{o.Id.ToString(CultureInfo.InvariantCulture)}",
                 Symbol: o.SymbolName,
-                Factor: o.SymbolName,
+                Factor: ordClass.Factor,
                 Family: "CLEAN_SLATE",
                 Direction: dir,
                 VolumeUnits: vol,
@@ -431,11 +437,12 @@ public partial class MxmCloud
                 var bid = (decimal)closePx;
                 var spread = Math.Max(0m, terms.Ask - terms.Bid);
                 var ask = bid + spread;
+                var warmupClass = PepperstoneSymbolTaxonomy.Classify(symName, terms.QuoteAsset);
                 var quote = new CloudBarQuote(
                     TimestampUtcMs: ts,
                     Symbol: symName,
-                    AssetClass: "LIVE_BROKER",
-                    Factor: symName,
+                    AssetClass: warmupClass.AssetClassName,
+                    Factor: warmupClass.Factor,
                     Family: "CLEAN_SLATE",
                     Bid: bid,
                     Ask: ask,
@@ -454,7 +461,10 @@ public partial class MxmCloud
                     CostBps: terms.CostBps,
                     ObservedMarketPrice: (bid + ask) / 2m,
                     MinimumCommissionEur: terms.MinimumCommissionEur,
-                    SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur);
+                    SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
+                    TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
+                    PnlConversionFeeRate: terms.PnlConversionFeeRate,
+                    QuoteAsset: terms.QuoteAsset);
                 steps.Add((ts, new[] { quote }));
             }
 
@@ -515,11 +525,12 @@ public partial class MxmCloud
                     _cleanSlateAdapter.HaltFailClosed(err ?? $"CONTRACT_TERMS_UNAVAILABLE:{symName}");
                     return;
                 }
+                var barClass = PepperstoneSymbolTaxonomy.Classify(terms.Symbol, terms.QuoteAsset);
                 symQuote = new CloudBarQuote(
                     TimestampUtcMs: closedBarOpenMs,
                     Symbol: terms.Symbol,
-                    AssetClass: "LIVE_BROKER",
-                    Factor: terms.Symbol,
+                    AssetClass: barClass.AssetClassName,
+                    Factor: barClass.Factor,
                     Family: "CLEAN_SLATE",
                     Bid: terms.Bid,
                     Ask: terms.Ask,
@@ -538,7 +549,10 @@ public partial class MxmCloud
                     CostBps: terms.CostBps,
                     ObservedMarketPrice: terms.Mid,
                     MinimumCommissionEur: terms.MinimumCommissionEur,
-                    SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur);
+                    SwapPerDayPerUnitEur: terms.WorstCaseSwapCostPerDayPerUnitEur,
+                    TripleSwapWeekday: terms.Swap3DaysRollover ?? DayOfWeek.Wednesday,
+                    PnlConversionFeeRate: terms.PnlConversionFeeRate,
+                    QuoteAsset: terms.QuoteAsset);
             }
 
             // Dynamic runtime symbol eligibility strictly from actual live Account.Equity & FreeMargin (ZERO 300m).
@@ -555,6 +569,18 @@ public partial class MxmCloud
                     if (brokerSym is null) return null;
                     var est = brokerSym.GetEstimatedMargin(dir > 0 ? TradeType.Buy : TradeType.Sell, (double)vol);
                     return double.IsFinite(est) && est > 0d ? (decimal)est : null;
+                },
+                fillTimeQuoteProvider: s =>
+                {
+                    if (!Symbols.Exists(s)) return null;
+                    var liveSym = Symbols.GetSymbol(s);
+                    if (liveSym is null || !double.IsFinite(liveSym.Bid) || liveSym.Bid <= 0d ||
+                        !double.IsFinite(liveSym.Ask) || liveSym.Ask < liveSym.Bid)
+                        return null;
+                    var baseBar = currentBars.TryGetValue(s, out var cb) ? cb : symQuote;
+                    var liveBid = (decimal)liveSym.Bid;
+                    var liveAsk = (decimal)liveSym.Ask;
+                    return baseBar with { Bid = liveBid, Ask = liveAsk, ObservedMarketPrice = (liveBid + liveAsk) / 2m };
                 });
             _lastCleanSlateClosedBarMs = closedBarOpenMs;
 
@@ -614,25 +640,117 @@ public partial class MxmCloud
                     GetPreFlight(hx.Symbol));
             }
 
-            if (eligibility.IsEligible && eval.CanOpenNewRisk)
+            if (eligibility.IsEligible && eval.CanOpenNewRisk && eval.AdvisoryOrderIntents.Count > 0)
             {
+                // R1-M3: Compute REAL Held + Pending WCL & per-Factor WCL from the broker book (never 0m placeholders).
+                var bookOk = CleanSlateBrokerLedgerBridge.TryBuildBookExposures(
+                    ledger.OpenPositions, ledger.PendingOrders, currentBars, out var liveBookExposures, out _);
+                decimal runningHeldPendingWcl = 0m;
+                var runningFactorWcl = new Dictionary<string, decimal>(StringComparer.Ordinal);
+                decimal runningUsedMargin = ledger.MarginEur;
+                decimal runningFreeMargin = ledger.FreeMarginEur;
+                if (bookOk)
+                {
+                    for (var ex = 0; ex < liveBookExposures.Count; ex++)
+                    {
+                        var exp = liveBookExposures[ex];
+                        var wcl = NativeContinuousRiskAllocator.WorstCaseLoss(exp);
+                        runningHeldPendingWcl += wcl;
+                        runningFactorWcl[exp.Factor] = runningFactorWcl.TryGetValue(exp.Factor, out var prev) ? prev + wcl : wcl;
+                    }
+                }
+
                 for (var i = 0; i < eval.AdvisoryOrderIntents.Count; i++)
                 {
                     var intent = eval.AdvisoryOrderIntents[i];
                     var label = intent.IdempotentLabel
                         ?? CleanSlateOrderLabel.Format(intent.HorizonBars, intent.Symbol, intent.Direction, intent.TimestampUtcMs);
-                    _cleanSlateDryRunGateway.SubmitEntry(
-                        new CloudEntryExecutionRequest(
-                            TimestampUtcMs: intent.TimestampUtcMs,
+                    var preFlight = GetPreFlight(intent.Symbol);
+                    var intentSym = Symbols.Exists(intent.Symbol) ? Symbols.GetSymbol(intent.Symbol) : null;
+                    var intentQuote = currentBars.TryGetValue(intent.Symbol, out var iq) ? iq : symQuote;
+                    if (bookOk &&
+                        intentSym is not null &&
+                        double.IsFinite(intentSym.Bid) && intentSym.Bid > 0d &&
+                        double.IsFinite(intentSym.Ask) && intentSym.Ask >= intentSym.Bid)
+                    {
+                        var intentClass = PepperstoneSymbolTaxonomy.Classify(intent.Symbol, intentQuote.QuoteAsset);
+                        var estSwap = CausalFinancingCostEstimator.EstimateCausalAdverseSwapPerUnitEur(
+                            intentQuote.SwapPerDayPerUnitEur,
+                            intent.TimestampUtcMs,
+                            Math.Max(1, intent.HorizonBars),
+                            intentQuote.RolloverUtcMinute,
+                            intentQuote.TripleSwapWeekday,
+                            intentQuote.ChargeSwapAtWeekends);
+                        var reqMargin = CloudContractTermsResolver.TryEstimateMarginEur(intentSym, intent.Direction, intent.VolumeUnits)
+                                        ?? (intent.VolumeUnits * intentQuote.MarginPerUnitEur);
+                        var existingFactorWcl = runningFactorWcl.TryGetValue(intentClass.Factor, out var fw) ? fw : 0m;
+                        var revalReq = new CleanSlateFillRevalidationRequest(
                             Symbol: intent.Symbol,
+                            Factor: intentClass.Factor,
                             Direction: intent.Direction,
-                            RequestedVolumeUnits: intent.VolumeUnits,
-                            EntryPrice: intent.EntryPrice,
+                            VolumeUnits: intent.VolumeUnits,
+                            DecisionEntryPrice: intent.EntryPrice,
                             StopPrice: intent.StopPrice,
-                            HorizonBars: intent.HorizonBars,
-                            Label: label,
-                            Reason: intent.Reason),
-                        GetPreFlight(intent.Symbol));
+                            DecisionSpreadPrice: Math.Max(0m, intentQuote.Ask - intentQuote.Bid),
+                            CurrentBid: (decimal)intentSym.Bid,
+                            CurrentAsk: (decimal)intentSym.Ask,
+                            EurPerUnitPerPrice: intentQuote.EurPerUnitPerPrice,
+                            AdverseSlippagePrice: intentQuote.AdverseSlippagePrice,
+                            GapFractionQ99: intentQuote.GapFractionQ99,
+                            CanCrossClose: intentQuote.CanCrossClose,
+                            EntryCostPerUnitEur: intentQuote.EntryCostPerUnitEur,
+                            CloseCostPerUnitEur: intentQuote.CloseCostPerUnitEur,
+                            MinimumCommissionEur: intentQuote.MinimumCommissionEur,
+                            EstimatedSwapPerUnitEur: estSwap,
+                            PnlConversionFeeRate: intentQuote.PnlConversionFeeRate,
+                            IsEurQuoted: intentClass.IsEurQuoted,
+                            ExpectedGrossPerUnitEur: intent.ExpectedGrossPerUnitEur,
+                            CurrentEquityEur: ledger.EquityEur,
+                            EffectivePeakEquityEur: eval.PeakSnapshot.EffectivePeakEquityEur,
+                            CurrentUsedMarginEur: runningUsedMargin,
+                            CurrentFreeMarginEur: runningFreeMargin,
+                            RequiredMarginForOrderEur: reqMargin,
+                            HeldPendingWorstCaseEur: runningHeldPendingWcl,
+                            ExistingFactorWorstCaseEur: existingFactorWcl,
+                            EnforcePositiveNetEdge: true);
+                        preFlight = preFlight with { FillRevalidation = revalReq };
+                        var receipt = _cleanSlateDryRunGateway.SubmitEntry(
+                            new CloudEntryExecutionRequest(
+                                TimestampUtcMs: intent.TimestampUtcMs,
+                                Symbol: intent.Symbol,
+                                Direction: intent.Direction,
+                                RequestedVolumeUnits: intent.VolumeUnits,
+                                EntryPrice: intent.EntryPrice,
+                                StopPrice: intent.StopPrice,
+                                HorizonBars: intent.HorizonBars,
+                                Label: label,
+                                Reason: intent.Reason),
+                            preFlight);
+                        if (receipt.PreFlightPassed)
+                        {
+                            var revalCheck = CleanSlateFillRevalidator.Validate(revalReq with { VolumeUnits = receipt.NormalizedVolumeUnits });
+                            runningHeldPendingWcl += revalCheck.UpdatedWorstCaseLossEur;
+                            runningFactorWcl[intentClass.Factor] = existingFactorWcl + revalCheck.UpdatedWorstCaseLossEur;
+                            runningUsedMargin += reqMargin;
+                            runningFreeMargin = Math.Max(0m, runningFreeMargin - reqMargin);
+                        }
+                    }
+                    else
+                    {
+                        // Fail-closed: FillRevalidation remains null -> DryRunExecutionGateway rejects PREFLIGHT_MISSING_FILL_REVALIDATION.
+                        _cleanSlateDryRunGateway.SubmitEntry(
+                            new CloudEntryExecutionRequest(
+                                TimestampUtcMs: intent.TimestampUtcMs,
+                                Symbol: intent.Symbol,
+                                Direction: intent.Direction,
+                                RequestedVolumeUnits: intent.VolumeUnits,
+                                EntryPrice: intent.EntryPrice,
+                                StopPrice: intent.StopPrice,
+                                HorizonBars: intent.HorizonBars,
+                                Label: label,
+                                Reason: intent.Reason),
+                            preFlight);
+                    }
                 }
             }
 

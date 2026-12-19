@@ -114,7 +114,12 @@ public sealed record CloudBarQuote(
     decimal? ObservedMarketPrice,
     decimal MinimumCommissionEur = 0m,
     decimal SwapPerDayPerUnitEur = 0m,
-    decimal? Open = null);
+    decimal? Open = null,
+    int RolloverUtcMinute = 1320,
+    DayOfWeek TripleSwapWeekday = DayOfWeek.Wednesday,
+    bool ChargeSwapAtWeekends = false,
+    decimal PnlConversionFeeRate = 0m,
+    string? QuoteAsset = null);
 
 public sealed record CloudLedgerReconstructionOutcome(
     bool IsValid,
@@ -804,7 +809,7 @@ public static class CleanSlateBrokerLedgerBridge
                 EurPerUnitPerPrice: pos.EurPerUnitPerPrice,
                 GapFractionQ99: pos.GapFractionQ99,
                 CanCrossClose: pos.CanCrossClose,
-                CloseCostEur: pos.CloseCostEur,
+                CloseCostEur: Math.Max(pos.CloseCostEur, pos.MinimumCommissionEur),
                 EntryCostEur: 0m,
                 MarginEur: pos.MarginEur,
                 ObservedMarketPrice: observedMarketPrice));
