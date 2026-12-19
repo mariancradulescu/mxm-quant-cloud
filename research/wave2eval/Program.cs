@@ -653,6 +653,7 @@ internal static class Program
             return bars[lo];
         }
 
+        var crossMarket = new CrossMarketIntelligenceEngine();
         long prevClose = long.MinValue;
         foreach (var kv in byClose)
         {
@@ -662,6 +663,7 @@ internal static class Program
             prevClose = closeTime;
 
             var batch = new List<MhTsrSymbolBar>();
+            var cmBatch = new List<CrossMarketBar>();
             foreach (var b in kv.Value.OrderBy(b => b.Symbol, StringComparer.Ordinal))
             {
                 var g = gaps[b.Symbol];
@@ -694,9 +696,42 @@ internal static class Program
                     }
                     catch (Wave2Failure) { commBps = 0d; }
                 }
+                CausalFinancingProfile? financing = null;
+                if (t.Exclusion is null && mid > 0m && Fx(t.Contract.QuoteAsset) is { } fxSwap && b.AskC >= b.BidC && b.BidC > 0m)
+                {
+                    var notionalSwapEur = t.Contract.MinimumUnits * mid * fxSwap.DebitToEur;
+                    if (notionalSwapEur > 0m)
+                    {
+                        var tripleDow = t.Contract.TripleSwapWeekday is >= 1 and <= 7
+                            ? (t.Contract.TripleSwapWeekday.Value == 7 ? DayOfWeek.Sunday : (DayOfWeek)t.Contract.TripleSwapWeekday.Value)
+                            : DayOfWeek.Wednesday;
+                        var rolloverHour = t.Contract.SwapTimeUtcMinute is >= 0 and < 1440
+                            ? t.Contract.SwapTimeUtcMinute.Value / 60
+                            : 21;
+                        var effDays1d = CausalFinancingCostEstimator.CountEffectiveSwapDays(closeTime, 24, tripleDow, rolloverHour);
+                        var probeSpan = effDays1d > 0 ? Day : 3 * Day;
+                        var probeDays = effDays1d > 0 ? effDays1d : CausalFinancingCostEstimator.CountEffectiveSwapDays(closeTime, 72, tripleDow, rolloverHour);
+                        if (probeDays > 0)
+                        {
+                            var longSwap = NativeBrokerContractCosts.ObservedDailySwapEur(
+                                t.Contract, closeTime, closeTime + probeSpan, 1, t.Contract.MinimumUnits,
+                                t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
+                                _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime);
+                            var shortSwap = NativeBrokerContractCosts.ObservedDailySwapEur(
+                                t.Contract, closeTime, closeTime + probeSpan, -1, t.Contract.MinimumUnits,
+                                t.AccountSwapFree, t.AccountType, t.MoneyDigits, t.PriceDigits,
+                                _ => new NativeObservedRolloverQuote(b.BidC, fxSwap), closeTime);
+                            var longDailyBps = longSwap is decimal ls ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ls, notionalSwapEur) / probeDays : 0d;
+                            var shortDailyBps = shortSwap is decimal ss ? CausalFinancingCostEstimator.SignedSwapBpsFromEur(ss, notionalSwapEur) / probeDays : 0d;
+                            financing = new CausalFinancingProfile(longDailyBps, shortDailyBps, tripleDow, rolloverHour, UseProrataFloorWhenNoRollover: false, DecisionCloseTimeUtcMs: closeTime);
+                        }
+                    }
+                }
                 var cost = Math.Max(0d, spreadBps) + Math.Max(0d, commBps) + (double)(2m * slippageBps);
-                batch.Add(new MhTsrSymbolBar(b.Symbol, t.AssetClass, new MhTsrBar(b.OpenMs, mid), cost));
+                batch.Add(new MhTsrSymbolBar(b.Symbol, t.AssetClass, new MhTsrBar(b.OpenMs, mid), cost, financing));
+                if (mid > 0m) cmBatch.Add(new CrossMarketBar(b.Symbol, t.AssetClass, closeTime, mid));
             }
+            crossMarket.OnTimestampClosed(closeTime, cmBatch);
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
 
             foreach (var b in kv.Value)
@@ -708,8 +743,7 @@ internal static class Program
                 }
 
             if (closeTime < tradeFromMs) continue;
-            var candidates = signals.Where(s => s.ScoreLowerBound > 0d && s.Direction != 0 && (!requireMature || s.Mature))
-                .OrderByDescending(s => s.ScoreLowerBound).ThenBy(s => s.Symbol, StringComparer.Ordinal).ThenBy(s => s.Horizon).ToList();
+            var rawCandidates = signals.Where(s => s.ScoreLowerBound > 0d && s.Direction != 0 && (!requireMature || s.Mature)).ToList();
             signalsSeen += signals.Count;
             signalsPositive += signals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0);
             signalsMature += signals.Count(s => s.Mature);
@@ -720,6 +754,61 @@ internal static class Program
             allocator.ObserveEquity(equityAtClose);
             var usedMarginAtClose = positions.Sum(p => p.MarginEur);
             var decisionBook = positions.Select(p => Exposure(p, p.Direction > 0 ? lastH1[p.Symbol].BidC : lastH1[p.Symbol].AskC, closeTime)).ToList();
+            var openRiskBook = positions.Select(p =>
+            {
+                var pfx = Fx(terms[p.Symbol].Contract.QuoteAsset);
+                var pcv = pfx?.DebitToEur ?? 0m;
+                return new PortfolioRiskExposure(
+                    p.Symbol,
+                    p.Direction,
+                    (double)((Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv));
+            }).ToList();
+            var activeDirections = PortfolioCandidateRanker.BuildOpenSymbolDirections(openRiskBook);
+
+            // C4: rank candidates by ExpectedNetEur / MarginalPortfolioWclEur with max 1 net direction per symbol.
+            var signalByKey = new Dictionary<(string Symbol, int Horizon, int Direction), MhTsrSignal>();
+            var rankInputs = new List<PortfolioCandidateInput>(rawCandidates.Count);
+            foreach (var sig in rawCandidates)
+            {
+                signalByKey[(sig.Symbol, sig.Horizon, sig.Direction)] = sig;
+                var st = terms[sig.Symbol];
+                // M31-m4: reject excluded/invalid candidates directly with exact skip reason before RankCandidates (no artificial placeholder).
+                if (st.Exclusion is not null) { decisions["SKIP_SYMBOL_EXCLUDED_" + st.Exclusion] = decisions.GetValueOrDefault("SKIP_SYMBOL_EXCLUDED_" + st.Exclusion) + 1; continue; }
+                if (!lastH1.TryGetValue(sig.Symbol, out var sb) || sb.OpenMs + Hour != closeTime) { decisions["SKIP_NO_FRESH_QUOTE"] = decisions.GetValueOrDefault("SKIP_NO_FRESH_QUOTE") + 1; continue; }
+                if (sb.AskC < sb.BidC || sb.BidC <= 0m) { decisions["SKIP_CROSSED_DECISION_QUOTE"] = decisions.GetValueOrDefault("SKIP_CROSSED_DECISION_QUOTE") + 1; continue; }
+                if (Fx(st.Contract.QuoteAsset) is not { } sfx) { decisions["SKIP_FX_CONVERSION_UNKNOWN"] = decisions.GetValueOrDefault("SKIP_FX_CONVERSION_UNKNOWN") + 1; continue; }
+                var scv = sfx.DebitToEur;
+                var sMinU = st.Contract.MinimumUnits;
+                var sStop = (decimal)sig.StopDistanceFraction * sb.MidC;
+                var sSpread = sb.AskC - sb.BidC;
+                var sSlip = Math.Max(sSpread, Math.Max(slippageBps / 10_000m * sb.MidC, 0.00001m));
+                var sGap = GapQ99(gaps[sig.Symbol], st.AssetClass);
+                var sGross = (decimal)Math.Abs(sig.MuHatBps) / 10_000m * sb.MidC * scv;
+                var sEntryComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction > 0, closeTime) / sMinU;
+                var sExitComm = Commission(st, sMinU, sb.BidC, sb.AskC, sig.Direction < 0, closeTime) / sMinU;
+                var sSwapRaw = NativeBrokerContractCosts.ObservedDailySwapEur(st.Contract, closeTime, closeTime + sig.Horizon * Hour, sig.Direction, sMinU,
+                    st.AccountSwapFree, st.AccountType, st.MoneyDigits, st.PriceDigits,
+                    _ => new NativeObservedRolloverQuote(sb.BidC, sfx), closeTime);
+                if (sSwapRaw is not decimal sv) { decisions["SKIP_SWAP_UNPRICEABLE"] = decisions.GetValueOrDefault("SKIP_SWAP_UNPRICEABLE") + 1; continue; }
+                var sSwapCost = sv < 0m ? -sv / sMinU : 0m;
+                var sExpCost = sSpread * scv + sEntryComm + sExitComm + sSwapCost + 2m * slippageBps / 10_000m * sb.MidC * scv;
+                var expNetEur = (double)((sGross - sExpCost) * sMinU);
+                var standaloneWclEur = (double)((Math.Max(sStop, sb.MidC * sGap) + sSlip) * scv * sMinU + (sEntryComm + sExitComm) * sMinU);
+                rankInputs.Add(new PortfolioCandidateInput(sig.Symbol, sig.Horizon, sig.Direction, expNetEur, standaloneWclEur, sig.ScoreLowerBound));
+            }
+            var rankedCandidates = PortfolioCandidateRanker.RankCandidates(rankInputs, openRiskBook, crossMarket.GetCorrelation);
+            var candidates = new List<MhTsrSignal>(rankedCandidates.Count);
+            foreach (var rc in rankedCandidates)
+            {
+                if (!rc.Eligible)
+                {
+                    decisions[rc.Reason] = decisions.GetValueOrDefault(rc.Reason) + 1;
+                    continue;
+                }
+                if (signalByKey.TryGetValue((rc.Candidate.Symbol, rc.Candidate.HorizonHours, rc.Candidate.Direction), out var sig))
+                    candidates.Add(sig);
+            }
+
             var pendingSymbolHorizons = new HashSet<(string Symbol, int Horizon)>();
             var pendingFills = new List<(MhTsrSignal Signal, SymbolTerms Terms, decimal Units, decimal Cv, decimal StopDistance, decimal SlipReserve, decimal GapQ, bool CanCross)>();
             var breaker = CleanSlateFamilyCircuitBreaker.Evaluate(closeTime, closedIr);
@@ -729,6 +818,8 @@ internal static class Program
                 void Count(string reason) { decisions[reason] = decisions.GetValueOrDefault(reason) + 1; }
                 var t = terms[s.Symbol];
                 if (t.Exclusion is not null) { Count("SKIP_SYMBOL_EXCLUDED_" + t.Exclusion); continue; }
+                if (!PortfolioCandidateRanker.TryValidateSymbolDirection(s.Symbol, s.Direction, activeDirections, out var dirReject))
+                { Count(dirReject); continue; }
                 if (positions.Any(p => p.Symbol == s.Symbol && p.Horizon == s.Horizon) || pendingSymbolHorizons.Contains((s.Symbol, s.Horizon)))
                 { Count("SKIP_ALREADY_OPEN_SYMBOL_HORIZON"); continue; }
                 var bar = lastH1[s.Symbol];
@@ -788,6 +879,7 @@ internal static class Program
                 Count(decision.Reason);
                 if (!decision.Admitted || decision.VolumeUnits <= 0m) continue;
                 pendingSymbolHorizons.Add((s.Symbol, s.Horizon));
+                activeDirections[s.Symbol] = s.Direction > 0 ? 1 : -1;
                 decisionBook.Add(NativeContinuousRiskAllocator.ToPendingExposure(cand, decision.VolumeUnits,
                     "P-" + s.Symbol + "-" + s.Horizon.ToString(Inv)));
                 pendingFills.Add((s, t, decision.VolumeUnits, cv, stopDistance, slipReserve, gapQ, canCross));

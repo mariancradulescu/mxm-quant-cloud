@@ -30,7 +30,7 @@ namespace Mxm.Core.CleanSlate;
 public readonly record struct MhTsrBar(long OpenTimeUnixMs, decimal Close);
 
 /// <summary>One closed H1 bar of one symbol inside a per-timestamp batch.</summary>
-public readonly record struct MhTsrSymbolBar(string Symbol, string AssetClass, MhTsrBar Bar, double CostBps);
+public readonly record struct MhTsrSymbolBar(string Symbol, string AssetClass, MhTsrBar Bar, double CostBps, CausalFinancingProfile? Financing = null);
 
 public sealed record MhTsrConfig
 {
@@ -300,7 +300,7 @@ public sealed class MhTsrEngine
         // Phase 2: all predictions against the frozen post-phase-1 pool, same canonical order.
         var signals = new List<MhTsrSignal>(ordered.Length * _config.Horizons.Count);
         for (var i = 0; i < ordered.Length; i++)
-            Predict(ordered[i].Symbol, states[i], (double)ordered[i].Bar.Close, ordered[i].CostBps, openTimeUnixMs, signals);
+            Predict(ordered[i].Symbol, states[i], (double)ordered[i].Bar.Close, ordered[i].CostBps, ordered[i].Financing, openTimeUnixMs, signals);
         return signals;
     }
 
@@ -343,7 +343,7 @@ public sealed class MhTsrEngine
         }
     }
 
-    private void Predict(string symbol, SymbolState s, double close, double costBps, long openTimeUnixMs, List<MhTsrSignal> signals)
+    private void Predict(string symbol, SymbolState s, double close, double costBps, CausalFinancingProfile? financing, long openTimeUnixMs, List<MhTsrSignal> signals)
     {
         // 3) features at t (require 120-bar lag and seeded EWMAs).
         if (s.Index < MaxLag || s.Returns < _config.EwmaBars || s.Returns24 < _config.EwmaBars) return;
@@ -378,15 +378,23 @@ public sealed class MhTsrEngine
             var vHat = w * vOwn + (1d - w) * vPooled;
             if (_config.OverlapVarianceInflation) vHat *= h;
             var sigmaH = sigma * Math.Sqrt(h);
+            var direction = yHat > 0d ? 1 : yHat < 0d ? -1 : 0;
             var muBps = yHat * sigmaH * 10_000d;
             var absMu = muBps < 0d ? -muBps : muBps;
-            var score = (absMu - costBps) / (sigmaH * 10_000d) - _config.LowerBoundZ * Math.Sqrt(vHat);
+            var decisionCloseMs = financing.HasValue && financing.Value.DecisionCloseTimeUtcMs.HasValue
+                ? financing.Value.DecisionCloseTimeUtcMs.Value
+                : openTimeUnixMs + CausalFinancingCostEstimator.HourMs;
+            var swapCostBps = financing.HasValue && direction != 0
+                ? CausalFinancingCostEstimator.EstimateAdverseSwapBps(
+                    direction, h, decisionCloseMs, financing.Value)
+                : 0d;
+            var totalCostBps = costBps + swapCostBps;
+            var score = (absMu - totalCostBps) / (sigmaH * 10_000d) - _config.LowerBoundZ * Math.Sqrt(vHat);
             // The target is always queued (it is a pure function of closed bars);
             // a non-finite or negative-variance prediction is never emitted (fail-safe).
             s.Queues[h].Enqueue(new PendingTarget(s.Index, (double[])x.Clone(), sigma, close));
             if (!(vHat >= 0d) || !double.IsFinite(vHat) || !double.IsFinite(yHat) || !double.IsFinite(score)) continue;
-            var direction = yHat > 0d ? 1 : yHat < 0d ? -1 : 0;
-            signals.Add(new MhTsrSignal(symbol, s.AssetClass, h, openTimeUnixMs, direction, yHat, muBps, costBps,
+            signals.Add(new MhTsrSignal(symbol, s.AssetClass, h, openTimeUnixMs, direction, yHat, muBps, totalCostBps,
                 sigma, sigmaH, vHat, score, _config.StopSigmaMultiple * sigmaH, n, w,
                 n >= _config.MatureEffectiveObservations, Array.AsReadOnly((double[])x.Clone())));
         }
