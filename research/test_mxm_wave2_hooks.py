@@ -899,8 +899,8 @@ class Wave2HookWitnesses(unittest.TestCase):
         d = int(z["direction"])
         exp = min(Decimal(reopen["bid_o"]), Decimal(reopen["bid_l"])) if d > 0 else max(Decimal(reopen["ask_o"]), Decimal(reopen["ask_h"]))
         self.assertEqual(Decimal(z["exit_exec"]), exp)
-        stale = [o for (s, o) in idx if s == "AAPL.US" and o < g0]
-        last = idx[("AAPL.US", max(stale))]
+        stale = [o for (s, o) in idx if s == sym and o < g0]
+        last = idx[(sym, max(stale))]
         stale_px = Decimal(last["bid_l"]) if d > 0 else Decimal(last["ask_h"])
         self.assertNotEqual(Decimal(z["exit_exec"]), stale_px, "filled on the stale pre-closure bar")
         # every FloorGuard exit is on a bar of its own symbol that closed at exit_ms

@@ -888,6 +888,35 @@ internal static class Program
             RescalePositionAfterPartialReduction(testPos, 0.50m);
             Check(testPos.InitialExpectedEdgeEur == 1.00m && testPos.BestUnrealizedNetEur == 0.60m,
                 "W7_R2_M2_PARTIAL_REDUCE_RESCALES_EDGE_AND_BEST_UNREALIZED");
+
+            // 6. Val 9: Two-Tier Pre-Allocator Risk Cap + CausalOnlineRlsSignalEngine anti-look-ahead witness.
+            var w9Caps300 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(300m, 300m);
+            var w9Caps3000 = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(3000m, 3000m);
+            Check(w9Caps300.Valid && w9Caps300.StopRiskCapEur == 10.50m && w9Caps300.StressWclCapEur == 37.50m &&
+                  w9Caps3000.Valid && w9Caps3000.StopRiskCapEur == 105.00m && w9Caps3000.StressWclCapEur == 375.00m,
+                "W9_TWO_TIER_CAPS_DYNAMIC_SCALE_INVARIANT");
+
+            var fxStopPerUnit = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
+                0.006m, 0.0002m, 1.0m, 0.00003m, 0.00003m, 0.0001m);
+            var fxStressPerUnit = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(
+                ContinuousRiskConfig.Canonical, "fx_eur_usd", "SYNTH_FX", 1.0m, 0.006m, 0.0002m, 1.0m, 0.020m, true, 0.00003m, 0.00003m);
+            var (fxMaxU, fxRej) = CausalUnitEconomicsGovernance.ComputeMaxVolumeForTwoTierCaps(
+                w9Caps300, fxStopPerUnit, fxStressPerUnit, 1000m, 1000m, 100_000m);
+            var postOkFx = CausalUnitEconomicsGovernance.PassesPostAllocatorTwoTierGuard(
+                w9Caps300, fxMaxU, fxStopPerUnit, fxMaxU * fxStressPerUnit, out _);
+            var postRejectMultiLot = !CausalUnitEconomicsGovernance.PassesPostAllocatorTwoTierGuard(
+                w9Caps300, 2000m, fxStopPerUnit, 2000m * fxStressPerUnit, out var postRejReason) &&
+                (postRejReason == CausalUnitEconomicsGovernance.RejectTwoTierStopCap ||
+                 postRejReason == CausalUnitEconomicsGovernance.RejectTwoTierStressWclCap);
+            Check(fxMaxU == 1000m && string.IsNullOrEmpty(fxRej) && postOkFx && postRejectMultiLot,
+                "W9_TWO_TIER_FX_MINLOT_ADMITTED_AND_MULTILOT_CAPPED");
+
+            var w9Rls = new CausalOnlineRlsSignalEngine(new CausalOnlineRlsConfig());
+            var futureBar = new CausalRlsH1Bar("SYNTH_A", 0L, 2L * Hour, 100m, 101m, 99m, 100.5m, 1.0d, 3.0d);
+            var futureOut = w9Rls.OnTimestampClosed(1L * Hour, new[] { futureBar });
+            var w9Tele = w9Rls.GetTelemetrySnapshot();
+            Check(w9Rls.IsConfigValid && futureOut.Count == 0 && w9Tele.IgnoredFutureUpdates == 1,
+                "W9_RLS_IGNORES_FUTURE_BAR_FAIL_CLOSED");
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -962,6 +991,13 @@ internal static class Program
         long endMs = cfg.GetProperty("endMs").GetInt64();
         string dataLabel = cfg.GetProperty("dataLabel").GetString() ?? "";
         bool projectTariff = cfg.TryGetProperty("projectCurrentTariffBackward", out var pt) && pt.GetBoolean();
+        var signalEngineMode = SignalEngineMode.CausalOnlineRls;
+        if (cfg.TryGetProperty("signalEngineMode", out var semProp) &&
+            semProp.ValueKind == JsonValueKind.String &&
+            string.Equals(semProp.GetString(), "LegacyMultiFamily", StringComparison.OrdinalIgnoreCase))
+        {
+            signalEngineMode = SignalEngineMode.LegacyMultiFamily;
+        }
         if (initialCapital != NativeContinuousRiskAllocator.InitialCapitalEur && !nonCanonical)
             throw new Wave2Failure("NON_CANONICAL_INITIAL_CAPITAL_REFUSED");
         if (slippageBps < 0m) throw new Wave2Failure("NON_CANONICAL_NEGATIVE_SLIPPAGE_REFUSED");
@@ -1417,7 +1453,9 @@ internal static class Program
 
         var crossMarket = new CrossMarketIntelligenceEngine();
         var shadowReplay = new ShadowCounterfactualReplay(new ShadowReplayConfig { MaxPendingEpisodes = 2048 });
+        var rlsEngine = new CausalOnlineRlsSignalEngine(new CausalOnlineRlsConfig());
         int val8SinglePosWclCapRejects = 0, val8LiquiditySpreadRejects = 0, val8FrictionToVolRejects = 0, val8AdapterSoftDemoteRejects = 0;
+        int val9TwoTierStopCapRejects = 0, val9TwoTierStressCapRejects = 0;
         int val8DdThrottleSteps = 0, val8DdRecoverySteps = 0;
         decimal val8MinWclCapMultiplierObserved = 1.0m;
         long h1StepIndex = 0;
@@ -1543,6 +1581,7 @@ internal static class Program
             h1StepIndex++;
             var batch = new List<MhTsrSymbolBar>();
             var cmBatch = new List<CrossMarketBar>();
+            var rlsBatch = new List<CausalRlsH1Bar>();
             var shadowQuotes = new Dictionary<string, ShadowClosedQuote>(StringComparer.Ordinal);
             var barCostBpsBySymbol = new Dictionary<string, double>(StringComparer.Ordinal);
             foreach (var b in kv.Value.OrderBy(b => b.Symbol, StringComparer.Ordinal))
@@ -1631,6 +1670,15 @@ internal static class Program
                 if (mid > 0m)
                 {
                     cmBatch.Add(new CrossMarketBar(b.Symbol, t.AssetClass, closeTime, mid));
+                    var openMid = (b.BidO + b.AskO) / 2m;
+                    var highMid = (b.BidH + b.AskH) / 2m;
+                    var lowMid = (b.BidL + b.AskL) / 2m;
+                    if (t.Exclusion is null && openMid > 0m && highMid >= lowMid && lowMid > 0m)
+                    {
+                        rlsBatch.Add(new CausalRlsH1Bar(
+                            b.Symbol, b.OpenMs, closeTime, openMid, highMid, lowMid, mid,
+                            Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(cost)), financing));
+                    }
                     shadowQuotes[b.Symbol] = new ShadowClosedQuote(
                         b.Symbol, mid, Math.Max(0d, FiniteOrZero(spreadBps)), Math.Max(0d, FiniteOrZero(commBps)),
                         RealizedSwapBps: 0d,
@@ -1653,8 +1701,16 @@ internal static class Program
                     mo.Symbol, mo.FamilyId, mo.Timeframe, mo.NetShadowBps, mo.GrossBps, mo.TotalRealizedCostBps, closeTime, IsShadowEpisode: true), closeTime);
             }
             var signals = engine.OnTimestampClosed(closeTime - Hour, batch);
+            var rlsSignals = rlsEngine.OnTimestampClosed(closeTime, rlsBatch);
+            if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
+            {
+                foreach (var rsVol in rlsSignals)
+                    if (rsVol.StopDistanceFraction > 0d && double.IsFinite(rsVol.StopDistanceFraction))
+                        lastStopDistBySymbol[rsVol.Symbol] = rsVol.StopDistanceFraction;
+            }
             foreach (var sigVol in signals)
-                if (sigVol.StopDistanceFraction > 0d && double.IsFinite(sigVol.StopDistanceFraction))
+                if (sigVol.StopDistanceFraction > 0d && double.IsFinite(sigVol.StopDistanceFraction) &&
+                    !lastStopDistBySymbol.ContainsKey(sigVol.Symbol))
                     lastStopDistBySymbol[sigVol.Symbol] = sigVol.StopDistanceFraction;
 
             foreach (var b in kv.Value)
@@ -1672,69 +1728,91 @@ internal static class Program
                 var eqStart = cash + positions.Sum(p => Liquidation(p, lastH1[p.Symbol].BidC, lastH1[p.Symbol].AskC, closeTime));
                 dynamicUniverseAtTradeStart = EvaluateDynamicUniverseAt(closeTime, eqStart, peakEquity, positions.Sum(p => p.MarginEur));
             }
-            // Val 8 Component E: ShadowCounterfactualReplay enqueue moved after multi-family rawCandidates construction.
-            // R1-M4 (SEM-M6 active in-loop): incrementally advance strictly closed M5 causal buffers (CloseTimeUtcMs <= closeTime)
-            // and evaluate MultiFamilyCausalSignalEngine across all fresh symbols & configured timeframes.
-            var mfUniverse = new List<MultiFamilySymbolSeries>(kv.Value.Count);
-            foreach (var hbFresh in kv.Value)
-            {
-                var sym = hbFresh.Symbol;
-                if (!terms.TryGetValue(sym, out var stMf) || stMf.Exclusion is not null) continue;
-                if (!m5.TryGetValue(sym, out var rawM5)) continue;
-                var buf = m5CausalBufBySymbol[sym];
-                var idx = m5CausalIdxBySymbol[sym];
-                while (idx < rawM5.Count && rawM5[idx].OpenMs + M5 <= closeTime)
-                {
-                    var converted = TryConvertM5Bar(rawM5[idx]);
-                    if (converted.HasValue) buf.Add(converted.Value);
-                    idx++;
-                }
-                m5CausalIdxBySymbol[sym] = idx;
-                if (buf.Count > MfMaxWindowM5Bars)
-                    buf.RemoveRange(0, buf.Count - MfMaxWindowM5Bars);
-                if (buf.Count == 0) continue;
-                var costBps = barCostBpsBySymbol.GetValueOrDefault(sym);
-                CausalFinancingProfile? mfFin = lastFinancingBySymbol.TryGetValue(sym, out var lmf) ? lmf : null;
-                mfUniverse.Add(new MultiFamilySymbolSeries(sym, stMf.AssetClass, CausalTimeframe.M5, buf, costBps, mfFin));
-            }
-            var mfRes = MultiFamilyCausalSignalEngine.EvaluateUniverseCandidates(mfUniverse, closeTime);
-            mfStepsEvaluated++;
-            mfTotalRawSignals += mfRes.TotalRawSignals;
-            mfAdmittedSignals += mfRes.AdmittedNetPositiveSignals;
-            mfRejectedCostSignals += mfRes.RejectedCostFilteredSignals;
-            foreach (var fc in mfRes.CountsByFamily)
-                mfCountsByFamily[fc.Key] = mfCountsByFamily.GetValueOrDefault(fc.Key) + fc.Value;
-            foreach (var tc in mfRes.CountsByTimeframe)
-                mfCountsByTimeframe[tc.Key] = mfCountsByTimeframe.GetValueOrDefault(tc.Key) + tc.Value;
-
-            var rawMhTsr = signals.Where(s => s.ScoreLowerBound > 0d && s.Direction != 0 && (!requireMature || s.Mature)).ToList();
-            signalsSeen += signals.Count + mfRes.TotalRawSignals;
-            signalsPositive += signals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0) + mfRes.AdmittedNetPositiveSignals;
-            signalsMature += signals.Count(s => s.Mature) + mfRes.AdmittedNetPositiveSignals;
-
-            // Merge MH-TSR (H1) and MultiFamilyCausalSignalEngine (orthogonal families + MTF) into one unified causal candidate set.
             var unifiedByKey = new Dictionary<(string Symbol, int Horizon, int Direction), UnifiedEvalCandidate>();
-            foreach (var sig in rawMhTsr)
+            MultiFamilyUniverseEvaluationResult? mfRes = null;
+            if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
             {
-                var u = new UnifiedEvalCandidate(sig.Symbol, "MH-TSR", "H1", sig.Horizon, sig.Direction,
-                    sig.MuHatBps, sig.StopDistanceFraction, sig.SigmaHorizon, sig.ScoreLowerBound);
-                unifiedByKey[(sig.Symbol, sig.Horizon, sig.Direction)] = u;
+                // Val 9: Active CausalOnlineRlsSignalEngine (clean A/B separation from legacy heuristics).
+                signalsSeen += rlsBatch.Count * rlsEngine.HorizonsHours.Count;
+                signalsPositive += rlsSignals.Count;
+                signalsMature += rlsSignals.Count;
+                foreach (var rs in rlsSignals)
+                {
+                    if (rs.Direction == 0 || rs.EdgeLcbBps <= 0d || rs.StopDistanceFraction <= 0d) continue;
+                    var u = new UnifiedEvalCandidate(
+                        rs.Symbol, rs.FamilyId, rs.Timeframe, rs.HorizonHours, rs.Direction,
+                        rs.PredictedGrossEdgeBps, rs.StopDistanceFraction, rs.SigmaHorizon, rs.ScoreLowerBound);
+                    var key = (u.Symbol, u.Horizon, u.Direction);
+                    if (!unifiedByKey.TryGetValue(key, out var existing) || u.ScoreLowerBound > existing.ScoreLowerBound)
+                        unifiedByKey[key] = u;
+                    mfCountsByFamily[rs.FamilyId] = mfCountsByFamily.GetValueOrDefault(rs.FamilyId) + 1;
+                    mfCountsByTimeframe[rs.Timeframe] = mfCountsByTimeframe.GetValueOrDefault(rs.Timeframe) + 1;
+                }
+                mfStepsEvaluated++;
+                mfTotalRawSignals += rlsSignals.Count;
+                mfAdmittedSignals += unifiedByKey.Count;
             }
-            foreach (var mc in mfRes.Candidates)
+            else
             {
-                if (mc.Direction == 0 || mc.ExpectedNetEdgeBps <= 0d || mc.SuggestedStopDistanceFraction <= 0d) continue;
-                var tfLabel = mc.Timeframe.ToString();
-                // Avoid duplicating the H1 MH-TSR signal already generated by MhTsrEngine.
-                if (mc.FamilyId == MultiFamilyCausalSignalEngine.FamilyMhTsr && mc.Timeframe == CausalTimeframe.H1) continue;
-                var horizonHrs = Math.Max(1, mc.SuggestedHorizonHours);
-                var sigmaHoriz = Math.Max(1e-5d, (mc.EstimatedVolatilityBps / 10_000d) * Math.Sqrt(Math.Max(1, mc.SuggestedHorizonBars)));
-                var scoreLb = mc.EstimatedVolatilityBps > 1e-6d ? mc.ExpectedNetEdgeBps / mc.EstimatedVolatilityBps : 0d;
-                if (scoreLb <= 0d || !double.IsFinite(scoreLb)) continue;
-                var u = new UnifiedEvalCandidate(mc.Symbol, mc.FamilyId, tfLabel, horizonHrs, mc.Direction,
-                    mc.ExpectedGrossEdgeBps, mc.SuggestedStopDistanceFraction, sigmaHoriz, scoreLb);
-                var key = (u.Symbol, u.Horizon, u.Direction);
-                if (!unifiedByKey.TryGetValue(key, out var existing) || u.ScoreLowerBound > existing.ScoreLowerBound)
-                    unifiedByKey[key] = u;
+                // LegacyMultiFamily ablation mode (Val 8 baseline preserved intact for A/B control).
+                var mfUniverse = new List<MultiFamilySymbolSeries>(kv.Value.Count);
+                foreach (var hbFresh in kv.Value)
+                {
+                    var sym = hbFresh.Symbol;
+                    if (!terms.TryGetValue(sym, out var stMf) || stMf.Exclusion is not null) continue;
+                    if (!m5.TryGetValue(sym, out var rawM5)) continue;
+                    var buf = m5CausalBufBySymbol[sym];
+                    var idx = m5CausalIdxBySymbol[sym];
+                    while (idx < rawM5.Count && rawM5[idx].OpenMs + M5 <= closeTime)
+                    {
+                        var converted = TryConvertM5Bar(rawM5[idx]);
+                        if (converted.HasValue) buf.Add(converted.Value);
+                        idx++;
+                    }
+                    m5CausalIdxBySymbol[sym] = idx;
+                    if (buf.Count > MfMaxWindowM5Bars)
+                        buf.RemoveRange(0, buf.Count - MfMaxWindowM5Bars);
+                    if (buf.Count == 0) continue;
+                    var costBps = barCostBpsBySymbol.GetValueOrDefault(sym);
+                    CausalFinancingProfile? mfFin = lastFinancingBySymbol.TryGetValue(sym, out var lmf) ? lmf : null;
+                    mfUniverse.Add(new MultiFamilySymbolSeries(sym, stMf.AssetClass, CausalTimeframe.M5, buf, costBps, mfFin));
+                }
+                mfRes = MultiFamilyCausalSignalEngine.EvaluateUniverseCandidates(mfUniverse, closeTime);
+                mfStepsEvaluated++;
+                mfTotalRawSignals += mfRes.TotalRawSignals;
+                mfAdmittedSignals += mfRes.AdmittedNetPositiveSignals;
+                mfRejectedCostSignals += mfRes.RejectedCostFilteredSignals;
+                foreach (var fc in mfRes.CountsByFamily)
+                    mfCountsByFamily[fc.Key] = mfCountsByFamily.GetValueOrDefault(fc.Key) + fc.Value;
+                foreach (var tc in mfRes.CountsByTimeframe)
+                    mfCountsByTimeframe[tc.Key] = mfCountsByTimeframe.GetValueOrDefault(tc.Key) + tc.Value;
+
+                var rawMhTsr = signals.Where(s => s.ScoreLowerBound > 0d && s.Direction != 0 && (!requireMature || s.Mature)).ToList();
+                signalsSeen += signals.Count + mfRes.TotalRawSignals;
+                signalsPositive += signals.Count(s => s.ScoreLowerBound > 0d && s.Direction != 0) + mfRes.AdmittedNetPositiveSignals;
+                signalsMature += signals.Count(s => s.Mature) + mfRes.AdmittedNetPositiveSignals;
+
+                foreach (var sig in rawMhTsr)
+                {
+                    var u = new UnifiedEvalCandidate(sig.Symbol, "MH-TSR", "H1", sig.Horizon, sig.Direction,
+                        sig.MuHatBps, sig.StopDistanceFraction, sig.SigmaHorizon, sig.ScoreLowerBound);
+                    unifiedByKey[(sig.Symbol, sig.Horizon, sig.Direction)] = u;
+                }
+                foreach (var mc in mfRes.Candidates)
+                {
+                    if (mc.Direction == 0 || mc.ExpectedNetEdgeBps <= 0d || mc.SuggestedStopDistanceFraction <= 0d) continue;
+                    var tfLabel = mc.Timeframe.ToString();
+                    if (mc.FamilyId == MultiFamilyCausalSignalEngine.FamilyMhTsr && mc.Timeframe == CausalTimeframe.H1) continue;
+                    var horizonHrs = Math.Max(1, mc.SuggestedHorizonHours);
+                    var sigmaHoriz = Math.Max(1e-5d, (mc.EstimatedVolatilityBps / 10_000d) * Math.Sqrt(Math.Max(1, mc.SuggestedHorizonBars)));
+                    var scoreLb = mc.EstimatedVolatilityBps > 1e-6d ? mc.ExpectedNetEdgeBps / mc.EstimatedVolatilityBps : 0d;
+                    if (scoreLb <= 0d || !double.IsFinite(scoreLb)) continue;
+                    var u = new UnifiedEvalCandidate(mc.Symbol, mc.FamilyId, tfLabel, horizonHrs, mc.Direction,
+                        mc.ExpectedGrossEdgeBps, mc.SuggestedStopDistanceFraction, sigmaHoriz, scoreLb);
+                    var key = (u.Symbol, u.Horizon, u.Direction);
+                    if (!unifiedByKey.TryGetValue(key, out var existing) || u.ScoreLowerBound > existing.ScoreLowerBound)
+                        unifiedByKey[key] = u;
+                }
             }
             var rawCandidates = unifiedByKey.Values
                 .OrderBy(c => c.Symbol, StringComparer.Ordinal)
@@ -1866,29 +1944,47 @@ internal static class Program
                 var residualEdgeEur = p.InitialExpectedEdgeEur * remFrac;
                 var residualEdgeBps = notionalEur > 0m ? (double)(residualEdgeEur / notionalEur * 10_000m) : 0d;
 
-                var bestSymSig = signals
-                    .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && (!requireMature || s.Mature))
-                    .OrderByDescending(s => s.ScoreLowerBound)
-                    .FirstOrDefault();
-                var bestMfSig = mfRes.Candidates
-                    .Where(c => c.Symbol == p.Symbol && c.Direction != 0)
-                    .OrderByDescending(c => c.ExpectedNetEdgeBps)
-                    .FirstOrDefault();
-                if (bestSymSig is not null && bestSymSig.ScoreLowerBound > 0d)
+                if (signalEngineMode == SignalEngineMode.CausalOnlineRls)
                 {
-                    curSigDir = bestSymSig.Direction;
-                    curSigConf = Math.Clamp(bestSymSig.ScoreLowerBound / (1d + bestSymSig.ScoreLowerBound), 0d, 1d);
-                    (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
-                        p.Direction, curSigDir, curSigConf, bestSymSig.MuHatBps,
-                        residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                    var bestRlsSig = rlsSignals
+                        .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && s.EdgeLcbBps > 0d)
+                        .OrderByDescending(s => s.ScoreLowerBound)
+                        .FirstOrDefault();
+                    if (bestRlsSig is not null)
+                    {
+                        curSigDir = bestRlsSig.Direction;
+                        curSigConf = Math.Clamp(bestRlsSig.ScoreLowerBound / (1d + bestRlsSig.ScoreLowerBound), 0d, 1d);
+                        (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
+                            p.Direction, curSigDir, curSigConf, bestRlsSig.EdgeLcbBps,
+                            residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                    }
                 }
-                else if (bestMfSig is not null)
+                else
                 {
-                    curSigDir = bestMfSig.Direction;
-                    curSigConf = Math.Clamp(bestMfSig.Confidence, 0d, 1d);
-                    (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
-                        p.Direction, curSigDir, curSigConf, bestMfSig.ExpectedNetEdgeBps,
-                        residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                    var bestSymSig = signals
+                        .Where(s => s.Symbol == p.Symbol && s.Direction != 0 && (!requireMature || s.Mature))
+                        .OrderByDescending(s => s.ScoreLowerBound)
+                        .FirstOrDefault();
+                    var bestMfSig = mfRes?.Candidates
+                        .Where(c => c.Symbol == p.Symbol && c.Direction != 0)
+                        .OrderByDescending(c => c.ExpectedNetEdgeBps)
+                        .FirstOrDefault();
+                    if (bestSymSig is not null && bestSymSig.ScoreLowerBound > 0d)
+                    {
+                        curSigDir = bestSymSig.Direction;
+                        curSigConf = Math.Clamp(bestSymSig.ScoreLowerBound / (1d + bestSymSig.ScoreLowerBound), 0d, 1d);
+                        (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
+                            p.Direction, curSigDir, curSigConf, bestSymSig.MuHatBps,
+                            residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                    }
+                    else if (bestMfSig is not null)
+                    {
+                        curSigDir = bestMfSig.Direction;
+                        curSigConf = Math.Clamp(bestMfSig.Confidence, 0d, 1d);
+                        (residualEdgeBps, residualEdgeEur) = ComputeCausalResidualEdge(
+                            p.Direction, curSigDir, curSigConf, bestMfSig.ExpectedNetEdgeBps,
+                            residualEdgeBps, residualEdgeEur, notionalEur, Wave2AntiChurnApmConfig.SignalReversalMinConfidence);
+                    }
                 }
 
                 var posSnap = new OpenPositionSnapshot(
@@ -2012,7 +2108,7 @@ internal static class Program
             if (ddThrottle.IsThrottled) val8DdThrottleSteps++;
             if (ddThrottle.IsRecoveryMode) val8DdRecoverySteps++;
             if (ddThrottle.WclCapMultiplier < val8MinWclCapMultiplierObserved) val8MinWclCapMultiplierObserved = ddThrottle.WclCapMultiplier;
-            var singlePositionWclCapEur = CausalUnitEconomicsGovernance.ComputeSinglePositionWclCapEur(
+            var twoTierCaps = CausalUnitEconomicsGovernance.ComputeTwoTierRiskCaps(
                 equityAtClose, effectivePeakAtClose, wclCapMultiplier: ddThrottle.WclCapMultiplier);
 
             foreach (var s in candidates)
@@ -2065,13 +2161,23 @@ internal static class Program
                 if (!adapterEval.Admitted)
                 { val8AdapterSoftDemoteRejects++; Count(adapterEval.ReasonCode); continue; }
 
-                // Val 8 R1-M1 (Component C + D): Exact allocator-parity WCL check for min-lot AND multi-lot cap.
+                // Val 9 Two-Tier Pre-Allocator Risk Cap (Tier 1 Stop-Only + Tier 2 Total Stress-WCL, incl. DD-Throttle).
+                var minLotStopOnlyPerUnitEur = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
+                    stopDistance, slipReserve, cv, entryCommMinU / minU, exitCommMinU / minU, spread);
                 var minLotWclPerUnitEur = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(
                     allocator.Config, t.Factor, s.Symbol, refExec, stopDistance, slipReserve, cv, gapQ, canCross,
                     entryCommMinU / minU, exitCommMinU / minU);
                 var minLotWclEur = minLotWclPerUnitEur > 0m ? minLotWclPerUnitEur * minU : decimal.MaxValue;
-                if (minLotWclEur > singlePositionWclCapEur)
-                { val8SinglePosWclCapRejects++; Count(CausalUnitEconomicsGovernance.RejectSinglePositionWclCap); continue; }
+                var (preCapUnits, preCapReject) = CausalUnitEconomicsGovernance.ComputeMaxVolumeForTwoTierCaps(
+                    twoTierCaps, minLotStopOnlyPerUnitEur, minLotWclPerUnitEur, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits);
+                if (preCapUnits < minU)
+                {
+                    val8SinglePosWclCapRejects++;
+                    if (preCapReject == CausalUnitEconomicsGovernance.RejectTwoTierStopCap) val9TwoTierStopCapRejects++;
+                    else if (preCapReject == CausalUnitEconomicsGovernance.RejectTwoTierStressWclCap) val9TwoTierStressCapRejects++;
+                    Count(string.IsNullOrEmpty(preCapReject) ? CausalUnitEconomicsGovernance.RejectSinglePositionWclCap : preCapReject);
+                    continue;
+                }
 
                 // Val 8 Component A: Empirical Bayes EWMA calibrated gross edge (strictly causal)
                 var shortVolS = ewmaRangeFracBySymbol.GetValueOrDefault(s.Symbol, 0d);
@@ -2090,12 +2196,14 @@ internal static class Program
                     var entryCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction > 0, closeTime) / uq;
                     var exitCpu = Commission(t, uq, bar.BidC, bar.AskC, s.Direction < 0, closeTime) / uq;
                     var expCost = spread * cv + entryCpu + exitCpu + expectedSwapCostPerUnit + 2m * slippageBps / 10_000m * bar.MidC * cv;
-                    // R1-M1: Cap MaxVolumeUnits deterministically to singlePositionWclCapEur (incl. DD-Throttle multiplier)
-                    // using the exact allocator WCL formula so multi-lot allocations can NEVER bypass SinglePositionWclCap.
+                    // Val 9: Cap MaxVolumeUnits deterministically to BOTH tiers (StopRiskCap + StressWclCap, incl. DD-Throttle)
+                    // so multi-lot allocations can NEVER bypass either risk tier.
+                    var perUnitStopWcl = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
+                        stopDistance, slipReserve, cv, entryCpu, exitCpu, spread);
                     var perUnitWcl = CausalUnitEconomicsGovernance.ComputeExactAllocatorWclPerUnitEur(
                         allocator.Config, t.Factor, s.Symbol, refExec, stopDistance, slipReserve, cv, gapQ, canCross, entryCpu, exitCpu);
-                    var capMaxUnits = CausalUnitEconomicsGovernance.ComputeMaxVolumeForWclCap(
-                        singlePositionWclCapEur, perUnitWcl, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits);
+                    var (capMaxUnits, _) = CausalUnitEconomicsGovernance.ComputeMaxVolumeForTwoTierCaps(
+                        twoTierCaps, perUnitStopWcl, perUnitWcl, minU, t.Contract.VolumeStepUnits, t.Contract.MaximumUnits);
                     var effectiveMaxUnits = capMaxUnits >= minU ? Math.Min(t.Contract.MaximumUnits, capMaxUnits) : minU;
                     return new CleanSlateCandidate(s.Symbol, t.Factor, s.FamilyId, s.Direction, refExec, stopDistance, slipReserve, cv,
                         gapQ, canCross, entryCpu, exitCpu, grossPerUnit, expCost, sigmaCycle,
@@ -2121,12 +2229,19 @@ internal static class Program
                 }
                 if (decision.Admitted && decision.VolumeUnits > 0m)
                 {
-                    // R1-M1 post-allocator fail-closed guard: guarantee WorstCaseNewEur <= singlePositionWclCapEur
-                    // across ALL paths (multi-lot ADMIT, ADMIT_BREAKER_MIN_VOLUME, non-linear min commission, DD-Throttle).
-                    if (decision.WorstCaseNewEur > singlePositionWclCapEur)
+                    // Val 9 post-allocator fail-closed guard on BOTH tiers: guarantee StopRisk <= StopRiskCapEur AND
+                    // WorstCaseNewEur <= StressWclCapEur across ALL paths (multi-lot, breaker min-vol, non-linear comm, DD-Throttle).
+                    var execEntryCpu = Commission(t, decision.VolumeUnits, bar.BidC, bar.AskC, s.Direction > 0, closeTime) / decision.VolumeUnits;
+                    var execExitCpu = Commission(t, decision.VolumeUnits, bar.BidC, bar.AskC, s.Direction < 0, closeTime) / decision.VolumeUnits;
+                    var execStopOnlyPerUnitEur = CausalUnitEconomicsGovernance.ComputeExactStopOnlyWclPerUnitEur(
+                        stopDistance, slipReserve, cv, execEntryCpu, execExitCpu, spread);
+                    if (!CausalUnitEconomicsGovernance.PassesPostAllocatorTwoTierGuard(
+                            twoTierCaps, decision.VolumeUnits, execStopOnlyPerUnitEur, decision.WorstCaseNewEur, out var postTwoTierReject))
                     {
                         val8SinglePosWclCapRejects++;
-                        Count(CausalUnitEconomicsGovernance.RejectSinglePositionWclCap);
+                        if (postTwoTierReject == CausalUnitEconomicsGovernance.RejectTwoTierStopCap) val9TwoTierStopCapRejects++;
+                        else if (postTwoTierReject == CausalUnitEconomicsGovernance.RejectTwoTierStressWclCap) val9TwoTierStressCapRejects++;
+                        Count(postTwoTierReject);
                         continue;
                     }
                     var isBreakerMinVol = decision.BreakerTripped || string.Equals(decision.Reason, "ADMIT_BREAKER_MIN_VOLUME", StringComparison.Ordinal);
@@ -2402,6 +2517,22 @@ internal static class Program
                 ["activeSymbols"] = cmLatest.ActiveSymbols,
             },
             // R1-M2: honest separation between active decision/execution/DD gates vs passive diagnostic telemetry observers.
+            ["val9RlsGovernance"] = new Dictionary<string, object?>
+            {
+                ["signalEngineMode"] = signalEngineMode.ToString(),
+                ["horizonsTracked"] = rlsEngine.GetTelemetrySnapshot().HorizonsTracked,
+                ["symbolsTracked"] = rlsEngine.GetTelemetrySnapshot().SymbolsTracked,
+                ["totalPooledUpdates"] = rlsEngine.GetTelemetrySnapshot().TotalPooledUpdates,
+                ["totalResidualUpdates"] = rlsEngine.GetTelemetrySnapshot().TotalResidualUpdates,
+                ["ignoredFutureUpdates"] = rlsEngine.GetTelemetrySnapshot().IgnoredFutureUpdates,
+                ["totalEvaluations"] = rlsEngine.GetTelemetrySnapshot().TotalEvaluations,
+                ["warmupRejects"] = rlsEngine.GetTelemetrySnapshot().WarmupRejects,
+                ["lcbRejects"] = rlsEngine.GetTelemetrySnapshot().LcbRejects,
+                ["emittedCandidates"] = rlsEngine.GetTelemetrySnapshot().EmittedCandidates,
+                ["invalidInputRejects"] = rlsEngine.GetTelemetrySnapshot().InvalidInputRejects,
+                ["twoTierStopCapRejects"] = val9TwoTierStopCapRejects,
+                ["twoTierStressCapRejects"] = val9TwoTierStressCapRejects,
+            },
             ["val8Governance"] = new Dictionary<string, object?>
             {
                 ["calibratorTotalObserved"] = edgeCalibrator.TotalObserved,
@@ -2426,7 +2557,9 @@ internal static class Program
                 ["usePortfolioCandidateRanking"] = true,
                 ["crossMarketCorrelationInRanking"] = true,
                 ["cleanSlateActivePositionManager"] = true,
-                ["multiFamilyCausalSignalEngine"] = true,
+                ["causalOnlineRlsSignalEngine"] = signalEngineMode == SignalEngineMode.CausalOnlineRls,
+                ["twoTierPreAllocatorRiskCap"] = true,
+                ["multiFamilyCausalSignalEngine"] = signalEngineMode == SignalEngineMode.LegacyMultiFamily,
                 ["causalOnlineEdgeCalibrator"] = true,
                 ["causalUnitEconomicsAdapter"] = true,
                 ["singlePositionWclCap"] = true,
