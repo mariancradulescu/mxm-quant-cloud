@@ -99,6 +99,14 @@ ANNUAL_UNTIL = 1_759_276_800_000  # 2025-10-01T00:00:00Z
 PREFIX_TICKS_SHA = "94c7f02255a6d179b5d2edd58883b72960871d869a77da47b040e67c1bee2a68"
 COLLECTION_WORKFLOW = ".github/workflows/mxm-wave2-readonly-data-collection.yml"
 COLLECTION_ARTIFACT = "wave2-readonly-collection"
+UNIFIED_COLLECTION_WORKFLOW = ".github/workflows/mxm-broker-readonly-collection.yml"
+UNIFIED_COLLECTION_ARTIFACT = "mxm-broker-readonly-collection"
+ACCEPTED_COLLECTION_WORKFLOWS = (COLLECTION_WORKFLOW, UNIFIED_COLLECTION_WORKFLOW)
+ACCEPTED_COLLECTION_ARTIFACTS = (COLLECTION_ARTIFACT, UNIFIED_COLLECTION_ARTIFACT)
+WORKFLOW_TO_COLLECTION_ARTIFACT = {
+    COLLECTION_WORKFLOW: COLLECTION_ARTIFACT,
+    UNIFIED_COLLECTION_WORKFLOW: UNIFIED_COLLECTION_ARTIFACT,
+}
 
 CANONICAL = {"initial_capital": "300", "slippage_bps": "0.5", "warmup_days": 30, "require_mature": True,
              "terms": None, "terms_override": None, "from_utc": None, "until_utc": None, "max_records": None}
@@ -455,11 +463,12 @@ def parse_collection_run_ids(raw: str) -> list[str]:
 def _download_collection_run(repo_name: str, token: str, rid: str, dest_dir: Path) -> tuple[Path, str | None]:
     _, _, body = gh_api("/repos/%s/actions/runs/%s" % (repo_name, rid), token)
     run = json.loads(body)
-    if run.get("path") != COLLECTION_WORKFLOW or run.get("status") != "completed" \
+    expected_artifact = WORKFLOW_TO_COLLECTION_ARTIFACT.get(run.get("path"))
+    if not expected_artifact or run.get("status") != "completed" \
             or run.get("conclusion") != "success" or (run.get("repository") or {}).get("full_name") != repo_name:
         raise SystemExit("MXM_WAVE2_COLLECTION_RUN_NOT_ACCEPTABLE")
     _, _, body = gh_api("/repos/%s/actions/runs/%s/artifacts?per_page=100" % (repo_name, rid), token)
-    arts = [a for a in json.loads(body).get("artifacts", []) if a.get("name") == COLLECTION_ARTIFACT and not a.get("expired")]
+    arts = [a for a in json.loads(body).get("artifacts", []) if a.get("name") == expected_artifact and not a.get("expired")]
     if len(arts) != 1:
         raise SystemExit("MXM_WAVE2_COLLECTION_ARTIFACT_MISSING_OR_AMBIGUOUS")
     dl = urllib.parse.urlsplit(arts[0]["archive_download_url"])
@@ -749,13 +758,76 @@ def _validate_d2_chunk_ticks(tpath: Path, c_start: int, c_end: int) -> None:
         prev_at = at
 
 
+def _expand_collection_chunks(art: Path, rid: str, head_sha: str | None) -> list[tuple[Path, str, str | None, dict | None]]:
+    """Expand either a flat legacy collection artifact or a unified multi-chunk artifact (chunk-manifest.json + chunk-NNN/)."""
+    has_flat = (art / "manifest.json").is_file()
+    has_unified = (art / "chunk-manifest.json").is_file()
+    if has_flat and has_unified:
+        raise SystemExit("MXM_WAVE2_COLLECTION_LAYOUT_AMBIGUOUS")
+    if has_flat:
+        return [(art, rid, head_sha, None)]
+    if not has_unified:
+        raise SystemExit("MXM_WAVE2_COLLECTION_MANIFEST_MISSING")
+
+    root_sums_path = art / "SHA256SUMS"
+    if not root_sums_path.is_file():
+        raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+    root_sums = {}
+    for line in root_sums_path.read_text().splitlines():
+        if line.strip():
+            digest, rel = line.split(None, 1)
+            root_sums[safe_rel(rel.strip())] = digest
+    if "chunk-manifest.json" not in root_sums:
+        raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+    for rel, digest in root_sums.items():
+        if not (art / rel).is_file() or sha256_file(art / rel) != digest:
+            raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+
+    cm = json.loads((art / "chunk-manifest.json").read_text())
+    if not isinstance(cm, dict) or cm.get("readOnly") is not True or cm.get("orderExecutionAllowed") is not False:
+        raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_MANIFEST_INVALID")
+    raw_chunks = cm.get("chunks")
+    if not isinstance(raw_chunks, list) or not raw_chunks:
+        raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_MANIFEST_INVALID")
+
+    expected_dirs = []
+    expanded: list[tuple[Path, str, str | None, dict | None]] = []
+    for expected_idx, entry in enumerate(raw_chunks):
+        if not isinstance(entry, dict) or entry.get("chunkIndex") != expected_idx:
+            raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_INDEX_INVALID")
+        dname = str(entry.get("dir") or "")
+        if not re.fullmatch(r"chunk-[0-9]{3,}", dname):
+            raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_DIR_INVALID")
+        cdir = art / safe_rel(dname)
+        if not cdir.is_dir() or not (cdir / "manifest.json").is_file() or not (cdir / "SHA256SUMS").is_file():
+            raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_DIR_MISSING")
+        if f"{dname}/manifest.json" not in root_sums or f"{dname}/SHA256SUMS" not in root_sums:
+            raise SystemExit("MXM_WAVE2_COLLECTION_SHA256SUMS_MISMATCH")
+        expected_dirs.append(dname)
+        meta_expect = {
+            "mode": cm.get("mode"),
+            "symbols": sorted(set(cm.get("symbols") or [])),
+            "startMs": parse_utc(str(entry.get("startUtc") or "")),
+            "endMs": parse_utc(str(entry.get("endUtc") or "")),
+        }
+        expanded.append((cdir, rid, head_sha, meta_expect))
+
+    actual_chunk_dirs = sorted(p.name for p in art.iterdir() if p.is_dir() and p.name.startswith("chunk-"))
+    if actual_chunk_dirs != sorted(expected_dirs):
+        raise SystemExit("MXM_WAVE2_OOS_UNLISTED_CHUNK_DIR")
+    return expanded
+
+
 def stage_collections(chunks: list[tuple[Path, str, str | None]], work: Path, unseal_new, key: bytes,
                       plan: dict | None = None) -> dict:
-    """MAI-22/23: verify SHA-256 + AEAD + per-chunk symbol completeness + strict contiguity across 1 or N sealed chunks (D1 or D2)."""
+    """MAI-22/23 + MC-25: verify SHA-256 + AEAD + per-chunk symbol completeness + strict contiguity across 1 or N sealed chunks (flat or unified multi-chunk)."""
     if not chunks:
         raise SystemExit("MXM_WAVE2_COLLECTION_CHUNKS_EMPTY")
-    verified = []
+    expanded_chunks: list[tuple[Path, str, str | None, dict | None]] = []
     for art, rid, head_sha in chunks:
+        expanded_chunks.extend(_expand_collection_chunks(art, rid, head_sha))
+    verified = []
+    for art, rid, head_sha, meta_expect in expanded_chunks:
         sums, manifest, st = _verify_chunk_manifest(art, rid)
         cp = st.get("plan") or {}
         try:
@@ -764,10 +836,18 @@ def stage_collections(chunks: list[tuple[Path, str, str | None]], work: Path, un
             raise SystemExit("MXM_WAVE2_OOS_COLLECTION_WINDOW_MISSING")
         if c_start >= c_end:
             raise SystemExit("MXM_WAVE2_OOS_COLLECTION_WINDOW_INVALID")
+        c_syms = sorted(set(cp.get("symbols") or []))
+        if meta_expect is not None:
+            if cp.get("mode") != meta_expect["mode"]:
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_MODE_MISMATCH")
+            if c_syms != meta_expect["symbols"]:
+                raise SystemExit("MXM_WAVE2_OOS_CHUNK_SYMBOL_MISMATCH")
+            if c_start != meta_expect["startMs"] or c_end != meta_expect["endMs"]:
+                raise SystemExit("MXM_WAVE2_UNIFIED_CHUNK_WINDOW_MISMATCH")
         verified.append({
             "art": art, "rid": rid, "headSha": head_sha, "sums": sums, "manifest": manifest,
             "status": st, "plan": cp, "mode": cp.get("mode"),
-            "symbols": sorted(set(cp.get("symbols") or [])), "startMs": c_start, "endMs": c_end,
+            "symbols": c_syms, "startMs": c_start, "endMs": c_end,
         })
     modes = {c["mode"] for c in verified}
     if len(modes) != 1:

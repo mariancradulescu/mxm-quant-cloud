@@ -1,0 +1,500 @@
+name: MXM unified custody operations and governance
+# Replaces legacy F3 + F5 + F6a + F6b (86 workflows) in a single OWNER-gated,
+# workflow_dispatch-only operational governance workflow.
+#
+# Modes:
+#   custody_integrity_verify              -> custody.py cryptographic integrity + archive verification tests (mxm-r3-custody-v1)
+#   archive_offsite_aws_kms               -> durable encrypted offsite archive verification via AWS S3/KMS (mxm-r3-custody-v1)
+#   oauth_pair_and_cli_preflight          -> strictly READ-ONLY OAuth pair & Sandbox CLI preflight, ZERO token printing (mxm-r3-pepperstone-v1)
+#   cloud_cold_ledger_and_isolation_audit -> AccessRights.None, ZERO LocalStorage, NativeColdLedgerProof, RuntimeIsolationProbe, OWNER_SPEC integrity
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'custody_integrity_verify | archive_offsite_aws_kms | oauth_pair_and_cli_preflight | cloud_cold_ledger_and_isolation_audit'
+        required: true
+        type: choice
+        options:
+          - custody_integrity_verify
+          - archive_offsite_aws_kms
+          - oauth_pair_and_cli_preflight
+          - cloud_cold_ledger_and_isolation_audit
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mxm-custody-ops-and-governance
+  cancel-in-progress: false
+jobs:
+  gate:
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      mode: ${{ steps.validate.outputs.mode }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - id: validate
+        name: Validate mode and verify governance hooks exist (env only)
+        env:
+          IN_MODE: ${{ inputs.mode }}
+        run: |
+          python - <<'PY'
+          import hashlib, os
+          from pathlib import Path
+
+          ALLOWED = (
+              "custody_integrity_verify",
+              "archive_offsite_aws_kms",
+              "oauth_pair_and_cli_preflight",
+              "cloud_cold_ledger_and_isolation_audit",
+          )
+          mode = os.environ["IN_MODE"].strip()
+          assert mode in ALLOWED, f"invalid mode: {mode}"
+
+          spec = Path("docs/OWNER_SPEC.md")
+          assert spec.is_file() and spec.stat().st_size > 0, "docs/OWNER_SPEC.md missing or empty"
+          spec_sha = hashlib.sha256(spec.read_bytes()).hexdigest()
+          print("OWNER_SPEC_SHA256:", spec_sha)
+
+          required_files = [
+              "research/custody.py",
+              "research/funded_history_archive_verify.py",
+              "research/owner_oauth_claim_protection.py",
+              "research/owner_openapi_secure_pair_preflight.py",
+              "research/cli_authorized_inventory.py",
+              "research/NativeColdLedgerProof/NativeColdLedgerProof.csproj",
+              "research/RuntimeIsolationProbe/RuntimeIsolationProbe.csproj",
+              "src/Mxm.Cloud/Mxm.Cloud.csproj",
+          ]
+          for rel in required_files:
+              assert Path(rel).is_file(), f"missing required governance asset: {rel}"
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"mode={mode}\n")
+          PY
+      - name: Compile governance Python modules
+        run: |
+          python -m py_compile research/custody.py research/funded_history_archive_verify.py research/owner_oauth_claim_protection.py research/owner_openapi_secure_pair_preflight.py research/cli_authorized_inventory.py
+  custody_integrity_verify:
+    needs: gate
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1 && inputs.mode == 'custody_integrity_verify'
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Verify custody cryptographic seal/unseal roundtrip and archive checks (no key material printed)
+        env:
+          R3_CUSTODY_PRIVATE_KEY_PEM: ${{ secrets.R3_CUSTODY_PRIVATE_KEY_PEM }}
+        run: |
+          mkdir -p ops-evidence/custody-integrity
+          python -m unittest research.test_funded_history_archive_verify -v > ops-evidence/custody-integrity/archive-verify-tests.txt 2>&1
+          python - <<'PY'
+          import json, os
+          from cryptography.hazmat.primitives import serialization
+          from research.custody import seal, unseal
+
+          pem = os.environ.get("R3_CUSTODY_PRIVATE_KEY_PEM", "").encode("utf-8")
+          if not pem.strip():
+              raise SystemExit("MXM_CUSTODY_PRIVATE_KEY_MISSING")
+          priv = serialization.load_pem_private_key(pem, password=None)
+          pub_pem = priv.public_key().public_bytes(
+              encoding=serialization.Encoding.PEM,
+              format=serialization.PublicFormat.SubjectPublicKeyInfo,
+          )
+          probe = b"mxm-custody-integrity-roundtrip-probe"
+          env = seal(probe, pub_pem)
+          assert unseal(env, pem) == probe, "custody seal/unseal roundtrip failed"
+          with open("ops-evidence/custody-integrity/receipt.json", "w", encoding="utf-8") as f:
+              json.dump({"status": "VERIFIED", "roundtrip": "PASS"}, f, indent=2)
+              f.write("\n")
+          PY
+          git rev-parse HEAD > ops-evidence/custody-integrity/revision.txt
+          (cd ops-evidence/custody-integrity && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-custody-integrity-verify
+          path: ops-evidence/custody-integrity/
+          retention-days: 90
+  archive_offsite_aws_kms:
+    needs: gate
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1 && inputs.mode == 'archive_offsite_aws_kms'
+    environment: mxm-r3-custody-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt awscli
+      - name: Verify offsite AWS S3/KMS archive posture (fail-closed, zero secret printing)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R3_ARCHIVE_AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R3_ARCHIVE_AWS_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: ${{ secrets.R3_ARCHIVE_AWS_REGION }}
+          R3_ARCHIVE_BUCKET: ${{ secrets.R3_ARCHIVE_BUCKET }}
+          R3_ARCHIVE_KMS_KEY_ID: ${{ secrets.R3_ARCHIVE_KMS_KEY_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p ops-evidence/archive-aws-kms
+          python -m unittest research.test_funded_history_archive_verify -v > ops-evidence/archive-aws-kms/archive-verify-tests.txt 2>&1
+          command -v aws >/dev/null 2>&1 || { echo "::error::MXM_ARCHIVE_AWS_CLI_MISSING"; exit 1; }
+          aws_creds_present=false
+          kms_key_id_present=false
+          bucket_present=false
+          if [ -n "$AWS_ACCESS_KEY_ID" ] && [ -n "$AWS_SECRET_ACCESS_KEY" ] && [ -n "$AWS_DEFAULT_REGION" ]; then
+            aws_creds_present=true
+          fi
+          if [ -n "$R3_ARCHIVE_KMS_KEY_ID" ]; then
+            kms_key_id_present=true
+          fi
+          if [ -n "$R3_ARCHIVE_BUCKET" ]; then
+            bucket_present=true
+          fi
+          if [ "$aws_creds_present" != "true" ] || [ "$kms_key_id_present" != "true" ] || [ "$bucket_present" != "true" ]; then
+            printf '{"status":"FAILED_CLOSED_MISSING_AWS_CONFIG","awsCredentialsPresent":%s,"kmsKeyIdPresent":%s,"bucketPresent":%s,"liveAwsVerificationExecuted":false,"bucketEncryptionKmsVerified":false,"kmsKeyStateEnabled":false}\n' "$aws_creds_present" "$kms_key_id_present" "$bucket_present" > ops-evidence/archive-aws-kms/receipt.json
+            echo "::error::MXM_ARCHIVE_AWS_CONFIG_INCOMPLETE"
+            exit 1
+          fi
+          aws sts get-caller-identity >/dev/null
+          versioning="$(aws s3api get-bucket-versioning --bucket "$R3_ARCHIVE_BUCKET" --query Status --output text)"
+          test "$versioning" = "Enabled"
+          aws s3api get-object-lock-configuration --bucket "$R3_ARCHIVE_BUCKET" --output json > ops-evidence/archive-aws-kms/object-lock-status.json
+          aws s3api get-bucket-encryption --bucket "$R3_ARCHIVE_BUCKET" --output json > ops-evidence/archive-aws-kms/bucket-encryption-status.json
+          kms_state="$(aws kms describe-key --key-id "$R3_ARCHIVE_KMS_KEY_ID" --query 'KeyMetadata.KeyState' --output text)"
+          test "$kms_state" = "Enabled"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          enc = json.loads(Path("ops-evidence/archive-aws-kms/bucket-encryption-status.json").read_text(encoding="utf-8"))
+          rules = enc.get("ServerSideEncryptionConfiguration", {}).get("Rules", [])
+          sse_algos = [r.get("ApplyServerSideEncryptionByDefault", {}).get("SSEAlgorithm") for r in rules]
+          assert "aws:kms" in sse_algos, f"Expected aws:kms bucket encryption, got {sse_algos}"
+          receipt = {
+              "status": "VERIFIED",
+              "awsCredentialsPresent": True,
+              "kmsKeyIdPresent": True,
+              "bucketPresent": True,
+              "liveAwsVerificationExecuted": True,
+              "versioning": "Enabled",
+              "objectLockChecked": True,
+              "bucketEncryptionKmsVerified": True,
+              "kmsKeyStateEnabled": True,
+          }
+          Path("ops-evidence/archive-aws-kms/receipt.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+          PY
+          git rev-parse HEAD > ops-evidence/archive-aws-kms/revision.txt
+          (cd ops-evidence/archive-aws-kms && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-archive-offsite-aws-kms
+          path: ops-evidence/archive-aws-kms/
+          retention-days: 90
+  oauth_pair_and_cli_preflight:
+    needs: gate
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1 && inputs.mode == 'oauth_pair_and_cli_preflight'
+    environment: mxm-r3-pepperstone-v1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r research/requirements.txt
+      - name: Strictly read-only OAuth pair & Sandbox CLI preflight (zero token printing, zero refresh mutation)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MXM_SCOPE: mxm-r3-pepperstone-v1
+          R3_CTRADER_CLIENT_ID: ${{ secrets.R3_CTRADER_CLIENT_ID }}
+          R3_CTRADER_CLIENT_SECRET: ${{ secrets.R3_CTRADER_CLIENT_SECRET }}
+          R3_CTRADER_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_ACCESS_TOKEN }}
+          R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN }}
+          R3_CTRADER_SANDBOX_CLIENT_ID: ${{ secrets.R3_CTRADER_SANDBOX_CLIENT_ID }}
+          R3_CTRADER_SANDBOX_CLIENT_SECRET: ${{ secrets.R3_CTRADER_SANDBOX_CLIENT_SECRET }}
+          R3_CTRADER_SANDBOX_ACCESS_TOKEN: ${{ secrets.R3_CTRADER_SANDBOX_ACCESS_TOKEN }}
+          R3_CTRADER_CLI_CTID: ${{ secrets.R3_CTRADER_CLI_CTID }}
+          R3_CTRADER_CLI_ACCOUNT: ${{ secrets.R3_CTRADER_CLI_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          mkdir -p ops-evidence/oauth-cli-preflight
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          receipt = {
+              "scope": os.environ["MXM_SCOPE"],
+              "manualViewAccessTokenPresent": bool(os.environ.get("R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN")),
+              "valuesLengthsHashesOrIdentitiesEmitted": False,
+              "brokerRequests": 0,
+          }
+          Path("ops-evidence/oauth-cli-preflight/manual-view-token-presence.json").write_text(
+              json.dumps(receipt, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+          unset R3_CTRADER_MANUAL_VIEW_ACCESS_TOKEN
+          python -m research.owner_openapi_secure_pair_preflight check > ops-evidence/oauth-cli-preflight/pair-preflight-check.txt
+          python -m unittest research.test_owner_oauth_claim_protection research.test_cli_authorized_inventory -v > ops-evidence/oauth-cli-preflight/preflight-tests.txt 2>&1
+          python -m research.cli_authorized_inventory discover --output ops-evidence/oauth-cli-preflight/environment-discovery.json
+          python -m research.cli_authorized_inventory presence --output ops-evidence/oauth-cli-preflight/protected-presence.json
+          git rev-parse HEAD > ops-evidence/oauth-cli-preflight/revision.txt
+          (cd ops-evidence/oauth-cli-preflight && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-oauth-pair-and-cli-preflight
+          path: ops-evidence/oauth-cli-preflight/
+          retention-days: 90
+  cloud_cold_ledger_and_isolation_audit:
+    needs: gate
+    if: github.actor == 'mariancradulescu' && github.actor_id == '322088485' && github.triggering_actor == 'mariancradulescu' && github.run_attempt == 1 && inputs.mode == 'cloud_cold_ledger_and_isolation_audit'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: '10.0.404'
+      - name: Audit AccessRights.None, zero LocalStorage, OWNER_SPEC integrity, NativeColdLedgerProof, and RuntimeIsolationProbe
+        run: |
+          set -euo pipefail
+          mkdir -p ops-evidence/cloud-cold-ledger-audit
+          python - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+
+          def strip_csharp_comments_and_literals(src: str) -> str:
+              """Strip C# comments and non-code string/char literals while preserving line numbers and interpolated {expr} code."""
+              out = []
+              i = 0
+              n = len(src)
+              interp_braces = []  # stack of (verbatim_bool, brace_depth)
+              while i < n:
+                  ch = src[i]
+                  nxt = src[i + 1] if i + 1 < n else ""
+                  # Line comment
+                  if ch == "/" and nxt == "/":
+                      while i < n and src[i] != "\n":
+                          i += 1
+                      continue
+                  # Block comment
+                  if ch == "/" and nxt == "*":
+                      i += 2
+                      while i < n - 1 and not (src[i] == "*" and src[i + 1] == "/"):
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                      i += 2
+                      continue
+                  # Raw string literal ("""...""")
+                  if ch == '"' and src[i:i + 3] == '"""':
+                      q = 0
+                      while i + q < n and src[i + q] == '"':
+                          q += 1
+                      i += q
+                      out.append(" ")
+                      while i < n:
+                          if src[i] == '"':
+                              cq = 0
+                              while i + cq < n and src[i + cq] == '"':
+                                  cq += 1
+                              if cq >= q:
+                                  i += cq
+                                  break
+                              i += cq
+                              continue
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                      continue
+                  # Interpolated string ($"...", $@"...", @$"...")
+                  is_interp = False
+                  is_verb = False
+                  if ch == "$" and nxt == '"':
+                      is_interp, is_verb, i = True, False, i + 2
+                  elif ((ch == "$" and nxt == "@") or (ch == "@" and nxt == "$")) and i + 2 < n and src[i + 2] == '"':
+                      is_interp, is_verb, i = True, True, i + 3
+                  if is_interp:
+                      out.append(" ")
+                      while i < n:
+                          c = src[i]
+                          if is_verb:
+                              if c == '"' and i + 1 < n and src[i + 1] == '"':
+                                  i += 2
+                                  continue
+                              if c == '"':
+                                  i += 1
+                                  break
+                          else:
+                              if c == "\\":
+                                  i += 2
+                                  continue
+                              if c == '"':
+                                  i += 1
+                                  break
+                          if c == "{" and i + 1 < n and src[i + 1] == "{":
+                              i += 2
+                              continue
+                          if c == "}" and i + 1 < n and src[i + 1] == "}":
+                              i += 2
+                              continue
+                          if c == "{":
+                              interp_braces.append([is_verb, 1])
+                              out.append("{")
+                              i += 1
+                              break
+                          if c == "\n":
+                              out.append("\n")
+                          i += 1
+                      continue
+                  # Verbatim string (@"...")
+                  if ch == "@" and nxt == '"':
+                      i += 2
+                      out.append(" ")
+                      while i < n:
+                          if src[i] == '"' and i + 1 < n and src[i + 1] == '"':
+                              i += 2
+                              continue
+                          if src[i] == '"':
+                              i += 1
+                              break
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                      continue
+                  # Regular string ("...")
+                  if ch == '"':
+                      i += 1
+                      out.append(" ")
+                      while i < n:
+                          if src[i] == "\\":
+                              i += 2
+                              continue
+                          if src[i] == '"':
+                              i += 1
+                              break
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                      continue
+                  # Char literal ('...')
+                  if ch == "'":
+                      i += 1
+                      out.append(" ")
+                      while i < n:
+                          if src[i] == "\\":
+                              i += 2
+                              continue
+                          if src[i] == "'":
+                              i += 1
+                              break
+                          i += 1
+                      continue
+                  # Track braces inside interpolated expression
+                  if interp_braces:
+                      if ch == "{":
+                          interp_braces[-1][1] += 1
+                      elif ch == "}":
+                          interp_braces[-1][1] -= 1
+                          if interp_braces[-1][1] == 0:
+                              verb_flag, _ = interp_braces.pop()
+                              out.append("}")
+                              i += 1
+                              # Resume scanning remaining interpolated string text
+                              while i < n:
+                                  c = src[i]
+                                  if verb_flag:
+                                      if c == '"' and i + 1 < n and src[i + 1] == '"':
+                                          i += 2
+                                          continue
+                                      if c == '"':
+                                          i += 1
+                                          break
+                                  else:
+                                      if c == "\\":
+                                          i += 2
+                                          continue
+                                      if c == '"':
+                                          i += 1
+                                          break
+                                  if c == "{" and i + 1 < n and src[i + 1] == "{":
+                                      i += 2
+                                      continue
+                                  if c == "}" and i + 1 < n and src[i + 1] == "}":
+                                      i += 2
+                                      continue
+                                  if c == "{":
+                                      interp_braces.append([verb_flag, 1])
+                                      out.append("{")
+                                      i += 1
+                                      break
+                                  if c == "\n":
+                                      out.append("\n")
+                                  i += 1
+                              continue
+                  out.append(ch)
+                  i += 1
+              return "".join(out)
+
+          cloud_cs = sorted(Path("src/Mxm.Cloud").rglob("*.cs"))
+          assert cloud_cs, "src/Mxm.Cloud has no C# files"
+          access_rights_none = False
+          local_storage_hits = []
+          for p in cloud_cs:
+              txt = p.read_text(encoding="utf-8")
+              code_only = strip_csharp_comments_and_literals(txt)
+              if "AccessRights.None" in code_only:
+                  access_rights_none = True
+              for idx, line in enumerate(code_only.splitlines(), 1):
+                  if re.search(r"\bLocalStorage\b", line):
+                      local_storage_hits.append(f"{p}:{idx}")
+
+          assert access_rights_none, "AccessRights.None missing in src/Mxm.Cloud"
+          assert not local_storage_hits, f"Executable LocalStorage forbidden in src/Mxm.Cloud: {local_storage_hits}"
+
+          spec_sha = hashlib.sha256(Path("docs/OWNER_SPEC.md").read_bytes()).hexdigest()
+          report = {
+              "accessRightsNoneVerified": True,
+              "executableLocalStorageCount": 0,
+              "ownerSpecSha256": spec_sha,
+              "cloudSourceFilesChecked": len(cloud_cs),
+          }
+          Path("ops-evidence/cloud-cold-ledger-audit/static-isolation-audit.json").write_text(
+              json.dumps(report, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+          dotnet build research/NativeColdLedgerProof/NativeColdLedgerProof.csproj -c Release -p:MxmTargetFramework=net10.0
+          dotnet research/NativeColdLedgerProof/bin/Release/net10.0/NativeColdLedgerProof.dll > ops-evidence/cloud-cold-ledger-audit/cold-ledger.json
+          dotnet build research/RuntimeIsolationProbe/RuntimeIsolationProbe.csproj -c Release
+          dotnet build src/Mxm.Cloud/Mxm.Cloud.csproj -c Release -p:MxmTargetFramework=net10.0 -p:AlgoPublish=false > ops-evidence/cloud-cold-ledger-audit/cloud-build.txt
+          git rev-parse HEAD > ops-evidence/cloud-cold-ledger-audit/revision.txt
+          (cd ops-evidence/cloud-cold-ledger-audit && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mxm-cloud-cold-ledger-and-isolation-audit
+          path: ops-evidence/cloud-cold-ledger-audit/
+          retention-days: 90
