@@ -1,0 +1,26 @@
+{
+  "OperationalCompileItems": [
+    "CleanSlateBrokerLedgerBridge.cs",
+    "CleanSlateCloudStatelessAdapter.cs",
+    "CleanSlateHistoryLoader.cs",
+    "CloudContractTermsResolver.cs",
+    "CloudExecutionGateway.cs",
+    "GlobalUsings.cs",
+    "MxmCloud.AsOfQuotes.cs",
+    "MxmCloud.CleanSlate.cs",
+    "MxmCloud.ExecutionExposure.cs",
+    "MxmCloud.OperationalEconomic.cs",
+    "MxmCloud.OperationalRecovery.cs",
+    "NativeHistoricalWorkerGuard.cs"
+  ],
+  "ResearchCheckpointPartialExcluded": true,
+  "RestorationParameters": 0,
+  "RobotTypes": 1,
+  "AlgoSha256": "9fc4d1dea15c2b7788089c4f62a167ab3a0cc4e1b6d67d0df539b91ff30086fd",
+  "ActualCloudRuntimeExecuted": false,
+  "FinalEconomicEngineMigrated": false,
+  "SharedEconomicGeometryIntegrated": true,
+  "NativeAdvancedProtectionReadback": true,
+  "Orders": 0,
+  "CloudActivated": false
+}
