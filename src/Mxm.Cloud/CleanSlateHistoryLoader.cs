@@ -214,7 +214,10 @@ public sealed class CleanSlateHistoryLoader
                     FxToEurSymbol: st.Plan.FxToEurSymbol,
                     FxInvert: st.Plan.FxInvert,
                     IsQuoteEur: st.Plan.IsQuoteEur,
-                    IsTruncated: true);
+                    IsTruncated: true,
+                    MarketHours: BuildMarketHoursSchedule(st.Plan.Symbol),
+                    FxLeg2ToEurSymbol: st.Plan.FxLeg2ToEurSymbol,
+                    FxLeg2Invert: st.Plan.FxLeg2Invert);
                 continue;
             }
 
@@ -242,10 +245,31 @@ public sealed class CleanSlateHistoryLoader
                 FxToEurSymbol: st.Plan.FxToEurSymbol,
                 FxInvert: st.Plan.FxInvert,
                 IsQuoteEur: st.Plan.IsQuoteEur,
-                IsTruncated: st.IsTruncated);
+                IsTruncated: st.IsTruncated,
+                MarketHours: BuildMarketHoursSchedule(st.Plan.Symbol),
+                FxLeg2ToEurSymbol: st.Plan.FxLeg2ToEurSymbol,
+                FxLeg2Invert: st.Plan.FxLeg2Invert);
         }
 
         _onCompleted?.Invoke(coverage);
+    }
+
+    private MarketHoursSchedule? BuildMarketHoursSchedule(string symbolName)
+    {
+        if (!_symbols.Exists(symbolName))
+            return null;
+        var sym = _symbols.GetSymbol(symbolName);
+        var sessions = sym?.MarketHours?.Sessions;
+        if (sessions is null || sessions.Count == 0)
+            return null;
+
+        var list = new List<MarketTradingSessionUtc>(sessions.Count);
+        for (var i = 0; i < sessions.Count; i++)
+        {
+            var s = sessions[i];
+            list.Add(new MarketTradingSessionUtc(s.StartDay, s.StartTime, s.EndDay, s.EndTime));
+        }
+        return new MarketHoursSchedule(list);
     }
 
     private static long ToUtcMs(DateTime dt) =>

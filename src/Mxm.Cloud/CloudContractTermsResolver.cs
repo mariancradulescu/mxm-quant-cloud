@@ -26,7 +26,8 @@ public static class CloudContractTermsResolver
         IAssetConverter? assetConverter,
         decimal gapFractionQ99,
         out CloudResolvedContractTerms? resolved,
-        out string? failureReason)
+        out string? failureReason,
+        Symbols? symbols = null)
     {
         resolved = null;
         failureReason = null;
@@ -92,8 +93,11 @@ public static class CloudContractTermsResolver
             var conv = assetConverter.Convert(1d, sym.QuoteAsset, account.Asset);
             if (!TryFinitePositiveDecimal(conv, out quoteToEur))
             {
-                failureReason = $"CONTRACT_TERMS_QUOTE_TO_EUR_UNAVAILABLE:{sym.Name}";
-                return false;
+                if (!TryResolveTwoHopUsdRate(sym.QuoteAsset.Name, account.Asset.Name, symbols, out quoteToEur))
+                {
+                    failureReason = $"CONTRACT_TERMS_QUOTE_TO_EUR_UNAVAILABLE:{sym.Name}";
+                    return false;
+                }
             }
         }
 
@@ -379,6 +383,39 @@ public static class CloudContractTermsResolver
             2 => swapValue * tickSize * quoteToEur, // Points
             _ => 0m,
         };
+    }
+
+    /// <summary>
+    /// Delegates to canonical CloudContractTermsValidator.TryResolveTwoHopUsdRate (single source of truth, R1-m3).
+    /// </summary>
+    public static bool TryResolveTwoHopUsdRate(
+        string? quoteAsset,
+        string? accountCurrency,
+        Func<string, decimal?> midPriceResolver,
+        out decimal rate) =>
+        CloudContractTermsValidator.TryResolveTwoHopUsdRate(quoteAsset, accountCurrency, midPriceResolver, out rate);
+
+    private static bool TryResolveTwoHopUsdRate(
+        string? quoteAsset,
+        string? accountCurrency,
+        Symbols? symbols,
+        out decimal rate)
+    {
+        rate = 0m;
+        if (symbols is null)
+            return false;
+        return CloudContractTermsValidator.TryResolveTwoHopUsdRate(
+            quoteAsset,
+            accountCurrency,
+            symName =>
+            {
+                if (!symbols.Exists(symName)) return null;
+                var s = symbols.GetSymbol(symName);
+                if (s is null || !double.IsFinite(s.Bid) || !double.IsFinite(s.Ask) || s.Bid <= 0d || s.Ask < s.Bid)
+                    return null;
+                return ((decimal)s.Bid + (decimal)s.Ask) / 2m;
+            },
+            out rate);
     }
 
     private static bool TryFinitePositiveDecimal(double value, out decimal result)

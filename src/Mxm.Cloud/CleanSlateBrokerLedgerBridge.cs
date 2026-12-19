@@ -32,7 +32,8 @@ public sealed record CloudBrokerDealRaw(
     int? Direction = null,
     decimal? VolumeUnits = null,
     decimal? CommissionsEur = null,
-    decimal? SwapEur = null);
+    decimal? SwapEur = null,
+    string? Label = null);
 
 public sealed record CloudBrokerPendingOrderRaw(
     string OrderId,
@@ -50,7 +51,8 @@ public sealed record CloudBrokerPendingOrderRaw(
     decimal EntryCostEur,
     decimal CloseCostEur,
     decimal MarginEur,
-    string OrderType = "Limit");
+    string OrderType = "Limit",
+    string? Label = null);
 
 public sealed record CloudBrokerOpenPositionRaw(
     string PositionId,
@@ -72,7 +74,8 @@ public sealed record CloudBrokerOpenPositionRaw(
     decimal SwapPerDayPerUnitEur,
     decimal MarginEur,
     decimal FloatingNetProfitEur,
-    int BarsHeld = 0);
+    int BarsHeld = 0,
+    string? Label = null);
 
 public sealed record CloudBrokerLedgerSnapshot(
     string AccountBinding,
@@ -1044,7 +1047,9 @@ public sealed record PlannedSymbolHistoryWindow(
     long RequiredEarliestUtcMs,
     bool IsQuoteEur,
     string? FxToEurSymbol,
-    bool FxInvert);
+    bool FxInvert,
+    string? FxLeg2ToEurSymbol = null,
+    bool FxLeg2Invert = false);
 
 /// <summary>
 /// Pure deterministic planner for M1 + FX history windows (R1-B2).
@@ -1082,6 +1087,8 @@ public static class CleanSlateSymbolHistoryPlanner
             var isQuoteEur = string.Equals(quoteAsset, acct, StringComparison.OrdinalIgnoreCase);
             string? fxSym = null;
             bool fxInvert = false;
+            string? fxLeg2Sym = null;
+            bool fxLeg2Invert = false;
 
             if (!isQuoteEur && !string.IsNullOrWhiteSpace(quoteAsset))
             {
@@ -1099,6 +1106,44 @@ public static class CleanSlateSymbolHistoryPlanner
                         fxSym = inverse;
                         fxInvert = true;
                     }
+                    else if (!string.Equals(quoteAsset, "USD", StringComparison.OrdinalIgnoreCase) &&
+                             !string.Equals(acct, "USD", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // R2-m2: Deterministic 2-hop FX conversion via USD (Quote -> USD -> AccountCurrency).
+                        string? leg1 = null;
+                        bool leg1Inv = false;
+                        if (symbolExists(quoteAsset + "USD"))
+                        {
+                            leg1 = quoteAsset + "USD";
+                            leg1Inv = false;
+                        }
+                        else if (symbolExists("USD" + quoteAsset))
+                        {
+                            leg1 = "USD" + quoteAsset;
+                            leg1Inv = true;
+                        }
+
+                        string? leg2 = null;
+                        bool leg2Inv = false;
+                        if (symbolExists("USD" + acct))
+                        {
+                            leg2 = "USD" + acct;
+                            leg2Inv = false;
+                        }
+                        else if (symbolExists(acct + "USD"))
+                        {
+                            leg2 = acct + "USD";
+                            leg2Inv = true;
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(leg1) && !string.IsNullOrWhiteSpace(leg2))
+                        {
+                            fxSym = leg1;
+                            fxInvert = leg1Inv;
+                            fxLeg2Sym = leg2;
+                            fxLeg2Invert = leg2Inv;
+                        }
+                    }
                 }
             }
 
@@ -1107,12 +1152,19 @@ public static class CleanSlateSymbolHistoryPlanner
                 RequiredEarliestUtcMs: earliestUtcMs,
                 IsQuoteEur: isQuoteEur,
                 FxToEurSymbol: fxSym,
-                FxInvert: fxInvert);
+                FxInvert: fxInvert,
+                FxLeg2ToEurSymbol: fxLeg2Sym,
+                FxLeg2Invert: fxLeg2Invert);
 
             if (!isQuoteEur && !string.IsNullOrWhiteSpace(fxSym) &&
                 !string.Equals(fxSym, symbol, StringComparison.Ordinal))
             {
                 RegisterOrWiden(fxSym, earliestUtcMs);
+            }
+            if (!isQuoteEur && !string.IsNullOrWhiteSpace(fxLeg2Sym) &&
+                !string.Equals(fxLeg2Sym, symbol, StringComparison.Ordinal))
+            {
+                RegisterOrWiden(fxLeg2Sym, earliestUtcMs);
             }
         }
 

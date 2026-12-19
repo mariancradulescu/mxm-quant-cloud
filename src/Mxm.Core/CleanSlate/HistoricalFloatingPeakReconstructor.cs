@@ -45,6 +45,69 @@ public sealed record HistoricalTickPoint(
     decimal Bid,
     decimal Ask);
 
+public sealed record MarketTradingSessionUtc(
+    DayOfWeek StartDay,
+    TimeSpan StartTimeUtc,
+    DayOfWeek EndDay,
+    TimeSpan EndTimeUtc);
+
+public sealed record MarketClosedIntervalUtc(
+    long StartUtcMs,
+    long EndUtcMs);
+
+/// <summary>
+/// Pure deterministic MarketHours schedule DTO (R2-m1), populated in Cloud from Symbol.MarketHours.Sessions.
+/// Distinguishes genuine scheduled market closures / maintenance breaks / holidays from mid-session M1 bar gaps.
+/// </summary>
+public sealed record MarketHoursSchedule(
+    IReadOnlyList<MarketTradingSessionUtc> WeeklySessionsUtc,
+    IReadOnlyList<MarketClosedIntervalUtc>? HolidaysUtc = null)
+{
+    private const long WeekMinutes = 7L * 24L * 60L;
+
+    public bool IsMarketOpen(long minuteUtcMs)
+    {
+        if (HolidaysUtc is { Count: > 0 })
+        {
+            for (var i = 0; i < HolidaysUtc.Count; i++)
+            {
+                var h = HolidaysUtc[i];
+                if (h is not null && minuteUtcMs >= h.StartUtcMs && minuteUtcMs < h.EndUtcMs)
+                    return false;
+            }
+        }
+
+        if (WeeklySessionsUtc is null || WeeklySessionsUtc.Count == 0)
+            return true;
+
+        var dto = DateTimeOffset.FromUnixTimeMilliseconds(minuteUtcMs);
+        var weekMinute = ((long)dto.DayOfWeek * 1440L) + (dto.Hour * 60L) + dto.Minute;
+
+        for (var i = 0; i < WeeklySessionsUtc.Count; i++)
+        {
+            var s = WeeklySessionsUtc[i];
+            if (s is null) continue;
+            var startMin = ((long)s.StartDay * 1440L) + (long)s.StartTimeUtc.TotalMinutes;
+            var endMin = ((long)s.EndDay * 1440L) + (long)s.EndTimeUtc.TotalMinutes;
+            if (startMin == endMin)
+                return true; // 24/7 continuous session
+            if (startMin < endMin)
+            {
+                if (weekMinute >= startMin && weekMinute < endMin)
+                    return true;
+            }
+            else
+            {
+                // Wraps across Saturday 23:59 -> Sunday 00:00 boundary
+                if (weekMinute >= startMin || weekMinute < endMin)
+                    return true;
+            }
+        }
+
+        return false;
+    }
+}
+
 public sealed record HistoricalSymbolCoverage(
     string Symbol,
     long? ServerFirstBarOpenTimeUtcMs,
@@ -53,7 +116,10 @@ public sealed record HistoricalSymbolCoverage(
     string? FxToEurSymbol = null,
     bool FxInvert = false,
     bool IsQuoteEur = false,
-    bool IsTruncated = false);
+    bool IsTruncated = false,
+    MarketHoursSchedule? MarketHours = null,
+    string? FxLeg2ToEurSymbol = null,
+    bool FxLeg2Invert = false);
 
 public sealed record HistoricalTransactionFloor(
     long TransactionId,
@@ -266,7 +332,7 @@ public static class HistoricalFloatingPeakReconstructor
 
         var gaps = new List<string>();
         var bucketSet = new SortedSet<long>();
-        var validatedPositions = new List<(HistoricalPositionInterval Pos, long StartBucket, long EndBucket, HistoricalSymbolCoverage Cov, HistoricalSymbolCoverage? FxCov)>(input.Positions.Count);
+        var validatedPositions = new List<(HistoricalPositionInterval Pos, long StartBucket, long EndBucket, HistoricalSymbolCoverage Cov, HistoricalSymbolCoverage? FxCov, HistoricalSymbolCoverage? FxLeg2Cov)>();
 
         for (var i = 0; i < input.Positions.Count; i++)
         {
@@ -328,6 +394,8 @@ public static class HistoricalFloatingPeakReconstructor
 
             HistoricalSymbolCoverage? fxCov = null;
             Dictionary<long, HistoricalM1Bar>? fxBars = null;
+            HistoricalSymbolCoverage? fxLeg2Cov = null;
+            Dictionary<long, HistoricalM1Bar>? fxLeg2Bars = null;
             if (!cov.IsQuoteEur)
             {
                 if (string.IsNullOrWhiteSpace(cov.FxToEurSymbol) ||
@@ -363,17 +431,57 @@ public static class HistoricalFloatingPeakReconstructor
                     gaps.Add($"FX_LOADED_LAST_BAR_BEFORE_END:{cov.FxToEurSymbol}:{pos.PositionId}");
                     continue;
                 }
+
+                // R2-m2: Optional 2nd FX hop (e.g. Quote -> USD -> EUR) validation (fail-closed if incomplete).
+                if (!string.IsNullOrWhiteSpace(cov.FxLeg2ToEurSymbol))
+                {
+                    if (!input.SymbolCoverage.TryGetValue(cov.FxLeg2ToEurSymbol, out fxLeg2Cov) || fxLeg2Cov is null)
+                    {
+                        gaps.Add($"MISSING_FX_LEG2_COVERAGE:{cov.FxLeg2ToEurSymbol}:{pos.PositionId}");
+                        continue;
+                    }
+                    if (fxLeg2Cov.IsTruncated)
+                    {
+                        gaps.Add($"FX_LEG2_TRUNCATED_HISTORY:{cov.FxLeg2ToEurSymbol}:{pos.PositionId}");
+                        continue;
+                    }
+                    if (!fxLeg2Cov.ServerFirstBarOpenTimeUtcMs.HasValue || fxLeg2Cov.ServerFirstBarOpenTimeUtcMs.Value > pos.EntryTimeUtcMs)
+                    {
+                        gaps.Add($"FX_LEG2_SERVER_FIRST_BAR_AFTER_ENTRY:{cov.FxLeg2ToEurSymbol}:{pos.PositionId}");
+                        continue;
+                    }
+                    if (!barMapBySymbol.TryGetValue(cov.FxLeg2ToEurSymbol, out fxLeg2Bars) || fxLeg2Bars.Count == 0 ||
+                        !loadedBoundsBySymbol.TryGetValue(cov.FxLeg2ToEurSymbol, out var fx2Bounds))
+                    {
+                        gaps.Add($"NO_FX_LEG2_BARS:{cov.FxLeg2ToEurSymbol}:{pos.PositionId}");
+                        continue;
+                    }
+                    if (fx2Bounds.MinBucket > startBucket)
+                    {
+                        gaps.Add($"FX_LEG2_LOADED_FIRST_BAR_AFTER_ENTRY:{cov.FxLeg2ToEurSymbol}:{pos.PositionId}");
+                        continue;
+                    }
+                    if (fx2Bounds.MaxBucket < endBucket)
+                    {
+                        gaps.Add($"FX_LEG2_LOADED_LAST_BAR_BEFORE_END:{cov.FxLeg2ToEurSymbol}:{pos.PositionId}");
+                        continue;
+                    }
+                }
             }
 
-            // R1-B1: Verify continuous weekday M1 coverage across [startBucket, endBucket] (eliminates W3 internal gap bypass)
-            // and FX coverage on every active symbol bar.
+            // R1-B1 + R2-m1: Verify continuous in-session M1 coverage across [startBucket, endBucket]
+            // (using MarketHours schedule when provided, or weekend close window fallback) and FX coverage
+            // (1-hop or 2-hop) on every active symbol bar.
             var foundAnyBar = false;
             var hasGap = false;
             for (var b = startBucket; b <= endBucket; b += MinuteMs)
             {
                 if (!symBars.ContainsKey(b))
                 {
-                    if (!IsWeekendCloseMinute(b))
+                    var isScheduledClosure = cov.MarketHours is not null
+                        ? !cov.MarketHours.IsMarketOpen(b)
+                        : IsWeekendCloseMinute(b);
+                    if (!isScheduledClosure)
                     {
                         gaps.Add($"INTERNAL_BAR_GAP:{pos.Symbol}:{b}:{pos.PositionId}");
                         hasGap = true;
@@ -385,6 +493,12 @@ public static class HistoricalFloatingPeakReconstructor
                 if (fxBars is not null && !fxBars.ContainsKey(b))
                 {
                     gaps.Add($"MISSING_FX_BAR:{cov.FxToEurSymbol}:{b}:{pos.PositionId}");
+                    hasGap = true;
+                    break;
+                }
+                if (fxLeg2Bars is not null && !fxLeg2Bars.ContainsKey(b))
+                {
+                    gaps.Add($"MISSING_FX_LEG2_BAR:{cov.FxLeg2ToEurSymbol}:{b}:{pos.PositionId}");
                     hasGap = true;
                     break;
                 }
@@ -400,7 +514,7 @@ public static class HistoricalFloatingPeakReconstructor
                 continue;
             }
 
-            validatedPositions.Add((pos, startBucket, endBucket, cov, fxCov));
+            validatedPositions.Add((pos, startBucket, endBucket, cov, fxCov, fxLeg2Cov));
         }
 
         if (gaps.Count > 0)
@@ -459,7 +573,7 @@ public static class HistoricalFloatingPeakReconstructor
 
                     for (var i = 0; i < validatedPositions.Count; i++)
                     {
-                        var (pos, _, _, cov, fxCov) = validatedPositions[i];
+                        var (pos, _, _, cov, fxCov, fxLeg2Cov) = validatedPositions[i];
                         var posEnd = pos.ClosingTimeUtcMs ?? input.AsOfUtcMs;
 
                         // Active if position overlaps [segStart, segEnd) (or zero-duration position exactly at segStart).
@@ -496,6 +610,14 @@ public static class HistoricalFloatingPeakReconstructor
                             var fxBar = barMapBySymbol[fxCov!.Symbol][bucket];
                             var fxMax = cov.FxInvert ? (1m / fxBar.Low) : fxBar.High;
                             var fxMin = cov.FxInvert ? (1m / fxBar.High) : fxBar.Low;
+                            if (fxLeg2Cov is not null)
+                            {
+                                var fx2Bar = barMapBySymbol[fxLeg2Cov.Symbol][bucket];
+                                var fx2Max = cov.FxLeg2Invert ? (1m / fx2Bar.Low) : fx2Bar.High;
+                                var fx2Min = cov.FxLeg2Invert ? (1m / fx2Bar.High) : fx2Bar.Low;
+                                fxMax = checked(fxMax * fx2Max);
+                                fxMin = checked(fxMin * fx2Min);
+                            }
                             grossEur = checked(grossQuote >= 0m ? grossQuote * fxMax : grossQuote * fxMin);
                         }
 

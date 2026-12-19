@@ -184,6 +184,11 @@ public partial class MxmCloud : Robot
         ObserveNative();
     }
 
+    protected override void OnBar()
+    {
+        OnCleanSlateBar();
+    }
+
     protected override void OnException(System.Exception exception)
     {
         // Do not log account data, arbitrary exception contents or secrets.
