@@ -67,10 +67,15 @@ public sealed record CompetingCandidateSnapshot(
 
 public sealed record ActivePositionManagementConfig
 {
-    public double SignalReversalMinConfidence { get; init; } = 0.25d;
+    public double SignalReversalMinConfidence { get; init; } = 0.45d;
+    public double StrongReversalOverrideConfidence { get; init; } = 0.75d;
+    public int MinHoldingBarsBeforeEdgeClose { get; init; } = 0;
+    public bool RequireNegativeResidualForEdgeClose { get; init; } = false;
     public decimal DegradationCloseThresholdEur { get; init; } = 0m;
+    public decimal DegradationCloseFrictionMultiple { get; init; } = 0m;
     public decimal MinOpportunityAdvantageEur { get; init; } = 0.10m;
     public double MinOpportunityAdvantageBps { get; init; } = 5.0d;
+    public decimal MinOpportunityFrictionMultiple { get; init; } = 2.00m;
     public double VolatilityExpansionRatio { get; init; } = 1.50d;
     public double EmergencyVolatilityRatio { get; init; } = 3.00d;
     public double EdgeCaptureReduceThreshold { get; init; } = 0.65d;
@@ -132,10 +137,15 @@ public static class CleanSlateActivePositionManager
             : 1.0d;
         var capturedEdgeFraction = ComputeCapturedEdgeFraction(pos);
 
-        // Priority 1a: Active CLOSE on signal reversal against the open position.
+        // Priority 1a: Active CLOSE on signal reversal against the open position (anti-churn: requires confidence >= threshold
+        // AND holding-bar hysteresis unless strong reversal override triggers).
+        var reversalConfidenceMet = pos.SignalConfidence >= cfg.SignalReversalMinConfidence;
+        var holdingGateMetForReversal = pos.HoldingBars >= cfg.MinHoldingBarsBeforeEdgeClose ||
+                                        pos.SignalConfidence >= cfg.StrongReversalOverrideConfidence;
         if (pos.CurrentSignalDirection != 0 &&
             pos.CurrentSignalDirection == -pos.Side &&
-            (residualAfterCloseCostEur < 0m || pos.SignalConfidence >= cfg.SignalReversalMinConfidence))
+            reversalConfidenceMet &&
+            holdingGateMetForReversal)
         {
             return new ActivePositionDecision(
                 Action: ActivePositionAction.Close,
@@ -154,8 +164,13 @@ public static class CleanSlateActivePositionManager
                 InputValid: true);
         }
 
-        // Priority 1b: Active CLOSE on severe residual edge degradation (< -threshold after close cost).
-        if (residualAfterCloseCostEur < -cfg.DegradationCloseThresholdEur)
+        // Priority 1b: Active CLOSE on severe residual edge degradation (with holding-bar & friction hysteresis).
+        var holdingGateMetForDegradation = pos.HoldingBars >= cfg.MinHoldingBarsBeforeEdgeClose;
+        var degradationThresholdEur = cfg.DegradationCloseThresholdEur + cfg.DegradationCloseFrictionMultiple * pos.CloseCostEur;
+        var degradationTriggered = cfg.RequireNegativeResidualForEdgeClose
+            ? pos.ExpectedResidualEdgeEur < -degradationThresholdEur
+            : residualAfterCloseCostEur < -degradationThresholdEur;
+        if (holdingGateMetForDegradation && degradationTriggered)
         {
             return new ActivePositionDecision(
                 Action: ActivePositionAction.Close,
@@ -223,8 +238,12 @@ public static class CleanSlateActivePositionManager
                     bestObservedAdvantageEur = advantageEur;
                 }
 
-                // R1-M1c (W14): Candidate must satisfy BOTH EUR and bps thresholds before entering selection.
-                if (advantageEur <= cfg.MinOpportunityAdvantageEur || advantageBps <= cfg.MinOpportunityAdvantageBps)
+                // R1-M1c (W14) + Val 7 anti-churn: Candidate must satisfy EUR, bps, AND friction-multiple thresholds
+                // so rotation net advantage comfortably covers at least MinOpportunityFrictionMultiple * totalRotationCostEur.
+                var minFrictionAdvantageEur = cfg.MinOpportunityFrictionMultiple * totalRotationCostEur;
+                if (advantageEur <= cfg.MinOpportunityAdvantageEur ||
+                    advantageEur < minFrictionAdvantageEur ||
+                    advantageBps <= cfg.MinOpportunityAdvantageBps)
                     continue;
 
                 if (bestEligibleCand is null ||
@@ -413,8 +432,14 @@ public static class CleanSlateActivePositionManager
 
         if (!double.IsFinite(cfg.SignalReversalMinConfidence) || cfg.SignalReversalMinConfidence < 0d || cfg.SignalReversalMinConfidence > 1d)
             return "INVALID_CONFIG_REVERSAL_CONFIDENCE";
-        if (cfg.DegradationCloseThresholdEur < 0m) return "INVALID_CONFIG_DEGRADATION_THRESHOLD";
-        if (cfg.MinOpportunityAdvantageEur < 0m || !double.IsFinite(cfg.MinOpportunityAdvantageBps) || cfg.MinOpportunityAdvantageBps < 0d)
+        if (!double.IsFinite(cfg.StrongReversalOverrideConfidence) || cfg.StrongReversalOverrideConfidence < cfg.SignalReversalMinConfidence || cfg.StrongReversalOverrideConfidence > 1d)
+            return "INVALID_CONFIG_STRONG_REVERSAL_OVERRIDE_CONFIDENCE";
+        if (cfg.MinHoldingBarsBeforeEdgeClose < 0)
+            return "INVALID_CONFIG_MIN_HOLDING_BARS";
+        if (cfg.DegradationCloseThresholdEur < 0m || cfg.DegradationCloseFrictionMultiple < 0m)
+            return "INVALID_CONFIG_DEGRADATION_THRESHOLD";
+        if (cfg.MinOpportunityAdvantageEur < 0m || cfg.MinOpportunityFrictionMultiple < 0m ||
+            !double.IsFinite(cfg.MinOpportunityAdvantageBps) || cfg.MinOpportunityAdvantageBps < 0d)
             return "INVALID_CONFIG_OPPORTUNITY_THRESHOLD";
         if (!double.IsFinite(cfg.VolatilityExpansionRatio) || cfg.VolatilityExpansionRatio <= 1.0d)
             return "INVALID_CONFIG_VOLATILITY_RATIO";

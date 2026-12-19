@@ -433,6 +433,65 @@ internal static class Program
         double SigmaHorizon,
         double ScoreLowerBound);
 
+    // Val 7 XIX-A execution-volume unit-economics hurdle constants (general, symbol/date-agnostic).
+    private const decimal EntryMinGrossToFrictionMultiple = 2.25m;
+    private const decimal EntryMinNetEdgeEur = 0.02m;
+    private const decimal BreakerMinGrossToFrictionMultiple = 3.00m;
+    private const decimal BreakerMinNetEdgeEur = 0.05m;
+
+    private static readonly ActivePositionManagementConfig Wave2AntiChurnApmConfig = new()
+    {
+        SignalReversalMinConfidence = 0.55d,
+        StrongReversalOverrideConfidence = 0.80d,
+        MinHoldingBarsBeforeEdgeClose = 2,
+        RequireNegativeResidualForEdgeClose = true,
+        DegradationCloseThresholdEur = 0m,
+        DegradationCloseFrictionMultiple = 1.50m,
+        MinOpportunityAdvantageEur = 0.15m,
+        MinOpportunityAdvantageBps = 8.0d,
+        MinOpportunityFrictionMultiple = 2.00m,
+    };
+
+    /// <summary>
+    /// Val 7 XIX-A pre-admission unit-economics gate evaluated at the actual execution volume (including
+    /// non-linear minimum commission per side, spread, slippage, and causal adverse swap).
+    /// Applies stricter discipline when the circuit breaker restricts sizing to ADMIT_BREAKER_MIN_VOLUME.
+    /// </summary>
+    private static bool PassesExecutionUnitEconomicsGate(
+        decimal grossTotalEur,
+        decimal frictionTotalEur,
+        bool isBreakerMinVolume,
+        out string rejectReason)
+    {
+        if (frictionTotalEur <= 0m || grossTotalEur <= 0m)
+        {
+            rejectReason = isBreakerMinVolume ? "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE" : "REJECT_XIXA_UNIT_ECONOMICS_HURDLE";
+            return false;
+        }
+        var netTotalEur = grossTotalEur - frictionTotalEur;
+        var minMultiple = isBreakerMinVolume ? BreakerMinGrossToFrictionMultiple : EntryMinGrossToFrictionMultiple;
+        var minNetEur = isBreakerMinVolume ? BreakerMinNetEdgeEur : EntryMinNetEdgeEur;
+        if (grossTotalEur < minMultiple * frictionTotalEur || netTotalEur < minNetEur)
+        {
+            rejectReason = isBreakerMinVolume ? "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE" : "REJECT_XIXA_UNIT_ECONOMICS_HURDLE";
+            return false;
+        }
+        rejectReason = string.Empty;
+        return true;
+    }
+
+    /// <summary>R2-m2: Proportionally rescale remaining expected edge and peak unrealized PnL after a partial reduction.</summary>
+    private static void RescalePositionAfterPartialReduction(Position p, decimal keepRatio)
+    {
+        var clamped = keepRatio < 0m ? 0m : (keepRatio > 1m ? 1m : keepRatio);
+        p.InitialExpectedEdgeEur *= clamped;
+        p.BestUnrealizedNetEur *= clamped;
+    }
+
+    /// <summary>R2-m1: Fail-closed abort of Phase B2 pending fills if any Phase A planned active close failed to execute in Phase B1.</summary>
+    private static bool ShouldAbortPendingFillsOnUnexecutedCloses(int unexecutedActiveCloses, int pendingFillCount) =>
+        unexecutedActiveCloses > 0 && pendingFillCount > 0;
+
     private static int SelfTest()
     {
         var fails = new List<string>();
@@ -677,7 +736,7 @@ internal static class Program
             for (var i = 0; i < 600; i++)
             {
                 var open = px;
-                px = px + 0.08m + ((i % 3 == 0) ? 0.02m : -0.01m);
+                px = px + 0.12m + (((i % 7) - 2) * 0.08m);
                 var high = Math.Max(open, px) + 0.03m;
                 var low = Math.Min(open, px) - 0.03m;
                 trendM5.Add(new CausalOhlcvBar(t0 + i * m5Ms, t0 + (i + 1) * m5Ms, open, high, low, px, 10m));
@@ -725,6 +784,60 @@ internal static class Program
             var subMinCheck = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
                 new OpenPositionSnapshot("P-SUB", "EURUSD", 1, 500m, 1000m, 100m, 1.1m, 1.1m, 0m, 0m, 10d, 1m, 1, 0.5d, 2d, 0.1m, 40d, 40d, 50m, 10m, 1, 0m, 1m)));
             Check(!subMinCheck.InputValid, "W6_R2_W17_SUB_MIN_VOLUME_FAIL_CLOSED");
+        }
+        // Val 7 selftest: XIX-A hurdle, ADMIT_BREAKER_MIN_VOLUME discipline, APM anti-churn, R2-m1 & R2-m2.
+        {
+            // 1. Execution-volume XIX-A gate: normal & breaker min-volume
+            Check(!PassesExecutionUnitEconomicsGate(0.0177m, 0.0403m, false, out var r1) && r1 == "REJECT_XIXA_UNIT_ECONOMICS_HURDLE",
+                "W7_EXEC_XIXA_REJECTS_SUB_ECONOMIC_NORMAL");
+            Check(!PassesExecutionUnitEconomicsGate(0.08m, 0.04m, false, out var r2) && r2 == "REJECT_XIXA_UNIT_ECONOMICS_HURDLE",
+                "W7_EXEC_XIXA_REJECTS_BELOW_2_25X_MULTIPLE");
+            Check(PassesExecutionUnitEconomicsGate(0.10m, 0.04m, false, out _),
+                "W7_EXEC_XIXA_ADMITS_STRONG_NORMAL");
+            Check(!PassesExecutionUnitEconomicsGate(0.10m, 0.04m, true, out var r3) && r3 == "REJECT_BREAKER_MIN_VOLUME_XIXA_HURDLE",
+                "W7_EXEC_XIXA_BREAKER_MIN_VOL_REQUIRES_3X_AND_0_05_NET");
+            Check(PassesExecutionUnitEconomicsGate(0.15m, 0.04m, true, out _),
+                "W7_EXEC_XIXA_BREAKER_MIN_VOL_ADMITS_HIGH_EDGE");
+
+            // 2. MultiFamily XIX-A hurdle
+            var weakCand = new MultiFamilySignalCandidate("ETHUSD", MultiFamilyCausalSignalEngine.FamilyMhTsr, CausalTimeframe.M15,
+                1, 0.8d, ExpectedGrossEdgeBps: 18d, EstimatedCostBps: 12d, ExpectedNetEdgeBps: 6d,
+                EstimatedVolatilityBps: 20d, SuggestedStopDistanceFraction: 0.01d, SuggestedHorizonBars: 6, SuggestedHorizonHours: 2,
+                Confidence: 0.35d, DecisionTimeUtcMs: 1_736_121_600_000L);
+            var strongCand = weakCand with { ExpectedGrossEdgeBps = 35d, ExpectedNetEdgeBps = 23d };
+            Check(!MultiFamilyCausalSignalEngine.PassesUnitEconomicsHurdle(weakCand) &&
+                  MultiFamilyCausalSignalEngine.PassesUnitEconomicsHurdle(strongCand),
+                "W7_MULTIFAMILY_XIXA_HURDLE_ENFORCED");
+
+            // 3. APM anti-churn: weak reversal & zero residual edge held; rotation < 2x friction held
+            var apmPos = new OpenPositionSnapshot("P-W7", "EURUSD", 1, 1000m, 1000m, 100m, 1.1m, 1.1m, 0m, 0m,
+                0d, 0m, -1, 0.20d, 2d, 0.10m, 40d, 40d, 50m, 10m, 1, 0m, 0.50m);
+            var holdWeakRev = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                apmPos, Config: Wave2AntiChurnApmConfig));
+            Check(holdWeakRev.InputValid && holdWeakRev.Action == ActivePositionAction.Hold,
+                "W7_APM_ANTI_CHURN_HOLDS_WEAK_REVERSAL_AND_ZERO_RESIDUAL");
+
+            var sub2xCand = new CompetingCandidateSnapshot("XAUUSD", MultiFamilyCausalSignalEngine.FamilyBreakoutVolCompression, "H1", 1,
+                ExpectedNetEdgeBps: 30d, ExpectedNetEdgeEur: 1.50m, RequiredMarginEur: 40m, RequiredRiskBudgetEur: 8m,
+                RotationRoundTripCostEur: 0.30m, EntryCostBps: 2d);
+            // totalRotationCost = 0.10 + 0.30 = 0.40; advEur = 1.50 - 0.50 - 0.40 = 0.60 < 2.0 * 0.40 (0.80) -> Hold!
+            var holdSub2xRot = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
+                apmPos with { CurrentSignalDirection = 1, HoldingBars = 4, ExpectedResidualEdgeEur = 0.50m, CurrentExpectedResidualEdgeBps = 5d },
+                new[] { sub2xCand }, FreeMarginEur: 0m, FreeRiskBudgetEur: 0m, Config: Wave2AntiChurnApmConfig));
+            Check(holdSub2xRot.InputValid && holdSub2xRot.Action == ActivePositionAction.Hold,
+                "W7_APM_ANTI_CHURN_BLOCKS_ROTATION_BELOW_2X_FRICTION");
+
+            // 4. R2-m1: unexecuted active closes abort pending fills fail-closed
+            Check(ShouldAbortPendingFillsOnUnexecutedCloses(1, 3) &&
+                  !ShouldAbortPendingFillsOnUnexecutedCloses(0, 3) &&
+                  !ShouldAbortPendingFillsOnUnexecutedCloses(1, 0),
+                "W7_R2_M1_UNEXECUTED_CLOSE_ABORTS_PENDING_FILLS");
+
+            // 5. R2-m2: ReducePartial rescales InitialExpectedEdgeEur and BestUnrealizedNetEur by (1 - ratio)
+            var testPos = new Position { InitialExpectedEdgeEur = 2.00m, BestUnrealizedNetEur = 1.20m };
+            RescalePositionAfterPartialReduction(testPos, 0.50m);
+            Check(testPos.InitialExpectedEdgeEur == 1.00m && testPos.BestUnrealizedNetEur == 0.60m,
+                "W7_R2_M2_PARTIAL_REDUCE_RESCALES_EDGE_AND_BEST_UNREALIZED");
         }
         Console.WriteLine(fails.Count == 0 ? "SELFTEST_ALL_PASS" : "SELFTEST_FAILURES=" + fails.Count.ToString(Inv));
         return fails.Count == 0 ? 0 : 1;
@@ -1029,6 +1142,7 @@ internal static class Program
             p.EntrySlippageEur -= entrySlipPart;
             p.SwapEur -= swapPart;
             p.RealizedSoFarEur += net;
+            RescalePositionAfterPartialReduction(p, 1m - ratio);
         }
 
         CleanSlateExposure Exposure(Position p, decimal refPx, long at)
@@ -1633,7 +1747,8 @@ internal static class Program
 
                 var exitCommEst = Commission(st, p.Units, hb.BidC, hb.AskC, p.Direction < 0, closeTime);
                 var exitSlipEst = slippageBps / 10_000m * curPx * p.Units * pcv;
-                var closeCostEur = Math.Max(0m, exitCommEst + exitSlipEst);
+                var exitHalfSpreadEst = Math.Max(0m, (hb.AskC - hb.BidC) * 0.5m) * p.Units * pcv;
+                var closeCostEur = Math.Max(0m, exitHalfSpreadEst + exitCommEst + exitSlipEst);
                 var notionalEur = p.Units * curPx * pcv;
                 var closeCostBps = notionalEur > 0m ? (double)(closeCostEur / notionalEur * 10_000m) : 0d;
                 var riskUsedEur = (Math.Max(p.StopDistance, p.EntryExec * p.GapQ99) + p.SlipReserve) * p.Units * pcv;
@@ -1698,7 +1813,7 @@ internal static class Program
                     InitialExpectedEdgeEur: p.InitialExpectedEdgeEur);
 
                 var apmDec = CleanSlateActivePositionManager.Evaluate(new ActivePositionManagementRequest(
-                    posSnap, competingSnapshots, freeMarginForApm, freeRiskForApm));
+                    posSnap, competingSnapshots, freeMarginForApm, freeRiskForApm, Wave2AntiChurnApmConfig));
                 apmEvaluations++;
                 if (!apmDec.InputValid) continue;
 
@@ -1849,6 +1964,17 @@ internal static class Program
                     if (!ok)
                         decision = decision with { Admitted = false, VolumeUnits = 0m, Reason = why };
                 }
+                if (decision.Admitted && decision.VolumeUnits > 0m)
+                {
+                    var isBreakerMinVol = decision.BreakerTripped || string.Equals(decision.Reason, "ADMIT_BREAKER_MIN_VOLUME", StringComparison.Ordinal);
+                    var grossAtExecEur = cand.ExpectedGrossPerUnitEur * decision.VolumeUnits;
+                    var frictionAtExecEur = cand.ExpectedCostPerUnitEur * decision.VolumeUnits;
+                    if (!PassesExecutionUnitEconomicsGate(grossAtExecEur, frictionAtExecEur, isBreakerMinVol, out var xixaReject))
+                    {
+                        Count(xixaReject);
+                        continue;
+                    }
+                }
                 Count(decision.Reason);
                 if (!decision.Admitted || decision.VolumeUnits <= 0m) continue;
                 pendingSymbolHorizons.Add((s.Symbol, s.Horizon));
@@ -1860,11 +1986,21 @@ internal static class Program
             }
 
             // Phase B1: execute active position management exits/partial reductions at next executable M5 open.
+            // R2-m1: track any planned active closes that fail to execute so Phase B2 rejects pendingFills fail-closed.
+            var unexecutedActiveCloses = 0;
             foreach (var (ap, apDec) in pendingActiveActions)
             {
-                if (!positions.Contains(ap)) continue;
+                if (!positions.Contains(ap))
+                {
+                    if (apDec.Action == ActivePositionAction.Close) unexecutedActiveCloses++;
+                    continue;
+                }
                 var next = NextExecutableBar(ap.Symbol, closeTime);
-                if (next is null || next.AskO < next.BidO || next.BidO <= 0m) continue;
+                if (next is null || next.AskO < next.BidO || next.BidO <= 0m)
+                {
+                    if (apDec.Action == ActivePositionAction.Close) unexecutedActiveCloses++;
+                    continue;
+                }
                 var fill = NextOpenFill(ap.Direction, next, entry: false);
                 var fillSpread = next.AskO - next.BidO;
                 if (apDec.Action == ActivePositionAction.Close)
@@ -1879,6 +2015,11 @@ internal static class Program
                     ReducePartial(ap, apDec.CloseVolume, fill, fillSpread, next.OpenMs, apDec.ExitReason);
                     apmExecutedReduces++;
                 }
+            }
+            if (ShouldAbortPendingFillsOnUnexecutedCloses(unexecutedActiveCloses, pendingFills.Count))
+            {
+                decisions["SKIP_UNEXECUTED_ACTIVE_CLOSE"] = decisions.GetValueOrDefault("SKIP_UNEXECUTED_ACTIVE_CLOSE") + pendingFills.Count;
+                pendingFills.Clear();
             }
 
             // Phase B2: execute admitted entries at the open of each symbol's next executable M5 bar.

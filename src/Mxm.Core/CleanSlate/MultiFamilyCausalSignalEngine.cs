@@ -97,11 +97,19 @@ public sealed record MultiFamilySignalConfig
     public double BreakoutCompressionThreshold { get; init; } = 0.78d;
     public int BreakoutHorizonBars { get; init; } = 8;
 
-    // Risk & Cost filtering
+    // Risk & Cost filtering (Val 7 XIX-A structural unit-economics hurdle)
     public double StopVolatilityMultiple { get; init; } = 2.5d;
     public double MinStopDistanceFraction { get; init; } = 0.0015d;
     public double MaxStopDistanceFraction { get; init; } = 0.15d;
-    public double MinNetEdgeBps { get; init; } = 0.5d;
+    public double MinNetEdgeBps { get; init; } = 2.0d;
+    public double MinGrossToFrictionMultiple { get; init; } = 2.25d;
+    public double UncertaintyHaircutBps { get; init; } = 1.5d;
+
+    // Conservative causal edge calibration scales (prevent systematic gross edge over-estimation vs realized friction)
+    public double MhTsrGrossEdgeScale { get; init; } = 0.14d;
+    public double MeanRevGrossEdgeScale { get; init; } = 0.18d;
+    public double BreakoutGrossEdgeBaseScale { get; init; } = 0.25d;
+    public double BreakoutGrossEdgeMagScale { get; init; } = 0.12d;
 }
 
 public sealed record MultiFamilyUniverseEvaluationResult(
@@ -174,8 +182,41 @@ public static class MultiFamilyCausalSignalEngine
             return false;
         if (!double.IsFinite(config.MinNetEdgeBps) || config.MinNetEdgeBps < 0d)
             return false;
+        if (!double.IsFinite(config.MinGrossToFrictionMultiple) || config.MinGrossToFrictionMultiple < 1.0d)
+            return false;
+        if (!double.IsFinite(config.UncertaintyHaircutBps) || config.UncertaintyHaircutBps < 0d)
+            return false;
+        if (!double.IsFinite(config.MhTsrGrossEdgeScale) || config.MhTsrGrossEdgeScale <= 0d)
+            return false;
+        if (!double.IsFinite(config.MeanRevGrossEdgeScale) || config.MeanRevGrossEdgeScale <= 0d)
+            return false;
+        if (!double.IsFinite(config.BreakoutGrossEdgeBaseScale) || config.BreakoutGrossEdgeBaseScale <= 0d)
+            return false;
+        if (!double.IsFinite(config.BreakoutGrossEdgeMagScale) || config.BreakoutGrossEdgeMagScale < 0d)
+            return false;
 
         return true;
+    }
+
+    /// <summary>
+    /// Val 7 XIX-A unit-economics hurdle: a signal is economically admissible only if its expected gross edge
+    /// covers at least MinGrossToFrictionMultiple * EstimatedCostBps + UncertaintyHaircutBps AND leaves at least
+    /// MinNetEdgeBps after full causal round-trip friction (spread + commission + slippage + adverse swap).
+    /// </summary>
+    public static bool PassesUnitEconomicsHurdle(MultiFamilySignalCandidate? cand, MultiFamilySignalConfig? config = null)
+    {
+        if (cand is null) return false;
+        var cfg = config ?? new MultiFamilySignalConfig();
+        if (!IsValidConfig(cfg)) return false;
+        if (!double.IsFinite(cand.ExpectedGrossEdgeBps) ||
+            !double.IsFinite(cand.EstimatedCostBps) ||
+            !double.IsFinite(cand.ExpectedNetEdgeBps) ||
+            cand.EstimatedCostBps < 0d)
+            return false;
+
+        var requiredGrossBps = cfg.MinGrossToFrictionMultiple * cand.EstimatedCostBps + cfg.UncertaintyHaircutBps;
+        return cand.ExpectedGrossEdgeBps >= requiredGrossBps &&
+               cand.ExpectedNetEdgeBps >= cfg.MinNetEdgeBps;
     }
 
     /// <summary>
@@ -341,7 +382,7 @@ public static class MultiFamilyCausalSignalEngine
                 {
                     var cand = rawSignals[i];
                     totalRaw++;
-                    if (double.IsFinite(cand.ExpectedNetEdgeBps) && cand.ExpectedNetEdgeBps >= cfg.MinNetEdgeBps)
+                    if (PassesUnitEconomicsHurdle(cand, cfg))
                     {
                         admitted.Add(cand);
                         countsByFamily[cand.FamilyId] = countsByFamily.TryGetValue(cand.FamilyId, out var fc) ? fc + 1 : 1;
@@ -452,7 +493,7 @@ public static class MultiFamilyCausalSignalEngine
 
         var direction = zFast > 0d ? 1 : -1;
         var horizonHours = ComputeHorizonHours(tf, cfg.MhTsrHorizonBars);
-        var grossEdgeBps = Math.Min(3.0d, rawStrength) * sigma * 10_000d * 0.45d * Math.Sqrt(cfg.MhTsrHorizonBars);
+        var grossEdgeBps = Math.Min(2.5d, rawStrength) * sigma * 10_000d * cfg.MhTsrGrossEdgeScale * Math.Sqrt(cfg.MhTsrHorizonBars);
         var totalCostBps = ComputeTotalCostBps(spreadCommBps, financing, direction, horizonHours, decisionTimeUtcMs);
         var netEdgeBps = grossEdgeBps - totalCostBps;
         var stopFrac = Clamp(cfg.StopVolatilityMultiple * sigma * Math.Sqrt(cfg.MhTsrHorizonBars), cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
@@ -523,7 +564,7 @@ public static class MultiFamilyCausalSignalEngine
 
         var absZ = Math.Abs(z);
         var horizonHours = ComputeHorizonHours(tf, cfg.MeanRevHorizonBars);
-        var grossEdgeBps = Math.Min(3.5d, absZ - 0.5d) * (std / lastClose) * 10_000d * 0.55d;
+        var grossEdgeBps = Math.Min(3.0d, absZ - 0.5d) * (std / lastClose) * 10_000d * cfg.MeanRevGrossEdgeScale;
         var totalCostBps = ComputeTotalCostBps(spreadCommBps, financing, direction, horizonHours, decisionTimeUtcMs);
         var netEdgeBps = grossEdgeBps - totalCostBps;
         var stopFrac = Clamp(cfg.StopVolatilityMultiple * sigma * Math.Sqrt(cfg.MeanRevHorizonBars), cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
@@ -608,7 +649,7 @@ public static class MultiFamilyCausalSignalEngine
         var rawStrength = (1.0d - compressionRatio) + cappedMag;
         var atrFrac = longAtr / lastClose;
         var horizonHours = ComputeHorizonHours(tf, cfg.BreakoutHorizonBars);
-        var grossEdgeBps = atrFrac * 10_000d * (0.85d + 0.35d * cappedMag) * Math.Sqrt(cfg.BreakoutHorizonBars / 4.0d);
+        var grossEdgeBps = atrFrac * 10_000d * (cfg.BreakoutGrossEdgeBaseScale + cfg.BreakoutGrossEdgeMagScale * cappedMag) * Math.Sqrt(cfg.BreakoutHorizonBars / 4.0d);
         var totalCostBps = ComputeTotalCostBps(spreadCommBps, financing, direction, horizonHours, decisionTimeUtcMs);
         var netEdgeBps = grossEdgeBps - totalCostBps;
         var stopFrac = Clamp(cfg.StopVolatilityMultiple * atrFrac * Math.Sqrt(cfg.BreakoutHorizonBars / 2.0d), cfg.MinStopDistanceFraction, cfg.MaxStopDistanceFraction);
