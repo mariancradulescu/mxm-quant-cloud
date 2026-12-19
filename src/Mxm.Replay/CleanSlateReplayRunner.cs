@@ -1070,7 +1070,7 @@ public sealed class CleanSlateCoreSession
             TotalCostEur: totalCost,
             NetPnlEur: netPnl,
             ExitReason: exitReason,
-            IsHard21Eligible: true));
+            IsHard21Eligible: CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(exitReason, requireNonEmpty: true)));
     }
 
     private decimal ComputeRoundTripCommissionEur(OpenPositionState pos)

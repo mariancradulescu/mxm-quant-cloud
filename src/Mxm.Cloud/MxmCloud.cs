@@ -70,6 +70,7 @@ public partial class MxmCloud : Robot
 
     protected override void OnStart()
     {
+        RecordCleanSlateFitnessClock(Stamp(Server.TimeInUtc));
         ReportNativeStartupBoundary();
         // The actual delivered .algo is OBSERVATION ONLY: no order code,
         // no live/demo permission and no external runtime dependencies.
@@ -186,6 +187,7 @@ public partial class MxmCloud : Robot
 
     protected override void OnBar()
     {
+        RecordCleanSlateFitnessClock(Stamp(Server.TimeInUtc));
         OnCleanSlateBar();
     }
 

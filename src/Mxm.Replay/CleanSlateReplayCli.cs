@@ -139,8 +139,27 @@ public static class CleanSlateReplayCli
         var result = CleanSlateReplayRunner.Run(cfg, bars, scheduledCashFlows: cashFlows);
 
         var closedTrades = result.ClosedCycles
-            .Select(c => new CleanSlateFitnessTradePoint(c.ExitTimeUtcMs, c.NetPnlEur))
+            .Select(c =>
+            {
+                var hard21Eligible = c.IsHard21Eligible &&
+                                     CleanSlateFitnessEvaluator.IsHard21EligibleExitReason(c.ExitReason, requireNonEmpty: true);
+                return new CleanSlateFitnessTradePoint(
+                    CloseTimeUtcMs: c.ExitTimeUtcMs,
+                    NetProfitEur: c.NetPnlEur,
+                    Symbol: c.Symbol,
+                    PositionId: c.PositionId,
+                    IsCompleteRoundTrip: hard21Eligible,
+                    IsLegitimatelyFunded: c.VolumeUnits > 0m,
+                    IsPartialReduction: !hard21Eligible,
+                    IsSignalOnly: false,
+                    ExitReason: c.ExitReason);
+            })
             .ToArray();
+        long? evalStartUtcMs = bars.Count > 0 ? bars.Min(b => b.TimestampUtcMs) : null;
+        long? evalEndUtcMs = bars.Count > 0 ? bars.Max(b => b.TimestampUtcMs) + 1L : null;
+        IReadOnlyList<CleanSlateEligibleWeek>? systemWeeks = bars.Count > 0
+            ? CleanSlateFitnessEvaluator.BuildSystemWeeksFromBarTimestamps(bars.Select(b => b.TimestampUtcMs).ToArray())
+            : null;
         var wins = result.ClosedCycles.Count(c => c.NetPnlEur > 0m);
         var losses = result.ClosedCycles.Count(c => c.NetPnlEur <= 0m);
         var grossWin = result.ClosedCycles.Where(c => c.NetPnlEur > 0m).Sum(c => c.NetPnlEur);
@@ -158,7 +177,10 @@ public static class CleanSlateReplayCli
             WinningTrades: wins,
             LosingTrades: losses,
             ProfitFactor: pf,
-            ClosedTrades: closedTrades));
+            ClosedTrades: closedTrades,
+            SystemWeeks: systemWeeks,
+            EvaluationStartUtcMs: evalStartUtcMs,
+            EvaluationEndUtcMs: evalEndUtcMs));
 
         return new CleanSlateReplayCliSummary(
             Mode: result.Mode.ToString(),
