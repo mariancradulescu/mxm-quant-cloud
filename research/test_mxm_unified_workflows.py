@@ -472,7 +472,6 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
             "D2_full_session_ticks",
             "D3_broker_terms",
             "D4_gap_audit",
-            "CONTRACT_SCHEDULE_INVENTORY",
         )
         for lane in lanes:
             for token_lane in ("primary_readonly", "manual_view_readonly"):
@@ -486,14 +485,16 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
                             "IN_END": "2025-12-01T00:00:00Z",
                             "IN_MAX_CHUNK_DAYS": "30",
                             "IN_TOKEN_LANE": token_lane,
+                            "IN_RESUME_RUN_ID": "",
                         }
                     )
                     self.assertEqual(proc.returncode, 0, proc.stderr)
-                    plan = json.loads(out.split("plan=", 1)[1].strip())
+                    plan = json.loads(out.split("plan=", 1)[1].splitlines()[0].strip())
                     self.assertTrue(plan["readOnly"])
                     self.assertFalse(plan["orderExecutionAllowed"])
                     self.assertEqual(plan["chunkCount"], 3)
                     self.assertEqual(plan["tokenLane"], token_lane)
+                    self.assertEqual(plan["gapAuditDerivedFromH1M5"], lane == "D4_gap_audit")
 
         # Adversarial rejections
         bad_cases = [
@@ -539,21 +540,39 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
                 plan = json.loads(out.split("plan=", 1)[1].strip())
                 self.assertEqual(plan["profile"], profile)
 
-        # Valid allowlisted registered_python_study
+        # Valid allowlisted registered_python_study (defaults only; non-consumed inputs must be default)
         proc, out = _run_embedded_plan(
             "mxm-custody-evaluation-and-research.yml", "technical", "plan",
             {
                 "IN_PROFILE": "registered_python_study",
                 "IN_ENGINE": "clean_slate_mhtsr",
-                "IN_WINDOW": "oos_2025_2026_present",
-                "IN_RUN_IDS": "11111111111,22222222222",
-                "IN_OOS_END": "2026-06-01",
+                "IN_WINDOW": "annual_2024_2025",
+                "IN_RUN_IDS": "",
+                "IN_OOS_END": "",
                 "IN_STUDY_SCRIPT": "research/owner_evidence_feasibility_priority.py",
             }
         )
         self.assertEqual(proc.returncode, 0, proc.stderr)
         plan = json.loads(out.split("plan=", 1)[1].strip())
         self.assertEqual(plan["studyScript"], "research/owner_evidence_feasibility_priority.py")
+        self.assertEqual(plan["executionMode"], "SELF_TEST_AND_CHECK")
+        self.assertFalse(plan["economicQualification"])
+
+        # Valid multi-chunk OOS on wave2_custody_eval
+        proc, out = _run_embedded_plan(
+            "mxm-custody-evaluation-and-research.yml", "technical", "plan",
+            {
+                "IN_PROFILE": "wave2_custody_eval",
+                "IN_ENGINE": "clean_slate_mhtsr",
+                "IN_WINDOW": "oos_2025_2026_present",
+                "IN_RUN_IDS": "11111111111,22222222222",
+                "IN_OOS_END": "2026-06-01",
+                "IN_STUDY_SCRIPT": "",
+            }
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        plan = json.loads(out.split("plan=", 1)[1].strip())
+        self.assertEqual(plan["executionMode"], "CUSTODY_EVAL")
         self.assertEqual(plan["source"]["collectionRunIds"], ["11111111111", "22222222222"])
 
         # Adversarial path-traversal & unallowlisted script rejection
@@ -851,6 +870,404 @@ class UnifiedWorkflowValidationTests(unittest.TestCase):
                             tf.flush()
                             r = subprocess.run(["bash", "-n", tf.name], capture_output=True, text=True)
                             self.assertEqual(r.returncode, 0, f"bash -n failed in {name}:{jname}:{idx}: {r.stderr}")
+
+    def test_14_mc29_contract_schedule_inventory_decoupled_and_d4_explicit(self):
+        # CONTRACT_SCHEDULE_INVENTORY must succeed with empty/unused broker inputs
+        proc, out = _run_embedded_plan(
+            "mxm-broker-readonly-collection.yml", "plan", "plan",
+            {
+                "IN_LANE": "CONTRACT_SCHEDULE_INVENTORY",
+                "IN_SYMBOLS": "",
+                "IN_START": "",
+                "IN_END": "",
+                "IN_MAX_CHUNK_DAYS": "",
+                "IN_TOKEN_LANE": "",
+                "IN_RESUME_RUN_ID": "",
+            }
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        plan = json.loads(out.split("plan=", 1)[1].splitlines()[0].strip())
+        self.assertEqual(plan["chunkCount"], 0)
+        self.assertEqual(plan["symbols"], [])
+        self.assertIsNone(plan["tokenLane"])
+        self.assertTrue(plan["unusedInputsDecoupled"])
+
+        # CONTRACT_SCHEDULE_INVENTORY rejects resume_from_run_id
+        proc, _ = _run_embedded_plan(
+            "mxm-broker-readonly-collection.yml", "plan", "plan",
+            {
+                "IN_LANE": "CONTRACT_SCHEDULE_INVENTORY",
+                "IN_SYMBOLS": "",
+                "IN_START": "",
+                "IN_END": "",
+                "IN_MAX_CHUNK_DAYS": "",
+                "IN_TOKEN_LANE": "",
+                "IN_RESUME_RUN_ID": "12345678",
+            }
+        )
+        self.assertNotEqual(proc.returncode, 0)
+
+        # Invalid resume_from_run_id rejected on D1..D4
+        proc, _ = _run_embedded_plan(
+            "mxm-broker-readonly-collection.yml", "plan", "plan",
+            {
+                "IN_LANE": "D4_gap_audit",
+                "IN_SYMBOLS": "JPN225-F",
+                "IN_START": "2025-10-01T00:00:00Z",
+                "IN_END": "2025-11-01T00:00:00Z",
+                "IN_MAX_CHUNK_DAYS": "30",
+                "IN_TOKEN_LANE": "primary_readonly",
+                "IN_RESUME_RUN_ID": "not-a-run-id",
+            }
+        )
+        self.assertNotEqual(proc.returncode, 0)
+
+    def test_15_mc29_resumable_collection_partial_failure_and_resume_skip(self):
+        from research import mxm_unified_workflow_helpers as h
+
+        plan = {
+            "lane": "D4_gap_audit",
+            "mode": "h1_m5_bid_ask",
+            "symbols": ["JPN225-F"],
+            "tokenLane": "primary_readonly",
+            "chunks": [
+                {"chunkIndex": 0, "startUtc": "2025-10-01T00:00:00Z", "endUtc": "2025-10-11T00:00:00Z", "startMs": 1, "endMs": 2},
+                {"chunkIndex": 1, "startUtc": "2025-10-11T00:00:00Z", "endUtc": "2025-10-21T00:00:00Z", "startMs": 2, "endMs": 3},
+                {"chunkIndex": 2, "startUtc": "2025-10-21T00:00:00Z", "endUtc": "2025-10-31T00:00:00Z", "startMs": 3, "endMs": 4},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            rec = root / "rec"
+            rec.mkdir()
+            run1_out = root / "run1"
+            called_1 = []
+
+            def fail_on_chunk_1(chunk_plan, _rec, cdir):
+                called_1.append(chunk_plan["startMs"])
+                if chunk_plan["startMs"] == 2:
+                    raise RuntimeError("SIMULATED_TRANSIENT_BROKER_TIMEOUT")
+                cdir.mkdir(parents=True, exist_ok=True)
+                (cdir / "manifest.json").write_text(json.dumps({"ok": True}) + "\n", encoding="utf-8")
+                (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
+                h.write_directory_sha256sums(cdir)
+
+            with self.assertRaises(RuntimeError):
+                h.run_resumable_collection(plan, rec, run1_out, chunk_runner=fail_on_chunk_1)
+
+            # try/finally must have written partial chunk-manifest.json, d4-gap-audit-summary.json, and valid SHA256SUMS
+            m1 = json.loads((run1_out / "chunk-manifest.json").read_text(encoding="utf-8"))
+            self.assertFalse(m1["complete"])
+            self.assertEqual(m1["completedChunks"], 1)
+            self.assertEqual(m1["failedChunkIndex"], 1)
+            self.assertTrue(m1["gapAuditDerivedFromH1M5"])
+            d4 = json.loads((run1_out / "d4-gap-audit-summary.json").read_text(encoding="utf-8"))
+            self.assertTrue(d4["gapAuditDerivedFromH1M5"])
+            self.assertEqual(d4["completedChunks"], 1)
+            h.verify_directory_sha256sums(run1_out)
+
+            # Resume into run2: chunk 0 must be skipped, chunks 1 and 2 must execute
+            run2_out = root / "run2"
+            called_2 = []
+
+            def succeed_all(chunk_plan, _rec, cdir):
+                called_2.append(chunk_plan["startMs"])
+                cdir.mkdir(parents=True, exist_ok=True)
+                (cdir / "manifest.json").write_text(json.dumps({"ok": True}) + "\n", encoding="utf-8")
+                (cdir / "payload.sealed").write_text(f"chunk-{chunk_plan['startMs']}", encoding="utf-8")
+                h.write_directory_sha256sums(cdir)
+
+            m2 = h.run_resumable_collection(plan, rec, run2_out, resume_dir=run1_out, chunk_runner=succeed_all)
+            self.assertTrue(m2["complete"])
+            self.assertEqual(m2["completedChunks"], 3)
+            self.assertEqual(called_2, [2, 3])
+            self.assertTrue(m2["chunks"][0]["resumed"])
+            self.assertFalse(m2["chunks"][1]["resumed"])
+            h.verify_custody_archive(run2_out)
+
+            # Adversarial: tampering with a byte in prior chunk 0 must fail closed on resume
+            (run1_out / "chunk-000" / "payload.sealed").write_text("TAMPERED", encoding="utf-8")
+            with self.assertRaises(SystemExit) as cm:
+                h.run_resumable_collection(plan, rec, root / "run3", resume_dir=run1_out, chunk_runner=succeed_all)
+            self.assertIn("MXM_CUSTODY_SHA256_MISMATCH", str(cm.exception))
+
+    def test_16_mc29_custody_eval_per_profile_strict_inputs_and_execution_mode(self):
+        non_wave2 = (
+            "annual_monetary_book",
+            "replay_abc_recent_estate",
+            "estimator_benchmark",
+            "evidence_frontier",
+            "registered_python_study",
+        )
+        bad_overrides = [
+            {"IN_ENGINE": "legacy_paired_symmetric"},
+            {"IN_WINDOW": "oos_2025_2026_present", "IN_RUN_IDS": "12345678"},
+            {"IN_RUN_IDS": "12345678"},
+            {"IN_OOS_END": "2026-06-01"},
+        ]
+        for profile in non_wave2:
+            for ov in bad_overrides:
+                env = {
+                    "IN_PROFILE": profile,
+                    "IN_ENGINE": "clean_slate_mhtsr",
+                    "IN_WINDOW": "annual_2024_2025",
+                    "IN_RUN_IDS": "",
+                    "IN_OOS_END": "",
+                    "IN_STUDY_SCRIPT": "research/owner_global_adaptive_evidence_frontier.py" if profile == "registered_python_study" else "",
+                }
+                env.update(ov)
+                with self.subTest(profile=profile, override=ov):
+                    proc, _ = _run_embedded_plan("mxm-custody-evaluation-and-research.yml", "technical", "plan", env)
+                    self.assertNotEqual(proc.returncode, 0, f"{profile} should reject unsupported input {ov}")
+
+        # Verify evaluate step has zero py_compile no-ops in REGISTERED_PYTHON_STUDY_ALLOWLIST
+        wf_text = (WORKFLOWS_DIR / "mxm-custody-evaluation-and-research.yml").read_text(encoding="utf-8")
+        eval_section = wf_text.split("Evaluate inside isolated network namespace", 1)[1]
+        self.assertNotIn('"py_compile"', eval_section)
+        self.assertIn("research.owner_global_adaptive_evidence_frontier", eval_section)
+        self.assertIn("research.test_pr1236_1237_ports", eval_section)
+        self.assertIn('"ExecutionMode": "SELF_TEST_AND_CHECK"', eval_section)
+        self.assertIn('"EconomicQualification": False', eval_section)
+
+    def test_17_mc29_custody_archive_integrity_verify_positive_and_adversarial(self):
+        from research import mxm_unified_workflow_helpers as h
+
+        with tempfile.TemporaryDirectory() as td:
+            arch = Path(td) / "arch"
+            c0 = arch / "chunk-000"
+            c0.mkdir(parents=True)
+            (c0 / "data.bin").write_bytes(b"sealed-bytes")
+            h.write_directory_sha256sums(c0)
+            (arch / "chunk-manifest.json").write_text(
+                json.dumps({"chunks": [{"dir": "chunk-000"}]}) + "\n", encoding="utf-8"
+            )
+            h.write_directory_sha256sums(arch)
+
+            receipt = h.verify_custody_archive(arch)
+            self.assertEqual(receipt["status"], "VERIFIED")
+            self.assertTrue(receipt["manifestVerified"])
+            self.assertEqual(receipt["verifiedChunksCount"], 1)
+
+            # Tamper byte -> fail closed
+            (c0 / "data.bin").write_bytes(b"tampered")
+            with self.assertRaises(SystemExit) as cm:
+                h.verify_custody_archive(arch)
+            self.assertIn("MXM_CUSTODY_SHA256_MISMATCH", str(cm.exception))
+
+        # Ops workflow gate rejects custody_archive_dir for non-integrity mode and rejects traversal
+        proc, _ = _run_embedded_plan(
+            "mxm-custody-ops-and-governance.yml", "gate", "validate",
+            {"IN_MODE": "archive_offsite_aws_kms", "IN_CUSTODY_ARCHIVE_DIR": "evidence/foo", "IN_CUSTODY_MANIFEST_PATH": ""}
+        )
+        self.assertNotEqual(proc.returncode, 0)
+        proc, _ = _run_embedded_plan(
+            "mxm-custody-ops-and-governance.yml", "gate", "validate",
+            {"IN_MODE": "custody_integrity_verify", "IN_CUSTODY_ARCHIVE_DIR": "../etc", "IN_CUSTODY_MANIFEST_PATH": ""}
+        )
+        self.assertNotEqual(proc.returncode, 0)
+
+    def test_18_mc29_runtime_isolation_probe_audit_wired_and_verified(self):
+        import shutil
+        import zipfile
+        from research import mxm_unified_workflow_helpers as h
+
+        wf_text = (WORKFLOWS_DIR / "mxm-custody-ops-and-governance.yml").read_text(encoding="utf-8")
+        self.assertIn("research.mxm_unified_workflow_helpers audit-runtime-isolation-probe", wf_text)
+
+        # Clean-checkout deterministic verification (R1-B1): never depend on pre-built bin/ in ROOT
+        with tempfile.TemporaryDirectory() as td:
+            fake_root = Path(td)
+            pdir = fake_root / "research" / "RuntimeIsolationProbe"
+            pdir.mkdir(parents=True)
+            for fname in ("MxmRuntimeIsolationProbe.cs", "fixture_positive_controls.py"):
+                shutil.copy2(ROOT / "research" / "RuntimeIsolationProbe" / fname, pdir / fname)
+
+            # Missing DLL must fail closed
+            with self.assertRaises(SystemExit) as cm:
+                h.audit_runtime_isolation_probe(fake_root)
+            self.assertIn("MXM_RUNTIME_PROBE_DLL_MISSING_OR_EMPTY", str(cm.exception))
+
+            out_bin = pdir / "bin" / "Release" / "net10.0"
+            out_bin.mkdir(parents=True)
+            # 1-byte dummy DLL / non-ZIP algo must fail closed (R1-B3)
+            (out_bin / "RuntimeIsolationProbe.dll").write_bytes(b"X")
+            (out_bin / "research.algo").write_bytes(b"Y")
+            with self.assertRaises(SystemExit) as cm:
+                h.audit_runtime_isolation_probe(fake_root)
+            self.assertIn("MXM_RUNTIME_PROBE_DLL_INVALID_PE", str(cm.exception))
+
+            # Valid PE/MZ DLL (>512 bytes) + invalid algo ZIP must fail closed
+            (out_bin / "RuntimeIsolationProbe.dll").write_bytes(b"MZ" + b"\x00" * 600)
+            with self.assertRaises(SystemExit) as cm:
+                h.audit_runtime_isolation_probe(fake_root)
+            self.assertIn("MXM_RUNTIME_PROBE_ALGO_INVALID_FORMAT", str(cm.exception))
+
+            # Valid PE/MZ DLL + valid non-empty ZIP .algo must pass
+            with zipfile.ZipFile(out_bin / "research.algo", "w") as zf:
+                zf.writestr("RuntimeIsolationProbe.dll", b"MZ" + b"\x00" * 600)
+            receipt = h.audit_runtime_isolation_probe(fake_root)
+            self.assertEqual(receipt["status"], "VERIFIED_COMPILED_LIBRARY")
+            self.assertTrue(receipt["probeCompiled"])
+            self.assertTrue(receipt["accessRightsNoneVerified"])
+            self.assertTrue(receipt["dllPeHeaderVerified"])
+            self.assertTrue(receipt["algoFormatVerified"])
+            self.assertEqual(receipt["executableLocalStorageCount"], 0)
+            self.assertEqual(receipt["tradingApiCallsCount"], 0)
+            self.assertEqual(receipt["csFilesScanned"], 1)
+            self.assertTrue(receipt["fixturePositiveControlsCompileVerified"])
+            self.assertFalse(receipt["executedInCTraderHost"])
+
+    def test_19_mc29_r2_adversarial_witnesses_w1_to_w10(self):
+        import shutil
+        import zipfile
+        from research import mxm_unified_workflow_helpers as h
+
+        plan = {
+            "lane": "D1_h1_m5_bid_ask",
+            "mode": "h1_m5_bid_ask",
+            "symbols": ["JPN225-F"],
+            "tokenLane": "primary_readonly",
+            "chunks": [
+                {"chunkIndex": 0, "startUtc": "2025-10-01T00:00:00Z", "endUtc": "2025-10-11T00:00:00Z", "startMs": 1, "endMs": 2},
+            ],
+        }
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+
+            # W1 & W2: Symlink escape on chunk-000 in verify_custody_archive and _load_resumable_chunks
+            outside = root / "outside_chunk"
+            outside.mkdir()
+            (outside / "data.bin").write_bytes(b"external-secret")
+            h.write_directory_sha256sums(outside)
+
+            arch = root / "arch_symlink"
+            arch.mkdir()
+            os.symlink(outside, arch / "chunk-000")
+            (arch / "chunk-manifest.json").write_text(
+                json.dumps({"mode": "h1_m5_bid_ask", "symbols": ["JPN225-F"],
+                            "chunks": [{"chunkIndex": 0, "startUtc": "2025-10-01T00:00:00Z",
+                                        "endUtc": "2025-10-11T00:00:00Z", "dir": "chunk-000"}]}) + "\n",
+                encoding="utf-8",
+            )
+            (arch / "SHA256SUMS").write_text(
+                f"{h.sha256_file(arch / 'chunk-manifest.json')}  ./chunk-manifest.json\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(SystemExit) as cm:
+                h.verify_custody_archive(arch)
+            self.assertIn("MXM_CUSTODY_SYMLINK_FORBIDDEN", str(cm.exception))
+
+            with self.assertRaises(SystemExit) as cm:
+                h._load_resumable_chunks(arch, plan)
+            self.assertIn("MXM_CUSTODY_SYMLINK_FORBIDDEN", str(cm.exception))
+
+            # W3: Rogue unhashed file in resumed chunk & missing root SHA256SUMS
+            res_dir = root / "resume_rogue"
+            c0 = res_dir / "chunk-000"
+            c0.mkdir(parents=True)
+            (c0 / "data.bin").write_bytes(b"legit")
+            h.write_directory_sha256sums(c0)
+            (res_dir / "chunk-manifest.json").write_text(
+                json.dumps({"mode": "h1_m5_bid_ask", "symbols": ["JPN225-F"],
+                            "chunks": [{"chunkIndex": 0, "startUtc": "2025-10-01T00:00:00Z",
+                                        "endUtc": "2025-10-11T00:00:00Z", "dir": "chunk-000"}]}) + "\n",
+                encoding="utf-8",
+            )
+            # Missing root SHA256SUMS must fail closed
+            with self.assertRaises(SystemExit) as cm:
+                h._load_resumable_chunks(res_dir, plan)
+            self.assertIn("MXM_CUSTODY_SHA256SUMS_MISSING", str(cm.exception))
+
+            # Write root SHA256SUMS, then inject rogue file into chunk-000 -> must fail closed
+            h.write_directory_sha256sums(res_dir)
+            (c0 / "rogue_injected.bin").write_bytes(b"rogue")
+            with self.assertRaises(SystemExit) as cm:
+                h._load_resumable_chunks(res_dir, plan)
+            self.assertIn("MXM_CUSTODY_UNHASHED_FILES_PRESENT", str(cm.exception))
+
+            # W5: Corrupted non-list "chunks" in chunk-manifest.json must fail closed
+            bad_m = root / "arch_bad_manifest"
+            bad_m.mkdir()
+            (bad_m / "chunk-manifest.json").write_text(json.dumps({"chunks": "CORRUPTED_NOT_LIST"}) + "\n", encoding="utf-8")
+            h.write_directory_sha256sums(bad_m)
+            with self.assertRaises(SystemExit) as cm:
+                h.verify_custody_archive(bad_m)
+            self.assertIn("MXM_CUSTODY_MANIFEST_CHUNKS_INVALID", str(cm.exception))
+
+            # W6 & W7: C# string-comment trick, *Async trading APIs, and secondary *.cs file
+            fake_root = root / "probe_repo"
+            pdir = fake_root / "research" / "RuntimeIsolationProbe"
+            out_bin = pdir / "bin" / "Release" / "net10.0"
+            out_bin.mkdir(parents=True)
+            shutil.copy2(ROOT / "research" / "RuntimeIsolationProbe" / "fixture_positive_controls.py", pdir / "fixture_positive_controls.py")
+            (out_bin / "RuntimeIsolationProbe.dll").write_bytes(b"MZ" + b"\x00" * 600)
+            with zipfile.ZipFile(out_bin / "research.algo", "w") as zf:
+                zf.writestr("RuntimeIsolationProbe.dll", b"MZ" + b"\x00" * 600)
+
+            # W6: "/*" ... "*/" string trick hiding LocalStorage
+            (pdir / "MxmRuntimeIsolationProbe.cs").write_text(
+                '[Robot(AccessRights = AccessRights.None)] public class MxmRuntimeIsolationProbe : Robot { '
+                'void X() { var a = "/*"; LocalStorage.SetString("k", "v"); var b = "*/"; } }\n',
+                encoding="utf-8",
+            )
+            with self.assertRaises(SystemExit) as cm:
+                h.audit_runtime_isolation_probe(fake_root)
+            self.assertIn("MXM_RUNTIME_PROBE_LOCAL_STORAGE_FORBIDDEN", str(cm.exception))
+
+            # W7: ExecuteMarketOrderAsync in secondary .cs file
+            shutil.copy2(ROOT / "research" / "RuntimeIsolationProbe" / "MxmRuntimeIsolationProbe.cs", pdir / "MxmRuntimeIsolationProbe.cs")
+            (pdir / "HiddenHelper.cs").write_text(
+                'public class HiddenHelper { void Y() { ExecuteMarketOrderAsync(); } }\n',
+                encoding="utf-8",
+            )
+            with self.assertRaises(SystemExit) as cm:
+                h.audit_runtime_isolation_probe(fake_root)
+            self.assertIn("MXM_RUNTIME_PROBE_TRADING_API_FORBIDDEN", str(cm.exception))
+
+        # W8: Non-empty study_script rejected on non-registered_python_study profiles
+        for profile in ("wave2_custody_eval", "evidence_frontier", "annual_monetary_book"):
+            proc, _ = _run_embedded_plan(
+                "mxm-custody-evaluation-and-research.yml", "technical", "plan",
+                {
+                    "IN_PROFILE": profile,
+                    "IN_ENGINE": "clean_slate_mhtsr",
+                    "IN_WINDOW": "annual_2024_2025",
+                    "IN_RUN_IDS": "",
+                    "IN_OOS_END": "",
+                    "IN_STUDY_SCRIPT": "../../etc/passwd",
+                }
+            )
+            self.assertNotEqual(proc.returncode, 0, f"W8: {profile} must reject study_script")
+
+        # W9: custody_manifest_path without custody_archive_dir rejected in w3 gate
+        proc, _ = _run_embedded_plan(
+            "mxm-custody-ops-and-governance.yml", "gate", "validate",
+            {"IN_MODE": "custody_integrity_verify", "IN_CUSTODY_ARCHIVE_DIR": "", "IN_CUSTODY_MANIFEST_PATH": "evidence/m.json"}
+        )
+        self.assertNotEqual(proc.returncode, 0, "W9: manifest without archive_dir must fail closed")
+
+        # W10: Whitespace-only resume_from_run_id (w1) and custody_archive_dir (w3) rejected
+        proc, _ = _run_embedded_plan(
+            "mxm-broker-readonly-collection.yml", "plan", "plan",
+            {
+                "IN_LANE": "D1_h1_m5_bid_ask",
+                "IN_SYMBOLS": "JPN225-F",
+                "IN_START": "2025-10-01T00:00:00Z",
+                "IN_END": "2025-11-01T00:00:00Z",
+                "IN_MAX_CHUNK_DAYS": "30",
+                "IN_TOKEN_LANE": "primary_readonly",
+                "IN_RESUME_RUN_ID": "   ",
+            }
+        )
+        self.assertNotEqual(proc.returncode, 0, "W10: whitespace-only resume_from_run_id must fail closed")
+
+        proc, _ = _run_embedded_plan(
+            "mxm-custody-ops-and-governance.yml", "gate", "validate",
+            {"IN_MODE": "custody_integrity_verify", "IN_CUSTODY_ARCHIVE_DIR": "   ", "IN_CUSTODY_MANIFEST_PATH": ""}
+        )
+        self.assertNotEqual(proc.returncode, 0, "W10: whitespace-only custody_archive_dir must fail closed")
+
 
 if __name__ == "__main__":
     unittest.main()
